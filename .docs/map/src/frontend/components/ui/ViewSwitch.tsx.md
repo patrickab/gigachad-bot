@@ -36,8 +36,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ViewSwitch`](#interface-ViewSwitch) | function | ×10 | ×15 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:11-36` |
-| [`ROW_SWITCH_CLASSES`](#interface-ROW_SWITCH_CLASSES) | constant | ×4 | ×4 | The look of a switch in the row of a sidebar: text alone, the chosen option brighter. | `src/frontend/components/ui/ViewSwitch.tsx:4-8` |
+| [`ViewSwitch`](#interface-ViewSwitch) | function | ×10 | ×15 |  | `src/frontend/components/ui/ViewSwitch.tsx:11-36` |
+| [`ROW_SWITCH_CLASSES`](#interface-ROW_SWITCH_CLASSES) | constant | ×4 | ×4 | The look of a switch in a sidebar's row: text alone, the chosen option brighter. | `src/frontend/components/ui/ViewSwitch.tsx:5-9` |
 
 <a id="interface-ViewSwitch"></a>
 
@@ -56,14 +56,12 @@ export function ViewSwitch<T extends string | boolean>({ label = "Show as", valu
 })
 ```
 
-A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`.
-
 <a id="interface-ROW_SWITCH_CLASSES"></a>
 
-**`ROW_SWITCH_CLASSES`** · `src/frontend/components/ui/ViewSwitch.tsx:4-8` · constant · ×4 files · ×4 uses
+**`ROW_SWITCH_CLASSES`** · `src/frontend/components/ui/ViewSwitch.tsx:5-9` · constant · ×4 files · ×4 uses
 
 ```tsx
 export const ROW_SWITCH_CLASSES
 ```
 
-The look of a switch in the row of a sidebar: text alone, the chosen option brighter.
+The look of a switch in a sidebar's row: text alone, the chosen option brighter.

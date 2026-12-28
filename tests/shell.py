@@ -19,8 +19,7 @@ def fake_command(binaries: Path, name: str, body: str) -> None:
 def fake_address_reader(binaries: Path, before_other_python: str = ":") -> None:
     """Install a `python3` that answers the shell's `address` (deploy/lib.sh) without starting Python.
 
-    A launcher reads up to eight addresses, each with a Python of its own: half of its CPU time. Every other call
-    runs the bash command *before_other_python*, then the real Python. src/lib/foundation/tests/test_addresses.py runs the real reader.
+    Every other call runs the bash command *before_other_python*, then the real Python.
     """
     sections = json.loads((REPOSITORY / "deploy/addresses.json").read_text())
     answers = [

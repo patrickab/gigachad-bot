@@ -1,71 +1,35 @@
 /**
- * Threads' grants on agent-factory's tool server (contract thread-supervisor, sections 1 and 3), held through the
- * `factory` CLI: issue, bind to the new session, revoke by grant or by session.
- *
- * - Consumes: the factory actions `grants.issue | grants.bind | grants.revoke`, run by `../factoryCli.ts`
- * - Provides: `createFactoryGrants`, used by the place builder (`roleDefinition.ts`) to issue a place's factory grant, by
- *   the turn-start refresh (`threadSetup.ts`) to give a thread its bound grant again, and by the engine bridge
- *   (`index.ts`) to revoke a deleted thread's; `callFactoryCli`, the default CLI runner
- *
- * Invariants:
- * - A CLI that cannot start, times out, answers no JSON or refuses `failed` (or any code but `invalid`) is an
- *   `EngineError("unavailable")`; `invalid` is `invalid_input`
- * - Each grant bound here is recorded with its session, its tools and its MCP entry, token included: the CLI cannot
- *   tell a grant's tools, and the refresh replaces a thread's whole definition (`Engine.setAgent`) without reading it
- *   back from the engine, so this record is the only place the entry lives. A grant recorded before entries were
- *   kept has none: its thread gets one fresh grant at its next config change, the old one stays valid
- * - Supervisor threads with an alias (contract factory-pi-engine): a thread whose Pi session id differs from its thread
- *   id (a moved thread) binds with `engineSession` and records it; a grant of such a thread recorded without it is
- *   not its latest bound one, so the refresh binds a new grant. A thread whose ids are equal binds and records as before
- * - The token never reaches a log or an error message
- * - Only sessions with a recorded grant are revoked on deletion: other threads never run the CLI. A deleted thread's
- *   grants stay recorded, marked `isThreadDeleted`, until their revocation succeeded; the next deletion of a granted
- *   thread tries them again
- * - The record persists
- *   in `statePath` (a `jsonFileRecord` of `../json.ts`); without one it lives in memory and a restart forgets it.
- *   The record belongs beside the tool server's `tool-server.json` (`server.ts`), since each genai-host (development,
- *   production) has its own tool state dir and grants
+ * A thread's grants on agent-factory's tool server, issued, bound and revoked through the `factory` CLI. A bound grant
+ * is kept with its token, so that the thread can be handed the same one again.
  */
 import { EngineError, type McpServer, type SessionId } from "harness-bridge";
 import type { ToolGrant } from "harness-bridge/tools";
 import { FactoryCliError, runFactoryCli } from "../factoryCli.ts";
 import { isRecord, jsonFileRecord, type JsonFileRecord } from "../json.ts";
 
-/** The server name a role lists under `serverTools` for agent-factory's tool server, and its MCP entry's name. */
 export const FACTORY_SERVER = "factory";
 
-/** The file name of genai-host's record of the factory grants it bound, kept in the tool server's state dir. */
 export const FACTORY_GRANTS_FILE = "factory-grants.json";
 
-/** Runs one factory action and answers its `result`; a refusal or broken CLI throws an `EngineError`. */
+/** Answers the action's `result`; a refusal or broken CLI rejects with an `EngineError`. */
 export type FactoryCli = (action: string, params: Record<string, unknown>) => Promise<unknown>;
 
-/**
- * A thread's tool grant, bound with `engineSession`, the engine's id of the thread (default `session`). A gigachad
- * `ToolGrant` is one too: its tool server needs no engine id and ignores it.
- */
+/** A thread's tool grant; `engineSession` is the engine's id of the thread where it differs from `session`. */
 export type ThreadGrant = Omit<ToolGrant, "bind"> & { bind(session: SessionId, engineSession?: SessionId): Promise<void> };
 
 export type FactoryGrants = {
-  /** Issue a grant for `role` on `tools`; bind it to the new session or revoke it. */
+  /** The caller binds the grant to the new session or revokes it. */
   issue(request: { role: string; tools: readonly string[] }): Promise<ThreadGrant>;
-  /**
-   * The MCP entry and tools of the grant last bound to `session` served by `engineSession` (default `session`);
-   * undefined when none with its entry is recorded.
-   */
+  /** The grant last bound to `session` as served by `engineSession`; undefined when none is recorded with its entry. */
   latestBound(session: SessionId, engineSession?: SessionId): Promise<{ mcpServer: McpServer; tools: readonly string[] } | undefined>;
   /**
-   * Revoke the grants of a deleted `session` if one is recorded, then those whose revocation failed at an earlier
-   * deletion; a failure is logged and leaves them recorded for the next one, the deletion stands.
+   * Revokes the grants of a deleted `session`; if it had any, also those whose revocation failed before. A failed
+   * revocation is logged and tried again at a later deletion.
    */
   revokeSession(session: SessionId): Promise<void>;
 };
 
-/**
- * A factory grant bound to a session. `mcpServer` holds its token, so the refresh can hand the thread the same grant
- * again; absent in grants recorded before entries were kept. `engineSession` only when it differs from `session`.
- * `isThreadDeleted` only once the thread was deleted: the grant is still to be revoked.
- */
+// Stored format: `mcpServer` is missing in old records, `engineSession` is only set when it differs from `session`
 type BoundGrant = {
   grant: string;
   session: SessionId;
@@ -75,7 +39,7 @@ type BoundGrant = {
   isThreadDeleted?: true;
 };
 
-/** Factory grants over `runCli`, recording each bound grant in `statePath` (in memory without one). */
+/** Without `statePath` the bound grants are forgotten on restart. */
 export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePath?: string): FactoryGrants {
   const record = boundGrantRecord(statePath);
   const keepOnly = (isKept: (bound: BoundGrant) => boolean) =>
@@ -95,7 +59,7 @@ export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePa
         },
         async revoke() {
           await runCli("grants.revoke", { grant });
-          // The CLI drops only an unbound grant by its id: a deleted thread's is still to be revoked by session
+          // A factory of an older release or a restarted tool server keeps a bound grant: a deleted thread's is still revoked by session
           await keepOnly((bound) => bound.grant !== grant || bound.isThreadDeleted === true);
         },
       };
@@ -124,7 +88,6 @@ export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePa
   };
 }
 
-/** The bound grants, read from `statePath` on first use and written whole after each change; in memory without one. */
 function boundGrantRecord(statePath: string | undefined): JsonFileRecord<BoundGrant[]> {
   return jsonFileRecord(statePath, {
     empty: () => [],
@@ -148,7 +111,6 @@ function isMcpEntry(value: unknown): boolean {
   return isRecord(value) && typeof value.name === "string" && typeof value.url === "string";
 }
 
-/** `grants.issue`'s result, checked: the grant id and the HTTP MCP entry the thread gets. */
 function issuedGrant(result: unknown): { grant: string; mcpServer: McpServer } {
   const mcpServer = isRecord(result) ? result.mcpServer : undefined;
   if (!isRecord(result) || typeof result.grant !== "string" || !isMcpEntry(mcpServer)) {
@@ -159,7 +121,6 @@ function issuedGrant(result: unknown): { grant: string; mcpServer: McpServer } {
   return { grant: result.grant, mcpServer: mcpServer as McpServer };
 }
 
-/** Run a factory action and answer its `result`; a failure is an `EngineError`. */
 export async function callFactoryCli(action: string, params: Record<string, unknown>): Promise<unknown> {
   try {
     return await runFactoryCli(action, params);

@@ -1,6 +1,6 @@
 # `src/backend/routes/scheduled_tasks.py`
 
-`/api/scheduled-tasks`: the user's scheduled tasks (`lib.threads.scheduled_tasks`) for their view. Host access only.
+`/api/scheduled-tasks`: lists, changes and runs the user's scheduled tasks. Host access only.
 
 ## Directory
 

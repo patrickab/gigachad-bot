@@ -18,7 +18,7 @@ Agent sessions and chats come from separate sources, and this directory merges t
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
 | [`OpenAsks.tsx`](sessions/OpenAsks.tsx.md)             | Shows the questions agents wait on at the top of the phone's session list, each answered in a bottom sheet. |
-| [`SessionActions.tsx`](sessions/SessionActions.tsx.md) | The actions on one session as the rows of a bottom sheet: pin, archive and delete an agent session (sessions list and… |
+| [`SessionActions.tsx`](sessions/SessionActions.tsx.md) | The actions on one session as rows of a bottom sheet. Deleting, and archiving with unmerged work, asks once more and… |
 | [`SessionsScreen.tsx`](sessions/SessionsScreen.tsx.md) | The phone's start screen: agent sessions and chats in one searchable, filterable list. |
 | [`sessionEntries.ts`](sessions/sessionEntries.ts.md)   | Merges agent sessions, chats and search hits into the one list the phone shows. |
 
@@ -45,7 +45,7 @@ Agent sessions and chats come from separate sources, and this directory merges t
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SessionActions`](sessions/SessionActions.tsx.md#interface-SessionActions) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionActions.tsx:25-86` |
-| [`SessionsScreen`](sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and… | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:143-209` |
+| [`SessionsScreen`](sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:131-199` |
 
 **`SessionActions`** · `src/frontend/features/mobile/sessions/SessionActions.tsx:25-86` · function · ×1 files · ×1 uses
 
@@ -58,10 +58,8 @@ export function SessionActions({ row, onDone, onGone }: {
 })
 ```
 
-**`SessionsScreen`** · `src/frontend/features/mobile/sessions/SessionsScreen.tsx:143-209` · function · ×1 files · ×1 uses
+**`SessionsScreen`** · `src/frontend/features/mobile/sessions/SessionsScreen.tsx:131-199` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionsScreen()
 ```
-
-Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and project.

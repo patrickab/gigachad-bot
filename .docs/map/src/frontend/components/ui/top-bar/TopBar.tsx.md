@@ -32,23 +32,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TopBarPill`](#interface-TopBarPill) | function | ×4 | ×41 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/components/ui/top-bar/TopBar.tsx:194-198` |
-| [`TopBar`](#interface-TopBar) | function | ×1 | ×1 | Single-row app toolbar floating over the workspace, so content scrolls on underneath it. | `src/frontend/components/ui/top-bar/TopBar.tsx:162-189` |
-| [`TopBarTransparent`](#interface-TopBarTransparent) | function | ×1 | ×11 | Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot.… | `src/frontend/components/ui/top-bar/TopBar.tsx:201-203` |
+| [`TopBarPill`](#interface-TopBarPill) | function | ×4 | ×41 | A solid pill around selectors and readouts, hidden when empty. | `src/frontend/components/ui/top-bar/TopBar.tsx:157-161` |
+| [`TopBar`](#interface-TopBar) | function | ×1 | ×1 | A toolbar floating over the workspace, whose content scrolls on underneath. Every control lies in a `TopBarPill` or a… | `src/frontend/components/ui/top-bar/TopBar.tsx:127-154` |
+| [`TopBarTransparent`](#interface-TopBarTransparent) | function | ×1 | ×11 | Holds icon buttons without a backing, hidden when empty. With `fitIgnore` an adaptive bar does not count its room, for… | `src/frontend/components/ui/top-bar/TopBar.tsx:164-166` |
 
 <a id="interface-TopBarPill"></a>
 
-**`TopBarPill`** · `src/frontend/components/ui/top-bar/TopBar.tsx:194-198` · function · ×4 files · ×41 uses
+**`TopBarPill`** · `src/frontend/components/ui/top-bar/TopBar.tsx:157-161` · function · ×4 files · ×41 uses
 
 ```tsx
 export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean })
 ```
 
-Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a portal slot.
+A solid pill around selectors and readouts, hidden when empty.
 
 <a id="interface-TopBar"></a>
 
-**`TopBar`** · `src/frontend/components/ui/top-bar/TopBar.tsx:162-189` · function · ×1 files · ×1 uses
+**`TopBar`** · `src/frontend/components/ui/top-bar/TopBar.tsx:127-154` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TopBar({ left, center, right, raised = false, adaptive = false, isShown = true, onFit }: {
@@ -57,44 +57,23 @@ export function TopBar({ left, center, right, raised = false, adaptive = false, 
   right?: ReactNode
   raised?: boolean
   adaptive?: boolean
-  /** Whether its tab is the one on screen: that bar is the CSS anchor `--top-bar`, which the find bar hangs below. */
+  /** Whether its tab is in front: that bar is the CSS anchor `--top-bar`. */
   isShown?: boolean
   onFit?: (fit: TopBarFit) => void
 })
 ```
 
-Single-row app toolbar floating over the workspace, so content scrolls on underneath it.
+A toolbar floating over the workspace, whose content scrolls on underneath. Every control lies in a `TopBarPill` or a `TopBarTransparent`.
 
-Wrap every control in one of two containers:
-- `TopBarPill` -> solid page-colored pill, for selectors and readouts (model, reasoning, tokens)
-- `TopBarTransparent` -> no backing, for icon toggles (sidebar expanders, wide mode)
-
-Examples
---------
->>> <TopBar
-...   left={<>
-...     <TopBarTransparent>{sidebarToggle}</TopBarTransparent>
-...     <TopBarPill><ModelDropdown … /></TopBarPill>
-...   </>}
-...   right={<TopBarPill><ChatContextUsage … /></TopBarPill>}
-... />
-
-`center` sits in the middle of the bar between two equal side columns, so it stays centered and the left and right items
-keep their places. Only when a side outgrows its half does the middle move over. Such a bar is a size container: below 620 px its
-gaps tighten, and its caller hides what can be spared (`@max-[620px]:hidden`), so nothing overlaps beside an open side panel.
-
-`adaptive` (a conversation's bar) fits the bar against the cards under it, see `TopBarFit`, and reports it to `onFit`:
-1. Nothing covers the column: the bar floats as it is.
-2. Names would: the model name and the context collapse and the pills get a brighter fill (`data-fit="compact"`).
-3. Even collapsed they would: the bar keeps only its pills, in full and without a card behind them (`data-fit="card"`).
-   The surface below starts under the bar and the column clips its cards there with an edge rounded like their corners, so nothing scrolls under the controls.
+- `center` stays in the middle until a side outgrows its half. Such a bar is a size container, so a caller can hide controls in a narrow one
+- `adaptive` measures the bar against the turn cards under it and reports the `TopBarFit` to `onFit`; the caller provides it as `TopBarFitContext`
 
 <a id="interface-TopBarTransparent"></a>
 
-**`TopBarTransparent`** · `src/frontend/components/ui/top-bar/TopBar.tsx:201-203` · function · ×1 files · ×11 uses
+**`TopBarTransparent`** · `src/frontend/components/ui/top-bar/TopBar.tsx:164-166` · function · ×1 files · ×11 uses
 
 ```tsx
 export function TopBarTransparent({ children, ref, fitIgnore = false }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; fitIgnore?: boolean })
 ```
 
-Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot. `fitIgnore` marks one that is invisible until hovered, so `TopBar` does not count its room.
+Holds icon buttons without a backing, hidden when empty. With `fitIgnore` an adaptive bar does not count its room, for a control invisible until hovered.

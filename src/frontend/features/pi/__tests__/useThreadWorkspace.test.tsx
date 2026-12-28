@@ -1,7 +1,4 @@
-// Tests of a thread's workspace Diff tab (useThreadWorkspace) with the API, the file panel and the diff view faked:
-// opening and Reload read the diff again, review comments go to the thread (`steer` while it runs, else `prompt`) and are then
-// cleared, and the tab hides once the workspace ended. Also the poll (`watchThreadWorkspace`): fast while a follow-up is pending, and
-// none for a thread in an app tab behind another one, which is read at once when its tab comes to the front.
+// Tests of a thread's workspace Diff tab, with the API, the file panel and the diff view faked, and of how the workspace is polled.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
@@ -12,12 +9,12 @@ import { threadWorkspaceResource, watchThreadWorkspace } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 
 const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), readThreadWorkspaceDiff: vi.fn(), sendToThread: vi.fn() }))
-const fakes = vi.hoisted(() => ({ freePanelFront: vi.fn(), running: false }))
+const fakes = vi.hoisted(() => ({ onOpen: vi.fn(), running: false }))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
 vi.mock("@/features/editor/FilePanel", () => ({
   usePanelView: (_id: string, show: () => void, unmount: () => void) => {
-    const open = () => { fakes.freePanelFront(); show() }
+    const open = () => { fakes.onOpen(); show() }
     return { isShown: false, open, close: unmount, toggle: open }
   },
   usePanelTabShown: () => false,
@@ -73,9 +70,9 @@ async function openDiffTab(workspace: ThreadWorkspace, notes: ReviewNote[] = [])
   api.readThreadWorkspaceDiff.mockResolvedValue({ base: "abc", diff: "", files: [] })
   render(<Harness threadId={threadId} />)
   expect(screen.queryByRole("region", { name: "Diff" })).toBeNull()
-  fakes.freePanelFront.mockClear()
+  fakes.onOpen.mockClear()
   fireEvent.click(screen.getByRole("button", { name: "Diff" }))
-  expect(fakes.freePanelFront).toHaveBeenCalledOnce()
+  expect(fakes.onOpen).toHaveBeenCalledOnce()
   await screen.findByRole("region", { name: "Diff" })
   return threadId
 }
@@ -134,7 +131,7 @@ describe("useThreadWorkspace", () => {
 
   it("polls a workspace with a pending follow-up at the fast pace", async () => {
     vi.useFakeTimers()
-    const pending: ThreadWorkspace = { ...OPEN, follow_up: { kind: "merge", attempt: null, waits_for: [] } }
+    const pending: ThreadWorkspace = { ...OPEN, follow_up: { kind: "merge", attempt: null, max_attempts: 2, waits_for: [] } }
     api.readThreadWorkspace.mockResolvedValue({ workspace: pending, preview: null })
     threadWorkspaceResource("polled").set({ workspace: pending, preview: null })
     const unwatch = watchThreadWorkspace("polled")
@@ -205,6 +202,20 @@ describe("useThreadWorkspace", () => {
     expect(threadWorkspaceResource("shared").get()?.workspace).toEqual(OPEN)
     unwatchInbox()
     unwatchTab()
+  })
+
+  it("gives a watcher that joins during a read an answer begun after it started watching", async () => {
+    vi.useFakeTimers()
+    api.readThreadWorkspace
+      .mockImplementationOnce(() => new Promise((resolve) => { setTimeout(() => resolve({ workspace: null, preview: null }), 5_000) }))
+      .mockResolvedValue({ workspace: OPEN, preview: null })
+    const unwatchInbox = watchThreadWorkspace("joined")
+    await vi.advanceTimersByTimeAsync(1_000)
+    const unwatchTab = watchThreadWorkspace("joined")
+    await vi.advanceTimersByTimeAsync(4_000)
+    unwatchInbox()
+    unwatchTab()
+    expect(threadWorkspaceResource("joined").get()?.workspace).toEqual(OPEN)
   })
 
   it("reads a thread behind another tab only once its tab comes to the front", async () => {

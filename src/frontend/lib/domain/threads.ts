@@ -1,22 +1,10 @@
-// Wire shapes of the agent-thread routes (`/api/threads`, contract threads-http-api) and the thread socket's frames.
-// - Route answers and bodies the schema declares are aliases of the generated types (`generated/openapi.ts`): the backend owns them
-// - Hand-written, outside the schema: the socket frames. The engine data inside them (`EngineEvent`, `TranscriptItem`,
-//   `ContextUsage`, ...) is derived from harness-bridge's contract (`packages/harness-bridge/src/contract.ts`, types only) as
-//   `Wire` carries it over JSON; the routes answering it (items, history, context usage) declare loose JSON, so the api
-//   module casts to these
-// - `ThreadItem` is thread-view's engine-neutral item (re-exported by `lib/client/state/threadTypes.ts`); it lives here because
-//   the legacy session route answers it directly (contract legacy-session-transcript)
-// - Also pure rules every thread view shares: the catalog's model choice (thinking clamp, a stored retired Claude harness choice
-//   mapped to Pi's `anthropic/<slug>`) and the readers of loose JSON
-//   inside items (`shell` and `processExit` part content, Pi custom message text, a codemode call's script and nested calls)
+// Types of agent threads, conversations with a coding agent, as the backend and its thread socket send them, and the rules every
+// thread view shares: which model a thread can run, and how tool output and messages in a transcript are read.
 import type { components } from "@/lib/client/generated/openapi"
 import type * as engine from "harness-bridge/contract"
 import { isRecord } from "@/lib/utils"
 
 type Schemas = components["schemas"]
-
-/** `Shape` with the keys `Keys` always present: the backend sends them (null when unset), the schema marks them optional for their default. */
-type WithPresent<Shape, Keys extends keyof Shape> = Omit<Shape, Keys> & { [Key in Keys]-?: Exclude<Shape[Key], undefined> }
 
 /** An engine type as JSON carries it: branded ids are plain strings, a Set is an array. */
 type Wire<Engine> = [engine.Json] extends [Engine]
@@ -44,7 +32,7 @@ export type TurnResult = Wire<engine.TurnResult>
 export type NoticeLevel = engine.Notice["level"]
 export type NoticeAction = Wire<engine.NoticeAction>
 type InjectedContext = Wire<engine.InjectedContext>
-/** A fold as the wire carries it, `from` / `to` being transcript item ids, an inclusive range; `ThreadContextFold` names them otherwise. */
+/** A fold of the transcript items `from` to `to`, both included. */
 export type WireContextFold = Wire<engine.ContextFold>
 type EngineTranscriptItem = Wire<engine.TranscriptItem>
 /** The engine's item as the backend sends it: a long tool output shortened, then `outputChars` tells how long it is. */
@@ -58,19 +46,19 @@ export type EngineEvent = Wire<engine.EngineEvent>
 
 export type Model = Schemas["Model"]
 
-/** An agent harness (Pi, Claude Code, Codex): a capability it lacks is hidden or disabled in the UI; `available` false: it cannot start threads now. */
+/** An agent program such as Pi and what it can do; `available` false: it cannot start threads now. */
 export type Harness = Schemas["Harness"]
 
-/** A message sent as `steer` or `queue` (a follow-up) that the harness has not read yet. */
+/** A message to a running thread that the agent has not read yet. */
 export type PendingMessage = Schemas["PendingMessage"]
 
-/** Where the thread's context tokens go (`GET /threads/{id}/context-breakdown`); `estimated` parts are not measured. */
+/** Where the thread's context tokens go; `estimated` parts are not measured. */
 export type ContextBreakdown = Schemas["ContextBreakdown"]
 
-/** A tool server's status line set now on a thread (`GET /threads/{id}/tool-status`); a cleared line is absent. */
+/** A status line a tool server set on a thread. */
 export type ToolStatusLine = Schemas["StatusLineView"]
 
-/** A tool server's notice as the `tool_notice` frame relays it; `id` is unique per notice. */
+/** A tool server's notice; `id` is unique per notice. */
 export interface ToolNotice {
   id: string
   level: NoticeLevel
@@ -82,31 +70,32 @@ export interface ToolNotice {
 /** The state captured when `turn` completed: rewinding to it keeps that turn and drops every later one. */
 export type Checkpoint = Schemas["Checkpoint"]
 
-/** The thread's token and cost sums (`GET /threads/{id}/usage`); `costUsd` is null or absent when the harness reports none. */
-export type ThreadUsage = WithPresent<Schemas["TokenUsage"], "costUsd">
+/** The thread's token and cost sums; `costUsd` is null when the harness reports none. */
+export type ThreadUsage = Schemas["TokenUsage"]
 
 /** A waiting message taken off the queue, to change and send again. */
 export type TakenBackMessage = Schemas["TakenBackMessage"]
 
-/** The model a thread runs: harness, model id and thinking level. */
-export type ModelRef = WithPresent<Schemas["ModelRef"], "thinking">
+/** The model a thread runs; `thinking` is null for the harness's own level. */
+export type ModelRef = Schemas["ModelRef-Output"]
 
-/** What a new thread starts on without a model pick: the place resolver's one default, shaped like a `ModelRef`. */
+/** What a new thread starts on without a model pick; `modelPlace` is the place whose settings chose the model. */
 export type ThreadDefaults = Schemas["NewThreadDefaults"]
+
 /** The branches a new thread can start from, `current` preselected. */
 export type ThreadBranches = Schemas["WorkspaceTargets"]
 
 /** Why an agent does not work as described; `text` is ready to show. It never blocks a start. */
 export type AgentIssue = Schemas["MissingLayerIssue"] | Schemas["SignInIssue"] | Schemas["UnappliedFieldIssue"]
 
-/** An agent a new thread can start with (contract thread-agents); `source` may hold values this client does not know. */
+/** An agent a new thread can start with; `source` may hold values this client does not know. */
 export type AgentChoice = Schemas["AgentChoice"]
 
 /** The agent of a thread; `name` as it was at the thread's start. */
-export type ThreadAgent = WithPresent<Schemas["ThreadAgent"], "version">
+export type ThreadAgent = Schemas["ThreadAgent-Output"]
 
-/** A thread's record and what it resolves to now; `agent` is the record's, `issues` are today's. */
-export type ThreadConfiguration = Omit<WithPresent<Schemas["ThreadConfiguration"], "issues">, "agent"> & { agent: ThreadAgent | null }
+/** What a thread was started with and what that means now; `agent` is as at the start, `issues` are today's. */
+export type ThreadConfiguration = Schemas["ThreadConfiguration"]
 
 /** The name clients show where no agent was chosen. */
 export const CODING_AGENT_NAME = "Coding"
@@ -157,7 +146,7 @@ export interface ToolResult {
   durationMs?: number
 }
 
-/** The browser tool's name however a harness prefixes it: `browser`, `mcp__gigachad__browser`, `gigachad.browser`. */
+/** Matches `browser`, `mcp__gigachad__browser` and `gigachad.browser`. */
 const BROWSER_TOOL_NAME = /(^|__|[.:/])browser$/
 
 export const isBrowserTool = (toolName: string) => BROWSER_TOOL_NAME.test(toolName)
@@ -195,15 +184,15 @@ export type ThreadContextFold = {
   children?: ThreadContextFold[]
 }
 
-/** The engine-neutral transcript item every agent view renders (contract thread-view). */
+/** One item of a transcript as every agent view shows it, whatever harness ran the thread. */
 export type ThreadItem = ItemBase & (
   /** `contextLabels`: the labels of the context references stripped from `text`. */
   | { kind: "user"; text: string; images: ThreadImage[]; contextLabels: string[] }
   | { kind: "assistant"; text: string }
   | { kind: "reasoning"; text: string }
   /**
-   * `result` is absent until the tool's result arrives; `liveOutput` is what the running tool printed so far, when known. `nestedCalls`: every call the tool made, of all depths, each
-   * followed by the calls it made, siblings in start order; absent when it made none.
+   * `result` is absent until the tool's result arrives; `liveOutput` is what the running tool printed so far, when known.
+   * `nestedCalls`: the calls the tool made, of all depths, each followed by the calls it made; absent when it made none.
    */
   | { kind: "toolCall"; callId: string; toolName: string; args: Json; result?: ToolResult; liveOutput?: string; startedAt?: string; nestedCalls?: NestedToolCall[] }
   /** `status` is null until a summary of the child thread is known. */
@@ -221,31 +210,36 @@ export type ThreadItem = ItemBase & (
   | { kind: "uiPart"; callId: string; tool: string; at: string; content: Json }
 )
 
-/**
- * Tool output for people, never model context (contract gigachad-tool-server, "UI-only parts in a thread").
- * `at` is an ISO time.
- */
+/** The key of the turn that `firstItem` opens: a turn starts at each user item, or at the transcript's first item. */
+export function threadTurnKey(firstItem: ThreadItem): string {
+  return firstItem.kind === "user" ? firstItem.itemId : `before-${firstItem.itemId}`
+}
+
+/** Tool output for people, which the agent never reads; `at` is an ISO time. */
 export type UiPart = Omit<Schemas["UiPartView"], "content"> & { content: Json }
 
-/**
- * A thread as lists and headers show it; `role` is null or absent for a plain coding thread.
- * `harnessSessionId` is the harness's own id of the session (Pi's, Claude's), null or absent until the harness started it; the factory files a
- * thread's work under it. `isSupervisor`: it started a factory wave.
- * `imported` is set for a thread made from an old Pi or OMP session (contract imported-threads): its old history comes from `/history`.
- */
-export type ThreadSummary = Omit<WithPresent<Schemas["ThreadSummary"], "role" | "parentThreadId" | "imported">, "model" | "isSupervisor" | "agent"> & { model: ModelRef; isSupervisor?: boolean; agent?: ThreadAgent | null }
+/** What a backend older than this page leaves out of a thread's summary. */
+type FieldsUnknownToOlderBackends = "agent" | "harnessSessionId" | "isSupervisor"
 
-/** The original session file (absolute `path`); `continuable` false: the engine refused it, so no engine action works on the thread. */
+/**
+ * A thread as lists and headers show it.
+ * - `role` is null for a plain coding thread
+ * - `harnessSessionId` is the harness's own id of the session, null until the harness started it
+ * - `isSupervisor`: it started a factory wave
+ * - `imported` is set for a thread made from an old Pi or OMP session
+ */
+export type ThreadSummary = Omit<Schemas["ThreadSummary"], FieldsUnknownToOlderBackends> & Partial<Pick<Schemas["ThreadSummary"], FieldsUnknownToOlderBackends>>
+
+/** The original session file (absolute `path`); `continuable` false: the thread can only be read. */
 export type ImportedFrom = Schemas["ImportedFrom"]
 
-/** Narrowed: the schema allows a hit without an `itemId` (the engine names no item), the search UI expects one. */
-export type ThreadSearchResult = Omit<Schemas["ThreadSearchResult"], "hits"> & { hits: (Schemas["SearchHit"] & { itemId: string })[] }
+/** The hits of a search in one thread; a hit's `itemId` is null when the engine names no item. */
+export type ThreadSearchResult = Schemas["ThreadSearchResult"]
 
-/** A harness command (Pi `/compact`, extension commands). */
-/** Narrowed: the schema allows a null `description`, the command menu expects text. */
+/** A command of the harness or its extensions, such as Pi's `/compact`; `description` is empty when it has none. */
 export type ThreadCommand = Schemas["HarnessCommand"] & { description: string }
 
-/** A text opening with a skill call, `$<name>`; whether a skill has that name is for the library or the session to say. */
+/** Matches a text that opens with `$<name>`, whether or not a skill has that name. */
 export const SKILL_CALL = /^\s*\$((?=\S*[a-z])\w(?:[\w.-]*\w)?)(?=\s|$)/i
 
 /** `text` with a `$<name>` call of a skill only the session itself offers as `/skill:<name>`, how the harness expands it. */
@@ -257,16 +251,16 @@ export function sessionSkillText(text: string, commands: readonly Pick<ThreadCom
 /** A skill of the user's library, called as `$<name>`. */
 export type SkillSummary = Schemas["SkillSummary"]
 
-/** `prompt` starts a turn, `steer` lands in the running one, `followUp` waits for it to end. */
+/** `prompt` starts a turn, `steer` goes into the running one, `followUp` waits for it to end. */
 export type SendMode = Schemas["SendBody"]["mode"]
 
 /** An image the user attaches to a message, its bytes base64-encoded. */
 export type OutgoingImage = Schemas["OutgoingImage"]
 
-/** A thread's factory workspace (`workspace` null: it has none) and its live preview (contract thread-workspaces). */
+/** A thread's factory workspace, null when it has none, and its preview. */
 export type ThreadWorkspaceState = Schemas["ThreadWorkspaceState"]
 
-/** The factory workspace a thread works in: its branch, folder and state, the conflict, landing and review it has, what the backend does next by itself (`follow_up`). */
+/** The factory workspace a thread works in; `follow_up` is what the backend does next by itself. */
 export type ThreadWorkspace = Schemas["ThreadWorkspace"]
 
 /** A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the whole window. */
@@ -299,29 +293,27 @@ export type ThreadServerFrame =
   /** The decided list changed: read it again. */
   | { type: "decided_changed" }
 
-/** A secret an agent asked for, open until the user answers it with a reference or declines it (gigachad's, not the engine's). */
+/** A secret an agent asked for, open until the user answers or declines it. */
 export type OpenSecretRequest = Schemas["SecretRequestView"]
-
-// ---- The harness catalog's model rules, shared by every model picker (desktop thread view, Pi tab, phone)
 
 const DEFAULT_THINKING = "medium"
 
-/** `level` if `levels` offers it, else medium, else the highest offered. Any level for a model without reasoning (Pi turns thinking off). */
+/** `level` if `levels` offers it, else medium, else the highest offered; unchanged when `levels` is empty. */
 export function clampThinking(level: string, levels: string[]): string {
   if (levels.length === 0 || levels.includes(level)) return level
   return levels.includes(DEFAULT_THINKING) ? DEFAULT_THINKING : levels[levels.length - 1]
 }
 
-/** `model` of `harness` at `thinking` (medium when none), clamped to the model's ladder; null for a model without reasoning. */
+/** `model` of `harness` at the level nearest to `thinking` (medium when null) it offers, null for a model without reasoning. */
 export function modelRefFor(harness: Harness, model: Model, thinking: string | null): ModelRef {
   const levels = model.thinkingLevels
   return { harness: harness.id, model: model.id, thinking: levels.length === 0 ? null : clampThinking(thinking ?? DEFAULT_THINKING, levels) }
 }
 
-/** The engine's id of Pi as gigachad runs it: bare, loading only what the thread's role lists. */
+/** The id of Pi as gigachad runs it, loading only what the thread's role lists. */
 export const PI_HARNESS = "pi-bare"
 
-/** The model id a harness lists for "its own pick" (Pi's default): names no model, so it is never offered or chosen by itself. */
+/** The model id a harness lists for its own pick, which names no model. */
 export const INHERITED_MODEL = "default"
 
 /** A harness's first model that names a model, else its first. */
@@ -329,10 +321,9 @@ export function firstNamedModel(harness: Harness): Model | undefined {
   return harness.models.find(({ id }) => id !== INHERITED_MODEL) ?? harness.models[0]
 }
 
-/** Engine harness ids gigachad starts threads on end in this: the bare ones (no engine system prompt or tools). */
 const BARE_HARNESS_SUFFIX = "-bare"
 
-/** Harnesses a thread may start on or switch to: bare, available, with models. */
+/** The harnesses a thread may start on or switch to: available, with models, and without a system prompt or tools of their own. */
 export function selectableHarnesses(harnesses: Harness[]): Harness[] {
   return harnesses.filter((harness) => harness.id.endsWith(BARE_HARNESS_SUFFIX) && harness.available !== false && harness.models.length > 0)
 }
@@ -342,10 +333,8 @@ const RETIRED_CLAUDE_HARNESS = "claude-bare"
 const CLAUDE_PROVIDER_ON_PI = "anthropic"
 
 /**
- * A stored model choice as Pi serves it: a choice on the retired Claude harness becomes Pi's listed `anthropic/<slug>`.
- *
- * - Its thinking is kept when the Pi model offers it, else dropped
- * - Null when Pi lists no such model; any other choice is returned unchanged
+ * A stored model choice as Pi serves it: one on the retired Claude harness becomes Pi's `anthropic/<slug>`, any other is unchanged.
+ * Thinking the Pi model does not offer is dropped; null when Pi lists no such model.
  */
 export function choiceOnServedHarness(choice: ModelRef, harnesses: Harness[]): ModelRef | null {
   if (choice.harness !== RETIRED_CLAUDE_HARNESS) return choice
@@ -356,12 +345,10 @@ export function choiceOnServedHarness(choice: ModelRef, harnesses: Harness[]): M
   return { harness: PI_HARNESS, model: piModel.id, thinking: isThinkingOffered ? choice.thinking : null }
 }
 
-// ---- Readers of loose JSON inside items, shared by the desktop and the phone transcript
-
-/** The tool name of the UI-only part a thread's `!`/`!!` run records. */
+/** The tool name of the part a `!` or `!!` run of a thread records. */
 export const SHELL_UI_PART_TOOL = "shell"
 
-/** A `!`/`!!` run as its `shell` UI-only part records it (contract pi-tab-threads, "Shell commands"). */
+/** A finished `!` or `!!` run; `context`: its output is for the agent too, `contextPending` until the next message took it along. */
 export interface ShellRun {
   command: string
   output: string
@@ -385,12 +372,12 @@ export function shellRunOf(content: unknown): ShellRun | null {
   }
 }
 
-/** The tool whose UI-only parts are widgets: HTML pages the agent shows the user. */
+/** The tool whose parts are widgets: HTML pages the agent shows the user. */
 export const WIDGET_UI_PART_TOOL = "show_widget"
 export const PREVIEW_UI_PART_TOOL = "show_preview"
 export const PLOT_UI_PART_TOOL = "show_plot"
 
-/** The name of the plot a part's content shows, null for any other content; the figure is read apart (`fetchThreadPlot`). */
+/** The name of the plot a part's content shows, null for any other content. */
 export function plotTitleOf(content: unknown): string | null {
   return isRecord(content) && typeof content.title === "string" ? content.title : null
 }
@@ -459,10 +446,9 @@ export function shownFiles(parts: readonly UiPart[]): ShownFilePreview[] {
   return [...new Map(previews.map((preview) => [preview.file, preview])).values()]
 }
 
-/** The tool name of the UI-only parts of the `terminal` tool, among them each ended background process's `processExit` part. */
 export const TERMINAL_UI_PART_TOOL = "terminal"
 
-/** A background process's end as its `processExit` part records it (contract engine-choice, "A background process that ended"). */
+/** How a background process ended. */
 export interface ProcessExit {
   /** The process's name as the terminal tool lists it. */
   process: string
@@ -481,7 +467,6 @@ export function processExitOf(content: unknown): ProcessExit | null {
 
 type InjectedContextItem = Extract<ThreadItem, { kind: "contextInjected" }>
 
-/** How an ended process's row words its end: from its paired part's exit, else from the item's outcome. */
 function processEnding(item: InjectedContextItem): string {
   const exit = item.processExit?.exit
   if (exit === undefined) return item.outcome === "success" ? "finished" : "failed"
@@ -490,11 +475,11 @@ function processEnding(item: InjectedContextItem): string {
   return `failed, exit code ${exit}`
 }
 
-// The first paragraph `heading` of harness-bridge's `messagePools/agentText.ts` writes
+// Must match the headings that `messagePools/agentText.ts` of harness-bridge writes
 const POOL_MESSAGE_HEADING = /^(Message|Question|Answer) \S+ (?:to your question \S+ )?from (.+) in pool "[^"\n]*":\n\n/
 const RETURNED_MESSAGE_HEADING = /^Returned \S+: your message \S+ never reached (.+) in pool "[^"\n]*"\. Its text:\n\n/
 
-/** A message of another agent as people read it: who sent it, and its Markdown without the heading of ids; null for any other injection. */
+/** A message of another agent as people read it: its sender, and its Markdown without the ids; null for any other injection. */
 export function poolMessageOf(item: InjectedContextItem): { label: string; markdown: string } | null {
   if (item.source.kind !== "toolServer") return null
   const withoutAddress = (member: string) => member.replace(/ \([^()\s]+\)$/, "")
@@ -509,13 +494,13 @@ export function poolMessageOf(item: InjectedContextItem): { label: string; markd
   return { label: `Message never reached ${withoutAddress(recipient)}`, markdown: item.text.slice(heading.length) }
 }
 
-/** The one line an injected context shows: an ended process's name and how it ended, a message's sender, any other injection's summary. */
+/** The one line an injected context shows. */
 export function injectedContextLabel(item: InjectedContextItem): string {
   if (item.source.kind === "process") return `${item.source.name} · ${processEnding(item)}`
   return poolMessageOf(item)?.label ?? item.summary
 }
 
-/** The tool of Pi's codemode: its call runs a JavaScript script (`{ code }`) whose calls are the call's nested calls. */
+/** Pi's tool that runs a JavaScript script, whose tool calls are the call's nested calls. */
 export const CODEMODE_TOOL = "codemode"
 
 /** The script of a codemode call; null for any other call or arguments without a script. */
@@ -526,7 +511,6 @@ export function codemodeScriptOf(toolName: string, args: unknown): string | null
 
 export type NestedCallState = "succeeded" | "failed" | "unfinished"
 
-/** How a nested call ended: no result means it never finished (contract codemode-calls). */
 export function nestedCallState(call: NestedToolCall): NestedCallState {
   if (!call.result) return "unfinished"
   return call.result.isError ? "failed" : "succeeded"
@@ -539,9 +523,9 @@ export function nestedCallDepths(calls: readonly NestedToolCall[]): Map<string, 
   return depths
 }
 
-/** One line for the user on a `factory-sync` message, whose wording agent-factory owns (`syncMessage`, `conflictText`). */
+/** One line for the user on the factory's message about changes it merged into the thread's branch. */
 export function branchSyncTitle(text: string): string {
-  // Only at the places the factory writes them: the diff below may hold the same words
+  // Must match `syncMessage` and `conflictText` of agent-factory, only where they stand: the diff below may hold the same words
   const isConflict = /^`[^`]+` moved, and this worktree conflicts with it/.test(text) || /^[^\n]*\n\nConflicts: /.test(text)
   if (isConflict) return "New changes conflict with this work, the agent resolves them"
   const files = /^Changed files that matter to your work:\n((?:- .*(?:\n|$))+)/m.exec(text)?.[1].trim().split("\n").length

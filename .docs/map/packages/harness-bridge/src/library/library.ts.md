@@ -45,12 +45,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`openLibrary`](#interface-openLibrary) | function | ×1 | ×0 |  | `packages/harness-bridge/src/library/library.ts:54-138` |
-| [`LibraryOptions`](#interface-LibraryOptions) | type | ×0 | ×0 | `directory`: by default the machine's library; `formats` (default: Claude's): the first that knows a path reads it. | `packages/harness-bridge/src/library/library.ts:45` |
+| [`openLibrary`](#interface-openLibrary) | function | ×1 | ×0 |  | `packages/harness-bridge/src/library/library.ts:39-123` |
+| [`LibraryOptions`](#interface-LibraryOptions) | type | ×0 | ×0 | `directory`: by default the machine's library. `formats`: by default Claude's; the first that knows a path reads it. | `packages/harness-bridge/src/library/library.ts:30` |
 
 <a id="interface-openLibrary"></a>
 
-**`openLibrary`** · `packages/harness-bridge/src/library/library.ts:54-138` · function · ×1 files · ×0 uses
+**`openLibrary`** · `packages/harness-bridge/src/library/library.ts:39-123` · function · ×1 files · ×0 uses
 
 ```ts
 export function openLibrary(options: LibraryOptions = {}): Library
@@ -58,10 +58,10 @@ export function openLibrary(options: LibraryOptions = {}): Library
 
 <a id="interface-LibraryOptions"></a>
 
-**`LibraryOptions`** · `packages/harness-bridge/src/library/library.ts:45` · type · ×0 files · ×0 uses
+**`LibraryOptions`** · `packages/harness-bridge/src/library/library.ts:30` · type · ×0 files · ×0 uses
 
 ```ts
 export type LibraryOptions
 ```
 
-`directory`: by default the machine's library; `formats` (default: Claude's): the first that knows a path reads it.
+`directory`: by default the machine's library. `formats`: by default Claude's; the first that knows a path reads it.

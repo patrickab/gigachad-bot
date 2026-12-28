@@ -37,18 +37,18 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SettingChange`](#interface-SettingChange) | class | ×1 | ×2 | A value and when it was chosen; `value` is None once it was removed, a document's value is its text. | `src/lib/machine_sync/settings_sync.py:80-84` |
-| [`receive`](#interface-receive) | function | ×1 | ×1 | Take over what another host has newer, return what this one has newer. | `src/lib/machine_sync/settings_sync.py:284-290` |
-| [`Changes`](#interface-Changes) | constant | ×0 | ×0 |  | `src/lib/machine_sync/settings_sync.py:87` |
-| [`EXCHANGE_SECONDS`](#interface-EXCHANGE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/machine_sync/settings_sync.py:62` |
-| [`LOOK_SECONDS`](#interface-LOOK_SECONDS) | constant | ×0 | ×0 |  | `src/lib/machine_sync/settings_sync.py:60` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/machine_sync/settings_sync.py:58` |
-| [`sync_forever`](#interface-sync_forever) | function | ×0 | ×0 | Keep the settings in step with the other hosts. Production only: they are its peers. | `src/lib/machine_sync/settings_sync.py:342-350` |
-| [`take_stock`](#interface-take_stock) | function | ×0 | ×0 | Everything this host holds, removed names included. Dates what changed since the last look. | `src/lib/machine_sync/settings_sync.py:124-191` |
+| [`SettingChange`](#interface-SettingChange) | class | ×1 | ×2 | A value and when it was chosen; `value` is None once it was removed, a document's value is its text. | `src/lib/machine_sync/settings_sync.py:72-76` |
+| [`receive`](#interface-receive) | function | ×1 | ×1 | Take over what another host has newer, return what this one has newer. | `src/lib/machine_sync/settings_sync.py:274-280` |
+| [`Changes`](#interface-Changes) | constant | ×0 | ×0 |  | `src/lib/machine_sync/settings_sync.py:79` |
+| [`EXCHANGE_SECONDS`](#interface-EXCHANGE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/machine_sync/settings_sync.py:54` |
+| [`LOOK_SECONDS`](#interface-LOOK_SECONDS) | constant | ×0 | ×0 |  | `src/lib/machine_sync/settings_sync.py:52` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/machine_sync/settings_sync.py:50` |
+| [`sync_forever`](#interface-sync_forever) | function | ×0 | ×0 | Keep the settings in step with the other hosts. Production only: the other hosts are its peers. | `src/lib/machine_sync/settings_sync.py:330-338` |
+| [`take_stock`](#interface-take_stock) | function | ×0 | ×0 | Everything this host holds, removed names included. Dates what changed since the last look. | `src/lib/machine_sync/settings_sync.py:116-181` |
 
 <a id="interface-SettingChange"></a>
 
-**`SettingChange`** · `src/lib/machine_sync/settings_sync.py:80-84` · class · ×1 files · ×2 uses
+**`SettingChange`** · `src/lib/machine_sync/settings_sync.py:72-76` · class · ×1 files · ×2 uses
 
 ```python
 class SettingChange(BaseModel)
@@ -58,7 +58,7 @@ A value and when it was chosen; `value` is None once it was removed, a document'
 
 <a id="interface-receive"></a>
 
-**`receive`** · `src/lib/machine_sync/settings_sync.py:284-290` · function · ×1 files · ×1 uses
+**`receive`** · `src/lib/machine_sync/settings_sync.py:274-280` · function · ×1 files · ×1 uses
 
 ```python
 def receive(pool: ConnectionPool, user_id: UUID, incoming: Changes) -> Changes
@@ -68,7 +68,7 @@ Take over what another host has newer, return what this one has newer.
 
 <a id="interface-Changes"></a>
 
-**`Changes`** · `src/lib/machine_sync/settings_sync.py:87` · constant · ×0 files · ×0 uses
+**`Changes`** · `src/lib/machine_sync/settings_sync.py:79` · constant · ×0 files · ×0 uses
 
 ```python
 Changes
@@ -76,7 +76,7 @@ Changes
 
 <a id="interface-EXCHANGE_SECONDS"></a>
 
-**`EXCHANGE_SECONDS`** · `src/lib/machine_sync/settings_sync.py:62` · constant · ×0 files · ×0 uses
+**`EXCHANGE_SECONDS`** · `src/lib/machine_sync/settings_sync.py:54` · constant · ×0 files · ×0 uses
 
 ```python
 EXCHANGE_SECONDS
@@ -84,7 +84,7 @@ EXCHANGE_SECONDS
 
 <a id="interface-LOOK_SECONDS"></a>
 
-**`LOOK_SECONDS`** · `src/lib/machine_sync/settings_sync.py:60` · constant · ×0 files · ×0 uses
+**`LOOK_SECONDS`** · `src/lib/machine_sync/settings_sync.py:52` · constant · ×0 files · ×0 uses
 
 ```python
 LOOK_SECONDS
@@ -92,7 +92,7 @@ LOOK_SECONDS
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/machine_sync/settings_sync.py:58` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/machine_sync/settings_sync.py:50` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -100,17 +100,17 @@ log
 
 <a id="interface-sync_forever"></a>
 
-**`sync_forever`** · `src/lib/machine_sync/settings_sync.py:342-350` · function · ×0 files · ×0 uses
+**`sync_forever`** · `src/lib/machine_sync/settings_sync.py:330-338` · function · ×0 files · ×0 uses
 
 ```python
 async def sync_forever(pool: ConnectionPool) -> None
 ```
 
-Keep the settings in step with the other hosts. Production only: they are its peers.
+Keep the settings in step with the other hosts. Production only: the other hosts are its peers.
 
 <a id="interface-take_stock"></a>
 
-**`take_stock`** · `src/lib/machine_sync/settings_sync.py:124-191` · function · ×0 files · ×0 uses
+**`take_stock`** · `src/lib/machine_sync/settings_sync.py:116-181` · function · ×0 files · ×0 uses
 
 ```python
 def take_stock(pool: ConnectionPool, user_id: UUID) -> dict[str, _Held]

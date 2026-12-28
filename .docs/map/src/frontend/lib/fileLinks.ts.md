@@ -32,24 +32,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resolveLocalFileHref`](#interface-resolveLocalFileHref) | function | ×2 | ×2 | Absolute path a markdown link or inline code names, null for anything else (URLs, anchors, API paths). | `src/frontend/lib/fileLinks.ts:21-36` |
-| [`remarkInlineCodeFileLinks`](#interface-remarkInlineCodeFileLinks) | function | ×1 | ×1 | Remark plugin: inline code holding one local path becomes a link to it, code already inside a link stays. | `src/frontend/lib/fileLinks.ts:54-65` |
+| [`resolveLocalFileHref`](#interface-resolveLocalFileHref) | function | ×2 | ×2 | Absolute path a markdown link or inline code names, null for anything else (URLs, anchors, API paths). Relative paths… | `src/frontend/lib/fileLinks.ts:20-35` |
+| [`remarkInlineCodeFileLinks`](#interface-remarkInlineCodeFileLinks) | function | ×1 | ×1 | Remark plugin: inline code holding one local path becomes a link to it, code already inside a link stays. | `src/frontend/lib/fileLinks.ts:52-63` |
 
 <a id="interface-resolveLocalFileHref"></a>
 
-**`resolveLocalFileHref`** · `src/frontend/lib/fileLinks.ts:21-36` · function · ×2 files · ×2 uses
+**`resolveLocalFileHref`** · `src/frontend/lib/fileLinks.ts:20-35` · function · ×2 files · ×2 uses
 
 ```ts
 export function resolveLocalFileHref(href: string, base: string): string | null
 ```
 
 Absolute path a markdown link or inline code names, null for anything else (URLs, anchors, API paths).
-
-- Relative paths resolve against `base`, a trailing `:line[:col]` is dropped, `~/` becomes the home directory `base` lies in, else it stays for the file API to expand
+Relative paths resolve against `base`, `:line[:col]` is dropped, and `~` stays where `base` lies in no home directory.
 
 <a id="interface-remarkInlineCodeFileLinks"></a>
 
-**`remarkInlineCodeFileLinks`** · `src/frontend/lib/fileLinks.ts:54-65` · function · ×1 files · ×1 uses
+**`remarkInlineCodeFileLinks`** · `src/frontend/lib/fileLinks.ts:52-63` · function · ×1 files · ×1 uses
 
 ```ts
 export function remarkInlineCodeFileLinks()

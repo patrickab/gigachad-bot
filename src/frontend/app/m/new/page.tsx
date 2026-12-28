@@ -1,5 +1,4 @@
-// The phone's new-session screen `/m/new?kind=agent|chat|task&repo=<path>&text=<first text>` (contract mobile-ui), all optional.
-// - `useSearchParams` needs a Suspense boundary in the static export
+// The phone's new-session screen `/m/new?kind=agent|chat|task&repo=<path>&text=<first text>` , all params optional.
 "use client"
 
 import { Suspense } from "react"

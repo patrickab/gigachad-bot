@@ -29,14 +29,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SESSIONS_FOLDER`](#interface-SESSIONS_FOLDER) | constant | ×1 | ×1 |  | `perf/bench/open_session.py:16` |
-| [`longest_thread`](#interface-longest_thread) | function | ×0 | ×0 |  | `perf/bench/open_session.py:42-52` |
-| [`main`](#interface-main) | function | ×0 | ×0 |  | `perf/bench/open_session.py:19-32` |
-| [`opening_reads`](#interface-opening_reads) | function | ×0 | ×0 | The transcript first, then what is read beside it. | `perf/bench/open_session.py:35-39` |
+| [`SESSIONS_FOLDER`](#interface-SESSIONS_FOLDER) | constant | ×1 | ×1 |  | `perf/bench/open_session.py:15` |
+| [`longest_thread`](#interface-longest_thread) | function | ×0 | ×0 |  | `perf/bench/open_session.py:41-51` |
+| [`main`](#interface-main) | function | ×0 | ×0 |  | `perf/bench/open_session.py:18-31` |
+| [`opening_reads`](#interface-opening_reads) | function | ×0 | ×0 | The transcript first, then what is read beside it. | `perf/bench/open_session.py:34-38` |
 
 <a id="interface-SESSIONS_FOLDER"></a>
 
-**`SESSIONS_FOLDER`** · `perf/bench/open_session.py:16` · constant · ×1 files · ×1 uses
+**`SESSIONS_FOLDER`** · `perf/bench/open_session.py:15` · constant · ×1 files · ×1 uses
 
 ```python
 SESSIONS_FOLDER
@@ -44,7 +44,7 @@ SESSIONS_FOLDER
 
 <a id="interface-longest_thread"></a>
 
-**`longest_thread`** · `perf/bench/open_session.py:42-52` · function · ×0 files · ×0 uses
+**`longest_thread`** · `perf/bench/open_session.py:41-51` · function · ×0 files · ×0 uses
 
 ```python
 def longest_thread(parser: argparse.ArgumentParser, backend: Backend) -> str
@@ -52,7 +52,7 @@ def longest_thread(parser: argparse.ArgumentParser, backend: Backend) -> str
 
 <a id="interface-main"></a>
 
-**`main`** · `perf/bench/open_session.py:19-32` · function · ×0 files · ×0 uses
+**`main`** · `perf/bench/open_session.py:18-31` · function · ×0 files · ×0 uses
 
 ```python
 def main() -> None
@@ -60,7 +60,7 @@ def main() -> None
 
 <a id="interface-opening_reads"></a>
 
-**`opening_reads`** · `perf/bench/open_session.py:35-39` · function · ×0 files · ×0 uses
+**`opening_reads`** · `perf/bench/open_session.py:34-38` · function · ×0 files · ×0 uses
 
 ```python
 def opening_reads(thread_id: str, range_params: dict[str, str]) -> list[Read]

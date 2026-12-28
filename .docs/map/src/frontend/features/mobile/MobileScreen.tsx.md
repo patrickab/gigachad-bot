@@ -27,7 +27,6 @@ Facts:
 - [`src/frontend/features/mobile/routes.ts`](routes.ts.md)
 - [`src/frontend/features/mobile/screenTrail.ts`](screenTrail.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
-- [`src/frontend/lib/clientSetup.ts`](../../lib/clientSetup.ts.md)
 - [`src/frontend/lib/perf/index.ts`](../../lib/perf/index.ts.md)
 - [`src/frontend/lib/settings/userSettings.ts`](../../lib/settings/userSettings.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -57,14 +56,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MobileScreen`](#interface-MobileScreen) | function | ×18 | ×44 | One phone page: header, a self-scrolling body, and the channel nav when it has no back link. | `src/frontend/features/mobile/MobileScreen.tsx:55-99` |
+| [`MobileScreen`](#interface-MobileScreen) | function | ×18 | ×44 |  | `src/frontend/features/mobile/MobileScreen.tsx:38-82` |
 
 <a id="interface-MobileScreen"></a>
 
-**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:55-99` · function · ×18 files · ×44 uses
+**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:38-82` · function · ×18 files · ×44 uses
 
 ```tsx
 export function MobileScreen({ title, subtitle, onTitle, back, actions, children }: MobileScreenProps)
 ```
-
-One phone page: header, a self-scrolling body, and the channel nav when it has no back link.

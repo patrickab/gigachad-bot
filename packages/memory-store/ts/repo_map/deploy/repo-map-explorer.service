@@ -1,8 +1,6 @@
-# systemd user unit: serves the repo-map explorer of the checkout ~/git/gigachad-bot on 127.0.0.1:4350 for gigachad's Docs view.
+# systemd user unit: serves the repo-map explorer of ~/git/gigachad-bot on 127.0.0.1:4350 for gigachad's Docs view.
 # Install steps: README.md, Viewer, "Explorer service".
-# - run-repo-map-explorer.sh finds the tailnet host the explorer answers: it never stands here
-# - --host 127.0.0.1 is explicit: the explorer never listens beyond loopback
-# - The port lies outside 4321-4341 (an ad hoc repo-map's range) and must equal the port of gigachad's REPO_MAP_EXPLORER_URL
+# The port must equal that of gigachad's REPO_MAP_EXPLORER_URL and lie outside 4321-4341, an ad hoc repo-map's range.
 
 [Unit]
 Description=repo-map explorer server (127.0.0.1:4350, shown in gigachad)

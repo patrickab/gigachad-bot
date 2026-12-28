@@ -1,11 +1,8 @@
+// An on/off switch.
 "use client"
 
 import { cn } from "@/lib/utils"
 
-/**
- * An on/off switch. Off: a recessed track (paper under surface-elevated). On: a filled ink track with a paper knob,
- * readable in both themes.
- */
 export function Switch({ label, checked, onToggle, disabled = false }: { label: string; checked: boolean; onToggle: () => void; disabled?: boolean }) {
   return (
     <button

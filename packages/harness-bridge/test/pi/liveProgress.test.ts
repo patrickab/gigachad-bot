@@ -1,5 +1,3 @@
-// The live events of the Pi engine end to end, on the fake Pi: the activities of a turn in order, the output of a running
-// tool, the values standing given to a later subscription, and nothing of them in a replay.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -35,7 +33,6 @@ afterAll(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-/** The session's events up to the first `isLast` accepts. */
 async function eventsUntil(isLast: (event: EngineEvent) => boolean, from?: EngineEvent["cursor"]): Promise<EngineEvent[]> {
   const seen: EngineEvent[] = [];
   for await (const event of engine.events({ session }, from)) {
@@ -73,7 +70,7 @@ test(
   TURN_TIMEOUT_MS,
 );
 
-/** What the group publishes for Pi's `records`, on a session of its own: the fake Pi runs no calls in parallel. */
+// On a session of its own: the fake Pi runs no calls in parallel.
 function publishedFor(records: object[]): object[] {
   const published: object[] = [];
   let observe: (record: object) => void = () => {};

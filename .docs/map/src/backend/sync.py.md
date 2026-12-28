@@ -27,6 +27,11 @@ Facts:
 
 - [`src/backend/`](../backend.md)
 
+## Imports
+
+- [`src/lib/storage/changes.py`](../lib/storage/changes.py.md)
+- [`src/lib/storage/postgres_pool.py`](../lib/storage/postgres_pool.py.md)
+
 ## Imported by
 
 - [`src/backend/routes/canvases.py`](routes/canvases.py.md)
@@ -37,43 +42,34 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_change_broker`](#interface-get_change_broker) | function | ×3 | ×4 | Return the process-wide broker shared by every SSE subscriber. | `src/backend/sync.py:149-151` |
-| [`CHANNEL`](#interface-CHANNEL) | constant | ×0 | ×0 |  | `src/backend/sync.py:27` |
-| [`ChangeBroker`](#interface-ChangeBroker) | class | ×0 | ×0 | Owns the LISTEN connection and the per-user subscriber queues. | `src/backend/sync.py:50-143` |
-| [`QUEUE_MAXSIZE`](#interface-QUEUE_MAXSIZE) | constant | ×0 | ×0 |  | `src/backend/sync.py:31` |
-| [`logger`](#interface-logger) | constant | ×0 | ×0 |  | `src/backend/sync.py:37` |
+| [`get_change_broker`](#interface-get_change_broker) | function | ×3 | ×4 | The broker all streams of this process share. | `src/backend/sync.py:136-138` |
+| [`ChangeBroker`](#interface-ChangeBroker) | class | ×0 | ×0 | Listens for committed changes and hands each to the subscribers of its user. | `src/backend/sync.py:43-130` |
+| [`QUEUE_MAXSIZE`](#interface-QUEUE_MAXSIZE) | constant | ×0 | ×0 |  | `src/backend/sync.py:24` |
+| [`logger`](#interface-logger) | constant | ×0 | ×0 |  | `src/backend/sync.py:30` |
 
 <a id="interface-get_change_broker"></a>
 
-**`get_change_broker`** · `src/backend/sync.py:149-151` · function · ×3 files · ×4 uses
+**`get_change_broker`** · `src/backend/sync.py:136-138` · function · ×3 files · ×4 uses
 
 ```python
 def get_change_broker() -> ChangeBroker
 ```
 
-Return the process-wide broker shared by every SSE subscriber.
-
-<a id="interface-CHANNEL"></a>
-
-**`CHANNEL`** · `src/backend/sync.py:27` · constant · ×0 files · ×0 uses
-
-```python
-CHANNEL
-```
+The broker all streams of this process share.
 
 <a id="interface-ChangeBroker"></a>
 
-**`ChangeBroker`** · `src/backend/sync.py:50-143` · class · ×0 files · ×0 uses
+**`ChangeBroker`** · `src/backend/sync.py:43-130` · class · ×0 files · ×0 uses
 
 ```python
 class ChangeBroker
 ```
 
-Owns the LISTEN connection and the per-user subscriber queues.
+Listens for committed changes and hands each to the subscribers of its user.
 
 <a id="interface-QUEUE_MAXSIZE"></a>
 
-**`QUEUE_MAXSIZE`** · `src/backend/sync.py:31` · constant · ×0 files · ×0 uses
+**`QUEUE_MAXSIZE`** · `src/backend/sync.py:24` · constant · ×0 files · ×0 uses
 
 ```python
 QUEUE_MAXSIZE
@@ -81,7 +77,7 @@ QUEUE_MAXSIZE
 
 <a id="interface-logger"></a>
 
-**`logger`** · `src/backend/sync.py:37` · constant · ×0 files · ×0 uses
+**`logger`** · `src/backend/sync.py:30` · constant · ×0 files · ×0 uses
 
 ```python
 logger

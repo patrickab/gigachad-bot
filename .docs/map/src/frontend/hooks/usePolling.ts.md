@@ -3,9 +3,9 @@
 React hooks that repeat a load at an interval, pausing while the page is hidden, and tell whether the page is visible
 
 Provides:
-- The load runs at once when polling starts and then at every interval, with an optional extra run on window focus
+- The load runs at once when polling starts, unless the caller has activation wait one interval, and then at every interval, with an optional extra run on window focus
 - The load gets a signal that aborts when its polling run stops, so it can drop a late result
-- The one page-visibility hook, also used by the shared factory reads
+- A page-visibility hook, also used by the shared factory reads
 
 Invariants:
 - Two loads of the same polling run never overlap: a tick during a running load is skipped
@@ -14,6 +14,7 @@ Facts:
 - Each restart begins a fresh overlap guard, so a load of the previous run can still be in flight beside it
 - The load has to handle its own failures: a rejection is not caught here
 - Polling continues on a hidden page only when asked for
+- A page that shows again runs the load at once, also where activation waits
 
 ## Directory
 
@@ -47,22 +48,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePolling`](#interface-usePolling) | function | ×15 | ×17 | Run `load` at once and then every `intervalMs` while polling, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-67` |
+| [`usePolling`](#interface-usePolling) | function | ×15 | ×17 | Run `load` at once and then every `intervalMs`, never twice at the same time. | `src/frontend/hooks/usePolling.ts:39-74` |
 | [`usePageVisible`](#interface-usePageVisible) | function | ×8 | ×8 | Whether the page is visible: not in a background browser tab or a minimized window. | `src/frontend/hooks/usePolling.ts:28-30` |
 
 <a id="interface-usePolling"></a>
 
-**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-67` · function · ×15 files · ×17 uses
+**`usePolling`** · `src/frontend/hooks/usePolling.ts:39-74` · function · ×15 files · ×17 uses
 
 ```ts
-export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | void, { intervalMs, active = true, refreshOnFocus = false, runWhileHidden = false, restartKey }: PollingOptions): void
+export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | void, { intervalMs, active = true, runsOnActivation = true, refreshOnFocus = false, runWhileHidden = false, restartKey }: PollingOptions): void
 ```
 
-Run `load` at once and then every `intervalMs` while polling, never twice at the same time.
+Run `load` at once and then every `intervalMs`, never twice at the same time.
 
-- Each start (activation, `intervalMs` or `restartKey` change, the page showing again) begins with a run and a fresh in-flight guard
-- `load` gets a signal that aborts when that polling run stops, so a late result can be dropped
-- The latest `load` is always called, so it may be an inline closure
+- Each start (activation, a new `intervalMs` or `restartKey`, the page showing again) begins with a run, even beside an earlier one still under way
+- `load` gets a signal that aborts when polling stops, so a late result can be dropped
+- `load` may be an inline closure: the latest one is called
 
 <a id="interface-usePageVisible"></a>
 

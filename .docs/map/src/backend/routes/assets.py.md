@@ -42,12 +42,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_asset`](#interface-get_asset) | function | ×0 | ×0 |  | `src/backend/routes/assets.py:32-48` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/assets.py:18` |
+| [`get_asset`](#interface-get_asset) | function | ×0 | ×0 |  | `src/backend/routes/assets.py:28-42` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/assets.py:14` |
 
 <a id="interface-get_asset"></a>
 
-**`get_asset`** · `src/backend/routes/assets.py:32-48` · function · ×0 files · ×0 uses
+**`get_asset`** · `src/backend/routes/assets.py:28-42` · function · ×0 files · ×0 uses
 
 ```python
 def get_asset(
@@ -60,7 +60,7 @@ def get_asset(
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/assets.py:18` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/assets.py:14` · constant · ×0 files · ×0 uses
 
 ```python
 router

@@ -1,5 +1,4 @@
 // The desktop app's frame around the tab stack: sidebar, pickers, and the windows the settings menu opens over every tab.
-// - Those windows load on demand (`LazySettings.ts`), so opening one never weighs on the start page
 "use client"
 
 import { useCallback, useState, type ReactNode } from "react"
@@ -18,13 +17,10 @@ interface AppChromeProps {
   onProjectRenamed: (oldSlug: string, newSlug: string) => void
   onNewChat: (slug: string | null) => void
   onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void
-  /** The last chat reveal: its question is marked in the sidebar's branch rows. */
   reveal: ChatReveal
-  /** The tab stack. */
   children: ReactNode
 }
 
-/** What the app shows once around its tabs: the sidebar, the pickers, the prompt editor, the store and the machines, which stay open over every tab. */
 export function AppChrome({ onOpenChat, onOpenProject, onProjectRenamed, onNewChat, onOpenItem, reveal, children }: AppChromeProps) {
   const [promptEditorOpen, setPromptEditorOpen] = useState(false)
   const editPrompts = useCallback(() => setPromptEditorOpen(true), [])

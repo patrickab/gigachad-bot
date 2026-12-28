@@ -1,5 +1,4 @@
-// The user's skill library as the composer's `$<name>` calls, next to what the session itself offers. The backend
-// expands a call at send, so the commands work before a session exists.
+// What `/`, `$` and `@` offer in a coding agent's composer: the session's commands, the user's skill library and files.
 "use client"
 
 import { useCallback, useMemo } from "react"
@@ -20,7 +19,7 @@ export interface ComposerCommands {
   completionNote: (text: string) => string | undefined
 }
 
-/** What `/`, `$` and `@` offer in a composer: `sessionCommands` with the skill library, and `files`. Without a library until it is read, or when that fails. */
+/** The skill library is missing until it is read, and when that fails. */
 export function useSkillCommands(sessionCommands: readonly PiCommand[], files: readonly string[], areSessionCommandsLoading: boolean): ComposerCommands {
   const skills = useLoaded("library", loadSkills).value
   const commands = useMemo(() => withSkills(sessionCommands, skills ?? []), [sessionCommands, skills])

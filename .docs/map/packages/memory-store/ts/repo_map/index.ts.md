@@ -73,13 +73,13 @@ Facts:
 | [`FileState`](notes/types.ts.md#interface-FileState) | re-export | ×7 | ×19 | from packages/memory-store/ts/repo_map/notes/types.ts | `packages/memory-store/ts/repo_map/index.ts:39` |
 | [`DirectoryView`](notes/types.ts.md#interface-DirectoryView) | re-export | ×4 | ×7 | from packages/memory-store/ts/repo_map/notes/types.ts | `packages/memory-store/ts/repo_map/index.ts:35` |
 | [`FileView`](notes/types.ts.md#interface-FileView) | re-export | ×4 | ×9 | from packages/memory-store/ts/repo_map/notes/types.ts | `packages/memory-store/ts/repo_map/index.ts:41` |
-| [`listRepositories`](store.ts.md#interface-listRepositories) | re-export | ×4 | ×5 | from packages/memory-store/ts/repo_map/store.ts | `packages/memory-store/ts/repo_map/index.ts:32` |
+| [`listRepositories`](store.ts.md#interface-listRepositories) | re-export | ×4 | ×4 | from packages/memory-store/ts/repo_map/store.ts | `packages/memory-store/ts/repo_map/index.ts:32` |
 | [`readRepository`](notes/snapshot.ts.md#interface-readRepository) | re-export | ×4 | ×7 | from packages/memory-store/ts/repo_map/notes/snapshot.ts | `packages/memory-store/ts/repo_map/index.ts:6` |
 | [`DirectoryMapView`](views/types.ts.md#interface-DirectoryMapView) | re-export | ×2 | ×3 | from packages/memory-store/ts/repo_map/views/types.ts | `packages/memory-store/ts/repo_map/index.ts:18` |
+| [`Overview`](types.ts.md#interface-Overview) | re-export | ×2 | ×3 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:60` |
 | [`RepositorySnapshot`](notes/types.ts.md#interface-RepositorySnapshot) | re-export | ×2 | ×7 | from packages/memory-store/ts/repo_map/notes/types.ts | `packages/memory-store/ts/repo_map/index.ts:51` |
 | [`repoStoreName`](git.ts.md#interface-repoStoreName) | re-export | ×2 | ×2 | from packages/memory-store/ts/repo_map/git.ts | `packages/memory-store/ts/repo_map/index.ts:54` |
 | [`resolveStore`](store.ts.md#interface-resolveStore) | re-export | ×2 | ×2 | from packages/memory-store/ts/repo_map/store.ts | `packages/memory-store/ts/repo_map/index.ts:32` |
-| [`ContentHash`](notes/types.ts.md#interface-ContentHash) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/notes/types.ts | `packages/memory-store/ts/repo_map/index.ts:34` |
 | [`DirectoryFull`](views/types.ts.md#interface-DirectoryFull) | re-export | ×1 | ×3 | from packages/memory-store/ts/repo_map/views/types.ts | `packages/memory-store/ts/repo_map/index.ts:17` |
 | [`FileEntry`](notes/types.ts.md#interface-FileEntry) | re-export | ×1 | ×4 | from packages/memory-store/ts/repo_map/notes/types.ts | `packages/memory-store/ts/repo_map/index.ts:36` |
 | [`FileInterface`](notes/types.ts.md#interface-FileInterface) | re-export | ×1 | ×5 | from packages/memory-store/ts/repo_map/notes/types.ts | `packages/memory-store/ts/repo_map/index.ts:37` |
@@ -89,11 +89,10 @@ Facts:
 | [`MapViewEntry`](views/types.ts.md#interface-MapViewEntry) | re-export | ×1 | ×2 | from packages/memory-store/ts/repo_map/views/types.ts | `packages/memory-store/ts/repo_map/index.ts:24` |
 | [`MapViewRequest`](views/types.ts.md#interface-MapViewRequest) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/views/types.ts | `packages/memory-store/ts/repo_map/index.ts:25` |
 | [`NoteRead`](notes/types.ts.md#interface-NoteRead) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/notes/types.ts | `packages/memory-store/ts/repo_map/index.ts:43` |
-| [`Overview`](types.ts.md#interface-Overview) | re-export | ×1 | ×2 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:60` |
 | [`RenderResult`](render/render.ts.md#interface-RenderResult) | re-export | ×1 | ×2 | from packages/memory-store/ts/repo_map/render/render.ts | `packages/memory-store/ts/repo_map/index.ts:29` |
 | [`ResolvedStore`](store.ts.md#interface-ResolvedStore) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/store.ts | `packages/memory-store/ts/repo_map/index.ts:32` |
-| [`StaleReason`](types.ts.md#interface-StaleReason) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:66` |
-| [`StoreOptions`](types.ts.md#interface-StoreOptions) | re-export | ×1 | ×2 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:67` |
+| [`StaleReason`](types.ts.md#interface-StaleReason) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:67` |
+| [`StoreOptions`](types.ts.md#interface-StoreOptions) | re-export | ×1 | ×2 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:68` |
 | [`directoryMapViewOf`](views/views.ts.md#interface-directoryMapViewOf) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/views/views.ts | `packages/memory-store/ts/repo_map/index.ts:14` |
 | [`headCommit`](git.ts.md#interface-headCommit) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/git.ts | `packages/memory-store/ts/repo_map/index.ts:54` |
 | [`noteStates`](notes/read.ts.md#interface-noteStates) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/notes/read.ts | `packages/memory-store/ts/repo_map/index.ts:3` |
@@ -107,6 +106,7 @@ Facts:
 | [`AffectedTestsRequest`](affected-tests.ts.md#interface-AffectedTestsRequest) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/affected-tests.ts | `packages/memory-store/ts/repo_map/index.ts:31` |
 | [`Author`](types.ts.md#interface-Author) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:57` |
 | [`ChangeRow`](types.ts.md#interface-ChangeRow) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:58` |
+| [`ContentHash`](notes/types.ts.md#interface-ContentHash) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/notes/types.ts | `packages/memory-store/ts/repo_map/index.ts:34` |
 | [`DirectoriesRead`](notes/snapshot.ts.md#interface-DirectoriesRead) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/notes/snapshot.ts | `packages/memory-store/ts/repo_map/index.ts:6` |
 | [`DirectoryPath`](types.ts.md#interface-DirectoryPath) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:59` |
 | [`DirectoryState`](views/types.ts.md#interface-DirectoryState) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/views/types.ts | `packages/memory-store/ts/repo_map/index.ts:19` |
@@ -124,19 +124,21 @@ Facts:
 | [`NotesReadOptions`](notes/types.ts.md#interface-NotesReadOptions) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/notes/types.ts | `packages/memory-store/ts/repo_map/index.ts:49` |
 | [`NotesWrite`](notes/types.ts.md#interface-NotesWrite) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/notes/types.ts | `packages/memory-store/ts/repo_map/index.ts:50` |
 | [`OVERVIEW_WRITER_GUIDANCE`](notes/guidance.ts.md#interface-OVERVIEW_WRITER_GUIDANCE) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/notes/guidance.ts | `packages/memory-store/ts/repo_map/index.ts:9` |
-| [`OverviewParts`](types.ts.md#interface-OverviewParts) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:61` |
-| [`OverviewPartsWrite`](types.ts.md#interface-OverviewPartsWrite) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:62` |
-| [`OverviewVersion`](types.ts.md#interface-OverviewVersion) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:63` |
-| [`OverviewWrite`](types.ts.md#interface-OverviewWrite) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:64` |
-| [`PageFile`](types.ts.md#interface-PageFile) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:65` |
+| [`OverviewConfirm`](types.ts.md#interface-OverviewConfirm) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:61` |
+| [`OverviewParts`](types.ts.md#interface-OverviewParts) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:62` |
+| [`OverviewPartsWrite`](types.ts.md#interface-OverviewPartsWrite) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:63` |
+| [`OverviewVersion`](types.ts.md#interface-OverviewVersion) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:64` |
+| [`OverviewWrite`](types.ts.md#interface-OverviewWrite) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:65` |
+| [`PageFile`](types.ts.md#interface-PageFile) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:66` |
 | [`RenderOptions`](render/render.ts.md#interface-RenderOptions) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/render/render.ts | `packages/memory-store/ts/repo_map/index.ts:29` |
 | [`RepoMapError`](types.ts.md#interface-RepoMapError) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:56` |
 | [`RepositoryIndex`](views/types.ts.md#interface-RepositoryIndex) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/views/types.ts | `packages/memory-store/ts/repo_map/index.ts:26` |
 | [`SnapshotDiagnostics`](notes/types.ts.md#interface-SnapshotDiagnostics) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/notes/types.ts | `packages/memory-store/ts/repo_map/index.ts:52` |
 | [`UnknownMapPath`](views/types.ts.md#interface-UnknownMapPath) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/views/types.ts | `packages/memory-store/ts/repo_map/index.ts:27` |
-| [`WriteResult`](types.ts.md#interface-WriteResult) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:68` |
+| [`WriteResult`](types.ts.md#interface-WriteResult) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/types.ts | `packages/memory-store/ts/repo_map/index.ts:69` |
 | [`affectedTests`](affected-tests.ts.md#interface-affectedTests) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/affected-tests.ts | `packages/memory-store/ts/repo_map/index.ts:31` |
 | [`confirmNotes`](notes/write.ts.md#interface-confirmNotes) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/notes/write.ts | `packages/memory-store/ts/repo_map/index.ts:4` |
+| [`confirmOverview`](pages/page.ts.md#interface-confirmOverview) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/pages/page.ts | `packages/memory-store/ts/repo_map/index.ts:2` |
 | [`isRenderedPath`](module-map/tree.ts.md#interface-isRenderedPath) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/module-map/tree.ts | `packages/memory-store/ts/repo_map/index.ts:30` |
 | [`readNote`](notes/read.ts.md#interface-readNote) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/notes/read.ts | `packages/memory-store/ts/repo_map/index.ts:3` |
 | [`readNoteVersions`](notes/read.ts.md#interface-readNoteVersions) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/notes/read.ts | `packages/memory-store/ts/repo_map/index.ts:3` |
@@ -176,7 +178,7 @@ Defined in [`packages/memory-store/ts/repo_map/notes/types.ts`](notes/types.ts.m
 
 <a id="interface-listRepositories"></a>
 
-**`listRepositories`** · `packages/memory-store/ts/repo_map/index.ts:32` · re-export · ×4 files · ×5 uses
+**`listRepositories`** · `packages/memory-store/ts/repo_map/index.ts:32` · re-export · ×4 files · ×4 uses
 
 Defined in [`packages/memory-store/ts/repo_map/store.ts`](store.ts.md#interface-listRepositories)
 
@@ -191,6 +193,12 @@ Defined in [`packages/memory-store/ts/repo_map/notes/snapshot.ts`](notes/snapsho
 **`DirectoryMapView`** · `packages/memory-store/ts/repo_map/index.ts:18` · re-export · ×2 files · ×3 uses
 
 Defined in [`packages/memory-store/ts/repo_map/views/types.ts`](views/types.ts.md#interface-DirectoryMapView)
+
+<a id="interface-Overview"></a>
+
+**`Overview`** · `packages/memory-store/ts/repo_map/index.ts:60` · re-export · ×2 files · ×3 uses
+
+Defined in [`packages/memory-store/ts/repo_map/types.ts`](types.ts.md#interface-Overview)
 
 <a id="interface-RepositorySnapshot"></a>
 
@@ -209,12 +217,6 @@ Defined in [`packages/memory-store/ts/repo_map/git.ts`](git.ts.md#interface-repo
 **`resolveStore`** · `packages/memory-store/ts/repo_map/index.ts:32` · re-export · ×2 files · ×2 uses
 
 Defined in [`packages/memory-store/ts/repo_map/store.ts`](store.ts.md#interface-resolveStore)
-
-<a id="interface-ContentHash"></a>
-
-**`ContentHash`** · `packages/memory-store/ts/repo_map/index.ts:34` · re-export · ×1 files · ×1 uses
-
-Defined in [`packages/memory-store/ts/repo_map/notes/types.ts`](notes/types.ts.md#interface-ContentHash)
 
 <a id="interface-DirectoryFull"></a>
 
@@ -270,12 +272,6 @@ Defined in [`packages/memory-store/ts/repo_map/views/types.ts`](views/types.ts.m
 
 Defined in [`packages/memory-store/ts/repo_map/notes/types.ts`](notes/types.ts.md#interface-NoteRead)
 
-<a id="interface-Overview"></a>
-
-**`Overview`** · `packages/memory-store/ts/repo_map/index.ts:60` · re-export · ×1 files · ×2 uses
-
-Defined in [`packages/memory-store/ts/repo_map/types.ts`](types.ts.md#interface-Overview)
-
 <a id="interface-RenderResult"></a>
 
 **`RenderResult`** · `packages/memory-store/ts/repo_map/index.ts:29` · re-export · ×1 files · ×2 uses
@@ -290,13 +286,13 @@ Defined in [`packages/memory-store/ts/repo_map/store.ts`](store.ts.md#interface-
 
 <a id="interface-StaleReason"></a>
 
-**`StaleReason`** · `packages/memory-store/ts/repo_map/index.ts:66` · re-export · ×1 files · ×1 uses
+**`StaleReason`** · `packages/memory-store/ts/repo_map/index.ts:67` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/memory-store/ts/repo_map/types.ts`](types.ts.md#interface-StaleReason)
 
 <a id="interface-StoreOptions"></a>
 
-**`StoreOptions`** · `packages/memory-store/ts/repo_map/index.ts:67` · re-export · ×1 files · ×2 uses
+**`StoreOptions`** · `packages/memory-store/ts/repo_map/index.ts:68` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/memory-store/ts/repo_map/types.ts`](types.ts.md#interface-StoreOptions)
 
@@ -377,6 +373,12 @@ Defined in [`packages/memory-store/ts/repo_map/types.ts`](types.ts.md#interface-
 **`ChangeRow`** · `packages/memory-store/ts/repo_map/index.ts:58` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/repo_map/types.ts`](types.ts.md#interface-ChangeRow)
+
+<a id="interface-ContentHash"></a>
+
+**`ContentHash`** · `packages/memory-store/ts/repo_map/index.ts:34` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/memory-store/ts/repo_map/notes/types.ts`](notes/types.ts.md#interface-ContentHash)
 
 <a id="interface-DirectoriesRead"></a>
 
@@ -480,33 +482,39 @@ Defined in [`packages/memory-store/ts/repo_map/notes/types.ts`](notes/types.ts.m
 
 Defined in [`packages/memory-store/ts/repo_map/notes/guidance.ts`](notes/guidance.ts.md#interface-OVERVIEW_WRITER_GUIDANCE)
 
+<a id="interface-OverviewConfirm"></a>
+
+**`OverviewConfirm`** · `packages/memory-store/ts/repo_map/index.ts:61` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/memory-store/ts/repo_map/types.ts`](types.ts.md#interface-OverviewConfirm)
+
 <a id="interface-OverviewParts"></a>
 
-**`OverviewParts`** · `packages/memory-store/ts/repo_map/index.ts:61` · re-export · ×0 files · ×0 uses
+**`OverviewParts`** · `packages/memory-store/ts/repo_map/index.ts:62` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/repo_map/types.ts`](types.ts.md#interface-OverviewParts)
 
 <a id="interface-OverviewPartsWrite"></a>
 
-**`OverviewPartsWrite`** · `packages/memory-store/ts/repo_map/index.ts:62` · re-export · ×0 files · ×0 uses
+**`OverviewPartsWrite`** · `packages/memory-store/ts/repo_map/index.ts:63` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/repo_map/types.ts`](types.ts.md#interface-OverviewPartsWrite)
 
 <a id="interface-OverviewVersion"></a>
 
-**`OverviewVersion`** · `packages/memory-store/ts/repo_map/index.ts:63` · re-export · ×0 files · ×0 uses
+**`OverviewVersion`** · `packages/memory-store/ts/repo_map/index.ts:64` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/repo_map/types.ts`](types.ts.md#interface-OverviewVersion)
 
 <a id="interface-OverviewWrite"></a>
 
-**`OverviewWrite`** · `packages/memory-store/ts/repo_map/index.ts:64` · re-export · ×0 files · ×0 uses
+**`OverviewWrite`** · `packages/memory-store/ts/repo_map/index.ts:65` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/repo_map/types.ts`](types.ts.md#interface-OverviewWrite)
 
 <a id="interface-PageFile"></a>
 
-**`PageFile`** · `packages/memory-store/ts/repo_map/index.ts:65` · re-export · ×0 files · ×0 uses
+**`PageFile`** · `packages/memory-store/ts/repo_map/index.ts:66` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/repo_map/types.ts`](types.ts.md#interface-PageFile)
 
@@ -542,7 +550,7 @@ Defined in [`packages/memory-store/ts/repo_map/views/types.ts`](views/types.ts.m
 
 <a id="interface-WriteResult"></a>
 
-**`WriteResult`** · `packages/memory-store/ts/repo_map/index.ts:68` · re-export · ×0 files · ×0 uses
+**`WriteResult`** · `packages/memory-store/ts/repo_map/index.ts:69` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/repo_map/types.ts`](types.ts.md#interface-WriteResult)
 
@@ -557,6 +565,12 @@ Defined in [`packages/memory-store/ts/repo_map/affected-tests.ts`](affected-test
 **`confirmNotes`** · `packages/memory-store/ts/repo_map/index.ts:4` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/repo_map/notes/write.ts`](notes/write.ts.md#interface-confirmNotes)
+
+<a id="interface-confirmOverview"></a>
+
+**`confirmOverview`** · `packages/memory-store/ts/repo_map/index.ts:2` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/memory-store/ts/repo_map/pages/page.ts`](pages/page.ts.md#interface-confirmOverview)
 
 <a id="interface-isRenderedPath"></a>
 

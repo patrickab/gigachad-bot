@@ -19,7 +19,8 @@
  * - Thread records `<factoryHome>/threads/<engine session id>.json`: written by the launcher before each run, read by
  *   `agent-call.ts` and the shell of a reading thread (`pi/thread-shell.ts`), dropped by `revokeThread`
  * - Supervisor bindings `<factoryHome>/supervisors/<session id>.json`: written by the process when it binds a
- *   supervisor grant, dropped with the session's tokens on `revoke`; a session never has both a record and a binding.
+ *   supervisor grant, dropped with the session's tokens on `revoke` or with its last supervisor token on `revokeGrant`;
+ *   a session never has both a record and a binding.
  *   A supervisor's session is gigachad's id of its thread; the engine's id, where it differs, is the binding's
  *   `engineSession`, used for engine calls only
  * - Delivery records `<factoryHome>/engine-sessions/<session id>.json`: an engine session whose own Pi process delivers
@@ -261,7 +262,10 @@ export async function bindGrant(grant: string, session: string, engineSession?: 
   await control({ op: "bind", grant, session, ...(engineSession === undefined || engineSession === session ? {} : { engineSession }) });
 }
 
-/** Drops an issued, unbound grant; one that is bound or gone is no error (`revokeSession` drops a bound one). */
+/**
+ * Drops the grant's token, bound or not; a gone one is no error. A restarted server no longer knows the id: a grant bound
+ * before then goes with `revokeSession` only.
+ */
 export async function revokeGrant(grant: string): Promise<void> {
   await control({ op: "revokeGrant", grant });
 }

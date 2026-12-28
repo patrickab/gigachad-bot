@@ -35,25 +35,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`dump_json`](#interface-dump_json) | function | ×4 | ×8 | Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:21-27` |
-| [`load_json`](#interface-load_json) | function | ×4 | ×8 | Parse a stored document. ValueError when it is malformed. | `src/lib/foundation/json_io.py:12-18` |
+| [`dump_json`](#interface-dump_json) | function | ×4 | ×8 | *data* as compact UTF-8, ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:18-24` |
+| [`load_json`](#interface-load_json) | function | ×4 | ×8 | Parse *content*, ValueError when it is malformed. | `src/lib/foundation/json_io.py:9-15` |
 
 <a id="interface-dump_json"></a>
 
-**`dump_json`** · `src/lib/foundation/json_io.py:21-27` · function · ×4 files · ×8 uses
+**`dump_json`** · `src/lib/foundation/json_io.py:18-24` · function · ×4 files · ×8 uses
 
 ```python
 def dump_json(data: dict[str, Any] | list[Any]) -> bytes
 ```
 
-Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded.
+*data* as compact UTF-8, ValueError when a text cannot be encoded.
 
 <a id="interface-load_json"></a>
 
-**`load_json`** · `src/lib/foundation/json_io.py:12-18` · function · ×4 files · ×8 uses
+**`load_json`** · `src/lib/foundation/json_io.py:9-15` · function · ×4 files · ×8 uses
 
 ```python
 def load_json(content: bytes) -> Any
 ```
 
-Parse a stored document. ValueError when it is malformed.
+Parse *content*, ValueError when it is malformed.

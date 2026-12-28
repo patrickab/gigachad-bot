@@ -28,11 +28,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useOutsidePress`](#interface-useOutsidePress) | function | ×4 | ×4 | Call `onOutside` on a document press outside `ref` while `active`; no Escape handling. | `src/frontend/hooks/useOutsidePress.ts:7-15` |
+| [`useOutsidePress`](#interface-useOutsidePress) | function | ×4 | ×4 | Call `onOutside` on a press outside `ref` while `active`. | `src/frontend/hooks/useOutsidePress.ts:8-16` |
 
 <a id="interface-useOutsidePress"></a>
 
-**`useOutsidePress`** · `src/frontend/hooks/useOutsidePress.ts:7-15` · function · ×4 files · ×4 uses
+**`useOutsidePress`** · `src/frontend/hooks/useOutsidePress.ts:8-16` · function · ×4 files · ×4 uses
 
 ```ts
 export function useOutsidePress(
@@ -42,4 +42,4 @@ export function useOutsidePress(
 )
 ```
 
-Call `onOutside` on a document press outside `ref` while `active`; no Escape handling.
+Call `onOutside` on a press outside `ref` while `active`.

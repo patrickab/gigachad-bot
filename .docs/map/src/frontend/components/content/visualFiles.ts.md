@@ -1,6 +1,6 @@
 # `src/frontend/components/content/visualFiles.ts`
 
-How a saved visual is told from other documents: by the ending of its file name (`VisualActions.tsx` stores them).
+Tells saved plots and diagrams from other documents by the ending of their file name.
 
 ## Directory
 
@@ -19,31 +19,29 @@ How a saved visual is told from other documents: by the ending of its file name 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`visualTitle`](#interface-visualTitle) | constant | ×3 | ×3 | `name` as the user gave it. | `src/frontend/components/content/visualFiles.ts:11` |
-| [`DIAGRAM_EXTENSION`](#interface-DIAGRAM_EXTENSION) | constant | ×2 | ×2 | Still Markdown to everything that opens it. | `src/frontend/components/content/visualFiles.ts:5` |
+| [`visualTitle`](#interface-visualTitle) | constant | ×3 | ×3 | The file name without the ending of a visual. | `src/frontend/components/content/visualFiles.ts:10` |
+| [`DIAGRAM_EXTENSION`](#interface-DIAGRAM_EXTENSION) | constant | ×2 | ×2 |  | `src/frontend/components/content/visualFiles.ts:4` |
 | [`PLOT_EXTENSION`](#interface-PLOT_EXTENSION) | constant | ×2 | ×2 |  | `src/frontend/components/content/visualFiles.ts:3` |
-| [`isDiagramPath`](#interface-isDiagramPath) | constant | ×2 | ×2 |  | `src/frontend/components/content/visualFiles.ts:8` |
-| [`isPlotPath`](#interface-isPlotPath) | constant | ×2 | ×4 |  | `src/frontend/components/content/visualFiles.ts:7` |
+| [`isDiagramPath`](#interface-isDiagramPath) | constant | ×2 | ×2 |  | `src/frontend/components/content/visualFiles.ts:7` |
+| [`isPlotPath`](#interface-isPlotPath) | constant | ×2 | ×4 |  | `src/frontend/components/content/visualFiles.ts:6` |
 
 <a id="interface-visualTitle"></a>
 
-**`visualTitle`** · `src/frontend/components/content/visualFiles.ts:11` · constant · ×3 files · ×3 uses
+**`visualTitle`** · `src/frontend/components/content/visualFiles.ts:10` · constant · ×3 files · ×3 uses
 
 ```ts
 export const visualTitle
 ```
 
-`name` as the user gave it.
+The file name without the ending of a visual.
 
 <a id="interface-DIAGRAM_EXTENSION"></a>
 
-**`DIAGRAM_EXTENSION`** · `src/frontend/components/content/visualFiles.ts:5` · constant · ×2 files · ×2 uses
+**`DIAGRAM_EXTENSION`** · `src/frontend/components/content/visualFiles.ts:4` · constant · ×2 files · ×2 uses
 
 ```ts
 export const DIAGRAM_EXTENSION
 ```
-
-Still Markdown to everything that opens it.
 
 <a id="interface-PLOT_EXTENSION"></a>
 
@@ -55,7 +53,7 @@ export const PLOT_EXTENSION
 
 <a id="interface-isDiagramPath"></a>
 
-**`isDiagramPath`** · `src/frontend/components/content/visualFiles.ts:8` · constant · ×2 files · ×2 uses
+**`isDiagramPath`** · `src/frontend/components/content/visualFiles.ts:7` · constant · ×2 files · ×2 uses
 
 ```ts
 export const isDiagramPath
@@ -63,7 +61,7 @@ export const isDiagramPath
 
 <a id="interface-isPlotPath"></a>
 
-**`isPlotPath`** · `src/frontend/components/content/visualFiles.ts:7` · constant · ×2 files · ×4 uses
+**`isPlotPath`** · `src/frontend/components/content/visualFiles.ts:6` · constant · ×2 files · ×4 uses
 
 ```ts
 export const isPlotPath

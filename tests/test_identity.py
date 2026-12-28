@@ -62,7 +62,7 @@ FOREIGN_HOSTS = ["evil.example:8001", "localhost.evil.example", "192.168.1.5:800
 
 @pytest.fixture
 def host_client(monkeypatch):
-    """A client of a route that answers its login, on a development backend with the development login `me`."""
+    """A client of a route that answers its login; the backend's development login is `me`."""
     monkeypatch.setenv("GIGACHAD_ENV", "development")
     monkeypatch.setenv("GIGACHAD_DEV_USER", "me")
     monkeypatch.setenv("GIGACHAD_ALLOWED_LOGINS", "carol@example.test, Alice@Example.test")
@@ -121,7 +121,7 @@ def test_postgres_identity_requires_uuid_device_id(postgres_identity):
 
 
 def _device_row(pool, device_id: str) -> tuple:
-    """The device's owner, last_seen_at and row version (xmin changes with every write)."""
+    """The device's owner, last_seen_at and row version (`xmin`, which changes with every write)."""
     with pool.connection() as connection:
         return connection.execute("SELECT user_id, last_seen_at, xmin::text FROM devices WHERE id = %s", (device_id,)).fetchone()
 

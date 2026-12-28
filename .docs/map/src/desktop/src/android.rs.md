@@ -1,6 +1,6 @@
 # `src/desktop/src/android.rs`
 
-! The calls into the app's Kotlin side (`gen/android/.../AppPlugin.kt`): restart the app, find and install an update. !…
+! What only Android's own side can do: restart the app, find and install an update. ! The webview cannot reach the…
 
 ## Directory
 

@@ -1,8 +1,4 @@
-// Small value helpers the package shares: the plain-object and filled-string tests, lenient JSON parsing, offset-cursor
-// paging and the source of an injected context as it is stored.
-// - Internal: imported by relative path only, exported through no package entry and not part of `contract.ts`
-// - Paging: a `Cursor` is the decimal offset of a page's first item; an invalid cursor or limit rejects `invalid_input`
-// Works with `contract.ts` (Json, Page, Cursor, EngineError, InjectionSource).
+// Small helpers for untrusted values and paging, shared inside the package and exported by none of its entries.
 import { EngineError, type Cursor, type InjectionSource, type Json, type Page } from "./contract";
 
 /** Whether `value` is an object that is neither `null` nor an array. */
@@ -26,7 +22,7 @@ export function parsedJson(text: string): Json | undefined {
   }
 }
 
-/** One page of `items`: from the `cursor`'s offset (default 0), `limit` items (default all). */
+/** One page of `items`, all by default. A `cursor` it did not make and a `limit` below 1 reject `invalid_input`. */
 export function pageOf<T>(items: readonly T[], options: { cursor?: Cursor; limit?: number } = {}): Page<T> {
   const start = offsetOf(options.cursor);
   const limit = validLimit(options.limit);
@@ -35,7 +31,7 @@ export function pageOf<T>(items: readonly T[], options: { cursor?: Cursor; limit
   return { items: items.slice(start, end), nextCursor };
 }
 
-/** `limit` when it is a positive integer or `undefined`; rejects any other with `invalid_input`. */
+/** `limit` itself; rejects `invalid_input` when it is given and no positive integer. */
 export function validLimit(limit: number | undefined): number | undefined {
   if (limit === undefined) return undefined;
   const isPositiveInteger = Number.isInteger(limit) && limit > 0;

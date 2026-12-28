@@ -22,6 +22,7 @@ State:
 Facts:
 - Each formula also memoizes its own drawing, so a text with more formulas than the cache holds does not redraw all of them on every parse
 - A rejected formula is drawn a second time with throwing enabled, only to learn KaTeX's reason
+- Table sorting orders formula cells by the TeX text inside the `gc-formula` element
 
 ## Directory
 
@@ -40,12 +41,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FORMULA_COMPONENTS`](#interface-FORMULA_COMPONENTS) | constant | ×1 | ×1 |  | `src/frontend/components/content/markdown/formulas.tsx:82` |
-| [`rehypeFormulas`](#interface-rehypeFormulas) | function | ×1 | ×1 | Rehype plugin: marks every formula for `FORMULA_COMPONENTS` to draw. | `src/frontend/components/content/markdown/formulas.tsx:44-46` |
+| [`FORMULA_COMPONENTS`](#interface-FORMULA_COMPONENTS) | constant | ×1 | ×1 |  | `src/frontend/components/content/markdown/formulas.tsx:81` |
+| [`rehypeFormulas`](#interface-rehypeFormulas) | function | ×1 | ×1 | Rehype plugin: marks every formula for `FORMULA_COMPONENTS` to draw. Must run after the sanitizer, which drops a… | `src/frontend/components/content/markdown/formulas.tsx:43-45` |
 
 <a id="interface-FORMULA_COMPONENTS"></a>
 
-**`FORMULA_COMPONENTS`** · `src/frontend/components/content/markdown/formulas.tsx:82` · constant · ×1 files · ×1 uses
+**`FORMULA_COMPONENTS`** · `src/frontend/components/content/markdown/formulas.tsx:81` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const FORMULA_COMPONENTS: Components
@@ -53,10 +54,11 @@ export const FORMULA_COMPONENTS: Components
 
 <a id="interface-rehypeFormulas"></a>
 
-**`rehypeFormulas`** · `src/frontend/components/content/markdown/formulas.tsx:44-46` · function · ×1 files · ×1 uses
+**`rehypeFormulas`** · `src/frontend/components/content/markdown/formulas.tsx:43-45` · function · ×1 files · ×1 uses
 
 ```tsx
 export function rehypeFormulas()
 ```
 
 Rehype plugin: marks every formula for `FORMULA_COMPONENTS` to draw.
+Must run after the sanitizer, which drops a `gc-formula` written as raw HTML.

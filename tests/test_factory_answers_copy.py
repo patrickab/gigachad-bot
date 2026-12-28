@@ -1,7 +1,4 @@
-"""scripts/sync-factory-answers.sh: the files generated from the answer schemas and agents' contracts, and the frontend's copies.
-
-Runs a copy of the script in a small checkout whose package is a stand-in.
-"""
+"""The files scripts/sync-factory-answers.sh generates and copies, run in a small checkout with a stand-in package."""
 
 from pathlib import Path
 import shutil
@@ -47,7 +44,7 @@ def files_of(checkout: Path) -> dict[Path, str]:
 
 @pytest.fixture
 def checkout(tmp_path: Path) -> Path:
-    """A checkout with fresh copies."""
+    """A checkout with a stand-in for the factory's package and fresh copies of what it publishes."""
     for name, content in SOURCES.items():
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text(content)

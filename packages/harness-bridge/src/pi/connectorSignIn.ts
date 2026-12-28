@@ -1,11 +1,4 @@
-// Signs the owner in to a connector and answers the login, which `connectorLogins.ts` stores: with a key, or in the
-// browser through Pi's MCP sign-in (contracts `sign-in`, `wave-agent-library-specification-237`).
-// - The browser sign-in runs on an empty state in memory: on the stored one Pi drops the old client and its tokens
-//   before the new login exists.
-// - The browser may run on another machine, so the callback on this one and the pasted address are awaited at once.
-// - Trap: errors of Pi's sign-in can quote the pasted address or the service's reply. They only choose one of the
-//   sentences of `refusal`, and are neither passed on, set as a `cause` nor logged.
-// Pi's MCP package loads with the first sign-in.
+// Signs the owner in to a connector, with a key or in the browser, and answers the login to store.
 import type { McpClientMetadataDocuments, McpOAuthSettings, McpOAuthState, OAuthChallenge } from "@earendil-works/pi-mcp/oauth";
 import { SignInRefused, type Connector, type ConnectorSignIn, type SignInInteraction, type SignInQuestion } from "harness-bridge";
 
@@ -15,20 +8,22 @@ type BrowserSignIn = Extract<ConnectorSignIn, { type: "browser" }>;
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const UNAUTHORIZED = 401;
-/** What an http header can carry; a refused header value would be quoted in the error. */
+// What an http header can carry; a refused header value would be quoted in the error.
 const HEADER_TEXT = /^[\x20-\x7e]+$/;
 
-/** How Pi names itself to a service: its published client documents list `/callback` on this machine, on any port. */
+// Pi's published client documents list `/callback` on this machine, on any port.
 const CLIENT_DOCUMENTS: McpClientMetadataDocuments = {
   baseUrl: "https://pi.dev/oauth",
   listsRedirectUrl: (redirectUrl) => new URL(redirectUrl).pathname === "/callback",
 };
 export const PI_CLIENT = { clientName: "pi", clientMetadataDocuments: CLIENT_DOCUMENTS };
 
-/** A request without an answer. A `TypeError`, because Pi's discovery goes on after any other error. */
+/** A request without an answer. */
+// A `TypeError`, because Pi's discovery goes on after any other error.
 export class Unreachable extends TypeError {}
 
-/** What the owner reads for a failure of Pi's sign-in, by what its error text says. */
+// Pi's error texts can quote the pasted address or the service's reply: they only choose a sentence here, and are
+// neither passed on, set as a `cause` nor logged.
 const REFUSALS: [cause: RegExp, sentence: (label: string) => string][] = [
   [
     /different sign-in|another redirect URI|does not match this sign-in/i,
@@ -54,7 +49,7 @@ export async function signInWithKey(connector: Connector, interaction: SignInInt
   return { serverUrl: loginAddress(connector.connection), tokens: { access_token: key, token_type: "Bearer" } };
 }
 
-/** Rejects with `SignInRefused`, or with the signal's abort; nothing keeps listening then. */
+/** Rejects with `SignInRefused`, or with the signal's abort. */
 export async function signInWithBrowser(
   connector: Connector,
   serverUrl: string,
@@ -79,6 +74,7 @@ async function signInThroughPi(
     "@earendil-works/pi-mcp/oauth"
   );
   const { signal } = interaction;
+  // An empty state: on the stored one Pi drops the old client and its tokens before the new login exists.
   const memory = new MemoryOAuthStateStore();
   const store = {
     load: () => memory.load(),
@@ -142,7 +138,7 @@ async function signInChallenge(serverUrl: string, signal: AbortSignal): Promise<
   return response.status === UNAUTHORIZED ? parseWwwAuthenticate(response.headers.get("www-authenticate")) : undefined;
 }
 
-/** The owner's own client, as Pi keeps one it registered: with it the login can be renewed. */
+/** The owner's own client, stored with the login so that it can be renewed. */
 async function askForClient(label: string, redirectUrl: string, interaction: SignInInteraction) {
   const clientId = await askFilled(
     interaction,
@@ -163,7 +159,7 @@ async function askFilled(interaction: SignInInteraction, question: SignInQuestio
   return answer;
 }
 
-/** `fetch`, whose failures without an answer all reject with the error Pi takes as "no network". */
+/** `fetch` that rejects `Unreachable`, which Pi takes as "no network", when no answer comes. */
 export async function fetchOrUnreachable(input: string | URL, init?: RequestInit): Promise<Response> {
   try {
     return await fetch(input, init);
@@ -172,7 +168,7 @@ export async function fetchOrUnreachable(input: string | URL, init?: RequestInit
   }
 }
 
-/** Why Pi's sign-in failed, in words that quote neither an answer nor the service's reply. */
+/** Why Pi's sign-in failed, quoting neither an answer nor the service's reply. */
 function refusal(cause: unknown, label: string, { ownClient }: BrowserSignIn): string {
   if (cause instanceof Unreachable) return `${label} could not be reached. Try again in a moment`;
   if (!(cause instanceof Error)) return `The sign-in to ${label} failed. Start it again`;

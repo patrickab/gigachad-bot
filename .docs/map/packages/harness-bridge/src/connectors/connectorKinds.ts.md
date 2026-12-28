@@ -22,8 +22,9 @@ State:
 
 Facts:
 - The server is asked only for an HTTP connector with browser sign-in and no stored login; a caller waits at most 2 s, and a later answer counts for the next one
-- A failed question is not logged, reads as `login needed` and is asked again after 60 s
-- Any error of reading a login is logged and reads as `unreadable`, not only an `EngineError`
+- An `EngineError` from reading a login is logged and withholds that connector alone as `unreadable`; any other error is thrown
+- Every failure of the question to a server, a programming error included, reads as `login needed`, is not logged and is asked again after 60 s
+- A login is that of a connector's current version; an older version with the same connection uses it too
 
 ## Directory
 
@@ -47,11 +48,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`connectorKinds`](#interface-connectorKinds) | function | ×0 | ×0 | Both kinds of one call share what they learned about servers that need no login. | `packages/harness-bridge/src/connectors/connectorKinds.ts:32-105` |
+| [`connectorKinds`](#interface-connectorKinds) | function | ×0 | ×0 | Make them once per process: they remember which servers need no login. Of several sources, the first with a name wins. | `packages/harness-bridge/src/connectors/connectorKinds.ts:23-95` |
 
 <a id="interface-connectorKinds"></a>
 
-**`connectorKinds`** · `packages/harness-bridge/src/connectors/connectorKinds.ts:32-105` · function · ×0 files · ×0 uses
+**`connectorKinds`** · `packages/harness-bridge/src/connectors/connectorKinds.ts:23-95` · function · ×0 files · ×0 uses
 
 ```ts
 export function connectorKinds(options: { sources: readonly ConnectorSource[]; logins: ConnectorLogins }): {
@@ -60,4 +61,4 @@ export function connectorKinds(options: { sources: readonly ConnectorSource[]; l
 }
 ```
 
-Both kinds of one call share what they learned about servers that need no login.
+Make them once per process: they remember which servers need no login. Of several sources, the first with a name wins.

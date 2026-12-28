@@ -1,5 +1,4 @@
 // A page or image frame on the canvas: pointer-transparent content with drag band, resize corner and delete button.
-// - An image that does not load shows the shared missing state (`MissingFile`), the frame can still be moved and deleted
 "use client"
 
 import { frameFontSize, MissingFile, useLoadFailure } from "@/components/content/MissingFile"
@@ -13,28 +12,26 @@ interface CanvasFrameViewProps {
   frame: CanvasFrame
   /** Height / width of the rendered frame. */
   aspect: number
-  /** Effective canvas zoom; all chrome is sized in one screen px (`u = 1 / scale`) so it stays constant at any zoom. */
+  /** Canvas zoom: the frame's controls keep their screen size. */
   scale: number
   onDragStart: (mode: "move" | "resize", press: DragPress) => void
   onRemove: () => void
-  /** Reports an image frame's measured height / width. */
+  /** An image's height / width, once loaded. */
   onAspect: (aspect: number) => void
 }
 
-/** A page or image frame: pointer-transparent content with a top drag band, resize corner and delete button. */
 export function CanvasFrameView({ frame: f, aspect, scale, onDragStart, onRemove, onAspect }: CanvasFrameViewProps) {
-  const u = 1 / scale // one screen pixel in canvas units
+  const screenPx = 1 / scale
   const w = f.width
   const h = f.width * aspect
-  const rx = FRAME_RADIUS_PX * u
-  const band = 16 * u           // top drag-band height
-  const gripW = 26 * u          // grip handle pill
-  const delC = { x: f.x + w - 11 * u, y: f.y + 11 * u } // delete center (inside top-right)
-  const arm = 2.75 * u
+  const rx = FRAME_RADIUS_PX * screenPx
+  const dragBandHeight = 16 * screenPx
+  const gripWidth = 26 * screenPx
+  const deleteCenter = { x: f.x + w - 11 * screenPx, y: f.y + 11 * screenPx }
+  const crossArm = 2.75 * screenPx
   const image = useLoadFailure(f.path)
   return (
     <g className="group/frame">
-      {/* content — clipped to rounded corners, pointer-transparent so you can draw over it */}
       <clipPath id={`frame-clip-${f.id}`}>
         <rect x={f.x} y={f.y} width={w} height={h} rx={rx} ry={rx} />
       </clipPath>
@@ -63,48 +60,43 @@ export function CanvasFrameView({ frame: f, aspect, scale, onDragStart, onRemove
           />
         )}
       </g>
-      {/* rounded border */}
-      <rect x={f.x} y={f.y} width={w} height={h} rx={rx} ry={rx} fill="none" stroke="var(--divider)" strokeWidth={u} style={{ pointerEvents: "none" }} />
+      <rect x={f.x} y={f.y} width={w} height={h} rx={rx} ry={rx} fill="none" stroke="var(--divider)" strokeWidth={screenPx} style={{ pointerEvents: "none" }} />
 
-      {/* top drag-band hit area (move) */}
       <rect
-        x={f.x} y={f.y} width={w} height={band}
+        x={f.x} y={f.y} width={w} height={dragBandHeight}
         fill="transparent" style={{ cursor: "grab" }}
         onPointerDown={(e) => { e.stopPropagation(); onDragStart("move", e) }}
       />
-      {/* grip handle — the minimal drag affordance, dim until hover */}
       <rect
-        x={f.x + w / 2 - gripW / 2} y={f.y + 2.5 * u} width={gripW} height={3.5 * u} rx={1.75 * u}
+        x={f.x + w / 2 - gripWidth / 2} y={f.y + 2.5 * screenPx} width={gripWidth} height={3.5 * screenPx} rx={1.75 * screenPx}
         fill="var(--ink-faint)"
         className="opacity-50 group-hover/frame:opacity-90 transition-opacity"
         style={{ pointerEvents: "none" }}
       />
 
-      {/* resize handle (bottom-right) — subtle corner ticks */}
       <g
         style={{ cursor: "nwse-resize" }}
         onPointerDown={(e) => { e.stopPropagation(); onDragStart("resize", e) }}
       >
-        <rect x={f.x + w - 16 * u} y={f.y + h - 16 * u} width={16 * u} height={16 * u} fill="transparent" />
+        <rect x={f.x + w - 16 * screenPx} y={f.y + h - 16 * screenPx} width={16 * screenPx} height={16 * screenPx} fill="transparent" />
         <path
-          d={FRAME_RESIZE_TICKS} transform={`translate(${f.x + w - 16 * u} ${f.y + h - 16 * u}) scale(${u})`}
+          d={FRAME_RESIZE_TICKS} transform={`translate(${f.x + w - 16 * screenPx} ${f.y + h - 16 * screenPx}) scale(${screenPx})`}
           stroke="var(--ink-faint)" strokeWidth={1.25} strokeLinecap="round" fill="none"
           className="opacity-50 group-hover/frame:opacity-90 transition-opacity"
           style={{ pointerEvents: "none" }}
         />
       </g>
 
-      {/* delete — always visible, grey → red on hover, no background (matches CanvasAttachment) */}
       <g
         className="text-ink-faint hover:text-danger transition-colors"
         style={{ cursor: "pointer" }}
         onPointerDown={(e) => e.stopPropagation()}
         onClick={(e) => { e.stopPropagation(); onRemove() }}
       >
-        <circle cx={delC.x} cy={delC.y} r={8 * u} fill="transparent" />
+        <circle cx={deleteCenter.x} cy={deleteCenter.y} r={8 * screenPx} fill="transparent" />
         <path
-          d={`M ${delC.x - arm},${delC.y - arm} L ${delC.x + arm},${delC.y + arm} M ${delC.x - arm},${delC.y + arm} L ${delC.x + arm},${delC.y - arm}`}
-          stroke="currentColor" strokeWidth={1.5 * u} strokeLinecap="round" fill="none"
+          d={`M ${deleteCenter.x - crossArm},${deleteCenter.y - crossArm} L ${deleteCenter.x + crossArm},${deleteCenter.y + crossArm} M ${deleteCenter.x - crossArm},${deleteCenter.y + crossArm} L ${deleteCenter.x + crossArm},${deleteCenter.y - crossArm}`}
+          stroke="currentColor" strokeWidth={1.5 * screenPx} strokeLinecap="round" fill="none"
         />
       </g>
     </g>

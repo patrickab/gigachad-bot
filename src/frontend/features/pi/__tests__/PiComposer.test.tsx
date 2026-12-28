@@ -1,5 +1,3 @@
-// Tests of the Pi tab's composer: sends and queueing, chips, insertions, pasted files, drafts beyond localStorage's quota,
-// and its editor's focus: insertions and an opened picker focus the draft, and keys typed there do not reach the app's click hints.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { createPortal } from "react-dom"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
@@ -7,11 +5,12 @@ import { installClickHints } from "@gigachad/chat-ui/hints"
 import { composerEditor, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import { openAgentTerminal } from "@/features/editor/ShellTerminal"
 import { addComment, clearComments } from "@/components/content/passages/commentStore"
+import type { SendOutcome } from "@/features/conversation/composer/ChatInput"
 import { clearChips, stageChip } from "@/features/conversation/composer/composerChips"
 import { fetchPiFiles, keepLocalFile, pastePiVideo, uploadFile, type PiFileScope } from "@/lib/client"
 import { TabContext, type Tab } from "@/contexts/TabContext"
 import { inboxOrder } from "../SessionInbox"
-import { PiComposer, type Notice, type PiInsertion, type PiSubmit, type PiSubmitResult } from "../PiComposer"
+import { PiComposer, type Notice, type PiInsertion, type PiSubmit } from "../PiComposer"
 import type { ExtensionDialog, PiCommand } from "../types"
 
 vi.mock("../SessionInbox", () => ({ inboxOrder: vi.fn(async () => []) }))
@@ -31,7 +30,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
 
 const SESSION = "s1"
 
-/** A `localStorage` with room for `freeChars` more characters, like the owner's, filled by other keys. */
+/** A `localStorage` with room for `freeChars` more characters. */
 function stubNearlyFullStorage(freeChars: number) {
   const stored = new Map<string, string>()
   const usedChars = () => [...stored.values()].reduce((total, value) => total + value.length, 0)
@@ -59,7 +58,7 @@ function plainAndHtmlClipboard(text: string) {
 interface ComposerUpdate { disabled: boolean; insertion: PiInsertion | null; dialog?: ExtensionDialog; commands?: PiCommand[]; areCommandsLoading?: boolean }
 
 function renderComposer({ running = false, disabled = false, onAbort = vi.fn(async () => [] as string[]), files = { repo: "repo" } as PiFileScope, insertion = null as PiInsertion | null, onInserted = vi.fn(), statusLines = {} as Record<string, string> } = {}) {
-  const onSubmit = vi.fn<(submit: PiSubmit) => void | Promise<PiSubmitResult>>()
+  const onSubmit = vi.fn<(submit: PiSubmit) => void | Promise<SendOutcome>>()
   const onAnswerDialog = vi.fn()
   const element = (props: ComposerUpdate) => (
     <PiComposer
@@ -72,7 +71,6 @@ function renderComposer({ running = false, disabled = false, onAbort = vi.fn(asy
       dialog={props.dialog}
       notices={[]}
       statusLines={statusLines}
-      editorText={null}
       insertion={props.insertion}
       onInserted={onInserted}
       onSubmit={onSubmit}
@@ -115,12 +113,12 @@ describe("PiComposer", () => {
     const row = (threadId: string) => ({ key: threadId, thread: { threadId, cwd: "/git/proj" } }) as Awaited<ReturnType<typeof inboxOrder>>[number]
     vi.mocked(inboxOrder).mockResolvedValue([row("before"), row("front"), row("after")])
     const opened = vi.fn()
-    const onSubmit = vi.fn(async () => true as const)
+    const onSubmit = vi.fn(async () => "sent" as const)
     const piItem = (threadId: string) => ({ kind: "pi", path: "proj", projectSlug: null, pi: { threadId, repo: "/git/proj" } })
     const inTab = (threadId: string, { dialog, item = piItem(threadId) }: { dialog?: ExtensionDialog; item?: object } = {}) => {
       const tab = { id: "tab", workspaceItem: item } as Tab
       return <TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: (item) => opened(item?.pi?.threadId), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
-        <PiComposer leading={createPortal(<button type="button">In a dialog</button>, document.body)} sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled={false} commands={[]} notices={[]} dialog={dialog} statusLines={{}} editorText={null} insertion={null} onInserted={vi.fn()} onSubmit={onSubmit} onAbort={async () => []} onAnswerDialog={vi.fn()} />
+        <PiComposer leading={createPortal(<button type="button">In a dialog</button>, document.body)} sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled={false} commands={[]} notices={[]} dialog={dialog} statusLines={{}} insertion={null} onInserted={vi.fn()} onSubmit={onSubmit} onAbort={async () => []} onAnswerDialog={vi.fn()} />
       </TabContext.Provider>
     }
     const { rerender } = render(inTab("front"))
@@ -164,7 +162,7 @@ describe("PiComposer", () => {
     const opened = vi.fn()
     const tab = { id: "tab", workspaceItem: { kind: "pi", path: "proj", projectSlug: null, pi: { threadId: "front", repo: "/git/proj" } } } as Tab
     render(<TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: opened, setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
-      <PiComposer sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled={false} commands={[]} notices={[]} dialog={undefined} statusLines={{}} editorText={null} insertion={null} onInserted={vi.fn()} onSubmit={vi.fn()} onAbort={async () => []} onAnswerDialog={vi.fn()} />
+      <PiComposer sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled={false} commands={[]} notices={[]} dialog={undefined} statusLines={{}} insertion={null} onInserted={vi.fn()} onSubmit={vi.fn()} onAbort={async () => []} onAnswerDialog={vi.fn()} />
     </TabContext.Provider>)
     const press = (keys: { ctrlKey?: boolean; altKey?: boolean }) => act(async () => { pressKey(composerEditor(), "Enter", keys) })
 
@@ -265,7 +263,7 @@ describe("PiComposer", () => {
   })
 
   it.each([
-    { outcome: "refused", settle: () => Promise.resolve(false) },
+    { outcome: "refused", settle: () => Promise.resolve<SendOutcome>("refused") },
     { outcome: "rejected", settle: () => Promise.reject(new Error("backend down")) },
   ])("keeps a staged chip once when a ! command is $outcome", async ({ settle }) => {
     const { onSubmit, textbox, send } = renderComposer()
@@ -281,7 +279,7 @@ describe("PiComposer", () => {
   })
 
   it("sends the staged chip with a prompt while a ! command still runs, and does not stage it again when that command is refused", async () => {
-    const command = Promise.withResolvers<boolean>()
+    const command = Promise.withResolvers<SendOutcome>()
     const { onSubmit, textbox, send } = renderComposer()
     onSubmit.mockReturnValueOnce(command.promise)
     act(() => {
@@ -291,7 +289,7 @@ describe("PiComposer", () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalledOnce())
     send("explain the failure")
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "prompt", text: "explain the failure\n\nchip body" } })))
-    await act(async () => command.resolve(false))
+    await act(async () => command.resolve("refused"))
     expect(draftText(textbox)).toBe("!make test")
     expect(screen.queryByRole("button", { name: "Edit selection" })).toBeNull()
   })
@@ -530,7 +528,7 @@ describe("a composer notice", () => {
   afterEach(cleanup)
   const renderNotices = (notices: Notice[]) => render(
     <PiComposer sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled commands={[]} dialog={undefined}
-      notices={notices} statusLines={{}} editorText={null} onSubmit={() => {}} onAbort={async () => []} onAnswerDialog={() => {}} />,
+      notices={notices} statusLines={{}} onSubmit={() => {}} onAbort={async () => []} onAnswerDialog={() => {}} />,
   )
 
   it("offers its action as a button", () => {

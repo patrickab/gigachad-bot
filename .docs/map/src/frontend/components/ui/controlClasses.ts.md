@@ -1,6 +1,6 @@
 # `src/frontend/components/ui/controlClasses.ts`
 
-Class strings of form controls, shared so that they keep one shape.
+Class strings that give form controls one look.
 
 ## Directory
 

@@ -1,11 +1,11 @@
-"""User-managed model providers, each a selector prefix and its model names."""
+"""The user's stored catalog of model providers and models, the default models and the order of the provider tabs."""
 
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 import yaml
 
@@ -19,32 +19,27 @@ MODEL_PROVIDERS_FILE = "model-providers.yaml"
 MODEL_DEFAULTS_FILE = "model-defaults.yaml"
 MODEL_TAB_ORDER_FILE = "model-tab-order.yaml"
 
-# Seeds a first editable catalog of provider shells only. Models are the
-# user's choice: an empty list keeps a provider out of the model selector
-# while still offering it under Providers / Models. Ollama remains dynamic.
+# Without models a provider shows in the settings but not in the model selector.
 DEFAULT_PROVIDERS = {
     "Gemini": {"provider_id": "gemini", "models": []},
     "DeepSeek": {"provider_id": "deepseek", "models": []},
     "OpenRouter": {"provider_id": "openrouter", "models": []},
 }
 OPENAI_PROVIDER = {"provider_id": "openai", "models": ["gpt-5.6"]}
-# Seed values only: the user picks real models in the model selector, and those are authoritative.
 DEFAULT_MODEL_DEFAULTS = dict.fromkeys(MODEL_DEFAULT_KEYS, TEST_MODEL)
 
-# Before Pi the gateway row was labelled `OMP` and sourced `omp`, in older catalogs one row per login
-# ("OMP · Anthropic"). The store rewrites such rows once into the single Pi row; their selectors stay as stored.
+# Older catalogs hold the Pi row under these names, some in one row per login ("OMP · Anthropic").
 LEGACY_SOURCE = "omp"
 LEGACY_LABEL = "OMP"
-# Defaults no longer kept: the chat and sandbox models (now the user's most recently used model), their pre-Pi
-# name `omp_model` and the old memory system's extraction model. Loading drops them once, keeping the other defaults.
+# Older files hold these defaults, which nothing reads any more.
 LEGACY_DEFAULT_KEYS = ("default_model", "sandbox_model", "omp_model", "memory_model")
-# Before Pi a provider's selector prefix was stored as `litellm_id`. Loading rewrites it once as `provider_id`.
+# Older catalogs hold `provider_id` under this key.
 LEGACY_PROVIDER_ID_KEY = "litellm_id"
 PROVIDER_ID_KEY = "provider_id"
 
 
 def providers_for_ui(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """The stored catalog plus the OpenAI default when `OPENAI_API_KEY` is set, and in a preview the factory's models."""
+    """*providers* plus OpenAI when `OPENAI_API_KEY` is set, and in a preview the factory's models."""
     providers = _with_preview_models(providers)
     if os.environ.get("OPENAI_API_KEY") and "OpenAI" not in providers:
         return {**providers, "OpenAI": OPENAI_PROVIDER}
@@ -52,7 +47,7 @@ def providers_for_ui(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str
 
 
 def _with_preview_models(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
-    """*providers*, in a preview with the models of `factory.yaml` in the Pi row: its copied data may name none to pick."""
+    # A preview's copied data may name no model to pick.
     if not os.environ.get("GIGACHAD_PREVIEW_MODEL"):
         return providers
     tiers = yaml.safe_load(FACTORY_CONFIG.read_text(encoding="utf-8"))["settings"]["models"]
@@ -61,7 +56,7 @@ def _with_preview_models(providers: dict[str, dict[str, Any]]) -> dict[str, dict
 
 
 def _migrated_providers(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]] | None:
-    """*providers* with every legacy gateway row merged into the Pi row, in place of the first; None without one."""
+    """*providers* with every legacy row merged into the Pi row, in place of the first; None without one."""
     legacy = [provider for provider in providers.values() if provider.get("source") == LEGACY_SOURCE]
     if not legacy:
         return None
@@ -78,9 +73,13 @@ def _migrated_providers(providers: dict[str, dict[str, Any]]) -> dict[str, dict[
     return migrated
 
 
+def _is_nonempty_string(value: object) -> TypeGuard[str]:
+    return isinstance(value, str) and bool(value.strip())
+
+
 def _nonempty(value: object, message: str) -> str:
     """*value* stripped, ValueError(*message*) unless it is a non-empty string."""
-    if not isinstance(value, str) or not value.strip():
+    if not _is_nonempty_string(value):
         raise ValueError(message)
     return value.strip()
 
@@ -104,6 +103,14 @@ def _migrated_defaults(defaults: object) -> dict[str, Any] | None:
     return {key: value for key, value in defaults.items() if key not in LEGACY_DEFAULT_KEYS}
 
 
+def _current_defaults(stored: object) -> dict[str, str]:
+    """Every current default: its value in *stored* where that is usable, else the shipped one."""
+    values = stored if isinstance(stored, dict) else {}
+    return {
+        key: values[key] if _is_nonempty_string(values.get(key)) else shipped for key, shipped in DEFAULT_MODEL_DEFAULTS.items()
+    }
+
+
 def _renamed_provider_ids(data: object) -> dict[str, Any] | None:
     """*data* with every legacy `litellm_id` key renamed in place, None when there is nothing to migrate."""
     if not isinstance(data, dict) or not any(isinstance(raw, dict) and LEGACY_PROVIDER_ID_KEY in raw for raw in data.values()):
@@ -118,13 +125,11 @@ def _renamed_provider_ids(data: object) -> dict[str, Any] | None:
 
 @dataclass
 class Provider:
-    """One catalog entry: a selector prefix, its model names, and an optional origin marker."""
-
     provider_id: str
+    """The prefix of its models' selectors."""
     models: list[str]
-    # Where the models came from (today only `pi_models.SOURCE`, the gateway row), so the browser can group provider rows.
-    # Absent for hand-entered providers, so existing catalogs round-trip byte-wise.
     source: str | None = None
+    """Where the models came from, None for a hand-entered provider."""
 
     @classmethod
     def from_raw(cls, label: str, raw: object) -> Provider:
@@ -157,7 +162,7 @@ def _validate(data: object) -> dict[str, dict[str, Any]]:
 
 
 def is_valid_document(filename: str, text: str) -> bool:
-    """Whether the store of this version accepts *text* as its file *filename* without migrating or resetting it."""
+    """Whether *text* is exactly what this version would save as *filename*, with nothing missing or outdated."""
     try:
         data = yaml.safe_load(text)
         if filename == MODEL_PROVIDERS_FILE:
@@ -174,13 +179,11 @@ def is_valid_document(filename: str, text: str) -> bool:
 
 
 class ModelProviderStore:
-    """Persists the editable provider catalog, defaults and tab order in the ``model`` namespace."""
-
     def __init__(self, store: DataStore) -> None:
         self._store = store
 
     def _load_yaml(self, filename: str, empty: object) -> object:
-        """Parse a stored YAML file, `empty` for blank content. Raises StorageNotFoundError when absent."""
+        """The parsed file, *empty* for a blank one. Raises `StorageNotFoundError` when absent."""
         raw, _ = read_text(self._store, f"{MODEL}/{filename}")
         try:
             return yaml.safe_load(raw) or empty
@@ -198,12 +201,12 @@ class ModelProviderStore:
             try:
                 create_text(self._store, f"{MODEL}/{filename}", yaml.safe_dump(seed, sort_keys=False, **options))
             except FileExistsError:
-                # Another host's file arrived meanwhile (`lib.machine_sync.settings_sync`)
+                # Another host's file arrived meanwhile
                 return self._load_yaml(filename, empty)
             return seed
 
     def load(self) -> dict[str, dict[str, Any]]:
-        """Return the catalog, seeding `DEFAULT_PROVIDERS` when none is stored and migrating legacy keys and gateway rows once."""
+        """The catalog by label, the shipped one when none is stored."""
         stored = self._load_or_seed(MODEL_PROVIDERS_FILE, {}, DEFAULT_PROVIDERS, allow_unicode=True)
         renamed = _renamed_provider_ids(stored)
         providers = _validate(stored if renamed is None else renamed)
@@ -218,19 +221,13 @@ class ModelProviderStore:
         return cleaned
 
     def load_defaults(self) -> dict[str, str]:
-        """Return the stored defaults, dropping legacy keys once and resetting any file that does not match the current keys."""
-        defaults = self._load_or_seed(MODEL_DEFAULTS_FILE, {}, dict(DEFAULT_MODEL_DEFAULTS))
-        migrated = _migrated_defaults(defaults)
-        try:
-            _checked_defaults(defaults if migrated is None else migrated)
-        except ValueError:
-            defaults = dict(DEFAULT_MODEL_DEFAULTS)
-            self._dump_yaml(MODEL_DEFAULTS_FILE, defaults)
-            return defaults
+        """Every default model, the shipped one where none usable is stored."""
+        stored = self._load_or_seed(MODEL_DEFAULTS_FILE, {}, dict(DEFAULT_MODEL_DEFAULTS))
+        migrated = _migrated_defaults(stored)
         if migrated is None:
-            return defaults
+            return _current_defaults(stored)
         self._dump_yaml(MODEL_DEFAULTS_FILE, migrated)
-        return migrated
+        return _current_defaults(migrated)
 
     def save_defaults(self, defaults: object) -> dict[str, str]:
         cleaned = _checked_defaults(defaults)
@@ -238,12 +235,7 @@ class ModelProviderStore:
         return cleaned
 
     def load_tab_order(self) -> list[str]:
-        """Persisted selector-tab order, e.g. `["Ollama", "Pi", "OpenAI"]`, a legacy `OMP` entry renamed once.
-
-        Entries no longer present in the catalog are harmless leftovers; the
-        caller ranks known tabs by position here and appends any unlisted
-        tab alphabetically, so a stale or empty order never hides a tab.
-        """
+        """The labels of the provider tabs in the user's order. Tabs may be missing, and labels may have no tab any more."""
         try:
             order = self._load_yaml(MODEL_TAB_ORDER_FILE, [])
         except StorageNotFoundError:

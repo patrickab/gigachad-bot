@@ -1,8 +1,4 @@
 // A task's pipeline, compact: totals, then each round's trigger, messages, gates, review and merge.
-// - Consumes `useTaskTimeline`'s entries in append order, grouped by `groupTimeline`, and the core's task usage
-// - Details (failed output, merge errors, earlier findings) stay behind disclosures
-// - A round's state the frontend does not know (stored by an older factory) shows as "Unknown state" (`knownState`)
-// - Cost and durations through `@/lib/domain/factory`
 "use client"
 
 import { useMemo } from "react"
@@ -36,12 +32,11 @@ const PHASE_LABELS: Record<FactoryTimelineData["gate"]["phase"], string> = { hoo
 
 const SAID_CLASS = "min-w-0 break-words text-ink-muted"
 
-/** A message's text as compact markdown. */
 function Said({ text, className }: { text: string; className?: string }) {
   return <div className={cn(SAID_CLASS, className)}><LaTeXMarkdown content={text} compact /></div>
 }
 
-/** Consecutive coder messages of a round are one turn, a user message and a coder's question stand alone. */
+/** Consecutive coder messages of a round are one turn. */
 type SaidTurn = { kind: "user" | "question"; text: string } | { kind: "coder"; texts: string[] }
 
 function conversation(messages: readonly TimelineMessage[]): SaidTurn[] {
@@ -57,7 +52,6 @@ function conversation(messages: readonly TimelineMessage[]): SaidTurn[] {
   return said
 }
 
-/** A message of the user to the task's coder. */
 function UserStep({ text }: { text: string }) {
   return (
     <li>
@@ -67,7 +61,6 @@ function UserStep({ text }: { text: string }) {
   )
 }
 
-/** The coder's question to the user, which the next message answers. */
 function QuestionStep({ text }: { text: string }) {
   return (
     <li>
@@ -82,10 +75,7 @@ function SaidStep({ said }: { said: SaidTurn }) {
   return said.kind === "user" ? <UserStep text={said.text} /> : <QuestionStep text={said.text} />
 }
 
-/**
- * A coder turn: what it said last (what a Pi session shows when the turn ends), the earlier messages of the turn behind
- * a disclosure. Tool calls and thinking are not part of the timeline.
- */
+/** A coder turn: what it said last, the turn's earlier messages behind a disclosure. */
 function CoderStep({ texts }: { texts: readonly string[] }) {
   const earlier = texts.length - 1
   return (
@@ -104,7 +94,6 @@ function CoderStep({ texts }: { texts: readonly string[] }) {
   )
 }
 
-/** A hook or gate: its command, duration and result, the output tail behind a disclosure when it failed. */
 function GateStep({ gate }: { gate: FactoryTimelineData["gate"] }) {
   const exitCode = gate.exitCode
   const passed = exitCode === 0 && !gate.killed
@@ -126,13 +115,11 @@ function GateStep({ gate }: { gate: FactoryTimelineData["gate"] }) {
   )
 }
 
-/** A round's review in the shared review row, its findings open while the round is the current one. */
 function TaskReviewStep({ review, current }: { review: FactoryTimelineData["review"]; current: boolean }) {
   const outcome = review.status !== "ok" ? reviewFailure(review.status) : review.approved ? "approved" : "rejected"
-  return <ReviewStep review={{ ...review, ok: review.approved, outcome }} open={current} />
+  return <ReviewStep review={{ ...review, isApproved: review.approved, outcome }} open={current} />
 }
 
-/** The merge: the commit it made or its error behind a disclosure. */
 function MergeStep({ merge }: { merge: FactoryTimelineData["merge"] }) {
   return (
     <li>
@@ -157,13 +144,8 @@ function Step({ step, current }: { step: TimelineStep; current: boolean }) {
   return <MergeStep merge={step.data} />
 }
 
-/**
- * One round: number, trigger and status, then its steps.
- *
- * - The status is the round's newest state. An earlier round still recorded as running was ended by the next one, whose
- *   trigger says how: it shows no status
- */
 function Round({ round, current }: { round: TimelineRound; current: boolean }) {
+  // An earlier round still recorded as running was ended by the next one, whose trigger says how
   const state = round.state && (current || round.state.state !== "running") ? round.state : null
   const said = conversation(round.messages)
   return (
@@ -188,13 +170,7 @@ function Round({ round, current }: { round: TimelineRound; current: boolean }) {
   )
 }
 
-/**
- * A task's pipeline, compact: a merge request's branches, totals, then each round with its trigger, status, what the
- * user and the coder wrote, the coder's questions, gates, review, and merge.
- *
- * - `entries` are the task's timeline in append order (`useTaskTimeline`), `usage` the core's total of the task
- * - Details stay behind disclosures: a failed command's output, a merge error, the findings of earlier rounds
- */
+/** `entries` in append order, `usage` the task's total. */
 export function TaskTimeline({ entries, usage, error }: {
   entries: readonly FactoryTimelineEntry[]
   usage: FactoryUsage | null

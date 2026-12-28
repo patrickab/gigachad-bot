@@ -1,6 +1,5 @@
-// The sign-in flow for everything that needs a login (contract sign-in). Host-access logins only.
-// - Typed by the backend's schema through `apiClient`; a refusal's text is meant to be shown as it is
-// - The state of a running sign-in is asked for, about once a second: no event announces it
+// Calls to sign in to and out of every service that needs a login, for logins with host access.
+// A refusal's text can be shown as it is.
 import type { components } from "../generated/openapi"
 import { apiClient, dataOf } from "../http/request"
 
@@ -19,11 +18,12 @@ export async function startSignIn(login: string, method: LoginMethod): Promise<S
   return dataOf(apiClient.POST("/api/logins/sign-in", { body: { login, method } }))
 }
 
+/** The state of a running sign-in; no event announces a change, so ask again. */
 export async function fetchSignIn(flow: string, signal?: AbortSignal): Promise<SignInFlow> {
   return dataOf(apiClient.GET("/api/logins/sign-in/{flow}", { params: { path: { flow } }, signal }))
 }
 
-/** Answer an open question; 409 when it is no longer open, e.g. as the browser's callback came first. */
+/** Answer an open question; rejects with ApiError 409 when it is no longer open. */
 export async function answerSignIn(flow: string, question: string, value: string): Promise<void> {
   await dataOf(apiClient.POST("/api/logins/sign-in/{flow}/answer", { params: { path: { flow } }, body: { question, value } }))
 }

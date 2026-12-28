@@ -6,12 +6,15 @@ The panel's reads and the user's dismiss, reopen and clean-up arrive here; the l
 
 Consumes:
 - The exploration library's panel functions
-- The factory's explainer clean-up, started through `explainers.ts`
+- The factory's explainer clean-up, started through explainers.ts
 
 Provides:
-- The `/explorations/*` routes with refusals as `{code, message}`
+- The /explorations/* routes with refusals as `{code, message}`
 
 Facts:
+- Reopening goes log by log: a refusal on a later log leaves the findings of the earlier ones reopened
+- The `session` parameter also matches findings whose plan came from such a chat (memory-store's behaviour)
+- The routes need the full token
 - Each panel request reads the repository's logs anew; nothing here tells a client of a change
 
 ## Directory
@@ -30,14 +33,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`handleExplorations`](#interface-handleExplorations) | function | ×1 | ×1 | The answer to an `/explorations` request, `undefined` for any other path. | `genai-host/src/explorations.ts:128-140` |
+| [`handleExplorations`](#interface-handleExplorations) | function | ×1 | ×1 |  | `genai-host/src/explorations.ts:113-125` |
 
 <a id="interface-handleExplorations"></a>
 
-**`handleExplorations`** · `genai-host/src/explorations.ts:128-140` · function · ×1 files · ×1 uses
+**`handleExplorations`** · `genai-host/src/explorations.ts:113-125` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handleExplorations(request: Request, url: URL, options: Options = {}): Promise<Response | undefined>
 ```
-
-The answer to an `/explorations` request, `undefined` for any other path.

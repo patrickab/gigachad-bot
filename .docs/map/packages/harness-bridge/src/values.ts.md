@@ -10,7 +10,7 @@ Consumes:
 Provides:
 - Parsing and shape checks that answer `undefined` or false for bad data instead of throwing
 - One meaning of a filled string: a string with more than whitespace
-- One paging rule for the session list and the transcript, rejecting a bad cursor or limit as `invalid_input`; search takes over the limit check and has no cursor
+- One paging rule for the session list, the transcript and a session's model requests, rejecting a bad cursor or limit as `invalid_input`; search takes over the limit check
 
 Invariants:
 - It is internal: no package entry exports it
@@ -35,7 +35,6 @@ Facts:
 - [`packages/harness-bridge/src/agents/layerKinds.ts`](agents/layerKinds.ts.md)
 - [`packages/harness-bridge/src/connectors/connector.ts`](connectors/connector.ts.md)
 - [`packages/harness-bridge/src/connectors/connectorKinds.ts`](connectors/connectorKinds.ts.md)
-- [`packages/harness-bridge/src/contextBreakdown.ts`](contextBreakdown.ts.md)
 - [`packages/harness-bridge/src/library/claudeAgentFile.ts`](library/claudeAgentFile.ts.md)
 - [`packages/harness-bridge/src/library/claudeBundle.ts`](library/claudeBundle.ts.md)
 - [`packages/harness-bridge/src/library/claudeMcpServers.ts`](library/claudeMcpServers.ts.md)
@@ -44,6 +43,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/agentDir.ts`](pi/agentDir.ts.md)
 - [`packages/harness-bridge/src/pi/catalogue.ts`](pi/catalogue.ts.md)
 - [`packages/harness-bridge/src/pi/connectorLogins.ts`](pi/connectorLogins.ts.md)
+- [`packages/harness-bridge/src/pi/contextBreakdown.ts`](pi/contextBreakdown.ts.md)
 - [`packages/harness-bridge/src/pi/contextEdits.ts`](pi/contextEdits.ts.md)
 - [`packages/harness-bridge/src/pi/definition.ts`](pi/definition.ts.md)
 - [`packages/harness-bridge/src/pi/ids.ts`](pi/ids.ts.md)
@@ -53,11 +53,13 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/injectedContext.ts`](pi/service/injectedContext.ts.md)
 - [`packages/harness-bridge/src/pi/service/modelRequests.ts`](pi/service/modelRequests.ts.md)
 - [`packages/harness-bridge/src/pi/service/search.ts`](pi/service/search.ts.md)
+- [`packages/harness-bridge/src/pi/service/sendOnce.ts`](pi/service/sendOnce.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](pi/service/sessions.ts.md)
 - [`packages/harness-bridge/src/pi/service/toolHooks.ts`](pi/service/toolHooks.ts.md)
 - [`packages/harness-bridge/src/pi/sessionFile.ts`](pi/sessionFile.ts.md)
 - [`packages/harness-bridge/src/pi/structuredOutput.ts`](pi/structuredOutput.ts.md)
 - [`packages/harness-bridge/src/pi/transcriptItems.ts`](pi/transcriptItems.ts.md)
+- [`packages/harness-bridge/src/places/frontmatter.ts`](places/frontmatter.ts.md)
 - [`packages/harness-bridge/src/places/layerFile.ts`](places/layerFile.ts.md)
 - [`packages/harness-bridge/src/places/merge.ts`](places/merge.ts.md)
 - [`packages/harness-bridge/src/places/piExtras.ts`](places/piExtras.ts.md)
@@ -67,16 +69,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isPlainObject`](#interface-isPlainObject) | function | ×24 | ×72 | Whether `value` is an object that is neither `null` nor an array. | `packages/harness-bridge/src/values.ts:9` |
-| [`parsedJson`](#interface-parsedJson) | function | ×8 | ×12 | The JSON value of `text`; `undefined` when it is no JSON. | `packages/harness-bridge/src/values.ts:21-27` |
-| [`isFilledString`](#interface-isFilledString) | function | ×6 | ×25 | Whether `value` is a string with more than whitespace. | `packages/harness-bridge/src/values.ts:16-18` |
-| [`pageOf`](#interface-pageOf) | function | ×4 | ×5 | One page of `items`: from the `cursor`'s offset (default 0), `limit` items (default all). | `packages/harness-bridge/src/values.ts:30-36` |
-| [`sourceOf`](#interface-sourceOf) | function | ×2 | ×2 | The injection source a stored `value` names; `undefined` when it names none. | `packages/harness-bridge/src/values.ts:47-53` |
-| [`validLimit`](#interface-validLimit) | function | ×1 | ×1 | `limit` when it is a positive integer or `undefined`; rejects any other with `invalid_input`. | `packages/harness-bridge/src/values.ts:39-44` |
+| [`isPlainObject`](#interface-isPlainObject) | function | ×26 | ×73 | Whether `value` is an object that is neither `null` nor an array. | `packages/harness-bridge/src/values.ts:5` |
+| [`parsedJson`](#interface-parsedJson) | function | ×9 | ×13 | The JSON value of `text`; `undefined` when it is no JSON. | `packages/harness-bridge/src/values.ts:17-23` |
+| [`isFilledString`](#interface-isFilledString) | function | ×7 | ×27 | Whether `value` is a string with more than whitespace. | `packages/harness-bridge/src/values.ts:12-14` |
+| [`pageOf`](#interface-pageOf) | function | ×4 | ×5 | One page of `items`, all by default. A `cursor` it did not make and a `limit` below 1 reject `invalid_input`. | `packages/harness-bridge/src/values.ts:26-32` |
+| [`sourceOf`](#interface-sourceOf) | function | ×2 | ×2 | The injection source a stored `value` names; `undefined` when it names none. | `packages/harness-bridge/src/values.ts:43-49` |
+| [`validLimit`](#interface-validLimit) | function | ×1 | ×1 | `limit` itself; rejects `invalid_input` when it is given and no positive integer. | `packages/harness-bridge/src/values.ts:35-40` |
 
 <a id="interface-isPlainObject"></a>
 
-**`isPlainObject`** · `packages/harness-bridge/src/values.ts:9` · function · ×24 files · ×72 uses
+**`isPlainObject`** · `packages/harness-bridge/src/values.ts:5` · function · ×26 files · ×73 uses
 
 ```ts
 export function isPlainObject(value: Json | undefined): value is { [key: string]: Json }
@@ -86,7 +88,7 @@ Whether `value` is an object that is neither `null` nor an array.
 
 <a id="interface-parsedJson"></a>
 
-**`parsedJson`** · `packages/harness-bridge/src/values.ts:21-27` · function · ×8 files · ×12 uses
+**`parsedJson`** · `packages/harness-bridge/src/values.ts:17-23` · function · ×9 files · ×13 uses
 
 ```ts
 export function parsedJson(text: string): Json | undefined
@@ -96,7 +98,7 @@ The JSON value of `text`; `undefined` when it is no JSON.
 
 <a id="interface-isFilledString"></a>
 
-**`isFilledString`** · `packages/harness-bridge/src/values.ts:16-18` · function · ×6 files · ×25 uses
+**`isFilledString`** · `packages/harness-bridge/src/values.ts:12-14` · function · ×7 files · ×27 uses
 
 ```ts
 export function isFilledString(value: unknown): value is string
@@ -106,17 +108,17 @@ Whether `value` is a string with more than whitespace.
 
 <a id="interface-pageOf"></a>
 
-**`pageOf`** · `packages/harness-bridge/src/values.ts:30-36` · function · ×4 files · ×5 uses
+**`pageOf`** · `packages/harness-bridge/src/values.ts:26-32` · function · ×4 files · ×5 uses
 
 ```ts
 export function pageOf<T>(items: readonly T[], options: { cursor?: Cursor; limit?: number } = {}): Page<T>
 ```
 
-One page of `items`: from the `cursor`'s offset (default 0), `limit` items (default all).
+One page of `items`, all by default. A `cursor` it did not make and a `limit` below 1 reject `invalid_input`.
 
 <a id="interface-sourceOf"></a>
 
-**`sourceOf`** · `packages/harness-bridge/src/values.ts:47-53` · function · ×2 files · ×2 uses
+**`sourceOf`** · `packages/harness-bridge/src/values.ts:43-49` · function · ×2 files · ×2 uses
 
 ```ts
 export function sourceOf(value: unknown): InjectionSource | undefined
@@ -126,10 +128,10 @@ The injection source a stored `value` names; `undefined` when it names none.
 
 <a id="interface-validLimit"></a>
 
-**`validLimit`** · `packages/harness-bridge/src/values.ts:39-44` · function · ×1 files · ×1 uses
+**`validLimit`** · `packages/harness-bridge/src/values.ts:35-40` · function · ×1 files · ×1 uses
 
 ```ts
 export function validLimit(limit: number | undefined): number | undefined
 ```
 
-`limit` when it is a positive integer or `undefined`; rejects any other with `invalid_input`.
+`limit` itself; rejects `invalid_input` when it is given and no positive integer.

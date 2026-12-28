@@ -35,7 +35,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`App`](#interface-App) | function | ×1 | ×1 | The whole app: the shell inside the providers every tab shares. | `src/frontend/app/_components/App.tsx:11-27` |
+| [`App`](#interface-App) | function | ×1 | ×1 |  | `src/frontend/app/_components/App.tsx:11-27` |
 
 <a id="interface-App"></a>
 
@@ -44,5 +44,3 @@ Facts:
 ```tsx
 export function App()
 ```
-
-The whole app: the shell inside the providers every tab shares.

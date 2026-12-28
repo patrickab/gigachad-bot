@@ -1,10 +1,4 @@
-"""Replace a file in one rename, so a reader sees the old content or the whole new one, never half a file.
-
-- The temporary file lies beside the target under a name unique per write: concurrent writers of one target never share it
-- Without `mode` the file gets the mode a plain `open` would give it (0o666 minus the umask)
-- The temporary file never outlives the call, also when the write fails or `unless` holds
-- Callers: the workspace, mounted file, Jupyter, preview, Pi models and asset mirror writes in `src/lib`
-"""
+"""Replaces a file in one step, so a reader sees the old content or the whole new one, never half a file."""
 
 from __future__ import annotations
 
@@ -22,9 +16,9 @@ _DEFAULT_CREATE_MODE = 0o666
 def write_atomically(
     path: Path, content: bytes, *, mode: int | None = None, unless: Callable[[], bool] | None = None
 ) -> bool:
-    """Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename.
+    """Replace *path*, whose directory must exist, with *content*; False when *unless* holds right before that.
 
-    *path*'s directory must exist. *mode* sets the file's permission bits exactly, regardless of the umask.
+    *mode* sets the permission bits exactly, regardless of the umask. Without it they are those of a plain `open`.
     """
     # The target's name stays out: a long one plus a suffix would exceed the file system's name limit.
     staging = path.with_name(f".{secrets.token_hex(8)}.tmp")

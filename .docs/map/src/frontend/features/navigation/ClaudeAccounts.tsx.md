@@ -25,24 +25,22 @@ The Claude subscriptions of the usage section: a list of which one Pi uses (and 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ClaudeAccounts`](#interface-ClaudeAccounts) | function | ×1 | ×1 | The accounts below Anthropic's name, on one left edge with it and the limits. | `src/frontend/features/navigation/ClaudeAccounts.tsx:108-173` |
-| [`ClaudeResets`](#interface-ClaudeResets) | function | ×1 | ×1 |  | `src/frontend/features/navigation/ClaudeAccounts.tsx:81-88` |
-| [`ResetOutcome`](#interface-ResetOutcome) | type | ×1 | ×1 | What a redemption came to, or why it failed: shown by the parent, which outlives the grant and the expanded row. | `src/frontend/features/navigation/ClaudeAccounts.tsx:32` |
-| [`minutesUntil`](#interface-minutesUntil) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/ClaudeAccounts.tsx:40` |
+| [`ClaudeAccounts`](#interface-ClaudeAccounts) | function | ×1 | ×1 |  | `src/frontend/features/navigation/ClaudeAccounts.tsx:100-165` |
+| [`ClaudeResets`](#interface-ClaudeResets) | function | ×1 | ×1 |  | `src/frontend/features/navigation/ClaudeAccounts.tsx:75-82` |
+| [`ResetOutcome`](#interface-ResetOutcome) | type | ×1 | ×1 | What spending a reset came to, or why it failed. The parent shows it, as the reset and its row may be gone by then. | `src/frontend/features/navigation/ClaudeAccounts.tsx:30` |
+| [`minutesUntil`](#interface-minutesUntil) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/ClaudeAccounts.tsx:35` |
 
 <a id="interface-ClaudeAccounts"></a>
 
-**`ClaudeAccounts`** · `src/frontend/features/navigation/ClaudeAccounts.tsx:108-173` · function · ×1 files · ×1 uses
+**`ClaudeAccounts`** · `src/frontend/features/navigation/ClaudeAccounts.tsx:100-165` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ClaudeAccounts()
 ```
 
-The accounts below Anthropic's name, on one left edge with it and the limits.
-
 <a id="interface-ClaudeResets"></a>
 
-**`ClaudeResets`** · `src/frontend/features/navigation/ClaudeAccounts.tsx:81-88` · function · ×1 files · ×1 uses
+**`ClaudeResets`** · `src/frontend/features/navigation/ClaudeAccounts.tsx:75-82` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ClaudeResets({ resets, onOutcome }: { resets: UsageReset[]; onOutcome: (outcome?: ResetOutcome) => void })
@@ -50,17 +48,17 @@ export function ClaudeResets({ resets, onOutcome }: { resets: UsageReset[]; onOu
 
 <a id="interface-ResetOutcome"></a>
 
-**`ResetOutcome`** · `src/frontend/features/navigation/ClaudeAccounts.tsx:32` · type · ×1 files · ×1 uses
+**`ResetOutcome`** · `src/frontend/features/navigation/ClaudeAccounts.tsx:30` · type · ×1 files · ×1 uses
 
 ```tsx
 export type ResetOutcome
 ```
 
-What a redemption came to, or why it failed: shown by the parent, which outlives the grant and the expanded row.
+What spending a reset came to, or why it failed. The parent shows it, as the reset and its row may be gone by then.
 
 <a id="interface-minutesUntil"></a>
 
-**`minutesUntil`** · `src/frontend/features/navigation/ClaudeAccounts.tsx:40` · constant · ×1 files · ×1 uses
+**`minutesUntil`** · `src/frontend/features/navigation/ClaudeAccounts.tsx:35` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const minutesUntil

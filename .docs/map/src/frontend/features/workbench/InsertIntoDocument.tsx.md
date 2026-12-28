@@ -28,11 +28,11 @@ The workbench's "Insert" control: a saved plot or diagram goes below Neovim's cu
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InsertIntoDocument`](#interface-InsertIntoDocument) | function | ×2 | ×2 |  | `src/frontend/features/workbench/InsertIntoDocument.tsx:18-49` |
+| [`InsertIntoDocument`](#interface-InsertIntoDocument) | function | ×2 | ×2 |  | `src/frontend/features/workbench/InsertIntoDocument.tsx:16-48` |
 
 <a id="interface-InsertIntoDocument"></a>
 
-**`InsertIntoDocument`** · `src/frontend/features/workbench/InsertIntoDocument.tsx:18-49` · function · ×2 files · ×2 uses
+**`InsertIntoDocument`** · `src/frontend/features/workbench/InsertIntoDocument.tsx:16-48` · function · ×2 files · ×2 uses
 
 ```tsx
 export function InsertIntoDocument({ path, projectSlug, editor, onNotice }: {

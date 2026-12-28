@@ -1,5 +1,4 @@
-// Attachment previews: icon, rendered (Markdown, editable task lists) and raw (images, videos, PDFs) views.
-// - Raw media whose bytes are gone shows the shared missing state (`MissingFile`)
+// Attachment previews: the icon, the rendered markdown view and the raw view of images, videos and PDFs.
 "use client"
 
 import { FileText, Image as ImageIcon, type LucideIcon } from "lucide-react"
@@ -15,23 +14,22 @@ import { fenceCode } from "@gigachad/chat-ui"
 
 export const PDF_MIME = "application/pdf"
 
-/** Store an edited attachment text, answering the stored one when known. A rejection means the source could not be saved and the edit did not happen.
- *  `base` is the text the edit was made from, left out when that is the attachment's present text. */
+/** Stores an edited text and answers the stored one when known; a rejection means nothing was saved.
+ *  `base` is the text the edit was made from, left out when that is the attachment's present one. */
 export type ContentChange = (newContent: string, base?: string) => void | Promise<string | void>
 
-/** Whether the attachment's own text is markdown, so rendering it may edit it (task-list checkboxes). */
 export function isMarkdownAttachment(attachment: Attachment): boolean {
   return kindOf(attachment.name) === "markdown"
 }
 
-/** Markdown to render: a PDF's extraction, a markdown file as itself, other text as a code block highlighted by extension. */
+/** A PDF's extraction, a markdown file as itself, other text as a code block. */
 export function renderableMarkdown(attachment: Attachment): string | null {
   if (attachment.mime === PDF_MIME) return attachment.parsedMd ?? null
   if (attachment.content == null) return null
   return isMarkdownAttachment(attachment) ? attachment.content : fenceCode(extOf(attachment.name), attachment.content)
 }
 
-/** Icon by mime: image, PDF, else `generic`. `size` is the Tailwind height/width pair; text files are muted unless `genericMuted` is false. */
+/** `size` is the Tailwind height and width pair; `genericMuted` mutes the `generic` icon. */
 export function AttachmentIcon({ mime, generic, size, genericMuted = true }: { mime: string; generic: LucideIcon; size: string; genericMuted?: boolean }) {
   const isImage = mime.startsWith("image/")
   const isPdf = mime === PDF_MIME
@@ -40,13 +38,13 @@ export function AttachmentIcon({ mime, generic, size, genericMuted = true }: { m
   return <Icon className={`${size} ${tone} shrink-0`} />
 }
 
-/** Rendered markdown typeset with LaTeX, from `renderableMarkdown`. Edits call `onContentChange`; a text shown with rewritten image paths is read-only, or they would be saved into it. */
 export function RenderedAttachment({ attachment, markdown, onContentChange }: {
   attachment: Attachment
   markdown: string
   onContentChange?: ContentChange
 }) {
   const shown = rewriteImages(markdown, attachment.name)
+  // A text shown with rewritten image paths is read-only, or they would be saved into it
   const store = shown === markdown ? onContentChange : undefined
   const { run: save, error } = useAsyncAction(async (next: string) => store?.(next), "The edit was not saved")
   return (
@@ -59,7 +57,6 @@ export function RenderedAttachment({ attachment, markdown, onContentChange }: {
   )
 }
 
-/** Image, video or PDF as itself, nothing for other kinds. */
 export function RawAttachment({ attachment }: { attachment: Attachment }) {
   if (attachment.mime === PDF_MIME) {
     return <div className="min-h-0 flex-1"><LazyPdfViewer url={attachment.url} /></div>

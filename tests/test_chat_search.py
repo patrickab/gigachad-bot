@@ -1,5 +1,3 @@
-"""Listing and searching every chat of a login: `GET /api/chat-histories/all` and `/search` over the stored chat documents."""
-
 import json
 
 from psycopg_pool import ConnectionPool

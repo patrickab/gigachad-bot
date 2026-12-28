@@ -1,6 +1,6 @@
 # `genai-host/src/zettelkasten/routes.ts`
 
-The app's routes to the zettelkasten (`store.ts`), behind the full token by `server.ts`.
+The HTTP routes under `/zettelkasten/`, through which the app lists, searches, reads and changes notes, folders and…
 
 ## Directory
 
@@ -19,11 +19,11 @@ The app's routes to the zettelkasten (`store.ts`), behind the full token by `ser
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`handleZettelkasten`](#interface-handleZettelkasten) | function | ×1 | ×1 | The answer to a `/zettelkasten/*` request, `undefined` for any other path. | `genai-host/src/zettelkasten/routes.ts:52-62` |
+| [`handleZettelkasten`](#interface-handleZettelkasten) | function | ×1 | ×1 | The answer to a `/zettelkasten/*` request, `undefined` for any other path. | `genai-host/src/zettelkasten/routes.ts:46-56` |
 
 <a id="interface-handleZettelkasten"></a>
 
-**`handleZettelkasten`** · `genai-host/src/zettelkasten/routes.ts:52-62` · function · ×1 files · ×1 uses
+**`handleZettelkasten`** · `genai-host/src/zettelkasten/routes.ts:46-56` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handleZettelkasten(request: Request, url: URL): Promise<Response | undefined>

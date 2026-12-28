@@ -4,9 +4,8 @@ import type { AgentRow, ListedTask, OrchestratorView } from "agent-factory/answe
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { RUNNING_FALLBACK_MS } from "@/hooks/useFactoryNotices"
-import type { FactoryWaveDetail, FactoryWaveList, FactoryWaveReview } from "@/lib/domain/factory"
-import type { FactoryScout } from "@/features/factory/factoryDetail"
-import { factoryTask, factoryWave, waveTask } from "./factoryTask"
+import type { FactoryScout, FactoryWaveDetail, FactoryWaveList, FactoryWaveReview } from "@/lib/domain/factory"
+import { factoryScout, factoryTask, factoryWave, waveTask } from "./factoryTask"
 
 const WAVES_SAMPLE = ANSWER_SAMPLES["waves.list"]
 const [SAMPLE_ROW] = WAVES_SAMPLE.agents.rows
@@ -16,7 +15,7 @@ const core = vi.hoisted(() => ({
   tasks: [] as ListedTask[],
   waveList: null as FactoryWaveList | null,
   waveDetail: null as { wave: FactoryWaveDetail; agents: AgentRow[] } | null,
-  scout: null as (FactoryScout & { caller: { kind: string; id: string | null }; plan: string | null }) | null,
+  scout: null as Partial<FactoryScout> | null,
 }))
 const api = vi.hoisted(() => ({
   fetchLegacySessionItems: vi.fn(async () => ({ items: [], complete: true })),
@@ -50,7 +49,6 @@ import { frontTab } from "@/components/ui/snap-view/content"
 import { closeView, openViews, showBeside } from "@/components/ui/snap-view/openViews"
 import { SnapContentLayer, SnapSlot } from "@/components/ui/snap-view/SnapContent"
 
-/** An agent row of the published sample as `id`, without sessions unless given. */
 const agentRow = (id: string, fields: Partial<AgentRow> = {}): AgentRow => {
   const [type] = id.split(":") as [AgentRow["type"]]
   return { ...SAMPLE_ROW, id, type, sessionIds: [], ...fields }
@@ -68,7 +66,6 @@ const ORCHESTRATOR: OrchestratorView = {
   contracts: [{ name: "api", op: { op: "write_doc" } }], tasks: [], questions: [],
 }
 
-/** Each handle form with the factory it meets, what its overview shows, and the session ids it offers. */
 const CASES: { name: string; handle: string; arrange: () => void; overview: RegExp; sessionIds: string[] }[] = [
   {
     name: "a coder of a wave: the task's brief, its row's sessions",
@@ -129,7 +126,7 @@ const CASES: { name: string; handle: string; arrange: () => void; overview: RegE
     name: "a scout: its concern and report",
     handle: "scout:sc1",
     arrange: () => {
-      core.scout = { id: "sc1", concern: "Where do sessions live?", questions: [], state: "done", error: null, report: "In genai-host.", caller: { kind: "session", id: "p1" }, plan: null }
+      core.scout = factoryScout()
       core.waveList = waveList({})
     },
     overview: /## Report\s+In genai-host\./,
@@ -140,6 +137,7 @@ const CASES: { name: string; handle: string; arrange: () => void; overview: RegE
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
+  vi.restoreAllMocks()
   core.tasks = []
   core.waveList = null
   core.waveDetail = null
@@ -213,6 +211,14 @@ describe("AgentPage", () => {
     act(() => followers.forEach(([notify]) => void notify()))
     await act(() => vi.advanceTimersByTimeAsync(10_000))
     expect(screen.getByText(/second-contract/)).toBeTruthy()
+  })
+
+  it("names what is wrong with a scout's answer it does not understand", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {})
+    core.scout = factoryScout({ report: undefined })
+    render(<AgentPage handle="scout:sc1" onOpenAgent={() => {}} />)
+
+    expect(await screen.findByText("scouts.get: scout.report is missing")).toBeTruthy()
   })
 
   it("says why a task cannot be loaded instead of loading forever", async () => {

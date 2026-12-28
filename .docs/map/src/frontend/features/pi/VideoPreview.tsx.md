@@ -5,7 +5,7 @@ Shows the video frames a model was given for a pasted video, with their times an
 A Pi extension outside this repository turns a pasted video into still frames and stores them in the transcript as a `video-preview` message. This file draws such a message as a grid of frames, so the reader sees what the model saw.
 
 Consumes:
-- `video-preview` custom messages with `details.videos`, written by the user's video-paste Pi extension
+- `video-preview` custom messages with `details.videos`, written by the user's Pi extension `~/.pi/agent/extensions/video-paste.ts`
 
 Provides:
 - The transcript renderer of `video-preview` messages, registered when the module is imported
@@ -35,36 +35,34 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PreviewedVideo`](#interface-PreviewedVideo) | interface | ×0 | ×0 | One video of a `video-preview` message (`~/.pi/agent/extensions/video-paste.ts`, from `~/.os`): its mention path,… | `src/frontend/features/pi/VideoPreview.tsx:15-22` |
-| [`VideoPreviewCard`](#interface-VideoPreviewCard) | function | ×0 | ×0 | The frames the model saw, each with its time, the file name and metadata below. | `src/frontend/features/pi/VideoPreview.tsx:62-81` |
-| [`previewedVideos`](#interface-previewedVideos) | function | ×0 | ×0 | The videos of `message`'s details, null when they are not a `video-preview`'s. | `src/frontend/features/pi/VideoPreview.tsx:39-44` |
+| [`PreviewedVideo`](#interface-PreviewedVideo) | interface | ×0 | ×0 | `path` is the one the prompt mentions. | `src/frontend/features/pi/VideoPreview.tsx:17-24` |
+| [`VideoPreviewCard`](#interface-VideoPreviewCard) | function | ×0 | ×0 |  | `src/frontend/features/pi/VideoPreview.tsx:63-82` |
+| [`previewedVideos`](#interface-previewedVideos) | function | ×0 | ×0 | Null when `message` does not hold a `video-preview`'s details. | `src/frontend/features/pi/VideoPreview.tsx:41-46` |
 
 <a id="interface-PreviewedVideo"></a>
 
-**`PreviewedVideo`** · `src/frontend/features/pi/VideoPreview.tsx:15-22` · interface · ×0 files · ×0 uses
+**`PreviewedVideo`** · `src/frontend/features/pi/VideoPreview.tsx:17-24` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PreviewedVideo
 ```
 
-One video of a `video-preview` message (`~/.pi/agent/extensions/video-paste.ts`, from `~/.os`): its mention path, metadata and frames.
+`path` is the one the prompt mentions.
 
 <a id="interface-VideoPreviewCard"></a>
 
-**`VideoPreviewCard`** · `src/frontend/features/pi/VideoPreview.tsx:62-81` · function · ×0 files · ×0 uses
+**`VideoPreviewCard`** · `src/frontend/features/pi/VideoPreview.tsx:63-82` · function · ×0 files · ×0 uses
 
 ```tsx
 export function VideoPreviewCard({ video }: { video: PreviewedVideo })
 ```
 
-The frames the model saw, each with its time, the file name and metadata below.
-
 <a id="interface-previewedVideos"></a>
 
-**`previewedVideos`** · `src/frontend/features/pi/VideoPreview.tsx:39-44` · function · ×0 files · ×0 uses
+**`previewedVideos`** · `src/frontend/features/pi/VideoPreview.tsx:41-46` · function · ×0 files · ×0 uses
 
 ```tsx
 export function previewedVideos(message: CustomMessage): PreviewedVideo[] | null
 ```
 
-The videos of `message`'s details, null when they are not a `video-preview`'s.
+Null when `message` does not hold a `video-preview`'s details.

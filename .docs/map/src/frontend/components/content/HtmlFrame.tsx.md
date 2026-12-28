@@ -2,7 +2,7 @@
 
 Shows an untrusted HTML document in an isolated frame that cannot reach the app or the network APIs.
 
-HTML written by agents or plugins has to be displayed without giving it the user's session. Widgets, the file preview and plugin pages all show such documents through this one sandbox. Small scripts injected ahead of the document report its height and script errors back to the app.
+HTML written by agents or plugins has to be displayed without giving it the user's session. Tool output, widgets in the thread's panel, the file preview and plugins' HTML pages show such documents through this one sandbox; a widget opened as a browser tab of its own gets the same limits from the backend, and a plugin's React page runs in the app itself. Small scripts injected ahead of the document report its height and script errors back to the app.
 
 Consumes:
 - Untrusted HTML text, plus an optional app-written bridge script that runs before the page's own scripts
@@ -41,14 +41,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HtmlFrame`](#interface-HtmlFrame) | function | ×4 | ×4 |  | `src/frontend/components/content/HtmlFrame.tsx:95-136` |
-| [`HTML_FRAME_ERROR_MESSAGE`](#interface-HTML_FRAME_ERROR_MESSAGE) | constant | ×0 | ×0 |  | `src/frontend/components/content/HtmlFrame.tsx:20` |
-| [`HTML_FRAME_HEIGHT_MESSAGE`](#interface-HTML_FRAME_HEIGHT_MESSAGE) | constant | ×0 | ×0 |  | `src/frontend/components/content/HtmlFrame.tsx:19` |
-| [`withFramePreamble`](#interface-withFramePreamble) | function | ×0 | ×0 | Put the CSP, the height reporter and `script` ahead of the document's own markup, after its doctype (keeps standards… | `src/frontend/components/content/HtmlFrame.tsx:76-79` |
+| [`HtmlFrame`](#interface-HtmlFrame) | function | ×4 | ×4 |  | `src/frontend/components/content/HtmlFrame.tsx:85-128` |
+| [`HTML_FRAME_ERROR_MESSAGE`](#interface-HTML_FRAME_ERROR_MESSAGE) | constant | ×0 | ×0 |  | `src/frontend/components/content/HtmlFrame.tsx:8` |
+| [`HTML_FRAME_HEIGHT_MESSAGE`](#interface-HTML_FRAME_HEIGHT_MESSAGE) | constant | ×0 | ×0 |  | `src/frontend/components/content/HtmlFrame.tsx:7` |
+| [`withFramePreamble`](#interface-withFramePreamble) | function | ×0 | ×0 | The document with the content policy, the reporters and `script` ahead of its own markup. | `src/frontend/components/content/HtmlFrame.tsx:65-69` |
 
 <a id="interface-HtmlFrame"></a>
 
-**`HtmlFrame`** · `src/frontend/components/content/HtmlFrame.tsx:95-136` · function · ×4 files · ×4 uses
+**`HtmlFrame`** · `src/frontend/components/content/HtmlFrame.tsx:85-128` · function · ×4 files · ×4 uses
 
 ```tsx
 export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, isFilling = false, bridge, onScriptError }: HtmlFrameProps)
@@ -56,7 +56,7 @@ export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, is
 
 <a id="interface-HTML_FRAME_ERROR_MESSAGE"></a>
 
-**`HTML_FRAME_ERROR_MESSAGE`** · `src/frontend/components/content/HtmlFrame.tsx:20` · constant · ×0 files · ×0 uses
+**`HTML_FRAME_ERROR_MESSAGE`** · `src/frontend/components/content/HtmlFrame.tsx:8` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const HTML_FRAME_ERROR_MESSAGE
@@ -64,7 +64,7 @@ export const HTML_FRAME_ERROR_MESSAGE
 
 <a id="interface-HTML_FRAME_HEIGHT_MESSAGE"></a>
 
-**`HTML_FRAME_HEIGHT_MESSAGE`** · `src/frontend/components/content/HtmlFrame.tsx:19` · constant · ×0 files · ×0 uses
+**`HTML_FRAME_HEIGHT_MESSAGE`** · `src/frontend/components/content/HtmlFrame.tsx:7` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const HTML_FRAME_HEIGHT_MESSAGE
@@ -72,10 +72,10 @@ export const HTML_FRAME_HEIGHT_MESSAGE
 
 <a id="interface-withFramePreamble"></a>
 
-**`withFramePreamble`** · `src/frontend/components/content/HtmlFrame.tsx:76-79` · function · ×0 files · ×0 uses
+**`withFramePreamble`** · `src/frontend/components/content/HtmlFrame.tsx:65-69` · function · ×0 files · ×0 uses
 
 ```tsx
 export function withFramePreamble(html: string, script?: string): string
 ```
 
-Put the CSP, the height reporter and `script` ahead of the document's own markup, after its doctype (keeps standards mode).
+The document with the content policy, the reporters and `script` ahead of its own markup.

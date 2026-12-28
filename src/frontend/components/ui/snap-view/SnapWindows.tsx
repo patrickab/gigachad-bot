@@ -1,9 +1,5 @@
 // The floating views over the whole app; they do not block what lies behind them.
-// - One rounded card without a shadow: a thin bar with the name, a straight line, the content; dragged by that bar only
-// - Dropped with its top edge on the top bar a view becomes a tab, with its right edge at the window's a tab of the side panel, with its left edge there it fills the sidebar; each also has a button
-// - While it is dragged, the shape of where it would land shows over a target, and near one the frame stretches towards it. The content is stretched as a picture and laid out once, for where it lands
-// - Let go over a target, a frame with the content springs from the window to its new place
-// - A view pulled out of a dock or tab opens as a window in the middle of its drag (`freeDrag`), which the window carries on
+// Dropped at the top a view becomes a tab, at the right edge it docks in the side panel, at the left edge in the sidebar.
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
@@ -26,7 +22,6 @@ const DRAG_START_PX = 4
 /** So much of a window always stays in view, to grab it again. */
 const KEPT_IN_VIEW_PX = 120
 
-/** The faint shape of where a view would land. */
 const LANDING_CLASS = "absolute rounded-2xl border border-ink/10 bg-ink/5"
 
 const movedBy = (start: SnapRect, dx: number, dy: number): SnapRect => ({ ...start, x: start.x + dx, y: start.y + dy })
@@ -43,9 +38,8 @@ function SnapWindow({ view, kind, level, onLand, onDragOver }: {
   const title = kind.useTitle(view)
   const reduceMotion = useReducedMotion()
   const panelRef = useRef<HTMLDivElement>(null)
-  // Local while dragging, stored once at the end
   const [draft, setDraft] = useState<SnapRect | null>(null)
-  /** The size the content keeps while its window is moved. */
+  /** The size the content keeps while its window is moved and stretched. */
   const [heldSize, setHeldSize] = useState<{ width: number; height: number } | null>(null)
   const [side, setSide] = useState<DropTarget>("panel")
   const pull = useMotionValue(0)
@@ -59,12 +53,12 @@ function SnapWindow({ view, kind, level, onLand, onDragOver }: {
 
   const canFillTab = viewTabItem(kind, view) !== null
   const currentRect = (): SnapRect => {
-    // From where the window is shown: a small browser window holds it back from its stored place
+    // A small browser window shows it elsewhere than at its stored place
     const box = panelRef.current?.getBoundingClientRect()
     return box ? { x: box.left, y: box.top, width: box.width, height: box.height } : view.rect
   }
 
-  /** Follow the pointer, which was at `from` with the window at `start`, with the rect `rectAt` gives for its travel; one that `snaps` is taken by the edges, one that `isMoving` is no click any more. */
+  /** Follow the pointer, which was at `from` with the window at `start`. One that `snaps` is taken by the edges, one that `isMoving` is no click any more. */
   const follow = ({ handle, pointerId, from, start, cursor, rectAt, snaps, isMoving = false }: {
     handle: HTMLElement
     pointerId: number
@@ -83,7 +77,7 @@ function SnapWindow({ view, kind, level, onLand, onDragOver }: {
       goal = next
       if (!reduceMotion) animate(pull, next, PULL_SPRING)
     }
-    // A drag whose release never arrived ends here
+    // A second finger on the bar takes the drag over
     stopDrag.current?.()
     stopDrag.current = capturePointerDrag(handle, pointerId, {
       pageCursor: cursor,
@@ -126,7 +120,7 @@ function SnapWindow({ view, kind, level, onLand, onDragOver }: {
     stop()
     follow({ handle: document.documentElement, pointerId, from, start, cursor: "grabbing", rectAt: movedBy, snaps: true, isMoving: true })
   })
-  // Before the paint, and again when strict mode ended the drag with its first unmount
+  // A layout effect, so the window follows the pointer from its first paint
   useLayoutEffect(() => { if (held) carryOn(held) }, [held])
 
   const contentSize = heldSize ?? held?.rect
@@ -180,7 +174,7 @@ function SnapWindow({ view, kind, level, onLand, onDragOver }: {
 
 interface Flight { id: string; from: SnapRect; to: SnapRect; hasContent: boolean }
 
-/** The way of a view from its window to `to`, with its content already laid out for the new place and revealed by the growing frame. */
+/** The way of a view from its window to its new place, with its content already laid out for that place. */
 function FlyingView({ flight, onLanded }: { flight: Flight; onLanded: () => void }) {
   const { id, from, to, hasContent } = flight
   return (
@@ -203,19 +197,18 @@ function FlyingView({ flight, onLanded }: { flight: Flight; onLanded: () => void
   )
 }
 
-/** Every floating view. `activeTabId` is the tab whose side panel takes a dropped one, `onDockInSidebar` also opens the sidebar, `onDocked` hears of both. */
+/** Every floating view. `activeTabId` is the tab whose side panel takes a dropped one, `onDocked` hears of a view docked there or in the sidebar. */
 export function SnapWindows({ activeTabId, onOpenAsTab, onDockInSidebar, onDocked }: { activeTabId: string | null; onOpenAsTab: (view: OpenView) => void; onDockInSidebar: (view: OpenView) => void; onDocked?: (view: OpenView) => void }) {
   const views = useStore(openViews)
   const reduceMotion = useReducedMotion()
   const [landing, setLanding] = useState<{ over: DropTarget | null; places: Record<DropTarget, SnapRect> } | null>(null)
   const [flight, setFlight] = useState<Flight | null>(null)
-  // Measured once per drag
   const showLanding = useCallback((over: DropTarget | null | undefined) => {
     setLanding((shown) => over === undefined ? null : shown?.over === over ? shown : { over, places: shown?.places ?? landingPlaces() })
   }, [])
   /** Where a view that popped free would be while its window is not open yet. */
   const outline = useStore(freeDrag, (free) => free && free.id === null ? free.rect : null)
-  // Drawn in a fixed order, stacked by level: moving a window's element would end its drag and its focus
+  // In a fixed order, stacked by level: moving a window's element would end its drag and its focus
   const floating = views.map((view, level) => ({ view, level, kind: snapViewKind(view.kind) })).filter(({ view }) => view.dockedIn === null)
     .sort((first, second) => first.view.id < second.view.id ? -1 : 1)
   if (floating.length === 0 && !outline && !flight) return null

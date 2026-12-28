@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/factory/snapFactoryView.tsx`
 
-The factory of the front thread's repository as an overview in the left sidebar, and its plans, ideas, waves, analytics…
+Registers the factory's views: the overview in the left sidebar, and its entries, analytics and agent docs beside the…
 
 ## Directory
 
@@ -29,9 +29,9 @@ The factory of the front thread's repository as an overview in the left sidebar,
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryItemView`](#interface-factoryItemView) | constant | ×2 | ×5 | A plan, idea, wave or task, whose `path` is `itemPath`. | `src/frontend/features/pi/factory/snapFactoryView.tsx:27-34` |
-| [`factoryAnalyticsView`](#interface-factoryAnalyticsView) | constant | ×1 | ×1 | What the waves cost and where they waited; `path` is the thread whose waves can be picked, "" for none. | `src/frontend/features/pi/factory/snapFactoryView.tsx:37-44` |
-| [`factoryDocsView`](#interface-factoryDocsView) | constant | ×1 | ×1 | What an agent loads of the map of the repository `path`. | `src/frontend/features/pi/factory/snapFactoryView.tsx:47-54` |
+| [`factoryItemView`](#interface-factoryItemView) | constant | ×2 | ×5 | `path` is `itemPath`. | `src/frontend/features/pi/factory/snapFactoryView.tsx:27-34` |
+| [`factoryAnalyticsView`](#interface-factoryAnalyticsView) | constant | ×1 | ×1 | `path` is the thread whose waves can be picked, "" for none. | `src/frontend/features/pi/factory/snapFactoryView.tsx:37-44` |
+| [`factoryDocsView`](#interface-factoryDocsView) | constant | ×1 | ×1 | What an agent loads of the map of the repository at `path`. | `src/frontend/features/pi/factory/snapFactoryView.tsx:47-54` |
 | [`factoryView`](#interface-factoryView) | constant | ×0 | ×0 | `path` is a decision to show, "" for none. | `src/frontend/features/pi/factory/snapFactoryView.tsx:61-69` |
 
 <a id="interface-factoryItemView"></a>
@@ -42,7 +42,7 @@ The factory of the front thread's repository as an overview in the left sidebar,
 export const factoryItemView
 ```
 
-A plan, idea, wave or task, whose `path` is `itemPath`.
+`path` is `itemPath`.
 
 <a id="interface-factoryAnalyticsView"></a>
 
@@ -52,7 +52,7 @@ A plan, idea, wave or task, whose `path` is `itemPath`.
 export const factoryAnalyticsView
 ```
 
-What the waves cost and where they waited; `path` is the thread whose waves can be picked, "" for none.
+`path` is the thread whose waves can be picked, "" for none.
 
 <a id="interface-factoryDocsView"></a>
 
@@ -62,7 +62,7 @@ What the waves cost and where they waited; `path` is the thread whose waves can 
 export const factoryDocsView
 ```
 
-What an agent loads of the map of the repository `path`.
+What an agent loads of the map of the repository at `path`.
 
 <a id="interface-factoryView"></a>
 

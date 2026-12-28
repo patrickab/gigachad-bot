@@ -30,14 +30,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`draftMarkdown`](#interface-draftMarkdown) | function | ×1 | ×1 | Markdown whose code fences highlight `codeLanguages`. | `src/frontend/components/ui/composerEditor/markdownLanguage.ts:57-70` |
+| [`draftMarkdown`](#interface-draftMarkdown) | function | ×1 | ×1 |  | `src/frontend/components/ui/composerEditor/markdownLanguage.ts:50-63` |
 
 <a id="interface-draftMarkdown"></a>
 
-**`draftMarkdown`** · `src/frontend/components/ui/composerEditor/markdownLanguage.ts:57-70` · function · ×1 files · ×1 uses
+**`draftMarkdown`** · `src/frontend/components/ui/composerEditor/markdownLanguage.ts:50-63` · function · ×1 files · ×1 uses
 
 ```ts
 export function draftMarkdown(codeLanguages: readonly LanguageDescription[]): LanguageSupport
 ```
-
-Markdown whose code fences highlight `codeLanguages`.

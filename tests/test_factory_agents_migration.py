@@ -1,8 +1,3 @@
-"""The one-time migration of the factory's old record of its agents, through the session sweep; removed with it.
-
-Contract factory-agent-visibility. The engine client is faked; `lib.threads.factory_agents_migration` names what goes with it.
-"""
-
 from __future__ import annotations
 
 import json
@@ -92,7 +87,6 @@ def session_files(scratch_pi_agent_dir: Path) -> None:
 
 
 def _record(agent_dir: Path, *lines: str, hours_ago: float) -> Path:
-    """The factory's record, last written to *hours_ago*."""
     record = agent_dir / "factory" / "agent-threads"
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text("".join(f"{line}\n" for line in lines))

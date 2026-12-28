@@ -52,26 +52,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiStatusDot`](#interface-PiStatusDot) | function | ×2 | ×2 | The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does; larger for a session that… | `src/frontend/features/pi/usePiSidebar.tsx:56-59` |
-| [`usePiSidebar`](#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for Pi coding sessions. Workbench `document` chats stay with their file (G5). | `src/frontend/features/pi/usePiSidebar.tsx:88-173` |
-| [`usePiThreadUnread`](#interface-usePiThreadUnread) | function | ×1 | ×1 | Whether thread `threadId` changed since the user last read it; false for null. | `src/frontend/features/pi/usePiSidebar.tsx:62-64` |
-| [`PiSessionsDot`](#interface-PiSessionsDot) | function | ×0 | ×0 | The most pressing dot of `statuses` (`sessionGroupMark`), e.g. on a Sessions section. | `src/frontend/features/pi/usePiSidebar.tsx:67-69` |
-| [`PiWorkspaceGroup`](#interface-PiWorkspaceGroup) | interface | ×0 | ×0 |  | `src/frontend/features/pi/usePiSidebar.tsx:32-36` |
-| [`unmountedPiWorkspaces`](#interface-unmountedPiWorkspaces) | function | ×0 | ×0 | Checkouts holding sessions outside every mount, by name. Sessions outside every checkout cannot reopen and are left out. | `src/frontend/features/pi/usePiSidebar.tsx:39-49` |
+| [`PiStatusDot`](#interface-PiStatusDot) | function | ×2 | ×2 | Turns cold on screen when the session's cache does; `progress` of its merge shows as an arc around it. | `src/frontend/features/pi/usePiSidebar.tsx:51-54` |
+| [`usePiSidebar`](#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for agent sessions: worktree sessions under their main checkout, forks under their parent. The caller… | `src/frontend/features/pi/usePiSidebar.tsx:77-158` |
+| [`usePiThreadUnread`](#interface-usePiThreadUnread) | function | ×1 | ×1 |  | `src/frontend/features/pi/usePiSidebar.tsx:56-58` |
+| [`PiSessionsDot`](#interface-PiSessionsDot) | function | ×0 | ×0 | The most pressing dot of `statuses`. | `src/frontend/features/pi/usePiSidebar.tsx:61-63` |
+| [`PiWorkspaceGroup`](#interface-PiWorkspaceGroup) | interface | ×0 | ×0 |  | `src/frontend/features/pi/usePiSidebar.tsx:27-31` |
+| [`unmountedPiWorkspaces`](#interface-unmountedPiWorkspaces) | function | ×0 | ×0 | Checkouts holding sessions outside every mount, by name. Sessions outside every checkout cannot reopen and are left out. | `src/frontend/features/pi/usePiSidebar.tsx:34-44` |
 
 <a id="interface-PiStatusDot"></a>
 
-**`PiStatusDot`** · `src/frontend/features/pi/usePiSidebar.tsx:56-59` · function · ×2 files · ×2 uses
+**`PiStatusDot`** · `src/frontend/features/pi/usePiSidebar.tsx:51-54` · function · ×2 files · ×2 uses
 
 ```tsx
 export function PiStatusDot({ status, isSupervisor, progress = null }: { status: SessionStatus; isSupervisor?: boolean; progress?: GateProgress | null })
 ```
 
-The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does; larger for a session that started a factory wave. `progress` of its merge shows as an arc around it.
+Turns cold on screen when the session's cache does; `progress` of its merge shows as an arc around it.
 
 <a id="interface-usePiSidebar"></a>
 
-**`usePiSidebar`** · `src/frontend/features/pi/usePiSidebar.tsx:88-173` · function · ×1 files · ×1 uses
+**`usePiSidebar`** · `src/frontend/features/pi/usePiSidebar.tsx:77-158` · function · ×1 files · ×1 uses
 
 ```tsx
 export function usePiSidebar({ onOpen, workspaceActions }: {
@@ -81,36 +81,30 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
 })
 ```
 
-Sidebar rows for Pi coding sessions. Workbench `document` chats stay with their file (G5).
-
-- Each mount and each checkout outside the mounts gets a Sessions folder, worktree sessions sit under their main checkout
-- Forks nest under their parent, a row shows its worktree, pin and running/waiting/unread dot
-- A row opens its thread (a file's row imports it first), or switches to the tab already showing it; `+` starts a thread in a new tab
-- Sessions pin from their row's menu and delete with its trash button; the caller renders `dialog`, which asks before unmerged work goes out of view
+Sidebar rows for agent sessions: worktree sessions under their main checkout, forks under their parent.
+The caller renders `dialog`, which asks before unmerged work is deleted.
 
 <a id="interface-usePiThreadUnread"></a>
 
-**`usePiThreadUnread`** · `src/frontend/features/pi/usePiSidebar.tsx:62-64` · function · ×1 files · ×1 uses
+**`usePiThreadUnread`** · `src/frontend/features/pi/usePiSidebar.tsx:56-58` · function · ×1 files · ×1 uses
 
 ```tsx
 export function usePiThreadUnread(threadId: string | null): boolean
 ```
 
-Whether thread `threadId` changed since the user last read it; false for null.
-
 <a id="interface-PiSessionsDot"></a>
 
-**`PiSessionsDot`** · `src/frontend/features/pi/usePiSidebar.tsx:67-69` · function · ×0 files · ×0 uses
+**`PiSessionsDot`** · `src/frontend/features/pi/usePiSidebar.tsx:61-63` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PiSessionsDot({ statuses }: { statuses: readonly SessionStatus[] })
 ```
 
-The most pressing dot of `statuses` (`sessionGroupMark`), e.g. on a Sessions section.
+The most pressing dot of `statuses`.
 
 <a id="interface-PiWorkspaceGroup"></a>
 
-**`PiWorkspaceGroup`** · `src/frontend/features/pi/usePiSidebar.tsx:32-36` · interface · ×0 files · ×0 uses
+**`PiWorkspaceGroup`** · `src/frontend/features/pi/usePiSidebar.tsx:27-31` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PiWorkspaceGroup
@@ -118,7 +112,7 @@ export interface PiWorkspaceGroup
 
 <a id="interface-unmountedPiWorkspaces"></a>
 
-**`unmountedPiWorkspaces`** · `src/frontend/features/pi/usePiSidebar.tsx:39-49` · function · ×0 files · ×0 uses
+**`unmountedPiWorkspaces`** · `src/frontend/features/pi/usePiSidebar.tsx:34-44` · function · ×0 files · ×0 uses
 
 ```tsx
 export function unmountedPiWorkspaces(rows: readonly SessionRow[], repositoryOf: (row: SessionRow) => PiRepository | undefined, mounts: readonly string[]): PiWorkspaceGroup[]

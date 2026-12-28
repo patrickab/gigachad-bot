@@ -1,18 +1,7 @@
-"""On-demand previews of a factory task's code and of the commit a wave's review looks at, on `lib.previews.preview_runtime`.
+"""On-demand previews of a factory task's code, and of the commit a wave's review looks at.
 
-- A preview runs in `<state dir>/<task id>/checkout`, a plain-file export of the task's code taken at start (a restart
-  refreshes it). Nothing runs in or writes to the task's worktree, which the factory may hand to another task
-- Consumes the `preview` section of that checkout's `factory.yaml`; ports, processes, database, state and locks are the
-  runtime's. The export has no installed packages, so the section's `setup` installs them
-- Provides `start_preview` and `get_preview`, with an empty database and the task's id as state key. The runtime's
-  `stop_preview` ends a preview; without it `lib.previews.preview_cleanup` does once the task is gone or the preview is overaged
-- Provides the factory's review preview (contract review-preview, run by `factory/preview.sh` as
-  `python -m lib.previews.factory_preview review-start|review-stop`): the commit checked out in the working directory, its
-  processes plus the section's `review_gate`, a preview gate of its own whose origin is the URL the reviewer opens.
-  State key `review-<wave id>`, so it never meets a task's UI preview. A start blocks until it serves and leaves
-  nothing behind when it fails
-- `start_preview` blocks on subprocesses and the database, `get_preview` on HTTP requests: call them with
-  `asyncio.to_thread`
+Both run in an export of the code, never in the task's worktree. `factory/preview.sh` runs this module as a command to
+start and stop the review preview. The calls block on subprocesses, the database and HTTP.
 """
 
 import os
@@ -51,18 +40,16 @@ from lib.previews.preview_runtime import (
     write_state,
 )
 
-# A review start gives up this long before the factory kills it (`review_preview.ready_timeout_s`), so its own
-# teardown (process groups, database) still finishes and its error reaches the reviewer.
+# A review start gives up this long before the factory kills it, so that it still cleans up and reports its error.
 REVIEW_TEARDOWN_SECONDS = 15
 REVIEW_POLL_SECONDS = 0.5
 
 
 def start_preview(task: FactoryTaskRef) -> Preview:
-    """Start the preview of *task* in a fresh export of its code and answer `starting` at once, `get_preview` tells when it serves.
+    """Start the preview of *task* in a fresh export of its code and answer `starting` at once.
 
-    A preview that already starts or serves is answered as it is, a failed one is torn down and started again.
-    `PreviewNotConfigured` without a `preview` section, `PreviewError` when the gate's address, the task's code, a port,
-    the database, a setup command or a process fails.
+    A preview that already starts or serves is answered as it is, a failed one is started again.
+    `PreviewNotConfigured` without a `preview` section, `PreviewError` when anything else keeps it from starting.
     """
     gate_url = preview_gate_url()  # before anything starts: a failure leaves nothing running
     with preview_lock(task.id):
@@ -78,11 +65,9 @@ def start_preview(task: FactoryTaskRef) -> Preview:
 
 
 def start_review_preview(task_id: str, worktree: Path) -> str:
-    """Start the review preview of the commit *worktree* has checked out, block until it serves, answer its URL.
+    """Start the review preview of the commit *worktree* has checked out, block until it serves, answer its loopback URL.
 
-    - Runs the `preview` section's processes and its `review_gate`; the URL is the section's `url` on that gate
-    - A review preview of the task that runs already is replaced: the reviewed commit may have moved
-    - Gives up `REVIEW_TEARDOWN_SECONDS` before `review_preview.ready_timeout_s`, else after the section's own timeout
+    - Replaces a review preview of the task that runs already
     - `PreviewError` when it fails or is not ready in time, `PreviewNotConfigured` without a `preview` section; nothing
       of it is left then
     """
@@ -104,12 +89,11 @@ def start_review_preview(task_id: str, worktree: Path) -> str:
 
 
 def stop_review_preview(task_id: str) -> None:
-    """End the review preview of *task_id* like `stop_preview`; nothing to stop is fine."""
     stop_preview(_review_key(task_id))
 
 
 def _review_status(key: str) -> Preview:
-    """The review preview's status with its loopback URL: it has a gate of its own and never needs the shared one's address."""
+    """The review preview's status with its loopback URL."""
     reap_children()
     state = read_state(key)
     if state is None:
@@ -118,14 +102,14 @@ def _review_status(key: str) -> Preview:
 
 
 def _review_key(task_id: str) -> str:
-    """The state key of the task's review preview; it names a directory and a database, so the id is checked."""
+    # The key names a directory and a database.
     if not PREVIEW_ID.match(task_id):
         raise PreviewError(f"A task id holds only letters, digits and dashes, got {task_id!r}")
     return f"{REVIEW_KEY_PREFIX}{task_id}"
 
 
 def _reviewed_commit(task_id: str, worktree: Path) -> FactoryTaskRef:
-    """The task as the commit *worktree* has checked out: `export_task_code` exports a `merged` commit as it is."""
+    """The task as the commit *worktree* has checked out, whatever its branch holds."""
     repo = main_checkout(worktree)
     if repo is None:
         raise PreviewError(f"{worktree} is not in a git work tree")
@@ -162,9 +146,7 @@ def _launch(task: FactoryTaskRef, key: str, is_review: bool) -> PreviewState:
 def get_preview(task_id: str) -> Preview | None:
     """The preview of *task_id*, None when none was started or it was stopped.
 
-    `ready` once every `ready_url` answers, `failed` when a process no longer runs or `ready_timeout_s` passed
-    without all of them answering, else `starting`. A failed preview keeps its logs and ports until it is stopped
-    or started again.
+    `failed` when a process no longer runs or `ready_timeout_s` passed without all of them answering.
     """
     reap_children()
     state = read_state(task_id)
@@ -172,7 +154,7 @@ def get_preview(task_id: str) -> Preview | None:
 
 
 def _exported_config(task: FactoryTaskRef, checkout: Path, is_review: bool) -> PreviewConfig:
-    """Export the task's code to *checkout* and read its preview section. On failure nothing of the task is left."""
+    """Export the task's code to *checkout* and read its preview section. A failure leaves nothing."""
     shutil.rmtree(checkout.parent, ignore_errors=True)  # a start that died before writing its state
     try:
         export_task_code(task, checkout)
@@ -187,7 +169,7 @@ def _exported_config(task: FactoryTaskRef, checkout: Path, is_review: bool) -> P
 
 
 def _review_config(workspace: Path, config: PreviewConfig) -> PreviewConfig:
-    """*config* as a review preview runs it: it needs a `review_gate`, and waits only as long as the factory lets it."""
+    """*config* as a review preview runs it: with a `review_gate`, and no longer than the factory waits."""
     file = workspace / CONFIG_NAME
     if config.review_gate is None:
         raise PreviewError(f"The preview section of {file} has no review_gate, which a review preview needs")
@@ -200,9 +182,7 @@ def _review_config(workspace: Path, config: PreviewConfig) -> PreviewConfig:
 
 
 def _main(arguments: list[str]) -> int:
-    """`review-start` or `review-stop` the review preview keyed `review-<wave id>`, `FACTORY_TASK_ID` holding the wave's
-    id, the reviewed commit checked out in the working directory. A start prints the URL as its only stdout line;
-    errors go to stderr with exit 1."""
+    """Start or stop the review preview of the working directory's commit; a start prints only the URL on stdout."""
     task_id = os.environ.get("FACTORY_TASK_ID", "")
     if arguments not in (["review-start"], ["review-stop"]) or not task_id:
         print("usage: FACTORY_TASK_ID=<wave id> python -m lib.previews.factory_preview review-start|review-stop", file=sys.stderr)

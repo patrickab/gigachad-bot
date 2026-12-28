@@ -47,55 +47,52 @@ A caller passes its rows as data with optional callbacks; an action without a ca
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileTreeItem`](file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×6 | ×26 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:44-101` |
-| [`FileTree`](file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:199-466` |
-| [`useFileTree`](file-tree/useFileTree.ts.md#interface-useFileTree) | function | ×3 | ×3 | Share persisted expansion across mounted tabs without activating their contents. | `src/frontend/components/ui/file-tree/useFileTree.ts:25-49` |
-| [`useInlineRename`](file-tree/useInlineRename.ts.md#interface-useInlineRename) | function | ×2 | ×2 | Which row of a tree is being renamed: one at a time, by a `key` unique across the trees showing it. | `src/frontend/components/ui/file-tree/useInlineRename.ts:20-30` |
-| [`usePathTree`](file-tree/useFileTree.ts.md#interface-usePathTree) | function | ×2 | ×2 | Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents. With… | `src/frontend/components/ui/file-tree/useFileTree.ts:64-84` |
+| [`FileTreeItem`](file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×6 | ×26 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:47-101` |
+| [`FileTree`](file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Shows `items` as a tree. A failed create, move or rename shows its reason in the tree. | `src/frontend/components/ui/file-tree/FileTree.tsx:190-453` |
+| [`useFileTree`](file-tree/useFileTree.ts.md#interface-useFileTree) | function | ×3 | ×3 | Open branches by id. With `storageKey` they are remembered on this device and shared by the trees with that key. | `src/frontend/components/ui/file-tree/useFileTree.ts:26-50` |
+| [`useInlineRename`](file-tree/useInlineRename.ts.md#interface-useInlineRename) | function | ×2 | ×2 | Renames one row at a time: `renameOf` gives the row with a unique `key` its `rename`, `start` begins with the row of… | `src/frontend/components/ui/file-tree/useInlineRename.ts:17-27` |
+| [`usePathTree`](file-tree/useFileTree.ts.md#interface-usePathTree) | function | ×2 | ×2 | Open folders by path: all start collapsed, and collapsing one collapses what lies in it. With `storageKey` they are… | `src/frontend/components/ui/file-tree/useFileTree.ts:62-82` |
 | [`DEFAULT_DRAG_KIND`](file-tree/FileTree.tsx.md#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:121` |
-| [`FileTreeCreateChoice`](file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:21-29` |
-| [`TreeActionButton`](file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×5 | A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`. | `src/frontend/components/ui/file-tree/FileTree.tsx:138-150` |
+| [`FileTreeCreateChoice`](file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:22-32` |
+| [`TreeActionButton`](file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×5 | A row's small icon button. | `src/frontend/components/ui/file-tree/FileTree.tsx:137-148` |
 
-**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:44-101` · interface · ×6 files · ×26 uses
+**`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:47-101` · interface · ×6 files · ×26 uses
 
 ```tsx
 export interface FileTreeItem<T = unknown>
 ```
 
-**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:199-466` · function · ×4 files · ×6 uses
+**`FileTree`** · `src/frontend/components/ui/file-tree/FileTree.tsx:190-453` · function · ×4 files · ×6 uses
 
 ```tsx
 export function FileTree<T>({ items, controller, label, loading, create, headerActions, renderBeforeItem, onMoveToRoot, hidesLabel, labelAction }: FileTreeProps<T>)
 ```
 
-Render every hierarchy level with the same indentation, disclosure, selection and action rules.
+Shows `items` as a tree. A failed create, move or rename shows its reason in the tree.
 
-**`useFileTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:25-49` · function · ×3 files · ×3 uses
+**`useFileTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:26-50` · function · ×3 files · ×3 uses
 
 ```ts
 export function useFileTree({ storageKey, defaultExpanded = [] }: { storageKey?: string; defaultExpanded?: readonly string[] } = {}): FileBranchController
 ```
 
-Share persisted expansion across mounted tabs without activating their contents.
+Open branches by id. With `storageKey` they are remembered on this device and shared by the trees with that key.
 
-**`useInlineRename`** · `src/frontend/components/ui/file-tree/useInlineRename.ts:20-30` · function · ×2 files · ×2 uses
+**`useInlineRename`** · `src/frontend/components/ui/file-tree/useInlineRename.ts:17-27` · function · ×2 files · ×2 uses
 
 ```ts
 export function useInlineRename()
 ```
 
-Which row of a tree is being renamed: one at a time, by a `key` unique across the trees showing it.
+Renames one row at a time: `renameOf` gives the row with a unique `key` its `rename`, `start` begins with the row of that key.
 
-- `renameOf` gives a row's `FileTreeItem.rename`, `start` begins a rename from outside (F2, a menu)
-
-**`usePathTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:64-84` · function · ×2 files · ×2 uses
+**`usePathTree`** · `src/frontend/components/ui/file-tree/useFileTree.ts:62-82` · function · ×2 files · ×2 uses
 
 ```ts
 export function usePathTree(storageKey?: string): FileBranchController & { expanded: ReadonlySet<string> }
 ```
 
-Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents.
-With `storageKey` the open folders are kept in `localStorage` (a device setting, `lib/settings/deviceSettings.ts`).
+Open folders by path: all start collapsed, and collapsing one collapses what lies in it. With `storageKey` they are remembered on this device.
 
 **`DEFAULT_DRAG_KIND`** · `src/frontend/components/ui/file-tree/FileTree.tsx:121` · constant · ×1 files · ×1 uses
 
@@ -103,7 +100,7 @@ With `storageKey` the open folders are kept in `localStorage` (a device setting,
 export const DEFAULT_DRAG_KIND
 ```
 
-**`FileTreeCreateChoice`** · `src/frontend/components/ui/file-tree/FileTree.tsx:21-29` · interface · ×1 files · ×1 uses
+**`FileTreeCreateChoice`** · `src/frontend/components/ui/file-tree/FileTree.tsx:22-32` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface FileTreeCreateChoice
@@ -111,12 +108,11 @@ export interface FileTreeCreateChoice
 
 A second input of a create form, e.g. the branch a new worktree starts from.
 
-**`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:138-150` · function · ×1 files · ×5 uses
+**`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:137-148` · function · ×1 files · ×5 uses
 
 ```tsx
 export function TreeActionButton({ icon: Icon, label, onClick, disabled, danger }: {
   icon: ElementType
-  /** Accessible name, the button has no visible text. */
   label: string
   onClick: () => void
   disabled?: boolean
@@ -124,4 +120,4 @@ export function TreeActionButton({ icon: Icon, label, onClick, disabled, danger 
 })
 ```
 
-A sidebar row's small icon action: faint ink, brighter on hover, red on hover when `danger`.
+A row's small icon button.

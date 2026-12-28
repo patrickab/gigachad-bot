@@ -25,11 +25,11 @@ The findings of the front thread's repository as an overview in the left sidebar
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`findingsView`](#interface-findingsView) | constant | ×1 | ×1 |  | `src/frontend/features/pi/findings/snapFindingsView.tsx:44-52` |
+| [`findingsView`](#interface-findingsView) | constant | ×1 | ×1 |  | `src/frontend/features/pi/findings/snapFindingsView.tsx:43-51` |
 
 <a id="interface-findingsView"></a>
 
-**`findingsView`** · `src/frontend/features/pi/findings/snapFindingsView.tsx:44-52` · constant · ×1 files · ×1 uses
+**`findingsView`** · `src/frontend/features/pi/findings/snapFindingsView.tsx:43-51` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const findingsView

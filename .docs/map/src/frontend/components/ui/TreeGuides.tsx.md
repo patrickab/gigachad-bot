@@ -35,35 +35,36 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Placement`](#interface-Placement) | interface | ×2 | ×7 | Where a row sits in the tree: its depth, whether it is its parent's last child, and which guides of the levels above… | `src/frontend/components/ui/TreeGuides.tsx:30` |
-| [`ROOT_PLACEMENT`](#interface-ROOT_PLACEMENT) | constant | ×2 | ×3 |  | `src/frontend/components/ui/TreeGuides.tsx:32` |
-| [`TREE_LABEL_TEXT`](#interface-TREE_LABEL_TEXT) | constant | ×2 | ×4 | A row's label text; the caller adds its ink. | `src/frontend/components/ui/TreeGuides.tsx:25` |
-| [`TREE_LINE_HEIGHT_PX`](#interface-TREE_LINE_HEIGHT_PX) | constant | ×2 | ×5 | One line of a row. | `src/frontend/components/ui/TreeGuides.tsx:16` |
-| [`TREE_ROW`](#interface-TREE_ROW) | constant | ×2 | ×2 | A row's frame: `relative` for its guides, a hover tint and a keyboard focus ring. | `src/frontend/components/ui/TreeGuides.tsx:23` |
-| [`TreeChevron`](#interface-TreeChevron) | function | ×2 | ×3 | A chevron that turns while its row is open. | `src/frontend/components/ui/TreeGuides.tsx:53-55` |
-| [`TreeLead`](#interface-TreeLead) | function | ×2 | ×3 | A row's tree marks, placed over the whole row: the guides of the levels above, the elbow into its mark slot, the guide… | `src/frontend/components/ui/TreeGuides.tsx:79-107` |
-| [`TreeMark`](#interface-TreeMark) | function | ×2 | ×6 | A row's mark (a status glyph, a chevron), centred in the slot at `depth`; with `label` it is an image of that name. | `src/frontend/components/ui/TreeGuides.tsx:58-72` |
-| [`TreeMeta`](#interface-TreeMeta) | function | ×2 | ×4 | A row's meta values, or the columns' headers when `texts` is omitted, right-aligned in their columns. `cell` names the… | `src/frontend/components/ui/TreeGuides.tsx:121-134` |
-| [`TreeMetaColumn`](#interface-TreeMetaColumn) | interface | ×2 | ×2 | A right-aligned meta column: its key, its header and its width in characters of the meta text. | `src/frontend/components/ui/TreeGuides.tsx:110` |
-| [`childPlacement`](#interface-childPlacement) | function | ×2 | ×7 |  | `src/frontend/components/ui/TreeGuides.tsx:34-37` |
-| [`textStartPx`](#interface-textStartPx) | constant | ×2 | ×8 | Where a row's text starts after `slots` mark-wide slots (its mark, a chevron). | `src/frontend/components/ui/TreeGuides.tsx:40` |
-| [`TREE_META_TEXT`](#interface-TREE_META_TEXT) | constant | ×1 | ×1 | The meta columns' text: small, monospace, tabular. | `src/frontend/components/ui/TreeGuides.tsx:27` |
-| [`TreeContinuingGuides`](#interface-TreeContinuingGuides) | function | ×1 | ×1 | The guides of the levels above that run on, over the full height of the enclosing `relative` box. | `src/frontend/components/ui/TreeGuides.tsx:48-50` |
-| [`INDENT_PX`](#interface-INDENT_PX) | constant | ×0 | ×0 | One indentation level: also the width of a row's mark slot. | `src/frontend/components/ui/TreeGuides.tsx:14` |
+| [`Placement`](#interface-Placement) | interface | ×2 | ×7 | Where a row sits in the tree; `continues` tells per level above whether its guide runs on past the row. | `src/frontend/components/ui/TreeGuides.tsx:24` |
+| [`ROOT_PLACEMENT`](#interface-ROOT_PLACEMENT) | constant | ×2 | ×3 |  | `src/frontend/components/ui/TreeGuides.tsx:26` |
+| [`TREE_LABEL_TEXT`](#interface-TREE_LABEL_TEXT) | constant | ×2 | ×4 | A row's label text; the caller adds its ink. | `src/frontend/components/ui/TreeGuides.tsx:20` |
+| [`TREE_LINE_HEIGHT_PX`](#interface-TREE_LINE_HEIGHT_PX) | constant | ×2 | ×5 | One line of a row. | `src/frontend/components/ui/TreeGuides.tsx:12` |
+| [`TREE_ROW`](#interface-TREE_ROW) | constant | ×2 | ×2 | A row's frame. | `src/frontend/components/ui/TreeGuides.tsx:18` |
+| [`TreeChevron`](#interface-TreeChevron) | function | ×2 | ×3 | A chevron that turns while its row is open. | `src/frontend/components/ui/TreeGuides.tsx:46-48` |
+| [`TreeLead`](#interface-TreeLead) | function | ×2 | ×3 | All a row shows left of its text: guides, its `mark` (a `TreeMark`) and a `chevron`, whose box also covers the mark. | `src/frontend/components/ui/TreeGuides.tsx:68-96` |
+| [`TreeMark`](#interface-TreeMark) | function | ×2 | ×6 | A row's mark, e.g. a status glyph, centred in the slot at `depth`; with `label` it is an image of that name. | `src/frontend/components/ui/TreeGuides.tsx:51-65` |
+| [`TreeMetaColumn`](#interface-TreeMetaColumn) | interface | ×2 | ×2 | A right-aligned meta column, `chars` characters wide. | `src/frontend/components/ui/TreeGuides.tsx:99` |
+| [`TreeMetaHeaders`](#interface-TreeMetaHeaders) | function | ×2 | ×2 | The headers of the meta columns, lined up with the values below. | `src/frontend/components/ui/TreeGuides.tsx:127-129` |
+| [`TreeMetaValues`](#interface-TreeMetaValues) | function | ×2 | ×2 | A row's meta values, each in its column. | `src/frontend/components/ui/TreeGuides.tsx:122-124` |
+| [`childPlacement`](#interface-childPlacement) | function | ×2 | ×7 |  | `src/frontend/components/ui/TreeGuides.tsx:28-31` |
+| [`textStartPx`](#interface-textStartPx) | constant | ×2 | ×8 | Where a row's text starts after `slots` mark-wide slots (its mark, a chevron). | `src/frontend/components/ui/TreeGuides.tsx:34` |
+| [`TREE_META_TEXT`](#interface-TREE_META_TEXT) | constant | ×1 | ×1 |  | `src/frontend/components/ui/TreeGuides.tsx:21` |
+| [`TreeContinuingGuides`](#interface-TreeContinuingGuides) | function | ×1 | ×1 | The guides of the levels above, for a block below a row that has no mark of its own. | `src/frontend/components/ui/TreeGuides.tsx:41-43` |
+| [`INDENT_PX`](#interface-INDENT_PX) | constant | ×0 | ×0 | One indentation level: also the width of a row's mark slot. | `src/frontend/components/ui/TreeGuides.tsx:10` |
 
 <a id="interface-Placement"></a>
 
-**`Placement`** · `src/frontend/components/ui/TreeGuides.tsx:30` · interface · ×2 files · ×7 uses
+**`Placement`** · `src/frontend/components/ui/TreeGuides.tsx:24` · interface · ×2 files · ×7 uses
 
 ```tsx
 export interface Placement
 ```
 
-Where a row sits in the tree: its depth, whether it is its parent's last child, and which guides of the levels above run on.
+Where a row sits in the tree; `continues` tells per level above whether its guide runs on past the row.
 
 <a id="interface-ROOT_PLACEMENT"></a>
 
-**`ROOT_PLACEMENT`** · `src/frontend/components/ui/TreeGuides.tsx:32` · constant · ×2 files · ×3 uses
+**`ROOT_PLACEMENT`** · `src/frontend/components/ui/TreeGuides.tsx:26` · constant · ×2 files · ×3 uses
 
 ```tsx
 export const ROOT_PLACEMENT: Placement
@@ -71,7 +72,7 @@ export const ROOT_PLACEMENT: Placement
 
 <a id="interface-TREE_LABEL_TEXT"></a>
 
-**`TREE_LABEL_TEXT`** · `src/frontend/components/ui/TreeGuides.tsx:25` · constant · ×2 files · ×4 uses
+**`TREE_LABEL_TEXT`** · `src/frontend/components/ui/TreeGuides.tsx:20` · constant · ×2 files · ×4 uses
 
 ```tsx
 export const TREE_LABEL_TEXT
@@ -81,7 +82,7 @@ A row's label text; the caller adds its ink.
 
 <a id="interface-TREE_LINE_HEIGHT_PX"></a>
 
-**`TREE_LINE_HEIGHT_PX`** · `src/frontend/components/ui/TreeGuides.tsx:16` · constant · ×2 files · ×5 uses
+**`TREE_LINE_HEIGHT_PX`** · `src/frontend/components/ui/TreeGuides.tsx:12` · constant · ×2 files · ×5 uses
 
 ```tsx
 export const TREE_LINE_HEIGHT_PX
@@ -91,17 +92,17 @@ One line of a row.
 
 <a id="interface-TREE_ROW"></a>
 
-**`TREE_ROW`** · `src/frontend/components/ui/TreeGuides.tsx:23` · constant · ×2 files · ×2 uses
+**`TREE_ROW`** · `src/frontend/components/ui/TreeGuides.tsx:18` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const TREE_ROW
 ```
 
-A row's frame: `relative` for its guides, a hover tint and a keyboard focus ring.
+A row's frame.
 
 <a id="interface-TreeChevron"></a>
 
-**`TreeChevron`** · `src/frontend/components/ui/TreeGuides.tsx:53-55` · function · ×2 files · ×3 uses
+**`TreeChevron`** · `src/frontend/components/ui/TreeGuides.tsx:46-48` · function · ×2 files · ×3 uses
 
 ```tsx
 export function TreeChevron({ isOpen }: { isOpen: boolean })
@@ -111,7 +112,7 @@ A chevron that turns while its row is open.
 
 <a id="interface-TreeLead"></a>
 
-**`TreeLead`** · `src/frontend/components/ui/TreeGuides.tsx:79-107` · function · ×2 files · ×3 uses
+**`TreeLead`** · `src/frontend/components/ui/TreeGuides.tsx:68-96` · function · ×2 files · ×3 uses
 
 ```tsx
 export function TreeLead({ placement, mark, hasChildrenShown = false, chevron, lineHeight = TREE_LINE_HEIGHT_PX }: {
@@ -123,13 +124,11 @@ export function TreeLead({ placement, mark, hasChildrenShown = false, chevron, l
 })
 ```
 
-A row's tree marks, placed over the whole row: the guides of the levels above, the elbow into its mark slot, the
-guide down to its children, its `mark` (a TreeMark), and an optional `chevron` after the mark (its box also covers
-the mark, as a toggle's hit area).
+All a row shows left of its text: guides, its `mark` (a `TreeMark`) and a `chevron`, whose box also covers the mark.
 
 <a id="interface-TreeMark"></a>
 
-**`TreeMark`** · `src/frontend/components/ui/TreeGuides.tsx:58-72` · function · ×2 files · ×6 uses
+**`TreeMark`** · `src/frontend/components/ui/TreeGuides.tsx:51-65` · function · ×2 files · ×6 uses
 
 ```tsx
 export function TreeMark({ depth, lineHeight = TREE_LINE_HEIGHT_PX, label, className, children }: {
@@ -141,37 +140,41 @@ export function TreeMark({ depth, lineHeight = TREE_LINE_HEIGHT_PX, label, class
 })
 ```
 
-A row's mark (a status glyph, a chevron), centred in the slot at `depth`; with `label` it is an image of that name.
-
-<a id="interface-TreeMeta"></a>
-
-**`TreeMeta`** · `src/frontend/components/ui/TreeGuides.tsx:121-134` · function · ×2 files · ×4 uses
-
-```tsx
-export function TreeMeta<Key extends string>({ columns, texts, cell, style }: {
-  columns: readonly TreeMetaColumn<Key>[]
-  texts?: Record<Key, ReactNode>
-  cell: string
-  style?: CSSProperties
-})
-```
-
-A row's meta values, or the columns' headers when `texts` is omitted, right-aligned in their columns.
-`cell` names the box (`data-cell`); `style` places it, e.g. its height or grid cell.
+A row's mark, e.g. a status glyph, centred in the slot at `depth`; with `label` it is an image of that name.
 
 <a id="interface-TreeMetaColumn"></a>
 
-**`TreeMetaColumn`** · `src/frontend/components/ui/TreeGuides.tsx:110` · interface · ×2 files · ×2 uses
+**`TreeMetaColumn`** · `src/frontend/components/ui/TreeGuides.tsx:99` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface TreeMetaColumn<Key extends string = string>
 ```
 
-A right-aligned meta column: its key, its header and its width in characters of the meta text.
+A right-aligned meta column, `chars` characters wide.
+
+<a id="interface-TreeMetaHeaders"></a>
+
+**`TreeMetaHeaders`** · `src/frontend/components/ui/TreeGuides.tsx:127-129` · function · ×2 files · ×2 uses
+
+```tsx
+export function TreeMetaHeaders<Key extends string>(props: TreeMetaProps<Key>)
+```
+
+The headers of the meta columns, lined up with the values below.
+
+<a id="interface-TreeMetaValues"></a>
+
+**`TreeMetaValues`** · `src/frontend/components/ui/TreeGuides.tsx:122-124` · function · ×2 files · ×2 uses
+
+```tsx
+export function TreeMetaValues<Key extends string>({ texts, ...props }: TreeMetaProps<Key> & { texts: Record<Key, ReactNode> })
+```
+
+A row's meta values, each in its column.
 
 <a id="interface-childPlacement"></a>
 
-**`childPlacement`** · `src/frontend/components/ui/TreeGuides.tsx:34-37` · function · ×2 files · ×7 uses
+**`childPlacement`** · `src/frontend/components/ui/TreeGuides.tsx:28-31` · function · ×2 files · ×7 uses
 
 ```tsx
 export function childPlacement(parent: Placement, isLast: boolean): Placement
@@ -179,7 +182,7 @@ export function childPlacement(parent: Placement, isLast: boolean): Placement
 
 <a id="interface-textStartPx"></a>
 
-**`textStartPx`** · `src/frontend/components/ui/TreeGuides.tsx:40` · constant · ×2 files · ×8 uses
+**`textStartPx`** · `src/frontend/components/ui/TreeGuides.tsx:34` · constant · ×2 files · ×8 uses
 
 ```tsx
 export const textStartPx
@@ -189,27 +192,25 @@ Where a row's text starts after `slots` mark-wide slots (its mark, a chevron).
 
 <a id="interface-TREE_META_TEXT"></a>
 
-**`TREE_META_TEXT`** · `src/frontend/components/ui/TreeGuides.tsx:27` · constant · ×1 files · ×1 uses
+**`TREE_META_TEXT`** · `src/frontend/components/ui/TreeGuides.tsx:21` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const TREE_META_TEXT
 ```
 
-The meta columns' text: small, monospace, tabular.
-
 <a id="interface-TreeContinuingGuides"></a>
 
-**`TreeContinuingGuides`** · `src/frontend/components/ui/TreeGuides.tsx:48-50` · function · ×1 files · ×1 uses
+**`TreeContinuingGuides`** · `src/frontend/components/ui/TreeGuides.tsx:41-43` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TreeContinuingGuides({ continues }: { continues: readonly boolean[] })
 ```
 
-The guides of the levels above that run on, over the full height of the enclosing `relative` box.
+The guides of the levels above, for a block below a row that has no mark of its own.
 
 <a id="interface-INDENT_PX"></a>
 
-**`INDENT_PX`** · `src/frontend/components/ui/TreeGuides.tsx:14` · constant · ×0 files · ×0 uses
+**`INDENT_PX`** · `src/frontend/components/ui/TreeGuides.tsx:10` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const INDENT_PX

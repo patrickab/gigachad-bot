@@ -1,4 +1,4 @@
-"""Processes that tests start, orphan and watch (package foundation)."""
+"""Processes that tests start, orphan and watch."""
 
 from collections.abc import Iterator, Mapping
 import errno
@@ -50,12 +50,12 @@ serve(sys.argv[1], read)
 
 
 def server_command(code: str, port: str) -> list[str]:
-    """The command of a server that runs *code*, which starts with `SERVE`."""
+    """The command that runs *code*, which starts with `SERVE`."""
     return [sys.executable, "-S", "-c", code, port]
 
 
 def file_server(port: str) -> list[str]:
-    """The command of a server of the files in its working directory."""
+    """The command that serves the files of its working directory."""
     return server_command(FILES, port)
 
 
@@ -65,8 +65,7 @@ FIRST_FREE_PORTS = range(20_000, 32_000, PORTS_PER_BLOCK)
 
 
 def free_ports(count: int) -> range:
-    """*count* neighbouring ports nothing uses, `PORTS_PER_BLOCK` at most. Their block stays this process's until it ends,
-    as tests of other workers and runs take theirs meanwhile."""
+    """*count* neighbouring ports nothing uses, `PORTS_PER_BLOCK` at most. No other test run gets them until this process ends."""
     if count > PORTS_PER_BLOCK:
         raise ValueError(f"{count} ports asked, a block has {PORTS_PER_BLOCK}")
     for first in random.sample(FIRST_FREE_PORTS, len(FIRST_FREE_PORTS)):
@@ -78,14 +77,14 @@ def free_ports(count: int) -> range:
 
 @cache
 def _port_locks() -> IO[str]:
-    """One byte per block. Open until the process ends: closing it would release every lock the process holds in it."""
+    # Never closed: that would release every lock this process holds in the file.
     return open("/tmp/gigachad-test-ports.lock", "w")
 
 
 def _reserve_block(first: int) -> bool:
     try:
         fcntl.lockf(_port_locks(), fcntl.LOCK_EX | fcntl.LOCK_NB, 1, first)
-    except (BlockingIOError, PermissionError):  # another process holds it
+    except (BlockingIOError, PermissionError):
         return False
     return True
 
@@ -102,7 +101,7 @@ def _is_free(port: int) -> bool:
 
 
 def is_running(pid: int) -> bool:
-    """Whether *pid* runs, a zombie waiting for its parent does not."""
+    """Whether *pid* runs. A zombie does not."""
     try:
         stat = Path(f"/proc/{pid}/stat").read_text()
     except OSError:
@@ -120,10 +119,7 @@ def still_running(pids: list[int], seconds: float) -> list[int]:
 
 @pytest.fixture(name="heavy_jobs_libraries")
 def heavy_jobs_libraries_fixture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
-    """A current environment of the heavy jobs in a checkout of its own, and its folder of libraries for stand-ins.
-
-    The real programs of `src/heavy_jobs/` run in it. Only its Python finds what lies in the folder.
-    """
+    """The folder for stand-ins of the libraries the heavy jobs import. The real programs of `src/heavy_jobs/` run with them."""
     checkout, libraries, commands = tmp_path / "checkout", tmp_path / "libraries", tmp_path / "commands"
     python = checkout / heavy_jobs.PROJECT / ".venv/bin/python"
     for folder in (python.parent, libraries, commands):
@@ -143,9 +139,8 @@ def heavy_jobs_libraries_fixture(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 
 @pytest.fixture(name="reaper_lock")
 def reaper_lock_fixture() -> Iterator[None]:
-    """Held by a test that orphans marked processes or runs `reap_orphans`: the sweep is machine-wide, so a test suite
-    running beside this one (another factory task, another xdist worker) would take or spare the wrong processes. Not in
-    the temp dir: each run of `factory/gates.sh` has one of its own."""
+    """For a test that orphans marked processes or runs `reap_orphans`, which reaches the processes of every test run."""
+    # Not in the temp dir, of which each run of `factory/gates.sh` has its own.
     with open("/tmp/gigachad-test-reaper.lock", "w") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         yield
@@ -153,12 +148,15 @@ def reaper_lock_fixture() -> Iterator[None]:
 
 @pytest.fixture(name="backend_process")
 def backend_process_fixture(reaper_lock: None):
-    """`start(script, env=None)` runs *script* from `src` as an unmarked backend-like parent, killed and reaped at teardown."""
+    """`start(script, env)` runs *script* in the place of a backend and answers its process and the JSON line it prints first.
+
+    It and what it started are killed after the test.
+    """
     started: list[subprocess.Popen] = []
 
     def start(script: str, env: Mapping[str, str] | None = None) -> tuple[subprocess.Popen, Any]:
         environment = {name: value for name, value in (env or os.environ).items() if name != OWNER_VARIABLE}
-        process = subprocess.Popen(  # noqa: S603
+        process = subprocess.Popen(
             [sys.executable, "-c", textwrap.dedent(script)], cwd=SRC, env=environment, stdout=subprocess.PIPE, text=True
         )
         started.append(process)

@@ -36,14 +36,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FastLaneCard`](#interface-FastLaneCard) | interface | ×2 | ×3 |  | `src/frontend/features/factory/panel/fastLaneCards.ts:17-31` |
-| [`FastLaneSections`](#interface-FastLaneSections) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/fastLaneCards.ts:33-36` |
-| [`fastLaneSections`](#interface-fastLaneSections) | function | ×1 | ×1 | The fast-lane tasks of `tasks` not in `shownIds` as cards of the Building and Landed sections, newest change first. | `src/frontend/features/factory/panel/fastLaneCards.ts:113-120` |
-| [`shownTaskIds`](#interface-shownTaskIds) | function | ×1 | ×1 | The ids of the tasks the cards show as task lines: an idea's fast-lane tasks and a plan's wave tasks. | `src/frontend/features/factory/panel/fastLaneCards.ts:105-110` |
+| [`FastLaneCard`](#interface-FastLaneCard) | interface | ×2 | ×3 |  | `src/frontend/features/factory/panel/fastLaneCards.ts:10-20` |
+| [`FastLaneSections`](#interface-FastLaneSections) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/fastLaneCards.ts:22-25` |
+| [`fastLaneSections`](#interface-fastLaneSections) | function | ×1 | ×1 | Newest change first, without the tasks of `shownIds`; finished ones only for `RECENT_DAYS` after their last change. | `src/frontend/features/factory/panel/fastLaneCards.ts:99-106` |
+| [`shownTaskIds`](#interface-shownTaskIds) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/fastLaneCards.ts:91-96` |
 
 <a id="interface-FastLaneCard"></a>
 
-**`FastLaneCard`** · `src/frontend/features/factory/panel/fastLaneCards.ts:17-31` · interface · ×2 files · ×3 uses
+**`FastLaneCard`** · `src/frontend/features/factory/panel/fastLaneCards.ts:10-20` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface FastLaneCard
@@ -51,7 +51,7 @@ export interface FastLaneCard
 
 <a id="interface-FastLaneSections"></a>
 
-**`FastLaneSections`** · `src/frontend/features/factory/panel/fastLaneCards.ts:33-36` · interface · ×1 files · ×1 uses
+**`FastLaneSections`** · `src/frontend/features/factory/panel/fastLaneCards.ts:22-25` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FastLaneSections
@@ -59,20 +59,18 @@ export interface FastLaneSections
 
 <a id="interface-fastLaneSections"></a>
 
-**`fastLaneSections`** · `src/frontend/features/factory/panel/fastLaneCards.ts:113-120` · function · ×1 files · ×1 uses
+**`fastLaneSections`** · `src/frontend/features/factory/panel/fastLaneCards.ts:99-106` · function · ×1 files · ×1 uses
 
 ```ts
 export function fastLaneSections(tasks: readonly FactoryTask[], nowMs: number, shownIds: ReadonlySet<string>): FastLaneSections
 ```
 
-The fast-lane tasks of `tasks` not in `shownIds` as cards of the Building and Landed sections, newest change first.
+Newest change first, without the tasks of `shownIds`; finished ones only for `RECENT_DAYS` after their last change.
 
 <a id="interface-shownTaskIds"></a>
 
-**`shownTaskIds`** · `src/frontend/features/factory/panel/fastLaneCards.ts:105-110` · function · ×1 files · ×1 uses
+**`shownTaskIds`** · `src/frontend/features/factory/panel/fastLaneCards.ts:91-96` · function · ×1 files · ×1 uses
 
 ```ts
 export function shownTaskIds(cards: readonly OverviewCard[]): Set<string>
 ```
-
-The ids of the tasks the cards show as task lines: an idea's fast-lane tasks and a plan's wave tasks.

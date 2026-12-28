@@ -1,4 +1,4 @@
-// The "Add to view" picker of a saved architecture view.
+// The "Add to view" menu of a saved architecture view: the model's elements, grouped by the file that declares them.
 "use client"
 
 import { useMemo } from "react"
@@ -9,13 +9,10 @@ import { ArchitectureButton, ArchitectureMenu, ArchitectureMenuItem } from "./Ar
 const INDENT_BASE_PX = 8
 const INDENT_STEP_PX = 12
 
-// Adds to a saved view from the whole model, grouped by the file declaring each
-// element. "Add all" frames a file's systems with everything inside them.
 export function ArchitectureViewPicker({ elements, shown, onInclude, iconOnly }: {
   elements: ArchitectureElement[]
   shown: ArchitectureViewNode[]
   onInclude: (elements: string[], descendants: boolean) => void
-  /** Shows the trigger without its text, where room is short. */
   iconOnly: boolean
 }) {
   const groups = useMemo(() => {

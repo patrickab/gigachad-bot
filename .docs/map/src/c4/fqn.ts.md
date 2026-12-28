@@ -33,9 +33,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`nameOf`](#interface-nameOf) | constant | ×4 | ×4 |  | `src/c4/fqn.ts:8` |
 | [`parentOf`](#interface-parentOf) | constant | ×4 | ×5 |  | `src/c4/fqn.ts:3-6` |
-| [`isWithin`](#interface-isWithin) | constant | ×3 | ×5 |  | `src/c4/fqn.ts:16` |
-| [`mapPrefix`](#interface-mapPrefix) | constant | ×2 | ×4 | Rewrites `fqn` when it is, or lies under, a renamed or moved element. | `src/c4/fqn.ts:19-22` |
-| [`topLevelOf`](#interface-topLevelOf) | constant | ×1 | ×1 | The top-level element `fqn` lies under, or `fqn` itself at the top level. | `src/c4/fqn.ts:11-14` |
+| [`isWithin`](#interface-isWithin) | constant | ×3 | ×5 |  | `src/c4/fqn.ts:15` |
+| [`mapPrefix`](#interface-mapPrefix) | constant | ×2 | ×4 | Rewrites `fqn` when it is, or lies under, a renamed or moved element. | `src/c4/fqn.ts:18-21` |
+| [`topLevelOf`](#interface-topLevelOf) | constant | ×1 | ×1 |  | `src/c4/fqn.ts:10-13` |
 
 <a id="interface-nameOf"></a>
 
@@ -55,7 +55,7 @@ export const parentOf
 
 <a id="interface-isWithin"></a>
 
-**`isWithin`** · `src/c4/fqn.ts:16` · constant · ×3 files · ×5 uses
+**`isWithin`** · `src/c4/fqn.ts:15` · constant · ×3 files · ×5 uses
 
 ```ts
 export const isWithin
@@ -63,7 +63,7 @@ export const isWithin
 
 <a id="interface-mapPrefix"></a>
 
-**`mapPrefix`** · `src/c4/fqn.ts:19-22` · constant · ×2 files · ×4 uses
+**`mapPrefix`** · `src/c4/fqn.ts:18-21` · constant · ×2 files · ×4 uses
 
 ```ts
 export const mapPrefix
@@ -73,10 +73,8 @@ Rewrites `fqn` when it is, or lies under, a renamed or moved element.
 
 <a id="interface-topLevelOf"></a>
 
-**`topLevelOf`** · `src/c4/fqn.ts:11-14` · constant · ×1 files · ×1 uses
+**`topLevelOf`** · `src/c4/fqn.ts:10-13` · constant · ×1 files · ×1 uses
 
 ```ts
 export const topLevelOf
 ```
-
-The top-level element `fqn` lies under, or `fqn` itself at the top level.

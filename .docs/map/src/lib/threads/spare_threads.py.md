@@ -58,22 +58,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ABANDONED_AFTER`](#interface-ABANDONED_AFTER) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:62` |
-| [`INSTRUCTION_FILES`](#interface-INSTRUCTION_FILES) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:65` |
-| [`KEPT_FOR`](#interface-KEPT_FOR) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:60` |
-| [`SLOTS_PER_SPARE`](#interface-SLOTS_PER_SPARE) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:64` |
-| [`StartPlace`](#interface-StartPlace) | class | ×0 | ×0 | What a new thread is asked for; '' stands for no branch or agent. The model may differ from its spare's. | `src/lib/threads/spare_threads.py:80-98` |
-| [`UPKEEP_SECONDS`](#interface-UPKEEP_SECONDS) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:63` |
-| [`keep`](#interface-keep) | function | ×0 | ×0 | Have one spare that is up to date for each place in use, and no other. | `src/lib/threads/spare_threads.py:286-304` |
-| [`keep_forever`](#interface-keep_forever) | function | ×0 | ×0 | Run `keep` once a minute, and at once after a start in this worker. | `src/lib/threads/spare_threads.py:274-283` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:58` |
-| [`note_use`](#interface-note_use) | function | ×0 | ×0 | A message to the thread counts as use of the places in its workspace's repository. | `src/lib/threads/spare_threads.py:402-418` |
-| [`place_for_turn`](#interface-place_for_turn) | function | ×0 | ×0 | `thread_workspaces.place_for_turn`, with the spares given up when the thread's next worktree finds no room. | `src/lib/threads/spare_threads.py:141-150` |
-| [`start_thread`](#interface-start_thread) | function | ×0 | ×0 | A new thread of the user in *cwd*: a spare that fits, else one started now (`user_threads.start_in_resolved_place`). | `src/lib/threads/spare_threads.py:111-137` |
+| [`ABANDONED_AFTER`](#interface-ABANDONED_AFTER) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:47` |
+| [`INSTRUCTION_FILES`](#interface-INSTRUCTION_FILES) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:50` |
+| [`KEPT_FOR`](#interface-KEPT_FOR) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:45` |
+| [`SLOTS_PER_SPARE`](#interface-SLOTS_PER_SPARE) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:49` |
+| [`StartPlace`](#interface-StartPlace) | class | ×0 | ×0 | What a new thread is asked for; '' stands for no branch or agent. The model may differ from its spare's. | `src/lib/threads/spare_threads.py:65-83` |
+| [`UPKEEP_SECONDS`](#interface-UPKEEP_SECONDS) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:48` |
+| [`keep`](#interface-keep) | function | ×0 | ×0 | Have one up-to-date spare for each of the places used last, as many as the machine allows, and no other. | `src/lib/threads/spare_threads.py:273-291` |
+| [`keep_forever`](#interface-keep_forever) | function | ×0 | ×0 | Run `keep` again and again until cancelled, at once after a start in this worker. | `src/lib/threads/spare_threads.py:261-270` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/threads/spare_threads.py:43` |
+| [`note_use`](#interface-note_use) | function | ×0 | ×0 | Count a message to the thread as use of the places in its workspace's repository. | `src/lib/threads/spare_threads.py:390-406` |
+| [`place_for_turn`](#interface-place_for_turn) | function | ×0 | ×0 | `thread_workspaces.place_for_turn`, which gives the spares up when the thread's next worktree finds no room. | `src/lib/threads/spare_threads.py:126-137` |
+| [`start_thread`](#interface-start_thread) | function | ×0 | ×0 | A new thread of the user in *cwd*: a spare that fits and else, or with a *title*, one started now. | `src/lib/threads/spare_threads.py:96-122` |
 
 <a id="interface-ABANDONED_AFTER"></a>
 
-**`ABANDONED_AFTER`** · `src/lib/threads/spare_threads.py:62` · constant · ×0 files · ×0 uses
+**`ABANDONED_AFTER`** · `src/lib/threads/spare_threads.py:47` · constant · ×0 files · ×0 uses
 
 ```python
 ABANDONED_AFTER
@@ -81,7 +81,7 @@ ABANDONED_AFTER
 
 <a id="interface-INSTRUCTION_FILES"></a>
 
-**`INSTRUCTION_FILES`** · `src/lib/threads/spare_threads.py:65` · constant · ×0 files · ×0 uses
+**`INSTRUCTION_FILES`** · `src/lib/threads/spare_threads.py:50` · constant · ×0 files · ×0 uses
 
 ```python
 INSTRUCTION_FILES
@@ -89,7 +89,7 @@ INSTRUCTION_FILES
 
 <a id="interface-KEPT_FOR"></a>
 
-**`KEPT_FOR`** · `src/lib/threads/spare_threads.py:60` · constant · ×0 files · ×0 uses
+**`KEPT_FOR`** · `src/lib/threads/spare_threads.py:45` · constant · ×0 files · ×0 uses
 
 ```python
 KEPT_FOR
@@ -97,7 +97,7 @@ KEPT_FOR
 
 <a id="interface-SLOTS_PER_SPARE"></a>
 
-**`SLOTS_PER_SPARE`** · `src/lib/threads/spare_threads.py:64` · constant · ×0 files · ×0 uses
+**`SLOTS_PER_SPARE`** · `src/lib/threads/spare_threads.py:49` · constant · ×0 files · ×0 uses
 
 ```python
 SLOTS_PER_SPARE
@@ -105,7 +105,7 @@ SLOTS_PER_SPARE
 
 <a id="interface-StartPlace"></a>
 
-**`StartPlace`** · `src/lib/threads/spare_threads.py:80-98` · class · ×0 files · ×0 uses
+**`StartPlace`** · `src/lib/threads/spare_threads.py:65-83` · class · ×0 files · ×0 uses
 
 ```python
 class StartPlace
@@ -115,7 +115,7 @@ What a new thread is asked for; '' stands for no branch or agent. The model may 
 
 <a id="interface-UPKEEP_SECONDS"></a>
 
-**`UPKEEP_SECONDS`** · `src/lib/threads/spare_threads.py:63` · constant · ×0 files · ×0 uses
+**`UPKEEP_SECONDS`** · `src/lib/threads/spare_threads.py:48` · constant · ×0 files · ×0 uses
 
 ```python
 UPKEEP_SECONDS
@@ -123,27 +123,27 @@ UPKEEP_SECONDS
 
 <a id="interface-keep"></a>
 
-**`keep`** · `src/lib/threads/spare_threads.py:286-304` · function · ×0 files · ×0 uses
+**`keep`** · `src/lib/threads/spare_threads.py:273-291` · function · ×0 files · ×0 uses
 
 ```python
 async def keep(pool: ConnectionPool) -> None
 ```
 
-Have one spare that is up to date for each place in use, and no other.
+Have one up-to-date spare for each of the places used last, as many as the machine allows, and no other.
 
 <a id="interface-keep_forever"></a>
 
-**`keep_forever`** · `src/lib/threads/spare_threads.py:274-283` · function · ×0 files · ×0 uses
+**`keep_forever`** · `src/lib/threads/spare_threads.py:261-270` · function · ×0 files · ×0 uses
 
 ```python
 async def keep_forever(pool: ConnectionPool) -> None
 ```
 
-Run `keep` once a minute, and at once after a start in this worker.
+Run `keep` again and again until cancelled, at once after a start in this worker.
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/threads/spare_threads.py:58` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/threads/spare_threads.py:43` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -151,29 +151,31 @@ log
 
 <a id="interface-note_use"></a>
 
-**`note_use`** · `src/lib/threads/spare_threads.py:402-418` · function · ×0 files · ×0 uses
+**`note_use`** · `src/lib/threads/spare_threads.py:390-406` · function · ×0 files · ×0 uses
 
 ```python
 def note_use(pool: ConnectionPool, thread_id: str) -> None
 ```
 
-A message to the thread counts as use of the places in its workspace's repository.
+Count a message to the thread as use of the places in its workspace's repository.
 
-A failure is logged: the message was sent, and an error would have the user send it again.
+A failure is only logged: the message was sent, and an error would have the user send it again.
 
 <a id="interface-place_for_turn"></a>
 
-**`place_for_turn`** · `src/lib/threads/spare_threads.py:141-150` · function · ×0 files · ×0 uses
+**`place_for_turn`** · `src/lib/threads/spare_threads.py:126-137` · function · ×0 files · ×0 uses
 
 ```python
-async def place_for_turn(pool: ConnectionPool, thread_id: str, starter: TurnStarter) -> AsyncIterator[TurnPlace | None]
+async def place_for_turn(
+    pool: ConnectionPool, thread_id: str, starter: TurnStarter, message_key: str | None = None
+) -> AsyncIterator[TurnPlace | None]
 ```
 
-`thread_workspaces.place_for_turn`, with the spares given up when the thread's next worktree finds no room.
+`thread_workspaces.place_for_turn`, which gives the spares up when the thread's next worktree finds no room.
 
 <a id="interface-start_thread"></a>
 
-**`start_thread`** · `src/lib/threads/spare_threads.py:111-137` · function · ×0 files · ×0 uses
+**`start_thread`** · `src/lib/threads/spare_threads.py:96-122` · function · ×0 files · ×0 uses
 
 ```python
 async def start_thread(
@@ -182,4 +184,4 @@ async def start_thread(
 ) -> engine.ThreadSummary
 ```
 
-A new thread of the user in *cwd*: a spare that fits, else one started now (`user_threads.start_in_resolved_place`).
+A new thread of the user in *cwd*: a spare that fits and else, or with a *title*, one started now.

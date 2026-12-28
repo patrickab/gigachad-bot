@@ -1,3 +1,4 @@
+// The popover in a sidebar section's header that lists all its entries; picking an archived one restores it.
 import { Archive, ArchiveRestore } from "lucide-react"
 import { PopoverSelector } from "@/components/ui/PopoverSelector"
 
@@ -7,7 +8,6 @@ export interface ArchiveEntry {
   archived: boolean
 }
 
-/** Header popover of every entry of a section, selecting an archived one restores it. */
 export function ArchiveSelector({ noun, entries, onRestore }: { noun: string; entries: ArchiveEntry[]; onRestore: (key: string) => void }) {
   return <PopoverSelector
     triggerLabel={`Show all ${noun}`} triggerContent={<Archive className="h-3 w-3" />}

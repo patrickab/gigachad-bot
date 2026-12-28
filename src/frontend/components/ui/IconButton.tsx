@@ -1,22 +1,21 @@
+// Small square button that shows only an icon.
 import type { PointerEvent } from "react"
 import type { LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
 interface IconButtonProps {
   icon: LucideIcon
-  /** Accessible name, the button has no visible text. */
+  /** Accessible name. */
   label: string
   onClick: () => void
   /** Starts a drag of the button, a plain click still runs `onClick`. */
   onPointerDown?: (event: PointerEvent<HTMLElement>) => void
   disabled?: boolean
-  /** Red ink, e.g. after the button's last action failed. */
   danger?: boolean
-  /** Merged over the quiet default look, e.g. another hover fill on a raised panel. */
+  /** Wins over the default look. */
   className?: string
 }
 
-/** Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. */
 export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps) {
   return <button
     type="button"

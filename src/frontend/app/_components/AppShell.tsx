@@ -1,6 +1,4 @@
-// The app's shell: the providers around the tabs, the tab manager with its chrome, and app-wide watchers.
-// - The frontmost Pi tab's thread is marked read while the page shows it; run notifications start here (`startPiNotifications`)
-// - Works with TabManager, AppChrome and TabContent
+// The app's shell: the tab manager with its chrome, what opens things in tabs and views, and app-wide watchers.
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
@@ -49,26 +47,24 @@ import { fileItem, newPiItem, piThreadOf, showingItem, threadItem, type Tab, typ
 import { useKernelShutdown } from "@/features/notebook/useKernelShutdown"
 import { fetchPiRepositories, markThreadRead, onFileMove, watchDocumentLists } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"
+import { describeError } from "@/lib/utils"
 import { AmbientBackdrop } from "@/features/ambient/AmbientBackdrop"
 import { loadMarkdownRenderer } from "@/components/content/markdown/loadRenderer"
 import { AppChrome } from "./AppChrome"
-import { TabContent } from "./TabContent"
+import { TabContent, type NewChatNotice } from "./TabContent"
 import { parseOpenParam, withoutOpenParam } from "./deepLink"
 
-/** Whether `ids` already lists the ids of `tabs` in order, so a tab update that keeps them re-renders nothing. */
 function hasTabIds(ids: readonly string[], tabs: readonly Tab[]): boolean {
   return ids.length === tabs.length && tabs.every((tab, index) => tab.id === ids[index])
 }
 
-/** Keep project navigation and memory shared while each tab retains its own workspace. */
 export function AppShell() {
   const tabManagerRef = useRef<TabManagerHandle>(null)
   const lastProjectTabs = useRef(new Map<string, string>())
   const activeTabRef = useRef<Tab | null>(null)
   const [reveal, setReveal] = useState<ChatReveal>({ historyFile: null, qaIndex: null, seq: 0 })
-  // Project whose dashboard is showing; set from the current tab and never read back as "the" project.
+  const [newChatNotice, setNewChatNotice] = useState<NewChatNotice | null>(null)
   const [dashboardSlug, setDashboardSlug] = useState<string | null>(null)
-  // What the shells (one per tab) need: the frontmost tab and which tabs still exist
   const [activeTabId, setActiveTabId] = useState<string | null>(null)
   const [tabIds, setTabIds] = useState<readonly string[]>([])
   const settings = useSettings()
@@ -80,7 +76,6 @@ export function AppShell() {
     frontTab.set(tab.id)
     if (tab.projectSlug) lastProjectTabs.current.set(tab.projectSlug, tab.id)
     setDashboardSlug((current) => current === tab.projectSlug ? current : null)
-    // The frontmost Pi tab's thread is read while the page shows it
     const threadId = piThreadOf(tab)
     if (threadId && document.visibilityState === "visible") markThreadRead(threadId)
   }, [])
@@ -151,7 +146,7 @@ export function AppShell() {
     uncoverSidebar()
   }, [setSidebarCollapsed])
 
-  /** Show a stored canvas where it is open already (a tab, a side panel, the sidebar or a window), else in a new window. */
+  /** Show a stored canvas where it is open already, else in a new window. */
   const showCanvas = useCallback((item: WorkspaceItem) => {
     const manager = tabManagerRef.current
     if (!manager) return
@@ -169,7 +164,7 @@ export function AppShell() {
     } else openSnapView(canvasView, { path: item.path, projectSlug: item.projectSlug })
   }, [showInSidebar])
 
-  /** A document snapped in beside an agent's chat belongs to it from then on: that chat gets its comments and is in its history. */
+  // A document snapped in beside an agent's chat belongs to it: the chat gets its comments and lists it in its history
   const attachToChat = useCallback(({ owner }: OpenView) => {
     if (owner) tabManagerRef.current?.attachDocument(owner)
   }, [])
@@ -206,30 +201,32 @@ export function AppShell() {
   }, [openNewTab])
 
   // A link into the app names its chat or workspace item in `?open=`, opened once at startup.
-  const openFromLink = useEffectEvent(() => {
+  const openFromLink = () => {
     const target = parseOpenParam(window.location.search)
     if (!target) return
     window.history.replaceState(window.history.state, "", withoutOpenParam(new URL(window.location.href)))
     if (target.kind === "chat") handleOpenChat(target.historyFile)
     else tabManagerRef.current?.showItem(target.item)
-  })
-  // A tick later: until then the tab manager's handle still holds the placeholder tab, not the tabs restored after a reload
-  useEffect(() => {
-    const timer = setTimeout(() => openFromLink())
-    return () => clearTimeout(timer)
-  }, [])
+  }
 
-  // Another host's composer switched here: its draft goes on in the same project, or in a new chat where this host lacks it
-  const openHandoff = useEffectEvent(async () => {
+  // A draft handed over by another host goes on in the same project, or in a new chat where this host lacks it
+  const openHandoff = async () => {
     const handoff = takeHostHandoff()
     if (!handoff) return
-    const repositories = handoff.repo ? await fetchPiRepositories().catch(() => []) : []
-    const repository = repositories.find(({ name }) => name === handoff.repo)
     const tab = nextTab(settings.tabDefaults)
+    const repositories = handoff.repo ? await fetchPiRepositories().catch((reason) => {
+      setNewChatNotice({ tabId: tab.id, text: `Not opened in the project ${handoff.repo}: this host's projects could not be read (${describeError(reason)})` })
+      return []
+    }) : []
+    const repository = repositories.find(({ name }) => name === handoff.repo)
     appendComposerDraft(repository ? piDraftKey(newThreadSessionKey(repository.path)) : newChatDraftKey(tab.id), handoff.text)
     tabManagerRef.current?.openTab(repository ? { ...tab, ...showingItem(newPiItem(repository.path, null)) } : tab)
-  })
-  useEffect(() => void openHandoff(), [])
+  }
+
+  const openRequestedAtStartup = () => {
+    openFromLink()
+    void openHandoff()
+  }
 
   const handleHistoriesMoved = useCallback((moves: ReadonlyMap<string, string>) => {
     tabManagerRef.current?.relocateHistories(moves)
@@ -241,22 +238,18 @@ export function AppShell() {
     relocateComments((path) => relocatedProjectPath(path, oldSlug, newSlug))
   }, [])
 
-  // A file moved by this device or another one moves the tabs that show it
   useEffect(() => onFileMove(({ from, to }) => tabManagerRef.current?.relocateDocument(from, to)), [])
 
-  // Waiting comments follow their file, also one no tab shows
   useEffect(() => onFileMove(({ from, to }) => relocateComments((path) => path === from ? to : path)), [])
 
   useEffect(() => watchOpenViews({ projectOf: projectOfMovedFile, showsFile: (view) => snapViewKind(view.kind)?.showsFile !== false }), [])
   useEffect(() => void storeOldScratch(), [])
 
-  // One subscription keeps the sidebar's lists current
   useEffect(() => watchDocumentLists(), [])
 
-  // Click hints (`f`) for the whole app, the shell's clickables only
   useEffect(() => installClickHints(), [])
 
-  // Ahead of the first conversation, which would show plain text until it is there
+  // Loaded ahead of the first conversation, which would show plain text until then
   useEffect(() => {
     const timer = setTimeout(loadMarkdownRenderer, 1_000)
     return () => clearTimeout(timer)
@@ -282,6 +275,7 @@ export function AppShell() {
             onCloseTab={closeViewsOfTab}
             busyTabs={busyTabs}
             onActiveTabChange={handleActiveTabChange}
+            onTabsRestored={openRequestedAtStartup}
             defaultConfig={settings.tabDefaults}
             chrome={(stack) => (
               <AppChrome
@@ -297,7 +291,7 @@ export function AppShell() {
             )}
           >
             <OpenItemProvider value={handleOpenItem}>
-              <TabContent onOpenChat={handleOpenBranch} onOpenItem={handleOpenItem} onOpenInWorkbench={openInWorkbench} reveal={reveal} />
+              <TabContent onOpenChat={handleOpenBranch} onOpenItem={handleOpenItem} onOpenInWorkbench={openInWorkbench} reveal={reveal} newChatNotice={newChatNotice} />
             </OpenItemProvider>
           </TabManager>
           {dashboardSlug && <LazyProjectDashboard key={dashboardSlug} slug={dashboardSlug} onClose={closeDashboard} />}

@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/InsertVisual.tsx`
 
-The picker that puts a saved visual (`VisualActions.tsx`) into the text being edited: a plot as a still image, a…
+The picker of saved plots and diagrams to insert into the edited text: those of its project and the global ones,…
 
 ## Directory
 
@@ -23,13 +23,13 @@ The picker that puts a saved visual (`VisualActions.tsx`) into the text being ed
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InsertVisual`](#interface-InsertVisual) | function | ×2 | ×2 |  | `src/frontend/features/editor/InsertVisual.tsx:37-84` |
-| [`loadDiagram`](#interface-loadDiagram) | function | ×2 | ×2 | The Markdown of the saved diagram at `path`. | `src/frontend/features/editor/InsertVisual.tsx:33-35` |
-| [`fenceOf`](#interface-fenceOf) | function | ×0 | ×0 | A saved diagram's fence, without the heading a Mermaid document starts with. | `src/frontend/features/editor/InsertVisual.tsx:28-30` |
+| [`InsertVisual`](#interface-InsertVisual) | function | ×2 | ×2 |  | `src/frontend/features/editor/InsertVisual.tsx:33-80` |
+| [`loadDiagram`](#interface-loadDiagram) | function | ×2 | ×2 |  | `src/frontend/features/editor/InsertVisual.tsx:29-31` |
+| [`fenceOf`](#interface-fenceOf) | function | ×0 | ×0 | The diagram's fence alone, without the heading a Mermaid document starts with. | `src/frontend/features/editor/InsertVisual.tsx:25-27` |
 
 <a id="interface-InsertVisual"></a>
 
-**`InsertVisual`** · `src/frontend/features/editor/InsertVisual.tsx:37-84` · function · ×2 files · ×2 uses
+**`InsertVisual`** · `src/frontend/features/editor/InsertVisual.tsx:33-80` · function · ×2 files · ×2 uses
 
 ```tsx
 export function InsertVisual({ projectSlug, onPlot, onDiagram, onError }: InsertVisualProps)
@@ -37,20 +37,18 @@ export function InsertVisual({ projectSlug, onPlot, onDiagram, onError }: Insert
 
 <a id="interface-loadDiagram"></a>
 
-**`loadDiagram`** · `src/frontend/features/editor/InsertVisual.tsx:33-35` · function · ×2 files · ×2 uses
+**`loadDiagram`** · `src/frontend/features/editor/InsertVisual.tsx:29-31` · function · ×2 files · ×2 uses
 
 ```tsx
 export async function loadDiagram(path: string): Promise<string>
 ```
 
-The Markdown of the saved diagram at `path`.
-
 <a id="interface-fenceOf"></a>
 
-**`fenceOf`** · `src/frontend/features/editor/InsertVisual.tsx:28-30` · function · ×0 files · ×0 uses
+**`fenceOf`** · `src/frontend/features/editor/InsertVisual.tsx:25-27` · function · ×0 files · ×0 uses
 
 ```tsx
 export function fenceOf(markdown: string): string
 ```
 
-A saved diagram's fence, without the heading a Mermaid document starts with.
+The diagram's fence alone, without the heading a Mermaid document starts with.

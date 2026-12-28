@@ -1,15 +1,13 @@
-// Tests of the chat composer: keys (line breaks, sends, menus first), completions, pickers, streaming sends, drafts, chips of
-// staged text and large pastes, pasted images, drawings, PDF extraction.
-// The draft is driven through `composerDriver`, since the composer's editor is CodeMirror, not a textarea.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { createRef } from "react"
 import { File as FileIcon } from "lucide-react"
 import type { Attachment } from "@/lib/domain/types"
 import { uploadFile } from "@/lib/client"
 import { composerEditor, draftCaret, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
-import { ChatInput, type ChatContext, type ChatInputHandle } from "../ChatInput"
+import { ChatInput, type ChatContext, type ChatInputHandle, type ComposerMessage, type SendAnswer, type SendOutcome } from "../ChatInput"
 import type { CompleteDraft, ComposerCompletion } from "../CompletionMenu"
+import { addComment, clearComments } from "@/components/content/passages/commentStore"
 import { stageChip } from "../composerChips"
 import { moveComposerDraft } from "../useComposerDraft"
 
@@ -22,22 +20,23 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   uploadFile: vi.fn(async (_chatId: string, file: File) => ({ name: file.name, mime: file.type, url: `/uploads/${file.name}` })),
 }))
-// Not shown here, and most of what this file would import
+// Most of what this file would import
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null }))
 vi.mock("@/lib/canvasExport", () => ({ renderStrokesToJpeg: async () => new Blob(["jpg"], { type: "image/jpeg" }) }))
 vi.mock("@/contexts/ProjectContext", () => ({
   useDisplayName: () => (slug: string | null, path: string) => slug === "proj" && path === "project/proj/document/plan.md" ? "Roadmap.md" : undefined,
 }))
 
-/** What `useIsBackendDown` reports to the composer. */
 let mockIsBackendDown = false
 vi.mock("@/hooks/useConnectionState", () => ({ useIsBackendDown: () => mockIsBackendDown }))
 
 const notes = (content: string): Attachment => ({ name: "notes.md", mime: "text/markdown", url: "", content, active: true })
 
-/** An empty `localStorage` until the next `vi.unstubAllGlobals`: drafts and chips persist there. */
-function stubLocalStorage() {
-  const stored = new Map<string, string>()
+const messageOf = (text: string, attachments: unknown[] = []) => expect.objectContaining({ text, attachments })
+const sentAttachments = (onSend: Mock) => (onSend.mock.calls[0][0] as ComposerMessage).attachments
+
+/** `stored` as the `localStorage` until the next `vi.unstubAllGlobals`. */
+function stubLocalStorage(stored = new Map<string, string>()) {
   vi.stubGlobal("localStorage", {
     getItem: (key: string) => stored.get(key) ?? null,
     setItem: (key: string, value: string) => { stored.set(key, value) },
@@ -57,7 +56,6 @@ describe("ChatInput context chips", () => {
   afterEach(cleanup)
 
   it("routes open, toggle and remove to the message that carries the attachment", () => {
-    // The same file name attached to two messages: each chip acts on its own message.
     const second = notes("v2")
     const context = contextOf([{ messageIndex: 0, attachment: notes("v1") }, { messageIndex: 2, attachment: second }])
     renderComposer(context)
@@ -77,7 +75,6 @@ describe("ChatInput keys", () => {
 
   const fileCompletion = async () => [{ label: "a.ts", icon: FileIcon, from: 0, to: 2, insert: "@a.ts ", caretOffset: 6 }]
 
-  /** A composer whose draft `@a` shows the completion menu. */
   async function renderOpenMenu(onSend = vi.fn()) {
     vi.useFakeTimers()
     render(<ChatInput chatId="c1" onSend={onSend} complete={fileCompletion} />)
@@ -101,7 +98,7 @@ describe("ChatInput keys", () => {
 
     typeInto(draft, "first\nsecond")
     pressKey(draft, "Enter")
-    expect(onSend).toHaveBeenCalledWith("first\nsecond", [])
+    expect(onSend).toHaveBeenCalledWith(messageOf("first\nsecond"))
     expect(draftText(draft)).toBe("")
   })
 
@@ -194,16 +191,16 @@ describe("ChatInput while streaming", () => {
     fireEvent.click(screen.getByRole("button", { name: "Stop generating" }))
     expect(onCancel).toHaveBeenCalledOnce()
     sendText(draft, "steer this")
-    expect(onSend).toHaveBeenLastCalledWith("steer this", [])
+    expect(onSend).toHaveBeenLastCalledWith(messageOf("steer this"))
     typeInto(draft, "and this")
     fireEvent.click(screen.getByRole("button", { name: "Send message" }))
-    expect(onSend).toHaveBeenLastCalledWith("and this", [])
+    expect(onSend).toHaveBeenLastCalledWith(messageOf("and this"))
     expect(screen.getByRole("button", { name: "Stop generating" })).toBeInTheDocument()
   })
 })
 
 describe("ChatInput draft", () => {
-  beforeEach(stubLocalStorage)
+  beforeEach(() => stubLocalStorage())
   afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
   it("keeps unsent text of its conversation across closing, and drops it once sent", () => {
@@ -219,7 +216,7 @@ describe("ChatInput draft", () => {
     render(<ChatInput chatId="c3" draftKey="chat:a" onSend={onSend} />)
     expect(draftText(composerEditor())).toBe("half a thought")
     pressKey(composerEditor(), "Enter", { ctrlKey: true })
-    expect(onSend).toHaveBeenCalledWith("half a thought", [])
+    expect(onSend).toHaveBeenCalledWith(messageOf("half a thought"))
     cleanup()
 
     render(<ChatInput chatId="c4" draftKey="chat:a" onSend={onSend} />)
@@ -242,7 +239,7 @@ describe("ChatInput draft", () => {
     const second = render(<ChatInput ref={ref} chatId="c1" draftKey="files:a" onSend={onSend} />)
     expect(ref.current?.attachments()).toEqual([attached])
     fireEvent.click(screen.getByRole("button", { name: "Send message" }))
-    expect(onSend).toHaveBeenCalledWith("", [attached])
+    expect(onSend).toHaveBeenCalledWith(messageOf("", [attached]))
     second.unmount()
 
     render(<ChatInput ref={ref} chatId="c1" draftKey="files:a" onSend={onSend} />)
@@ -267,7 +264,7 @@ describe("ChatInput draft", () => {
 })
 
 describe("ChatInput chips", () => {
-  beforeEach(stubLocalStorage)
+  beforeEach(() => stubLocalStorage())
   afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
   const lines = (count: number) => Array.from({ length: count }, (_, index) => `line ${index}`).join("\n")
@@ -292,12 +289,12 @@ describe("ChatInput chips", () => {
     act(() => { stageChip("chips:send", { label: "diff hunk", text: "@@ -1 +1 @@\n-a\n+b" }) })
 
     pressKey(composerEditor(), "Enter", { ctrlKey: true })
-    expect(onSend).toHaveBeenLastCalledWith(`${big}\n\n@@ -1 +1 @@\n-a\n+b`, [])
+    expect(onSend).toHaveBeenLastCalledWith(messageOf(`${big}\n\n@@ -1 +1 @@\n-a\n+b`))
     expect(screen.queryByText("diff hunk")).toBeNull()
 
     act(() => { stageChip("chips:send", { label: "test output", text: "1 failed" }) })
     sendText(composerEditor(), "  why?  ")
-    expect(onSend).toHaveBeenLastCalledWith("why?\n\n1 failed", [])
+    expect(onSend).toHaveBeenLastCalledWith(messageOf("why?\n\n1 failed"))
   })
 
   it("removes a chip from the message", () => {
@@ -311,7 +308,7 @@ describe("ChatInput chips", () => {
     fireEvent.click(screen.getByRole("button", { name: "Remove first" }))
     expect(screen.queryByText("first")).toBeNull()
     pressKey(composerEditor(), "Enter", { ctrlKey: true })
-    expect(onSend).toHaveBeenCalledWith("two", [])
+    expect(onSend).toHaveBeenCalledWith(messageOf("two"))
   })
 
   it("keeps chips per conversation across switching and closing", () => {
@@ -326,6 +323,103 @@ describe("ChatInput chips", () => {
 
     render(<ChatInput chatId="c2" draftKey="chips:a" onSend={() => {}} />)
     expect(screen.getByText("kept")).toBeInTheDocument()
+  })
+})
+
+describe("ChatInput stored drafts", () => {
+  const KEY = "stored:a"
+  const STORED = [
+    ["gigachad:draft:stored:a", "half a thought"],
+    ["gigachad:chips:stored:a", '[{"id":"1","label":"cite this","text":"cited"}]'],
+    ["gigachad:attachments:stored:a", '{"attachments":[{"name":"shot.png","mime":"image/png","url":"/uploads/shot.png","active":true}],"unchosen":[]}'],
+  ] as const
+
+  afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+
+  function expectStoredDraft() {
+    expect(draftText(composerEditor())).toBe("half a thought")
+    expect(screen.getByRole("button", { name: "Edit cite this" })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Preview shot.png" })).toBeInTheDocument()
+  }
+
+  it("reads text, chips and attachments an earlier build stored", () => {
+    stubLocalStorage(new Map(STORED))
+    render(<ChatInput chatId="c1" draftKey={KEY} onSend={() => {}} />)
+    expectStoredDraft()
+  })
+
+  it("shows text, chips and attachments another browser tab stores meanwhile", () => {
+    const stored = new Map<string, string>()
+    stubLocalStorage(stored)
+    render(<ChatInput chatId="c1" draftKey={KEY} onSend={() => {}} />)
+    act(() => {
+      for (const [key, value] of STORED) {
+        stored.set(key, value)
+        window.dispatchEvent(new StorageEvent("storage", { key }))
+      }
+    })
+    expectStoredDraft()
+  })
+})
+
+describe("ChatInput after a send", () => {
+  const KEY = "after:send"
+  beforeEach(() => stubLocalStorage())
+  afterEach(() => { cleanup(); clearComments(KEY); vi.unstubAllGlobals() })
+
+  /** What the composer still holds of a draft of typed text, a chip, an attachment and a comment. */
+  const heldParts = () => [
+    ...(draftText(composerEditor()) === "" ? [] : [draftText(composerEditor())]),
+    ...(screen.queryByRole("button", { name: "Edit chip" }) ? ["chip"] : []),
+    ...(screen.queryByRole("button", { name: "Preview shot.png" }) ? ["attachment"] : []),
+    ...(screen.queryByRole("region", { name: "Comments" }) ? ["comment"] : []),
+  ]
+  const EVERYTHING = ["look", "chip", "attachment", "comment"]
+
+  function sendDraft(answer: SendAnswer | void) {
+    const onSend = vi.fn(() => answer)
+    const ref = createRef<ChatInputHandle>()
+    render(<ChatInput ref={ref} chatId="c1" draftKey={KEY} onSend={onSend} />)
+    act(() => {
+      ref.current?.addAttachment({ name: "shot.png", mime: "image/png", url: "/uploads/shot.png", active: true })
+      stageChip(KEY, { label: "chip", text: "staged" })
+      addComment(KEY, { document: { key: "a", name: "a.md", isReadable: false }, anchor: { quote: "q", before: "", after: "", at: 0, hash: "h" }, text: "quoted", lines: null, note: "shorter" })
+    })
+    typeInto(composerEditor(), "look")
+    expect(heldParts()).toEqual(EVERYTHING)
+    pressKey(composerEditor(), "Enter")
+    return onSend
+  }
+
+  it.each<{ name: string; answer: SendAnswer | void; held: string[] }>([
+    { name: "nothing without an answer", answer: undefined, held: [] },
+    { name: "nothing of a sent message", answer: { outcome: "sent" }, held: [] },
+    { name: "everything of a refused message", answer: { outcome: "refused" }, held: EVERYTHING },
+    { name: "the parts the message leaves out", answer: { leavesOut: ["chips", "comments"], outcome: "sent" }, held: ["chip", "comment"] },
+  ])("keeps $name", ({ answer, held }) => {
+    sendDraft(answer)
+    expect(heldParts()).toEqual(held)
+  })
+
+  it.each<{ outcome: string; settle: (sending: PromiseWithResolvers<SendOutcome>) => void; held: string[] }>([
+    { outcome: "sent", settle: ({ resolve }) => resolve("sent"), held: ["typed meanwhile"] },
+    { outcome: "sent without the comments", settle: ({ resolve }) => resolve("sentWithoutComments"), held: ["typed meanwhile", "comment"] },
+    { outcome: "refused", settle: ({ resolve }) => resolve("refused"), held: ["look\n\ntyped meanwhile", "chip", "attachment", "comment"] },
+    { outcome: "rejected", settle: ({ reject }) => reject(new Error("offline")), held: ["look\n\ntyped meanwhile", "chip", "attachment", "comment"] },
+  ])("empties the composer at once and puts back what a send that is $outcome later did not take", async ({ settle, held }) => {
+    const sending = Promise.withResolvers<SendOutcome>()
+    sendDraft({ outcome: sending.promise })
+    expect(heldParts()).toEqual([])
+    typeInto(composerEditor(), "typed meanwhile")
+    await act(async () => settle(sending))
+    expect(heldParts()).toEqual(held)
+  })
+
+  it("hands its owner the typed text, the staged texts and the key it was submitted with", () => {
+    const onSend = sendDraft({ outcome: "refused" })
+    expect(onSend).toHaveBeenLastCalledWith(expect.objectContaining({ typed: "look", textWithoutComments: "look\n\nstaged", text: expect.stringContaining("look\n\nstaged\n\nComments on a.md:"), isFollowUp: false }))
+    pressKey(composerEditor(), "Enter", { altKey: true })
+    expect(onSend).toHaveBeenLastCalledWith(expect.objectContaining({ typed: "look", isFollowUp: true }))
   })
 })
 
@@ -349,11 +443,9 @@ describe("ChatInput pasted image", () => {
     expect(screen.getByRole("button", { name: "Preview shot.png" })).toBeInTheDocument()
     expect(draftText(draft)).toBe("")
     pressKey(draft, "Enter", { ctrlKey: true })
-    const [, sentAttachments] = onSend.mock.calls[0] as [string, Attachment[]]
-    expect(sentAttachments.map((attachment) => attachment.name)).toEqual(["shot.png"])
+    expect(sentAttachments(onSend).map((attachment) => attachment.name)).toEqual(["shot.png"])
   })
 
-  /** Paste an image whose upload stays open until the returned promise parts settle it. */
   function pasteWithOpenUpload(onSend = vi.fn()) {
     const upload = Promise.withResolvers<Attachment>()
     vi.mocked(uploadFile).mockReturnValueOnce(upload.promise)
@@ -374,7 +466,7 @@ describe("ChatInput pasted image", () => {
 
     await act(async () => upload.resolve(uploaded))
     pressKey(draft, "Enter", { ctrlKey: true })
-    expect(onSend).toHaveBeenCalledWith("look", [uploaded])
+    expect(onSend).toHaveBeenCalledWith(messageOf("look", [uploaded]))
   })
 
   it("peeks at the attachment when the chip's icon is hovered while it uploads", async () => {
@@ -404,12 +496,11 @@ describe("ChatInput pasted image", () => {
   })
 })
 
-// `/` and `@` pick by keyboard (arrows, Enter, Tab) and by mouse, with the caret after the inserted text
 describe("ChatInput completions", () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => { cleanup(); vi.useRealTimers() })
 
-  /** Longer than the completion request's debounce. */
+  // Longer than the completion request's debounce
   const SETTLE_MS = 100
   const COMMANDS = ["compact", "review", "tidy"]
   const FILES = ["src/app.ts", "src/lib.ts", "README.md"]
@@ -528,22 +619,22 @@ describe("ChatInput attachments of one name", () => {
     { order: "upload first", attached: [stored, reference] },
     { order: "reference attached twice", attached: [stored, reference, reference] },
   ])("keeps the upload's stored name, by which the backend finds it, and renames the reference ($order)", async ({ attached }) => {
-    const onSend = vi.fn<(text: string, attachments: Attachment[]) => void>()
+    const onSend = vi.fn()
     const ref = { current: null as import("../ChatInput").ChatInputHandle | null }
     render(<ChatInput ref={ref} chatId="c1" onSend={onSend} />)
     act(() => attached.forEach((attachment) => ref.current?.addAttachment(attachment)))
     pressKey(composerEditor(), "Enter", { ctrlKey: true })
 
-    const sentNames = Object.fromEntries(onSend.mock.calls[0][1].map(({ url, name }) => [url, name]))
+    const sentNames = Object.fromEntries(sentAttachments(onSend).map(({ url, name }) => [url, name]))
     expect(sentNames).toEqual({ [stored.url]: "notes.md", [reference.url]: "notes (2).md" })
-    expect(onSend.mock.calls[0][1]).toHaveLength(2)
+    expect(sentAttachments(onSend)).toHaveLength(2)
   })
 })
 
 describe("ChatInput PDF extraction choice", () => {
   afterEach(cleanup)
 
-  async function uploadPdf(onSend: (text: string, attachments: Attachment[]) => void) {
+  async function uploadPdf(onSend: () => void) {
     vi.mocked(uploadFile).mockResolvedValueOnce({ name: "paper.pdf", mime: "application/pdf", url: "/paper.pdf", active: true })
     const ref = { current: null as import("../ChatInput").ChatInputHandle | null }
     render(<ChatInput ref={ref} chatId="c1" onSend={onSend} />)
@@ -562,7 +653,7 @@ describe("ChatInput PDF extraction choice", () => {
     pressKey(draft, "Enter", { ctrlKey: true })
 
     expect(screen.queryByRole("group")).toBeNull()
-    const [sent] = onSend.mock.calls[0][1] as Attachment[]
+    const [sent] = sentAttachments(onSend)
     expect(sent.noExtract).toBe(true)
   })
 
@@ -573,7 +664,7 @@ describe("ChatInput PDF extraction choice", () => {
     fireEvent.keyDown(question, { key: "Enter" })
     pressKey(composerEditor(), "Enter", { ctrlKey: true })
 
-    const [sent] = onSend.mock.calls[0][1] as Attachment[]
+    const [sent] = sentAttachments(onSend)
     expect(sent.noExtract).toBeUndefined()
   })
 })

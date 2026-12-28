@@ -8,10 +8,27 @@ async function loadGetApiBase() {
   return (await import("../clientSetup")).browserClientPlatform.apiBase
 }
 
+/** The address of the theme stylesheet that the page's inline script writes, null when it writes none. */
+async function writtenStylesheet(page: object): Promise<string | null> {
+  const { themeStylesheetScript } = await import("../clientSetup")
+  const written: string[] = []
+  const head = { createElement: (name: string) => document.createElement(name), write: (html: string) => { written.push(html) } }
+  new Function("window", "location", "document", themeStylesheetScript())(page, (page as Window).location, head)
+  return written.length === 0 ? null : new DOMParser().parseFromString(written.join(""), "text/html").querySelector("link")!.getAttribute("href")
+}
+
 /** A browser page at `url`: the modules read `window.location`, and find no Tauri globals. */
 function openBrowserPage(url: string) {
+  stubPage(url, {})
+}
+
+/** A page at `url` whose `window` holds `globals`, as far as the modules read it. */
+function stubPage(url: string, globals: object) {
   const { origin, hostname } = new URL(url)
-  vi.stubGlobal("window", { location: { origin, hostname } })
+  const page = { location: { origin, hostname }, document, open: () => null, ...globals }
+  vi.stubGlobal("window", page)
+  vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {} })
+  return page
 }
 
 afterEach(() => {
@@ -66,5 +83,30 @@ describe("getApiBase in the browser", () => {
     openBrowserPage(page)
     const getApiBase = await loadGetApiBase()
     expect(getApiBase()).toBe(expected)
+  })
+})
+
+describe("the page's theme stylesheet", () => {
+  const TAILNET_PAGE = "https://dev.tailnet.ts.net/"
+  const desktop = (serverOrigin: string | null) => ({ __TAURI_INTERNALS__: { invoke: async () => undefined }, __GIGACHAD_DESKTOP__: { mode: "prod", serverOrigin, os: "android" } })
+
+  it.each([
+    { case: "a configured base", url: TAILNET_PAGE, configured: "https://api.example.com/api", globals: {} },
+    { case: "a path as base", url: TAILNET_PAGE, configured: "/preview-api/8100/api", globals: {} },
+    { case: "a loopback page", url: "http://localhost:2999/", configured: "", globals: {} },
+    { case: "a page on another host", url: TAILNET_PAGE, configured: "", globals: {} },
+    { case: "the desktop app with a server", url: "http://tauri.localhost/", configured: "", globals: desktop("https://host.tailnet.ts.net") },
+  ])("comes from the data layer's backend: $case", async ({ url, configured, globals }) => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE", configured)
+    const page = stubPage(url, globals)
+    const getApiBase = await loadGetApiBase()
+    expect(await writtenStylesheet(page)).toBe(`${getApiBase()}/theme.css`)
+  })
+
+  it("is left out in the desktop app without a server, where the data layer refuses", async () => {
+    const page = stubPage("http://tauri.localhost/", desktop(null))
+    const getApiBase = await loadGetApiBase()
+    expect(await writtenStylesheet(page)).toBeNull()
+    expect(() => getApiBase()).toThrow()
   })
 })

@@ -1,11 +1,5 @@
-// The row of a `contextInjected` thread item (contract engine-choice, "A background process that ended"): one thin line in
-// the turn card it happened in, styled like the folded and pruned context rows (`FoldedContext.tsx`, `PrunedContext.tsx`).
-// - An ended background process: its name and how it ended; expanding shows the last output of the `processExit` part
-//   `transcript.ts` paired with it, which only people see. Without a paired part the line does not expand
-// - A message of another agent: its sender, expanding to the message as Markdown
-// - Any other injection: its summary, expanding to the text the agent got
-// - The wording lives in `injectedContextLabel` (`lib/domain/threads.ts`), shared with the phone's transcript
-// Used by `ThreadTranscript`.
+// The row of context someone other than the user gave the agent: an ended background process, another agent's message or a note.
+// One line, expanding to the process's last output or the text the agent got.
 "use client"
 
 import { useState } from "react"
@@ -19,14 +13,13 @@ import { holdInPlace } from "./PrunedContext"
 const ROW_CLASS = "my-2 border-y border-dashed border-divider py-1 text-xs text-ink-muted"
 const LINE_CLASS = "flex max-w-full items-center gap-1.5 rounded px-1 py-0.5 text-left"
 
-/** The text the row expands to: the process's output for an ended process (none without a paired part), else the injected text. */
+/** Null when there is nothing to expand to: an ended process whose output is unknown. */
 function expandedText(item: Extract<ThreadItem, { kind: "contextInjected" }>): string | null {
   if (item.source.kind !== "process") return item.text
   if (!item.processExit) return null
   return item.processExit.output || "(no output)"
 }
 
-/** An injected context's row: one line, expanding to its output or text. */
 export function InjectedContextRow({ item }: { item: Extract<ThreadItem, { kind: "contextInjected" }> }) {
   const [isOpen, setIsOpen] = useState(false)
   const Icon = item.source.kind === "process" ? TerminalSquare : ArrowDownToLine

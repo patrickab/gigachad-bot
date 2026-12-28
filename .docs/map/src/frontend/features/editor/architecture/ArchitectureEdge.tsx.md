@@ -51,14 +51,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureEdge`](#interface-ArchitectureEdge) | function | ×1 | ×1 |  | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:88-189` |
-| [`EdgeEdits`](#interface-EdgeEdits) | interface | ×1 | ×3 | What the surface lets a user do to a connection; absent when read-only. | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:25-31` |
-| [`EdgeGeometry`](#interface-EdgeGeometry) | interface | ×1 | ×1 | Everything an edge needs to place itself: the live card rectangles and what was computed from them. | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:34-42` |
-| [`EdgeGeometryContext`](#interface-EdgeGeometryContext) | constant | ×1 | ×2 |  | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:44` |
+| [`ArchitectureEdge`](#interface-ArchitectureEdge) | function | ×1 | ×1 |  | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:83-178` |
+| [`EdgeEdits`](#interface-EdgeEdits) | interface | ×1 | ×3 |  | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:21-27` |
+| [`EdgeGeometry`](#interface-EdgeGeometry) | interface | ×1 | ×1 |  | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:29-38` |
+| [`EdgeGeometryContext`](#interface-EdgeGeometryContext) | constant | ×1 | ×2 |  | `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:40` |
 
 <a id="interface-ArchitectureEdge"></a>
 
-**`ArchitectureEdge`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:88-189` · function · ×1 files · ×1 uses
+**`ArchitectureEdge`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:83-178` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ArchitectureEdge({ id, source, target, data, selected }: EdgeProps<GraphFlowEdge>)
@@ -66,27 +66,23 @@ export function ArchitectureEdge({ id, source, target, data, selected }: EdgePro
 
 <a id="interface-EdgeEdits"></a>
 
-**`EdgeEdits`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:25-31` · interface · ×1 files · ×3 uses
+**`EdgeEdits`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:21-27` · interface · ×1 files · ×3 uses
 
 ```tsx
 export interface EdgeEdits
 ```
 
-What the surface lets a user do to a connection; absent when read-only.
-
 <a id="interface-EdgeGeometry"></a>
 
-**`EdgeGeometry`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:34-42` · interface · ×1 files · ×1 uses
+**`EdgeGeometry`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:29-38` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface EdgeGeometry
 ```
 
-Everything an edge needs to place itself: the live card rectangles and what was computed from them.
-
 <a id="interface-EdgeGeometryContext"></a>
 
-**`EdgeGeometryContext`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:44` · constant · ×1 files · ×2 uses
+**`EdgeGeometryContext`** · `src/frontend/features/editor/architecture/ArchitectureEdge.tsx:40` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const EdgeGeometryContext

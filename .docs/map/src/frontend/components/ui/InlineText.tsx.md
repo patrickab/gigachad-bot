@@ -42,11 +42,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InlineText`](#interface-InlineText) | function | ×3 | ×6 | Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. | `src/frontend/components/ui/InlineText.tsx:33-143` |
+| [`InlineText`](#interface-InlineText) | function | ×3 | ×6 | Text edited in place: a click or Enter opens the editor, Enter or leaving saves, Esc cancels. | `src/frontend/components/ui/InlineText.tsx:30-139` |
 
 <a id="interface-InlineText"></a>
 
-**`InlineText`** · `src/frontend/components/ui/InlineText.tsx:33-143` · function · ×3 files · ×6 uses
+**`InlineText`** · `src/frontend/components/ui/InlineText.tsx:30-139` · function · ×3 files · ×6 uses
 
 ```tsx
 export function InlineText({ value, label, multiline, renderValue, startEditing, onOpen, withReason, onSave, onDone, className }: InlineTextProps)

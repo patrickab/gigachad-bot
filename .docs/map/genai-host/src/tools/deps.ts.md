@@ -2,26 +2,25 @@
 
 Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend.
 
-It holds types only. Tool modules are written against this seam and the tool host implements it, so both are built and tested apart.
+It holds types almost only. Tool modules are written against this seam and the tool host implements it, so both are built and tested apart.
 
 Consumes:
 - harness-bridge's session, context and tool types
 - The type of the backend request function
 
 Provides:
-- The dependency contract and the factory shape every tool module exports
+- The dependency contract, the factory shape every tool module exports and the lifecycle hooks (started, session deleted, close)
 
 Invariants:
 - A change here is a contract change: every tool module, the host and the fake tool server of the tests build against it
-- Secret values reach a tool through the secret store only, which checks the calling role
+- Secret values come only from `deps.secrets`, which checks the calling role; `requestBackend` refuses the secret routes
 
 Facts:
 - A new backend call needs no change here: the tool module names the route and its answer type itself
-- A tool that goes on working after its call returned must wake or inform its agent through these dependencies, not through the call's own context
 - UI-only parts and notices are for people and never enter the model's context; injected context is for the agent and is no user message
 - For a session that is no gigachad thread a UI-only part is dropped silently, unless the tool asks for a rejection; requesting a secret rejects
 - A refused backend call rejects with `BackendError`, which the tool has to turn into its own error result
-- The deps offer no method of their own to create a thread or send it a user message: a session is reached by wake or injected context
+- genai-host waits at most 3 seconds for the close hooks
 
 ## Directory
 
@@ -54,45 +53,72 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolFactory`](#interface-ToolFactory) | type | ×16 | ×16 | Every tool module exports one: `processTools`, `webTools`, `secretTools`. | `genai-host/src/tools/deps.ts:55` |
-| [`ToolDeps`](#interface-ToolDeps) | type | ×8 | ×11 | What a tool module gets; one instance per genai-host process. | `genai-host/src/tools/deps.ts:15-40` |
-| [`PublishedUiPart`](#interface-PublishedUiPart) | type | ×1 | ×2 | A UI-only part a tool publishes by itself, outside a call's result (so without a call id). | `genai-host/src/tools/deps.ts:43` |
-| [`SecretStore`](#interface-SecretStore) | type | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:45-52` |
+| [`ToolFactory`](#interface-ToolFactory) | type | ×16 | ×16 |  | `genai-host/src/tools/deps.ts:56` |
+| [`ToolDeps`](#interface-ToolDeps) | type | ×9 | ×12 |  | `genai-host/src/tools/deps.ts:6-32` |
+| [`AppThreadTool`](#interface-AppThreadTool) | type | ×1 | ×3 | A tool only threads started in the app may get, never a Pi running in a terminal. | `genai-host/src/tools/deps.ts:59` |
+| [`PublishedUiPart`](#interface-PublishedUiPart) | type | ×1 | ×2 | A UI-only part a tool publishes by itself, outside a call's result. | `genai-host/src/tools/deps.ts:45` |
+| [`SecretStore`](#interface-SecretStore) | type | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:47-54` |
+| [`isForAppThreadsOnly`](#interface-isForAppThreadsOnly) | function | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:61-63` |
+| [`ToolLifecycle`](#interface-ToolLifecycle) | type | ×0 | ×0 | Hooks a tool factory registers while it is called; one that rejects is logged and stops neither the others nor the host. | `genai-host/src/tools/deps.ts:35-42` |
 
 <a id="interface-ToolFactory"></a>
 
-**`ToolFactory`** · `genai-host/src/tools/deps.ts:55` · type · ×16 files · ×16 uses
+**`ToolFactory`** · `genai-host/src/tools/deps.ts:56` · type · ×16 files · ×16 uses
 
 ```ts
 export type ToolFactory
 ```
 
-Every tool module exports one: `processTools`, `webTools`, `secretTools`.
-
 <a id="interface-ToolDeps"></a>
 
-**`ToolDeps`** · `genai-host/src/tools/deps.ts:15-40` · type · ×8 files · ×11 uses
+**`ToolDeps`** · `genai-host/src/tools/deps.ts:6-32` · type · ×9 files · ×12 uses
 
 ```ts
 export type ToolDeps
 ```
 
-What a tool module gets; one instance per genai-host process.
+<a id="interface-AppThreadTool"></a>
+
+**`AppThreadTool`** · `genai-host/src/tools/deps.ts:59` · type · ×1 files · ×3 uses
+
+```ts
+export type AppThreadTool
+```
+
+A tool only threads started in the app may get, never a Pi running in a terminal.
 
 <a id="interface-PublishedUiPart"></a>
 
-**`PublishedUiPart`** · `genai-host/src/tools/deps.ts:43` · type · ×1 files · ×2 uses
+**`PublishedUiPart`** · `genai-host/src/tools/deps.ts:45` · type · ×1 files · ×2 uses
 
 ```ts
 export type PublishedUiPart
 ```
 
-A UI-only part a tool publishes by itself, outside a call's result (so without a call id).
+A UI-only part a tool publishes by itself, outside a call's result.
 
 <a id="interface-SecretStore"></a>
 
-**`SecretStore`** · `genai-host/src/tools/deps.ts:45-52` · type · ×1 files · ×1 uses
+**`SecretStore`** · `genai-host/src/tools/deps.ts:47-54` · type · ×1 files · ×1 uses
 
 ```ts
 export type SecretStore
 ```
+
+<a id="interface-isForAppThreadsOnly"></a>
+
+**`isForAppThreadsOnly`** · `genai-host/src/tools/deps.ts:61-63` · function · ×1 files · ×1 uses
+
+```ts
+export function isForAppThreadsOnly(tool: Tool): tool is AppThreadTool
+```
+
+<a id="interface-ToolLifecycle"></a>
+
+**`ToolLifecycle`** · `genai-host/src/tools/deps.ts:35-42` · type · ×0 files · ×0 uses
+
+```ts
+export type ToolLifecycle
+```
+
+Hooks a tool factory registers while it is called; one that rejects is logged and stops neither the others nor the host.

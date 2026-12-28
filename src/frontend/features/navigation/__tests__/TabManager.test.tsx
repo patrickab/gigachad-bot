@@ -1,8 +1,5 @@
-// The tab manager's rules for files: a file closed in its tab reopens there, a deleted one closes the tab showing it, and every
-// file no tab holds any more is announced once. Which tab the app's chrome sees and acts on. And which performance records
-// opening something starts.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { createRef, useContext } from "react"
+import { createRef, StrictMode, useContext } from "react"
 import { act, cleanup, render } from "@testing-library/react"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { TabStripContext, filesOfTabs, nextTab, type TabStripValue } from "@/features/navigation/tabs"
@@ -103,8 +100,56 @@ describe("a file closed in its tab", () => {
   })
 })
 
+describe("what waits for the restored tabs", () => {
+  const saved = [notebookTab(), nextTab()]
+
+  it.each<[string, Tab[]]>([["stored tabs", saved], ["no stored tabs", []]])("runs once and acts on them, with %s", (_case, stored) => {
+    sessionStorage.clear()
+    if (stored.length > 0) sessionStorage.setItem("gigachad:tabs", JSON.stringify({ tabs: stored, activeId: stored[1].id }))
+    const manager = createRef<TabManagerHandle>()
+    const idsWhenRestored: string[][] = []
+    const onTabsRestored = () => {
+      idsWhenRestored.push(manager.current!.getTabs().map(({ id }) => id))
+      manager.current!.showItem(doc)
+    }
+    const tabManager = () => <StrictMode><TabManager ref={manager} onTabsRestored={onTabsRestored}>{null}</TabManager></StrictMode>
+    const { rerender } = render(tabManager())
+    rerender(tabManager())
+    const tabs = manager.current!.getTabs()
+    expect(idsWhenRestored).toEqual([tabs.map(({ id }) => id)])
+    if (stored.length > 0) expect(tabs.map(({ id }) => id)).toEqual(stored.map(({ id }) => id))
+    expect(tabs.filter(({ workspaceItem }) => workspaceItem?.path === doc.path)).toHaveLength(1)
+    expect(tabs.at(-1)!.workspaceItem).toEqual(doc)
+  })
+})
+
+describe("the open tabs", () => {
+  it("come back after a reload with the same one in front", () => {
+    sessionStorage.clear()
+    const manager = createRef<TabManagerHandle>()
+    let strip!: TabStripValue
+    function Probe() {
+      strip = useContext(TabStripContext)!
+      return null
+    }
+    const view = render(<TabManager ref={manager}><Probe /></TabManager>)
+    const [first, second, third] = [nextTab(), nextTab(), nextTab()]
+    act(() => [first, second, third].forEach((tab) => manager.current!.openTab(tab)))
+    act(() => manager.current!.switchToTab(first.id))
+    act(() => strip.close(second.id))
+    const openIds = manager.current!.getTabs().map(({ id }) => id)
+    expect(openIds.slice(-2)).toEqual([first.id, third.id])
+    view.unmount()
+
+    render(<TabManager ref={manager}><Probe /></TabManager>)
+
+    expect(strip.tabs.map(({ id }) => id)).toEqual(openIds)
+    expect(strip.activeTabId).toBe(first.id)
+    sessionStorage.clear()
+  })
+})
+
 describe("files closed by tabs", () => {
-  /** A tab manager with the closed files collected, and the strip's close action. */
   function mount() {
     const manager = createRef<TabManagerHandle>()
     const closed: string[] = []

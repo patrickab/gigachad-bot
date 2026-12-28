@@ -1,27 +1,4 @@
-// Place files and role files read into `PlaceLayer` values (contract `places-internals`, format of contract `places`).
-// The one home of the frontmatter field readers: `loadRole` reads role files through `readRoleChain`, `resolvePlace`
-// reads place files through `parsePlaceFile`, so one rule validates a field in both.
-// Invariants:
-// - every problem of one file lands in one error (`RoleError` for a role file, `PlaceError` for a place file), each
-//   issue starting with its field path; only a missing or unreadable file, a missing or non-mapping frontmatter and
-//   bad YAML stop the check early (a place file's empty frontmatter is an empty mapping)
-// - relative paths resolve against the file's folder, a leading `~` against the home directory; `workspace:` context
-//   files stay relative; `hide.contextFiles` becomes absolute paths or `workspace:<relative path>`
-// - a field left out or written empty takes its default; an empty body sets no system prompt
-// - `worktree` is a top-level boolean of both file kinds, outside `defaults` and not hideable
-// - `categories_findings_additional` is a key of role files only: names to sentences, added up over the chain, a name
-//   in two of its files refused; it is checked here and given no meaning
-// - a role file without `include` must set `defaults.harness` and `defaults.model` (messages as `loadRole` always gave);
-//   with `include` its `defaults` are optional and partial; the chain's base has no `include`, so a chain always sets both
-// - `readText` replaces only the reads of role files; referenced files (`role:` context files, a `handoff` file) are
-//   always checked on disk
-// - a `harness.<id>` mapping: its `contextFiles` is that harness's own list, the remaining keys its extras (none left:
-//   no extras); `agentDirEntries`, `agentDirCopies` and `settingsKeys` are validated where they appear; a non-mapping
-//   value stays opaque extras
-// Works with `layer.ts` (the layer shape), `types.ts` (`PlaceError`), `../roles/role` (`Role`, `RoleError`) and
-// `../contract` (tool and thinking-level types, the agent-dir entry and copy rules). `../agents/` shares the
-// thinking levels and the frontmatter split.
-// - an agent file's `---` lines may end in spaces or tabs, those of place and role files may not
+// Reads and checks place files and role files. All problems of one file come in one error, each naming its field.
 import { readFile } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
 import {
@@ -38,14 +15,13 @@ import {
 } from "../contract";
 import { RoleError, type Role } from "../roles/role";
 import { expandHome } from "./expandHome";
+import { readFrontmatter } from "./frontmatter";
 import type { ContextFileRef, PlaceLayer } from "./layer";
 import { PlaceError, type PlaceHide, type PlaceSource } from "./types";
-import { isPlainObject } from "../values";
+import { isFilledString, isPlainObject } from "../values";
 
 const ROLE_FILE_SUFFIX = ".role.md";
-const FRONTMATTER_DELIMITER = "---";
 
-// Records keyed by the union: the compiler refuses a missing or an extra value.
 const BUILTIN_TOOLS: Record<BuiltinTool, true> = {
   read: true,
   write: true,
@@ -79,12 +55,10 @@ const COMMAND_SERVER_FIELDS = ["name", "command", "args", "env"];
 const URL_SERVER_FIELDS = ["name", "url", "headers"];
 const HARNESS_CONTEXT_FILES_FIELD = "contextFiles";
 
-type FileKind = "role" | "place" | "agent";
 type Defaults = Role["defaults"];
 type HarnessBlocks = Pick<PlaceLayer, "harnessExtras" | "harnessContextFiles">;
-/** The error a file's issues are thrown as. */
 type InvalidFileError = (issues: string[]) => Error;
-type LayerFields = Omit<PlaceLayer, "source">;
+type SharedFields = Omit<PlaceLayer, "source" | keyof Defaults>;
 type FindingCategories = NonNullable<Role["categoriesFindingsAdditional"]>;
 
 /** A role file read on its own, before its chain is followed. */
@@ -94,47 +68,48 @@ type RoleFile = {
   name: string;
   handoffSchema: JsonSchema | null;
   categoriesFindingsAdditional?: FindingCategories;
-  /** Absolute path of the base role, when the file has `include`. */
+  /** Absolute path of the base role. */
   include?: string;
   text: string;
 };
 
 export type RoleChain = {
-  /** One layer per role file, base first; the last is the role asked for. `source`: `{ place: "role", path, name }` of its file. */
+  /** One layer per role file, base first; the last is the role asked for. */
   layers: PlaceLayer[];
-  /** Of the role asked for. */
+  /** `name` and `path` of the role asked for. */
   name: string;
   path: string;
-  /** The nearest `handoff` of the chain. */
+  /** The one nearest to the role asked for. */
   handoffSchema: JsonSchema | null;
-  /** Those of all files of the chain; absent when none sets any. */
+  /** Those of all files. */
   categoriesFindingsAdditional?: FindingCategories;
-  /** Each file's text as read, in the order of `layers`: the bytes the config version hashes. */
+  /** Each file's text as read, in the order of `layers`. */
   texts: string[];
 };
 
-/** Parse a place file's text; relative paths resolve against the folder of `source.path`. Throws `PlaceError` `invalid` (path: `source.path`). */
+/** Relative paths in `text` start at the folder of `source.path`. Rejects `PlaceError` `invalid`. */
 export async function parsePlaceFile(
   text: string,
   source: Extract<PlaceSource, { place: "global" | "project" }>,
 ): Promise<PlaceLayer> {
   const invalid: InvalidFileError = (issues) => new PlaceError("invalid", source.path, issues);
-  const { frontmatter, body } = splitFrontmatter(text, "place", invalid);
+  const { fields: frontmatter, body } = readFrontmatter(text, invalid);
   const directory = dirname(source.path);
   const issues: string[] = [];
 
   reportUnknownFields(frontmatter, PLACE_FILE_FIELDS, "", issues);
   const role = readFilePath(frontmatter.role, "role", directory, issues);
-  const fields = await readLayerFields(frontmatter, body, directory, false, issues);
+  const defaults = readPartialDefaults(frontmatter.defaults, issues);
+  const fields = await readSharedFields(frontmatter, body, directory, issues);
 
   if (issues.length > 0) throw invalid(issues);
-  return role === undefined ? { source, ...fields } : { source, role, ...fields };
+  return { source, ...(role === undefined ? {} : { role }), ...defaults, ...fields };
 }
 
 /**
- * Read a role file and its `include` chain. `readText` replaces reading from disk (e.g. from a commit); it answers
- * `null` for a missing file. Throws `RoleError`: `not_found` (path: the missing file), `invalid` (a file's problems,
- * an include cycle, a chain that sets no `defaults.harness` or `defaults.model`).
+ * A role file and the base roles it includes. Rejects `RoleError`, also for an include cycle.
+ * `readText` replaces reading role files from disk and answers null for a missing one; files they refer to are always
+ * read from disk.
  */
 export async function readRoleChain(
   path: string,
@@ -172,36 +147,6 @@ export async function readRoleChain(
   };
 }
 
-/**
- * Today's `Role` of `chain` with the fields of `layer`: a single role layer, or the chain merged into one.
- * Name, path and handoff are the chain's; defaults are the nearest of the chain; `worktree` is the layer's.
- */
-export function roleFromChain<H = unknown>(chain: RoleChain, layer: PlaceLayer): Role<H> {
-  const defaults = nearestDefaults(chain.layers);
-  if (defaults === null) throw new Error(`Role chain of ${chain.path} sets no defaults.harness or defaults.model`);
-  const role: Role<H> = {
-    name: chain.name,
-    path: chain.path,
-    defaults,
-    hasHandoff: chain.handoffSchema !== null,
-    systemPrompt: layer.systemPrompt ?? "",
-    tools: layer.tools,
-    mcpServers: layer.mcpServers,
-    skills: layer.skills,
-    contextFiles: layer.contextFiles,
-    handoffSchema: chain.handoffSchema,
-    harnessExtras: layer.harnessExtras,
-    harnessContextFiles: layer.harnessContextFiles,
-    serverTools: layer.serverTools,
-  };
-  const worktree = layer.worktree === undefined ? {} : { worktree: layer.worktree };
-  const { categoriesFindingsAdditional } = chain;
-  const categories = categoriesFindingsAdditional === undefined ? {} : { categoriesFindingsAdditional };
-  const hidesAnything = Object.keys(layer.hide).length > 0;
-  const hide = hidesAnything ? { hide: layer.hide } : {};
-  return { ...role, ...worktree, ...categories, ...hide };
-}
-
 async function readTextFromDisk(absolutePath: string): Promise<string | null> {
   try {
     return await readFile(absolutePath, "utf8");
@@ -220,7 +165,7 @@ function throwOnIncludeCycle(filesChildFirst: RoleFile[], nextPath: string): voi
   throw new RoleError("invalid", readPaths.at(-1)!, [`include: the include chain forms a cycle: ${cycle}`]);
 }
 
-/** The categories of a chain's files (base first) as one map. Throws `RoleError` at the file that repeats a name. */
+/** Throws `RoleError` for a name that two files set. */
 function addUpFindingCategories(files: RoleFile[]): FindingCategories | undefined {
   const pathByName = new Map<string, string>();
   const entries: [string, string][] = [];
@@ -240,7 +185,7 @@ function addUpFindingCategories(files: RoleFile[]): FindingCategories | undefine
 
 async function parseRoleFile(text: string, path: string): Promise<RoleFile> {
   const invalid: InvalidFileError = (issues) => new RoleError("invalid", path, issues);
-  const { frontmatter, body } = splitFrontmatter(text, "role", invalid);
+  const { fields: frontmatter, body } = readFrontmatter(text, invalid);
   const directory = dirname(path);
   const issues: string[] = [];
 
@@ -250,34 +195,33 @@ async function parseRoleFile(text: string, path: string): Promise<RoleFile> {
   const include = readFilePath(frontmatter.include, "include", directory, issues);
   const handoffSchema = await readHandoffSchema(frontmatter.handoff, directory, issues);
   const categories = readFindingCategories(frontmatter[CATEGORIES_FIELD], issues);
-  const fields = await readLayerFields(frontmatter, body, directory, !hasInclude, issues);
+  const readDefaults = hasInclude ? readPartialDefaults : readRequiredDefaults;
+  const defaults = readDefaults(frontmatter.defaults, issues);
+  const fields = await readSharedFields(frontmatter, body, directory, issues);
 
   if (issues.length > 0) throw invalid(issues);
-  const layer: PlaceLayer = { source: { place: "role", path, name }, ...fields };
+  const layer: PlaceLayer = { source: { place: "role", path, name }, ...defaults, ...fields };
   const roleFile: RoleFile = { layer, path, name, handoffSchema, categoriesFindingsAdditional: categories, text };
   return include === undefined ? roleFile : { ...roleFile, include };
 }
 
-/** The fields role files and place files share. */
-async function readLayerFields(
+/** The fields role files and place files have in common, except `defaults`. */
+async function readSharedFields(
   frontmatter: Record<string, unknown>,
   body: string,
   directory: string,
-  areDefaultsRequired: boolean,
   issues: string[],
-): Promise<LayerFields> {
+): Promise<SharedFields> {
   const tools = readTools(frontmatter.tools ?? [], issues);
   const mcpServers = readMcpServers(frontmatter.mcpServers ?? [], issues);
   const serverTools = readServerTools(frontmatter.serverTools ?? {}, issues);
   const skills = readSkills(frontmatter.skills ?? [], directory, issues);
   const contextFiles = await readContextFiles(frontmatter.contextFiles ?? [], "contextFiles", directory, issues);
-  const defaults = readDefaults(frontmatter.defaults, areDefaultsRequired, issues);
   const { harnessExtras, harnessContextFiles } = await readHarnessBlocks(frontmatter.harness ?? {}, directory, issues);
   const hide = readHide(frontmatter.hide, directory, issues);
   const worktree = readWorktree(frontmatter.worktree, issues);
   const systemPrompt = body === "" ? {} : { systemPrompt: body };
   return {
-    ...defaults,
     ...worktree,
     ...systemPrompt,
     tools,
@@ -289,38 +233,6 @@ async function readLayerFields(
     harnessExtras,
     hide,
   };
-}
-
-/** Split the file into its parsed frontmatter and the body without leading and trailing blank lines. */
-export function splitFrontmatter(
-  text: string,
-  kind: FileKind,
-  invalid: InvalidFileError,
-): { frontmatter: Record<string, unknown>; body: string } {
-  const lines = text.split(/\r?\n/);
-  const lineEnd = kind === "agent" ? /[ \t\r]+$/ : /\r$/;
-  const isDelimiter = (line: string) => line.replace(lineEnd, "") === FRONTMATTER_DELIMITER;
-  const closingIndex = lines.findIndex((line, index) => index > 0 && isDelimiter(line));
-  const hasFrontmatter = lines.length > 0 && isDelimiter(lines[0]!) && closingIndex !== -1;
-  if (!hasFrontmatter) {
-    throw invalid(["frontmatter: the file must start with a `---` line and close it with another"]);
-  }
-
-  let frontmatter: unknown;
-  try {
-    frontmatter = Bun.YAML.parse(lines.slice(1, closingIndex).join("\n"));
-  } catch (error) {
-    throw invalid([`frontmatter: invalid YAML: ${errorMessage(error)}`]);
-  }
-  const isEmptyPlaceFrontmatter = kind === "place" && (frontmatter === null || frontmatter === undefined);
-  if (isEmptyPlaceFrontmatter) frontmatter = {};
-  if (!isPlainObject(frontmatter)) throw invalid(["frontmatter: must be a YAML mapping"]);
-
-  const bodyLines = lines.slice(closingIndex + 1);
-  const isBlank = (line: string) => line.trim() === "";
-  while (bodyLines.length > 0 && isBlank(bodyLines[0]!)) bodyLines.shift();
-  while (bodyLines.length > 0 && isBlank(bodyLines.at(-1)!)) bodyLines.pop();
-  return { frontmatter, body: bodyLines.join("\n") };
 }
 
 function readName(value: unknown, rolePath: string, issues: string[]): string {
@@ -345,13 +257,13 @@ function readFindingCategories(value: unknown, issues: string[]): FindingCategor
     issues.push(`${CATEGORIES_FIELD}: must map at least one category name to a sentence`);
     return undefined;
   }
+  const categories: Record<string, string> = {};
   for (const [name, sentence] of Object.entries(value)) {
-    if (isBlankText(name)) issues.push(`${CATEGORIES_FIELD}: a category name is blank`);
-    const isSentence = typeof sentence === "string" && !isBlankText(sentence);
-    if (!isSentence) issues.push(`${CATEGORIES_FIELD}.${name}: must be a sentence that is not blank`);
+    if (!isFilledString(name)) issues.push(`${CATEGORIES_FIELD}: a category name is blank`);
+    if (isFilledString(sentence)) categories[name] = sentence;
+    else issues.push(`${CATEGORIES_FIELD}.${name}: must be a sentence that is not blank`);
   }
-  // A bad entry is in `issues`, so the file is refused and this value never used.
-  return value as FindingCategories;
+  return categories;
 }
 
 function readWorktree(value: unknown, issues: string[]): Pick<PlaceLayer, "worktree"> {
@@ -361,7 +273,6 @@ function readWorktree(value: unknown, issues: string[]): Pick<PlaceLayer, "workt
   return {};
 }
 
-/** A role file path (`include`, `role`), resolved; absent when left out. */
 function readFilePath(value: unknown, field: string, directory: string, issues: string[]): string | undefined {
   if (value === undefined || value === null) return undefined;
   if (typeof value !== "string" || value === "") {
@@ -416,7 +327,6 @@ function readMcpServer(value: unknown, field: string, issues: string[]): McpServ
       issues.push(`${field}.headers: must map names to strings`);
     }
   }
-  // Checked field by field above, unknown fields refused: the value is exactly an `McpServer`.
   return issues.length === issueCountBefore ? (value as McpServer) : null;
 }
 
@@ -471,7 +381,6 @@ async function readContextFiles(
   return contextFiles;
 }
 
-/** A `role:` or `workspace:` entry, its `role:` path resolved; nothing is read. */
 function readContextFileEntry(entry: string, field: string, directory: string, issues: string[]): ContextFileRef | null {
   if (entry.startsWith("workspace:")) return { root: "workspace", path: entry.slice("workspace:".length) };
   if (entry.startsWith("role:")) return { root: "role", path: resolvePath(directory, entry.slice("role:".length)) };
@@ -479,30 +388,37 @@ function readContextFileEntry(entry: string, field: string, directory: string, i
   return null;
 }
 
-/** Required: as role files without `include` always read it. Otherwise optional and partial. */
-function readDefaults(value: unknown, isRequired: boolean, issues: string[]): Partial<Defaults> {
-  const isLeftOut = value === undefined || value === null;
-  if (isLeftOut && !isRequired) return {};
+function readRequiredDefaults(value: unknown, issues: string[]): Partial<Defaults> {
   if (!isPlainObject(value)) {
-    issues.push(isRequired ? "defaults: required, must be a mapping with `harness` and `model`" : "defaults: must be a mapping");
+    issues.push("defaults: required, must be a mapping with `harness` and `model`");
     return {};
   }
-  const issueCountBefore = issues.length;
+  for (const field of ["harness", "model"]) {
+    if (!isNonEmptyString(value[field])) issues.push(`defaults.${field}: required, must be a non-empty string`);
+  }
+  return readDefaultsFields(value, issues);
+}
+
+function readPartialDefaults(value: unknown, issues: string[]): Partial<Defaults> {
+  if (value === undefined || value === null) return {};
+  if (!isPlainObject(value)) {
+    issues.push("defaults: must be a mapping");
+    return {};
+  }
+  for (const field of ["harness", "model"]) {
+    const isValid = value[field] === undefined || value[field] === null || isNonEmptyString(value[field]);
+    if (!isValid) issues.push(`defaults.${field}: must be a non-empty string`);
+  }
+  return readDefaultsFields(value, issues);
+}
+
+/** The valid ones of the fields; reports an unknown field and a wrong `thinking`. */
+function readDefaultsFields(value: Record<string, unknown>, issues: string[]): Partial<Defaults> {
   reportUnknownFields(value, DEFAULTS_FIELDS, "defaults.", issues);
   const { harness, model, thinking } = value;
-  const requiredPrefix = isRequired ? "required, " : "";
-  const isHarnessChecked = isRequired || (harness !== undefined && harness !== null);
-  const isModelChecked = isRequired || (model !== undefined && model !== null);
-  if (isHarnessChecked && !isNonEmptyString(harness)) {
-    issues.push(`defaults.harness: ${requiredPrefix}must be a non-empty string`);
-  }
-  if (isModelChecked && !isNonEmptyString(model)) issues.push(`defaults.model: ${requiredPrefix}must be a non-empty string`);
-  const isThinkingValid = thinking === undefined || isThinkingLevel(thinking);
-  if (!isThinkingValid) {
+  if (thinking !== undefined && !isThinkingLevel(thinking)) {
     issues.push(`defaults.thinking: must be one of ${Object.keys(THINKING_LEVELS).join(", ")}`);
   }
-  if (issues.length > issueCountBefore) return {};
-
   const defaults: Partial<Defaults> = {};
   if (isNonEmptyString(harness)) defaults.harness = harness as HarnessId;
   if (isNonEmptyString(model)) defaults.model = model as ModelId;
@@ -541,7 +457,6 @@ async function readHarnessBlocks(value: unknown, directory: string, issues: stri
   const harnessContextFiles: Record<string, ContextFileRef[]> = {};
   for (const [harnessId, block] of Object.entries(value)) {
     const field = `harness.${harnessId}`;
-    // YAML yields JSON-compatible values only (dates stay strings).
     if (!isPlainObject(block)) {
       harnessExtras[harnessId] = block as Json;
       continue;
@@ -552,9 +467,7 @@ async function readHarnessBlocks(value: unknown, directory: string, issues: stri
       harnessContextFiles[harnessId] = await readContextFiles(contextFiles, listField, directory, issues);
     }
     if (extras.agentDirEntries !== undefined) checkAgentDirEntries(extras.agentDirEntries, field, issues);
-    if (extras.agentDirCopies !== undefined) {
-      checkAgentDirCopies(extras.agentDirCopies, extras.agentDirEntries, field, issues);
-    }
+    readAgentDirCopies(extras, field, issues);
     if (extras.settingsKeys !== undefined) checkSettingsKeys(extras.settingsKeys, field, issues);
     if (Object.keys(extras).length > 0) harnessExtras[harnessId] = extras as Record<string, Json>;
   }
@@ -573,14 +486,17 @@ function checkAgentDirEntries(value: unknown, harnessField: string, issues: stri
   });
 }
 
-function checkAgentDirCopies(value: unknown, agentDirEntries: unknown, harnessField: string, issues: string[]): void {
-  const field = `${harnessField}.agentDirCopies`;
-  if (!isStringArray(value)) {
+/** The `agentDirCopies` of a harness's extras; `extrasField` names the extras in an issue. */
+export function readAgentDirCopies(extras: Record<string, unknown>, extrasField: string, issues: string[]): string[] {
+  const { agentDirCopies, agentDirEntries } = extras;
+  if (agentDirCopies === undefined) return [];
+  const field = `${extrasField}.agentDirCopies`;
+  if (!isStringArray(agentDirCopies)) {
     issues.push(`${field}: must be a list of paths relative to the Pi agent dir`);
-    return;
+    return [];
   }
   const linkedEntries = isStringArray(agentDirEntries) ? agentDirEntries : [];
-  value.forEach((path, index) => {
+  agentDirCopies.forEach((path, index) => {
     const entryField = `${field}[${index}]`;
     const issue = agentDirFileIssue(path);
     if (issue !== null) issues.push(`${entryField}: "${path}" ${issue}`);
@@ -589,6 +505,7 @@ function checkAgentDirCopies(value: unknown, agentDirEntries: unknown, harnessFi
       issues.push(`${entryField}: "${path}" overlaps agentDirEntries entry "${overlappingEntry}"`);
     }
   });
+  return agentDirCopies;
 }
 
 function checkSettingsKeys(value: unknown, harnessField: string, issues: string[]): void {
@@ -596,7 +513,6 @@ function checkSettingsKeys(value: unknown, harnessField: string, issues: string[
   if (!isSettingsKeyList) issues.push(`${harnessField}.settingsKeys: must be a list of non-empty strings`);
 }
 
-/** What a file hides of lower places: names as written, `contextFiles` resolved, nothing checked on disk. */
 function readHide(value: unknown, directory: string, issues: string[]): PlaceHide {
   if (value === undefined || value === null) return {};
   if (!isPlainObject(value)) {
@@ -629,7 +545,6 @@ function readHide(value: unknown, directory: string, issues: string[]): PlaceHid
   return hide;
 }
 
-/** Absolute paths for `role:` entries, `workspace:<relative path>` kept. */
 function readHiddenContextFiles(value: unknown, directory: string, issues: string[]): string[] {
   if (!isStringArray(value)) {
     issues.push("hide.contextFiles: must be a list of `role:<path>` or `workspace:<path>` entries");
@@ -640,16 +555,6 @@ function readHiddenContextFiles(value: unknown, directory: string, issues: strin
     if (reference === null) return [];
     return reference.root === "role" ? [reference.path] : [`workspace:${reference.path}`];
   });
-}
-
-/** Nearest wins along the chain (base first); `null` when harness or model is unset. */
-function nearestDefaults(layers: PlaceLayer[]): Defaults | null {
-  const nearestFirst = layers.toReversed();
-  const harness = nearestFirst.find((layer) => layer.harness !== undefined)?.harness;
-  const model = nearestFirst.find((layer) => layer.model !== undefined)?.model;
-  const thinking = nearestFirst.find((layer) => layer.thinking !== undefined)?.thinking;
-  if (harness === undefined || model === undefined) return null;
-  return thinking === undefined ? { harness, model } : { harness, model, thinking };
 }
 
 function reportUnknownFields(value: Record<string, unknown>, knownFields: string[], prefix: string, issues: string[]) {
@@ -668,10 +573,6 @@ function isStringArray(value: unknown): value is string[] {
 
 function isStringRecord(value: unknown): value is Record<string, string> {
   return isPlainObject(value) && Object.values(value).every((item) => typeof item === "string");
-}
-
-function isBlankText(text: string): boolean {
-  return text.trim() === "";
 }
 
 function isNonEmptyString(value: unknown): value is string {

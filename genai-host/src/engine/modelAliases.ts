@@ -1,31 +1,24 @@
 /**
- * The model an agent written elsewhere names: a family (`sonnet`) or a full name (`claude-sonnet-4-5`), looked up in
- * the models the engine's harnesses list for the owner.
- *
- * - Consumes: `Engine.harnesses`
- * - Provides: `createModelOf`, the `modelOf` of the agent registry (`agents.ts`); `modelOfAlias`, its pure rule
- *
- * Invariants:
- * - The vendor's own login goes before resellers' copies, even before a newer one of a reseller
- * - A lookup never rejects and ends after `MODEL_LOOKUP_TIMEOUT_MS`: listing agents runs it for each agent, also while
- *   the engine is unreachable
+ * Looks up the model an agent names by family (`sonnet`) or full name (`claude-sonnet-4-5`) among the models the
+ * engine lists.
  */
 import type { Engine, ModelId } from "harness-bridge";
 
 const VENDOR_PROVIDER = "anthropic";
+// Listing agents looks up each one's model, also while the engine is unreachable.
 const MODEL_LOOKUP_TIMEOUT_MS = 3000;
-/** `claude-sonnet-4-5` and `claude-3-5-sonnet`, either with or without a release date; other variants do not match. */
+// `claude-sonnet-4-5` and `claude-3-5-sonnet`, with or without a release date; other variants do not match.
 const MODEL_NAME = /^claude-(?:(?<earlyVersion>\d(?:-\d)?)-)?(?<family>[a-z]+)(?:-(?<version>\d{1,2}(?:-\d{1,2})?))?(?<date>-\d{8})?$/;
 
 type ListedModel = {
   id: ModelId;
   isVendors: boolean;
-  /** The id without provider and vendor path, as `withDashedVersion` writes it. */
-  name: string;
+  comparableName: string;
 };
 
 type FamilyModel = ListedModel & { version: number[]; isDated: boolean };
 
+/** A lookup that fails or takes too long answers undefined. */
 export function createModelOf(engine: () => Promise<Engine>): (alias: string) => Promise<ModelId | undefined> {
   async function listedModelIds(): Promise<ModelId[]> {
     const harnesses = await (await engine()).harnesses();
@@ -48,29 +41,29 @@ export function modelOfAlias(modelIds: readonly ModelId[], alias: string): Model
   const familyModels = models.flatMap((model) => familyModel(model, alias));
   if (familyModels.length > 0) return familyModels.sort(byPreference)[0]!.id;
   const aliasName = withDashedVersion(alias);
-  const namesakes = models.filter((model) => model.name === aliasName);
+  const namesakes = models.filter((model) => model.comparableName === aliasName);
   return (namesakes.find((model) => model.isVendors) ?? namesakes[0])?.id;
 }
 
 function listedModel(id: ModelId): ListedModel {
-  const name = withDashedVersion(id.slice(id.lastIndexOf("/") + 1));
-  return { id, isVendors: id.startsWith(`${VENDOR_PROVIDER}/`), name };
+  const comparableName = withDashedVersion(id.slice(id.lastIndexOf("/") + 1));
+  return { id, isVendors: id.startsWith(`${VENDOR_PROVIDER}/`), comparableName };
 }
 
-/** `gpt-5.5` as `gpt-5-5`: listed and written names are compared in one spelling. */
+/** `gpt-5.5` as `gpt-5-5`, so that listed and written names compare. */
 function withDashedVersion(name: string): string {
   return name.replace(/(\d)\.(\d)/g, "$1-$2");
 }
 
 /** `model` with its version when it belongs to `family`, else nothing. */
 function familyModel(model: ListedModel, family: string): FamilyModel[] {
-  const parts = MODEL_NAME.exec(model.name)?.groups;
+  const parts = MODEL_NAME.exec(model.comparableName)?.groups;
   if (parts?.family !== family) return [];
   const version = (parts.version ?? parts.earlyVersion ?? "0").split("-").map(Number);
   return [{ ...model, version, isDated: parts.date !== undefined }];
 }
 
-/** The vendor's before resellers', then the newer version, then the name without a release date. */
+/** The vendor's own login goes before a reseller's, even before a newer model of a reseller. */
 function byPreference(left: FamilyModel, right: FamilyModel): number {
   const [leftMajor = 0, leftMinor = 0] = left.version;
   const [rightMajor = 0, rightMinor = 0] = right.version;

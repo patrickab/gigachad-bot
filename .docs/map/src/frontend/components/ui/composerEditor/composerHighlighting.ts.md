@@ -33,23 +33,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`composerCommandNames`](#interface-composerCommandNames) | constant | ×1 | ×1 |  | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:19-22` |
-| [`composerHighlighting`](#interface-composerHighlighting) | function | ×1 | ×1 | Markdown syntax colours plus skill, command and mention tokens for the composer. | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:194-196` |
+| [`composerCommandNames`](#interface-composerCommandNames) | constant | ×1 | ×1 | The names shown as commands (`/compact`) and, with the prefix `skill:`, as skills (`$review` opening the draft). | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:8-11` |
+| [`composerHighlighting`](#interface-composerHighlighting) | function | ×1 | ×1 | Needs a markdown language in the editor. | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:179-181` |
 
 <a id="interface-composerCommandNames"></a>
 
-**`composerCommandNames`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:19-22` · constant · ×1 files · ×1 uses
+**`composerCommandNames`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:8-11` · constant · ×1 files · ×1 uses
 
 ```ts
 export const composerCommandNames
 ```
 
+The names shown as commands (`/compact`) and, with the prefix `skill:`, as skills (`$review` opening the draft).
+
 <a id="interface-composerHighlighting"></a>
 
-**`composerHighlighting`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:194-196` · function · ×1 files · ×1 uses
+**`composerHighlighting`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:179-181` · function · ×1 files · ×1 uses
 
 ```ts
 export function composerHighlighting(): Extension
 ```
 
-Markdown syntax colours plus skill, command and mention tokens for the composer.
+Needs a markdown language in the editor.

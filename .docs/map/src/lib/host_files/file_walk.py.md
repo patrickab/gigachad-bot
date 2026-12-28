@@ -39,23 +39,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`walk_files`](#interface-walk_files) | function | ×3 | ×5 | Yield listed files below *base*, skipping ignored entries and not following directory symlinks. | `src/lib/host_files/file_walk.py:168-175` |
-| [`build_tree`](#interface-build_tree) | function | ×2 | ×2 | Folder and file nodes below *directory*, folders without listed files pruned. | `src/lib/host_files/file_walk.py:193-214` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/host_files/file_walk.py:30` |
+| [`walk_files`](#interface-walk_files) | function | ×3 | ×5 | Yield the listed files at any depth below *base*. | `src/lib/host_files/file_walk.py:148-155` |
+| [`build_tree`](#interface-build_tree) | function | ×2 | ×2 | Nodes of the folders and files below *directory*, folders first. Folders without listed files are left out. | `src/lib/host_files/file_walk.py:173-193` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/host_files/file_walk.py:25` |
 
 <a id="interface-walk_files"></a>
 
-**`walk_files`** · `src/lib/host_files/file_walk.py:168-175` · function · ×3 files · ×5 uses
+**`walk_files`** · `src/lib/host_files/file_walk.py:148-155` · function · ×3 files · ×5 uses
 
 ```python
 def walk_files(base: Path | str, inherited: _IgnoreLayers = ()) -> Iterator[os.DirEntry]
 ```
 
-Yield listed files below *base*, skipping ignored entries and not following directory symlinks.
+Yield the listed files at any depth below *base*.
 
 <a id="interface-build_tree"></a>
 
-**`build_tree`** · `src/lib/host_files/file_walk.py:193-214` · function · ×2 files · ×2 uses
+**`build_tree`** · `src/lib/host_files/file_walk.py:173-193` · function · ×2 files · ×2 uses
 
 ```python
 def build_tree(
@@ -63,13 +63,13 @@ def build_tree(
 ) -> list[dict]
 ```
 
-Folder and file nodes below *directory*, folders without listed files pruned.
+Nodes of the folders and files below *directory*, folders first. Folders without listed files are left out.
 
-With *is_open*, only the folders whose path it accepts have `children`: the others are not listed.
+With *is_open* only folders whose path it accepts have `children`.
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/host_files/file_walk.py:30` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/host_files/file_walk.py:25` · constant · ×0 files · ×0 uses
 
 ```python
 log

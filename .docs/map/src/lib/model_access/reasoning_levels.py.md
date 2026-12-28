@@ -1,6 +1,6 @@
 # `src/lib/model_access/reasoning_levels.py`
 
-Which `reasoning_effort` levels a model accepts, read from the gateway's `/v1/models` `thinking_levels`.
+Which levels of reasoning effort a model accepts, and how a completion asks for one.
 
 ## Directory
 
@@ -21,8 +21,8 @@ Which `reasoning_effort` levels a model accepts, read from the gateway's `/v1/mo
 | --- | --- | --- | --- | --- | --- |
 | [`NONE`](#interface-NONE) | constant | ×0 | ×0 |  | `src/lib/model_access/reasoning_levels.py:8` |
 | [`PI_OFF`](#interface-PI_OFF) | constant | ×0 | ×0 |  | `src/lib/model_access/reasoning_levels.py:9` |
-| [`effort_kwargs`](#interface-effort_kwargs) | function | ×0 | ×0 | The completion kwargs carrying `effort`, empty when it is unset or off (the gateway clamps the rest). | `src/lib/model_access/reasoning_levels.py:18-22` |
-| [`levels`](#interface-levels) | function | ×0 | ×0 | Effort levels of stored selector `model`, Pi's `off` as the app's `none`, empty when the gateway lacks it or is down. | `src/lib/model_access/reasoning_levels.py:12-15` |
+| [`effort_kwargs`](#interface-effort_kwargs) | function | ×0 | ×0 | The completion's arguments for *effort*, empty when it is unset or off. | `src/lib/model_access/reasoning_levels.py:18-22` |
+| [`levels`](#interface-levels) | function | ×0 | ×0 | Effort levels of the stored selector *model*, empty when the gateway lacks it or is down. | `src/lib/model_access/reasoning_levels.py:12-15` |
 
 <a id="interface-NONE"></a>
 
@@ -48,7 +48,7 @@ PI_OFF
 def effort_kwargs(effort: str | None) -> dict[str, Any]
 ```
 
-The completion kwargs carrying `effort`, empty when it is unset or off (the gateway clamps the rest).
+The completion's arguments for *effort*, empty when it is unset or off.
 
 <a id="interface-levels"></a>
 
@@ -58,4 +58,4 @@ The completion kwargs carrying `effort`, empty when it is unset or off (the gate
 def levels(model: str) -> list[str]
 ```
 
-Effort levels of stored selector `model`, Pi's `off` as the app's `none`, empty when the gateway lacks it or is down.
+Effort levels of the stored selector *model*, empty when the gateway lacks it or is down.

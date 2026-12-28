@@ -39,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`mountShell`](#interface-mountShell) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/shell.ts:23-30` |
+| [`mountShell`](#interface-mountShell) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/shell.ts:10-17` |
 
 <a id="interface-mountShell"></a>
 
-**`mountShell`** · `packages/memory-store/ts/repo_map/visualize/client/shell.ts:23-30` · function · ×1 files · ×1 uses
+**`mountShell`** · `packages/memory-store/ts/repo_map/visualize/client/shell.ts:10-17` · function · ×1 files · ×1 uses
 
 ```ts
 export function mountShell(app: ExplorerApp): void

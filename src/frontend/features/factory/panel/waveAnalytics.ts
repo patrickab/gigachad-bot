@@ -1,17 +1,11 @@
-/**
- * Wave analytics table model (no React): the columns of a `waves.table` answer, their cell texts and the row sort.
- *
- * - Values are the answer's as given: nothing summed or derived; the per-role sums are the answer's `byRole`
- * - null is unknown (no session files, unknown cost): the unknown mark; a tool the agent never called: an empty cell
- * - Tool columns are the tools any row called, by name; the sort follows ./sortedByValue, the formatting ./figures
- */
+// The columns, cell texts and row sort of a wave's agents table (`waves.table`).
+// An unknown value shows the unknown mark, a tool the agent never called an empty cell.
 import { TIERS, type AgentType, type RoleSum, type SessionFigures, type WaveTableRow } from "agent-factory/answers"
 import { sortedByValue, type SortDirection } from "./sortedByValue"
 import { formatCost, formatTokens } from "@/lib/domain/factory"
 
-/** A row or a role's sum: what the figure columns read. */
 type FigureSource = Pick<RoleSum, "figures" | "cost">
-/** null: unknown; undefined: no such figure (a tool never called). */
+/** null: unknown; undefined: a tool never called. */
 type Figure = number | null | undefined
 
 type IdentityKey = "role" | "name" | "id" | "tier"
@@ -53,13 +47,11 @@ function toolColumns(tool: string): WaveColumn[] {
   ]
 }
 
-/** Identity, tokens by kind, tokens by each tool a row called (by name), cost. */
 export function waveColumns(rows: readonly WaveTableRow[]): WaveColumn[] {
   const tools = [...new Set(rows.flatMap((row) => Object.keys(row.figures?.tools ?? {})))].sort()
   return [...IDENTITY_COLUMNS, ...KIND_COLUMNS, ...tools.flatMap(toolColumns), COST_COLUMN]
 }
 
-/** The value a column sorts by: tiers by rank (small < big < huge), everything else as shown. */
 function cellValue(row: WaveTableRow, column: WaveColumn): string | number | Figure {
   if (column.key === "tier") return row.tier === null ? null : TIERS.indexOf(row.tier)
   return "figure" in column ? column.figure(row) : row[column.key]
@@ -75,19 +67,17 @@ export function waveCellText(row: WaveTableRow, column: WaveColumn): string {
   return row[column.key] ?? ""
 }
 
-/** A role's sum under `column`: the role with its count, its figures, nothing under name, id and tier. */
 export function roleSumCellText(role: AgentType, sum: RoleSum, column: WaveColumn): string {
   if ("figure" in column) return figureText(column, column.figure(sum))
   return column.key === "role" ? `${role} · ${sum.count}` : ""
 }
 
-/** Another column or none -> asc; same column asc -> desc; desc -> asc. */
 export function nextWaveSort(sort: WaveSort, key: string): WaveSort {
   const isAscendingHere = sort?.key === key && sort.direction === "asc"
   return { key, direction: isAscendingHere ? "desc" : "asc" }
 }
 
-/** Stable; unknown and absent values last in both directions; a sort by a column not in `columns` keeps the answer's order. */
+/** Unknown and absent values sort last in both directions. */
 export function sortedWaveRows(rows: readonly WaveTableRow[], columns: readonly WaveColumn[], sort: WaveSort): WaveTableRow[] {
   const column = columns.find((candidate) => candidate.key === sort?.key)
   if (sort === null || column === undefined) return [...rows]

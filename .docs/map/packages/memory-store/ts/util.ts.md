@@ -36,26 +36,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MemoryStoreError`](#interface-MemoryStoreError) | class | ×24 | ×121 | The library's only error: one sentence with a code. | `packages/memory-store/ts/util.ts:12-19` |
-| [`ifMissing`](#interface-ifMissing) | function | ×9 | ×15 | `promise`'s value, `missing` when it rejects with ENOENT; every other error is rethrown. | `packages/memory-store/ts/util.ts:27-32` |
-| [`writeAtomic`](#interface-writeAtomic) | function | ×6 | ×7 | Writes `text` to `path` through a temp file and a rename; `mode` sets the exact permission bits. | `packages/memory-store/ts/util.ts:51-62` |
-| [`isBusy`](#interface-isBusy) | function | ×4 | ×4 | Whether `error` is the `busy` MemoryStoreError: another holds the lock. | `packages/memory-store/ts/util.ts:22-24` |
-| [`ErrorCode`](#interface-ErrorCode) | type | ×2 | ×1 | Store codes, log codes and the codes of both. | `packages/memory-store/ts/util.ts:6-9` |
-| [`jsonLines`](#interface-jsonLines) | function | ×2 | ×2 | The JSON objects of `text`, one per line; blank, torn and non-object lines are skipped. | `packages/memory-store/ts/util.ts:39-48` |
+| [`MemoryStoreError`](#interface-MemoryStoreError) | class | ×23 | ×119 |  | `packages/memory-store/ts/util.ts:10-17` |
+| [`ifMissing`](#interface-ifMissing) | function | ×9 | ×16 | `promise`'s value, `missing` when it rejects with ENOENT; every other error is rethrown. | `packages/memory-store/ts/util.ts:25-30` |
+| [`writeAtomic`](#interface-writeAtomic) | function | ×7 | ×8 | Writes `text` to `path` through a temp file and a rename; `mode` sets the exact permission bits. | `packages/memory-store/ts/util.ts:49-60` |
+| [`isBusy`](#interface-isBusy) | function | ×4 | ×4 | Whether `error` is the `busy` MemoryStoreError: another holds the lock. | `packages/memory-store/ts/util.ts:20-22` |
+| [`ErrorCode`](#interface-ErrorCode) | type | ×2 | ×1 |  | `packages/memory-store/ts/util.ts:5-8` |
+| [`jsonLines`](#interface-jsonLines) | function | ×2 | ×2 | The JSON objects of `text`, one per line; blank, torn and non-object lines are skipped. | `packages/memory-store/ts/util.ts:37-46` |
 
 <a id="interface-MemoryStoreError"></a>
 
-**`MemoryStoreError`** · `packages/memory-store/ts/util.ts:12-19` · class · ×24 files · ×121 uses
+**`MemoryStoreError`** · `packages/memory-store/ts/util.ts:10-17` · class · ×23 files · ×119 uses
 
 ```ts
 export class MemoryStoreError extends Error
 ```
 
-The library's only error: one sentence with a code.
-
 <a id="interface-ifMissing"></a>
 
-**`ifMissing`** · `packages/memory-store/ts/util.ts:27-32` · function · ×9 files · ×15 uses
+**`ifMissing`** · `packages/memory-store/ts/util.ts:25-30` · function · ×9 files · ×16 uses
 
 ```ts
 export function ifMissing<T, M>(promise: Promise<T>, missing: M): Promise<T | M>
@@ -65,7 +63,7 @@ export function ifMissing<T, M>(promise: Promise<T>, missing: M): Promise<T | M>
 
 <a id="interface-writeAtomic"></a>
 
-**`writeAtomic`** · `packages/memory-store/ts/util.ts:51-62` · function · ×6 files · ×7 uses
+**`writeAtomic`** · `packages/memory-store/ts/util.ts:49-60` · function · ×7 files · ×8 uses
 
 ```ts
 export async function writeAtomic(path: string, text: string, mode?: number): Promise<void>
@@ -75,7 +73,7 @@ Writes `text` to `path` through a temp file and a rename; `mode` sets the exact 
 
 <a id="interface-isBusy"></a>
 
-**`isBusy`** · `packages/memory-store/ts/util.ts:22-24` · function · ×4 files · ×4 uses
+**`isBusy`** · `packages/memory-store/ts/util.ts:20-22` · function · ×4 files · ×4 uses
 
 ```ts
 export function isBusy(error: unknown): boolean
@@ -85,17 +83,15 @@ Whether `error` is the `busy` MemoryStoreError: another holds the lock.
 
 <a id="interface-ErrorCode"></a>
 
-**`ErrorCode`** · `packages/memory-store/ts/util.ts:6-9` · type · ×2 files · ×1 uses
+**`ErrorCode`** · `packages/memory-store/ts/util.ts:5-8` · type · ×2 files · ×1 uses
 
 ```ts
 export type ErrorCode
 ```
 
-Store codes, log codes and the codes of both.
-
 <a id="interface-jsonLines"></a>
 
-**`jsonLines`** · `packages/memory-store/ts/util.ts:39-48` · function · ×2 files · ×2 uses
+**`jsonLines`** · `packages/memory-store/ts/util.ts:37-46` · function · ×2 files · ×2 uses
 
 ```ts
 export function jsonLines<T = Record<string, unknown>>(text: string): T[]

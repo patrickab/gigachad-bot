@@ -80,12 +80,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×37 | ×39 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:62-64` |
-| [`useEscapeWithin`](#interface-useEscapeWithin) | function | ×3 | ×4 | Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the… | `src/frontend/hooks/useEscapeLayer.ts:72-74` |
+| [`useEscapeLayer`](#interface-useEscapeLayer) | function | ×35 | ×37 | Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and… | `src/frontend/hooks/useEscapeLayer.ts:56-58` |
+| [`useMenuEscapeLayer`](#interface-useMenuEscapeLayer) | function | ×2 | ×2 | `useEscapeLayer` for a menu made of `boxes`: an Escape pressed inside one of them is left to the key handlers there. | `src/frontend/hooks/useEscapeLayer.ts:68-72` |
+| [`useEscapeWithin`](#interface-useEscapeWithin) | function | ×1 | ×1 | Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the… | `src/frontend/hooks/useEscapeLayer.ts:63-65` |
 
 <a id="interface-useEscapeLayer"></a>
 
-**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:62-64` · function · ×37 files · ×39 uses
+**`useEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:56-58` · function · ×35 files · ×37 uses
 
 ```ts
 export function useEscapeLayer(onEscape: () => void, active = true)
@@ -93,17 +94,22 @@ export function useEscapeLayer(onEscape: () => void, active = true)
 
 Give Escape to `onEscape` while `active` and its tab is the active one: the most recently activated layer wins, and nothing underneath sees the key.
 
-- A modal registers when it opens, an inline form inside it registers when editing starts, so the form closes first
+<a id="interface-useMenuEscapeLayer"></a>
+
+**`useMenuEscapeLayer`** · `src/frontend/hooks/useEscapeLayer.ts:68-72` · function · ×2 files · ×2 uses
+
+```ts
+export function useMenuEscapeLayer(boxes: RefObject<HTMLElement | null>[], onEscape: () => void, active: boolean)
+```
+
+`useEscapeLayer` for a menu made of `boxes`: an Escape pressed inside one of them is left to the key handlers there.
 
 <a id="interface-useEscapeWithin"></a>
 
-**`useEscapeWithin`** · `src/frontend/hooks/useEscapeLayer.ts:72-74` · function · ×3 files · ×4 uses
+**`useEscapeWithin`** · `src/frontend/hooks/useEscapeLayer.ts:63-65` · function · ×1 files · ×1 uses
 
 ```ts
 export function useEscapeWithin(boxRef: RefObject<HTMLElement | null>, active: boolean)
 ```
 
 Keep an Escape pressed inside `boxRef` from the layers beneath while `active`, and leave it to the key handlers in the box.
-
-- For a box that closes something on Escape itself, after the menus open in it had their turn
-- Pressed outside the box, Escape goes to the layers beneath as if this one were not there

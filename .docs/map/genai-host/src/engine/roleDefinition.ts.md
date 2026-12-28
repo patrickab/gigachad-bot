@@ -2,33 +2,31 @@
 
 Works out the full setup of an agent thread from its role, its agent, user and project settings and its own changes.
 
-A thread is started with little more than a role name and, if one was chosen, an agent. What it really runs on (model, instructions, skills, extensions, tools) comes from several files that are layered on each other; the merged result is called the thread's place. This file resolves it for a new thread and again before later turns, and completes it with what the engine expects.
+A thread is started with little more than a role name and maybe an agent. What it really runs on comes from several layered files; the merged result is called the thread's place, resolved for a new thread and again before later turns.
 
 Consumes:
-- harness-bridge's place resolution over the user's global place file, the role file, the project's place file and the agent of the registry it is given
-- harness-bridge's completion of the Pi extras: absolute extension paths and the files copied from the user's Pi agent directory
-- Role files in the repository's roles folder, picked by name
-- The backend's answer whether a project has a plugin
+- harness-bridge's place resolution over the global place file, the role file, the project's place file and the agent
+- harness-bridge's completion of the Pi extras: extension paths and files copied from the user's Pi agent folder
+- Role files in the repository's roles folder
+- Whether the workspace's project has a plugin, asked by the caller's function
 
 Provides:
-- A resolved place with a version that changes with the text of the place and role files, the agent and the prompts it names, the thread's deviations, whether plugin tools apply, the copied agent directory files (path and content) and the paths of the expanded skills
+- A resolved place with a version that tells whether a thread's setup changed
 - The thread's definition without tool access, and the same with fresh grants
 - Checked thread deviations: harness, model, thinking, hidden tools and extra context files
 
 Invariants:
-- All files are read anew on every call, so an edit applies to the next resolution without a restart; an existing thread takes it over only when the version changed too
-- Copied files and skill paths are sorted before they enter the version, so the order a folder lists them in does not change it
-- A role name must match a strict pattern before it becomes a file path
-- A place may name only the running tool server and `factory` as tool servers
-- Grants are issued last, the factory's first because its call may fail, so an earlier error leaks none; the caller binds or revokes them
+- The version covers the place and role files, the agent and its prompts, the deviations, whether plugins exist, copied agent folder files and expanded skill paths (in any order), but not the content of skills, context files or extensions
+- All files are read anew on every call
+- `grantedAgent` issues grants last, so that an earlier failure leaks none, and the factory grant first, because its command line call may fail; the caller must bind or revoke them
+- A coding thread gets pi-context-prune and its settings from the role itself (roles/thread.role.md), never from the user's global place file; test/codingContextPrune.test.ts checks it
 
 Facts:
-- An unknown agent is `not_found`; a missing role file and a broken agent are `invalid_input`
-- The content of skills, context files other than an agent's prompts, and extensions is not part of the version
+- An unknown agent is `not_found`; a broken or unreadable agent, like a missing role file, is `invalid_input`
+- A role name must match a strict pattern before it becomes a file path
+- A place may name only the running tool server and `factory` as tool servers
 - Plugin tools are left out unless the project has a plugin; with one the version gets a suffix, so running threads pick them up at their next turn
-- A failed plugin lookup counts as no plugin, so that a silent backend does not block thread starts
-- A listed folder of skills is replaced by the skills in it, because Claude accepts only folders with a SKILL.md
-- A file to copy that cannot be read, other than a missing one, fails the resolution, at a thread's start and at its refresh
+- A plugin lookup that rejects makes the resolution reject: whether that counts as no plugins is the caller's choice
 
 ## Directory
 
@@ -52,62 +50,57 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ROLES_DIRECTORY`](#interface-ROLES_DIRECTORY) | constant | ×3 | ×3 | The repository's `roles/` folder. | `genai-host/src/engine/roleDefinition.ts:51` |
-| [`PlaceOptions`](#interface-PlaceOptions) | type | ×2 | ×2 | Where places are read from: role files in `rolesDirectory`; the global place file at `globalPlaceFile` (undefined:… | `genai-host/src/engine/roleDefinition.ts:77-81` |
-| [`parseDeviations`](#interface-parseDeviations) | function | ×2 | ×2 | `value` checked as deviations; absent is none. | `genai-host/src/engine/roleDefinition.ts:107-121` |
-| [`placeSetup`](#interface-placeSetup) | function | ×2 | ×2 | The definition `place` stands for without grants, its server names checked against `toolServer`. | `genai-host/src/engine/roleDefinition.ts:170-180` |
-| [`resolveThreadPlace`](#interface-resolveThreadPlace) | function | ×2 | ×2 | The place of a thread in `workspace` with role `roleName`, `deviations` and, when given, `agent` on top of the role. | `genai-host/src/engine/roleDefinition.ts:87-104` |
-| [`Deviations`](#interface-Deviations) | type | ×1 | ×1 | A thread's deviations from its places (contract thread-config), stored by the backend with the thread's role. | `genai-host/src/engine/roleDefinition.ts:60-67` |
-| [`ThreadConfig`](#interface-ThreadConfig) | type | ×1 | ×4 | A thread's record in the backend: its role name, deviations and agent; an absent agent is none. | `genai-host/src/engine/roleDefinition.ts:70` |
-| [`grantedAgent`](#interface-grantedAgent) | function | ×1 | ×1 | `setup`'s definition with a fresh grant per server it lists, issued for `role`. | `genai-host/src/engine/roleDefinition.ts:183-195` |
-| [`PlaceSetup`](#interface-PlaceSetup) | type | ×0 | ×0 | A place's agent definition without server grants, and the tools it lists on genai-host's and agent-factory's servers. | `genai-host/src/engine/roleDefinition.ts:84` |
-| [`expandedSkills`](#interface-expandedSkills) | function | ×0 | ×0 | The skills with every listed skills folder (a folder without its own `SKILL.md`, as `~/.pi/agent/skills`) replaced by… | `genai-host/src/engine/roleDefinition.ts:201-214` |
+| [`ROLES_DIRECTORY`](#interface-ROLES_DIRECTORY) | constant | ×3 | ×3 |  | `genai-host/src/engine/roleDefinition.ts:25` |
+| [`PlaceOptions`](#interface-PlaceOptions) | type | ×2 | ×2 | `globalPlaceFile`: undefined reads `~/.config/agents/place.md`, null no global file. `hasPlugins`: whether the… | `genai-host/src/engine/roleDefinition.ts:49-53` |
+| [`parseDeviations`](#interface-parseDeviations) | function | ×2 | ×2 |  | `genai-host/src/engine/roleDefinition.ts:78-92` |
+| [`placeSetup`](#interface-placeSetup) | function | ×2 | ×2 | Rejects when `place` names a tool server other than `toolServer` or agent-factory's. | `genai-host/src/engine/roleDefinition.ts:136-146` |
+| [`resolveThreadPlace`](#interface-resolveThreadPlace) | function | ×2 | ×2 | Rejects also when `options.hasPlugins` does. | `genai-host/src/engine/roleDefinition.ts:59-76` |
+| [`Deviations`](#interface-Deviations) | type | ×1 | ×1 | What one thread changes about its role and places. | `genai-host/src/engine/roleDefinition.ts:34-41` |
+| [`ThreadConfig`](#interface-ThreadConfig) | type | ×1 | ×4 |  | `genai-host/src/engine/roleDefinition.ts:43` |
+| [`grantedAgent`](#interface-grantedAgent) | function | ×1 | ×1 | `setup`'s definition with a fresh grant per server it lists, issued for `role`. | `genai-host/src/engine/roleDefinition.ts:149-161` |
+| [`PlaceSetup`](#interface-PlaceSetup) | type | ×0 | ×0 | An agent definition still without tool server grants, and the tools each server is to be granted. | `genai-host/src/engine/roleDefinition.ts:56` |
+| [`expandedSkills`](#interface-expandedSkills) | function | ×0 | ×0 | Replaces each skills folder by its skills: Claude takes only folders that hold a `SKILL.md`. | `genai-host/src/engine/roleDefinition.ts:164-177` |
 
 <a id="interface-ROLES_DIRECTORY"></a>
 
-**`ROLES_DIRECTORY`** · `genai-host/src/engine/roleDefinition.ts:51` · constant · ×3 files · ×3 uses
+**`ROLES_DIRECTORY`** · `genai-host/src/engine/roleDefinition.ts:25` · constant · ×3 files · ×3 uses
 
 ```ts
 export const ROLES_DIRECTORY
 ```
 
-The repository's `roles/` folder.
-
 <a id="interface-PlaceOptions"></a>
 
-**`PlaceOptions`** · `genai-host/src/engine/roleDefinition.ts:77-81` · type · ×2 files · ×2 uses
+**`PlaceOptions`** · `genai-host/src/engine/roleDefinition.ts:49-53` · type · ×2 files · ×2 uses
 
 ```ts
 export type PlaceOptions
 ```
 
-Where places are read from: role files in `rolesDirectory`; the global place file at `globalPlaceFile`
-(undefined: harness-bridge's default `~/.config/agents/place.md`; null: no global layer). `hasPlugins` tells whether
-the workspace's project has a gigachad plugin (undefined: none has).
+`globalPlaceFile`: undefined reads `~/.config/agents/place.md`, null no global file.
+`hasPlugins`: whether the workspace's project has a gigachad plugin; left out, none has.
 
 <a id="interface-parseDeviations"></a>
 
-**`parseDeviations`** · `genai-host/src/engine/roleDefinition.ts:107-121` · function · ×2 files · ×2 uses
+**`parseDeviations`** · `genai-host/src/engine/roleDefinition.ts:78-92` · function · ×2 files · ×2 uses
 
 ```ts
 export function parseDeviations(value: unknown): Deviations
 ```
 
-`value` checked as deviations; absent is none.
-
 <a id="interface-placeSetup"></a>
 
-**`placeSetup`** · `genai-host/src/engine/roleDefinition.ts:170-180` · function · ×2 files · ×2 uses
+**`placeSetup`** · `genai-host/src/engine/roleDefinition.ts:136-146` · function · ×2 files · ×2 uses
 
 ```ts
 export async function placeSetup(place: ResolvedPlace, toolServer?: ToolServer): Promise<PlaceSetup>
 ```
 
-The definition `place` stands for without grants, its server names checked against `toolServer`.
+Rejects when `place` names a tool server other than `toolServer` or agent-factory's.
 
 <a id="interface-resolveThreadPlace"></a>
 
-**`resolveThreadPlace`** · `genai-host/src/engine/roleDefinition.ts:87-104` · function · ×2 files · ×2 uses
+**`resolveThreadPlace`** · `genai-host/src/engine/roleDefinition.ts:59-76` · function · ×2 files · ×2 uses
 
 ```ts
 export async function resolveThreadPlace(
@@ -119,31 +112,29 @@ export async function resolveThreadPlace(
 ): Promise<ResolvedPlace>
 ```
 
-The place of a thread in `workspace` with role `roleName`, `deviations` and, when given, `agent` on top of the role.
+Rejects also when `options.hasPlugins` does.
 
 <a id="interface-Deviations"></a>
 
-**`Deviations`** · `genai-host/src/engine/roleDefinition.ts:60-67` · type · ×1 files · ×1 uses
+**`Deviations`** · `genai-host/src/engine/roleDefinition.ts:34-41` · type · ×1 files · ×1 uses
 
 ```ts
 export type Deviations
 ```
 
-A thread's deviations from its places (contract thread-config), stored by the backend with the thread's role.
+What one thread changes about its role and places.
 
 <a id="interface-ThreadConfig"></a>
 
-**`ThreadConfig`** · `genai-host/src/engine/roleDefinition.ts:70` · type · ×1 files · ×4 uses
+**`ThreadConfig`** · `genai-host/src/engine/roleDefinition.ts:43` · type · ×1 files · ×4 uses
 
 ```ts
 export type ThreadConfig
 ```
 
-A thread's record in the backend: its role name, deviations and agent; an absent agent is none.
-
 <a id="interface-grantedAgent"></a>
 
-**`grantedAgent`** · `genai-host/src/engine/roleDefinition.ts:183-195` · function · ×1 files · ×1 uses
+**`grantedAgent`** · `genai-host/src/engine/roleDefinition.ts:149-161` · function · ×1 files · ×1 uses
 
 ```ts
 export async function grantedAgent(
@@ -158,21 +149,20 @@ export async function grantedAgent(
 
 <a id="interface-PlaceSetup"></a>
 
-**`PlaceSetup`** · `genai-host/src/engine/roleDefinition.ts:84` · type · ×0 files · ×0 uses
+**`PlaceSetup`** · `genai-host/src/engine/roleDefinition.ts:56` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlaceSetup
 ```
 
-A place's agent definition without server grants, and the tools it lists on genai-host's and agent-factory's servers.
+An agent definition still without tool server grants, and the tools each server is to be granted.
 
 <a id="interface-expandedSkills"></a>
 
-**`expandedSkills`** · `genai-host/src/engine/roleDefinition.ts:201-214` · function · ×0 files · ×0 uses
+**`expandedSkills`** · `genai-host/src/engine/roleDefinition.ts:164-177` · function · ×0 files · ×0 uses
 
 ```ts
 export async function expandedSkills(skills: readonly { name: string; path: string }[]): Promise<{ name: string; path: string }[]>
 ```
 
-The skills with every listed skills folder (a folder without its own `SKILL.md`, as `~/.pi/agent/skills`)
-replaced by the skills in it: Pi reads such a folder, but Claude takes only folders holding a `SKILL.md`.
+Replaces each skills folder by its skills: Claude takes only folders that hold a `SKILL.md`.

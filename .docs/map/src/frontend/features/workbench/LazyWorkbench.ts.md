@@ -27,7 +27,7 @@ Invariants:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LazyFileChat`](#interface-LazyFileChat) | constant | ×1 | ×2 |  | `src/frontend/features/workbench/LazyWorkbench.ts:16-19` |
-| [`LazyMarkdownWorkbench`](#interface-LazyMarkdownWorkbench) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the workbench kinds and the file chat in the start… | `src/frontend/features/workbench/LazyWorkbench.ts:6-9` |
+| [`LazyMarkdownWorkbench`](#interface-LazyMarkdownWorkbench) | constant | ×1 | ×1 |  | `src/frontend/features/workbench/LazyWorkbench.ts:6-9` |
 | [`LazyNotebookWorkbench`](#interface-LazyNotebookWorkbench) | constant | ×1 | ×1 |  | `src/frontend/features/workbench/LazyWorkbench.ts:11-14` |
 
 <a id="interface-LazyFileChat"></a>
@@ -45,8 +45,6 @@ export const LazyFileChat
 ```ts
 export const LazyMarkdownWorkbench
 ```
-
-Own module, like LazyAnnotatedPdfViewer: a static import would put the workbench kinds and the file chat in the start page's bundle.
 
 <a id="interface-LazyNotebookWorkbench"></a>
 

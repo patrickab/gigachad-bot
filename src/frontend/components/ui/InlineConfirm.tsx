@@ -1,6 +1,4 @@
-// A yes/no question in one line, shown in place of a dialog, e.g. before a delete.
-// - The question takes focus, so Enter confirms at once; Enter on a focused answer button is left to that button
-// - Escape goes through the shared layers of hooks/useEscapeLayer.ts
+// A yes/no question in one line, for a place where a dialog is too much. It takes the focus: Enter answers yes, Escape no.
 "use client"
 
 import { useEffect, useRef } from "react"
@@ -8,7 +6,6 @@ import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 
 const ANSWER_CLASS = "rounded px-1 text-ink-muted hover:bg-hover hover:text-ink disabled:opacity-50"
 
-/** One-line yes/no question: Enter on the question answers yes, Escape no, both answers are also buttons. */
 export function InlineConfirm({ question, busy, onYes, onNo }: {
   question: string
   busy?: boolean

@@ -1,4 +1,4 @@
-// The figures at the end of a tool row, the same two columns in every kind of row: the result's size, the run time.
+// The two figures at the end of every tool row: the result's size and the run time.
 "use client"
 
 import { useNowMs } from "@/hooks/useNowMs"
@@ -6,10 +6,10 @@ import { formatDuration, formatTokenEstimate } from "./format"
 import { runResultText } from "./ToolRowFrame"
 import type { ToolRun } from "./types"
 
-/** Shorter runs show no time: most reads and edits take a few ms. */
+// Shorter runs show no time: most reads and edits take a few ms
 const SHOWN_DURATION_MS = 1000
 
-/** Both cells stand in every row, also empty, so the figures of all rows align. */
+// Both cells stand in every row, also empty, so the figures of all rows align
 export function RowFigures({ run }: { run: ToolRun | undefined }) {
   const isRunning = run?.running === true
   const resultChars = run?.result?.shortened?.chars ?? runResultText(run)?.length ?? 0
@@ -29,7 +29,7 @@ function RunTime({ durationMs }: { durationMs: number | undefined }) {
   return durationMs !== undefined && durationMs >= SHOWN_DURATION_MS ? formatDuration(durationMs) : null
 }
 
-/** Counts up in whole seconds; a component of its own so the tick renders nothing else of the row. */
+// A component of its own, so the tick renders nothing else of the row
 function RunningTime({ startedAt }: { startedAt: string }) {
   const elapsedSeconds = Math.floor((useNowMs(1000) - Date.parse(startedAt)) / 1000)
   if (elapsedSeconds < 1) return null

@@ -1,8 +1,4 @@
-// The app's page: installs the data layer's browser/desktop platform before any request, then renders the app entry.
-// - `configureClient` runs at module load, before the first request of any view
-// - Turns performance recording on (`lib/perf`), after the data layer is set up
-// - `FindBar` is the page's Ctrl+F
-// - `PhoneOffer` renders nothing at desktop sizes, so the desktop page is unchanged there
+// The app's page: sets up the data layer and performance recording, then renders the app.
 "use client"
 
 import { AppEntry } from "@/app/_components/AppEntry"

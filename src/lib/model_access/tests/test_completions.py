@@ -1,5 +1,3 @@
-"""The gateway client: request shape, SDK passthrough of gateway extras, `<thought>` wrapping, errors and images."""
-
 import asyncio
 import base64
 from contextlib import aclosing
@@ -44,7 +42,7 @@ class Gateway:
 @pytest.fixture
 def gateway(monkeypatch: pytest.MonkeyPatch) -> Gateway:
     """Serve scripted gateway replies through the real SDK."""
-    import openai  # ~0.5 s of CPU: at the top of the file, every pytest worker would pay it while collecting
+    import openai  # Slow to import: at the top of the file, every pytest worker would pay for it while collecting.
 
     scripted = Gateway()
 
@@ -64,7 +62,6 @@ def gateway(monkeypatch: pytest.MonkeyPatch) -> Gateway:
 
 
 async def test_stream_sends_the_gateway_id_tools_and_usage_option_and_keeps_thinking_blocks(gateway: Gateway) -> None:
-    """Signed thinking blocks and reasoning text are gateway extras the SDK must hand through untouched."""
     block = {"type": "thinking", "thinking": "hm", "signature": "sig"}
     gateway.replies.append(
         httpx.Response(200, content=_sse(_chunk(reasoning_content="hm", thinking_blocks=[block]), _chunk(content="hi"), _usage(3)))
@@ -130,7 +127,7 @@ async def test_stream_text_wraps_reasoning_and_ends_with_usage(gateway: Gateway)
 async def test_cancelling_a_stream_closes_its_gateway_connection(
     monkeypatch: pytest.MonkeyPatch, sent_before_the_stop: list[str]
 ) -> None:
-    """The gateway stops the model when its client disconnects, so the connection must close at once."""
+    """The gateway stops the model only when its client disconnects."""
     requested, disconnected = asyncio.Event(), asyncio.Event()
 
     async def answer_without_ending(reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:

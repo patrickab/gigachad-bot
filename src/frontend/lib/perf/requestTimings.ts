@@ -1,7 +1,4 @@
 // Which requests ran under an interaction's trace, and how long: from the browser's resource timing.
-// - A timing entry does not name its trace. The data layer hands a trace out right before it calls `fetch`, so an entry belongs
-//   to the last trace handed out before it started
-// - An observer, not `performance.getEntries`: the browser's own list ends after 250 entries, which one page load fills
 
 interface Interval { start: number; end: number }
 
@@ -34,9 +31,10 @@ function logFetches(entries: PerformanceEntryList): void {
   }
 }
 
-/** Follow the browser's timing of requests; those below `getApiBase()` count. It is asked late: the desktop app chooses its server. */
+/** Follow the browser's timing of requests; those below `getApiBase()` count, which may change with the chosen server. */
 export function observeRequests(getApiBase: () => string): void {
   apiBase = getApiBase
+  // No `performance.getEntries`: that list ends after 250 entries, which one page load fills
   observer = new PerformanceObserver((list) => logFetches(list.getEntries()))
   observer.observe({ type: "resource", buffered: true })
 }
@@ -58,8 +56,7 @@ function unionMs(intervals: Interval[]): number {
 
 /**
  * The requests under `trace` begun before `paintedAt`, and the time at least one of them was under way until then.
- *
- * - `request_ms` is missing while the browser has not reported all of them: a part of them would pass for the whole
+ * `request_ms` is missing while the browser has not reported all of them.
  */
 export function requestsBefore(paintedAt: number, trace: string): { requests: number; request_ms?: number } {
   const requests = handedOut.filter((request) => request.trace === trace && request.at <= paintedAt).length
@@ -68,6 +65,7 @@ export function requestsBefore(paintedAt: number, trace: string): { requests: nu
   const base = apiBase()
   const intervals = fetches
     .filter(({ url, start }) => url.startsWith(base) && start < paintedAt)
+    // A timing does not name its trace: it is the one handed out last, right before the `fetch`
     .filter(({ start }) => handedOut.findLast(({ at }) => at <= start)?.trace === trace)
     .map(({ start, end }) => ({ start, end: Math.min(end, paintedAt) }))
   if (intervals.length < requests) return { requests }

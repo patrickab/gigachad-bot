@@ -30,17 +30,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NODE_VERSION`](#interface-NODE_VERSION) | constant | ×0 | ×0 |  | `src/backend/install_deps.py:17` |
-| [`NPM_INPUTS`](#interface-NPM_INPUTS) | constant | ×0 | ×0 |  | `src/backend/install_deps.py:20` |
-| [`NPM_STAMP`](#interface-NPM_STAMP) | constant | ×0 | ×0 |  | `src/backend/install_deps.py:21` |
-| [`is_npm_install_current`](#interface-is_npm_install_current) | function | ×0 | ×0 | Check that the last successful `npm ci` used the current manifest, lock and `.npmrc`. | `src/backend/install_deps.py:55-58` |
-| [`main`](#interface-main) | function | ×0 | ×0 |  | `src/backend/install_deps.py:91-110` |
-| [`sync_npm_dependencies`](#interface-sync_npm_dependencies) | function | ×0 | ×0 | Install locked npm packages unless current, repairing only missing or stale development locks (one retry). | `src/backend/install_deps.py:61-88` |
-| [`sync_python_lock`](#interface-sync_python_lock) | function | ×0 | ×0 | Refresh stale development locks without upgrading unchanged dependencies. | `src/backend/install_deps.py:32-44` |
+| [`NODE_VERSION`](#interface-NODE_VERSION) | constant | ×0 | ×0 |  | `src/backend/install_deps.py:15` |
+| [`NPM_INPUTS`](#interface-NPM_INPUTS) | constant | ×0 | ×0 |  | `src/backend/install_deps.py:18` |
+| [`NPM_STAMP`](#interface-NPM_STAMP) | constant | ×0 | ×0 |  | `src/backend/install_deps.py:19` |
+| [`is_npm_install_current`](#interface-is_npm_install_current) | function | ×0 | ×0 |  | `src/backend/install_deps.py:53-55` |
+| [`main`](#interface-main) | function | ×0 | ×0 |  | `src/backend/install_deps.py:84-103` |
+| [`sync_npm_dependencies`](#interface-sync_npm_dependencies) | function | ×0 | ×0 | Install the locked npm packages unless they are current; outside production a missing or stale lock is repaired. | `src/backend/install_deps.py:58-81` |
+| [`sync_python_lock`](#interface-sync_python_lock) | function | ×0 | ×0 | Refresh a stale `uv.lock` without upgrading other dependencies; in production a stale one raises. | `src/backend/install_deps.py:30-42` |
 
 <a id="interface-NODE_VERSION"></a>
 
-**`NODE_VERSION`** · `src/backend/install_deps.py:17` · constant · ×0 files · ×0 uses
+**`NODE_VERSION`** · `src/backend/install_deps.py:15` · constant · ×0 files · ×0 uses
 
 ```python
 NODE_VERSION
@@ -48,7 +48,7 @@ NODE_VERSION
 
 <a id="interface-NPM_INPUTS"></a>
 
-**`NPM_INPUTS`** · `src/backend/install_deps.py:20` · constant · ×0 files · ×0 uses
+**`NPM_INPUTS`** · `src/backend/install_deps.py:18` · constant · ×0 files · ×0 uses
 
 ```python
 NPM_INPUTS
@@ -56,7 +56,7 @@ NPM_INPUTS
 
 <a id="interface-NPM_STAMP"></a>
 
-**`NPM_STAMP`** · `src/backend/install_deps.py:21` · constant · ×0 files · ×0 uses
+**`NPM_STAMP`** · `src/backend/install_deps.py:19` · constant · ×0 files · ×0 uses
 
 ```python
 NPM_STAMP
@@ -64,17 +64,15 @@ NPM_STAMP
 
 <a id="interface-is_npm_install_current"></a>
 
-**`is_npm_install_current`** · `src/backend/install_deps.py:55-58` · function · ×0 files · ×0 uses
+**`is_npm_install_current`** · `src/backend/install_deps.py:53-55` · function · ×0 files · ×0 uses
 
 ```python
 def is_npm_install_current(project_dir: Path) -> bool
 ```
 
-Check that the last successful `npm ci` used the current manifest, lock and `.npmrc`.
-
 <a id="interface-main"></a>
 
-**`main`** · `src/backend/install_deps.py:91-110` · function · ×0 files · ×0 uses
+**`main`** · `src/backend/install_deps.py:84-103` · function · ×0 files · ×0 uses
 
 ```python
 def main() -> None
@@ -82,23 +80,20 @@ def main() -> None
 
 <a id="interface-sync_npm_dependencies"></a>
 
-**`sync_npm_dependencies`** · `src/backend/install_deps.py:61-88` · function · ×0 files · ×0 uses
+**`sync_npm_dependencies`** · `src/backend/install_deps.py:58-81` · function · ×0 files · ×0 uses
 
 ```python
 def sync_npm_dependencies(project_dir: Path, npm_path: str) -> None
 ```
 
-Install locked npm packages unless current, repairing only missing or stale development locks (one retry).
-
-- `npm ci` rewrites node_modules (25s+ for the frontend), so an unchanged install is kept
-- Stamp is written after a successful install and dies with node_modules
+Install the locked npm packages unless they are current; outside production a missing or stale lock is repaired.
 
 <a id="interface-sync_python_lock"></a>
 
-**`sync_python_lock`** · `src/backend/install_deps.py:32-44` · function · ×0 files · ×0 uses
+**`sync_python_lock`** · `src/backend/install_deps.py:30-42` · function · ×0 files · ×0 uses
 
 ```python
 def sync_python_lock(project_dir: Path) -> None
 ```
 
-Refresh stale development locks without upgrading unchanged dependencies.
+Refresh a stale `uv.lock` without upgrading other dependencies; in production a stale one raises.

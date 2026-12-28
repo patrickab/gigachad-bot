@@ -3,18 +3,19 @@
 Routes each requested diagram edit to the planner that works out its source and position changes.
 
 Consumes:
-- Operations as unchecked JSON from the request
+- Operations whose name the caller has checked: `plan` itself does not check it
 
 Provides:
 - One plan per operation: text edits, renames, position changes and what was created
-- A user-facing error for an unknown operation name
+- The test for whether a value names a known operation, which the server applies to each request entry
 
 Invariants:
 - The table's type demands a planner for every operation, so a new operation without one does not compile
 
 Facts:
 - Arranging nodes changes saved positions only and never the source text
-- Only the operation's name is checked here; its fields are not validated
+- Arranging a view whose layout file is unreadable is refused with a message asking to repair or delete the file
+- The name test uses own properties of the table, so inherited names like `toString` are refused
 
 ## Directory
 
@@ -34,16 +35,26 @@ Facts:
 ## Imported by
 
 - [`src/c4/ops/apply.ts`](apply.ts.md)
+- [`src/c4/server.ts`](../server.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`plan`](#interface-plan) | function | ×1 | ×1 |  | `src/c4/ops/plan.ts:33-39` |
+| [`isOperationName`](#interface-isOperationName) | constant | ×1 | ×1 |  | `src/c4/ops/plan.ts:39` |
+| [`plan`](#interface-plan) | function | ×1 | ×1 |  | `src/c4/ops/plan.ts:41-44` |
+
+<a id="interface-isOperationName"></a>
+
+**`isOperationName`** · `src/c4/ops/plan.ts:39` · constant · ×1 files · ×1 uses
+
+```ts
+export const isOperationName
+```
 
 <a id="interface-plan"></a>
 
-**`plan`** · `src/c4/ops/plan.ts:33-39` · function · ×1 files · ×1 uses
+**`plan`** · `src/c4/ops/plan.ts:41-44` · function · ×1 files · ×1 uses
 
 ```ts
 export async function plan(c: PlanContext, op: Operation): Promise<Plan>

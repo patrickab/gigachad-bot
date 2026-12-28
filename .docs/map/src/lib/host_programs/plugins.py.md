@@ -38,7 +38,7 @@ Facts:
 | [`PluginNotFound`](#interface-PluginNotFound) | class | ×4 | ×5 | No such plugin, or it has no page. | `src/lib/host_programs/plugins.py:48-49` |
 | [`Plugin`](#interface-Plugin) | class | ×3 | ×9 |  | `src/lib/host_programs/plugins.py:57-64` |
 | [`PluginFailed`](#interface-PluginFailed) | class | ×3 | ×4 | The plugin's own code or page failed. | `src/lib/host_programs/plugins.py:52-53` |
-| [`PluginHost`](#interface-PluginHost) | class | ×2 | ×2 | Runs the servers of the plugins in use. Lives on the event loop. | `src/lib/host_programs/plugins.py:312-443` |
+| [`PluginHost`](#interface-PluginHost) | class | ×2 | ×2 | Runs the servers of the plugins in use. Lives on the event loop. | `src/lib/host_programs/plugins.py:312-446` |
 | [`Listener`](#interface-Listener) | unknown | ×1 | ×1 |  | `src/lib/host_programs/plugins.py` |
 | [`HTML_PAGE_FILE`](#interface-HTML_PAGE_FILE) | constant | ×0 | ×0 |  | `src/lib/host_programs/plugins.py:42` |
 | [`IDLE_SECONDS`](#interface-IDLE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/host_programs/plugins.py:36` |
@@ -50,12 +50,12 @@ Facts:
 | [`all_plugins`](#interface-all_plugins) | function | ×0 | ×0 |  | `src/lib/host_programs/plugins.py:104-107` |
 | [`get_plugin`](#interface-get_plugin) | function | ×0 | ×0 |  | `src/lib/host_programs/plugins.py:110-114` |
 | [`glob_matches`](#interface-glob_matches) | function | ×0 | ×0 | Whether the relative *path* matches *pattern*, where `**` stands for any number of folders. | `src/lib/host_programs/plugins.py:141-151` |
-| [`host`](#interface-host) | constant | ×0 | ×0 |  | `src/lib/host_programs/plugins.py:452` |
+| [`host`](#interface-host) | constant | ×0 | ×0 |  | `src/lib/host_programs/plugins.py:455` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/host_programs/plugins.py:34` |
 | [`move_project`](#interface-move_project) | function | ×0 | ×0 | Move a renamed project's plugins, unless the new name already has a plugins folder. | `src/lib/host_programs/plugins.py:130-138` |
 | [`plugins_root`](#interface-plugins_root) | function | ×0 | ×0 |  | `src/lib/host_programs/plugins.py:74-76` |
 | [`project_plugins`](#interface-project_plugins) | function | ×0 | ×0 | The plugins of *project*, sorted by title. Runs no plugin code. | `src/lib/host_programs/plugins.py:95-101` |
-| [`projects_of_folder`](#interface-projects_of_folder) | function | ×0 | ×0 | Slugs of the projects among `(slug, project state)` that belong to *folder*. | `src/lib/host_programs/plugins.py:446-449` |
+| [`projects_of_folder`](#interface-projects_of_folder) | function | ×0 | ×0 | Slugs of the projects among `(slug, project state)` that belong to *folder*. | `src/lib/host_programs/plugins.py:449-452` |
 | [`read_page`](#interface-read_page) | function | ×0 | ×0 | The plugin's page, a React one compiled. Blocks on the compiler. | `src/lib/host_programs/plugins.py:117-127` |
 
 <a id="interface-PluginNotFound"></a>
@@ -88,7 +88,7 @@ The plugin's own code or page failed.
 
 <a id="interface-PluginHost"></a>
 
-**`PluginHost`** · `src/lib/host_programs/plugins.py:312-443` · class · ×2 files · ×2 uses
+**`PluginHost`** · `src/lib/host_programs/plugins.py:312-446` · class · ×2 files · ×2 uses
 
 ```python
 class PluginHost
@@ -186,7 +186,7 @@ Whether the relative *path* matches *pattern*, where `**` stands for any number 
 
 <a id="interface-host"></a>
 
-**`host`** · `src/lib/host_programs/plugins.py:452` · constant · ×0 files · ×0 uses
+**`host`** · `src/lib/host_programs/plugins.py:455` · constant · ×0 files · ×0 uses
 
 ```python
 host
@@ -230,7 +230,7 @@ The plugins of *project*, sorted by title. Runs no plugin code.
 
 <a id="interface-projects_of_folder"></a>
 
-**`projects_of_folder`** · `src/lib/host_programs/plugins.py:446-449` · function · ×0 files · ×0 uses
+**`projects_of_folder`** · `src/lib/host_programs/plugins.py:449-452` · function · ×0 files · ×0 uses
 
 ```python
 def projects_of_folder(states: Iterable[tuple[str, dict[str, Any]]], folder: Path) -> list[str]

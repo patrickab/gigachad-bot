@@ -74,28 +74,37 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | One tab's workspace: the chat (or canvas) with its top bar, file panel and keyboard shortcuts. Memoized on this wrapper… | `src/frontend/app/_components/TabContent.tsx:53-55` |
-| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat on its store: the only subscriber of the messages, so a token frame renders nothing above it. | `src/frontend/app/_components/TabContent.tsx:62-68` |
+| [`NewChatNotice`](#interface-NewChatNotice) | interface | ×1 | ×1 | What the composer of the new chat in tab `tabId` tells from the start, until a message is sent or a folder picked. | `src/frontend/app/_components/TabContent.tsx:36-39` |
+| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | This wrapper reads no context, so its memo holds: a tab switch re-renders only the tabs whose context changed | `src/frontend/app/_components/TabContent.tsx:52-54` |
+| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat. While a reply streams into a hidden tab, it keeps the messages it had. | `src/frontend/app/_components/TabContent.tsx:60-66` |
+
+<a id="interface-NewChatNotice"></a>
+
+**`NewChatNotice`** · `src/frontend/app/_components/TabContent.tsx:36-39` · interface · ×1 files · ×1 uses
+
+```tsx
+export interface NewChatNotice
+```
+
+What the composer of the new chat in tab `tabId` tells from the start, until a message is sent or a folder picked.
 
 <a id="interface-TabContent"></a>
 
-**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:53-55` · constant · ×1 files · ×1 uses
+**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:52-54` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const TabContent
 ```
 
-One tab's workspace: the chat (or canvas) with its top bar, file panel and keyboard shortcuts.
-Memoized on this wrapper that reads no context (see `AppSidebar`), so a tab switch or a history refresh re-renders only the tabs whose context changed.
+This wrapper reads no context, so its memo holds: a tab switch re-renders only the tabs whose context changed
 
 <a id="interface-TabChat"></a>
 
-**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:62-68` · function · ×0 files · ×0 uses
+**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:60-66` · function · ×0 files · ×0 uses
 
 ```tsx
 export function TabChat({ chat, ...props }: { chat: ChatStore } & Omit<ChatContainerProps, "messages" | "isStreaming" | "onCancel">)
 ```
 
-The tab's chat on its store: the only subscriber of the messages, so a token frame renders nothing above it.
-
-While a reply streams into a tab that is not shown, it keeps the messages it had: a hidden tab stays mounted and would render every frame.
+The tab's chat. While a reply streams into a hidden tab, it keeps the messages it had.
+- The only subscriber of the messages: a streamed token renders nothing above it

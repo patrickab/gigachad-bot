@@ -26,12 +26,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HastNode`](#interface-HastNode) | interface | ×3 | ×20 |  | `src/frontend/components/content/markdown/hast.ts:4-10` |
-| [`textOf`](#interface-textOf) | function | ×2 | ×2 |  | `src/frontend/components/content/markdown/hast.ts:12-16` |
+| [`HastNode`](#interface-HastNode) | interface | ×3 | ×20 |  | `src/frontend/components/content/markdown/hast.ts:3-9` |
+| [`textOf`](#interface-textOf) | function | ×2 | ×2 |  | `src/frontend/components/content/markdown/hast.ts:11-15` |
 
 <a id="interface-HastNode"></a>
 
-**`HastNode`** · `src/frontend/components/content/markdown/hast.ts:4-10` · interface · ×3 files · ×20 uses
+**`HastNode`** · `src/frontend/components/content/markdown/hast.ts:3-9` · interface · ×3 files · ×20 uses
 
 ```ts
 export interface HastNode
@@ -39,7 +39,7 @@ export interface HastNode
 
 <a id="interface-textOf"></a>
 
-**`textOf`** · `src/frontend/components/content/markdown/hast.ts:12-16` · function · ×2 files · ×2 uses
+**`textOf`** · `src/frontend/components/content/markdown/hast.ts:11-15` · function · ×2 files · ×2 uses
 
 ```ts
 export function textOf(node: HastNode | undefined): string

@@ -1,7 +1,4 @@
-// Pure geometry of the phone's read-only architecture diagram: the camera that fits a view, and where connections run.
-// - Positions are the view's own (`readArchitecture` applies the saved layout), in diagram px
-// - A saved bend moves a connection's middle off the line between the box centres, along its normal: the desktop's
-//   `bendPoint` of `lib/domain/edgeRouting` (whose libavoid router stays unloaded: the phone never routes)
+// Geometry of the phone's read-only architecture diagram: the camera that fits a view, and where connections run.
 import type { ArchitectureViewNode } from "@/lib/domain/architecture"
 import { bendPoint, centre as centreOf, type Point, type Rect as Box } from "@/lib/domain/edgeRouting"
 
@@ -16,7 +13,7 @@ const FIT_MAX_SCALE = 1
 
 export const clampScale = (scale: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale))
 
-/** The camera showing every node within a viewport of `width` x `height`, never enlarged past 100%. */
+/** The camera showing every node within `width` x `height`, never enlarged past 100%. */
 export function fitCamera(nodes: readonly ArchitectureViewNode[], width: number, height: number): Camera {
   if (nodes.length === 0) return { x: 0, y: 0, scale: FIT_MAX_SCALE }
   const left = Math.min(...nodes.map((node) => node.x))

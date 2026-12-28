@@ -1,8 +1,3 @@
-"""`factory/preview_findings.ts` writes its sample findings into a running preview's own memory store and nowhere else.
-
-The preview is a state file and one sleeping process in place of its genai-host, under a state folder of the test's own.
-"""
-
 from collections.abc import Callable, Iterator
 import json
 import os
@@ -27,7 +22,7 @@ pytestmark = [requires_proc, pytest.mark.skipif(shutil.which("bun") is None, rea
 
 @pytest.fixture
 def start_preview(tmp_path, monkeypatch) -> Iterator[Callable[[Path], Path]]:
-    """Record a running preview whose genai-host reads the given memory store; answers the preview's data folder."""
+    """Record a running preview, a sleeping process as its genai-host, that reads the given memory store; its data folder."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setenv("PREVIEW_PYTHON", sys.executable)

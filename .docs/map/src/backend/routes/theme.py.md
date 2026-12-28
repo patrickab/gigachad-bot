@@ -27,22 +27,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_theme_css`](#interface-get_theme_css) | function | ×0 | ×0 | The user's ~/.os color scheme; 404 without it, so the stylesheet link is a no-op and the bundled fallback stays. | `src/backend/routes/theme.py:15-20` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/theme.py:11` |
+| [`get_theme_css`](#interface-get_theme_css) | function | ×0 | ×0 | The color scheme of the user's desktop as CSS. 404 without one, and the app keeps its own colors. | `src/backend/routes/theme.py:11-16` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/theme.py:7` |
 
 <a id="interface-get_theme_css"></a>
 
-**`get_theme_css`** · `src/backend/routes/theme.py:15-20` · function · ×0 files · ×0 uses
+**`get_theme_css`** · `src/backend/routes/theme.py:11-16` · function · ×0 files · ×0 uses
 
 ```python
 def get_theme_css() -> Response
 ```
 
-The user's ~/.os color scheme; 404 without it, so the stylesheet link is a no-op and the bundled fallback stays.
+The color scheme of the user's desktop as CSS. 404 without one, and the app keeps its own colors.
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/theme.py:11` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/theme.py:7` · constant · ×0 files · ×0 uses
 
 ```python
 router

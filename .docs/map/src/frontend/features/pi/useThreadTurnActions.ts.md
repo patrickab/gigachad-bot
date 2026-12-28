@@ -44,14 +44,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadTurnActions`](#interface-useThreadTurnActions) | function | ×1 | ×1 | Fork and edit for `threadId`'s settled turns; `openThread` opens a thread in the current tab's place. | `src/frontend/features/pi/useThreadTurnActions.ts:69-73` |
+| [`useThreadTurnActions`](#interface-useThreadTurnActions) | function | ×1 | ×1 | `openThread` opens a thread in the current tab's place. | `src/frontend/features/pi/useThreadTurnActions.ts:63-67` |
 
 <a id="interface-useThreadTurnActions"></a>
 
-**`useThreadTurnActions`** · `src/frontend/features/pi/useThreadTurnActions.ts:69-73` · function · ×1 files · ×1 uses
+**`useThreadTurnActions`** · `src/frontend/features/pi/useThreadTurnActions.ts:63-67` · function · ×1 files · ×1 uses
 
 ```ts
 export function useThreadTurnActions(threadId: string, openThread: (threadId: string) => void): ThreadTurnActions
 ```
 
-Fork and edit for `threadId`'s settled turns; `openThread` opens a thread in the current tab's place.
+`openThread` opens a thread in the current tab's place.

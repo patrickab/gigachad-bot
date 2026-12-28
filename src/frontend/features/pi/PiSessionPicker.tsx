@@ -1,11 +1,4 @@
-// The Alt+A panel over every Pi coding session: the user's threads (`features/threads/threadSessions`).
-// - Previews take the newest page of the transcript once per row version (`readSessionTranscript`) and draw it with `ThreadTranscript`: a
-//   thread held live and loaded answers from its live state, every other one is requested
-// - Only the highlighted row and its direct neighbours are read, once the highlight rests; leaving them aborts the request
-// - Only the `MAX_CACHED_PREVIEWS` most recently used previews are held, a dropped one is read again
-// - An archived, restored or deleted row is hidden only while its request runs; after it the shared list, which
-//   `archiveSessionRow` and `deleteSessionRow` update, alone decides where a row shows
-// - Content search is the engine's thread search; a picked hit opens the thread at it (`focusThreadSearchHit`)
+// The Alt+A panel over every agent session: find one by name or content, preview, open, pin, archive or delete it.
 "use client"
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react"
@@ -29,27 +22,27 @@ import { useEventListener } from "@/hooks/useEventListener"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { shortPath } from "@/lib/paths"
-import { cn, errorMessage, isModKey, isTerminalKeyEvent } from "@/lib/utils"
+import { cn, errorMessage, isModKey, isKeyOwnedByTarget } from "@/lib/utils"
 import { focusThreadSearchHit, type ThreadSearchHit } from "./searchFocus"
 import { ThreadTranscript } from "./ThreadTranscript"
 import { PiStatusDot } from "./usePiSidebar"
 
-/** How long a moved highlight rests before previews are requested: longer than a held arrow key takes per row, so a row passed by requests nothing. */
+// Longer than a held arrow key takes per row, so a row passed by requests nothing
 const PREVIEW_REST_MS = 50
-/** A preview is a picture: its file links open nothing. */
+// A preview is a picture: its file links open nothing
 const NO_FILE_LINKS: FileLinks = { base: "", open: () => {} }
 
-/** A row: a session, or one hit of a thread found by its content (`listed`: the thread's hits the search lists, `first` its first row, the one that names the thread). */
+/** A session, or one content hit of it: `listed` are the thread's hits, the `first` one's row names the thread. */
 interface Entry { row: SessionRow; hit?: ThreadSearchHit; listed?: readonly ThreadSearchHit[]; first?: boolean }
 
 const entryKey = ({ row, hit }: Entry) => (hit ? `${row.key}:${hit.itemId}:${hit.ordinal}` : row.key)
 
-/** A page of a transcript can be large, so only this many previews are held. */
+// A page of a transcript can be large
 const MAX_CACHED_PREVIEWS = 10
 
 interface Preview { updatedAt: string; transcript: Transcript }
 
-/** The last preview transcript read per row key, with the row version it belongs to, the least recently used first. */
+/** By row key, the least recently used first. */
 const previews = new Map<string, Preview>()
 
 function cachePreview(key: string, preview: Preview) {
@@ -58,12 +51,11 @@ function cachePreview(key: string, preview: Preview) {
   if (previews.size > MAX_CACHED_PREVIEWS) previews.delete(previews.keys().next().value!)
 }
 
-/** The stop of the project filter that lists archived sessions, which every other stop leaves out. */
 const ARCHIVE_STOP = "Archive"
 
 const isArchived = (row: SessionRow) => row.thread.archived
 
-/** Ctrl+P (or Cmd+P), which the app takes from the browser's print dialog. */
+// The app takes Ctrl+P (Cmd+P) from the browser's print dialog
 const isPinKey = (event: { key: string; ctrlKey: boolean; metaKey: boolean; altKey: boolean; shiftKey: boolean }) =>
   isModKey(event) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "p"
 
@@ -74,7 +66,7 @@ function runRowAction(row: SessionRow, action: RowAction) {
 }
 
 /**
- * Read the previews of `wanted`, in that order, at once when the picker opens and later once it rests for `PREVIEW_REST_MS`, and abort the reads of all other rows.
+ * Read the previews of `wanted`, at once when the picker opens and later once it rests, and abort the reads of other rows.
  *
  * - A failed row is not read again until `retry` or until it left `wanted`
  * - A read in progress finishes before a newer version of its row is read, so a running thread's preview still arrives
@@ -143,7 +135,7 @@ function usePreviewReads(wanted: readonly SessionRow[]) {
   return { failures, retry: (retried: string) => keepFailures((key) => key !== retried) }
 }
 
-/** A picker preview of a row that need not be open: its transcript, shown like its tab; nothing attaches or streams. */
+/** The transcript of a row that need not be open; nothing attaches or streams. */
 function SessionPreview({ row, neighbours }: { row: SessionRow; neighbours: readonly SessionRow[] }) {
   const { failures, retry } = usePreviewReads([row, ...neighbours])
   const failure = failures.get(row.key)
@@ -173,15 +165,11 @@ function SessionRowView({ entry: { row, hit, first = true }, status, repositorie
 }
 
 /**
- * Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first, the front tab's thread highlighted; a hovered session previews its transcript.
+ * The sessions most recently used first, the front tab's highlighted, filtered by project with Tab and by name or content when typing.
  *
- * - Tab / Shift+Tab cycles the project filter: All, then projects (repositories) by last use
- * - Typing filters by title and directory and searches the threads' transcripts, matches show their snippet
- * - A content match lists the thread's hits, picking one opens the thread at that hit (`focusThreadSearchHit`)
- * - Picking a session opens it, or switches to the tab already showing it
- * - Ctrl+P pins or unpins the highlighted row, with the panel closed the front tab's thread; a pinned one stays in the sidebar's inbox
- * - Delete at the search's end arms the highlighted row: Delete again deletes it, `a` archives it, any other key disarms. The front tab showing it falls back to the start page, the picker stays open
- * - The last Tab stop, Archive, lists the archived sessions; picking one restores it (back to the other stops) and opens it
+ * - Ctrl+P pins the highlighted row, with the panel closed the front tab's thread
+ * - Delete arms a row: Delete again deletes it, `a` archives it, any other key disarms
+ * - Picking an archived session restores it
  */
 export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void }) {
   const hostAccess = useHostAccess()
@@ -191,7 +179,7 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   const now = useNowMs()
   const { tab, dropItem } = useTab()
   const [query, setQuery] = useState("")
-  // Keys of the rows whose archive, restore or delete runs, hidden at once
+  // Rows hidden while their archive, restore or delete runs
   const [changing, setChanging] = useState<ReadonlySet<string>>(() => new Set())
   // The row Delete armed: the next Delete or `a` acts on it, only while it is still the highlighted one
   const [armed, setArmed] = useState<string | null>(null)
@@ -199,7 +187,7 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   const search = useDebouncedSearch(query.trim(), searchSessionThreads)
   const { open, show, close } = useAltKeyPicker("a", hostAccess)
   const projectOf = (row: SessionRow) => piSessionRepository(row, repositories)?.name ?? shortPath(row.cwd)
-  // Projects by last use: the list is newest first, so first appearance orders them
+  // By last use, as the list is newest first
   const projects = [...new Set(listed.filter((row) => !isArchived(row)).map(projectOf))]
   const filter = useProjectFilter(projects, [ARCHIVE_STOP])
   const inArchive = filter.active === ARCHIVE_STOP
@@ -218,12 +206,12 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
     }
   }
   const { confirmRemoval, dialog } = useUnmergedConfirmation()
-  /** Rows whose removal is under way, the check for unmerged work included: pressing the keys again starts no second one. */
+  // Includes the check for unmerged work: pressing the keys again starts no second removal
   const removing = useRef(new Set<string>())
   const tabActive = useTabActive()
   // The open panel handles the key itself, for its highlighted row; in another picker or a modal it means nothing
   useEventListener("window", "keydown", (event) => {
-    if (!isPinKey(event) || isTerminalKeyEvent(event) || (event.target instanceof Element && event.target.closest('[data-floating-picker], [aria-modal="true"]'))) return
+    if (!isPinKey(event) || isKeyOwnedByTarget(event) || (event.target instanceof Element && event.target.closest('[data-floating-picker], [aria-modal="true"]'))) return
     const front = rowsByKey.get(piThreadOf(tab) ?? "")
     if (!front) return
     event.preventDefault()
@@ -259,7 +247,6 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   const openRow = async (row: SessionRow) => {
     setActionError("")
     try {
-      // An archived session is restored by opening it
       if (isArchived(row)) await changeRow(row, "restore")
       onOpenItem(threadItem(row.thread, null))
     } catch (cause) {
@@ -287,12 +274,13 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   // A failed list without rows takes the list's place, else it would look empty
   const isListMissing = listError !== null && listed.length === 0
   const error = actionError || search.error || (isListMissing ? "" : listError)
+  const isLoading = isListLoading || (isSearching && search.hits === null)
+  const rowState = isLoading ? "loading" : search.error ? "failed" : "complete"
 
   return <>{dialog}<FloatingPicker<Entry>
     label="Agents"
     kind="sessions"
-    isLoading={isListLoading || (isSearching && search.hits === null)}
-    hasSearchFailed={!!search.error}
+    rowState={rowState}
     onClose={close}
     groups={groups}
     itemKey={entryKey}

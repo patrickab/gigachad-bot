@@ -1,6 +1,6 @@
 # `src/frontend/components/ui/Library.tsx`
 
-The look of a library: a searchable list of entries in sections, and the page of one. Memory, zettelkasten, scheduled…
+The look of a library: a searchable list of entries in sections, and the page of one. It fits the sidebar and a wide…
 
 ## Directory
 
@@ -33,30 +33,30 @@ The look of a library: a searchable list of entries in sections, and the page of
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LIBRARY_CLASS`](#interface-LIBRARY_CLASS) | constant | ×9 | ×9 | The box around a library: the container its parts measure themselves by, on the sidebar's surface also in a window,… | `src/frontend/components/ui/Library.tsx:13` |
-| [`LIBRARY_ICON_CLASS`](#interface-LIBRARY_ICON_CLASS) | constant | ×5 | ×12 | Icon buttons on a card or a section's row. | `src/frontend/components/ui/Library.tsx:17` |
-| [`LibraryNote`](#interface-LibraryNote) | function | ×5 | ×20 | A quiet line in place of cards, e.g. "No matches". | `src/frontend/components/ui/Library.tsx:41-43` |
-| [`LibraryPageHead`](#interface-LibraryPageHead) | function | ×5 | ×5 | The top row of a card's page: where the page belongs and its actions. | `src/frontend/components/ui/Library.tsx:118-125` |
-| [`LibraryScroll`](#interface-LibraryScroll) | function | ×4 | ×10 | The scrolling part below the search or a page's head. | `src/frontend/components/ui/Library.tsx:36-38` |
-| [`LibrarySearch`](#interface-LibrarySearch) | function | ×4 | ×4 | The search line with the library's `actions` at its right. | `src/frontend/components/ui/Library.tsx:25-33` |
-| [`LibrarySection`](#interface-LibrarySection) | function | ×4 | ×10 | Cards under a name that folds them away. | `src/frontend/components/ui/Library.tsx:46-62` |
-| [`LibraryCard`](#interface-LibraryCard) | function | ×3 | ×4 | An entry that opens something as a whole: title, summary and a quiet last line. In a list it has no box, on its own it… | `src/frontend/components/ui/Library.tsx:75-115` |
-| [`LIBRARY_CARD_CLASS`](#interface-LIBRARY_CARD_CLASS) | constant | ×2 | ×2 | The surface of a card, for one that is no `LibraryCard`, e.g. a text edited in place. | `src/frontend/components/ui/Library.tsx:15` |
-| [`LibraryCards`](#interface-LibraryCards) | function | ×2 | ×6 | The cards of a section, each in an `&lt;li>`: one below the other in the sidebar, in columns in a wide window. Only space… | `src/frontend/components/ui/Library.tsx:65-67` |
+| [`LIBRARY_CLASS`](#interface-LIBRARY_CLASS) | constant | ×9 | ×9 | The box around a library. Its parts take their layout from the width of this box. | `src/frontend/components/ui/Library.tsx:12` |
+| [`LIBRARY_ICON_CLASS`](#interface-LIBRARY_ICON_CLASS) | constant | ×5 | ×12 | Icon buttons on a card or a section's row. | `src/frontend/components/ui/Library.tsx:16` |
+| [`LibraryNote`](#interface-LibraryNote) | function | ×5 | ×20 | A quiet line in place of cards. | `src/frontend/components/ui/Library.tsx:39-41` |
+| [`LibraryPageHead`](#interface-LibraryPageHead) | function | ×5 | ×5 | The top row of a card's page: where the page belongs and its actions. | `src/frontend/components/ui/Library.tsx:116-123` |
+| [`LibraryScroll`](#interface-LibraryScroll) | function | ×4 | ×10 | The scrolling part below the search or a page's head. | `src/frontend/components/ui/Library.tsx:34-36` |
+| [`LibrarySearch`](#interface-LibrarySearch) | function | ×4 | ×4 |  | `src/frontend/components/ui/Library.tsx:23-31` |
+| [`LibrarySection`](#interface-LibrarySection) | function | ×4 | ×10 | Cards under a name that folds them away. | `src/frontend/components/ui/Library.tsx:44-60` |
+| [`LibraryCard`](#interface-LibraryCard) | function | ×3 | ×4 | An entry that opens something as a whole: title, summary and a quiet last line. | `src/frontend/components/ui/Library.tsx:73-113` |
+| [`LIBRARY_CARD_CLASS`](#interface-LIBRARY_CARD_CLASS) | constant | ×2 | ×2 | The surface of a card, for content that is no `LibraryCard`. | `src/frontend/components/ui/Library.tsx:14` |
+| [`LibraryCards`](#interface-LibraryCards) | function | ×2 | ×6 | The cards of a section, each to be given in an `&lt;li>`: one below the other when narrow, in columns when wide. | `src/frontend/components/ui/Library.tsx:63-65` |
 
 <a id="interface-LIBRARY_CLASS"></a>
 
-**`LIBRARY_CLASS`** · `src/frontend/components/ui/Library.tsx:13` · constant · ×9 files · ×9 uses
+**`LIBRARY_CLASS`** · `src/frontend/components/ui/Library.tsx:12` · constant · ×9 files · ×9 uses
 
 ```tsx
 export const LIBRARY_CLASS
 ```
 
-The box around a library: the container its parts measure themselves by, on the sidebar's surface also in a window, whose own has the color of a card.
+The box around a library. Its parts take their layout from the width of this box.
 
 <a id="interface-LIBRARY_ICON_CLASS"></a>
 
-**`LIBRARY_ICON_CLASS`** · `src/frontend/components/ui/Library.tsx:17` · constant · ×5 files · ×12 uses
+**`LIBRARY_ICON_CLASS`** · `src/frontend/components/ui/Library.tsx:16` · constant · ×5 files · ×12 uses
 
 ```tsx
 export const LIBRARY_ICON_CLASS
@@ -66,17 +66,17 @@ Icon buttons on a card or a section's row.
 
 <a id="interface-LibraryNote"></a>
 
-**`LibraryNote`** · `src/frontend/components/ui/Library.tsx:41-43` · function · ×5 files · ×20 uses
+**`LibraryNote`** · `src/frontend/components/ui/Library.tsx:39-41` · function · ×5 files · ×20 uses
 
 ```tsx
 export function LibraryNote({ children }: { children: ReactNode })
 ```
 
-A quiet line in place of cards, e.g. "No matches".
+A quiet line in place of cards.
 
 <a id="interface-LibraryPageHead"></a>
 
-**`LibraryPageHead`** · `src/frontend/components/ui/Library.tsx:118-125` · function · ×5 files · ×5 uses
+**`LibraryPageHead`** · `src/frontend/components/ui/Library.tsx:116-123` · function · ×5 files · ×5 uses
 
 ```tsx
 export function LibraryPageHead({ place, actions }: { place?: ReactNode; actions?: ReactNode })
@@ -86,7 +86,7 @@ The top row of a card's page: where the page belongs and its actions.
 
 <a id="interface-LibraryScroll"></a>
 
-**`LibraryScroll`** · `src/frontend/components/ui/Library.tsx:36-38` · function · ×4 files · ×10 uses
+**`LibraryScroll`** · `src/frontend/components/ui/Library.tsx:34-36` · function · ×4 files · ×10 uses
 
 ```tsx
 export function LibraryScroll({ children }: { children: ReactNode })
@@ -96,17 +96,15 @@ The scrolling part below the search or a page's head.
 
 <a id="interface-LibrarySearch"></a>
 
-**`LibrarySearch`** · `src/frontend/components/ui/Library.tsx:25-33` · function · ×4 files · ×4 uses
+**`LibrarySearch`** · `src/frontend/components/ui/Library.tsx:23-31` · function · ×4 files · ×4 uses
 
 ```tsx
 export function LibrarySearch({ label, query, onQuery, actions }: { label: string; query: string; onQuery: (query: string) => void; actions?: ReactNode })
 ```
 
-The search line with the library's `actions` at its right.
-
 <a id="interface-LibrarySection"></a>
 
-**`LibrarySection`** · `src/frontend/components/ui/Library.tsx:46-62` · function · ×4 files · ×10 uses
+**`LibrarySection`** · `src/frontend/components/ui/Library.tsx:44-60` · function · ×4 files · ×10 uses
 
 ```tsx
 export function LibrarySection({ name, count, actions, defaultOpen = true, onOpenChange, children }: {
@@ -123,7 +121,7 @@ Cards under a name that folds them away.
 
 <a id="interface-LibraryCard"></a>
 
-**`LibraryCard`** · `src/frontend/components/ui/Library.tsx:75-115` · function · ×3 files · ×4 uses
+**`LibraryCard`** · `src/frontend/components/ui/Library.tsx:73-113` · function · ×3 files · ×4 uses
 
 ```tsx
 export function LibraryCard({ title, summary, label, control, footer, footerEnd, actions, isMuted = false, isShown, onOpen }: {
@@ -137,33 +135,33 @@ export function LibraryCard({ title, summary, label, control, footer, footerEnd,
   footerEnd?: ReactNode
   actions?: ReactNode
   isMuted?: boolean
-  /** What it opens is on screen beside the library: its title is brighter than the others. Left out for a card on its own, which is always bright and has a box. */
+  /** Whether what it opens is on screen beside the library. Left out for a card on its own, which is drawn with a box. */
   isShown?: boolean
   onOpen: () => void
 })
 ```
 
-An entry that opens something as a whole: title, summary and a quiet last line. In a list it has no box, on its own it is a card.
+An entry that opens something as a whole: title, summary and a quiet last line.
 
-- `control` always shows at its top right: a state or a switch
-- `actions` show on hover or focus: in the line of `footer`, which has their space until then, or without one beside the title, where it is kept
+- `control` always shows at the top right
+- `actions` show on hover or focus
 
 <a id="interface-LIBRARY_CARD_CLASS"></a>
 
-**`LIBRARY_CARD_CLASS`** · `src/frontend/components/ui/Library.tsx:15` · constant · ×2 files · ×2 uses
+**`LIBRARY_CARD_CLASS`** · `src/frontend/components/ui/Library.tsx:14` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const LIBRARY_CARD_CLASS
 ```
 
-The surface of a card, for one that is no `LibraryCard`, e.g. a text edited in place.
+The surface of a card, for content that is no `LibraryCard`.
 
 <a id="interface-LibraryCards"></a>
 
-**`LibraryCards`** · `src/frontend/components/ui/Library.tsx:65-67` · function · ×2 files · ×6 uses
+**`LibraryCards`** · `src/frontend/components/ui/Library.tsx:63-65` · function · ×2 files · ×6 uses
 
 ```tsx
 export function LibraryCards({ label, children }: { label?: string; children: ReactNode })
 ```
 
-The cards of a section, each in an `<li>`: one below the other in the sidebar, in columns in a wide window. Only space parts them.
+The cards of a section, each to be given in an `<li>`: one below the other when narrow, in columns when wide.

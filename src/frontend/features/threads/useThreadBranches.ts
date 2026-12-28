@@ -1,20 +1,14 @@
 // The branches a new session in a folder can start from, for the desktop's and the phone's start screen.
-// They change behind an open screen, e.g. when the setup form switches worktrees off: after a refused start read them again.
 "use client"
 
-import { useCallback, useState } from "react"
 import { useLoaded } from "@/hooks/useLoaded"
 import { fetchThreadBranches } from "@/lib/client"
 import type { ThreadBranches } from "@/lib/domain/threads"
 
-/** A new function each time, which `useLoaded` takes as a new read. */
-const freshRead = () => (cwd: string) => fetchThreadBranches(cwd)
-
+/** Branches change behind an open screen: after a refused start, `readAgain`. */
 export function useThreadBranches(cwd: string | null): { branches: ThreadBranches | null | undefined; readAgain: () => void } {
-  const [read, setRead] = useState(freshRead)
-  const { value: branches } = useLoaded(cwd, read)
-  const readAgain = useCallback(() => setRead(freshRead), [])
-  return { branches, readAgain }
+  const { value: branches, reload } = useLoaded(cwd, fetchThreadBranches)
+  return { branches, readAgain: reload }
 }
 
 /** The branch to start from: the picked one while it is still offered, else the current one. */

@@ -1,11 +1,3 @@
-/**
- * Tests of ./report.ts: the likely-cause line of an overviews pass that asked for directories and wrote none, what the
- * section of a check names, and what an exploring run adds.
- *
- * - Builds the summaries in memory; finds the likely-cause line by comparing reports, never by its wording
- * - A check's section is searched for the paths, reasons, evidence and counts given to it, not for its titles
- * - The sections of the exploring passes are compared as whole text: each pass words its own, and together they must read as one
- */
 import { describe, expect, test } from "bun:test";
 import type { Correction, ErrorKind } from "../checks/types.ts";
 import { decouplingPass } from "../explore/decoupling-pass.ts";
@@ -13,7 +5,6 @@ import { explainPass } from "../explore/explain-pass.ts";
 import type { DecouplingOutcome, DecouplingPlan, ExplainOutcome, ExplainPlan, WorkflowOutcome, WorkflowPlan } from "../explore/types.ts";
 import { workflowPass } from "../explore/workflow-pass.ts";
 import type { ScoutRun } from "../scouting/types.ts";
-import type { OverviewGroupOutcome } from "./overview-pass.ts";
 import {
   dryRunListing,
   runReport,
@@ -24,19 +15,7 @@ import {
 } from "./report.ts";
 
 const NO_FILES: FileCounts = { states: { unexplored: 0, stale: 0, check: 0, current: 0 }, withNote: 0, withoutNote: 0 };
-const VIEW_TOKENS = 10;
 
-/** One group of directory `index`: written or missed; scoutRuns left empty so the scout count is equal across reports. */
-function overviewOutcome(index: number, directory: string, isWritten: boolean): OverviewGroupOutcome {
-  return {
-    group: { index, depth: 1, directories: [{ path: directory, tokens: VIEW_TOKENS }], tokens: VIEW_TOKENS },
-    written: isWritten ? [directory] : [],
-    missed: isWritten ? [] : [directory],
-    scoutRuns: [],
-  };
-}
-
-/** Of a run in which no pass ran. */
 const EMPTY_RUN: RunSummary = {
   notes: null,
   noteCheck: null,
@@ -62,10 +41,6 @@ const EMPTY_DRY_RUN: DryRunSummary = {
   skipped: [],
   tooLarge: [],
 };
-
-function reportLines(outcomes: OverviewGroupOutcome[]): string[] {
-  return runReport({ ...EMPTY_RUN, overviews: { outcomes, wallTimeSeconds: 1 } }).split("\n");
-}
 
 function noteCorrection(path: string, errorKind: ErrorKind): Correction {
   return {
@@ -113,24 +88,6 @@ const NOTE_CHECK: CheckSummary = {
   uncheckable: [{ kind: "note", path: "src/huge.ts", reason: "too large for a scout" }],
   wallTimeSeconds: 42,
 };
-
-describe("runReport's likely-cause line of the overviews pass", () => {
-  const missedGroup = overviewOutcome(1, "a", false);
-  const writtenGroup = overviewOutcome(2, "b", true);
-  const noneWritten = reportLines([missedGroup]);
-  const oneWritten = reportLines([missedGroup, writtenGroup]);
-  const linesOnlyWhenNoneWritten = noneWritten.filter((line) => !oneWritten.includes(line));
-
-  test("appears as one more line when every asked directory is missed, not when one is written", () => {
-    expect(linesOnlyWhenNoneWritten).toHaveLength(1);
-  });
-
-  test("does not appear when the pass asked for no directory", () => {
-    const noneAsked = reportLines([]);
-
-    expect(noneAsked).not.toContain(linesOnlyWhenNoneWritten[0]);
-  });
-});
 
 describe("runReport's section of a check", () => {
   const report = runReport({ ...EMPTY_RUN, noteCheck: NOTE_CHECK });

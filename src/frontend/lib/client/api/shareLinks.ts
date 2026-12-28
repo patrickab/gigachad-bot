@@ -1,6 +1,4 @@
-// Share links (`backend/routes/share_links.py`): the owner's `/shares` routes and a secret's `/shared/<secret>` routes,
-// typed by the backend's schema through `apiClient`.
-// - The shared content (bytes) and the shared canvas are reached by URL and endpoint, not called here
+// Share links: calls to create, read and revoke the link of a resource, and the addresses of what a link opens.
 import type { components } from "../generated/openapi"
 import { clientPlatform, getApiBase } from "../setup"
 import type { CanvasEndpoint } from "./canvases"

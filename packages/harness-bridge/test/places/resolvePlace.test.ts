@@ -1,10 +1,9 @@
-// Tests `resolvePlace` (contract `places`) end to end on temp dirs and temp git repositories: which layers apply, how
-// they merge, what the config version follows and which errors surface. `globalFile` is always given, so the owner's
-// real global place file is never read; every git command of the tests gives its identity and ignores global config.
+// Every call gives `globalFile`: without it the owner's real one would be read.
 import { afterAll, describe, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import {
+  EngineError,
   PlaceError,
   resolvePlace,
   type AgentId,
@@ -31,7 +30,6 @@ afterAll(removeTemporaryDirectories);
 
 const temporaryDirectory = () => createTemporaryDirectory("resolve-place");
 
-/** A place or role file: `frontmatter` lines as written, then the body. */
 function fileText(frontmatter: string[], body = ""): string {
   return ["---", ...frontmatter, "---", body].join("\n");
 }
@@ -48,7 +46,6 @@ async function commitFile(repository: string, pathInRepo: string, text: string):
   git(repository, "commit", "--quiet", "-m", `write ${pathInRepo}`);
 }
 
-/** A global place file in a fresh temp dir outside any repository; answers its path. */
 async function globalPlaceFile(frontmatter: string[], body = ""): Promise<string> {
   const path = join(await temporaryDirectory(), "place.md");
   await writeText(path, fileText(frontmatter, body));
@@ -155,6 +152,16 @@ describe("merge across places", () => {
 
     expect(definition.contextFiles).toEqual([{ path: ownGuide }, { path: workspaceGuide }]);
     expect(definition.extras).toEqual({ extensions: ["factory"] });
+  });
+
+  test.each([["../outside"], ["/etc/passwd"], [42]])("a thread's agentDirCopies entry %p is refused", async (entry) => {
+    const { cwd, globalFile } = await plainPlace();
+    const deviations = { harnessBlocks: { pi: { extras: { agentDirCopies: ["prune", entry] } } } };
+
+    const error = await rejection(resolvePlace(cwd, deviations, { globalFile }));
+
+    expect(error).toBeInstanceOf(EngineError);
+    expect(error).toMatchObject({ code: "invalid_input" });
   });
 
   test("provenance names the place of a nearest-wins value, an additive item and a hidden item", async () => {
@@ -295,7 +302,7 @@ describe("the agent", () => {
   const OWN_REVIEWER: AgentRef = { id: "own:reviewer" as AgentId, version: null };
   const REVIEWER_PLACE: PlaceSource = { place: "agent", ...OWN_REVIEWER };
 
-  /** A fake of the contract's `AgentRegistry` that knows one agent and answers `layers` and `issues` for it. */
+  /** Knows one agent and answers `layers` and `issues` for it. */
   function fakeAgentRegistry(layers: ThreadDeviations[], issues: AgentIssue[] = [], prompt = ""): AgentRegistry {
     const agent: GeneralAgent = { name: "Reviewer", description: "Reads a change", prompt, layers: {} };
     return {

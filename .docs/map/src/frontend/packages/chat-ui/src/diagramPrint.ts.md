@@ -1,6 +1,6 @@
 # `src/frontend/packages/chat-ui/src/diagramPrint.ts`
 
-Draws a mermaid or markmap fence once more for paper: as SVG text in the light theme's colors on white, whatever theme…
+Draws a mermaid or markmap fence for paper: as SVG text in the light theme's colors on white, whatever theme is active.
 
 ## Directory
 
@@ -20,22 +20,22 @@ Draws a mermaid or markmap fence once more for paper: as SVG text in the light t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`drawDiagramForPrint`](#interface-drawDiagramForPrint) | function | ×2 | ×1 | The drawing of `fence`, a whole Markdown fence. Rejects when it is no diagram or cannot be drawn. | `src/frontend/packages/chat-ui/src/diagramPrint.ts:19-23` |
-| [`PrintedDiagram`](#interface-PrintedDiagram) | interface | ×1 | ×0 |  | `src/frontend/packages/chat-ui/src/diagramPrint.ts:11-16` |
+| [`drawDiagramForPrint`](#interface-drawDiagramForPrint) | function | ×2 | ×1 | Draws a whole Markdown fence, a mind map with every branch open. Rejects when it is no diagram or cannot be drawn. | `src/frontend/packages/chat-ui/src/diagramPrint.ts:14-18` |
+| [`PrintedDiagram`](#interface-PrintedDiagram) | interface | ×1 | ×0 |  | `src/frontend/packages/chat-ui/src/diagramPrint.ts:6-11` |
 
 <a id="interface-drawDiagramForPrint"></a>
 
-**`drawDiagramForPrint`** · `src/frontend/packages/chat-ui/src/diagramPrint.ts:19-23` · function · ×2 files · ×1 uses
+**`drawDiagramForPrint`** · `src/frontend/packages/chat-ui/src/diagramPrint.ts:14-18` · function · ×2 files · ×1 uses
 
 ```ts
 export async function drawDiagramForPrint(fence: string): Promise<PrintedDiagram>
 ```
 
-The drawing of `fence`, a whole Markdown fence. Rejects when it is no diagram or cannot be drawn.
+Draws a whole Markdown fence, a mind map with every branch open. Rejects when it is no diagram or cannot be drawn.
 
 <a id="interface-PrintedDiagram"></a>
 
-**`PrintedDiagram`** · `src/frontend/packages/chat-ui/src/diagramPrint.ts:11-16` · interface · ×1 files · ×0 uses
+**`PrintedDiagram`** · `src/frontend/packages/chat-ui/src/diagramPrint.ts:6-11` · interface · ×1 files · ×0 uses
 
 ```ts
 export interface PrintedDiagram

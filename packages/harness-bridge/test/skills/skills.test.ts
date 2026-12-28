@@ -1,4 +1,3 @@
-// `listSkills` and `readSkill` on a temp library folder.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { join } from "node:path";
 import { listSkills, readSkill } from "../../src/index";
@@ -43,6 +42,12 @@ test("reads a skill by its name without its frontmatter", async () => {
     content: "# Review\n\nRead `guide.md`.",
   });
   expect((await readSkill("broken", library)).content).toBe("Still usable.");
+});
+
+test("accepts blanks behind the `---` lines", async () => {
+  const spacedLibrary = await temporaryDirectory("spaced");
+  await writeText(join(spacedLibrary, "folder/SKILL.md"), "--- \t\nname: spaced\n---  \nBody.");
+  expect(await readSkill("spaced", spacedLibrary)).toMatchObject({ name: "spaced", content: "Body." });
 });
 
 test("a deployed skill's directory is its deployed copy, by folder name", async () => {

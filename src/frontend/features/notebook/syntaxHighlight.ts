@@ -1,10 +1,10 @@
+// Colours the code of notebook cells like the user's Neovim, with the `--nb-syn-*` colours of notebook-theme.css.
 import { HighlightStyle, syntaxHighlighting, syntaxTree } from "@codemirror/language"
 import { type Extension, Prec, type Range } from "@codemirror/state"
 import { Decoration, type DecorationSet, EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view"
 import { EditorExtensionRegistry, type IEditorExtensionFactory } from "@jupyterlab/codemirror"
 import { tags as t } from "@lezer/highlight"
 
-/** Neovim `@function.call`, `@function.method.call`, `@type`, `@boolean`, `@constant.builtin`, `@string.escape`, `@variable.builtin`, `@attribute` as CodeMirror tags, colors from `--nb-syn-*` in notebook-theme.css. Prec.high so it wins over JupyterLab's own highlighter, which the registry also applies. */
 const style = HighlightStyle.define([
   { tag: [t.function(t.variableName), t.function(t.propertyName)], color: "var(--nb-syn-function)" },
   { tag: [t.className, t.definition(t.className)], color: "var(--nb-syn-type)" },
@@ -12,7 +12,7 @@ const style = HighlightStyle.define([
   { tag: [t.null, t.self], color: "var(--nb-syn-constant)" },
 ])
 
-/** Lezer's Python grammar has no tag for `self`/`cls` or decorator names, so they get a CSS class from the syntax tree (styled in notebook-theme.css). */
+// Lezer's Python grammar has no tag for `self`, `cls` and decorator names: they get a CSS class
 const SELF_NAMES = new Set(["self", "cls"])
 const selfMark = Decoration.mark({ class: "gc-syn-self" })
 const attributeMark = Decoration.mark({ class: "gc-syn-attribute" })
@@ -57,9 +57,10 @@ const nameMarks = ViewPlugin.fromClass(
   { decorations: (plugin) => plugin.decorations },
 )
 
+// JupyterLab's own highlighter applies too and must lose
 const extension: Extension = [Prec.high(syntaxHighlighting(style)), Prec.high(nameMarks)]
 
-/** Stable reference: the library rebuilds its editor features when the array identity changes. Name unique across the registry (a duplicate throws). */
+// One array for all editors: the library rebuilds its editor features for a new one
 export const NOTEBOOK_EDITOR_EXTENSIONS: IEditorExtensionFactory[] = [
   {
     name: "gigachad-syntax-highlight",

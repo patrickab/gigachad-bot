@@ -38,11 +38,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerRemoveTurnSuite`](#interface-registerRemoveTurnSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/removeTurn.ts:33-149` |
+| [`registerRemoveTurnSuite`](#interface-registerRemoveTurnSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/removeTurn.ts:28-139` |
 
 <a id="interface-registerRemoveTurnSuite"></a>
 
-**`registerRemoveTurnSuite`** · `packages/harness-bridge/src/conformance/removeTurn.ts:33-149` · function · ×1 files · ×1 uses
+**`registerRemoveTurnSuite`** · `packages/harness-bridge/src/conformance/removeTurn.ts:28-139` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerRemoveTurnSuite(subject: ConformanceSubject): void

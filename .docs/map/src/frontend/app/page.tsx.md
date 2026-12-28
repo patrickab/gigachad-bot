@@ -36,11 +36,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/page.tsx:19-27` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/page.tsx:15-23` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/app/page.tsx:19-27` · function · ×0 files · ×0 uses
+**`default`** · `src/frontend/app/page.tsx:15-23` · function · ×0 files · ×0 uses
 
 ```tsx
 export default function Home()

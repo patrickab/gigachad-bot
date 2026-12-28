@@ -1,7 +1,4 @@
-/** The mutating store operations: create and apply ops.
- *
- * Every operation runs under the one pid lock of its root (`<root>/.locks/root.pidlock`); there are no per-file locks.
- */
+/** Creates memory stores and applies edits to them, one writer per root at a time. */
 import { chmod, mkdir, stat } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { withLock } from "../lock.ts";
@@ -51,7 +48,6 @@ interface ValidOp {
   description?: string;
 }
 
-/** Runs `act` holding the root lock; `withLock` queues the callers of this process. */
 async function withRootLock<T>(root: string, act: () => Promise<T>): Promise<T> {
   const locksDir = join(root, LOCKS_DIR);
   await mkdir(locksDir, { recursive: true, mode: DIRECTORY_MODE });
@@ -64,7 +60,6 @@ function hasErrorCode(error: unknown, ...codes: string[]): boolean {
   return error instanceof Error && codes.includes((error as NodeJS.ErrnoException).code ?? "");
 }
 
-/** A file-system error (string `code`) that is no MemoryStoreError. */
 function isFileSystemError(error: unknown): error is NodeJS.ErrnoException {
   const isErrno = error instanceof Error && typeof (error as NodeJS.ErrnoException).code === "string";
   return isErrno && !(error instanceof MemoryStoreError);
@@ -80,9 +75,9 @@ async function exists(path: string): Promise<boolean> {
   }
 }
 
-/** Idempotent: creates the memory_store with its parents, declares `directories` in addition to the declared ones.
- *
- * - `brainstorm: true` marks the store in its marker; the mark is sticky, a later create without it keeps it
+/**
+ * Creates the memory store with its parents and declares `directories` besides those already declared; repeatable.
+ * The `brainstorm` mark stays once set.
  */
 export async function createMemoryStore(
   memoryStore: string,
@@ -193,7 +188,7 @@ function newFact(id: string, text: string, now: string): MemoryFact {
   return { id, text, created: now, updated: now };
 }
 
-/** Applies add/update/retire/describe to `memory` (null when missing); returns the memory and the result's id. */
+/** Applies a fact op to `memory` (null: no file yet); returns the memory and the id of the fact it touched. */
 function applyFactOp(memory: MemoryFile | null, op: ValidOp, now: string): { memory: MemoryFile; id?: string } {
   const { op: name, path, description } = op;
   if (memory === null) {
@@ -218,7 +213,7 @@ function applyFactOp(memory: MemoryFile | null, op: ValidOp, now: string): { mem
   return { memory, id };
 }
 
-/** The failure result of `op`; op and path are its raw values, null when absent or `op` is no object. */
+/** Reports the raw `op` and `path`, null when absent. */
 function failure(op: unknown, error: MemoryStoreError): MemoryOpResult {
   const fields = isPlainObject(op) ? op : {};
   return { ok: false, op: fields.op ?? null, path: fields.path ?? null, error: error.code, message: error.message };
@@ -266,7 +261,7 @@ async function applyToFile(file: string, fileOps: ValidOp[], results: MemoryOpRe
   return { text: dumpMemory(memory) };
 }
 
-/** One result per op, in the order of `ops`; `ops` is unvalidated input. */
+/** One result per op of the unvalidated `ops`, in their order; a failed op does not stop the others. */
 export async function applyMemoryOps(
   memoryStore: string,
   ops: readonly unknown[],
@@ -289,7 +284,6 @@ async function applyLocked(root: string, store: string, ops: readonly unknown[])
       results[index] = failure(op, error);
     }
   }
-  // Each touched file is one transaction: read, apply its ops in order, write once.
   for (const [file, indexes] of indexesByFile) {
     const fileOps = indexes.map((index) => ops[index] as ValidOp);
     try {

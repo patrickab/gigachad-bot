@@ -1,6 +1,6 @@
 # `src/frontend/features/mobile/factory/TaskScreen.tsx`
 
-One factory task on the phone (`/m/task`): its session, brief, handoff and changes, with exactly the commands the core…
+One factory task on the phone (`/m/task`): its session, brief, handoff and changes, with the actions the factory…
 
 ## Directory
 
@@ -37,11 +37,11 @@ One factory task on the phone (`/m/task`): its session, brief, handoff and chang
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskScreen`](#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:47-118` |
+| [`TaskScreen`](#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:44-115` |
 
 <a id="interface-TaskScreen"></a>
 
-**`TaskScreen`** · `src/frontend/features/mobile/factory/TaskScreen.tsx:47-118` · function · ×1 files · ×1 uses
+**`TaskScreen`** · `src/frontend/features/mobile/factory/TaskScreen.tsx:44-115` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskScreen({ repo, taskId }: { repo: string; taskId: string })

@@ -1,23 +1,7 @@
-"""Every review of a workspace and what became of its findings, by their ids (contracts workspace-reviews, finding-answers).
+"""Records every review of a workspace with what its agent made of the findings, and answers them for the UI.
 
-- Owns the table `workspace_reviews`: one round per started review, numbered per workspace. The factory keeps only the latest
-  review, so a round is recorded as it starts and ends (`lib.threads.thread_workspaces`, `lib.threads.workspace_follow_ups`)
-- A round's findings are all that are open after it: the new ones and those the reviewer kept open, with their old ids
-- The agent answers each finding of the latest judged round (its tool `report_fixes`, `record_fix`): fixed, rejected or left
-  open. Older rounds hold answers by the finding's position
-- `findings_to_settle` gives the next review these findings with their answers, and all the user ever waived
-- A rejection the reviewer did not accept is the user's to decide, once per finding: until the agent reported the ruling,
-  `findings_to_settle` refuses
-- A review that failed judged nothing: its round keeps the reason, without a verdict and findings
-- A round's findings are stored as objects; those of older rounds are lines, read by `WorkspaceFinding.of_line`
-- `shown_rounds` answers them for the UI. It never waits for a translation: the first call for a round without one has it
-  written (`lib.threads.review_translations`), a later one carries it
-  - It is stored with the round. Without an answer that fits a call after `RETRY_SECONDS` asks again
-  - Older rounds hold a `digest` instead, whose short versions are keyed by the finding's number
-- A workspace reviewed before rounds were recorded shows the factory's latest review as its only round. Its translation lives
-  in memory only, as there is no row to store it in
-
-What is not `async` here blocks on the database: the event loop calls it through `asyncio.to_thread`.
+Findings keep their ids across rounds (contract finding-answers); a rejection the reviewer did not accept is the user's to
+decide. A cheap model translates the findings in the background. All that is not `async` here blocks on the database.
 """
 
 from __future__ import annotations
@@ -73,7 +57,7 @@ class DisputeUndecided(Exception):
 class ReviewFinding(WorkspaceFinding):
     """One finding and what became of it.
 
-    - `problem` and `implications`: it in short, None and empty until the cheap model wrote them
+    - `problem` and `implications`: it in short, None and empty until that is written
     - `answer`: the agent's with its reason as `note`, None until it answered
     - `kept_open_because`: the reviewer's reason for one carried over from an earlier round, None for a new one
     - `is_disputed`: it waits for the user's decision, which is `ruling` then
@@ -106,9 +90,9 @@ class ReviewRound(BaseModel):
     """One review with the fix that followed it.
 
     - `state`: `failed` when the review judged nothing; `failure` says why, None when it broke off without a reason
-    - `summary`: the review in one sentence; `is_summarizing` while the cheap model writes it
+    - `summary`: the review in one sentence; `is_summarizing` while it is being written
     - `fix`: None until the agent reported it, for good when it never does
-    - Times are None for a review of before rounds were recorded
+    - `started_at`, `ended_at`: None for a review from before rounds were recorded
     """
 
     number: int
@@ -141,7 +125,7 @@ def record_start(pool: ConnectionPool, workspace_id: str, thread_id: str) -> Non
 
 
 def ensure_started(pool: ConnectionPool, workspace_id: str, thread_id: str) -> None:
-    """Record the running review as a round unless its start is recorded: its worker may have died in between."""
+    """Record the running review as a round unless its start is recorded already."""
     with pool.connection() as connection:
         connection.execute(
             "INSERT INTO workspace_reviews (workspace_id, thread_id, number)"
@@ -153,7 +137,7 @@ def ensure_started(pool: ConnectionPool, workspace_id: str, thread_id: str) -> N
 
 
 def record_end(pool: ConnectionPool, workspace_id: str, review: WorkspaceReview | None) -> None:
-    """The latest round ended with *review*, None when it broke off; nothing when its end is recorded already."""
+    """Record how the latest round ended, None when it broke off; a recorded end stays."""
     verdict, findings, failure = (None, [], None) if review is None else (review.verdict, review.findings, review.failure)
     stored_findings = Jsonb([finding.model_dump(mode="json") for finding in findings])
     reviewed_tree = None if review is None else review.reviewed_tree
@@ -240,9 +224,10 @@ def disputed_ids(pool: ConnectionPool, workspace_id: str) -> list[str]:
 async def shown_rounds(
     pool: ConnectionPool, workspace_id: str, repository: Path, latest: WorkspaceReview | None
 ) -> list[ReviewRound]:
-    """The workspace's rounds, the oldest first; *latest* is the factory's, for a workspace without recorded ones.
+    """The workspace's rounds, the oldest first, or *latest* as the only one where none was recorded.
 
-    *repository* holds the reviewed code a translation is made with.
+    Never waits for a missing translation: it is written in the background from the code in *repository*, and a later
+    call carries it.
     """
     rows = await asyncio.to_thread(_rows, pool, workspace_id)
     if not rows:

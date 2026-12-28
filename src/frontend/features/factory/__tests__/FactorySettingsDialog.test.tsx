@@ -1,5 +1,3 @@
-// Tests of the factory's settings dialog with the factory calls stubbed: the repository's settings are shown to read, and Save
-// stores only a changed factory models list.
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { fireEvent, render, waitFor, within, type RenderResult } from "@testing-library/react"
 import type { ModelsResponse } from "@/lib/domain/types"
@@ -54,7 +52,6 @@ const CATALOG: ModelsResponse = {
   unavailable: ["openrouter/gone"],
 }
 
-/** The factory models list as the core holds it. */
 const MODELS = ["openai-codex/fast", "openrouter/vendor/model"]
 
 beforeEach(() => {

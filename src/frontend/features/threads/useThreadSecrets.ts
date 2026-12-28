@@ -1,10 +1,4 @@
-// The open secret requests of one agent thread (contract thread-view, "Secret requests"), for `SecretRequestCard`.
-// - Not transcript items: gigachad's backend holds them (`GET /api/threads/{id}/secrets`), not the engine
-// - Read on mount (another view may already hold the thread, so no subscribe follows) and re-read on the socket's
-//   `secrets_changed` for this thread, on every subscribe of it (frames may have been missed) and after an answer or
-//   decline; an outdated read's answer is dropped
-// - Holds the thread on the socket through `liveThread`, shared with the thread view, so its frames arrive
-// - The answer is a `bw://` / `op://` reference or a literal value; it is only passed on, never stored or shown
+// The open secret requests of one agent thread, kept current while mounted, and their answers, which are only passed on.
 import { useCallback, useEffect, useRef, useState } from "react"
 import {
   answerThreadSecret, declineThreadSecret, fetchThreadSecrets, liveThread, observeThreadSocket,
@@ -16,7 +10,7 @@ export interface ThreadSecrets {
   requests: OpenSecretRequest[]
   /** The last read failed; `requests` keeps the list read before. */
   error: string | null
-  /** Rejects with the route's message when the answer is refused (malformed or unresolvable reference). */
+  /** Answer with a `bw://` or `op://` reference or a literal value; rejects with the reason when it is refused. */
   answer: (requestId: string, answer: string) => Promise<void>
   decline: (requestId: string) => Promise<void>
 }
@@ -46,9 +40,11 @@ export function useThreadSecrets(threadId: ThreadId): ThreadSecrets {
     const isThisThread = (changedThreadId: ThreadId) => changedThreadId === threadId
     const unobserve = observeThreadSocket({
       onSecretsChanged: (changedThreadId) => { if (isThisThread(changedThreadId)) reread() },
+      // Changes before the subscription were not announced
       onSubscribed: (subscribedThreadId) => { if (isThisThread(subscribedThreadId)) reread() },
     })
     const release = liveThread(threadId).attach()
+    // Another view may hold the thread already, then no subscription follows
     reread()
     return () => {
       readGeneration.current += 1

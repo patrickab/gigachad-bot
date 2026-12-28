@@ -1,4 +1,4 @@
-// The kernel of a notebook: lists environments and starts the default one, or reuses the backend's running kernel.
+// The kernel of an open notebook: which environments there are, which kernel runs, and switching to another.
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -18,14 +18,11 @@ interface NotebookKernel {
   /** Spec name of the kernel that runs or is starting. */
   kernelName: string | null
   error: string | null
-  /** Replace the kernel by one of spec `name`, resolves to the spec once the new kernel runs. */
+  /** Replace the kernel by one of spec `name`, resolves to the spec once the new kernel runs, to null when it failed. */
   select: (name: string) => Promise<KernelSpecInfo | null>
 }
 
-/**
- * The kernel of the notebook at `path`: lists the environments and starts the default one, or reuses the kernel the backend already runs for the path.
- * The kernel outlives the editor, `useKernelShutdown` ends it with the tab. Nothing starts until `enabled`: a notebook that fails to load gets no kernel.
- */
+/** Starts the default kernel of the notebook at `path` once `enabled`, or takes the one that already runs. The kernel outlives the editor. */
 export function useNotebookKernel(path: string, enabled: boolean): NotebookKernel {
   const pathRef = useRef(path)
   useEffect(() => { pathRef.current = path })

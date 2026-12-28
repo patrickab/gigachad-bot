@@ -1,7 +1,5 @@
-// A stateless-backend assistant chat: the whole history and system prompt go with every turn, one reply streams at a time.
-// - The reply streams through `lib/chatTurn.ts`; it is aborted when the owner unmounts, an abort is not an error
-// - An `error` event and a stream that ends without `done` fail like a lost connection; a failed reply offers no actions
-// - A reasoning model's `<thought>` blocks stay in the kept text only: never shown, applied or sent back (`answerText`)
+// A small assistant chat that lives only on the page, and a single streamed reply to one question.
+// One reply streams at a time and stops when its owner unmounts; a model's reasoning is never shown.
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
@@ -20,7 +18,6 @@ export interface AssistantMessage {
   isFailed?: boolean
 }
 
-/** Request for one stateless reply: `messages` is the history before `userMsg`. */
 function replyRequest(model: string, userMsg: string, systemPrompt: string, messages: ChatHistoryEntry[]): ChatRequest {
   return { model, chat_id: crypto.randomUUID(), user_msg: userMsg, system_prompt: systemPrompt, messages, img_paths: [] }
 }
@@ -29,7 +26,6 @@ function replyErrorMessage(error: unknown) {
   return errorMessage(error, "The model call failed")
 }
 
-/** A failed stream's reply: what arrived, then the error as its last line. */
 function withErrorLine(reply: string, error: unknown) {
   return appendAnswerLine(reply, `**Error:** ${replyErrorMessage(error)}`)
 }
@@ -39,10 +35,9 @@ function useReplyStream() {
   const [isStreaming, setIsStreaming] = useState(false)
   const abortRef = useRef<(() => void) | null>(null)
 
-  // Abort a running reply when the owner unmounts
   useEffect(() => () => abortRef.current?.(), [])
 
-  /** Stream the reply to `request` into `reply`, calling `show` paced and once at the end. `onError` gets a failed stream. */
+  /** Streams the reply to `request` into `reply`, calling `show` paced and once at the end. Stopping it is no error. */
   const stream = useCallback(async (request: ChatRequest, reply: Message, show: () => void, onError: (error: unknown) => void) => {
     setIsStreaming(true)
     const { schedule, final: flush } = createFlush(show)
@@ -71,7 +66,7 @@ export interface AssistantChatState {
   stop: () => void
 }
 
-/** Stateless-backend chat: the whole history and `systemPrompt` go with every turn. */
+/** A chat whose whole history and `systemPrompt` go with every turn; nothing is stored. */
 export function useAssistantChat(model: string, systemPrompt: string): AssistantChatState {
   const [messages, setMessages] = useState<AssistantMessage[]>([])
   const { isStreaming, stream, stop } = useReplyStream()
@@ -84,7 +79,6 @@ export function useAssistantChat(model: string, systemPrompt: string): Assistant
     const assistantMsg: AssistantMessage = { role: "assistant", content: "" }
     setMessages(prev => [...prev, userMsg, assistantMsg])
 
-    // Snapshot before the new messages land. `assistantMsg` is mutated per token and copied on flush
     const history = buildHistory(messages)
     await stream(replyRequest(model, trimmed, systemPrompt, history), assistantMsg, () => {
       setMessages(prev => {
@@ -101,8 +95,8 @@ export function useAssistantChat(model: string, systemPrompt: string): Assistant
   return { messages, isStreaming, send, stop }
 }
 
-/** One streamed reply to a single question. A failed stream's message is the last line of `text` with `appendErrors`, otherwise `error`. */
-export function useOneShotStream(model: string, { appendErrors }: { appendErrors: boolean }) {
+/** One streamed reply to a single question; when it fails, `text` keeps what arrived. */
+export function useOneShotStream(model: string) {
   const [text, setText] = useState("")
   const [error, setError] = useState<string | null>(null)
   const { isStreaming, stream, abort, stop } = useReplyStream()
@@ -114,15 +108,13 @@ export function useOneShotStream(model: string, { appendErrors }: { appendErrors
     setError(null)
     const reply: Message = { role: "assistant", content: "" }
     await stream(replyRequest(model, trimmed, systemPrompt, []), reply, () => setText(reply.content), (error) => {
-      if (appendErrors) reply.content = withErrorLine(reply.content, error)
-      else setError(replyErrorMessage(error))
+      setError(replyErrorMessage(error))
     })
-  }, [isStreaming, model, appendErrors, stream])
+  }, [isStreaming, model, stream])
 
   return { text: answerText(text, isStreaming), error, isStreaming, ask, abort, stop }
 }
 
-/** Stop button while streaming, otherwise the send button. */
 export function SendStopButton({ isStreaming, onStop, onSend, disabled, sendLabel = "Send to assistant", className, iconClassName }: {
   isStreaming: boolean
   onStop: () => void
@@ -143,7 +135,7 @@ export function SendStopButton({ isStreaming, onStop, onSend, disabled, sendLabe
   )
 }
 
-/** Message list and composer of an assistant chat. `renderActions` adds controls under finished replies, not under failed ones. `surfaceClassName` lifts user messages off their host. */
+/** Message list and composer. `renderActions` adds controls under finished replies, not under failed ones; `surfaceClassName` is the background of the user's messages. */
 export function AssistantChat({ chat, inputLabel, placeholder, disabled = false, surfaceClassName = "bg-surface", renderActions }: {
   chat: AssistantChatState
   inputLabel: string
@@ -155,7 +147,6 @@ export function AssistantChat({ chat, inputLabel, placeholder, disabled = false,
   const { messages, isStreaming, send, stop } = chat
   const [input, setInput] = useState("")
   const scrollRef = useRef<HTMLDivElement>(null)
-  // Keep the newest message in view
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: "smooth" })
   }, [messages])

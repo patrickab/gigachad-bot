@@ -1,3 +1,4 @@
+// Two-finger pinch and pan on a surface that pans and zooms. One-finger input underneath is left untouched.
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
 
 const PEN_TOUCH_SUPPRESS_MS = 700 // touch stays suppressed this long after the last pen event (hover included)
@@ -7,20 +8,15 @@ interface TwoFingerFrame { ratio: number, cx: number, cy: number, mx: number, my
 
 interface TwoFingerOptions<S> {
   enabled?: boolean
-  /** Fingers landing on a target for which this returns true belong to something nested, not to this surface. */
+  /** Fingers landing on such a target belong to something nested. */
   ignoreTarget?: (target: EventTarget | null) => boolean
-  /** Snapshot the camera when the second finger lands. */
+  /** Runs when the second finger lands; answers the camera as it is then. */
   begin: () => S
-  /** Apply the camera for the current frame, derived from the snapshot. */
+  /** Moves the camera from what `begin` answered. */
   update: (start: S, frame: TwoFingerFrame) => void
 }
 
-// Two-finger pinch-zoom + pan, the one touch behaviour shared by every canvas.
-// Pointer events, not TouchEvents: some Linux browsers (Firefox) never deliver
-// TouchEvents though touch pointer events fire fine. Observe-only, so one-finger
-// interaction underneath is untouched.
 export function useTwoFingerGesture<S>(ref: RefObject<HTMLElement | null>, options: TwoFingerOptions<S>) {
-  // Ref keeps the effect from re-subscribing when callers pass fresh inline closures.
   const optionsRef = useRef(options)
   useLayoutEffect(() => {
     optionsRef.current = options
@@ -29,15 +25,13 @@ export function useTwoFingerGesture<S>(ref: RefObject<HTMLElement | null>, optio
   useEffect(() => {
     const el = ref.current
     if (!el || !enabled) return
+    // Pointer events: Firefox on Linux may never deliver TouchEvents
     const touches = new Map<number, { x: number, y: number }>()
     let gesture: { start: S, dist: number, cx: number, cy: number } | null = null
     const drop = () => { touches.clear(); gesture = null }
 
-    // Palm rejection: suppress touch while the pen is in contact and for
-    // PEN_TOUCH_SUPPRESS_MS after any pen event (hover included), since the palm lands
-    // before the tip and lingers after it lifts. A pen hover with no buttons also
-    // clears the contact flag, so a missed pointerup can't disable touch forever.
-    // Capture phase so stopPropagation elsewhere can't hide pen events.
+    // Palm rejection: the palm lands before the pen's tip and lingers after it lifts.
+    // A hover without buttons ends the contact too, else a missed pointerup would disable touch for good
     let penContact = false
     let penLastSeen = 0
     const onPen = (e: PointerEvent) => {
@@ -78,7 +72,7 @@ export function useTwoFingerGesture<S>(ref: RefObject<HTMLElement | null>, optio
     }
 
     el.addEventListener("pointerdown", onDown, true)
-    // Move/up on window so the gesture survives fingers leaving the element.
+    // On the window: the gesture goes on when a finger leaves the element
     window.addEventListener("pointermove", onMove)
     window.addEventListener("pointerup", onUp)
     window.addEventListener("pointercancel", onUp)

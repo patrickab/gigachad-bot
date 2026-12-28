@@ -50,14 +50,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PresentationWindow`](#interface-PresentationWindow) | function | ×0 | ×0 | One presentation window: `audience` shows the slide alone on black, `presenter` adds the next slide, notes and a timer.… | `src/frontend/features/latex/present/PresentationWindow.tsx:31-95` |
+| [`PresentationWindow`](#interface-PresentationWindow) | function | ×0 | ×0 | The slide follows every window on `channel`. | `src/frontend/features/latex/present/PresentationWindow.tsx:30-95` |
 
 <a id="interface-PresentationWindow"></a>
 
-**`PresentationWindow`** · `src/frontend/features/latex/present/PresentationWindow.tsx:31-95` · function · ×0 files · ×0 uses
+**`PresentationWindow`** · `src/frontend/features/latex/present/PresentationWindow.tsx:30-95` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PresentationWindow({ pdfUrl, role, channel }: PresentParams)
 ```
 
-One presentation window: `audience` shows the slide alone on black, `presenter` adds the next slide, notes and a timer. The slide follows every window on `channel`.
+The slide follows every window on `channel`.

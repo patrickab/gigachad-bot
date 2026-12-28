@@ -1,4 +1,4 @@
-// The phone's factory channel `/m/factory` (contract mobile-ui): one repository's tasks, waves and supervisors.
+// The phone's factory page, `/m/factory`.
 "use client"
 
 import { FactoryHome } from "@/features/mobile/factory/FactoryHome"

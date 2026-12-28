@@ -1,23 +1,11 @@
 /**
  * The explain pass: explainers, scouts that found nothing themselves, check each finding whose judgement is due in the
  * current source, close or merge those that do not hold, rate the rest and explain the critical and high ones.
- *
- * - Consumes ./recorded-jobs.ts (recorded scouts, one retry) and memory-store/exploration, which words an explainer's
- *   request, reads its answer of the contract `finding_outcomes` and applies it
- * - Provides `explainPass` to ./index.ts; its texts for the dry run and the report use ../scouting/report-lines.ts
- * - Invariants:
- *   - What is left to explain follows from the stored findings, never from the scout log: a report that missed single
- *     findings is settled there like any other
- *   - Explainers run in rounds until nothing is due, as one can reject the original of a duplicate another one settled.
- *     A finding its explainers missed gets no further round, so the run ends
- *   - Explainers an aborted run left open are collected before the groups are made; a finding whose explainer may still
- *     run gets no other one in this run
- *   - Each report is applied under its scout's id, so that applying it twice changes nothing
  */
 import { join } from "node:path";
 import { FINDING_OUTCOMES } from "agent-definitions/contracts";
 import {
-  applyExplainerReport, explainerBrief, isJudgementDue, readExplainerAnswer, readFindings, type AgentAnswer, type ExplainerRun, type Finding,
+  applyExplainerReport, explainerBrief, isJudgementDue, readExplainerAnswer, readFindings, type AgentAnswer, type ExplainerReport, type ExplainerRun, type Finding,
 } from "memory-store/exploration";
 import { headCommit } from "../git.ts";
 import { MemoryStoreError } from "../../plugin-kit.ts";
@@ -25,7 +13,7 @@ import { isInScope } from "../scouting/measure.ts";
 import { effortLines, leftOverText, pathListLines, plannedGroupLines, scoutFailureLines } from "../scouting/report-lines.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
-import { collectOpenJobs, pathsOfJob, runRecordedJobs } from "./recorded-jobs.ts";
+import { acceptIfReadable, collectOpenJobs, pathsOfJob, runRecordedJobs } from "./recorded-jobs.ts";
 import type {
   AcceptedReport,
   ExplainOutcome,
@@ -108,6 +96,7 @@ async function explainUntilNoneIsDue(
     const findings = dueFindings(await readFindings(exploration, { root: store.root }));
     return explainerGroups(findings.filter(({ id }) => !heldIds.has(id) && !rounds.missed.has(id)), scope);
   };
+  // Rounds, as one explainer can reject the original of a duplicate another settled; a missed finding gets no further one
   for (let groups = await nextGroups(); groups.length > 0; groups = await nextGroups()) {
     const jobs = groups.map((findingIds) => ({ paths: findingIds, deliveryDirectory: join(workDirectory, `explain-${++explainerCount}`) }));
     const { missed, scoutRuns } = await runRecordedJobs(pass, jobs);
@@ -134,13 +123,11 @@ async function findingsIfStarted(exploration: string, store: ResolvedStore): Pro
   }
 }
 
-// Wording the plan and the outcome
-
 function planLines(plan: ExplainPlan): string[] {
   return ["Explain pass (planned from the findings recorded so far):", ...plannedGroupLines(plan.groups)];
 }
 
-/** The ids of the findings by their outcome; those an aborted run's explainer settled can lie outside the scope, the unchecked cannot. */
+/** Lists finding ids by outcome; those an aborted run's explainer settled can lie outside the scope. */
 function outcomeLines(outcome: ExplainOutcome, wallTimeSeconds: number): string[] {
   return [
     "Explain pass:",
@@ -154,19 +141,11 @@ function outcomeLines(outcome: ExplainOutcome, wallTimeSeconds: number): string[
   ];
 }
 
-// Choosing findings
-
-/** Those of all `findings` whose judgement is due. */
 function dueFindings(findings: readonly Finding[]): Finding[] {
   return findings.filter((finding) => isJudgementDue(finding, findings));
 }
 
-/**
- * The ids of those of the due findings that lie in the scope, one group per explainer.
- *
- * - Areas next to each other in path order share a group while they fit; only an area too large for one explainer is divided
- * - Within an area, findings about one boundary stay next to each other
- */
+/** The due finding ids in the scope, one group per explainer, kept together by area and boundary where they fit. */
 function explainerGroups(due: readonly Finding[], scope: readonly string[]): string[][] {
   const candidates = due.filter((finding) => concernsScope(finding, scope));
   const areas = [...new Set(candidates.map(({ area }) => area))].sort();
@@ -198,7 +177,6 @@ function joinNeighbours<Item>(chunks: readonly Item[][], size: number): Item[][]
   return groups;
 }
 
-/** Equal for two findings about the same boundary, whatever order they name its folders in; empty without one. */
 function boundaryLabel({ boundary }: Finding): string {
   return [...new Set(boundary)].sort().join(" | ");
 }
@@ -207,8 +185,6 @@ function chunksOf<Item>(items: readonly Item[], size: number): Item[][] {
   const chunkCount = Math.ceil(items.length / size);
   return Array.from({ length: chunkCount }, (_, chunkIndex) => items.slice(chunkIndex * size, (chunkIndex + 1) * size));
 }
-
-// Running explainers
 
 /**
  * commit: HEAD of the checkout for the explainers started now.
@@ -230,10 +206,11 @@ function recordedPass(
       const run: ExplainerRun = { exploration, kind: "explain", ids: [...findingIds], commit };
       const brief = await explainerBrief(run, { root: store.root });
       const reasons = new Map([...missedBefore, ...refusedBefore]);
-      return { concern: [brief, ...retryLines(findingIds, reasons)].join("\n"), answer: FINDING_OUTCOMES, role: "explainer" };
+      return { task: [brief, ...retryLines(findingIds, reasons)].join("\n"), answer: FINDING_OUTCOMES, role: "explainer" };
     },
     jobOf: (findingIds) => ({ kind: "explain", findingIds: [...findingIds], commit }),
-    accept: (job, given, scoutId) => applyAnswer(exploration, store, job, given, scoutId),
+    accept: (job, given, scoutId) =>
+      acceptIfReadable(() => readExplainerAnswer(given), (report) => applyOutcomes(exploration, store, job, report, scoutId)),
   };
 }
 
@@ -250,15 +227,16 @@ function retryLines(findingIds: readonly string[], missedBefore: ReadonlyMap<str
   ];
 }
 
-/** Applies the outcomes of an explainer's answer; missed are the job's findings left without a usable one. */
-async function applyAnswer(
+/** `missed`: the job's findings left without a usable outcome. */
+async function applyOutcomes(
   exploration: string,
   store: ResolvedStore,
   job: ExplorationJob,
-  given: AgentAnswer,
+  report: ExplainerReport,
   scoutId: string,
 ): Promise<AcceptedReport> {
   const run: ExplainerRun = { exploration, kind: "explain", ids: pathsOfJob(job), commit: job.kind === "explain" ? job.commit : "" };
-  const { missed } = await applyExplainerReport(run, readExplainerAnswer(given), scoutId, { root: store.root });
-  return { missed: new Map(missed.map(({ id, reason }) => [id, reason])), workflows: [] };
+  // Applied under the scout's id, so that applying a report twice changes nothing
+  const { missed } = await applyExplainerReport(run, report, scoutId, { root: store.root });
+  return { kind: "accepted", missed: new Map(missed.map(({ id, reason }) => [id, reason])), workflows: [] };
 }

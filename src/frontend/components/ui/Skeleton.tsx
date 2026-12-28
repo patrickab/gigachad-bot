@@ -1,3 +1,4 @@
+// Shimmering placeholder for content that still loads; `className` gives it its size.
 import { cn } from "@/lib/utils"
 
 interface SkeletonProps {

@@ -48,26 +48,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`attachReference`](#interface-attachReference) | function | ×4 | ×5 | Attach any document as a live reference, re-read on every send. | `src/frontend/lib/client/api/references.ts:26-32` |
-| [`writeReference`](#interface-writeReference) | function | ×1 | ×1 | Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`) and tell every open view of it. | `src/frontend/lib/client/api/references.ts:44-50` |
+| [`attachReference`](#interface-attachReference) | function | ×4 | ×5 | Attach any document as a live reference, which is read again on every send. `path` is an absolute path or a stored… | `src/frontend/lib/client/api/references.ts:20-26` |
+| [`writeReference`](#interface-writeReference) | function | ×1 | ×1 | Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`) and tell every open view of it. | `src/frontend/lib/client/api/references.ts:36-42` |
 
 <a id="interface-attachReference"></a>
 
-**`attachReference`** · `src/frontend/lib/client/api/references.ts:26-32` · function · ×4 files · ×5 uses
+**`attachReference`** · `src/frontend/lib/client/api/references.ts:20-26` · function · ×4 files · ×5 uses
 
 ```ts
 export async function attachReference(path: string): Promise<Attachment>
 ```
 
-Attach any document as a live reference, re-read on every send.
-
-- Mount files (absolute paths) go through the attach route, which follows moved files
-- So do library PDFs (`PDFs/<name>`) and stored project PDFs, whose extracted text it answers
-- Other app documents (logical keys) are read by key, text only
+Attach any document as a live reference, which is read again on every send. `path` is an absolute path or a stored document's key.
 
 <a id="interface-writeReference"></a>
 
-**`writeReference`** · `src/frontend/lib/client/api/references.ts:44-50` · function · ×1 files · ×1 uses
+**`writeReference`** · `src/frontend/lib/client/api/references.ts:36-42` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeReference(path: string, content: string, base: string | undefined): Promise<string>
@@ -75,9 +71,7 @@ export async function writeReference(path: string, content: string, base: string
 
 Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`) and tell every open view of it.
 
-- Mount files in place, project documents (`project/<slug>/document/<name>`) and loose notes (`note/<name>`) by name, architecture sources in their workspace, whose shared value is updated
-- `base` is the text `content` was made from: changes the source got since are merged in, an `ApiError` of status 409 when
-  they cannot be, nothing is written then
 - Answers the text the source holds afterwards
-- Stored documents are announced (`announceFileChange`), the file watch reports mount files
-- Throws for sources that are not text documents (PDFs, images), so a text edit never overwrites them
+- `base` is the text `content` was made from: changes the source got since are merged in; rejects with ApiError 409, without
+  writing, when they cannot be
+- Throws for a source that is no text document

@@ -43,39 +43,31 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentId`](#interface-AgentId) | type | ×7 | ×8 | Opaque: `&lt;source id>:&lt;name in that source>`, e.g. `own:reviewer`. Compare with === only; only the registry splits it. | `packages/harness-bridge/src/agents/types.ts:10` |
-| [`GeneralAgent`](#interface-GeneralAgent) | type | ×7 | ×11 |  | `packages/harness-bridge/src/agents/types.ts:15-23` |
-| [`AgentIssue`](#interface-AgentIssue) | type | ×6 | ×11 | What a person must know about an agent. `text` is one sentence, ready to show, without secrets. | `packages/harness-bridge/src/agents/types.ts:55-61` |
-| [`AgentLayers`](#interface-AgentLayers) | type | ×4 | ×6 | All optional; an absent layer means: what the base has. `[]` is a value, not absence. | `packages/harness-bridge/src/agents/types.ts:26-42` |
-| [`AgentSource`](#interface-AgentSource) | type | ×4 | ×6 | Where agents and named skills come from. Called anew for every resolution (it caches for itself if it must) and never… | `packages/harness-bridge/src/agents/types.ts:67-76` |
-| [`AgentRef`](#interface-AgentRef) | type | ×3 | ×6 | `version`: null for an agent read live (the owner's files); else fixed, and the same ref always reads the same agent. | `packages/harness-bridge/src/agents/types.ts:13` |
-| [`LayerKind`](#interface-LayerKind) | type | ×3 | ×12 | One kind of layer: how its value is checked and what it adds to a thread. Called anew for every resolution and never… | `packages/harness-bridge/src/agents/types.ts:82-91` |
-| [`LayerRef`](#interface-LayerRef) | type | ×3 | ×14 | Something named by a layer. | `packages/harness-bridge/src/agents/types.ts:45-52` |
-| [`AgentRegistry`](#interface-AgentRegistry) | type | ×2 | ×4 |  | `packages/harness-bridge/src/agents/types.ts:119-138` |
-| [`AgentRegistryOptions`](#interface-AgentRegistryOptions) | type | ×2 | ×3 |  | `packages/harness-bridge/src/agents/types.ts:102-117` |
-| [`AgentHarness`](#interface-AgentHarness) | type | ×1 | ×2 | What a harness adapter tells the layers about its harness. | `packages/harness-bridge/src/agents/types.ts:94-100` |
+| [`AgentId`](#interface-AgentId) | type | ×7 | ×8 | Opaque: `&lt;source id>:&lt;name in that source>`, e.g. `own:reviewer`. Compare with === only. | `packages/harness-bridge/src/agents/types.ts:7` |
+| [`AgentIssue`](#interface-AgentIssue) | type | ×6 | ×11 | What a person must know about an agent. `text` is one sentence, ready to show, without secrets. | `packages/harness-bridge/src/agents/types.ts:52-58` |
+| [`GeneralAgent`](#interface-GeneralAgent) | type | ×6 | ×10 |  | `packages/harness-bridge/src/agents/types.ts:12-20` |
+| [`AgentSource`](#interface-AgentSource) | type | ×4 | ×6 | Where agents and named skills come from. Asked anew for every resolution: a source that needs a cache keeps its own. | `packages/harness-bridge/src/agents/types.ts:61-70` |
+| [`AgentLayers`](#interface-AgentLayers) | type | ×3 | ×5 | All optional; an absent layer means: what the base has. `[]` is a value, not absence. | `packages/harness-bridge/src/agents/types.ts:23-39` |
+| [`AgentRef`](#interface-AgentRef) | type | ×3 | ×6 | `version`: null for an agent read live (the owner's files); else fixed, and the same ref always reads the same agent. | `packages/harness-bridge/src/agents/types.ts:10` |
+| [`LayerKind`](#interface-LayerKind) | type | ×3 | ×11 | One kind of layer: how its value is checked and what it adds to a thread. | `packages/harness-bridge/src/agents/types.ts:73-82` |
+| [`LayerRef`](#interface-LayerRef) | type | ×3 | ×15 | Something named by a layer. | `packages/harness-bridge/src/agents/types.ts:42-49` |
+| [`AgentRegistry`](#interface-AgentRegistry) | type | ×2 | ×4 |  | `packages/harness-bridge/src/agents/types.ts:110-129` |
+| [`AgentRegistryOptions`](#interface-AgentRegistryOptions) | type | ×2 | ×3 |  | `packages/harness-bridge/src/agents/types.ts:93-108` |
+| [`AgentHarness`](#interface-AgentHarness) | type | ×1 | ×2 | What layers need to know of a harness. | `packages/harness-bridge/src/agents/types.ts:85-91` |
 
 <a id="interface-AgentId"></a>
 
-**`AgentId`** · `packages/harness-bridge/src/agents/types.ts:10` · type · ×7 files · ×8 uses
+**`AgentId`** · `packages/harness-bridge/src/agents/types.ts:7` · type · ×7 files · ×8 uses
 
 ```ts
 export type AgentId
 ```
 
-Opaque: `<source id>:<name in that source>`, e.g. `own:reviewer`. Compare with === only; only the registry splits it.
-
-<a id="interface-GeneralAgent"></a>
-
-**`GeneralAgent`** · `packages/harness-bridge/src/agents/types.ts:15-23` · type · ×7 files · ×11 uses
-
-```ts
-export type GeneralAgent
-```
+Opaque: `<source id>:<name in that source>`, e.g. `own:reviewer`. Compare with === only.
 
 <a id="interface-AgentIssue"></a>
 
-**`AgentIssue`** · `packages/harness-bridge/src/agents/types.ts:55-61` · type · ×6 files · ×11 uses
+**`AgentIssue`** · `packages/harness-bridge/src/agents/types.ts:52-58` · type · ×6 files · ×11 uses
 
 ```ts
 export type AgentIssue
@@ -83,9 +75,27 @@ export type AgentIssue
 
 What a person must know about an agent. `text` is one sentence, ready to show, without secrets.
 
+<a id="interface-GeneralAgent"></a>
+
+**`GeneralAgent`** · `packages/harness-bridge/src/agents/types.ts:12-20` · type · ×6 files · ×10 uses
+
+```ts
+export type GeneralAgent
+```
+
+<a id="interface-AgentSource"></a>
+
+**`AgentSource`** · `packages/harness-bridge/src/agents/types.ts:61-70` · type · ×4 files · ×6 uses
+
+```ts
+export type AgentSource
+```
+
+Where agents and named skills come from. Asked anew for every resolution: a source that needs a cache keeps its own.
+
 <a id="interface-AgentLayers"></a>
 
-**`AgentLayers`** · `packages/harness-bridge/src/agents/types.ts:26-42` · type · ×4 files · ×6 uses
+**`AgentLayers`** · `packages/harness-bridge/src/agents/types.ts:23-39` · type · ×3 files · ×5 uses
 
 ```ts
 export type AgentLayers
@@ -93,20 +103,9 @@ export type AgentLayers
 
 All optional; an absent layer means: what the base has. `[]` is a value, not absence.
 
-<a id="interface-AgentSource"></a>
-
-**`AgentSource`** · `packages/harness-bridge/src/agents/types.ts:67-76` · type · ×4 files · ×6 uses
-
-```ts
-export type AgentSource
-```
-
-Where agents and named skills come from. Called anew for every resolution (it caches for itself if it must) and
-never sees the base role or another layer's value.
-
 <a id="interface-AgentRef"></a>
 
-**`AgentRef`** · `packages/harness-bridge/src/agents/types.ts:13` · type · ×3 files · ×6 uses
+**`AgentRef`** · `packages/harness-bridge/src/agents/types.ts:10` · type · ×3 files · ×6 uses
 
 ```ts
 export type AgentRef
@@ -116,18 +115,17 @@ export type AgentRef
 
 <a id="interface-LayerKind"></a>
 
-**`LayerKind`** · `packages/harness-bridge/src/agents/types.ts:82-91` · type · ×3 files · ×12 uses
+**`LayerKind`** · `packages/harness-bridge/src/agents/types.ts:73-82` · type · ×3 files · ×11 uses
 
 ```ts
 export type LayerKind<Value extends Json = Json>
 ```
 
-One kind of layer: how its value is checked and what it adds to a thread. Called anew for every resolution and
-never sees the base role or another layer's value.
+One kind of layer: how its value is checked and what it adds to a thread.
 
 <a id="interface-LayerRef"></a>
 
-**`LayerRef`** · `packages/harness-bridge/src/agents/types.ts:45-52` · type · ×3 files · ×14 uses
+**`LayerRef`** · `packages/harness-bridge/src/agents/types.ts:42-49` · type · ×3 files · ×15 uses
 
 ```ts
 export type LayerRef
@@ -137,7 +135,7 @@ Something named by a layer.
 
 <a id="interface-AgentRegistry"></a>
 
-**`AgentRegistry`** · `packages/harness-bridge/src/agents/types.ts:119-138` · type · ×2 files · ×4 uses
+**`AgentRegistry`** · `packages/harness-bridge/src/agents/types.ts:110-129` · type · ×2 files · ×4 uses
 
 ```ts
 export type AgentRegistry
@@ -145,7 +143,7 @@ export type AgentRegistry
 
 <a id="interface-AgentRegistryOptions"></a>
 
-**`AgentRegistryOptions`** · `packages/harness-bridge/src/agents/types.ts:102-117` · type · ×2 files · ×3 uses
+**`AgentRegistryOptions`** · `packages/harness-bridge/src/agents/types.ts:93-108` · type · ×2 files · ×3 uses
 
 ```ts
 export type AgentRegistryOptions
@@ -153,10 +151,10 @@ export type AgentRegistryOptions
 
 <a id="interface-AgentHarness"></a>
 
-**`AgentHarness`** · `packages/harness-bridge/src/agents/types.ts:94-100` · type · ×1 files · ×2 uses
+**`AgentHarness`** · `packages/harness-bridge/src/agents/types.ts:85-91` · type · ×1 files · ×2 uses
 
 ```ts
 export type AgentHarness
 ```
 
-What a harness adapter tells the layers about its harness.
+What layers need to know of a harness.

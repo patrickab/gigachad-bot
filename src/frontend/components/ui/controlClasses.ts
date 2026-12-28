@@ -1,4 +1,4 @@
-/** Class strings of form controls, shared so that they keep one shape. */
+/** Class strings that give form controls one look. */
 
 export const FIELD_CLASS = "w-full rounded-lg border border-divider px-3 py-2 text-sm text-ink-muted placeholder-ink-faint outline-none transition-colors focus:border-divider-strong focus:text-ink"
 

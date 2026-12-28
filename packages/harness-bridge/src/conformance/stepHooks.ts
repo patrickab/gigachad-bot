@@ -1,6 +1,4 @@
-// Conformance suite: the step hook (`RunHooks.afterStep`) on a harness with the capability `stepHooks`;
-// `capabilities.ts` checks the refusal without it. Each turn here is one step (the `toolCall` scenario). A held step is
-// always released or interrupted before its test ends. Uses the `Engine` contract only.
+// Conformance suite of the step hook (`RunHooks.afterStep`): the turn waits for its decision, which continues or stops it.
 import { describe, expect, test } from "bun:test";
 
 import type {
@@ -16,6 +14,7 @@ import type {
 } from "harness-bridge";
 
 import {
+  createSubjectSession,
   pause,
   rejectionOf,
   textMessage,
@@ -49,21 +48,13 @@ export function registerStepHookSuite(subject: ConformanceSubject): void {
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
 
     async function newSession(hooks?: RunHooks, connection: Engine = engine()): Promise<SessionId> {
-      const created = await connection.createSession({
-        agent: { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] },
-        harness: subject.harness,
-        model: subject.model,
-        workspace: await subject.workspace(),
-        hooks,
-      });
-      return created.id;
+      return (await createSubjectSession(connection, subject, { hooks })).id;
     }
 
     function send(session: SessionId, text: string): Promise<TurnId> {
       return engine().send(session, { message: textMessage(text) });
     }
 
-    /** The result of a one-step turn of `session`. */
     async function toolTurnResult(session: SessionId): Promise<TurnResult> {
       return engine().awaitTurn(await send(session, subject.scenarios.toolCall()));
     }

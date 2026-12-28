@@ -1,4 +1,4 @@
-// The two lists of the phone's workbench channel as tabs: documents (`/m/workbench`) and canvases (`/m/canvases`), each its own address.
+// The tabs between the phone's lists of documents (`/m/workbench`) and canvases (`/m/canvases`).
 "use client"
 
 import Link from "next/link"

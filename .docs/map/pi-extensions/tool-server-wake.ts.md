@@ -45,12 +45,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SESSION_ENV`](#interface-SESSION_ENV) | constant | ×0 | ×0 |  | `pi-extensions/tool-server-wake.ts:30` |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `pi-extensions/tool-server-wake.ts:57-114` |
+| [`SESSION_ENV`](#interface-SESSION_ENV) | constant | ×0 | ×0 |  | `pi-extensions/tool-server-wake.ts:13` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `pi-extensions/tool-server-wake.ts:41-100` |
 
 <a id="interface-SESSION_ENV"></a>
 
-**`SESSION_ENV`** · `pi-extensions/tool-server-wake.ts:30` · constant · ×0 files · ×0 uses
+**`SESSION_ENV`** · `pi-extensions/tool-server-wake.ts:13` · constant · ×0 files · ×0 uses
 
 ```ts
 export const SESSION_ENV
@@ -58,7 +58,7 @@ export const SESSION_ENV
 
 <a id="interface-default"></a>
 
-**`default`** · `pi-extensions/tool-server-wake.ts:57-114` · function · ×0 files · ×0 uses
+**`default`** · `pi-extensions/tool-server-wake.ts:41-100` · function · ×0 files · ×0 uses
 
 ```ts
 export default function (pi: ExtensionAPI)

@@ -1,10 +1,6 @@
-"""Clones and their worktrees: clone, list, create, remove, and delete branches.
+"""Clones, their worktrees and their branches: lists, makes and removes them.
 
-- Clones live in `~/git/<repository>`
-- The clone (a directory holding a `.git` folder) is the integration checkout, worktrees branch off it
-- Worktrees live in `~/git/worktrees/<repository>/<name>`, the same layout as the `worktree` agent skill
-- Listing asks git, so worktrees made by the skill or by hand show up too
-- `linked_worktree_paths` reads git's own records instead, for access checks that must not start a process per clone
+Clones live in `~/git/<repository>`, worktrees in `~/git/worktrees/<repository>/<name>`.
 """
 
 from __future__ import annotations
@@ -53,7 +49,7 @@ class BranchNotMerged(WorktreeError):
 
 @dataclass(frozen=True)
 class Worktree:
-    """*branch* is None for a detached HEAD, *is_main* marks the clone itself."""
+    """A checkout of a repository: the clone itself (*is_main*) or a linked one. *branch* is None for a detached HEAD."""
 
     path: str
     branch: str | None
@@ -62,7 +58,7 @@ class Worktree:
 
 @dataclass(frozen=True)
 class WorktreeStatus:
-    """*ahead*/*behind* count commits against the repository's base branch."""
+    """*ahead* and *behind* count commits against a base branch."""
 
     changed_files: int
     ahead: int
@@ -70,19 +66,19 @@ class WorktreeStatus:
 
 
 def _ssh_command() -> str:
-    """Skip `/etc/ssh` configs: the service's user namespace maps root to nobody, ssh then rejects them."""
+    # Without `/etc/ssh`: the service's user namespace maps root to nobody, and ssh then rejects its files.
     user_config = Path.home() / ".ssh" / "config"
     return f"ssh -F {shlex.quote(str(user_config) if user_config.is_file() else os.devnull)}"
 
 
 def _git(directory: Path, *args: str, timeout: float = DEFAULT_TIMEOUT_SECONDS) -> str:
-    """`git_text` that can reach remotes non-interactively."""
+    """`git_text` that can reach remotes and never asks for a password."""
     env = {"GIT_SSH_COMMAND": os.environ.get("GIT_SSH_COMMAND", _ssh_command()), "GIT_TERMINAL_PROMPT": "0"}
     return git_text(directory, *args, timeout=timeout, env=env)
 
 
 def is_clone(directory: Path) -> bool:
-    """A repository's main checkout: it holds the `.git` folder its worktrees share."""
+    """Whether *directory* is a repository's main checkout, not a linked worktree."""
     return (directory / ".git").is_dir()
 
 
@@ -105,17 +101,14 @@ def list_worktrees(repository: Path) -> list[Worktree]:
 
 
 def linked_worktree_paths(clone: Path) -> list[Path]:
-    """The folders of the worktrees `list_worktrees` names besides *clone*, read from its git folder without starting git.
-
-    - Each `.git/worktrees/<id>/gitdir` names the worktree's `.git` file, absolute or relative to its own folder
-    - A removed worktree is left out, as is one without its `.git` file unless it is locked
-    """
+    """The folders `list_worktrees` names besides *clone*, found without starting a process."""
     paths = []
     for record in (clone / ".git" / "worktrees").glob("*/gitdir"):
         try:
             content = os.fsdecode(record.read_bytes()).rstrip()
         except OSError:  # git skips an unreadable record, also one removed meanwhile
             continue
+        # The record names the worktree's `.git` file, absolute or relative to the record's own folder.
         dot_git = (record.parent / content).resolve()
         is_kept = dot_git.exists() or (record.parent / "locked").exists()
         if dot_git.name == ".git" and dot_git.parent.is_dir() and is_kept:
@@ -132,7 +125,7 @@ def _ref_exists(repository: Path, ref: str) -> bool:
 
 
 def branches(repository: Path) -> list[str]:
-    """Local branches plus those only on `origin`, by name."""
+    """The names of the local branches and of those only on `origin`, sorted."""
     names = _git(repository, "for-each-ref", "--format=%(refname)", "refs/heads", "refs/remotes/origin").split()
     short = {name.removeprefix("refs/heads/").removeprefix("refs/remotes/origin/") for name in names}
     short.discard("HEAD")
@@ -152,19 +145,19 @@ def default_branch(repository: Path) -> str | None:
 
 
 def default_base_branch(known: list[str], default: str | None) -> str | None:
-    """`dev` when among the *known* `branches`, else *default* (`default_branch`), else the first known branch."""
+    """The branch new work starts from: `dev` when *known*, else *default*, else the first known one."""
     if PREFERRED_BASE_BRANCH in known:
         return PREFERRED_BASE_BRANCH
     return default or (known[0] if known else None)
 
 
 def local_branch(repository: Path, name: str | None) -> str | None:
-    """*name* when it is a local branch of *repository*, else None. Its worktrees share the refs, so one probe serves all."""
+    """*name* when it is a local branch of *repository*, else None."""
     return name if name and _ref_exists(repository, f"refs/heads/{name}") else None
 
 
 def status(worktree: Path, base: str | None) -> WorktreeStatus:
-    """Uncommitted files of *worktree* and its commits ahead of / behind the local branch *base* (`local_branch`), none without one."""
+    """How *worktree* differs from the local branch *base*; without one it counts no commits."""
     changed_files = len(_git(worktree, "status", "--porcelain").splitlines())
     ahead = behind = 0
     if base:
@@ -173,11 +166,10 @@ def status(worktree: Path, base: str | None) -> WorktreeStatus:
 
 
 def branches_with_unmerged_work(repository: Path, branches: Iterable[tuple[str, str]]) -> set[str]:
-    """The local ones of *branches* (each with its target) whose work the target lacks: commits, or uncommitted files of
-    the worktree that has the branch checked out.
+    """Those of *branches* (each with its target branch) that hold work their target lacks, uncommitted files included.
 
-    Judged by what a merge would change, so work that landed as one squashed commit counts as merged. A branch that is
-    gone holds nothing; one whose target is gone counts as unmerged.
+    Work that landed as one squashed commit counts as merged, a branch whose target is gone as unmerged. A branch that is
+    gone itself is left out.
     """
     refs = _git(repository, "for-each-ref", "--format=%(refname:lstrip=2) %(objectname)", "refs/heads")
     tips = dict(line.rsplit(" ", 1) for line in refs.splitlines())
@@ -194,7 +186,7 @@ def branches_with_unmerged_work(repository: Path, branches: Iterable[tuple[str, 
 
 
 def _has_uncommitted_files(worktree: Path) -> bool:
-    """Also when git cannot tell, e.g. for a folder freed meanwhile: work is rather shown once too often than missed."""
+    """True also when git cannot tell: work is rather shown once too often than missed."""
     try:
         return _git(worktree, "status", "--porcelain", "--untracked-files=normal") != ""
     except (GitError, UnicodeDecodeError):
@@ -202,7 +194,7 @@ def _has_uncommitted_files(worktree: Path) -> bool:
 
 
 def _holds_more(repository: Path, target: str, tip: str) -> bool:
-    """`_would_change`, true when git cannot tell; such a failure is not remembered, the next call asks again."""
+    """`_would_change`, true also when git cannot tell. The next call then asks again."""
     try:
         return _would_change(repository, target, tip)
     except (GitError, OSError, subprocess.SubprocessError):
@@ -214,7 +206,7 @@ def _would_change(repository: Path, target: str, tip: str) -> bool:
     """Whether merging commit *tip* changes commit *target* or conflicts with it. Raises when git fails."""
     if git_ok(repository, "merge-base", "--is-ancestor", tip, target):
         return False
-    # A conflict's file names are printed as they are, not always UTF-8
+    # A conflict's file names are printed as they are, not always UTF-8.
     merge = run_git(repository, "merge-tree", "--write-tree", target, tip, check=False, errors="replace")
     if merge.returncode == 1:  # a conflict; any other failure exits higher
         return True
@@ -223,12 +215,17 @@ def _would_change(repository: Path, target: str, tip: str) -> bool:
 
 
 def worktree_name(name: str) -> str:
-    """The skill's slug: lowercase, non-alphanumerics to single hyphens, trimmed."""
+    """*name* as folder and branch name, lowercase with single hyphens. The `worktree` agent skill names them the same way."""
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
+def factory_worktrees_folder(checkout: Path) -> Path:
+    """Where the factory places a checkout's worktrees; the backend's own go to `WORKTREES_HOME`, also outside `~/git`."""
+    return checkout.parent / "worktrees" / checkout.name
+
+
 def default_worktree(repository: Path) -> Worktree:
-    """Reuse or check out the default branch without fetching or changing another checkout."""
+    """The checkout of the default branch, made when there is none. Fetches nothing and leaves other checkouts as they are."""
     branch = default_branch(repository)
     if not branch:
         raise WorktreeError("Cannot infer the repository's default branch")
@@ -257,7 +254,7 @@ def default_worktree(repository: Path) -> Worktree:
 
 
 def _update_base(repository: Path, base: str) -> None:
-    """Fetch, then fast-forward the local *base* branch to `origin/<base>` wherever it lives."""
+    """Fetch, then fast-forward the local *base* branch to origin's, also where a worktree has it checked out."""
     _git(repository, "fetch", "--all", "--prune", timeout=_NETWORK_TIMEOUT_SECONDS)
     if not _ref_exists(repository, f"refs/remotes/origin/{base}"):
         return
@@ -269,10 +266,9 @@ def _update_base(repository: Path, base: str) -> None:
 
 
 def create_worktree(repository: Path, name: str, base: str) -> Worktree:
-    """Pull *base*, then branch `<name>` off it into `~/git/worktrees/<repository>/<name>`.
+    """Pull *base* and make a worktree on a new branch off it. Folder and branch are named `worktree_name(name)`.
 
-    - *name* is slugged like the skill does, branch and folder share it
-    - An existing branch or folder is refused, never reused
+    An existing branch or folder is refused, never reused.
     """
     branch = worktree_name(name)
     if not branch:
@@ -319,11 +315,9 @@ def delete_branch(repository: Path, branch: str, *, force: bool = False) -> None
 
 
 def clone_repository(url: str) -> Path:
-    """Clone an https or ssh repository *url* into `~/git/<repository>`.
+    """Clone *url*, an https or ssh link or `git@host:owner/repo`, into `~/git/<repository>`.
 
-    - Accepts `https://host/owner/repo(.git)`, `ssh://git@host/owner/repo(.git)` and `git@host:owner/repo(.git)`
-    - An existing folder is refused, never reused
-    - A failed or timed out clone leaves no folder behind
+    An existing folder is refused, never reused. A failed clone leaves none behind.
     """
     url = url.strip()
     match = _REPOSITORY_URL.fullmatch(url)

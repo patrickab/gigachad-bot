@@ -1,17 +1,6 @@
 /**
- * The app's Findings panel over HTTP, from memory-store's `exploration` plugin, which owns the store and the order of the
- * panel.
- * - `GET /explorations/panel?repository=<name>&directory=<checkout>` -> `FindingsPanel`; `session` and `open` repeatable,
- *   `exploration=<path>` picks the one shown
- * - `session=<id>` narrows to the findings these agent sessions or chats recorded or saw again, and to those whose plan
- *   came from such a chat
- * - `POST /explorations/details` `{directory, findings: [{exploration, id}]}` -> `{findings: [FindingDetails]}`
- * - `POST /explorations/dismiss` `{findings, reason}` -> `{}`, recorded as the user's
- * - `POST /explorations/reopen` `{findings}` -> `{}`, log after log; an open finding is refused with 409
- * - `POST /explorations/clean-up` `{repository, directory}` -> `{}` once the factory took it, which runs it (`explainers.ts`);
- *   409 while one is not finished and in a preview, 503 when the factory cannot be started
- * - The request's shape is checked here; the refusals of library and factory pass as `{code, message}`
- * - Served behind the full token by `server.ts`
+ * The `/explorations` routes of the app's Findings panel: read findings, dismiss or reopen them as the user, and have
+ * the factory clean them up. A refusal answers `{code, message}`.
  */
 import {
   dismissFindings, readFindingDetails, readFindingsPanel, reopenFindings,
@@ -25,15 +14,12 @@ type Options = { root?: string };
 type Route = { method: "GET" | "POST"; answer: (request: Request, url: URL, options: Options) => Promise<unknown> };
 
 const PANEL_SECTIONS: readonly string[] = ["medium", "closedByExplainer"] satisfies PanelSection[];
-/** Who the app's dismissals and reopenings are recorded as. */
 const APP_USER = "user";
 
-/** A request of the wrong shape, answered like the library's `invalid`. */
 class InvalidRequest extends Error {
   readonly code = "invalid";
 }
 
-/** The `session` parameters, undefined without one: no narrowing. */
 function sessionsOf(url: URL): string[] | undefined {
   const sessions = url.searchParams.getAll("session");
   return sessions.length === 0 ? undefined : sessions;
@@ -126,7 +112,6 @@ const ROUTES: Record<string, Route> = {
 
 const ERROR_STATUS: Record<string, number> = { invalid: 400, invalid_path: 400, not_found: 404, refused: 409, unavailable: 503 };
 
-/** The answer to an `/explorations` request, `undefined` for any other path. */
 export async function handleExplorations(request: Request, url: URL, options: Options = {}): Promise<Response | undefined> {
   const route = ROUTES[url.pathname];
   if (!route) return undefined;

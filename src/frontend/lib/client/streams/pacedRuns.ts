@@ -1,10 +1,8 @@
-// Pacing of a repeated read that notices trigger, for the factory notice stream and the shared factory reads.
-// - A run that starts no read (answers undefined) costs nothing, so it takes no rest
+// Paces a read that notices trigger: runs never overlap and rest in between.
 
-/** The least time between the end of a read and the next one a factory notice causes. */
+/** The rest between two reads of factory state: each takes seconds and starts a process on the host. */
 export const NOTICE_REST_MS = 2_000
 
-/** Asks for runs of one function, never two at a time and at least a rest apart. */
 export interface PacedRuns {
   /** Run now, or once more after the run under way and its rest. Answers the run it started, undefined when it started none. */
   ask: () => Promise<void> | undefined
@@ -12,7 +10,7 @@ export interface PacedRuns {
   stop: () => void
 }
 
-/** `run` paced by `restMs`, the least time between the end of a run and the next one, asked anew for each wait. */
+/** `run` with at least `restMs` between the end of a run and the next one. A run that answers undefined did nothing and takes no rest. */
 export function pacedRuns(run: () => unknown, restMs: () => number): PacedRuns {
   let isRunning = false
   let isAsked = false

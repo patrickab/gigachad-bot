@@ -37,18 +37,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ElevatedContainer`](#interface-ElevatedContainer) | function | ×5 | ×12 | A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level. | `src/frontend/components/ui/ElevatedContainer.tsx:24-45` |
-| [`ElevationProvider`](#interface-ElevationProvider) | function | ×3 | ×6 | Reset the nesting level for the outermost `ElevatedContainer`s below: to zero (--paper), or to `base`. | `src/frontend/components/ui/ElevatedContainer.tsx:13-15` |
+| [`ElevatedContainer`](#interface-ElevatedContainer) | function | ×5 | ×12 |  | `src/frontend/components/ui/ElevatedContainer.tsx:22-43` |
+| [`ElevationProvider`](#interface-ElevationProvider) | function | ×3 | ×6 | Starts the nesting of the containers below at `base`. | `src/frontend/components/ui/ElevatedContainer.tsx:13-15` |
 
 <a id="interface-ElevatedContainer"></a>
 
-**`ElevatedContainer`** · `src/frontend/components/ui/ElevatedContainer.tsx:24-45` · function · ×5 files · ×12 uses
+**`ElevatedContainer`** · `src/frontend/components/ui/ElevatedContainer.tsx:22-43` · function · ×5 files · ×12 uses
 
 ```tsx
 export function ElevatedContainer({ hoverLift = false, className, children, ref, ...props }: ElevatedContainerProps)
 ```
-
-A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level.
 
 <a id="interface-ElevationProvider"></a>
 
@@ -58,4 +56,4 @@ A surface whose background climbs one `ELEVATION_LADDER` rung per nesting level.
 export function ElevationProvider({ base = 0, children }: { base?: number; children: React.ReactNode })
 ```
 
-Reset the nesting level for the outermost `ElevatedContainer`s below: to zero (--paper), or to `base`.
+Starts the nesting of the containers below at `base`.

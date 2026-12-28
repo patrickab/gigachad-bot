@@ -1,5 +1,3 @@
-"""The app's origins are trusted by CORS and `is_trusted_origin` even when the exact CORS list does not name it."""
-
 from __future__ import annotations
 
 from fastapi.testclient import TestClient

@@ -1,14 +1,12 @@
-// Pointer drags: `trackPointer` follows the pointer on `window`, `capturePointerDrag` captures it on a drag handle.
-// - Capture keeps a handle's drag alive while the pointer crosses an iframe, which would otherwise swallow the moves and the release
+// Follows the pointer through a drag, captured by a handle or on the whole window.
 
-/** Events that end a captured drag; a release also loses the capture, so `onEnd` must run only once. */
 const END_EVENTS = ["pointerup", "pointercancel", "lostpointercapture"] as const
 
 /**
- * Captures the pointer on `handle` and reports its moves until release, cancel or lost capture, then runs `onEnd` once.
+ * Captures the pointer on `handle`, also over embedded pages, and reports its moves until release, cancel or lost capture, then runs `onEnd` once.
  *
- * - `pageCursor` shows that cursor on the whole page and locks text selection while dragging; without it the page stays untouched
- * - The returned function stops the drag early (e.g. on unmount) without calling `onEnd`
+ * - `pageCursor` shows on the whole page while dragging, which then selects no text
+ * - The returned function stops the drag without calling `onEnd`
  */
 export function capturePointerDrag(
   handle: HTMLElement,
@@ -28,7 +26,7 @@ export function capturePointerDrag(
     return true
   }
   const finish = (event: Event) => {
-    // Bubbled up from an element inside that lost the capture to `handle`
+    // Bubbled up from a child that lost the capture to `handle`
     if (event.type === "lostpointercapture" && event.target !== handle) return
     if (stop()) onEnd?.()
   }
@@ -42,7 +40,7 @@ export function capturePointerDrag(
   return () => void stop()
 }
 
-/** Follows the pointer on `window` until it lifts or is cancelled, then runs `end`. The returned function ends the tracking early, as a cancel. */
+/** Follows the pointer until it lifts or is cancelled, then runs `end`. The returned function ends it early, as a cancel. */
 export function trackPointer(move: ((event: PointerEvent) => void) | null, end: (cancelled: boolean) => void): () => void {
   let tracking = true
   const stop = (cancelled: boolean) => {

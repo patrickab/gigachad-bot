@@ -25,6 +25,7 @@ Invariants:
 - The version hashes neither the paths of the layers' files nor the content of files they refer to, except an agent's context files, so a linked worktree shares its main checkout's version unless its deviations differ, such as in a path they name
 - Without an agent the hashed input stays as it is: a changed version rebuilds the setup of every running thread
 - What one layer of an agent hides removes only what global, role and project brought, never what another layer of the same agent lists, whatever their order
+- Overlapping `agentDirCopies` and `agentDirEntries` are refused `invalid_input`, in the thread's deviations and again in the merged extras before any file is copied: two layers can each be valid and overlap together
 
 Facts:
 - A place resolved for a thread keeps the Pi extras as the files write them: its caller completes them before the engine gets the definition
@@ -63,12 +64,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resolvePlace`](#interface-resolvePlace) | function | ×1 | ×0 |  | `packages/harness-bridge/src/places/resolvePlace.ts:47-71` |
-| [`resolveRoleInPlaces`](#interface-resolveRoleInPlaces) | function | ×1 | ×1 | `runRole`'s place: `role` as the role layer between the global and project layers, `deviations` on top; no `role:` pick… | `packages/harness-bridge/src/places/resolvePlace.ts:74-88` |
+| [`resolvePlace`](#interface-resolvePlace) | function | ×1 | ×0 | The setup of a thread in `cwd`. The role is the one the highest of thread, project and global file names; the project… | `packages/harness-bridge/src/places/resolvePlace.ts:38-62` |
+| [`resolveRoleInPlaces`](#interface-resolveRoleInPlaces) | function | ×1 | ×1 | As `resolvePlace` with `role` instead of the one the files name. The definition is ready for the engine but for tool… | `packages/harness-bridge/src/places/resolvePlace.ts:65-79` |
 
 <a id="interface-resolvePlace"></a>
 
-**`resolvePlace`** · `packages/harness-bridge/src/places/resolvePlace.ts:47-71` · function · ×1 files · ×0 uses
+**`resolvePlace`** · `packages/harness-bridge/src/places/resolvePlace.ts:38-62` · function · ×1 files · ×0 uses
 
 ```ts
 export async function resolvePlace(
@@ -78,9 +79,13 @@ export async function resolvePlace(
 ): Promise<ResolvedPlace>
 ```
 
+The setup of a thread in `cwd`. The role is the one the highest of thread, project and global file names; the project
+file and a role it names in its own repository are read as committed on the default branch.
+The definition's extras stay as the files write them: `completedDefinition` makes them ready for the engine.
+
 <a id="interface-resolveRoleInPlaces"></a>
 
-**`resolveRoleInPlaces`** · `packages/harness-bridge/src/places/resolvePlace.ts:74-88` · function · ×1 files · ×1 uses
+**`resolveRoleInPlaces`** · `packages/harness-bridge/src/places/resolvePlace.ts:65-79` · function · ×1 files · ×1 uses
 
 ```ts
 export async function resolveRoleInPlaces(
@@ -91,4 +96,4 @@ export async function resolveRoleInPlaces(
 ): Promise<Omit<ResolvedPlace, "layers" | "version">>
 ```
 
-`runRole`'s place: `role` as the role layer between the global and project layers, `deviations` on top; no `role:` pick applies. The definition is ready for the engine but for tool server grants.
+As `resolvePlace` with `role` instead of the one the files name. The definition is ready for the engine but for tool server grants.

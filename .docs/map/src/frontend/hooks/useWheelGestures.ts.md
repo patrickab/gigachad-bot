@@ -1,6 +1,6 @@
 # `src/frontend/hooks/useWheelGestures.ts`
 
-The wheel of every surface that pans and zooms: diagrams and the drawing canvas.
+The wheel of a surface that pans and zooms: a mouse wheel zooms, a trackpad pans.
 
 ## Directory
 
@@ -20,18 +20,18 @@ The wheel of every surface that pans and zooms: diagrams and the drawing canvas.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWheelGestures`](#interface-useWheelGestures) | function | ×2 | ×2 | Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks… | `src/frontend/hooks/useWheelGestures.ts:41-84` |
+| [`useWheelGestures`](#interface-useWheelGestures) | function | ×2 | ×2 | Pans with a trackpad's two fingers, zooms at the pointer with its pinch, ctrl+wheel or a mouse wheel. The callbacks… | `src/frontend/hooks/useWheelGestures.ts:34-78` |
 
 <a id="interface-useWheelGestures"></a>
 
-**`useWheelGestures`** · `src/frontend/hooks/useWheelGestures.ts:41-84` · function · ×2 files · ×2 uses
+**`useWheelGestures`** · `src/frontend/hooks/useWheelGestures.ts:34-78` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWheelGestures(boxRef: RefObject<HTMLElement | null>, { isEnabled = true, isZoomOnly = false, ignoreTarget, onPan, onZoom }: {
   isEnabled?: boolean
-  /** Leaves a wheel without ctrl to the page around the surface, which then keeps scrolling. */
+  /** Leaves a wheel without ctrl to the page around the surface. */
   isZoomOnly?: boolean
-  /** A wheel over a target for which this returns true belongs to something nested and is left alone. */
+  /** A wheel over such a target belongs to something nested. */
   ignoreTarget?: (target: Element) => boolean
   onPan: (delta: Point) => void
   onZoom: (factor: number, anchor: Point) => void

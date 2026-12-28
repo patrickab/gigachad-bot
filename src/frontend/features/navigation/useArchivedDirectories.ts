@@ -1,3 +1,4 @@
+// Remembers on this device which code folders the user archived in the sidebar.
 "use client"
 
 import { useMemo } from "react"
@@ -7,7 +8,6 @@ const STORAGE_KEY = "archived_code_directories"
 
 const parsePaths = (raw: unknown): string[] => Array.isArray(raw) ? raw.filter((path): path is string => typeof path === "string") : []
 
-/** Directories of the Code section archived on this device, shared across tabs. */
 export function useArchivedDirectories() {
   const [paths, update] = useStoredJson(STORAGE_KEY, parsePaths)
   const archived = useMemo(() => new Set(paths), [paths])

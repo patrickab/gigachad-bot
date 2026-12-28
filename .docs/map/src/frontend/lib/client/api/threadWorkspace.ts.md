@@ -33,31 +33,31 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readThreadWorkspaceDiff`](#interface-readThreadWorkspaceDiff) | function | ×2 | ×2 | The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory… | `src/frontend/lib/client/api/threadWorkspace.ts:59-61` |
-| [`retryThreadWorkspace`](#interface-retryThreadWorkspace) | function | ×2 | ×2 | Merge the workspace again after a failed merge, checks included. | `src/frontend/lib/client/api/threadWorkspace.ts:34-36` |
-| [`keepThreadPreview`](#interface-keepThreadPreview) | function | ×1 | ×1 | Count the running preview as used, so the backend does not stop it as idle; starts nothing. | `src/frontend/lib/client/api/threadWorkspace.ts:49-51` |
-| [`landThreadWorkspace`](#interface-landThreadWorkspace) | function | ×1 | ×1 | Land the thread's workspace on its target branch. | `src/frontend/lib/client/api/threadWorkspace.ts:29-31` |
-| [`readSubagentThreads`](#interface-readSubagentThreads) | function | ×1 | ×1 | The ids of the user's threads whose subagents (the factory's scouts and explainers) still work, also while the thread… | `src/frontend/lib/client/api/threadWorkspace.ts:19-21` |
-| [`readThreadWorkspace`](#interface-readThreadWorkspace) | function | ×1 | ×1 | The thread's workspace and its preview's status; never starts a preview. | `src/frontend/lib/client/api/threadWorkspace.ts:9-11` |
-| [`readUnmergedThreads`](#interface-readUnmergedThreads) | function | ×1 | ×1 | The ids of the user's threads whose workspace holds work not merged yet, a released one's branch included. | `src/frontend/lib/client/api/threadWorkspace.ts:14-16` |
-| [`renameThreadWorkspace`](#interface-renameThreadWorkspace) | function | ×1 | ×1 | Rename the branch of the thread's workspace; the factory refuses a taken or invalid name and a workspace that lands or… | `src/frontend/lib/client/api/threadWorkspace.ts:39-41` |
-| [`reviewThreadWorkspace`](#interface-reviewThreadWorkspace) | function | ×1 | ×1 | Start the review of the thread's workspace. | `src/frontend/lib/client/api/threadWorkspace.ts:24-26` |
-| [`selectThreadPreview`](#interface-selectThreadPreview) | function | ×1 | ×1 | Start the preview of the thread's open workspace: the user opens it. | `src/frontend/lib/client/api/threadWorkspace.ts:44-46` |
-| [`stopThreadPreview`](#interface-stopThreadPreview) | function | ×1 | ×1 | Stop the preview until the user or the agent opens it again. | `src/frontend/lib/client/api/threadWorkspace.ts:54-56` |
+| [`readThreadWorkspaceDiff`](#interface-readThreadWorkspaceDiff) | function | ×2 | ×2 | The workspace's code changes, uncommitted ones included, against where its branch left the target or the thread started. | `src/frontend/lib/client/api/threadWorkspace.ts:57-59` |
+| [`retryThreadWorkspace`](#interface-retryThreadWorkspace) | function | ×2 | ×2 | Merge the workspace again after a failed merge, checks included. | `src/frontend/lib/client/api/threadWorkspace.ts:32-34` |
+| [`keepThreadPreview`](#interface-keepThreadPreview) | function | ×1 | ×1 | Count the running preview as used, so the backend does not stop it as idle; starts nothing. | `src/frontend/lib/client/api/threadWorkspace.ts:47-49` |
+| [`landThreadWorkspace`](#interface-landThreadWorkspace) | function | ×1 | ×1 | Land the thread's workspace on its target branch. | `src/frontend/lib/client/api/threadWorkspace.ts:27-29` |
+| [`readSubagentThreads`](#interface-readSubagentThreads) | function | ×1 | ×1 | The ids of the user's threads whose background subagents still work, also while the thread itself is idle. | `src/frontend/lib/client/api/threadWorkspace.ts:18-20` |
+| [`readThreadWorkspace`](#interface-readThreadWorkspace) | function | ×1 | ×1 | The thread's workspace and its preview's status; never starts a preview. | `src/frontend/lib/client/api/threadWorkspace.ts:8-10` |
+| [`readUnmergedThreads`](#interface-readUnmergedThreads) | function | ×1 | ×1 | The ids of the user's threads whose workspace holds work not merged yet, a released one's branch included. | `src/frontend/lib/client/api/threadWorkspace.ts:13-15` |
+| [`renameThreadWorkspace`](#interface-renameThreadWorkspace) | function | ×1 | ×1 | Rename the branch of the thread's workspace; the factory refuses a taken or invalid name and a workspace that lands or… | `src/frontend/lib/client/api/threadWorkspace.ts:37-39` |
+| [`reviewThreadWorkspace`](#interface-reviewThreadWorkspace) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/threadWorkspace.ts:22-24` |
+| [`selectThreadPreview`](#interface-selectThreadPreview) | function | ×1 | ×1 | Start the preview of the thread's workspace because the user opens it. | `src/frontend/lib/client/api/threadWorkspace.ts:42-44` |
+| [`stopThreadPreview`](#interface-stopThreadPreview) | function | ×1 | ×1 | Stop the preview until the user or the agent opens it again. | `src/frontend/lib/client/api/threadWorkspace.ts:52-54` |
 
 <a id="interface-readThreadWorkspaceDiff"></a>
 
-**`readThreadWorkspaceDiff`** · `src/frontend/lib/client/api/threadWorkspace.ts:59-61` · function · ×2 files · ×2 uses
+**`readThreadWorkspaceDiff`** · `src/frontend/lib/client/api/threadWorkspace.ts:57-59` · function · ×2 files · ×2 uses
 
 ```ts
 export function readThreadWorkspaceDiff(threadId: ThreadId, since: DiffStart = "target"): Promise<BranchChanges>
 ```
 
-The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory task's diff.
+The workspace's code changes, uncommitted ones included, against where its branch left the target or the thread started.
 
 <a id="interface-retryThreadWorkspace"></a>
 
-**`retryThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:34-36` · function · ×2 files · ×2 uses
+**`retryThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:32-34` · function · ×2 files · ×2 uses
 
 ```ts
 export function retryThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState>
@@ -67,7 +67,7 @@ Merge the workspace again after a failed merge, checks included.
 
 <a id="interface-keepThreadPreview"></a>
 
-**`keepThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:49-51` · function · ×1 files · ×1 uses
+**`keepThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:47-49` · function · ×1 files · ×1 uses
 
 ```ts
 export function keepThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState>
@@ -77,7 +77,7 @@ Count the running preview as used, so the backend does not stop it as idle; star
 
 <a id="interface-landThreadWorkspace"></a>
 
-**`landThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:29-31` · function · ×1 files · ×1 uses
+**`landThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:27-29` · function · ×1 files · ×1 uses
 
 ```ts
 export function landThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState>
@@ -87,17 +87,17 @@ Land the thread's workspace on its target branch.
 
 <a id="interface-readSubagentThreads"></a>
 
-**`readSubagentThreads`** · `src/frontend/lib/client/api/threadWorkspace.ts:19-21` · function · ×1 files · ×1 uses
+**`readSubagentThreads`** · `src/frontend/lib/client/api/threadWorkspace.ts:18-20` · function · ×1 files · ×1 uses
 
 ```ts
 export function readSubagentThreads(signal?: AbortSignal): Promise<ThreadId[]>
 ```
 
-The ids of the user's threads whose subagents (the factory's scouts and explainers) still work, also while the thread itself is idle.
+The ids of the user's threads whose background subagents still work, also while the thread itself is idle.
 
 <a id="interface-readThreadWorkspace"></a>
 
-**`readThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:9-11` · function · ×1 files · ×1 uses
+**`readThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:8-10` · function · ×1 files · ×1 uses
 
 ```ts
 export function readThreadWorkspace(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadWorkspaceState>
@@ -107,7 +107,7 @@ The thread's workspace and its preview's status; never starts a preview.
 
 <a id="interface-readUnmergedThreads"></a>
 
-**`readUnmergedThreads`** · `src/frontend/lib/client/api/threadWorkspace.ts:14-16` · function · ×1 files · ×1 uses
+**`readUnmergedThreads`** · `src/frontend/lib/client/api/threadWorkspace.ts:13-15` · function · ×1 files · ×1 uses
 
 ```ts
 export function readUnmergedThreads(signal?: AbortSignal): Promise<ThreadId[]>
@@ -117,7 +117,7 @@ The ids of the user's threads whose workspace holds work not merged yet, a relea
 
 <a id="interface-renameThreadWorkspace"></a>
 
-**`renameThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:39-41` · function · ×1 files · ×1 uses
+**`renameThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:37-39` · function · ×1 files · ×1 uses
 
 ```ts
 export function renameThreadWorkspace(threadId: ThreadId, branch: string): Promise<ThreadWorkspaceState>
@@ -127,27 +127,25 @@ Rename the branch of the thread's workspace; the factory refuses a taken or inva
 
 <a id="interface-reviewThreadWorkspace"></a>
 
-**`reviewThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:24-26` · function · ×1 files · ×1 uses
+**`reviewThreadWorkspace`** · `src/frontend/lib/client/api/threadWorkspace.ts:22-24` · function · ×1 files · ×1 uses
 
 ```ts
 export function reviewThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState>
 ```
 
-Start the review of the thread's workspace.
-
 <a id="interface-selectThreadPreview"></a>
 
-**`selectThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:44-46` · function · ×1 files · ×1 uses
+**`selectThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:42-44` · function · ×1 files · ×1 uses
 
 ```ts
 export function selectThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState>
 ```
 
-Start the preview of the thread's open workspace: the user opens it.
+Start the preview of the thread's workspace because the user opens it.
 
 <a id="interface-stopThreadPreview"></a>
 
-**`stopThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:54-56` · function · ×1 files · ×1 uses
+**`stopThreadPreview`** · `src/frontend/lib/client/api/threadWorkspace.ts:52-54` · function · ×1 files · ×1 uses
 
 ```ts
 export function stopThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState>

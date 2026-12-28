@@ -1,55 +1,63 @@
-// The seam of gigachad's MCP tool server (contract gigachad-tool-server, "Seam types"): what every tool module
-// (`processTools`, `webTools`, `secretTools`) gets from the server host, so modules and host are
-// built apart. Types only; the host (`host.ts`) implements `ToolDeps`, tests fake it through
-// `genai-host/test/support/toolServer.ts`.
-// - A tool that keeps working after its call returned wakes through `deps.wake`, not `ToolContext.wake`, or hands its
-//   agent context through `deps.injectContext` (contract engine-choice, "A background process that ended")
-// - What a tool asks of the backend goes through `requestBackend`: the tool module names the route and its answer type,
-//   nothing is added here. Secret values are not among it, they come from `secrets` only
-// - A type change here is a contract change: every tool module and the host build against it
+/** What genai-host's tool server gives each tool module, and what a module gives back. */
 import type { InjectedContext, Json, SessionId } from "harness-bridge";
 import type { Tool } from "harness-bridge/tools";
 import type { BackendRequest } from "./backend.ts";
 
-/** What a tool module gets; one instance per genai-host process. */
 export type ToolDeps = {
-  /** The workspace of the engine session; undefined for a session the engine does not know (a terminal Pi's). */
+  /** Undefined for a session the engine does not know (a terminal Pi's). */
   sessionWorkspace(session: SessionId): Promise<string | undefined>;
-  /** Whether the engine session only reads its workspace; false for a session the engine does not know (a terminal Pi's). */
+  /** Whether the session may only read its workspace; false for a session the engine does not know (a terminal Pi's). */
   isReadOnlySession(session: SessionId): Promise<boolean>;
-  /** `ToolServer.wake`: one line (1-500 chars, no line break) to the session's model. */
+  /** Sends one line (1-500 characters, no line break) to the session's model, also after the tool's call returned. */
   wake(session: SessionId, line: string): Promise<void>;
-  /** `Engine.injectContext`: context for the session's agent, never a user message; rejects as the engine does (`EngineError`). */
+  /** Gives the session's agent context that is no user message, also after the tool's call returned; rejects with the engine's `EngineError`. */
   injectContext(session: SessionId, context: InjectedContext): Promise<void>;
-  /** The answer of the session's model to `request`, asked with its whole context beside its conversation (`Engine.btw`); rejects with the reason when it gave none. */
+  /** Asks the session's model with its whole context, beside its conversation; rejects with the reason when it gave no answer. */
   askAside(session: SessionId, request: string): Promise<string>;
-  /** The `cheap` tier's answer to a small chore, without any context (`gateway/cheapModel.ts`); rejects when it gave none. */
+  /** Asks the cheap model a small chore, without any context; rejects when it gave no answer. */
   askCheapModel(request: string): Promise<string>;
   /**
-   * Show people a tool's output in the session's thread, never model context. For a session that is no gigachad thread
+   * Shows people a tool's output in the session's thread, never the model. For a session that is no gigachad thread
    * it is dropped, or rejects with `isThreadRequired`.
    */
   publishUiPart(part: PublishedUiPart, options?: { isThreadRequired: boolean }): Promise<void>;
-  /** `ToolServer.status`: sets (`text` a string) or clears (`null`) a status line of the session's thread; throws before the server started. */
+  /** Sets a status line of the session's thread, or clears it with `null`; throws before the server started. */
   status(session: SessionId, key: string, text: string | null): void;
-  /** Show the user an error notice in the session's open thread; it fades, never joins the transcript or model context. */
+  /** Shows the user a passing error notice in the session's open thread, never the model. */
   notifyError(session: SessionId, text: string): Promise<void>;
   secrets: SecretStore;
-  /** The backend's internal routes but those of secrets; a refusal rejects with `BackendError`. */
+  /** Calls the backend's internal routes but those of secrets; a refusal rejects with `BackendError`. */
   requestBackend: BackendRequest;
+  lifecycle: ToolLifecycle;
 };
 
-/** A UI-only part a tool publishes by itself, outside a call's result (so without a call id). */
+/** Hooks a tool factory registers while it is called; one that rejects is logged and stops neither the others nor the host. */
+export type ToolLifecycle = {
+  /** Runs once the tool server answers calls and a turn can start. */
+  onStarted(hook: () => Promise<void>): void;
+  /** Runs after the engine deleted `session`. */
+  onSessionDeleted(hook: (session: SessionId) => Promise<void>): void;
+  /** Runs when genai-host shuts down, which waits for it 3 s at most. */
+  onClose(hook: () => Promise<void>): void;
+};
+
+/** A UI-only part a tool publishes by itself, outside a call's result. */
 export type PublishedUiPart = { session: SessionId; role: string; tool: string; at: string; content: Json };
 
 export type SecretStore = {
-  /** Open a request in the session's thread and wait for it; rejects for a session that is no gigachad thread. */
+  /** Asks the user in the session's thread and waits for the answer; rejects for a session that is no gigachad thread. */
   request(session: SessionId, name: string, purpose: string, signal: AbortSignal): Promise<{ handle: string } | { declined: true }>;
   /** The allow-listed names `role` may use. */
   allowedNames(role: string): Promise<string[]>;
-  /** The value of an allow-listed name (`^[A-Z_][A-Z0-9_]*$`) or of a request handle of this session; rejects with a message naming why. */
+  /** The value of an allow-listed name or of a request handle of this session; rejects with a message naming why. */
   resolve(session: SessionId, role: string, secret: string): Promise<string>;
 };
 
-/** Every tool module exports one: `processTools`, `webTools`, `secretTools`. */
 export type ToolFactory = (deps: ToolDeps) => Tool[];
+
+/** A tool only threads started in the app may get, never a Pi running in a terminal. */
+export type AppThreadTool = Tool & { isForAppThreadsOnly: true };
+
+export function isForAppThreadsOnly(tool: Tool): tool is AppThreadTool {
+  return "isForAppThreadsOnly" in tool;
+}

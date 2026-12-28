@@ -1,12 +1,7 @@
-/**
- * The browser code editor with inline AI edits: Ctrl+I on a selection opens an edit panel right below the selection's last line.
- *
- * - While the panel is open the text is two read-only `ConsoleEditor`s as high as their text, in one scrolling frame
- * - The frame's scrollbar narrows the text and rewraps it, so no pixel position from before the split holds after it
- */
+// The browser code editor with inline AI edits: Ctrl+I on a selection opens an edit panel below its last line.
 "use client"
 
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useCallback, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
 import { ConsoleEditor, type InlineEditRequest } from "./ConsoleEditor"
 import { InlineEditPanel } from "./EditorSidebar"
@@ -19,26 +14,27 @@ interface AssistedConsoleEditorProps {
   model?: string
   placeholder?: string
   className?: string
-  /** Rendered inside the editor frame, before the editor (e.g. floating pills). */
   children?: ReactNode
 }
 
-/** `ConsoleEditor` plus Ctrl+I inline AI edit: the value splits after the selection's line around an edit panel. */
 export function AssistedConsoleEditor({ value, onChange, language, model, placeholder, className, children }: AssistedConsoleEditorProps) {
   const [inlineEdit, setInlineEdit] = useState<InlineEditRequest | null>(null)
   const frameRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
-  // Keep the scroll position, moved only as far as showing the selection and the panel takes. Runs before the panel focuses
-  // its input: the browser would centre an input out of view and push a tall selection out at the top
-  useLayoutEffect(() => {
+  // Keeps the scroll position, moved only as far as showing the selection and the panel takes
+  const showSplit = useEffectEvent((edit: InlineEditRequest) => {
     const frame = frameRef.current
-    if (!inlineEdit || !frame) return
-    frame.scrollTop = inlineEdit.scrollTop
-    const linesBeforeSelection = value.substring(0, inlineEdit.start).split("\n").length - 1
+    if (!frame) return
+    frame.scrollTop = edit.scrollTop
+    const linesBeforeSelection = value.substring(0, edit.start).split("\n").length - 1
     frame.querySelectorAll(".shiki-wrapper .line")[linesBeforeSelection]?.scrollIntoView({ block: "nearest" })
     panelRef.current?.scrollIntoView({ block: "nearest" })
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- only opening the panel scrolls, not a value changing under it
+  })
+  // A layout effect runs before the panel focuses its input: the browser would centre an input out of view and push a
+  // tall selection out at the top
+  useLayoutEffect(() => {
+    if (inlineEdit) showSplit(inlineEdit)
   }, [inlineEdit])
 
   const handleInlineApply = useCallback((replacement: string) => {
@@ -49,7 +45,6 @@ export function AssistedConsoleEditor({ value, onChange, language, model, placeh
 
   const split = inlineEdit && model ? splitAfterSelection(value, inlineEdit) : null
 
-  // While splitting, the frame is a plain scroll viewport so the whole value scrolls with the panel inline
   return (
     <div ref={frameRef} className={cn("relative flex-1 min-h-0", split ? "overflow-y-auto" : "flex flex-col", className)}>
       {children}
@@ -77,7 +72,7 @@ export function AssistedConsoleEditor({ value, onChange, language, model, placeh
   )
 }
 
-/** Split `text` at the newline ending the selection's last line, which neither part keeps. `bottom` is null when no line follows. */
+/** Splits at the newline ending the selection's last line; `bottom` is null when no line follows. */
 function splitAfterSelection(text: string, selection: InlineEditRequest): { top: string; bottom: string | null } {
   // From the last selected character: a selection that includes its line's newline does not reach into the next line
   const newline = text.indexOf("\n", selection.end - 1)

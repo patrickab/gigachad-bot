@@ -12,6 +12,7 @@ Provides:
 Facts:
 - A closed panel keeps the last details mounted, hidden and inert
 - The focus effect on closing runs on the open flag only
+- The diagram's box takes its final size at once and only the panel eases, so a card revealed right after selecting stays visible
 
 ## Directory
 
@@ -33,14 +34,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiagramDetails`](#interface-DiagramDetails) | function | ×1 | ×2 | Lays a diagram out with the details of what is selected; fills its parent's box. | `src/frontend/components/diagram/DiagramDetails.tsx:93-136` |
+| [`DiagramDetails`](#interface-DiagramDetails) | function | ×1 | ×2 | Lays a diagram out with the details of what is selected; fills its parent's box. | `src/frontend/components/diagram/DiagramDetails.tsx:72-118` |
 
 <a id="interface-DiagramDetails"></a>
 
-**`DiagramDetails`** · `src/frontend/components/diagram/DiagramDetails.tsx:93-136` · function · ×1 files · ×2 uses
+**`DiagramDetails`** · `src/frontend/components/diagram/DiagramDetails.tsx:72-118` · function · ×1 files · ×2 uses
 
 ```tsx
-export function DiagramDetails({ children, details, title, actions, onClose, label, focusAfterClose }: DiagramDetailsProps): ReactElement
+export function DiagramDetails({ children, details, title, actions, onClose, label }: DiagramDetailsProps): ReactElement
 ```
 
 Lays a diagram out with the details of what is selected; fills its parent's box.

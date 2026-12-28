@@ -114,11 +114,11 @@ export interface CentralRules {
    */
   landsAs: "merge-commit" | "committed-worktree";
   /**
-   * Which gates a landing passes in the merge queue, and so when the landed commit counts as green.
+   * Which gates a landing passes in the merge queue and, merged with another host's landing, before its push, and so when the landed commit counts as green.
    * - `merge-gates` (plan, wave): the full suite, not again on the commit it passed on before. The landed commit is green
    *   at once, and what lands on the target is told of it
-   * - `blocking-gates` (chat): those a lone task's merge must pass, since a user waits for the landing; the caller may skip
-   *   them. The full run after the landing proves the commit and tells what lands on the target
+   * - `blocking-gates` (chat): `workspaceLandingGates`, without the full suite, since a user waits for the landing; the
+   *   caller may skip them. The full run after the landing proves the commit and tells what lands on the target
    */
   landingGates: "merge-gates" | "blocking-gates";
   /**

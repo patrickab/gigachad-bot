@@ -1,4 +1,6 @@
-"""Fixtures of the LaTeX route tests: a client on one mounted folder and a document in it (the backend, so only for `tests/`)."""
+"""What the LaTeX tests share: a client on one mounted folder, a document in it and project files."""
+
+from pathlib import Path
 
 import pytest
 
@@ -9,6 +11,15 @@ from tests.support.file_roots import mounted_roots
 from tests.support.routes import request_identity, route_client
 from tests.support.scope import RecordingScope
 
+ROOT_SOURCE = "\\documentclass{article}\n\\begin{document}\n\\end{document}\n"
+
+
+def write_files(base: Path, files: dict[str, str]) -> None:
+    for name, content in files.items():
+        path = base / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+
 
 @pytest.fixture(name="scope")
 def scope_fixture():
@@ -17,7 +28,6 @@ def scope_fixture():
 
 @pytest.fixture(name="vault")
 def vault_fixture(tmp_path):
-    """The only mount of `tex_client`."""
     path = tmp_path / "vault"
     path.mkdir()
     return path

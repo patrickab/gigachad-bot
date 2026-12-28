@@ -1,4 +1,3 @@
-/** Tests of the wiki panel's pure logic: the page HTML shows every section, escapes every string, renders markdown only through the renderer and links exactly the paths the graph holds. */
 import { expect, test } from "bun:test";
 import type { DirectoryMapView, FileInterface, FileMapView, FileNote, Overview } from "../../index.ts";
 import type { MapNode } from "../types.ts";
@@ -20,12 +19,10 @@ function contextOf(nodes: readonly MapNode[], renderMarkdown: (markdown: string)
   return { renderMarkdown, nodeById: (id) => nodesById.get(id) };
 }
 
-/** A context whose graph holds a node for every id. */
 function everyNodeContext(renderMarkdown: (markdown: string) => string): PageContext {
   return { renderMarkdown, nodeById: (id) => fileNode(id) };
 }
 
-/** The markup of the tables below as escapeHtml gives it. */
 function escapedItalics(markup: string): string {
   return markup.replaceAll("<i>", "&lt;i&gt;").replaceAll("</i>", "&lt;/i&gt;");
 }

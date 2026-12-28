@@ -1,12 +1,10 @@
-// Conformance suite: a notice a harness raises in a turn is a `notice` item, live and in the transcript, never a
-// `native` item. Runs only for a subject with the `notify` scenario. Uses the `Engine` contract only.
+// Conformance suite: a notice the harness raises in a turn is a `notice` item, never a `native` one.
 import { describe, expect, test } from "bun:test";
-import type { AgentDefinition, SessionId, TranscriptItem } from "harness-bridge";
+import type { SessionId, TranscriptItem } from "harness-bridge";
 
-import { itemEventsUntilEnded, transcriptOf, useEngine, type ConformanceSubject } from "./subject";
+import { createSubjectSession, itemEventsUntilEnded, transcriptOf, useEngine, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 
 type NoticeItem = Extract<TranscriptItem, { type: "notice" }>;
 type NoticeLevel = NoticeItem["level"];
@@ -17,16 +15,9 @@ export function registerNoticeSuite(subject: ConformanceSubject): void {
     const notify = subject.scenarios.notify;
 
     async function newSession(): Promise<SessionId> {
-      const created = await engine().createSession({
-        agent: EMPTY_AGENT,
-        harness: subject.harness,
-        model: subject.model,
-        workspace: await subject.workspace(),
-      });
-      return created.id;
+      return (await createSubjectSession(engine(), subject)).id;
     }
 
-    /** Runs a turn raising the notice; answers the turn's items, live and stored. */
     async function raiseNotice(session: SessionId, level: NoticeLevel, text: string) {
       const events = engine().events({ session })[Symbol.asyncIterator]();
       try {

@@ -1,10 +1,5 @@
-// The one tool through which agents use their pools: list, send, ask, reply, read.
-// - The sender is the seat of the calling session; no input names it
-// - No action waits: an answer arrives later as a message
-// - Writes only through `post`, reads the store and the owner; every refusal says what to do instead
-// - The tool's description and texts are all an agent knows about pools
-// Consumes: `PoolOwner` (types.ts), the store (store.ts) and `agentText` (agentText.ts). The pools serve it as
-// `MessagePools.tool`; `poolToolListing` is its listing alone, for a program that offers it without a tool server.
+// The one tool through which agents use their pools: list, send, ask, reply, read. The calling session's seat is the
+// sender, and no action waits for an answer.
 import type { Json, SessionId } from "../contract";
 import type { Tool, ToolResult } from "../tools/types";
 import { agentText } from "./agentText";
@@ -19,7 +14,6 @@ type PoolToolOptions = {
   name: string;
   owner: PoolOwner;
   store: MessageStore;
-  /** Stores a message, waits for the first call of its reaction and starts its delivery. */
   post(draft: MessageDraft): Promise<PoolMessage>;
 };
 
@@ -104,7 +98,7 @@ async function runAction(options: PoolToolOptions, session: SessionId, input: In
   }
 }
 
-/** The seat in the call's `pool`, or without one every seat. */
+/** The seats in the call's `pool`, or without one every seat. */
 function namedSeats(seats: Seat[], input: Input): Seat[] {
   const pool = optionalString(input, "pool");
   if (pool === undefined) return seats;
@@ -186,7 +180,6 @@ async function ask(options: PoolToolOptions, seats: Seat[], input: Input): Promi
   return `Question ${question.id} stored for ${member.address}. The answer arrives later as a message: do not wait or poll for it`;
 }
 
-/** The fields every new message has, from the caller's seat. */
 function addressed(seat: Seat, to: Address, text: string, input: Input) {
   const data = input.data === undefined || input.data === null ? {} : { data: input.data };
   return { pool: seat.pool.name, from: seat.address, to, text, ...data };

@@ -1,5 +1,3 @@
-"""The real /api/chat router streams over unbuffered SSE, with only the provider call faked out."""
-
 from typing import Any
 from uuid import uuid4
 
@@ -32,7 +30,7 @@ def _chat_client(monkeypatch: pytest.MonkeyPatch, *, has_host_access: bool = Fal
 
 @pytest.fixture(autouse=True)
 def _offered_tools(monkeypatch: pytest.MonkeyPatch) -> None:
-    """genai-host's chat route offers a web search, and every model sees images."""
+    """A chat may call a web search, and every model sees images."""
 
     async def list_tools(_chat_id: str, enabled: list[str], *, has_host_access: bool) -> list[Tool]:  # noqa: ARG001
         return [Tool("web_search", "d", {"type": "object"})] if "web_search" in enabled else []
@@ -67,7 +65,6 @@ def _sse_events(body: str) -> list[tuple[str, str]]:
 
 
 def test_chat_route_streams_tool_events_over_sse(monkeypatch: pytest.MonkeyPatch) -> None:
-    """End to end over the wire: a tool call reaches the browser as its own SSE events."""
     rounds = [
         streamed([tool_chunk(0, "call_a", "web_search", '{"query": "cheesecake"}')]),
         streamed([text_chunk("Try [ap]")]),
@@ -99,7 +96,6 @@ def test_chat_route_streams_tool_events_over_sse(monkeypatch: pytest.MonkeyPatch
 
 
 def test_chat_route_streams_plain_turn_without_proxy_buffering(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The ordinary chat path uses the same unbuffered SSE contract as tool turns."""
     monkeypatch.setattr(completions, "stream_text", lambda *_, **__: streamed(["First", " answer"]))
 
     response = _chat_client(monkeypatch).post(
@@ -114,8 +110,6 @@ def test_chat_route_streams_plain_turn_without_proxy_buffering(monkeypatch: pyte
 
 
 def test_a_model_the_gateway_does_not_serve_reaches_the_browser_as_an_error_event(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The plain path opens the gateway stream inside the SSE response, so the named model reaches the UI."""
-
     def unserved(model: str, *_: Any, **__: Any) -> Any:
         raise completions.ModelNotServed(f"Model {model} is not served by genai-host's gateway (unknown model nope/x).")
 
@@ -129,7 +123,7 @@ def test_a_model_the_gateway_does_not_serve_reaches_the_browser_as_an_error_even
 
 @pytest.mark.parametrize("tools", [["memory"], ["web_search", "memory"]])
 def test_a_request_naming_the_retired_memory_toggle_is_answered_without_it(monkeypatch: pytest.MonkeyPatch, tools) -> None:
-    """Old clients and saved settings still send `memory`: the turn is served, nothing of memory reaches the model."""
+    """Old clients and saved settings still send `memory`."""
     offers: list[list[str]] = []
     system_prompts: list[str] = []
 
@@ -157,7 +151,6 @@ def test_a_request_naming_the_retired_memory_toggle_is_answered_without_it(monke
 def test_a_called_skill_replaces_the_prompt_and_runs_without_tools(
     monkeypatch: pytest.MonkeyPatch, sees_images: bool, model: str
 ) -> None:
-    """`$latex-ocr` needs a model that sees the attached image: the chat's own, else the user's vision model."""
     monkeypatch.setattr(pi_models, "sees_images", lambda _model: sees_images)
     turns: list[tuple[str, list[dict[str, Any]], Any]] = []
 
@@ -225,7 +218,6 @@ def test_a_message_that_only_looks_like_a_skill_is_an_ordinary_one(monkeypatch: 
 
 
 def test_only_a_chat_that_draws_diagrams_is_told_so(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The editor's assistants ask for raw text that goes into the document as it is."""
     sent: list[str] = []
 
     def fake_stream(_model: str, messages: list[dict[str, Any]], **_: Any) -> Any:

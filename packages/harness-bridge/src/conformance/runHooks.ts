@@ -1,9 +1,4 @@
-// Conformance suite: run hooks (`createSession`'s `hooks`, `attachHooks`) on every subject.
-// `onRunEnd` is checked against `awaitTurn` and the transcript's text, its `continue` and `stop` by the runs they start
-// or drop, `onUsage` with the `reportUsage` scenario. `beforeTool` is refused where the harness lacks `toolHooks`;
-// where it declares it, a path guard on the session's workspace (the consumer's allowed root) is checked through the
-// `writeFile` and `readFile` scenarios, the files on disk, the transcript, the session's events and `pendingDialogs`.
-// Busy turns are always interrupted before their test ends. Uses the `Engine` contract only.
+// Conformance suite of run hooks, given to `createSession` or `attachHooks`: `onRunEnd`, `onUsage` and `beforeTool`.
 import { describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
@@ -25,8 +20,11 @@ import type {
 } from "harness-bridge";
 
 import {
+  createSubjectSession,
+  EMPTY_AGENT,
   pause,
   rejectionOf,
+  requiredScenario,
   textMessage,
   transcriptOf,
   transcriptWhen,
@@ -36,7 +34,6 @@ import {
 } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const UNKNOWN_SESSION = "unknown-session" as SessionId;
 /** How long `onUsage` holds its call: long enough for further usage updates to arrive meanwhile. */
 const USAGE_HOOK_HOLD_MS = 700;
@@ -50,9 +47,7 @@ const OUTSIDE_ROOT_REASON_LINE = "Writes outside the allowed root are denied";
 const LONG_CONTENT = `${"every line of this file must reach decide\n".repeat(200)}end`;
 /** How long a call without a registered `decide` is watched to stay undecided. */
 const UNDECIDED_WATCH_MS = 1_500;
-const TRANSCRIPT_POLL_MS = 100;
 
-/** Entries recorded by a hook, awaited by count. */
 class Recording<Entry> {
   readonly entries: Entry[] = [];
   private wakeWaiters: (() => void)[] = [];
@@ -79,7 +74,6 @@ function recordingRunEnds(decisions: RunEndDecision[] = []): { runEnds: Recordin
   return { runEnds, onRunEnd };
 }
 
-/** Whether every path a call writes lies inside `root`; `unknown` targets are not. */
 function isInsideRoot(writes: ToolCallRequest["writes"], root: string): boolean {
   if (writes === "unknown") return false;
   return writes.every((path) => !relative(root, path).startsWith(".."));
@@ -104,7 +98,7 @@ function itemsOfCall(items: TranscriptItem[], callId: string) {
   };
 }
 
-/** The session's events until `turn` ends, read from an iteration opened before the turn was sent. */
+/** The events until `turn` ends; `events` must have been opened before the turn was sent. */
 async function eventsUntilEnded(events: AsyncIterator<EngineEvent>, turn: TurnId): Promise<EngineEvent[]> {
   const seen: EngineEvent[] = [];
   while (true) {
@@ -120,36 +114,12 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
     const engine = useEngine(subject);
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
 
-    async function newSession(hooks?: RunHooks, workspace?: string): Promise<SessionId> {
-      return newSessionOn(engine(), hooks, workspace ?? (await subject.workspace()));
-    }
-
-    async function newSessionOn(connection: Engine, hooks: RunHooks | undefined, workspace: string): Promise<SessionId> {
-      const created = await connection.createSession({
-        agent: EMPTY_AGENT,
-        harness: subject.harness,
-        model: subject.model,
-        workspace,
-        hooks,
-      });
-      return created.id;
+    async function newSession(hooks?: RunHooks, workspace?: string, connection: Engine = engine()): Promise<SessionId> {
+      return (await createSubjectSession(connection, subject, { hooks, workspace })).id;
     }
 
     function send(session: SessionId, text: string, delivery?: "queue"): Promise<TurnId> {
       return engine().send(session, { message: textMessage(text), delivery });
-    }
-
-    function readFileScenario(path: string): string {
-      const readFileOf = subject.scenarios.readFile;
-      if (readFileOf === undefined) throw new Error(`${subject.name} declares toolHooks but has no readFile scenario`);
-      return readFileOf(path);
-    }
-
-    /** Resolves once the session's transcript shows a tool call. */
-    async function untilToolCallShown(session: SessionId): Promise<void> {
-      while (!(await transcriptOf(engine(), session)).some((item) => item.type === "tool_call")) {
-        await pause(TRANSCRIPT_POLL_MS);
-      }
     }
 
     test(
@@ -377,11 +347,7 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
         expect(denied!.writes).toEqual([resolve(workspace, outsidePath)]);
         expect(allowed).toMatchObject({ session, turn: allowedTurn, writes: [join(workspace, "inside.txt")] });
 
-        const transcript = await transcriptWhen(engine(), session, (items) => {
-          const { result: deniedResult } = itemsOfCall(items, denied!.callId);
-          const { result: allowedResult } = itemsOfCall(items, allowed!.callId);
-          return deniedResult?.output !== "" && allowedResult !== undefined;
-        });
+        const transcript = await transcriptOf(engine(), session);
         const deniedItems = itemsOfCall(transcript, denied!.callId);
         expect(deniedItems.call).toBeDefined();
         expect(denied!.name).toBe(subject.toolNames.write!);
@@ -407,11 +373,9 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
         expect((await engine().awaitTurn(turn)).status).toBe("completed");
 
         expect(existsSync(join(workspace, "never.txt"))).toBe(false);
-        const transcript = await transcriptWhen(engine(), session, (items) =>
-          items.some((item) => item.type === "tool_result" && item.output !== ""),
-        );
+        const transcript = await transcriptOf(engine(), session);
         const result = transcript.find((item) => item.type === "tool_result");
-        expect(result).toMatchObject({ isError: true });
+        expect(result).toMatchObject({ isError: true, output: expect.stringMatching(/./) });
       },
       TURN_TIMEOUT_MS,
     );
@@ -427,7 +391,8 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
         await writeFile(join(ungatedWorkspace, "notes.txt"), "read me");
         const ungated = pathGuard(ungatedWorkspace);
         const ungatedSession = await newSession({ beforeTool: ungated.beforeTool }, ungatedWorkspace);
-        const ungatedTurn = await send(ungatedSession, readFileScenario("notes.txt"));
+        const readNotes = requiredScenario(subject, "readFile")("notes.txt");
+        const ungatedTurn = await send(ungatedSession, readNotes);
         expect((await engine().awaitTurn(ungatedTurn)).status).toBe("completed");
         expect(ungated.calls.entries).toEqual([]);
 
@@ -435,7 +400,7 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
         await writeFile(join(gatedWorkspace, "notes.txt"), "read me");
         const gated = pathGuard(gatedWorkspace, [readToolName]);
         const gatedSession = await newSession({ beforeTool: gated.beforeTool }, gatedWorkspace);
-        const gatedTurn = await send(gatedSession, readFileScenario("notes.txt"));
+        const gatedTurn = await send(gatedSession, readNotes);
         expect((await engine().awaitTurn(gatedTurn)).status).toBe("completed");
         expect(await gated.calls.untilCount(1)).toEqual([
           expect.objectContaining({ session: gatedSession, turn: gatedTurn, name: readToolName, writes: [] }),
@@ -450,11 +415,11 @@ export function registerRunHookSuite(subject: ConformanceSubject): void {
         if (!harnessCapabilities().has("toolHooks")) return;
         const workspace = await subject.workspace();
         const creator = await subject.connect();
-        const session = await newSessionOn(creator, { beforeTool: ALLOW_EVERY_TOOL }, workspace);
+        const session = await newSession({ beforeTool: ALLOW_EVERY_TOOL }, workspace, creator);
         await creator.close();
 
         const turn = await send(session, subject.scenarios.writeFile("waited.txt", "after the attach"));
-        await untilToolCallShown(session);
+        await transcriptWhen(engine(), session, (items) => items.some((item) => item.type === "tool_call"));
         await pause(UNDECIDED_WATCH_MS);
         expect(existsSync(join(workspace, "waited.txt"))).toBe(false);
         expect((await engine().getSession(session)).status).toBe("running");

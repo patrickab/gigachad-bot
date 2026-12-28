@@ -24,14 +24,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`expandHome`](#interface-expandHome) | function | ×5 | ×6 | `path` with a leading `~` or `~/` replaced by the home directory; any other path, `~name` included, as written. | `packages/harness-bridge/src/places/expandHome.ts:9-12` |
+| [`expandHome`](#interface-expandHome) | function | ×5 | ×6 | Any path but `~` and `~/...` stays as written, also `~name`. The result is not normalized. | `packages/harness-bridge/src/places/expandHome.ts:5-8` |
 
 <a id="interface-expandHome"></a>
 
-**`expandHome`** · `packages/harness-bridge/src/places/expandHome.ts:9-12` · function · ×5 files · ×6 uses
+**`expandHome`** · `packages/harness-bridge/src/places/expandHome.ts:5-8` · function · ×5 files · ×6 uses
 
 ```ts
 export function expandHome(path: string): string
 ```
 
-`path` with a leading `~` or `~/` replaced by the home directory; any other path, `~name` included, as written.
+Any path but `~` and `~/...` stays as written, also `~name`. The result is not normalized.

@@ -33,7 +33,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isSilentShellNotice`](#interface-isSilentShellNotice) | function | ×1 | ×1 | A background session that ended well: meant for the agent, the transcript leaves it out. | `src/frontend/features/pi/ShellNotices.tsx:12-16` |
+| [`isSilentShellNotice`](#interface-isSilentShellNotice) | function | ×1 | ×1 | The session ended well: the notice is for the agent only, the transcript leaves it out. | `src/frontend/features/pi/ShellNotices.tsx:12-16` |
 
 <a id="interface-isSilentShellNotice"></a>
 
@@ -43,4 +43,4 @@ Facts:
 export function isSilentShellNotice(message: CustomMessage): boolean
 ```
 
-A background session that ended well: meant for the agent, the transcript leaves it out.
+The session ended well: the notice is for the agent only, the transcript leaves it out.

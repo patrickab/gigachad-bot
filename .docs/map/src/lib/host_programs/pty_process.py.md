@@ -19,7 +19,7 @@ A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PtyProcess`](#interface-PtyProcess) | class | ×2 | ×5 | One process in its own session on a PTY; a program whose output is not read gets blocked. | `src/lib/host_programs/pty_process.py:50-185` |
+| [`PtyProcess`](#interface-PtyProcess) | class | ×2 | ×5 | One process in its own session on a PTY; a program whose output is not read gets blocked. | `src/lib/host_programs/pty_process.py:50-197` |
 | [`terminal_environment`](#interface-terminal_environment) | function | ×1 | ×1 | The user's program environment for a true-color terminal. | `src/lib/host_programs/pty_process.py:43-47` |
 | [`claim_controlling_terminal`](#interface-claim_controlling_terminal) | function | ×0 | ×0 | Make the PTY the child's controlling terminal so resizes deliver SIGWINCH. | `src/lib/host_programs/pty_process.py:31-33` |
 | [`is_hung_up`](#interface-is_hung_up) | function | ×0 | ×0 | Whether no program holds the terminal any more; its output may still wait. | `src/lib/host_programs/pty_process.py:36-40` |
@@ -27,7 +27,7 @@ A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on
 
 <a id="interface-PtyProcess"></a>
 
-**`PtyProcess`** · `src/lib/host_programs/pty_process.py:50-185` · class · ×2 files · ×5 uses
+**`PtyProcess`** · `src/lib/host_programs/pty_process.py:50-197` · class · ×2 files · ×5 uses
 
 ```python
 class PtyProcess

@@ -1,28 +1,12 @@
-// The factory's analytics page: its `insights` answer for all waves or one.
-// - All waves open with what stands out (./InsightSummary); every chart below it is collapsed under "Details", drawn when opened.
-//   One wave, or an answer without a summary (an older factory release), shows its charts at once
-// - A wave named there becomes the scope, also one the session's own list does not hold
-// - Every figure is the answer's: this file only formats and maps it onto chart rows (./InsightCharts, contract insights-ui)
-// - Per-role figures come as a partial record by role: views list the present roles in the answer's key order
-// - Outliers become their role row's `ChartPoint`s, so box mode draws them; each opens its agent page (./agentWindow),
-//   inert without a window host. The answer names an outlier by handle only, so it shows its wave tag and handle
-// - Every null reads "unknown" here, "not recorded" in the context, runtime and blocker views; never 0
-// - A failed call or a rejected answer is one problem line with its text
-// - "Where the time went": wall time by role for all waves, the wave's agents as swimlanes (./InsightSwimlanes) for one;
-//   the runtime breakdown and parallelism (./InsightRuntime) beside either
-// - "Standstills" (./InsightStandstills): how long waves stood still, by plan, week and cause
-// - Context cost (./InsightContext) under the money, blockers and the error log (./InsightBlockers) in their own section,
-//   specifications (./InsightSpecifications) for all waves only; the views compute nothing
-// - "Hand-overs" (./InsightHandOvers): its own section, since some roles there have no row in the table of roles; absent without any
-// - Per task: the answer's task box, bars at its median (the answer gives no mean)
-// - A scope with waves before the run facts notes the coverage (`facts`)
-// - One wave selected: its per-agent `waves.table` (./waveAnalytics) stays as a collapsed drill-down, loaded when opened
+// The factory's analytics page: shows the `insights` answer for all waves or for one.
+// One selected wave also has its agents' table (`waves.table`), loaded when opened.
 "use client"
 
-import { useEffect, useState, type KeyboardEvent, type ReactNode } from "react"
+import { useState, type KeyboardEvent, type ReactNode } from "react"
 import type { AgentType, FiveNumbers, InsightOutlier, RoleInsight, RoleSum, WaveTable } from "agent-factory/answers"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StyledSelect } from "@/components/ui/StyledSelect"
+import { useLoaded } from "@/hooks/useLoaded"
 import { callFactory } from "@/lib/client"
 import { parseFactoryAnswer, type FactoryInsights } from "@/lib/domain/factoryAnswers"
 import { useAgentWindow, type OpenAgentWindow } from "./agentWindow"
@@ -49,26 +33,12 @@ const SECTION_TITLE = "font-sans text-[12px] text-ink"
 const NOTE = "font-sans text-[9px] text-ink-faint"
 
 type Wave = { id: string; tag: string }
-type Read<T> = { value: T } | { problem: string } | null
+type Loaded<T> = ReturnType<typeof useLoaded<string, T>>
 type Formatter = (value: number) => string
 type RoleEntry = [AgentType, RoleInsight]
 
-function known(value: number | null, format: Formatter): string {
+function formatKnown(value: number | null, format: Formatter): string {
   return value === null ? UNKNOWN : format(value)
-}
-
-/** Calls `load` for `key`; a result of an older key never shows. `load` must be a stable (module-level) function. */
-function useFactoryRead<T>(key: string, load: (key: string) => Promise<T>): Read<T> {
-  const [result, setResult] = useState<{ key: string; read: Read<T> }>({ key, read: null })
-  useEffect(() => {
-    let isCurrent = true
-    load(key).then(
-      (value) => { if (isCurrent) setResult({ key, read: { value } }) },
-      (error: unknown) => { if (isCurrent) setResult({ key, read: { problem: describeError(error) } }) },
-    )
-    return () => { isCurrent = false }
-  }, [key, load])
-  return result.key === key ? result.read : null
 }
 
 async function loadInsights(wave: string): Promise<FactoryInsights> {
@@ -82,16 +52,16 @@ function loadWaveTable(wave: string): Promise<WaveTable> {
   return callFactory<WaveTable>("waves.table", { wave })
 }
 
-function ReadState<T>({ read, children }: { read: Read<T>; children: (value: T) => ReactNode }) {
-  if (read === null) return <p className="font-sans text-[12px] text-ink-muted">Loading…</p>
-  if ("problem" in read) return <ErrorText>{read.problem}</ErrorText>
-  return children(read.value)
+function LoadedContent<T>({ loaded, children }: { loaded: Loaded<T>; children: (value: T) => ReactNode }) {
+  if (loaded.error !== null) return <ErrorText>{describeError(loaded.error)}</ErrorText>
+  if (loaded.value === undefined) return <p className="font-sans text-[12px] text-ink-muted">Loading…</p>
+  return children(loaded.value)
 }
 
 export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode {
   const [scope, setScope] = useState(ALL_WAVES)
-  const read = useFactoryRead(scope, loadInsights)
-  /** The last wave opened from the summary: other sessions' waves are not in `waves`. */
+  const insights = useLoaded(scope, loadInsights)
+  // A wave opened from the summary can belong to another session, so `waves` lacks it
   const [openedWave, setOpenedWave] = useState<Wave | null>(null)
   const listed = openedWave && !waves.some((wave) => wave.id === openedWave.id) ? [...waves, openedWave] : waves
   const selectedWave = listed.find((wave) => wave.id === scope)
@@ -114,20 +84,21 @@ export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode {
           </button>
         )}
       </div>
-      <ReadState read={read}>{(answer) => <Insights answer={answer} onOpenWave={openWave} />}</ReadState>
+      <LoadedContent loaded={insights}>{(answer) => <Insights answer={answer} onOpenWave={openWave} />}</LoadedContent>
       {selectedWave && <WaveDrillDown key={selectedWave.id} wave={selectedWave} />}
     </div>
   )
 }
 
 function Insights({ answer, onOpenWave }: { answer: FactoryInsights; onOpenWave: OpenWave }) {
+  // An older factory release answers without a summary
   if (!answer.summary) return <InsightDetails answer={answer} />
   return (
     <>
       <SummaryViews summary={answer.summary} at={answer.at} onOpenWave={onOpenWave} />
-      <Drawer title="Details">
+      <LazyDetails title="Details">
         <div className="flex flex-col gap-3 pt-2"><InsightDetails answer={answer} /></div>
-      </Drawer>
+      </LazyDetails>
     </>
   )
 }
@@ -192,7 +163,6 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-/** The note when some waves of the scope predate the run facts (launch context, runtime, errors). */
 function FactsCoverage({ facts, waves }: { facts: FactoryInsights["facts"]; waves: number }) {
   if (facts.uncovered.length === 0) return null
   return <p className={NOTE}>Launch context, runtime and error figures cover {facts.covered.length} of {waves} waves.</p>
@@ -203,13 +173,13 @@ function Headline({ answer }: { answer: FactoryInsights }) {
   return (
     <section aria-label="Headline" className="flex flex-col gap-1">
       <div className="flex flex-wrap gap-4">
-        <Figure label="Cost" value={known(totals.cost, formatCost)} isLarge />
-        <Figure label="Runtime" value={known(totals.wallMs, formatDuration)} isLarge />
+        <Figure label="Cost" value={formatKnown(totals.cost, formatCost)} isLarge />
+        <Figure label="Runtime" value={formatKnown(totals.wallMs, formatDuration)} isLarge />
       </div>
       <div className="flex flex-wrap gap-4">
-        <Figure label="Duration per task, median" value={known(taskBox.durationMs?.median ?? null, formatDuration)} />
-        <Figure label="Cost per task, median" value={known(taskBox.cost?.median ?? null, formatCost)} />
-        <Figure label="Cache share" value={known(totals.cacheShare, formatShare)} />
+        <Figure label="Duration per task, median" value={formatKnown(taskBox.durationMs?.median ?? null, formatDuration)} />
+        <Figure label="Cost per task, median" value={formatKnown(taskBox.cost?.median ?? null, formatCost)} />
+        <Figure label="Cache share" value={formatKnown(totals.cacheShare, formatShare)} />
       </div>
     </section>
   )
@@ -225,7 +195,6 @@ function Figure({ label, value, isLarge = false }: { label: string; value: strin
   )
 }
 
-/** An outlier's name in charts and lists: the answer names it by handle only. */
 const outlierLabel = (outlier: InsightOutlier): string => `${outlier.tag} ${outlier.agent}`
 
 function outlierPoints(role: RoleInsight, metric: InsightOutlier["metric"], openAgentWindow: OpenAgentWindow | null): ChartPoint[] {
@@ -263,7 +232,7 @@ function wallRows(roles: RoleEntry[], openAgentWindow: OpenAgentWindow | null): 
   }))
 }
 
-/** The answer gives tokens, not dollars, by kind; `reasoning` is part of `output`, so it is left out of the stack. */
+// `reasoning` is part of `output`, so it is left out of the stack
 function tokenKindRows(roles: RoleEntry[]): StackedRow[] {
   return roles.map(([name, { tokensByKind }]) => ({
     key: name,
@@ -297,9 +266,9 @@ function RoleTable({ roles }: { roles: RoleEntry[] }) {
             <tr key={name}>
               <td className={CELL}>{name}</td>
               <td className={FIGURE_CELL}>{role.agents}</td>
-              <td className={FIGURE_CELL}>{known(role.cost, formatCost)}</td>
-              <td className={FIGURE_CELL}>{known(role.wallMs.sum, formatDuration)}</td>
-              <td className={FIGURE_CELL}>{known(role.wallMs.median, formatDuration)}</td>
+              <td className={FIGURE_CELL}>{formatKnown(role.cost, formatCost)}</td>
+              <td className={FIGURE_CELL}>{formatKnown(role.wallMs.sum, formatDuration)}</td>
+              <td className={FIGURE_CELL}>{formatKnown(role.wallMs.median, formatDuration)}</td>
               <td className={FIGURE_CELL}>{role.turns}</td>
               <td className={FIGURE_CELL}>{role.failedCalls}</td>
             </tr>
@@ -354,8 +323,7 @@ function OutlierLine({ outlier, openAgentWindow }: { outlier: InsightOutlier; op
   )
 }
 
-/** A closed section whose content mounts once opened. */
-function Drawer({ title, children }: { title: string; children: ReactNode }) {
+function LazyDetails({ title, children }: { title: string; children: ReactNode }) {
   const [isOpen, setOpen] = useState(false)
   return (
     <details onToggle={(event) => setOpen(event.currentTarget.open)} className="flex flex-col gap-1">
@@ -366,21 +334,21 @@ function Drawer({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function WaveDrillDown({ wave }: { wave: Wave }) {
-  return <Drawer title={`Agents of ${wave.tag}`}><WaveTableRead wave={wave} /></Drawer>
+  return <LazyDetails title={`Agents of ${wave.tag}`}><LoadedWaveTable wave={wave} /></LazyDetails>
 }
 
-function WaveTableRead({ wave }: { wave: Wave }) {
-  const read = useFactoryRead(wave.id, loadWaveTable)
+function LoadedWaveTable({ wave }: { wave: Wave }) {
+  const waveTable = useLoaded(wave.id, loadWaveTable)
   return (
     <div className="font-mono text-xs">
-      <ReadState read={read}>
+      <LoadedContent loaded={waveTable}>
         {(table) => (
           <>
             <WaveAgentsTable table={table} />
             <p className="px-1.5 text-ink-faint">{table.estimated}</p>
           </>
         )}
-      </ReadState>
+      </LoadedContent>
     </div>
   )
 }

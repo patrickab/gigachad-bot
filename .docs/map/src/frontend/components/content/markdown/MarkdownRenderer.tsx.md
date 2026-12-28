@@ -50,6 +50,7 @@ Facts:
 - [`src/frontend/hooks/usePaletteKey.ts`](../../../hooks/usePaletteKey.ts.md)
 - [`src/frontend/hooks/useThemeName.ts`](../../../hooks/useThemeName.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
+- [`src/frontend/lib/copyText.ts`](../../../lib/copyText.ts.md)
 - [`src/frontend/lib/fileLinks.ts`](../../../lib/fileLinks.ts.md)
 - [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 - [`src/frontend/packages/chat-ui/src/code.css`](../../../packages/chat-ui/src/code.css.md)

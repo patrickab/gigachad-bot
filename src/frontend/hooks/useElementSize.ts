@@ -1,3 +1,4 @@
+// The size of an element on the page, followed as it changes.
 "use client"
 
 import { useLayoutEffect, useState, type RefObject } from "react"
@@ -7,11 +8,7 @@ type Size = { width: number; height: number }
 
 const ZERO_SIZE: Size = { width: 0, height: 0 }
 
-/**
- * Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`; `initial` until the first measurement.
- * A resize commits synchronously (`flushSync`) inside the observer callback, which runs before paint: layouts derived from the size (the composer dock's lift) never show one frame stale, e.g. while zooming.
- * `ref` may also be the element itself, from a callback ref kept in state.
- */
+/** Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the resize. */
 export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE): Size {
   const [size, setSize] = useState(initial)
   useLayoutEffect(() => {
@@ -24,6 +21,7 @@ export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement 
     update(element.offsetWidth, element.offsetHeight)
     if (typeof ResizeObserver === "undefined") return
     const observer = new ResizeObserver(([entry]) => {
+      // Synchronous: a layout derived from the size would else be one frame late
       if (entry) flushSync(() => update(entry.contentRect.width, entry.contentRect.height))
     })
     observer.observe(element)

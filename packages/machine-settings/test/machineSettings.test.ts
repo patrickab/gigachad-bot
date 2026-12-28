@@ -1,10 +1,11 @@
-// The TypeScript reader over machine files of its own: values, sources, the file's path and what is refused.
+// The TypeScript reader over machine files of its own: values, sources, the file's path, refusals and scarcity.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, hostname, tmpdir, totalmem } from "node:os";
 import { dirname, join } from "node:path";
 import { agentSlotsByMemory } from "../src/entries";
-import { MachineFileError, type MachineSettings, machineSettings, machineSettingSources } from "../src/index";
+import { isMachineScarce, MachineFileError, type MachineSettings, machineSettings, machineSettingSources } from "../src/index";
+import { availableMemoryMb } from "../src/scarcity";
 
 const GIB = 2 ** 30;
 const PATH_VARIABLES = ["GIGACHAD_MACHINE_FILE", "XDG_CONFIG_HOME", "HOME"] as const;
@@ -181,7 +182,25 @@ test("the longest name is accepted", () => {
   expect(machineSettings().name).toBe(longestName);
 });
 
-/** Both readers refuse the file with one line that begins with `messageStart`. */
+test.each([
+  [{ load: 8, availableMb: 5000 }, false],
+  [{ load: 8.1, availableMb: 5000 }, true],
+  [{ load: 8, availableMb: 4999 }, true],
+])("%j is scarce: %p", (load, isScarce) => {
+  writeFileSync(machineFile, "cores: 8\nappStopBelowMb: 5000\n");
+  expect(isMachineScarce(load)).toBe(isScarce);
+});
+
+test("unknown available memory does not count as scarce", () => {
+  writeFileSync(machineFile, "cores: 8\nappStopBelowMb: 5000\n");
+  const availableMb = availableMemoryMb("MemTotal: 1024 kB\n");
+  expect(isMachineScarce({ load: 1, availableMb })).toBe(false);
+});
+
+test("available memory is read in MiB", () => {
+  expect(availableMemoryMb("MemTotal: 4096 kB\nMemAvailable:    2048 kB\n")).toBe(2);
+});
+
 function expectRefusal(messageStart: string): void {
   for (const read of [machineSettings, machineSettingSources]) {
     const error = thrownBy(read);

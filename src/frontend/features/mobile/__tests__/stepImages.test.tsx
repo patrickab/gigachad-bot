@@ -1,4 +1,3 @@
-// Images a tool call returned show on the phone without a tap, once, also when its steps are open.
 import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it } from "vitest"
 import type { StepItem } from "../thread/transcriptRows"

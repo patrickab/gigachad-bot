@@ -34,11 +34,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`memoryTools`](#interface-memoryTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/memory.ts:12-20` |
+| [`memoryTools`](#interface-memoryTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/memory.ts:7-15` |
 
 <a id="interface-memoryTools"></a>
 
-**`memoryTools`** · `genai-host/src/tools/memory.ts:12-20` · constant · ×1 files · ×1 uses
+**`memoryTools`** · `genai-host/src/tools/memory.ts:7-15` · constant · ×1 files · ×1 uses
 
 ```ts
 export const memoryTools: ToolFactory

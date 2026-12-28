@@ -6,6 +6,7 @@ The factory answers agents in compact text that is hard for a person to scan. Th
 
 Consumes:
 - The version 1 card in the details of a message, tool result or notice entry; the card is never derived from the agent's text
+- The severity names and the reader of older ones from the agent contracts (`agent-definitions/contracts`)
 
 Provides:
 - The rendering of factory notices, brainstorm digests and `factory` tool calls and results
@@ -20,6 +21,7 @@ State:
 
 Facts:
 - A message without a card of a known version falls back to Pi's own rendering
+- A finding's severity is read when the card is taken from the details: an older name (blocker, major, minor) is shown under today's, and a name that never was one throws
 - Notices have two renderers: one for today's transcript entries, one for old notices in stored sessions that were shown messages
 - For a notice, the switch shows the brief, which is what the model received, not the whole notice text
 - Setting the status on a toggle is what makes Pi redraw the cards

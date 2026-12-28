@@ -72,22 +72,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiSessionPicker`](#interface-PiSessionPicker) | function | ×1 | ×1 | Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first,… | `src/frontend/features/pi/PiSessionPicker.tsx:186-345` |
+| [`PiSessionPicker`](#interface-PiSessionPicker) | function | ×1 | ×1 | The sessions most recently used first, the front tab's highlighted, filtered by project with Tab and by name or content… | `src/frontend/features/pi/PiSessionPicker.tsx:174-333` |
 
 <a id="interface-PiSessionPicker"></a>
 
-**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:186-345` · function · ×1 files · ×1 uses
+**`PiSessionPicker`** · `src/frontend/features/pi/PiSessionPicker.tsx:174-333` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceItem, inNewTab?: boolean) => void })
 ```
 
-Panel over every Pi coding session, opened by Alt+A (G5) and docked under the top bar, the most recently used first, the front tab's thread highlighted; a hovered session previews its transcript.
+The sessions most recently used first, the front tab's highlighted, filtered by project with Tab and by name or content when typing.
 
-- Tab / Shift+Tab cycles the project filter: All, then projects (repositories) by last use
-- Typing filters by title and directory and searches the threads' transcripts, matches show their snippet
-- A content match lists the thread's hits, picking one opens the thread at that hit (`focusThreadSearchHit`)
-- Picking a session opens it, or switches to the tab already showing it
-- Ctrl+P pins or unpins the highlighted row, with the panel closed the front tab's thread; a pinned one stays in the sidebar's inbox
-- Delete at the search's end arms the highlighted row: Delete again deletes it, `a` archives it, any other key disarms. The front tab showing it falls back to the start page, the picker stays open
-- The last Tab stop, Archive, lists the archived sessions; picking one restores it (back to the other stops) and opens it
+- Ctrl+P pins the highlighted row, with the panel closed the front tab's thread
+- Delete arms a row: Delete again deletes it, `a` archives it, any other key disarms
+- Picking an archived session restores it

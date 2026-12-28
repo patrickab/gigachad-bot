@@ -39,69 +39,63 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DesktopModeSetting`](#interface-DesktopModeSetting) | function | ×1 | ×1 | Settings row that shows whether the app runs the server's dev frontend and switches the mode; the app restarts. | `src/frontend/features/settings/ServerAddress.tsx:102-128` |
-| [`ServerAddressForm`](#interface-ServerAddressForm) | function | ×1 | ×1 | Address input that stores what the user submits; the app restarts on success. | `src/frontend/features/settings/ServerAddress.tsx:22-52` |
-| [`ServerAddressGate`](#interface-ServerAddressGate) | function | ×1 | ×2 | The phone UI, or the prompt while the app has no server address; for the browser only, the prerender knows no platform. | `src/frontend/features/settings/ServerAddress.tsx:60-62` |
-| [`ServerAddressPrompt`](#interface-ServerAddressPrompt) | function | ×1 | ×1 | Full-window prompt for the server address, shown by the desktop app before it reaches any backend. | `src/frontend/features/settings/ServerAddress.tsx:65-78` |
-| [`ServerAddressSetting`](#interface-ServerAddressSetting) | function | ×1 | ×1 | Settings row with the current server address and a form to change it; for the desktop app, where one is stored. | `src/frontend/features/settings/ServerAddress.tsx:81-99` |
-| [`isServerAddressMissing`](#interface-isServerAddressMissing) | function | ×1 | ×2 | Whether this is the app before its first server address: nothing may call the backend yet. | `src/frontend/features/settings/ServerAddress.tsx:55-57` |
+| [`DesktopModeSetting`](#interface-DesktopModeSetting) | function | ×1 | ×1 |  | `src/frontend/features/settings/ServerAddress.tsx:94-120` |
+| [`ServerAddressForm`](#interface-ServerAddressForm) | function | ×1 | ×1 |  | `src/frontend/features/settings/ServerAddress.tsx:16-46` |
+| [`ServerAddressGate`](#interface-ServerAddressGate) | function | ×1 | ×2 | Client only: the prerender knows no platform | `src/frontend/features/settings/ServerAddress.tsx:54-56` |
+| [`ServerAddressPrompt`](#interface-ServerAddressPrompt) | function | ×1 | ×1 | Renders before any backend is known: must not call one | `src/frontend/features/settings/ServerAddress.tsx:59-72` |
+| [`ServerAddressSetting`](#interface-ServerAddressSetting) | function | ×1 | ×1 |  | `src/frontend/features/settings/ServerAddress.tsx:74-92` |
+| [`isServerAddressMissing`](#interface-isServerAddressMissing) | function | ×1 | ×2 | While true, nothing may call the backend | `src/frontend/features/settings/ServerAddress.tsx:49-51` |
 
 <a id="interface-DesktopModeSetting"></a>
 
-**`DesktopModeSetting`** · `src/frontend/features/settings/ServerAddress.tsx:102-128` · function · ×1 files · ×1 uses
+**`DesktopModeSetting`** · `src/frontend/features/settings/ServerAddress.tsx:94-120` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DesktopModeSetting({ rowClassName, labelClassName }: { rowClassName: string; labelClassName: string })
 ```
 
-Settings row that shows whether the app runs the server's dev frontend and switches the mode; the app restarts.
-
 <a id="interface-ServerAddressForm"></a>
 
-**`ServerAddressForm`** · `src/frontend/features/settings/ServerAddress.tsx:22-52` · function · ×1 files · ×1 uses
+**`ServerAddressForm`** · `src/frontend/features/settings/ServerAddress.tsx:16-46` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ServerAddressForm({ initialAddress, autoFocus }: { initialAddress: string; autoFocus?: boolean })
 ```
 
-Address input that stores what the user submits; the app restarts on success.
-
 <a id="interface-ServerAddressGate"></a>
 
-**`ServerAddressGate`** · `src/frontend/features/settings/ServerAddress.tsx:60-62` · function · ×1 files · ×2 uses
+**`ServerAddressGate`** · `src/frontend/features/settings/ServerAddress.tsx:54-56` · function · ×1 files · ×2 uses
 
 ```tsx
 export function ServerAddressGate({ children }: { children: ReactNode })
 ```
 
-The phone UI, or the prompt while the app has no server address; for the browser only, the prerender knows no platform.
+Client only: the prerender knows no platform
 
 <a id="interface-ServerAddressPrompt"></a>
 
-**`ServerAddressPrompt`** · `src/frontend/features/settings/ServerAddress.tsx:65-78` · function · ×1 files · ×1 uses
+**`ServerAddressPrompt`** · `src/frontend/features/settings/ServerAddress.tsx:59-72` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ServerAddressPrompt()
 ```
 
-Full-window prompt for the server address, shown by the desktop app before it reaches any backend.
+Renders before any backend is known: must not call one
 
 <a id="interface-ServerAddressSetting"></a>
 
-**`ServerAddressSetting`** · `src/frontend/features/settings/ServerAddress.tsx:81-99` · function · ×1 files · ×1 uses
+**`ServerAddressSetting`** · `src/frontend/features/settings/ServerAddress.tsx:74-92` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ServerAddressSetting({ rowClassName, labelClassName }: { rowClassName: string; labelClassName: string })
 ```
 
-Settings row with the current server address and a form to change it; for the desktop app, where one is stored.
-
 <a id="interface-isServerAddressMissing"></a>
 
-**`isServerAddressMissing`** · `src/frontend/features/settings/ServerAddress.tsx:55-57` · function · ×1 files · ×2 uses
+**`isServerAddressMissing`** · `src/frontend/features/settings/ServerAddress.tsx:49-51` · function · ×1 files · ×2 uses
 
 ```tsx
 export function isServerAddressMissing(): boolean
 ```
 
-Whether this is the app before its first server address: nothing may call the backend yet.
+While true, nothing may call the backend

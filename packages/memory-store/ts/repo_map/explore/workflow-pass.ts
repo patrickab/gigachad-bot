@@ -1,17 +1,6 @@
 /**
  * The workflow pass: one scout lists the workflows that matter most, then one fresh scout per workflow follows it
- * through all modules, and what it finds goes into the run's exploration.
- *
- * - The scout log is the pass's only memory: the last usable list of the same scope is the kept list, and a workflow is
- *   explored once a scout of it was settled without a failure, whatever scope that scout was started for
- * - A workflow's name is its identity in an exploration: it keys the scout jobs, the log and the outcome
- * - Consumes ./recorded-jobs.ts (recording, collection, retry), ./records.ts, ./findings.ts (rules, examples and
- *   check of findings) and `memory-store/exploration`; the caller has started the exploration
- * - Provides `workflowPass` to ./index.ts; its texts for the dry run and the report use ../scouting/report-lines.ts
- * - Invariants:
- *   - Scouts an aborted run left open are collected first; a workflow or a list whose scout may still run gets no other one
- *   - A concern names its exploration, so that the factory never joins it to the same request of another exploration,
- *     whose log would then keep the result
+ * through all modules, and what it finds goes into the run's exploration, which the caller has started.
  */
 import { join } from "node:path";
 import { CODE_FINDINGS, MAX_WORKFLOWS, WORKFLOW_LIST } from "agent-definitions/contracts";
@@ -24,16 +13,16 @@ import type { ScoutJob } from "../scouting/scout-rounds.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { FINDING_EXAMPLES, FINDING_RULES, findingProposals, knownFindingsRules, MAP_RULES } from "./findings.ts";
-import { collectOpenJobs, pathsOfJob, runRecordedJobs, WORKFLOW_LIST_LABEL } from "./recorded-jobs.ts";
+import { acceptIfReadable, collectOpenJobs, pathsOfJob, runRecordedJobs, WORKFLOW_LIST_LABEL } from "./recorded-jobs.ts";
 import { readScoutLog } from "./records.ts";
 import type {
-  AcceptedReport,
   ExplorationJob,
   ExplorePassOptions,
   ExplorePlanOptions,
   ExploringPass,
   RecordedOutcome,
   RecordedPass,
+  ReportVerdict,
   Workflow,
   WorkflowOutcome,
   WorkflowPlan,
@@ -130,8 +119,6 @@ const namesOf = (workflows: readonly Workflow[]): string[] => workflows.map(({ n
 const withoutThose = (workflows: readonly Workflow[], names: readonly string[]): Workflow[] =>
   workflows.filter(({ name }) => !names.includes(name));
 
-// Wording the plan and the outcome
-
 function planLines(plan: WorkflowPlan): string[] {
   const toExplore =
     plan.workflows === null
@@ -159,8 +146,6 @@ function outcomeLines(outcome: WorkflowOutcome, wallTimeSeconds: number): string
     ...effortLines("workflow pass", outcome.scoutRuns, wallTimeSeconds),
   ];
 }
-
-// Running scouts
 
 /** The kept list of the scope, else the one a scout makes now; `refusedLists`: why a collected list did not count. */
 async function listWorkflows(run: WorkflowRun, refusedLists: ReadonlyMap<string, string>): Promise<Listing> {
@@ -197,8 +182,8 @@ function recordedPass(run: WorkflowRun, jobs: readonly ExplorationJob[], refused
       const [path] = paths;
       const refusal = refusedBefore.get(path) ?? refusedEarlier.get(path) ?? null;
       const job = jobOf(paths);
-      const concern = await concernOf(run, job, refusal);
-      return { concern: concern.join("\n"), answer: job.kind === "workflow-list" ? WORKFLOW_LIST : CODE_FINDINGS };
+      const task = await taskOf(run, job, refusal);
+      return { task: task.join("\n"), answer: job.kind === "workflow-list" ? WORKFLOW_LIST : CODE_FINDINGS };
     },
     accept: (job, given, scoutId) => acceptAnswer(run, job, given, scoutId),
   };
@@ -206,16 +191,24 @@ function recordedPass(run: WorkflowRun, jobs: readonly ExplorationJob[], refused
 
 // Reading an answer
 
-async function acceptAnswer(run: WorkflowRun, job: ExplorationJob, given: AgentAnswer, scoutId: string): Promise<AcceptedReport> {
+async function acceptAnswer(run: WorkflowRun, job: ExplorationJob, given: AgentAnswer, scoutId: string): Promise<ReportVerdict> {
   if (job.kind === "workflow-list") {
-    const { workflows } = readAnswer(WORKFLOW_LIST, given);
-    checkWorkflows(workflows, job.scope, new Set(await trackedFiles(run.options.repositoryDir)));
-    return { missed: new Map(), workflows };
+    const files = new Set(await trackedFiles(run.options.repositoryDir));
+    const readWorkflows = () => {
+      const { workflows } = readAnswer(WORKFLOW_LIST, given);
+      checkWorkflows(workflows, job.scope, files);
+      return workflows;
+    };
+    return acceptIfReadable(readWorkflows, async (workflows) => ({ kind: "accepted", missed: new Map(), workflows }));
   }
-  const findings = findingProposals(readAnswer(CODE_FINDINGS, given).findings);
-  const added = await addFindings(run.options.exploration, findings, `scout:${scoutId}`, { root: run.store.root });
-  run.findingCount += added.length;
-  return { missed: new Map(), workflows: [] };
+  return acceptIfReadable(
+    () => findingProposals(readAnswer(CODE_FINDINGS, given).findings),
+    async (findings) => {
+      const added = await addFindings(run.options.exploration, findings, `scout:${scoutId}`, { root: run.store.root });
+      run.findingCount += added.length;
+      return { kind: "accepted", missed: new Map(), workflows: [] };
+    },
+  );
 }
 
 /** Throws an Error naming the first workflow that breaks a rule beyond the contract. */
@@ -231,20 +224,19 @@ function checkWorkflows(workflows: readonly Workflow[], scope: readonly string[]
   if (repeatedName !== undefined) throw new Error(`workflows names ${JSON.stringify(repeatedName)} more than once`);
 }
 
-// What a scout is told
-
-async function concernOf(run: WorkflowRun, job: ExplorationJob, refusal: string | null): Promise<string[]> {
+async function taskOf(run: WorkflowRun, job: ExplorationJob, refusal: string | null): Promise<string[]> {
   const { exploration, workDirectory } = run.options;
+  // Each task names the exploration, so that the factory never joins it to another exploration's, which would get the result
   if (job.kind === "workflow") {
     const knownRules = await (run.knownRules ??= knownFindingsRules(run.store, workDirectory));
-    return exploringConcern(job.workflow, exploration, refusal, knownRules);
+    return exploringTask(job.workflow, exploration, refusal, knownRules);
   }
   if (job.kind !== "workflow-list") throw new Error(`the workflow pass has no scout for a job of kind ${job.kind}`);
   const { explored } = await readProgress(run.store, run.options);
-  return listingConcern(job.scope, explored, exploration, refusal);
+  return listingTask(job.scope, explored, exploration, refusal);
 }
 
-function listingConcern(scope: readonly string[], explored: readonly Workflow[], exploration: string, refusal: string | null): string[] {
+function listingTask(scope: readonly string[], explored: readonly Workflow[], exploration: string, refusal: string | null): string[] {
   return [
     `List the workflows of this repository that matter most, at most ${MAX_WORKFLOWS}, for the exploration \`${exploration}\`.`,
     "",
@@ -259,7 +251,7 @@ function listingConcern(scope: readonly string[], explored: readonly Workflow[],
   ];
 }
 
-function exploringConcern(
+function exploringTask(
   { name, description, paths }: Workflow,
   exploration: string,
   refusal: string | null,

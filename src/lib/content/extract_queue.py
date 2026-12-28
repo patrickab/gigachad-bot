@@ -1,15 +1,6 @@
-"""Background MinerU extraction queue.
+"""Extracts PDFs to markdown in the background, one at a time on this machine.
 
-Single worker processes PDFs one at a time so MinerU servers don't fight
-for resources. A waiting PDF holds no bytes: ``attachment_materialize`` queues it
-with the callbacks that read it from the requesting user's library when its turn
-comes and persist its finished parse there. A request for a PDF that already waits or
-is being extracted joins it: the PDF is parsed once, then stored for every request.
-
-A failure is remembered for a while in this process: an open PDF is attached again
-every few seconds, which would otherwise repeat a failing extraction without end.
-A missing or outdated environment is no failure of the PDF: it is reported only as long
-as it lasts, and every request tries again.
+Between `start` and `stop` one queue per process takes PDFs. One that failed is not tried again for `FAILURE_MEMORY_SECONDS`.
 """
 
 import asyncio
@@ -19,48 +10,47 @@ import logging
 from pathlib import Path
 import tempfile
 import time
+from typing import NamedTuple
 
-# Bound as a module so tests can replace ``mineru.parse_pdf``.
 from lib.content import mineru
 from lib.foundation import heavy_jobs
+from lib.foundation.file_lock import async_file_lock
 
 log = logging.getLogger(__name__)
 
-# Reads the queued PDF, None when it was replaced or deleted meanwhile. Runs in a worker thread.
-ReadPdf = Callable[[], bytes | None]
-# Persists a finished parse, given the PDF stem, the markdown file and the images directory. Runs in a worker thread.
-StoreParse = Callable[[str, Path, Path], None]
-
-# Name and content hash of a PDF.
-PdfKey = tuple[str, str]
-
 FAILURE_MEMORY_SECONDS = 600
+SHUTDOWN_SECONDS = 5
+_PARSE_LOCK = "mineru-extraction"
+
+
+class PdfKey(NamedTuple):
+    name: str
+    sha256: str
 
 
 @dataclass(frozen=True)
 class QueuedPdf:
-    """One request to extract a PDF. The callbacks must not hold its bytes: it may wait for hours."""
+    """One request to extract a PDF. The callbacks run in a worker thread and must not hold its bytes: it may wait for hours.
+
+    Attributes
+    ----------
+    read : Callable[[], bytes | None]
+        None -> the PDF was replaced or deleted meanwhile
+    publish_stored : Callable[[], bool]
+        Answers the request with an extraction stored meanwhile, False when there is none.
+    store : Callable[[str, Path, Path], None]
+        Persists a finished parse: the PDF's stem, the markdown file and the images directory.
+    """
 
     name: str
     sha256: str
-    read: ReadPdf
-    store: StoreParse
+    read: Callable[[], bytes | None]
+    publish_stored: Callable[[], bool]
+    store: Callable[[str, Path, Path], None]
 
     @property
     def key(self) -> PdfKey:
-        return self.name, self.sha256
-
-
-_queue: asyncio.Queue[PdfKey | None] = asyncio.Queue()
-_worker_task: asyncio.Task | None = None
-# The worker's loop: sync routes enqueue from threadpool threads, and asyncio.Queue is not thread-safe.
-_loop: asyncio.AbstractEventLoop | None = None
-# The requests of each PDF queued or extracting. One may join until the last is stored. Loop only.
-_pending: dict[PdfKey, list[QueuedPdf]] = {}
-# When each PDF's extraction last failed, on the monotonic clock. Written on the loop only, read from any thread.
-_failed_at: dict[PdfKey, float] = {}
-# PDFs whose last extraction found no usable environment. Written on the loop only, read from any thread.
-_lacked_environment: set[PdfKey] = set()
+        return PdfKey(self.name, self.sha256)
 
 
 @dataclass(frozen=True)
@@ -70,79 +60,122 @@ class ExtractionFailure:
     advice: str | None = None
 
 
-def _is_failure_remembered(key: PdfKey) -> bool:
-    failed_at = _failed_at.get(key)
-    return failed_at is not None and time.monotonic() - failed_at < FAILURE_MEMORY_SECONDS
+class ExtractionQueue:
+    """Extracts the PDFs it is given on the event loop that creates it. Other threads may call `enqueue` and `current_failure`."""
 
+    def __init__(self) -> None:
+        self._loop = asyncio.get_running_loop()
+        self._waiting: asyncio.Queue[PdfKey] = asyncio.Queue()
+        # The requests of each PDF that waits or is extracted. One may join until the last is stored. Changed on the loop only.
+        self._requests: dict[PdfKey, list[QueuedPdf]] = {}
+        self._failed_at: dict[PdfKey, float] = {}
+        self._lacked_environment: set[PdfKey] = set()
+        self._worker = asyncio.create_task(self._work(), name="mineru-extract-worker")
 
-def _remember_failure(key: PdfKey) -> None:
-    """Remember that the extraction of *key* failed just now, and forget the failures whose time is over."""
-    for known in list(_failed_at):
-        if not _is_failure_remembered(known):
-            del _failed_at[known]
-    _failed_at[key] = time.monotonic()
+    def enqueue(self, pdf: QueuedPdf) -> None:
+        """Queue *pdf*, or join the same PDF when it already waits or is extracted. Skipped when it failed recently."""
+        self._loop.call_soon_threadsafe(self._admit, pdf)
 
+    def current_failure(self, key: PdfKey) -> ExtractionFailure | None:
+        """Why the PDF has no extraction: it failed recently or still lacks its environment. Blocks: call it in a worker thread."""
+        if self._is_failure_remembered(key):
+            return ExtractionFailure()
+        environment_error = heavy_jobs.environment_error() if key in self._lacked_environment else None
+        return ExtractionFailure(advice=str(environment_error)) if environment_error else None
 
-def current_failure(name: str, sha256: str) -> ExtractionFailure | None:
-    """Why this content has no extraction: it failed within the last `FAILURE_MEMORY_SECONDS`, so that `enqueue` skips it,
-    or the environment it lacked is still unusable. Blocks on that check: call it from a worker thread."""
-    key = name, sha256
-    if _is_failure_remembered(key):
-        return ExtractionFailure()
-    environment_error = heavy_jobs.environment_error() if key in _lacked_environment else None
-    return ExtractionFailure(advice=str(environment_error)) if environment_error else None
+    async def drain(self) -> None:
+        """Wait until every PDF queued so far is done."""
+        await asyncio.sleep(0)  # admits what other threads queued before this call
+        await self._waiting.join()
 
-
-async def _worker() -> None:
-    while True:
-        key = await _queue.get()
-        if key is None:  # shutdown sentinel from stop()
-            _queue.task_done()
-            break
+    async def close(self) -> None:
+        """Finish the queued PDFs for up to `SHUTDOWN_SECONDS`, then stop."""
         try:
-            await _extract(_pending[key])
-            _lacked_environment.discard(key)
-        except heavy_jobs.HeavyJobsEnvironmentError as error:
-            log.warning("Background MinerU extraction of %s could not start: %s", key[0], error)
-            _lacked_environment.add(key)
-        except Exception:
-            log.exception("Background MinerU extraction failed for %s", key[0])
-            _lacked_environment.discard(key)
-            _remember_failure(key)
+            async with asyncio.timeout(SHUTDOWN_SECONDS):
+                await self.drain()
+        except TimeoutError:
+            log.info("Stopping with %d PDFs not extracted", len(self._requests))
         finally:
-            del _pending[key]
-            _queue.task_done()
+            self._worker.cancel()
+        await asyncio.wait([self._worker])
 
+    def _is_failure_remembered(self, key: PdfKey) -> bool:
+        failed_at = self._failed_at.get(key)
+        return failed_at is not None and time.monotonic() - failed_at < FAILURE_MEMORY_SECONDS
 
-async def _extract(requests: list[QueuedPdf]) -> None:
-    """Parse the PDF all *requests* ask for once and store it for each, also for those that join meanwhile."""
-    name = requests[0].name
-    with tempfile.TemporaryDirectory() as tmp:
-        pdf_path = Path(tmp) / name
-        if not await _spool_first_available(requests, pdf_path):
-            log.info("Skipping extraction of %s: replaced or deleted while it waited", name)
+    def _remember_failure(self, key: PdfKey) -> None:
+        for known in list(self._failed_at):
+            if not self._is_failure_remembered(known):
+                del self._failed_at[known]
+        self._failed_at[key] = time.monotonic()
+
+    def _admit(self, pdf: QueuedPdf) -> None:
+        if pdf.key in self._requests:
+            self._requests[pdf.key].append(pdf)
             return
-        log.info("Extracting %s via MinerU", name)
-        md_path, images_dir = await mineru.parse_pdf(pdf_path, Path(tmp) / "mineru")
-        for request in requests:  # also visits requests appended while it runs
+        if self._is_failure_remembered(pdf.key):
+            return
+        self._requests[pdf.key] = [pdf]
+        self._waiting.put_nowait(pdf.key)
+        log.info("Queued for extraction: %s (queue depth: %d)", pdf.name, self._waiting.qsize())
+
+    async def _work(self) -> None:
+        while True:
+            key = await self._waiting.get()
             try:
-                await asyncio.to_thread(request.store, pdf_path.stem, md_path, images_dir)
+                # Held until the parse is stored: another process then finds it instead of parsing the PDF again.
+                async with async_file_lock(_PARSE_LOCK):
+                    await self._extract(self._requests[key])
+                self._lacked_environment.discard(key)
+            except heavy_jobs.HeavyJobsEnvironmentError as error:
+                log.warning("Background MinerU extraction of %s could not start: %s", key.name, error)
+                self._lacked_environment.add(key)
             except Exception:
-                log.exception("Storing the extraction of %s failed for one request", name)
-                _remember_failure(request.key)
-    log.info("Extraction complete: %s", name)
+                log.exception("Background MinerU extraction failed for %s", key.name)
+                self._lacked_environment.discard(key)
+                self._remember_failure(key)
+            finally:
+                del self._requests[key]
+                self._waiting.task_done()
 
+    async def _extract(self, requests: list[QueuedPdf]) -> None:
+        """Answer all *requests* of one PDF with a single parse, or none when it is already stored or gone for each."""
+        name = requests[0].name
+        with tempfile.TemporaryDirectory() as folder:
+            pdf_path = Path(folder) / name
+            parse: tuple[Path, Path] | None = None
+            for request in requests:  # also visits requests appended while it runs
+                if parse is None:
+                    if await self._is_settled_by_stored(request):
+                        continue
+                    if not await asyncio.to_thread(_spool, request, pdf_path):
+                        log.info("Skipping extraction of %s: replaced or deleted while it waited", name)
+                        continue
+                    log.info("Extracting %s via MinerU", name)
+                    parse = await mineru.parse_pdf(pdf_path, Path(folder) / "mineru")
+                    log.info("Extraction complete: %s", name)
+                await self._store(request, *parse)
 
-async def _spool_first_available(requests: list[QueuedPdf], path: Path) -> bool:
-    """Write the PDF to *path* from the first request that still has it, False when it is gone for all."""
-    for request in requests:  # also visits requests appended while it runs
-        if await asyncio.to_thread(_spool, request, path):
+    async def _is_settled_by_stored(self, request: QueuedPdf) -> bool:
+        """Whether *request* needs no parse: a stored extraction answered it, or answering failed, which is remembered."""
+        try:
+            return await asyncio.to_thread(request.publish_stored)
+        except Exception:
+            log.exception("Publishing the stored extraction of %s failed for one request", request.name)
+            self._remember_failure(request.key)
             return True
-    return False
+
+    async def _store(self, request: QueuedPdf, md_path: Path, images_dir: Path) -> None:
+        """Store the parse for *request*. A failure is remembered, so that the other requests are still stored."""
+        try:
+            await asyncio.to_thread(request.store, Path(request.name).stem, md_path, images_dir)
+        except Exception:
+            log.exception("Storing the extraction of %s failed for one request", request.name)
+            self._remember_failure(request.key)
 
 
 def _spool(pdf: QueuedPdf, path: Path) -> bool:
-    """Write the PDF to *path* for MinerU, False when it is gone."""
+    """Write the PDF to *path*, False when it is gone."""
     content = pdf.read()
     if content is None:
         return False
@@ -150,42 +183,35 @@ def _spool(pdf: QueuedPdf, path: Path) -> bool:
     return True
 
 
-def enqueue(pdf: QueuedPdf) -> None:
-    """Queue a PDF for background extraction.
-
-    Joins the extraction of the same name and content when one is queued or running, else skipped when that failed
-    recently (`current_failure`).
-    """
-    if _loop is None:
-        _admit(pdf)
-    else:
-        _loop.call_soon_threadsafe(_admit, pdf)
+_running: ExtractionQueue | None = None
 
 
-def _admit(pdf: QueuedPdf) -> None:
-    if pdf.key in _pending:
-        _pending[pdf.key].append(pdf)
-        return
-    if _is_failure_remembered(pdf.key):
-        return
-    _pending[pdf.key] = [pdf]
-    _queue.put_nowait(pdf.key)
-    log.info("Queued for extraction: %s (queue depth: %d)", pdf.name, _queue.qsize())
-
-
-async def start() -> None:
-    global _loop, _worker_task
-    _loop = asyncio.get_running_loop()
-    _worker_task = asyncio.create_task(_worker(), name="mineru-extract-worker")
+async def start() -> ExtractionQueue:
+    """Start the queue of this process, which `enqueue` and `current_failure` use until `stop`."""
+    global _running
+    _running = ExtractionQueue()
+    return _running
 
 
 async def stop() -> None:
-    global _loop
-    _loop = None
-    # None is the sentinel that makes _worker exit after draining earlier items.
-    _queue.put_nowait(None)
-    if _worker_task:
-        try:
-            await asyncio.wait_for(_worker_task, timeout=5.0)
-        except (asyncio.TimeoutError, asyncio.CancelledError):
-            _worker_task.cancel()
+    """Close this process's queue. Does nothing when none runs."""
+    global _running
+    if _running is None:
+        return
+    try:
+        await _running.close()
+    finally:
+        _running = None
+
+
+def enqueue(pdf: QueuedPdf) -> None:
+    """`ExtractionQueue.enqueue` of this process's queue. Dropped while none runs, as at shutdown."""
+    if _running is None:
+        log.info("Not queued for extraction, no queue runs: %s", pdf.name)
+        return
+    _running.enqueue(pdf)
+
+
+def current_failure(name: str, sha256: str) -> ExtractionFailure | None:
+    """`ExtractionQueue.current_failure` of this process's queue, None while none runs."""
+    return None if _running is None else _running.current_failure(PdfKey(name, sha256))

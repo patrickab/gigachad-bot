@@ -23,6 +23,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/features/editor/diff/branchPatch.ts`](branchPatch.ts.md)
+- [`src/frontend/features/editor/diff/review.ts`](review.ts.md)
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](useReviewSession.ts.md)
 - [`src/frontend/features/editor/diff/useRootDiff.ts`](useRootDiff.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../../lib/domain/files.ts.md)
@@ -38,12 +39,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useBranchDiff`](#interface-useBranchDiff) | function | ×3 | ×3 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:22-56` |
-| [`useBranchReview`](#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: comments kept under `key`, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:59-64` |
+| [`useBranchDiff`](#interface-useBranchDiff) | function | ×3 | ×3 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:20-54` |
+| [`useBranchReview`](#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: the comments `storedNotes` holds, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:57-62` |
 
 <a id="interface-useBranchDiff"></a>
 
-**`useBranchDiff`** · `src/frontend/features/editor/diff/useBranchDiff.ts:22-56` · function · ×3 files · ×3 uses
+**`useBranchDiff`** · `src/frontend/features/editor/diff/useBranchDiff.ts:20-54` · function · ×3 files · ×3 uses
 
 ```ts
 export function useBranchDiff(read: () => Promise<BranchChanges>, revision: string | number, isEnabled: boolean): { files: BranchDiffFile[] | undefined; error: string }
@@ -51,16 +52,15 @@ export function useBranchDiff(read: () => Promise<BranchChanges>, revision: stri
 
 The files of the diff `read` answers, undefined until the first answer.
 
-- Read only while `isEnabled`: when first enabled and whenever `revision` differs from the one read last
-- The files read last stay held while disabled and until the new ones arrive
-- `read` has to keep its identity: a new one is another diff, read at once, and the files of the former one are dropped
+- Reads only while `isEnabled`, and again when `revision` changed; the files read last stay until the new ones arrive
+- `read` must keep its identity: a new one means another diff
 
 <a id="interface-useBranchReview"></a>
 
-**`useBranchReview`** · `src/frontend/features/editor/diff/useBranchDiff.ts:59-64` · function · ×3 files · ×3 uses
+**`useBranchReview`** · `src/frontend/features/editor/diff/useBranchDiff.ts:57-62` · function · ×3 files · ×3 uses
 
 ```ts
-export function useBranchReview(key: string, files: BranchDiffFile[] | undefined, target: ReviewTarget)
+export function useBranchReview(storedNotes: StoredReviewNotes, files: BranchDiffFile[] | undefined, target: ReviewTarget)
 ```
 
-The review of `files` as the diff views take it: comments kept under `key`, sent to `target`.
+The review of `files` as the diff views take it: the comments `storedNotes` holds, sent to `target`.

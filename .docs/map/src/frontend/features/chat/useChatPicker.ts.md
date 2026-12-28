@@ -8,6 +8,7 @@ Consumes:
 Provides:
 - The chats the backend lists (files and folders whose name starts with `_` are left out), read once per mount
 - Up to 20 chats whose content holds a query, each with its matches, read once typing pauses
+- The query as searched, trimmed and cut, so a caller highlights exactly that
 
 Invariants:
 - Queries are cut to 200 characters, the longest the backend searches for
@@ -33,36 +34,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`QUERY_MAX_LENGTH`](#interface-QUERY_MAX_LENGTH) | constant | ×1 | ×1 | Longest query the backend searches for. | `src/frontend/features/chat/useChatPicker.ts:10` |
-| [`useAllChats`](#interface-useAllChats) | function | ×1 | ×1 | Every chat of the login, read on mount; null until the read answers. | `src/frontend/features/chat/useChatPicker.ts:13-24` |
-| [`useChatSearch`](#interface-useChatSearch) | function | ×1 | ×1 | Content hits of `query`, read once typing pauses; a superseded request is aborted. `hits` is null while they are read. | `src/frontend/features/chat/useChatPicker.ts:29-31` |
-
-<a id="interface-QUERY_MAX_LENGTH"></a>
-
-**`QUERY_MAX_LENGTH`** · `src/frontend/features/chat/useChatPicker.ts:10` · constant · ×1 files · ×1 uses
-
-```ts
-export const QUERY_MAX_LENGTH
-```
-
-Longest query the backend searches for.
+| [`useAllChats`](#interface-useAllChats) | function | ×1 | ×1 | `chats` is null until they are read. | `src/frontend/features/chat/useChatPicker.ts:14-25` |
+| [`useChatSearch`](#interface-useChatSearch) | function | ×1 | ×1 | Content hits of `query`, searched once typing pauses; `hits` is null until they are read. The answered `query` is the… | `src/frontend/features/chat/useChatPicker.ts:33-36` |
 
 <a id="interface-useAllChats"></a>
 
-**`useAllChats`** · `src/frontend/features/chat/useChatPicker.ts:13-24` · function · ×1 files · ×1 uses
+**`useAllChats`** · `src/frontend/features/chat/useChatPicker.ts:14-25` · function · ×1 files · ×1 uses
 
 ```ts
 export function useAllChats(): { chats: ChatListing[] | null; error: string }
 ```
 
-Every chat of the login, read on mount; null until the read answers.
+`chats` is null until they are read.
 
 <a id="interface-useChatSearch"></a>
 
-**`useChatSearch`** · `src/frontend/features/chat/useChatPicker.ts:29-31` · function · ×1 files · ×1 uses
+**`useChatSearch`** · `src/frontend/features/chat/useChatPicker.ts:33-36` · function · ×1 files · ×1 uses
 
 ```ts
-export function useChatSearch(query: string): { hits: ChatSearchHit[] | null; error: string }
+export function useChatSearch(query: string): { query: string; hits: ChatSearchHit[] | null; error: string }
 ```
 
-Content hits of `query`, read once typing pauses; a superseded request is aborted. `hits` is null while they are read.
+Content hits of `query`, searched once typing pauses; `hits` is null until they are read.
+The answered `query` is the one searched for: trimmed and cut to the longest the backend takes.

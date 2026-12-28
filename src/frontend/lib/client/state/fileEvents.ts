@@ -1,5 +1,4 @@
-// In-page announcements of file moves, changes, removals and closes, merged with the change feed's document events from
-// other devices; editors and lists subscribe here instead of to each source.
+// Announces to editors and lists which files were moved, changed, removed or closed, on this device or another.
 import { subscribeToChanges } from "../streams/changes"
 
 /** A file that changed its path: `from` and `to` are absolute paths. */
@@ -15,12 +14,12 @@ const localChangeListeners = new Set<(path: string) => void>()
 const localRemovalListeners = new Set<(path: string) => void>()
 const closedListeners = new Set<(path: string) => void>()
 
-/** Tell every `onFileMove` listener that this device renamed a file, before any tab follows the new path. */
+/** Tell every `onFileMove` listener that this device moved a file. Call it before any tab follows the new path. */
 export function announceFileMove(move: FileMove): void {
   for (const listener of localMoveListeners) listener(move)
 }
 
-/** Call `listener` for every file moved by this device (`announceFileMove`) or by another one (a `moved_to` change event). Returns the unsubscribe. */
+/** Call `listener` for every file moved on any device. Returns the unsubscribe. */
 export function onFileMove(listener: FileMoveListener): () => void {
   localMoveListeners.add(listener)
   const stopRemote = subscribeToChanges((event) => {
@@ -32,12 +31,12 @@ export function onFileMove(listener: FileMoveListener): () => void {
   }
 }
 
-/** Tell every `onFileChange` listener that the file at `path` changed. The file watcher announces what it sees on disk, and this device announces its own changes through the backend (their change events never come back). */
+/** Tell every `onFileChange` listener that the file at `path` changed on disk or by this device, whose own change events never come back. */
 export function announceFileChange(path: string): void {
   for (const listener of localChangeListeners) listener(path)
 }
 
-/** Call `listener` with the path of every file the predicate (or the exact path) accepts whose content changed: on another device, through the backend, on disk (file watcher), or announced by this device. Returns the unsubscribe. */
+/** Call `listener` with every accepted path whose content changed, on any device or on disk. Returns the unsubscribe. */
 export function onFileChange(match: string | ((path: string) => boolean), listener: (path: string) => void): () => void {
   const accepts = typeof match === "string" ? (path: string) => path === match : match
   const local = (path: string) => {
@@ -53,12 +52,12 @@ export function onFileChange(match: string | ((path: string) => boolean), listen
   }
 }
 
-/** Tell every `onFileRemoval` listener that this device deleted `path` (a file or a folder). Its own change events never come back. */
+/** Tell every `onFileRemoval` listener that this device deleted `path` (a file or a folder). */
 export function announceFileRemoval(path: string): void {
   for (const listener of localRemovalListeners) listener(path)
 }
 
-/** Call `listener` with the path (a file or a folder) of everything deleted by this device (`announceFileRemoval`) or by another one (a `delete` change event). Returns the unsubscribe. */
+/** Call `listener` with every path (a file or a folder) deleted on any device. Returns the unsubscribe. */
 export function onFileRemoval(listener: (path: string) => void): () => void {
   localRemovalListeners.add(listener)
   const stopRemote = subscribeToChanges((event) => {
@@ -75,7 +74,7 @@ export function announceFileClosed(path: string): void {
   for (const listener of closedListeners) listener(path)
 }
 
-/** Call `listener` with the path of every file the last tab showing it left: that tab closed, was deleted, or opened another file. A file only hidden (its editor closed in a tab that still holds it) is not closed. Returns the unsubscribe. */
+/** Call `listener` with every file that no tab holds any more; one only hidden in its tab is not closed. Returns the unsubscribe. */
 export function onFileClosed(listener: (path: string) => void): () => void {
   closedListeners.add(listener)
   return () => { closedListeners.delete(listener) }

@@ -51,12 +51,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Sidebar`](#interface-Sidebar) | function | ×1 | ×1 |  | `src/frontend/features/navigation/Sidebar.tsx:39-68` |
+| [`Sidebar`](#interface-Sidebar) | function | ×1 | ×1 | `cover` fills the panel in the content's place, below the sidebar's head unless it brings its own (`coverHasHead`). | `src/frontend/features/navigation/Sidebar.tsx:32-61` |
 
 <a id="interface-Sidebar"></a>
 
-**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:39-68` · function · ×1 files · ×1 uses
+**`Sidebar`** · `src/frontend/features/navigation/Sidebar.tsx:32-61` · function · ×1 files · ×1 uses
 
 ```tsx
 export function Sidebar({ cover, coverHasHead = false, ...props }: SidebarBodyProps & { cover?: ReactNode; coverHasHead?: boolean })
 ```
+
+`cover` fills the panel in the content's place, below the sidebar's head unless it brings its own (`coverHasHead`).

@@ -1,7 +1,4 @@
-/**
- * One question and answer of a chat: the open card's content and the collapsed card's preview, rendered by `ConversationColumn`.
- * Invariant: props stay equal for a settled pair, so a streamed frame skips it.
- */
+// One question and answer of a chat: the open card's content and the collapsed card's preview.
 "use client"
 
 import type { ReactNode } from "react"
@@ -17,7 +14,7 @@ import { toolDisplay } from "./tools"
 
 const MAX_LABEL_LENGTH = 80
 
-/** One-line label for a collapsed question: its first line, else the attachment names. */
+/** The question's first line, else its attachment names. */
 export function pairLabel(user: Message): string {
   const clip = (s: string) => (s.length <= MAX_LABEL_LENGTH ? s : s.slice(0, MAX_LABEL_LENGTH) + "\u2026")
   if (user.content) return clip(user.content.split("\n")[0])
@@ -25,7 +22,7 @@ export function pairLabel(user: Message): string {
   return names ? clip(names) : "(empty)"
 }
 
-/** The head of a collapsed answer until the reader scrolls or focuses the preview: a collapsed card then holds a fraction of its elements. */
+/** Only the answer's head until the reader scrolls or focuses the preview. */
 function CollapsedAnswer({ content }: { content: string }) {
   const { full, attach } = usePreviewInteraction()
   return <div ref={attach} className="contents"><AssistantMessageContent content={content} headOnly={!full} compact /></div>
@@ -39,15 +36,11 @@ interface ChatPairPreviewProps {
   onAttachmentClick?: (messageIndex: number, attachment: Attachment) => void
 }
 
-/** The question's image attachments, what a collapsed card previews. */
 function questionImages(user: Message): Attachment[] {
   return (user.attachments ?? []).filter(isImageAttachment)
 }
 
-/**
- * A collapsed pair's preview: the question's images, the tools its answer used and the answer's head; null when it has none of them.
- * The column renders it near the viewport only. Props stay equal for a settled pair, so a streamed frame skips it.
- */
+/** A collapsed pair's preview: question images, used tools and answer head; null when it has none of them. */
 export function chatPairPreview(props: ChatPairPreviewProps): ReactNode {
   const { user, assistant } = props
   const hasPreview = assistant.content || assistant.tool_calls?.length || questionImages(user).length
@@ -75,21 +68,18 @@ interface ChatPairBodyProps {
   globalIndex: number
   /** Position among the pairs. */
   qaIndex: number
-  /** The pair is live: its answer streams and neither side has actions. */
+  /** The answer streams and neither side has actions. */
   isStreaming: boolean
-  /** Unset for a live pair. */
   onCollapse?: () => void
   onAttachmentClick?: (messageIndex: number, attachment: Attachment) => void
-  /** The question's edit with the new text. Unset -> no edit action. */
   onEdit?: (index: number, text: string) => void
-  /** Counts the pairs after the one whose question is at message `index`, removed by an edit: read when an edit is submitted. */
+  /** Counts the pairs after the one whose question is at message `index`. */
   laterTurnsOf?: (index: number) => number
   onBranch?: (qaIndex: number) => void
   /** Set while a search hit is revealed in this answer: each new value opens its reasoning. */
   reasoningRevealSeq?: number
 }
 
-/** An open pair's card content: the question, its tool calls and the answer. Props stay equal for a settled pair, so a streamed frame skips it. */
 export function ChatPairBody({ user, assistant, globalIndex, qaIndex, isStreaming, onCollapse, onAttachmentClick, onEdit, laterTurnsOf, onBranch, reasoningRevealSeq }: ChatPairBodyProps) {
   return (
     <VisualOutputs>

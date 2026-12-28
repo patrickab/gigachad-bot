@@ -1,4 +1,3 @@
-// What Escape closes when a menu or pill popover is open inside a dialog.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { Package } from "lucide-react"
 import type { ReactNode } from "react"

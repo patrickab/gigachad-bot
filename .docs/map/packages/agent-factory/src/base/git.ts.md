@@ -124,7 +124,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`git`](#interface-git) | function | ×50 | ×209 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
+| [`git`](#interface-git) | function | ×50 | ×211 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
 | [`isAncestor`](#interface-isAncestor) | function | ×18 | ×33 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:296-300` |
 | [`primaryCheckout`](#interface-primaryCheckout) | function | ×13 | ×21 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:213-216` |
 | [`nulList`](#interface-nulList) | function | ×9 | ×12 |  | `packages/agent-factory/src/base/git.ts:60-62` |
@@ -137,9 +137,9 @@ Facts:
 | [`TaskDiff`](#interface-TaskDiff) | interface | ×5 | ×11 |  | `packages/agent-factory/src/base/git.ts:418-425` |
 | [`removeWorktree`](#interface-removeWorktree) | function | ×5 | ×7 | Removes the worktree `path` of `repo` whatever it holds: its package snapshots, its folder (also one git left behind)… | `packages/agent-factory/src/base/git.ts:544-552` |
 | [`CONFIG_PATH`](#interface-CONFIG_PATH) | constant | ×4 | ×23 | The factory's configuration of a repository, read from its commits (`config.ts`). | `packages/agent-factory/src/base/git.ts:28` |
+| [`abortLeftoverRebase`](#interface-abortLeftoverRebase) | function | ×4 | ×5 | Aborts a rebase that a killed merge left behind in `root`. `exec` must be one a cancel does not stop. | `packages/agent-factory/src/base/git.ts:413-416` |
 | [`mergeCommit`](#interface-mergeCommit) | function | ×4 | ×4 | The commit merging `theirs` into `ours` (first parent `ours`), built without a worktree; null with the conflicting… | `packages/agent-factory/src/base/git.ts:148-152` |
 | [`worktreeChanges`](#interface-worktreeChanges) | function | ×4 | ×8 | True when tracked files in `root` differ from HEAD, staged or not; with `untracked`, also untracked files that are not… | `packages/agent-factory/src/base/git.ts:403-405` |
-| [`abortLeftoverRebase`](#interface-abortLeftoverRebase) | function | ×3 | ×4 | Aborts a rebase that a killed merge left behind in `root`. `exec` must be one a cancel does not stop. | `packages/agent-factory/src/base/git.ts:413-416` |
 | [`assertCheckoutReady`](#interface-assertCheckoutReady) | function | ×3 | ×4 | Throws unless `root` is on `branch` with no merge, cherry-pick, revert or rebase in progress. | `packages/agent-factory/src/base/git.ts:384-390` |
 | [`conflictMarkerFiles`](#interface-conflictMarkerFiles) | function | ×3 | ×4 | The files of `base..head` whose added lines hold a merge's conflict markers, sorted: `git diff --check` reports a… | `packages/agent-factory/src/base/git.ts:459-470` |
 | [`isCommitPresent`](#interface-isCommitPresent) | function | ×3 | ×5 | Whether the repository still has `commit`, a hash or a ref. | `packages/agent-factory/src/base/git.ts:303-305` |
@@ -177,7 +177,7 @@ Facts:
 
 <a id="interface-git"></a>
 
-**`git`** · `packages/agent-factory/src/base/git.ts:34-41` · function · ×50 files · ×209 uses
+**`git`** · `packages/agent-factory/src/base/git.ts:34-41` · function · ×50 files · ×211 uses
 
 ```ts
 export async function git(exec: Exec, cwd: string, args: string[], env?: Record<string, string>): Promise<string>
@@ -308,6 +308,16 @@ export const CONFIG_PATH
 
 The factory's configuration of a repository, read from its commits (`config.ts`).
 
+<a id="interface-abortLeftoverRebase"></a>
+
+**`abortLeftoverRebase`** · `packages/agent-factory/src/base/git.ts:413-416` · function · ×4 files · ×5 uses
+
+```ts
+export async function abortLeftoverRebase(exec: Exec, root: string): Promise<void>
+```
+
+Aborts a rebase that a killed merge left behind in `root`. `exec` must be one a cancel does not stop.
+
 <a id="interface-mergeCommit"></a>
 
 **`mergeCommit`** · `packages/agent-factory/src/base/git.ts:148-152` · function · ×4 files · ×4 uses
@@ -330,16 +340,6 @@ export async function worktreeChanges(exec: Exec, root: string, untracked: boole
 
 True when tracked files in `root` differ from HEAD, staged or not; with `untracked`, also untracked files that are not
 ignored (explicit: porcelain follows `status.showUntrackedFiles` and `git clean` does not).
-
-<a id="interface-abortLeftoverRebase"></a>
-
-**`abortLeftoverRebase`** · `packages/agent-factory/src/base/git.ts:413-416` · function · ×3 files · ×4 uses
-
-```ts
-export async function abortLeftoverRebase(exec: Exec, root: string): Promise<void>
-```
-
-Aborts a rebase that a killed merge left behind in `root`. `exec` must be one a cancel does not stop.
 
 <a id="interface-assertCheckoutReady"></a>
 

@@ -1,5 +1,3 @@
-"""`GET /api/pi/files`: the composer's `@` completion is answered by the backend from the session folder's files."""
-
 import subprocess
 
 from fastapi.testclient import TestClient

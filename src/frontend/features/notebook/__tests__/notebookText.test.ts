@@ -1,9 +1,10 @@
 // The plain text form of a notebook that Neovim edits, written from the model and applied to it.
 // @vitest-environment node
-import { describe, expect, it } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import type { JsonObject, NotebookCellContent, NotebookContent } from "../notebookSync"
 import { applyNotebookText, cellAtLine, modelText, notebookToText, parseNotebookText } from "../notebookText"
 import { FakeNotebook } from "./fakeNotebook"
+import sharedCases from "../../../../../tests/support/notebook_text_cases.json"
 
 const stream = (text: string): JsonObject => ({ output_type: "stream", name: "stdout", text })
 const code = (id: string, source: string, output?: string): NotebookCellContent => ({
@@ -38,6 +39,10 @@ describe("percent text", () => {
     ])
   })
 
+  it.each(sharedCases.cellMarkers)("starts a cell at $line: $startsCell, as Neovim does", ({ line, startsCell }) => {
+    expect(parseNotebookText(`# %%\nx\n${line}\ny\n`)).toHaveLength(startsCell ? 2 : 1)
+  })
+
   it("finds the cell of a line", () => {
     const text = "# %%\na\n\n# %% [markdown]\n# b\n"
     expect([1, 2, 3, 4, 5, 9].map((line) => cellAtLine(text, line))).toEqual([0, 0, 0, 1, 1, 1])
@@ -57,6 +62,15 @@ describe("percent text", () => {
 
 describe("applying the text to the model", () => {
   const cells = () => [code("a", "a = 1", "A"), markdown("m", "# Doc"), code("b", "b = 2", "B"), code("c", "c = 3", "C")]
+
+  it.each([5, 4])("leaves the ids of all cells to the model, nbformat 4.%i", (minor) => {
+    const model = new FakeNotebook(notebook(cells(), minor))
+    const idsBefore = model.cells.map((cell) => cell.id)
+    const insertCell = vi.spyOn(model, "insertCell")
+    applyNotebookText(model, modelText(model).replace("# %%\nb = 2", "# %%\nfresh()\n\n# %%\nb = 2"))
+    expect(insertCell.mock.calls.map(([, cell]) => "id" in cell)).toEqual([false])
+    expect(model.cells.filter((_, index) => index !== 2).map((cell) => cell.id)).toEqual(idsBefore)
+  })
 
   for (const minor of [5, 4]) {
     describe(`nbformat 4.${minor}`, () => {

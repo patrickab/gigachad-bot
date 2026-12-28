@@ -1,4 +1,4 @@
-/** Graph nodes, a small graph and a note shared by the tests of the viewer's pure browser logic; never bundled. */
+/** Graph nodes, a small graph and a note for the tests of the page's modules. */
 import type { FileNote } from "../../index.ts";
 import type { DirectoryNode, FileNode, MapEdge, MapGraph, MapNode } from "../types.ts";
 

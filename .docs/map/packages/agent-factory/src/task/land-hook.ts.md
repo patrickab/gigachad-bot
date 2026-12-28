@@ -6,7 +6,8 @@ Once a plan, a lone task, a wave or a workspace has landed, the target is pushed
 
 Consumes:
 - The repository's factory config: `push` and the after-land commands
-- The branch's upstream as git tracks it, and `upstream.ts` with the gates to bring in what other hosts landed when a push is refused
+- The branch's upstream as git tracks it, and `upstream.ts` to bring in what other hosts landed when a push is refused
+- The landing's own gate requirement, handed in by the caller, which the merge with another host's landing must pass before it is pushed
 - The background job framework, for the runner's lock, start and state
 
 Provides:
@@ -45,7 +46,7 @@ Facts:
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
-- [`packages/agent-factory/src/task/gates.ts`](gates.ts.md)
+- [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
 - [`packages/agent-factory/src/task/upstream.ts`](upstream.ts.md)
 
 ## Imported by
@@ -112,11 +113,11 @@ The hooks `origin` declared, read once: a hook that ends meanwhile cannot be mis
 **`pushLanded`** · `packages/agent-factory/src/task/land-hook.ts:158-194` · function · ×1 files · ×1 uses
 
 ```ts
-export async function pushLanded(repo: string, branch: string, commit: string, config: FactoryConfig, gates = blockingGates(config)): Promise<LandedPush | null>
+export async function pushLanded(repo: string, branch: string, commit: string, config: FactoryConfig, gates: GateRequirement): Promise<LandedPush | null>
 ```
 
 Pushes `commit`, landed on `branch`, to the branch's upstream; null with `push: false`. When other hosts landed
-meanwhile, their commits come in and the merge of both is pushed once `gates` passed on it.
+meanwhile, their commits come in and the merge of both is pushed once `gates`, those of the landing itself, passed on it.
 
 <a id="interface-pushPlanCentral"></a>
 

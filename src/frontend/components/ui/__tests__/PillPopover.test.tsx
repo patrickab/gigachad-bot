@@ -7,8 +7,9 @@ function Popover({ onClose }: { onClose: () => void }) {
   return <PillPopover popover={popover} triggerLabel="Model" triggerContent="Model" label="Models">content</PillPopover>
 }
 
-/** Document mousedown and keydown listeners attached now, counted from the spies' calls. */
 type Spy = { mock: { calls: unknown[][] } }
+
+/** How many mousedown and keydown listeners the document has now, by the spies on adding and removing them. */
 function documentListeners(add: Spy, remove: Spy) {
   const count = (spy: Spy) => spy.mock.calls.filter(([type]) => type === "mousedown" || type === "keydown").length
   return count(add) - count(remove)

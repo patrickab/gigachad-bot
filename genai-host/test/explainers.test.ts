@@ -18,10 +18,6 @@ afterEach(async () => {
   await rm(directory, { recursive: true, force: true });
 });
 
-/**
- * A fake of contract finding-explainer's actions on the factory's command line: it records its arguments and answers
- * `answer`.
- */
 async function useFakeFactory(answer: object): Promise<() => Promise<string[]>> {
   const command = join(directory, "factory");
   const argumentsFile = join(directory, "arguments");

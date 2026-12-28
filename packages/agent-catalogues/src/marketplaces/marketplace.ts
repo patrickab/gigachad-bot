@@ -1,12 +1,5 @@
-// Reads `.claude-plugin/marketplace.json` of one repository copy: which plugins and skills it offers, and where each lies.
-// - The file is untrusted: a folder must stay in its repository, an address must be a GitHub repository over https. What
-//   breaks this, or can never work here, is no offer but a refusal with its reason
-// - A version is the hash of exactly what a download delivers: the folder's git tree (for another repository its commit)
-//   and the manifest fields the marketplace adds. So a commit elsewhere in the repository changes no version
-// - A plugin's manifest is its plugin.json with the marketplace entry's fields on top. The entry wins, so its change always
-//   changes the download as well as the version; only lists of agents, skills, commands and MCP servers are joined
-// - A plugin in another repository is described by its entry alone: reading more would download it
-// Used by `../marketplaces.ts`; `download.ts` fetches an offer. Works with `git.ts`.
+// Reads the `.claude-plugin/marketplace.json` of one repository copy into the agents and skills it offers. A plugin
+// that can never work here, or points outside a GitHub repository, is refused with a reason instead.
 import { createHash } from "node:crypto";
 import { basename, dirname, join, normalize } from "node:path";
 import { EngineError } from "harness-bridge";
@@ -21,7 +14,7 @@ const FRONTMATTER = /^---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/;
 const GITHUB_REPOSITORY = /^https:\/\/github\.com\/([A-Za-z0-9][\w-]*)\/([\w.-]+?)(?:\.git)?\/?$/;
 const COMMIT = /^[0-9a-f]{40}$/;
 
-/** The kinds of content the library reads from a bundle: the manifest field that names places, and the default place. */
+/** Per manifest field that names content the library reads: the content's default place. */
 const CONTENT_KINDS = {
   agents: /^agents\/.*\.md$/,
   commands: /^commands\/.*\.md$/,
@@ -29,7 +22,7 @@ const CONTENT_KINDS = {
   mcpServers: /^\.mcp\.json$/,
 };
 const CONTENT_FIELDS = Object.keys(CONTENT_KINDS);
-/** Fields of a marketplace entry that say how it is listed or who made it, and nothing about what the plugin does. */
+/** Fields of a marketplace entry that say nothing about what the plugin does. */
 const LISTING_FIELDS = [
   "source",
   "strict",
@@ -46,25 +39,22 @@ const LISTING_FIELDS = [
 
 export type Manifest = Record<string, unknown>;
 
-/**
- * A folder of `repository` at `commit`; `""` is the repository itself. `tree`: its git tree in the marketplace's own copy,
- * null when it lies in another repository, which is not downloaded yet.
- */
+/** A folder of `repository` at `commit`, `""` for its root. `tree` is null when it lies in another repository. */
 export type Place = { repository: string; commit: string; folder: string; tree: string | null };
 
-/** `manifest`: the fields the marketplace adds to a plugin's own; null for a skill. */
-export type Offer = { entry: CatalogueEntry; place: Place; manifest: Manifest | null };
+/** `addedManifestFields` is null for a skill. */
+export type Offer = { entry: CatalogueEntry; place: Place; addedManifestFields: Manifest | null };
 
-/** Both by entry; a refusal is a sentence for the owner. */
+/** Both keyed by entry; a refusal is a sentence for the owner. */
 export type Offers = { offers: Map<string, Offer>; refusals: Map<string, string> };
 
 export type MarketplaceReading = { agents: Offers; skills: Offers };
 
-/** `repository`: owner and name on GitHub; `id`: of the catalogues made from it. */
+/** `repository` is `owner/name` on GitHub. */
 export type MarketplaceSource = { id: string; repository: string };
 
 type Files = {
-  /** Every path in the repository, itself as `""`. */
+  /** Every path in the repository, its root as `""`. */
   entries: Map<string, TreeEntry>;
   /** Paths of files below `folder`, relative to it. */
   filesBelow(folder: string): string[];
@@ -72,7 +62,7 @@ type Files = {
 };
 type Plugin = { name: string; fields: Manifest; place: Place };
 
-/** Why a plugin cannot be offered; becomes a refusal, never leaves this module. */
+/** Why a plugin cannot be offered. */
 class UnusablePlugin extends Error {}
 
 export async function readMarketplace(source: MarketplaceSource, snapshot: Snapshot): Promise<MarketplaceReading> {
@@ -98,15 +88,13 @@ export function isPlainObject(value: unknown): value is Record<string, unknown> 
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/** The plugin.json to deliver. `own`: the one in the plugin's folder, empty without one. */
-export function mergedManifest(own: Manifest, added: Manifest): Manifest {
-  const joined = CONTENT_FIELDS.filter((field) => field in own && field in added).map((field) => {
-    return [field, [...listOf(added[field]), ...listOf(own[field])]];
+/** The plugin.json to deliver: the marketplace's fields win over the plugin's own, but lists of content are joined. */
+export function mergedManifest(ownManifest: Manifest, addedFields: Manifest): Manifest {
+  const joined = CONTENT_FIELDS.filter((field) => field in ownManifest && field in addedFields).map((field) => {
+    return [field, [...listOf(addedFields[field]), ...listOf(ownManifest[field])]];
   });
-  return { ...own, ...added, ...Object.fromEntries(joined) };
+  return { ...ownManifest, ...addedFields, ...Object.fromEntries(joined) };
 }
-
-// The marketplace file
 
 async function pluginEntries({ repository }: MarketplaceSource, files: Files): Promise<Manifest[]> {
   const text = (await files.texts([MARKETPLACE_FILE])).get(MARKETPLACE_FILE);
@@ -134,7 +122,7 @@ function placeOf(written: unknown, source: MarketplaceSource, commit: string, fi
   return { repository: githubAddress(`${owner}/${name}`), commit: sha, folder: folderInside(path), tree: null };
 }
 
-/** `path` without `./` and closing slashes; `""` is the repository itself. */
+/** `path` without `./` and closing slashes, `""` for the root. Throws for a path that leaves the repository. */
 function folderInside(path: unknown): string {
   const folder = typeof path === "string" ? normalize(path).replace(/\/+$/, "").replace(/^\.$/, "") : null;
   const isInside = folder !== null && !folder.startsWith("/") && folder.split("/")[0] !== "..";
@@ -145,8 +133,6 @@ function folderInside(path: unknown): string {
 export function githubAddress(repository: string): string {
   return `https://github.com/${repository}`;
 }
-
-// Plugins
 
 async function agentOffers(
   source: MarketplaceSource,
@@ -163,17 +149,18 @@ async function agentOffers(
     const isOwn = isInMarketplaceRepository(plugin);
     const parsedManifest = isOwn ? parsedJson(manifests.get(manifestPath(plugin))) : null;
     const ownManifest = isPlainObject(parsedManifest) ? parsedManifest : {};
-    const addedFields = Object.entries(fields).filter(([field]) => !LISTING_FIELDS.includes(field));
-    const added = Object.fromEntries(addedFields);
-    const manifest = mergedManifest(ownManifest, added);
+    const addedEntries = Object.entries(fields).filter(([field]) => !LISTING_FIELDS.includes(field));
+    const addedManifestFields = Object.fromEntries(addedEntries);
+    const manifest = mergedManifest(ownManifest, addedManifestFields);
     if (isOwn && !hasUsableContent(manifest, files.filesBelow(place.folder))) {
       const reason = "it holds no agent, skill, command or MCP server";
       refusals.set(name, `The plugin "${name}" cannot be used here: ${reason}`);
       continue;
     }
 
+    // The version covers exactly what a download delivers, so commits elsewhere in the repository change none.
     const content = place.tree ?? [place.commit, place.folder];
-    const version = createHash("sha256").update(JSON.stringify([content, added])).digest("hex");
+    const version = createHash("sha256").update(JSON.stringify([content, addedManifestFields])).digest("hex");
     const entry: CatalogueEntry = {
       kind: "agent",
       name: [fields.displayName, ownManifest.displayName].find(isFilledString) ?? name,
@@ -182,7 +169,7 @@ async function agentOffers(
       group: null,
       location: locationOf(place),
     };
-    if (!offers.has(name)) offers.set(name, { entry, place, manifest: added });
+    if (!offers.has(name)) offers.set(name, { entry, place, addedManifestFields });
   }
   return { offers, refusals };
 }
@@ -191,8 +178,6 @@ function hasUsableContent(manifest: Manifest, files: string[]): boolean {
   const isNamed = CONTENT_FIELDS.some((field) => field in manifest);
   return isNamed || files.some((file) => Object.values(CONTENT_KINDS).some((place) => place.test(file)));
 }
-
-// Skills
 
 /** The skills of the plugins that lie in the repository itself; one that several plugins name belongs to the first. */
 async function skillOffers(
@@ -222,7 +207,7 @@ async function skillOffers(
       group,
       location: locationOf(place),
     };
-    offers.set(folder || ".", { entry, place, manifest: null });
+    offers.set(folder || ".", { entry, place, addedManifestFields: null });
   }
   return { offers, refusals: new Map() };
 }
@@ -237,7 +222,7 @@ function skillFolders(named: unknown, pluginFolder: string, files: Files): strin
   });
 }
 
-/** Unreadable frontmatter counts as none: the skill is then called like its folder, as in the library. */
+/** Empty for absent or unreadable frontmatter. */
 function frontmatterOf(text: string): Record<string, unknown> {
   try {
     const fields: unknown = Bun.YAML.parse(FRONTMATTER.exec(text)?.[1] ?? "");
@@ -246,8 +231,6 @@ function frontmatterOf(text: string): Record<string, unknown> {
     return {};
   }
 }
-
-// What an entry says about its place
 
 function isInMarketplaceRepository({ place }: Plugin): boolean {
   return place.tree !== null;
@@ -259,12 +242,10 @@ function originOf(source: MarketplaceSource, entry: string, version: string, pla
   return { catalogue: source.id, entry, version, label: source.repository, url: page };
 }
 
-/** GitHub does not tell upper from lower case in a repository's address. */
 function locationOf({ repository, folder }: Place): string {
+  // GitHub does not tell upper from lower case in a repository's address.
   return join(repository.toLowerCase().replace("https://", ""), folder);
 }
-
-// The repository's files
 
 async function repositoryFiles({ gitDirectory, commit }: Snapshot): Promise<Files> {
   const listed = await listTree(gitDirectory, commit);
@@ -283,8 +264,6 @@ async function repositoryFiles({ gitDirectory, commit }: Snapshot): Promise<File
     },
   };
 }
-
-// Values
 
 function listOf(value: unknown): unknown[] {
   return Array.isArray(value) ? value : [value];

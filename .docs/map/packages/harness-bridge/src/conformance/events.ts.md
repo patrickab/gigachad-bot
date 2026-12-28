@@ -40,11 +40,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerEventSuite`](#interface-registerEventSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/events.ts:73-293` |
+| [`registerEventSuite`](#interface-registerEventSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/events.ts:66-285` |
 
 <a id="interface-registerEventSuite"></a>
 
-**`registerEventSuite`** · `packages/harness-bridge/src/conformance/events.ts:73-293` · function · ×1 files · ×1 uses
+**`registerEventSuite`** · `packages/harness-bridge/src/conformance/events.ts:66-285` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerEventSuite(subject: ConformanceSubject): void

@@ -45,57 +45,53 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CARD_SIZE`](#interface-CARD_SIZE) | constant | ×2 | ×4 | A closed card, the same for plans, waves and tasks: its state, a title of up to two lines, one line on what goes on and… | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:30` |
-| [`FRAME_HEADER_HEIGHT`](#interface-FRAME_HEADER_HEIGHT) | constant | ×1 | ×1 | An open card keeps its title and one line with the rest in this strip, its children sit below. | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:32` |
-| [`FRAME_PADDING`](#interface-FRAME_PADDING) | constant | ×1 | ×1 | Free on all four sides of an open card's children, also below its header: connections around the outer cards run here. | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:35` |
-| [`PlacedCard`](#interface-PlacedCard) | interface | ×1 | ×4 | Absolute position; same shape the shared diagram parts nest. | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:18` |
-| [`layoutPlanGraph`](#interface-layoutPlanGraph) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:44-62` |
-| [`LayoutCard`](#interface-LayoutCard) | interface | ×0 | ×0 |  | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:15` |
-| [`LayoutConnection`](#interface-LayoutConnection) | interface | ×0 | ×0 |  | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:16` |
+| [`CARD_SIZE`](#interface-CARD_SIZE) | constant | ×2 | ×4 |  | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:20` |
+| [`FRAME_HEADER_HEIGHT`](#interface-FRAME_HEADER_HEIGHT) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:21` |
+| [`FRAME_PADDING`](#interface-FRAME_PADDING) | constant | ×1 | ×1 | Connections around the outer cards of a frame run in it | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:24` |
+| [`PlacedCard`](#interface-PlacedCard) | interface | ×1 | ×4 | Absolute position. | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:10` |
+| [`layoutPlanGraph`](#interface-layoutPlanGraph) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:33-51` |
+| [`LayoutCard`](#interface-LayoutCard) | interface | ×0 | ×0 |  | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:7` |
+| [`LayoutConnection`](#interface-LayoutConnection) | interface | ×0 | ×0 |  | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:8` |
 
 <a id="interface-CARD_SIZE"></a>
 
-**`CARD_SIZE`** · `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:30` · constant · ×2 files · ×4 uses
+**`CARD_SIZE`** · `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:20` · constant · ×2 files · ×4 uses
 
 ```ts
 export const CARD_SIZE: Size
 ```
 
-A closed card, the same for plans, waves and tasks: its state, a title of up to two lines, one line on what goes on and one with figures.
-
 <a id="interface-FRAME_HEADER_HEIGHT"></a>
 
-**`FRAME_HEADER_HEIGHT`** · `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:32` · constant · ×1 files · ×1 uses
+**`FRAME_HEADER_HEIGHT`** · `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:21` · constant · ×1 files · ×1 uses
 
 ```ts
 export const FRAME_HEADER_HEIGHT
 ```
 
-An open card keeps its title and one line with the rest in this strip, its children sit below.
-
 <a id="interface-FRAME_PADDING"></a>
 
-**`FRAME_PADDING`** · `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:35` · constant · ×1 files · ×1 uses
+**`FRAME_PADDING`** · `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:24` · constant · ×1 files · ×1 uses
 
 ```ts
 export const FRAME_PADDING
 ```
 
-Free on all four sides of an open card's children, also below its header: connections around the outer cards run here.
+Connections around the outer cards of a frame run in it
 
 <a id="interface-PlacedCard"></a>
 
-**`PlacedCard`** · `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:18` · interface · ×1 files · ×4 uses
+**`PlacedCard`** · `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:10` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface PlacedCard
 ```
 
-Absolute position; same shape the shared diagram parts nest.
+Absolute position.
 
 <a id="interface-layoutPlanGraph"></a>
 
-**`layoutPlanGraph`** · `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:44-62` · function · ×1 files · ×1 uses
+**`layoutPlanGraph`** · `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:33-51` · function · ×1 files · ×1 uses
 
 ```ts
 export function layoutPlanGraph(cards: readonly LayoutCard[], connections: readonly LayoutConnection[]): PlacedCard[]
@@ -103,7 +99,7 @@ export function layoutPlanGraph(cards: readonly LayoutCard[], connections: reado
 
 <a id="interface-LayoutCard"></a>
 
-**`LayoutCard`** · `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:15` · interface · ×0 files · ×0 uses
+**`LayoutCard`** · `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:7` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface LayoutCard
@@ -111,7 +107,7 @@ export interface LayoutCard
 
 <a id="interface-LayoutConnection"></a>
 
-**`LayoutConnection`** · `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:16` · interface · ×0 files · ×0 uses
+**`LayoutConnection`** · `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:8` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface LayoutConnection

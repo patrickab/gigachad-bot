@@ -34,36 +34,32 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`typedPrompt`](#interface-typedPrompt) | function | ×3 | ×5 | A prompt as the user typed it: a skill it loaded as its call. | `src/frontend/features/threads/skillText.ts:20-23` |
-| [`splitSkill`](#interface-splitSkill) | function | ×2 | ×4 | A prompt's text split into the skill block it opens with, if any, and the text after it. | `src/frontend/features/threads/skillText.ts:14-17` |
-| [`SkillBlock`](#interface-SkillBlock) | interface | ×1 | ×1 | A skill file a prompt loaded, as the harness expanded it at the prompt's start. | `src/frontend/features/threads/skillText.ts:4-9` |
+| [`typedPrompt`](#interface-typedPrompt) | function | ×3 | ×5 | A sent prompt as the user typed it, a loaded skill as `$name`. | `src/frontend/features/threads/skillText.ts:18-21` |
+| [`splitSkill`](#interface-splitSkill) | function | ×2 | ×4 |  | `src/frontend/features/threads/skillText.ts:12-15` |
+| [`SkillBlock`](#interface-SkillBlock) | interface | ×1 | ×1 |  | `src/frontend/features/threads/skillText.ts:3-8` |
 
 <a id="interface-typedPrompt"></a>
 
-**`typedPrompt`** · `src/frontend/features/threads/skillText.ts:20-23` · function · ×3 files · ×5 uses
+**`typedPrompt`** · `src/frontend/features/threads/skillText.ts:18-21` · function · ×3 files · ×5 uses
 
 ```ts
 export function typedPrompt(sent: string): string
 ```
 
-A prompt as the user typed it: a skill it loaded as its call.
+A sent prompt as the user typed it, a loaded skill as `$name`.
 
 <a id="interface-splitSkill"></a>
 
-**`splitSkill`** · `src/frontend/features/threads/skillText.ts:14-17` · function · ×2 files · ×4 uses
+**`splitSkill`** · `src/frontend/features/threads/skillText.ts:12-15` · function · ×2 files · ×4 uses
 
 ```ts
 export function splitSkill(text: string): { skill?: SkillBlock; text: string }
 ```
 
-A prompt's text split into the skill block it opens with, if any, and the text after it.
-
 <a id="interface-SkillBlock"></a>
 
-**`SkillBlock`** · `src/frontend/features/threads/skillText.ts:4-9` · interface · ×1 files · ×1 uses
+**`SkillBlock`** · `src/frontend/features/threads/skillText.ts:3-8` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SkillBlock
 ```
-
-A skill file a prompt loaded, as the harness expanded it at the prompt's start.

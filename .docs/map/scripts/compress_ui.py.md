@@ -24,11 +24,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`main`](#interface-main) | function | ×0 | ×0 |  | `scripts/compress_ui.py:42-46` |
+| [`main`](#interface-main) | function | ×0 | ×0 |  | `scripts/compress_ui.py:41-45` |
 
 <a id="interface-main"></a>
 
-**`main`** · `scripts/compress_ui.py:42-46` · function · ×0 files · ×0 uses
+**`main`** · `scripts/compress_ui.py:41-45` · function · ×0 files · ×0 uses
 
 ```python
 def main(build: Path, former: Path | None) -> None

@@ -46,13 +46,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LegacySessionTab`](#interface-LegacySessionTab) | function | ×1 | ×1 | The tab's top bar (`topBar`, without a thread) over the session's resolution: opening, its read-only transcript or the… | `src/frontend/features/pi/LegacySessionTab.tsx:45-85` |
-| [`legacySessionItem`](#interface-legacySessionItem) | function | ×1 | ×1 | The Pi tab item naming session `sessionId` of folder `repo`, shown by `LegacySessionTab`. | `src/frontend/features/pi/LegacySessionTab.tsx:27-29` |
-| [`piSessionTabItem`](#interface-piSessionTabItem) | function | ×1 | ×1 | The tab item opening Pi session `sessionId` of folder `repo`: its thread's, else the read-only transcript… | `src/frontend/features/pi/LegacySessionTab.tsx:32-35` |
+| [`LegacySessionTab`](#interface-LegacySessionTab) | function | ×1 | ×1 | `onOpened` hears the session's thread id; it is not called for a session without one. | `src/frontend/features/pi/LegacySessionTab.tsx:39-79` |
+| [`legacySessionItem`](#interface-legacySessionItem) | function | ×1 | ×1 |  | `src/frontend/features/pi/LegacySessionTab.tsx:21-23` |
+| [`piSessionTabItem`](#interface-piSessionTabItem) | function | ×1 | ×1 | The session's thread tab, else the tab of its read-only transcript. | `src/frontend/features/pi/LegacySessionTab.tsx:26-29` |
 
 <a id="interface-LegacySessionTab"></a>
 
-**`LegacySessionTab`** · `src/frontend/features/pi/LegacySessionTab.tsx:45-85` · function · ×1 files · ×1 uses
+**`LegacySessionTab`** · `src/frontend/features/pi/LegacySessionTab.tsx:39-79` · function · ×1 files · ×1 uses
 
 ```tsx
 export function LegacySessionTab({ sessionId, topBar, onOpened }: {
@@ -62,24 +62,22 @@ export function LegacySessionTab({ sessionId, topBar, onOpened }: {
 })
 ```
 
-The tab's top bar (`topBar`, without a thread) over the session's resolution: opening, its read-only transcript or the error.
+`onOpened` hears the session's thread id; it is not called for a session without one.
 
 <a id="interface-legacySessionItem"></a>
 
-**`legacySessionItem`** · `src/frontend/features/pi/LegacySessionTab.tsx:27-29` · function · ×1 files · ×1 uses
+**`legacySessionItem`** · `src/frontend/features/pi/LegacySessionTab.tsx:21-23` · function · ×1 files · ×1 uses
 
 ```tsx
 export function legacySessionItem(sessionId: string, repo: string, projectSlug: string | null): WorkspaceItem
 ```
 
-The Pi tab item naming session `sessionId` of folder `repo`, shown by `LegacySessionTab`.
-
 <a id="interface-piSessionTabItem"></a>
 
-**`piSessionTabItem`** · `src/frontend/features/pi/LegacySessionTab.tsx:32-35` · function · ×1 files · ×1 uses
+**`piSessionTabItem`** · `src/frontend/features/pi/LegacySessionTab.tsx:26-29` · function · ×1 files · ×1 uses
 
 ```tsx
 export async function piSessionTabItem(sessionId: string, repo: string, projectSlug: string | null): Promise<WorkspaceItem>
 ```
 
-The tab item opening Pi session `sessionId` of folder `repo`: its thread's, else the read-only transcript (`LegacySessionTab`).
+The session's thread tab, else the tab of its read-only transcript.

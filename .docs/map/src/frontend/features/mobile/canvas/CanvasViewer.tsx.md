@@ -48,14 +48,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasViewer`](#interface-CanvasViewer) | function | ×1 | ×1 | One canvas, read-only, fitted to the screen on first show. | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:51-129` |
+| [`CanvasViewer`](#interface-CanvasViewer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasViewer.tsx:43-123` |
 
 <a id="interface-CanvasViewer"></a>
 
-**`CanvasViewer`** · `src/frontend/features/mobile/canvas/CanvasViewer.tsx:51-129` · function · ×1 files · ×1 uses
+**`CanvasViewer`** · `src/frontend/features/mobile/canvas/CanvasViewer.tsx:43-123` · function · ×1 files · ×1 uses
 
 ```tsx
-export function CanvasViewer({ document }: { document: CanvasDocument })
+export function CanvasViewer({ canvasKey, document }: { canvasKey: string; document: CanvasDocument })
 ```
-
-One canvas, read-only, fitted to the screen on first show.

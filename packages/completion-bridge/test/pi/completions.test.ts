@@ -1,5 +1,3 @@
-// What only the Pi adapter does, over pi-ai's faux provider: signed thinking, tool call deltas, a refusal's text and
-// status, the provider filter, the Vibe quota payload.
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
   type AssistantMessage,
@@ -69,7 +67,6 @@ test("signed thinking_blocks go out (stream and non-stream) and come back in", a
   const blockChunks = chunks.filter((chunk) => chunk.choices[0]?.delta.thinking_blocks);
   expect(blockChunks).toHaveLength(1);
   expect(blockChunks[0]!.choices[0]!.delta).toEqual({
-    reasoning_content: "",
     thinking_blocks: [{ type: "thinking", thinking: "let me think", signature: "sig-1" }],
   });
 

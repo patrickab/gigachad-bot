@@ -37,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readClaudeBundle`](#interface-readClaudeBundle) | function | ×1 | ×1 |  | `packages/harness-bridge/src/library/claudeBundle.ts:67-106` |
+| [`readClaudeBundle`](#interface-readClaudeBundle) | function | ×1 | ×1 |  | `packages/harness-bridge/src/library/claudeBundle.ts:58-97` |
 
 <a id="interface-readClaudeBundle"></a>
 
-**`readClaudeBundle`** · `packages/harness-bridge/src/library/claudeBundle.ts:67-106` · function · ×1 files · ×1 uses
+**`readClaudeBundle`** · `packages/harness-bridge/src/library/claudeBundle.ts:58-97` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readClaudeBundle(path: string): Promise<AgentFormatResult | null>

@@ -14,7 +14,7 @@ Consumes:
 Provides:
 - The FastAPI app with every router, `/healthz`, and the static web app mounted last
 - A refusal of every HTTP request and WebSocket with an unknown `Host`, and of every HTTP request with an untrusted `Origin`
-- HTTP statuses for errors of the architecture store, storage conflicts and unavailable services
+- HTTP statuses for errors of the architecture store, stale revisions (412), taken names (409) and unavailable services
 
 Invariants:
 - Production refuses to start when the allowed origins are not exact
@@ -27,10 +27,8 @@ Invariants:
 
 Facts:
 - The periodic jobs and the environments each runs in are listed in `start_background_jobs`
-- The default thread pool is widened to 64 because blocking work such as waiting for a terminal or Neovim process holds a worker for its whole lifetime (`lib/host_programs/pty_process.py`)
-- The comment at that setting also names streaming chats, but completions stream through an async client
+- The default thread pool is widened to 64 because a kernel start can hold one of its threads for minutes, and git on a large repository as long as it takes
 - glibc's malloc is limited by a call, not by `MALLOC_*` variables, because the programs the backend starts would inherit those
-- A storage conflict answers 412 globally; project and document rename routes map it to 409 themselves
 
 ## Directory
 
@@ -121,23 +119,32 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:103` |
-| [`MALLOC_ARENAS`](#interface-MALLOC_ARENAS) | constant | ×0 | ×0 |  | `src/backend/server.py:117` |
-| [`MALLOC_TRIM_THRESHOLD_BYTES`](#interface-MALLOC_TRIM_THRESHOLD_BYTES) | constant | ×0 | ×0 |  | `src/backend/server.py:118` |
-| [`MOUNT_REGISTRATION_RETRY_S`](#interface-MOUNT_REGISTRATION_RETRY_S) | constant | ×0 | ×0 |  | `src/backend/server.py:135` |
-| [`M_ARENA_MAX`](#interface-M_ARENA_MAX) | constant | ×0 | ×0 |  | `src/backend/server.py:115` |
-| [`M_TRIM_THRESHOLD`](#interface-M_TRIM_THRESHOLD) | constant | ×0 | ×0 |  | `src/backend/server.py:114` |
-| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:214` |
-| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:249-250` |
-| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:180-210` |
-| [`limit_retained_memory`](#interface-limit_retained_memory) | function | ×0 | ×0 | Make glibc return memory freed after large answers instead of keeping it in an arena per thread. | `src/backend/server.py:121-131` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:93` |
-| [`start_background_jobs`](#interface-start_background_jobs) | function | ×0 | ×0 | Start the periodic jobs this backend runs, beside what it does for requests. | `src/backend/server.py:146-176` |
-| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:106-110` |
+| [`CHROME_LONGEST_PREFLIGHT_CACHE_SECONDS`](#interface-CHROME_LONGEST_PREFLIGHT_CACHE_SECONDS) | constant | ×0 | ×0 |  | `src/backend/server.py:195` |
+| [`DEFAULT_EXECUTOR_WORKERS`](#interface-DEFAULT_EXECUTOR_WORKERS) | constant | ×0 | ×0 |  | `src/backend/server.py:94` |
+| [`MALLOC_ARENAS`](#interface-MALLOC_ARENAS) | constant | ×0 | ×0 |  | `src/backend/server.py:108` |
+| [`MALLOC_TRIM_THRESHOLD_BYTES`](#interface-MALLOC_TRIM_THRESHOLD_BYTES) | constant | ×0 | ×0 |  | `src/backend/server.py:109` |
+| [`MOUNT_REGISTRATION_RETRY_SECONDS`](#interface-MOUNT_REGISTRATION_RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/backend/server.py:123` |
+| [`M_ARENA_MAX`](#interface-M_ARENA_MAX) | constant | ×0 | ×0 |  | `src/backend/server.py:106` |
+| [`M_TRIM_THRESHOLD`](#interface-M_TRIM_THRESHOLD) | constant | ×0 | ×0 |  | `src/backend/server.py:105` |
+| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:198` |
+| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:224-225` |
+| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:163-192` |
+| [`limit_retained_memory`](#interface-limit_retained_memory) | function | ×0 | ×0 | Make glibc return freed memory to the system. Takes effect for threads started afterwards. | `src/backend/server.py:112-120` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:86` |
+| [`start_background_jobs`](#interface-start_background_jobs) | function | ×0 | ×0 | Start the background jobs that belong to this environment: production, development or a preview. | `src/backend/server.py:132-159` |
+| [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Let the running loop answer short `asyncio.to_thread` calls while long ones run. | `src/backend/server.py:97-101` |
+
+<a id="interface-CHROME_LONGEST_PREFLIGHT_CACHE_SECONDS"></a>
+
+**`CHROME_LONGEST_PREFLIGHT_CACHE_SECONDS`** · `src/backend/server.py:195` · constant · ×0 files · ×0 uses
+
+```python
+CHROME_LONGEST_PREFLIGHT_CACHE_SECONDS
+```
 
 <a id="interface-DEFAULT_EXECUTOR_WORKERS"></a>
 
-**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:103` · constant · ×0 files · ×0 uses
+**`DEFAULT_EXECUTOR_WORKERS`** · `src/backend/server.py:94` · constant · ×0 files · ×0 uses
 
 ```python
 DEFAULT_EXECUTOR_WORKERS
@@ -145,7 +152,7 @@ DEFAULT_EXECUTOR_WORKERS
 
 <a id="interface-MALLOC_ARENAS"></a>
 
-**`MALLOC_ARENAS`** · `src/backend/server.py:117` · constant · ×0 files · ×0 uses
+**`MALLOC_ARENAS`** · `src/backend/server.py:108` · constant · ×0 files · ×0 uses
 
 ```python
 MALLOC_ARENAS
@@ -153,23 +160,23 @@ MALLOC_ARENAS
 
 <a id="interface-MALLOC_TRIM_THRESHOLD_BYTES"></a>
 
-**`MALLOC_TRIM_THRESHOLD_BYTES`** · `src/backend/server.py:118` · constant · ×0 files · ×0 uses
+**`MALLOC_TRIM_THRESHOLD_BYTES`** · `src/backend/server.py:109` · constant · ×0 files · ×0 uses
 
 ```python
 MALLOC_TRIM_THRESHOLD_BYTES
 ```
 
-<a id="interface-MOUNT_REGISTRATION_RETRY_S"></a>
+<a id="interface-MOUNT_REGISTRATION_RETRY_SECONDS"></a>
 
-**`MOUNT_REGISTRATION_RETRY_S`** · `src/backend/server.py:135` · constant · ×0 files · ×0 uses
+**`MOUNT_REGISTRATION_RETRY_SECONDS`** · `src/backend/server.py:123` · constant · ×0 files · ×0 uses
 
 ```python
-MOUNT_REGISTRATION_RETRY_S
+MOUNT_REGISTRATION_RETRY_SECONDS
 ```
 
 <a id="interface-M_ARENA_MAX"></a>
 
-**`M_ARENA_MAX`** · `src/backend/server.py:115` · constant · ×0 files · ×0 uses
+**`M_ARENA_MAX`** · `src/backend/server.py:106` · constant · ×0 files · ×0 uses
 
 ```python
 M_ARENA_MAX
@@ -177,7 +184,7 @@ M_ARENA_MAX
 
 <a id="interface-M_TRIM_THRESHOLD"></a>
 
-**`M_TRIM_THRESHOLD`** · `src/backend/server.py:114` · constant · ×0 files · ×0 uses
+**`M_TRIM_THRESHOLD`** · `src/backend/server.py:105` · constant · ×0 files · ×0 uses
 
 ```python
 M_TRIM_THRESHOLD
@@ -185,7 +192,7 @@ M_TRIM_THRESHOLD
 
 <a id="interface-app"></a>
 
-**`app`** · `src/backend/server.py:214` · constant · ×0 files · ×0 uses
+**`app`** · `src/backend/server.py:198` · constant · ×0 files · ×0 uses
 
 ```python
 app
@@ -193,7 +200,7 @@ app
 
 <a id="interface-healthz"></a>
 
-**`healthz`** · `src/backend/server.py:249-250` · function · ×0 files · ×0 uses
+**`healthz`** · `src/backend/server.py:224-225` · function · ×0 files · ×0 uses
 
 ```python
 async def healthz() -> dict[str, str]
@@ -201,7 +208,7 @@ async def healthz() -> dict[str, str]
 
 <a id="interface-lifespan"></a>
 
-**`lifespan`** · `src/backend/server.py:180-210` · function · ×0 files · ×0 uses
+**`lifespan`** · `src/backend/server.py:163-192` · function · ×0 files · ×0 uses
 
 ```python
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]
@@ -209,19 +216,17 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]
 
 <a id="interface-limit_retained_memory"></a>
 
-**`limit_retained_memory`** · `src/backend/server.py:121-131` · function · ×0 files · ×0 uses
+**`limit_retained_memory`** · `src/backend/server.py:112-120` · function · ×0 files · ×0 uses
 
 ```python
 def limit_retained_memory() -> None
 ```
 
-Make glibc return memory freed after large answers instead of keeping it in an arena per thread.
-
-Set by call, not by `MALLOC_*` variables: those would reach every program the backend starts.
+Make glibc return freed memory to the system. Takes effect for threads started afterwards.
 
 <a id="interface-log"></a>
 
-**`log`** · `src/backend/server.py:93` · constant · ×0 files · ×0 uses
+**`log`** · `src/backend/server.py:86` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -229,20 +234,20 @@ log
 
 <a id="interface-start_background_jobs"></a>
 
-**`start_background_jobs`** · `src/backend/server.py:146-176` · function · ×0 files · ×0 uses
+**`start_background_jobs`** · `src/backend/server.py:132-159` · function · ×0 files · ×0 uses
 
 ```python
 def start_background_jobs() -> BackgroundJobs
 ```
 
-Start the periodic jobs this backend runs, beside what it does for requests.
+Start the background jobs that belong to this environment: production, development or a preview.
 
 <a id="interface-widen_default_executor"></a>
 
-**`widen_default_executor`** · `src/backend/server.py:106-110` · function · ×0 files · ×0 uses
+**`widen_default_executor`** · `src/backend/server.py:97-101` · function · ×0 files · ×0 uses
 
 ```python
 def widen_default_executor() -> None
 ```
 
-Give the running loop a default executor that long-lived blocking work cannot exhaust.
+Let the running loop answer short `asyncio.to_thread` calls while long ones run.

@@ -64,28 +64,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileRoots`](#interface-FileRoots) | class | ×22 | ×90 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-327` |
-| [`folders_shown`](#interface-folders_shown) | function | ×1 | ×1 | Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *whole* ones, and the way to both. | `src/lib/host_files/file_roots.py:67-82` |
+| [`FileRoots`](#interface-FileRoots) | class | ×22 | ×90 |  | `src/lib/host_files/file_roots.py:69-292` |
+| [`folders_shown`](#interface-folders_shown) | function | ×1 | ×1 | The folders a tree lists: *expanded* ones and the folders directly in them, all in *whole* ones, and the way to both. | `src/lib/host_files/file_roots.py:55-66` |
 
 <a id="interface-FileRoots"></a>
 
-**`FileRoots`** · `src/lib/host_files/file_roots.py:85-327` · class · ×22 files · ×90 uses
+**`FileRoots`** · `src/lib/host_files/file_roots.py:69-292` · class · ×22 files · ×90 uses
 
 ```python
 class FileRoots
 ```
 
-All access to the user's file-root roots goes through this class.
-
 <a id="interface-folders_shown"></a>
 
-**`folders_shown`** · `src/lib/host_files/file_roots.py:67-82` · function · ×1 files · ×1 uses
+**`folders_shown`** · `src/lib/host_files/file_roots.py:55-66` · function · ×1 files · ×1 uses
 
 ```python
 def folders_shown(expanded: Iterable[str], whole: Iterable[str]) -> Callable[[str], bool]
 ```
 
-Which folders `FileRoots.tree` lists: the *expanded* ones, everything in the *whole* ones, and the way to both.
-
-The folders directly in an expanded one are listed too, so that opening one of them next needs no wait.
-The paths are only compared with those of listed folders, so one outside the roots shows nothing.
+The folders a tree lists: *expanded* ones and the folders directly in them, all in *whole* ones, and the way to both.

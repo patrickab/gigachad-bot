@@ -48,11 +48,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`mountPalette`](#interface-mountPalette) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/palette.ts:47-54` |
+| [`mountPalette`](#interface-mountPalette) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/palette.ts:34-41` |
 
 <a id="interface-mountPalette"></a>
 
-**`mountPalette`** · `packages/memory-store/ts/repo_map/visualize/client/palette.ts:47-54` · function · ×1 files · ×1 uses
+**`mountPalette`** · `packages/memory-store/ts/repo_map/visualize/client/palette.ts:34-41` · function · ×1 files · ×1 uses
 
 ```ts
 export function mountPalette(paletteRegion: HTMLElement, explorerApp: ExplorerApp): void

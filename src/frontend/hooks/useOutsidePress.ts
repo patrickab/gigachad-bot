@@ -1,9 +1,10 @@
+// Tells a menu or panel that the user pressed somewhere outside it.
 "use client"
 
 import type { RefObject } from "react"
 import { useEventListener } from "@/hooks/useEventListener"
 
-/** Call `onOutside` on a document press outside `ref` while `active`; no Escape handling. */
+/** Call `onOutside` on a press outside `ref` while `active`. */
 export function useOutsidePress(
   ref: RefObject<HTMLElement | null>,
   onOutside: () => void,

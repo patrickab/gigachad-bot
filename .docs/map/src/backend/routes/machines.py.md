@@ -36,12 +36,12 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_hosts`](#interface-get_hosts) | function | ×0 | ×0 | The hosts the composer offers, each asked now whether gigachad answers there. | `src/backend/routes/machines.py:45-48` |
-| [`get_machine_statuses`](#interface-get_machine_statuses) | function | ×0 | ×0 | Ask every machine now, which takes seconds when one does not answer. | `src/backend/routes/machines.py:37-41` |
+| [`get_hosts`](#interface-get_hosts) | function | ×0 | ×0 | The hosts of the network, each asked now whether gigachad answers there. | `src/backend/routes/machines.py:45-48` |
+| [`get_machine_statuses`](#interface-get_machine_statuses) | function | ×0 | ×0 | Ask every machine that has a task now, which takes seconds when one does not answer. | `src/backend/routes/machines.py:37-41` |
 | [`get_machines`](#interface-get_machines) | function | ×0 | ×0 |  | `src/backend/routes/machines.py:22-24` |
-| [`post_claude_api_keys`](#interface-post_claude_api_keys) | function | ×0 | ×0 | Answer another host of the owner with the Claude API keys this one has newer, and their spending. Holds secrets. | `src/backend/routes/machines.py:60-63` |
-| [`post_claude_limit`](#interface-post_claude_limit) | function | ×0 | ×0 | Look at the Claude accounts now, since a call was refused on the asking host; null unless this one may switch them. | `src/backend/routes/machines.py:67-69` |
-| [`post_logins`](#interface-post_logins) | function | ×0 | ×0 | Answer another host of the owner with the logins this one has newer (`lib.machine_sync.login_sync`). Holds secrets. | `src/backend/routes/machines.py:52-56` |
+| [`post_claude_api_keys`](#interface-post_claude_api_keys) | function | ×0 | ×0 | The Claude API keys this host has newer than the asking one, and their spending. Holds secrets. | `src/backend/routes/machines.py:60-63` |
+| [`post_claude_limit`](#interface-post_claude_limit) | function | ×0 | ×0 | Until when all Claude accounts are used up, checked now; null unless this host may switch them. | `src/backend/routes/machines.py:67-69` |
+| [`post_logins`](#interface-post_logins) | function | ×0 | ×0 | The logins this host has newer than the asking one. Holds secrets. | `src/backend/routes/machines.py:52-56` |
 | [`put_machines`](#interface-put_machines) | function | ×0 | ×0 | Replace the whole list. | `src/backend/routes/machines.py:28-33` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/machines.py:13-18` |
 
@@ -53,7 +53,7 @@ Provides:
 async def get_hosts() -> list[HostChoice]
 ```
 
-The hosts the composer offers, each asked now whether gigachad answers there.
+The hosts of the network, each asked now whether gigachad answers there.
 
 <a id="interface-get_machine_statuses"></a>
 
@@ -63,7 +63,7 @@ The hosts the composer offers, each asked now whether gigachad answers there.
 async def get_machine_statuses() -> list[MachineStatus]
 ```
 
-Ask every machine now, which takes seconds when one does not answer.
+Ask every machine that has a task now, which takes seconds when one does not answer.
 
 <a id="interface-get_machines"></a>
 
@@ -81,7 +81,7 @@ async def get_machines() -> list[Machine]
 def post_claude_api_keys(held: dict[str, claude_api_keys.HeldKey], response: Response) -> claude_api_keys.Exchange
 ```
 
-Answer another host of the owner with the Claude API keys this one has newer, and their spending. Holds secrets.
+The Claude API keys this host has newer than the asking one, and their spending. Holds secrets.
 
 <a id="interface-post_claude_limit"></a>
 
@@ -91,7 +91,7 @@ Answer another host of the owner with the Claude API keys this one has newer, an
 async def post_claude_limit() -> claude_api_keys.Finding | None
 ```
 
-Look at the Claude accounts now, since a call was refused on the asking host; null unless this one may switch them.
+Until when all Claude accounts are used up, checked now; null unless this host may switch them.
 
 <a id="interface-post_logins"></a>
 
@@ -101,7 +101,7 @@ Look at the Claude accounts now, since a call was refused on the asking host; nu
 def post_logins(held: dict[str, login_sync.HeldLogin], response: Response) -> dict[str, login_sync.NewerLogin]
 ```
 
-Answer another host of the owner with the logins this one has newer (`lib.machine_sync.login_sync`). Holds secrets.
+The logins this host has newer than the asking one. Holds secrets.
 
 <a id="interface-put_machines"></a>
 

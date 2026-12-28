@@ -1,6 +1,5 @@
-// A plugin's `page.html` in the sandboxed frame, with the bridge that lets it call the plugin's actions.
-// - In the page: `gigachad.call(action, input)` answers a promise, `gigachad.onChange(listener)` runs when the data changed
-// - The frame has no access to the app (`HtmlFrame`): only these messages pass, and only to its own plugin's actions
+// A plugin's `page.html` in a sandboxed frame: `gigachad.call(action, input)` and `gigachad.onChange(listener)` in the page.
+// The frame has no access to the app: only these messages pass, and only to its own plugin's actions.
 "use client"
 
 import { useEffect, useRef } from "react"
@@ -34,15 +33,14 @@ const BRIDGE = `(() => {
   parent.postMessage({ type: "${READY}" }, "*")
 })()`
 
-export function HtmlPage({ html, title, host, onChanged }: {
+export function HtmlPage({ html, title, host, subscribeToDataChanges }: {
   html: string
   title: string
   host: PluginHost
-  /** Subscribe to the plugin's data changes. */
-  onChanged: (listener: () => void) => () => void
+  subscribeToDataChanges: (listener: () => void) => () => void
 }) {
   const post = useRef<((message: unknown) => void) | null>(null)
-  useEffect(() => onChanged(() => post.current?.({ type: CHANGED })), [onChanged])
+  useEffect(() => subscribeToDataChanges(() => post.current?.({ type: CHANGED })), [subscribeToDataChanges])
 
   const answer = (data: unknown, reply: (message: unknown) => void) => {
     const message = data as { type?: unknown; id?: unknown; action?: unknown; input?: unknown } | null

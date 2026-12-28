@@ -47,48 +47,48 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerMessageRenderer`](#interface-registerMessageRenderer) | function | ×5 | ×6 | Render `custom` messages of `customType` with `render`, in place of an earlier registration of that type. | `src/frontend/features/pi/renderers.ts:23-25` |
-| [`registerToolRenderer`](../conversation/tools/renderers.ts.md#interface-registerToolRenderer) | re-export | ×3 | ×3 | from src/frontend/features/conversation/tools/renderers.ts | `src/frontend/features/pi/renderers.ts:18` |
-| [`textOf`](#interface-textOf) | function | ×3 | ×4 | Plain text of a user or custom message's content. | `src/frontend/features/pi/renderers.ts:36-39` |
-| [`MessageRenderer`](#interface-MessageRenderer) | type | ×0 | ×0 |  | `src/frontend/features/pi/renderers.ts:20` |
-| [`renderToolCall`](../conversation/tools/renderers.ts.md#interface-renderToolCall) | re-export | ×0 | ×0 | from src/frontend/features/conversation/tools/renderers.ts | `src/frontend/features/pi/renderers.ts:18` |
+| [`registerMessageRenderer`](#interface-registerMessageRenderer) | function | ×5 | ×6 | Replaces an earlier registration of `customType`. | `src/frontend/features/pi/renderers.ts:14-16` |
+| [`registerToolRenderer`](../conversation/tools/renderers.ts.md#interface-registerToolRenderer) | re-export | ×3 | ×3 | from src/frontend/features/conversation/tools/renderers.ts | `src/frontend/features/pi/renderers.ts:8` |
+| [`textOf`](#interface-textOf) | function | ×3 | ×4 |  | `src/frontend/features/pi/renderers.ts:25-28` |
+| [`MessageRenderer`](#interface-MessageRenderer) | type | ×0 | ×0 | Draws a message, or passes it on by returning `next()`. | `src/frontend/features/pi/renderers.ts:11` |
+| [`renderToolCall`](../conversation/tools/renderers.ts.md#interface-renderToolCall) | re-export | ×0 | ×0 | from src/frontend/features/conversation/tools/renderers.ts | `src/frontend/features/pi/renderers.ts:8` |
 
 <a id="interface-registerMessageRenderer"></a>
 
-**`registerMessageRenderer`** · `src/frontend/features/pi/renderers.ts:23-25` · function · ×5 files · ×6 uses
+**`registerMessageRenderer`** · `src/frontend/features/pi/renderers.ts:14-16` · function · ×5 files · ×6 uses
 
 ```ts
 export function registerMessageRenderer(customType: string, render: MessageRenderer): void
 ```
 
-Render `custom` messages of `customType` with `render`, in place of an earlier registration of that type.
+Replaces an earlier registration of `customType`.
 
 <a id="interface-registerToolRenderer"></a>
 
-**`registerToolRenderer`** · `src/frontend/features/pi/renderers.ts:18` · re-export · ×3 files · ×3 uses
+**`registerToolRenderer`** · `src/frontend/features/pi/renderers.ts:8` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/features/conversation/tools/renderers.ts`](../conversation/tools/renderers.ts.md#interface-registerToolRenderer)
 
 <a id="interface-textOf"></a>
 
-**`textOf`** · `src/frontend/features/pi/renderers.ts:36-39` · function · ×3 files · ×4 uses
+**`textOf`** · `src/frontend/features/pi/renderers.ts:25-28` · function · ×3 files · ×4 uses
 
 ```ts
 export function textOf(content: string | { type: string; text?: string }[]): string
 ```
 
-Plain text of a user or custom message's content.
-
 <a id="interface-MessageRenderer"></a>
 
-**`MessageRenderer`** · `src/frontend/features/pi/renderers.ts:20` · type · ×0 files · ×0 uses
+**`MessageRenderer`** · `src/frontend/features/pi/renderers.ts:11` · type · ×0 files · ×0 uses
 
 ```ts
 export type MessageRenderer
 ```
 
+Draws a message, or passes it on by returning `next()`.
+
 <a id="interface-renderToolCall"></a>
 
-**`renderToolCall`** · `src/frontend/features/pi/renderers.ts:18` · re-export · ×0 files · ×0 uses
+**`renderToolCall`** · `src/frontend/features/pi/renderers.ts:8` · re-export · ×0 files · ×0 uses
 
 Defined in [`src/frontend/features/conversation/tools/renderers.ts`](../conversation/tools/renderers.ts.md#interface-renderToolCall)

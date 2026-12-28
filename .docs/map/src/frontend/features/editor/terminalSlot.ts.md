@@ -36,29 +36,21 @@ Facts:
 
 - [`src/frontend/features/editor/NeovimEditor.tsx`](NeovimEditor.tsx.md)
 - [`src/frontend/features/editor/ShellTerminal.tsx`](ShellTerminal.tsx.md)
+- [`src/frontend/features/editor/neovimDisplay.ts`](neovimDisplay.ts.md)
+- [`src/frontend/features/editor/useWorkbenchEditor.ts`](useWorkbenchEditor.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`POLICY_VIOLATION`](#interface-POLICY_VIOLATION) | constant | ×2 | ×2 | WebSocket close code of a session the account may not open. | `src/frontend/features/editor/terminalSlot.ts:12` |
-| [`TerminalHandle`](#interface-TerminalHandle) | interface | ×2 | ×3 | A running terminal whose host element survives React remounts. | `src/frontend/features/editor/terminalSlot.ts:15-22` |
-| [`openWhenVisible`](#interface-openWhenVisible) | function | ×2 | ×2 | Open `xterm` in `host` once the host is visible: "hidden" while it is not, "opened" on the call that opened it, "open"… | `src/frontend/features/editor/terminalSlot.ts:29-41` |
-| [`useTerminalSlot`](#interface-useTerminalSlot) | function | ×2 | ×2 | Show `terminal` in the returned slot: attached, focused, refit on resize and restyled with the theme. Keys stop at the… | `src/frontend/features/editor/terminalSlot.ts:48-77` |
-
-<a id="interface-POLICY_VIOLATION"></a>
-
-**`POLICY_VIOLATION`** · `src/frontend/features/editor/terminalSlot.ts:12` · constant · ×2 files · ×2 uses
-
-```ts
-export const POLICY_VIOLATION
-```
-
-WebSocket close code of a session the account may not open.
+| [`TerminalHandle`](#interface-TerminalHandle) | interface | ×4 | ×6 | A running terminal whose host element survives React remounts. | `src/frontend/features/editor/terminalSlot.ts:16-23` |
+| [`POLICY_VIOLATION`](#interface-POLICY_VIOLATION) | constant | ×2 | ×2 | Close code of a session the account may not open. | `src/frontend/features/editor/terminalSlot.ts:13` |
+| [`openWhenVisible`](#interface-openWhenVisible) | function | ×2 | ×2 | Open `xterm` in `host` if that is visible: "opened" on the call that opened it, "open" after. | `src/frontend/features/editor/terminalSlot.ts:26-40` |
+| [`useTerminalSlot`](#interface-useTerminalSlot) | function | ×2 | ×2 | Show `terminal` in the returned slot and focus it. Keys stop at the slot, so app shortcuts never steal them. It refits… | `src/frontend/features/editor/terminalSlot.ts:43-72` |
 
 <a id="interface-TerminalHandle"></a>
 
-**`TerminalHandle`** · `src/frontend/features/editor/terminalSlot.ts:15-22` · interface · ×2 files · ×3 uses
+**`TerminalHandle`** · `src/frontend/features/editor/terminalSlot.ts:16-23` · interface · ×4 files · ×6 uses
 
 ```ts
 export interface TerminalHandle
@@ -66,26 +58,32 @@ export interface TerminalHandle
 
 A running terminal whose host element survives React remounts.
 
+<a id="interface-POLICY_VIOLATION"></a>
+
+**`POLICY_VIOLATION`** · `src/frontend/features/editor/terminalSlot.ts:13` · constant · ×2 files · ×2 uses
+
+```ts
+export const POLICY_VIOLATION
+```
+
+Close code of a session the account may not open.
+
 <a id="interface-openWhenVisible"></a>
 
-**`openWhenVisible`** · `src/frontend/features/editor/terminalSlot.ts:29-41` · function · ×2 files · ×2 uses
+**`openWhenVisible`** · `src/frontend/features/editor/terminalSlot.ts:26-40` · function · ×2 files · ×2 uses
 
 ```ts
 export function openWhenVisible(xterm: Terminal, host: HTMLElement, Webgl: typeof WebglAddon): "hidden" | "opened" | "open"
 ```
 
-Open `xterm` in `host` once the host is visible: "hidden" while it is not, "opened" on the call that opened it, "open" after.
-
-xterm measures cells on open. Canvas cannot resolve CSS variables, so the app font is the computed one.
+Open `xterm` in `host` if that is visible: "opened" on the call that opened it, "open" after.
 
 <a id="interface-useTerminalSlot"></a>
 
-**`useTerminalSlot`** · `src/frontend/features/editor/terminalSlot.ts:48-77` · function · ×2 files · ×2 uses
+**`useTerminalSlot`** · `src/frontend/features/editor/terminalSlot.ts:43-72` · function · ×2 files · ×2 uses
 
 ```ts
 export function useTerminalSlot(terminal: TerminalHandle | null, fitDelayMs?: number): RefObject<HTMLDivElement | null>
 ```
 
-Show `terminal` in the returned slot: attached, focused, refit on resize and restyled with the theme. Keys stop at the slot, so app shortcuts never steal them.
-
-With `fitDelayMs` it refits once the size has been quiet that long, else at once.
+Show `terminal` in the returned slot and focus it. Keys stop at the slot, so app shortcuts never steal them. It refits once the size has been quiet for `fitDelayMs`, without it at once.

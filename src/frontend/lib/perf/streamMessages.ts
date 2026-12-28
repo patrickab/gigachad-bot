@@ -1,8 +1,5 @@
-// Counts the messages the data layer receives, as one `browser.socket` record per minute, type and cause
-// (contract browser-records).
-// - Runs for every message, also each small one of a streaming answer: nothing is parsed, only the start of a message is matched
-// - A type is an event name or the leading `type` field, and only if it looks like a name: no other content enters a record
-// - Never loads the data layer: `lib/clientSetup.ts` hands `countStreamMessage` to it before it is set up
+// Counts the messages the data layer receives, as one `browser.socket` record per minute, type and cause.
+// Never import the data layer here: it counts through this file, which runs before that is set up.
 import { addPageRecord } from "./records"
 import { isRecording } from "./recording"
 import { currentCause, type Cause } from "./requestHeaders"
@@ -22,6 +19,7 @@ const TYPE_NAME = /^[A-Za-z][A-Za-z0-9_.-]{0,63}$/
 const trafficByKey = new Map<string, Traffic>()
 let windowTimer: ReturnType<typeof setTimeout> | undefined
 
+/** The event name or the leading `type` field, "other" where that does not look like a name: no other content enters a record. */
 function messageType(data: string | ArrayBuffer, eventName: string | undefined): string {
   if (eventName === undefined && typeof data !== "string") return "binary"
   const type = eventName ?? LEADING_TYPE.exec(data as string)?.[1]
@@ -52,12 +50,12 @@ function recordTraffic(): void {
 
 function startWindow(): void {
   windowTimer = setTimeout(recordTraffic, WINDOW_MS)
-  // A hidden page can be at its end. Capturing runs before the sending's listeners, so these counts still leave with it
+  // A hidden page can be at its end: capturing adds these counts before the listeners that send them
   document.addEventListener("visibilitychange", recordTraffic, true)
   window.addEventListener("pagehide", recordTraffic, true)
 }
 
-/** Count one received message; `eventName`: the event's name where the transport has one. */
+/** Count one received message; `eventName` is set where the transport names its events. */
 export function countStreamMessage(data: string | ArrayBuffer, eventName?: string): void {
   if (!isRecording()) return
   if (windowTimer === undefined) startWindow()

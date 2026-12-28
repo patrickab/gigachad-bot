@@ -42,18 +42,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useResetOnChange`](#interface-useResetOnChange) | function | ×14 | ×18 | Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect. | `src/frontend/hooks/useResetOnChange.ts:6-12` |
-| [`useResetOnOpen`](#interface-useResetOnOpen) | function | ×5 | ×5 | Call `reset()` during render each time `open` turns true. | `src/frontend/hooks/useResetOnChange.ts:15-17` |
+| [`useResetOnChange`](#interface-useResetOnChange) | function | ×14 | ×18 | Call `reset(value)` during render whenever `value` changes. | `src/frontend/hooks/useResetOnChange.ts:7-13` |
+| [`useResetOnOpen`](#interface-useResetOnOpen) | function | ×5 | ×5 |  | `src/frontend/hooks/useResetOnChange.ts:15-17` |
 
 <a id="interface-useResetOnChange"></a>
 
-**`useResetOnChange`** · `src/frontend/hooks/useResetOnChange.ts:6-12` · function · ×14 files · ×18 uses
+**`useResetOnChange`** · `src/frontend/hooks/useResetOnChange.ts:7-13` · function · ×14 files · ×18 uses
 
 ```ts
 export function useResetOnChange<T>(value: T, reset: (value: T) => void): void
 ```
 
-Call `reset(value)` during render whenever `value` changes, the render-time alternative to an effect.
+Call `reset(value)` during render whenever `value` changes.
 
 <a id="interface-useResetOnOpen"></a>
 
@@ -62,5 +62,3 @@ Call `reset(value)` during render whenever `value` changes, the render-time alte
 ```ts
 export function useResetOnOpen(open: boolean, reset: () => void): void
 ```
-
-Call `reset()` during render each time `open` turns true.

@@ -9,7 +9,8 @@ Consumes:
 - The helpers in `pdf/` for page layout, the window of drawn pages, zoom and text lookup
 
 Provides:
-- Page change, page drawn and page aspect callbacks, plus the scrolling element for pointer input over the pages
+- Page change, page aspect and page-render-settled (drawn or failed) callbacks, plus the scrolling element for pointer input over the pages
+- A report of the address whose document did not load
 - Double clicks reported as page, spot in PDF points and the word there
 - Reveal requests that scroll a spot or a word's line to a third of the height and mark it briefly
 - A slot for overlays drawn over each page
@@ -29,7 +30,6 @@ Facts:
 - The swap in place only happens under an unchanged `documentKey`; without one every new address starts over
 - An incoming document that fails to load replaces the shown one at once with its error
 - Pages are first laid out with page 1's ratio and corrected when all page sizes are read
-- Loading the module patches `console.error` globally to drop react-pdf's text-layer cancellation message
 - A reveal is repeated only when its `key` changes
 
 ## Directory
@@ -62,33 +62,33 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PdfPageBox`](#interface-PdfPageBox) | type | ×2 | ×2 | Page layout set by the parent: page `width`, and the scroller's px above the first page and below the last. | `src/frontend/components/content/PdfViewer.tsx:37` |
-| [`PdfReveal`](#interface-PdfReveal) | type | ×2 | ×2 | A spot to bring into view: `y` PDF points down from the top of 1-based `page`, or the middle of the first text line of… | `src/frontend/components/content/PdfViewer.tsx:40` |
-| [`PdfViewer`](#interface-PdfViewer) | function | ×1 | ×2 | PDF viewer with zoom and page tracking. | `src/frontend/components/content/PdfViewer.tsx:76-464` |
+| [`PdfPageBox`](#interface-PdfPageBox) | type | ×2 | ×2 | Page `width`, and the space above the first page and below the last, in px. | `src/frontend/components/content/PdfViewer.tsx:22` |
+| [`PdfReveal`](#interface-PdfReveal) | type | ×2 | ×2 | A spot to bring into view: the page's first text line that holds one of `words`, else `y` PDF points down from its top.… | `src/frontend/components/content/PdfViewer.tsx:25` |
+| [`PdfViewer`](#interface-PdfViewer) | function | ×1 | ×2 | Shows a PDF's pages in a scroller with zoom controls. A new `url` starts over, unless `documentKey` stays the same. | `src/frontend/components/content/PdfViewer.tsx:43-412` |
 
 <a id="interface-PdfPageBox"></a>
 
-**`PdfPageBox`** · `src/frontend/components/content/PdfViewer.tsx:37` · type · ×2 files · ×2 uses
+**`PdfPageBox`** · `src/frontend/components/content/PdfViewer.tsx:22` · type · ×2 files · ×2 uses
 
 ```tsx
 export type PdfPageBox
 ```
 
-Page layout set by the parent: page `width`, and the scroller's px above the first page and below the last.
+Page `width`, and the space above the first page and below the last, in px.
 
 <a id="interface-PdfReveal"></a>
 
-**`PdfReveal`** · `src/frontend/components/content/PdfViewer.tsx:40` · type · ×2 files · ×2 uses
+**`PdfReveal`** · `src/frontend/components/content/PdfViewer.tsx:25` · type · ×2 files · ×2 uses
 
 ```tsx
 export type PdfReveal
 ```
 
-A spot to bring into view: `y` PDF points down from the top of 1-based `page`, or the middle of the first text line of the page holding one of `words`. A new `key` reveals it again.
+A spot to bring into view: the page's first text line that holds one of `words`, else `y` PDF points down from its top. A new `key` reveals it again.
 
 <a id="interface-PdfViewer"></a>
 
-**`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:76-464` · function · ×1 files · ×2 uses
+**`PdfViewer`** · `src/frontend/components/content/PdfViewer.tsx:43-412` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PdfViewer({
@@ -100,35 +100,35 @@ export function PdfViewer({
   renderPageOverlay,
   onScrollerChange,
   documentKey,
-  onPageRendered,
+  onPageRenderSettled,
+  onLoadFailed,
   pageBox,
   onPageDoubleClick,
   reveal,
 }: {
+  /** Must name bytes that never change: the file loads in ranges, and those of two builds mix into an invalid PDF. */
   url: string
+  /** Gets the first page's height / width. */
   onPageAspect?: (ratio: number) => void
   initialPage?: number
   onPageChange?: (page: number) => void
+  /** Px of the viewer under a floating bar: pages start below it and scroll on underneath. */
   topInset?: number
+  /** Draws over each page, unclipped. `pageWidth` is the rendered width in px. */
   renderPageOverlay?: (page: number, pageWidth: number, pageCount: number) => ReactNode
   onScrollerChange?: (scroller: HTMLDivElement | null) => void
+  /** A new `url` under the same key replaces the shown pages once its own have drawn, and keeps zoom and scroll position. */
   documentKey?: string
-  onPageRendered?: (url: string) => void
+  /** Gets the shown url each time one of its pages finished drawing, or failed to, and when a new url swaps in. */
+  onPageRenderSettled?: (url: string) => void
+  /** Gets a url whose document did not load. */
+  onLoadFailed?: (url: string) => void
   pageBox?: PdfPageBox
+  /** Gets the spot in PDF points from the page's top-left corner, and the word selected there or else nearest to it. */
   onPageDoubleClick?: (page: number, x: number, y: number, word: PdfWord) => void
+  /** Scrolls to its spot once the document has laid out, and marks it briefly. */
   reveal?: PdfReveal
 })
 ```
 
-PDF viewer with zoom and page tracking.
-
-- `topInset` px of the viewer sit under a floating bar: pages start below it and scroll on underneath
-- `renderPageOverlay` draws over each page, unclipped, given the page's rendered width in px and the document's page count
-- `onScrollerChange` hands out the scrolling element, e.g. for pointer input over the pages
-- Controls show only while the pointer is near them
-- `documentKey` names the document apart from its `url`: a new `url` under the same key loads behind the shown pages and swaps in once its pages near the viewport have drawn, keeping zoom and scroll position, while a new key starts over
-- `onPageRendered` gets the shown url each time one of its pages finished drawing, or failed to, and when a new url swaps in
-- `pageBox` sets the page width and the space around the pages, e.g. to line them up with a neighboring pane
-- `onPageDoubleClick` gets the double-clicked page, the spot on it in PDF points from its top-left corner at any zoom, and the word the double-click selected there, else the page's word nearest the spot (empty when none is near), with the clicked character's offset in it and its occurrence on its rendered line
-- `reveal` scrolls its spot to a third of the scroller's height once the document has laid out and marks it briefly, a new `key` repeats it
-- Only pages near the viewport hold a canvas, the rest are sized placeholders
+Shows a PDF's pages in a scroller with zoom controls. A new `url` starts over, unless `documentKey` stays the same.

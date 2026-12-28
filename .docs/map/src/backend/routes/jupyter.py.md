@@ -47,19 +47,28 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StartKernelRequest`](#interface-StartKernelRequest) | class | ×0 | ×0 |  | `src/backend/routes/jupyter.py:53-55` |
-| [`get_jupyter_host`](#interface-get_jupyter_host) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:58-59` |
-| [`list_kernelspecs`](#interface-list_kernelspecs) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:71-75` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/jupyter.py:44` |
-| [`proxy_http`](#interface-proxy_http) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:119-131` |
-| [`proxy_websocket`](#interface-proxy_websocket) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:135-154` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/jupyter.py:46` |
-| [`shutdown_kernel`](#interface-shutdown_kernel) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:88-93` |
-| [`start_kernel`](#interface-start_kernel) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:79-84` |
+| [`AnyJupyterHost`](#interface-AnyJupyterHost) | constant | ×0 | ×0 |  | `src/backend/routes/jupyter.py:38` |
+| [`StartKernelRequest`](#interface-StartKernelRequest) | class | ×0 | ×0 |  | `src/backend/routes/jupyter.py:41-43` |
+| [`get_jupyter_host`](#interface-get_jupyter_host) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:46-47` |
+| [`list_kernelspecs`](#interface-list_kernelspecs) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:59-63` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/jupyter.py:30` |
+| [`proxy_http`](#interface-proxy_http) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:106-118` |
+| [`proxy_websocket`](#interface-proxy_websocket) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:122-141` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/jupyter.py:32` |
+| [`shutdown_kernel`](#interface-shutdown_kernel) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:76-81` |
+| [`start_kernel`](#interface-start_kernel) | function | ×0 | ×0 |  | `src/backend/routes/jupyter.py:67-72` |
+
+<a id="interface-AnyJupyterHost"></a>
+
+**`AnyJupyterHost`** · `src/backend/routes/jupyter.py:38` · constant · ×0 files · ×0 uses
+
+```python
+AnyJupyterHost
+```
 
 <a id="interface-StartKernelRequest"></a>
 
-**`StartKernelRequest`** · `src/backend/routes/jupyter.py:53-55` · class · ×0 files · ×0 uses
+**`StartKernelRequest`** · `src/backend/routes/jupyter.py:41-43` · class · ×0 files · ×0 uses
 
 ```python
 class StartKernelRequest(BaseModel)
@@ -67,25 +76,25 @@ class StartKernelRequest(BaseModel)
 
 <a id="interface-get_jupyter_host"></a>
 
-**`get_jupyter_host`** · `src/backend/routes/jupyter.py:58-59` · function · ×0 files · ×0 uses
+**`get_jupyter_host`** · `src/backend/routes/jupyter.py:46-47` · function · ×0 files · ×0 uses
 
 ```python
-def get_jupyter_host() -> RemoteJupyterHost
+def get_jupyter_host() -> AnyJupyterHost
 ```
 
 <a id="interface-list_kernelspecs"></a>
 
-**`list_kernelspecs`** · `src/backend/routes/jupyter.py:71-75` · function · ×0 files · ×0 uses
+**`list_kernelspecs`** · `src/backend/routes/jupyter.py:59-63` · function · ×0 files · ×0 uses
 
 ```python
 async def list_kernelspecs(
-    path: str = Query(...), host: RemoteJupyterHost = Depends(get_jupyter_host), roots: FileRoots = Depends(get_file_roots)
+    path: str = Query(...), host: AnyJupyterHost = Depends(get_jupyter_host), roots: FileRoots = Depends(get_file_roots)
 ) -> KernelSpecList
 ```
 
 <a id="interface-log"></a>
 
-**`log`** · `src/backend/routes/jupyter.py:44` · constant · ×0 files · ×0 uses
+**`log`** · `src/backend/routes/jupyter.py:30` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -93,28 +102,28 @@ log
 
 <a id="interface-proxy_http"></a>
 
-**`proxy_http`** · `src/backend/routes/jupyter.py:119-131` · function · ×0 files · ×0 uses
+**`proxy_http`** · `src/backend/routes/jupyter.py:106-118` · function · ×0 files · ×0 uses
 
 ```python
-async def proxy_http(path: str, request: Request, host: RemoteJupyterHost = Depends(get_jupyter_host)) -> Response
+async def proxy_http(path: str, request: Request, host: AnyJupyterHost = Depends(get_jupyter_host)) -> Response
 ```
 
 <a id="interface-proxy_websocket"></a>
 
-**`proxy_websocket`** · `src/backend/routes/jupyter.py:135-154` · function · ×0 files · ×0 uses
+**`proxy_websocket`** · `src/backend/routes/jupyter.py:122-141` · function · ×0 files · ×0 uses
 
 ```python
 async def proxy_websocket(
     websocket: WebSocket,
     path: str,
     identity: RequestIdentity = Depends(get_request_identity),
-    host: RemoteJupyterHost = Depends(get_jupyter_host),
+    host: AnyJupyterHost = Depends(get_jupyter_host),
 ) -> None
 ```
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/jupyter.py:46` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/jupyter.py:32` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -122,20 +131,20 @@ router
 
 <a id="interface-shutdown_kernel"></a>
 
-**`shutdown_kernel`** · `src/backend/routes/jupyter.py:88-93` · function · ×0 files · ×0 uses
+**`shutdown_kernel`** · `src/backend/routes/jupyter.py:76-81` · function · ×0 files · ×0 uses
 
 ```python
 async def shutdown_kernel(
-    path: str = Query(...), host: RemoteJupyterHost = Depends(get_jupyter_host), roots: FileRoots = Depends(get_file_roots)
+    path: str = Query(...), host: AnyJupyterHost = Depends(get_jupyter_host), roots: FileRoots = Depends(get_file_roots)
 ) -> Response
 ```
 
 <a id="interface-start_kernel"></a>
 
-**`start_kernel`** · `src/backend/routes/jupyter.py:79-84` · function · ×0 files · ×0 uses
+**`start_kernel`** · `src/backend/routes/jupyter.py:67-72` · function · ×0 files · ×0 uses
 
 ```python
 async def start_kernel(
-    req: StartKernelRequest, host: RemoteJupyterHost = Depends(get_jupyter_host), roots: FileRoots = Depends(get_file_roots)
+    req: StartKernelRequest, host: AnyJupyterHost = Depends(get_jupyter_host), roots: FileRoots = Depends(get_file_roots)
 ) -> KernelRef
 ```

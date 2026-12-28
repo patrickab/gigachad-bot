@@ -49,25 +49,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatToolCall`](#interface-ChatToolCall) | constant | ×1 | ×1 | One chat tool call as Pi's tool row, through the registered renderers, then the family's result under it. Re-renders… | `src/frontend/features/chat/toolRenderers.tsx:128-135` |
-| [`PlotCallBody`](#interface-PlotCallBody) | function | ×1 | ×1 | What a plot's call shows: its draft as an image or its figure, the script, and the error of a failed one. Nothing for… | `src/frontend/features/chat/toolRenderers.tsx:55-77` |
+| [`ChatToolCall`](#interface-ChatToolCall) | constant | ×1 | ×1 | Re-renders only when its record is replaced. | `src/frontend/features/chat/toolRenderers.tsx:123-130` |
+| [`PlotCallBody`](#interface-PlotCallBody) | function | ×1 | ×1 | Nothing for calls that are no plot. | `src/frontend/features/chat/toolRenderers.tsx:51-73` |
 
 <a id="interface-ChatToolCall"></a>
 
-**`ChatToolCall`** · `src/frontend/features/chat/toolRenderers.tsx:128-135` · constant · ×1 files · ×1 uses
+**`ChatToolCall`** · `src/frontend/features/chat/toolRenderers.tsx:123-130` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const ChatToolCall
 ```
 
-One chat tool call as Pi's tool row, through the registered renderers, then the family's result under it. Re-renders only when its record is replaced.
+Re-renders only when its record is replaced.
 
 <a id="interface-PlotCallBody"></a>
 
-**`PlotCallBody`** · `src/frontend/features/chat/toolRenderers.tsx:55-77` · function · ×1 files · ×1 uses
+**`PlotCallBody`** · `src/frontend/features/chat/toolRenderers.tsx:51-73` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PlotCallBody({ record }: { record: ToolCallRecord })
 ```
 
-What a plot's call shows: its draft as an image or its figure, the script, and the error of a failed one. Nothing for other tools.
+Nothing for calls that are no plot.

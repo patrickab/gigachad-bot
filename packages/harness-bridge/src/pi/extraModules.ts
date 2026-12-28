@@ -1,11 +1,7 @@
-// Loads the extra modules a launch names (`ServiceLaunch.extraModules`; only tests name any): the service registers what
-// they hold, and the client counts the methods their operation groups declare as served.
-// Used by `client.ts` and `service/main.ts`. Takes only types from `service/`, so a client that loads this file loads
-// none of the service.
+// Loads the extra modules a service launch names: more service modules and operation groups.
 import type { ServiceModule } from "./service/server";
 import type { OperationGroup } from "./service/sessionMethods";
 
-/** The service modules and operation groups of a launch's extra modules. */
 export type ExtraModules = { modules: ServiceModule[]; groups: OperationGroup[] };
 
 /** Loads extra modules by absolute path: a default export function is a service module, an object an operation group. */

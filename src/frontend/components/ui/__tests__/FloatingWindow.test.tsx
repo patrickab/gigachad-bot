@@ -1,4 +1,3 @@
-// What closes a floating window, and what only goes back a page.
 import { fireEvent, render, screen } from "@testing-library/react"
 import { Package } from "lucide-react"
 import { expect, it, vi } from "vitest"

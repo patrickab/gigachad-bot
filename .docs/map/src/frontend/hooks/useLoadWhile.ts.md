@@ -32,11 +32,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useLoadWhile`](#interface-useLoadWhile) | function | ×9 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:12-25` |
+| [`useLoadWhile`](#interface-useLoadWhile) | function | ×9 | ×12 | Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its… | `src/frontend/hooks/useLoadWhile.ts:13-26` |
 
 <a id="interface-useLoadWhile"></a>
 
-**`useLoadWhile`** · `src/frontend/hooks/useLoadWhile.ts:12-25` · function · ×9 files · ×12 uses
+**`useLoadWhile`** · `src/frontend/hooks/useLoadWhile.ts:13-26` · function · ×9 files · ×12 uses
 
 ```ts
 export function useLoadWhile<T>(active: boolean, load: () => Promise<T>, onValue: (value: T) => void, onError?: (cause: unknown) => void): void
@@ -45,5 +45,5 @@ export function useLoadWhile<T>(active: boolean, load: () => Promise<T>, onValue
 Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its failure to `onError`.
 
 - A result arriving after `active` turned false, `load` changed or the component unmounted is dropped
-- Pass a stable `load` (a module function or a `useCallback` over its inputs); `onValue` and `onError` may be inline
+- `load` must be stable; `onValue` and `onError` may be inline
 - Without `onError` a failure is ignored

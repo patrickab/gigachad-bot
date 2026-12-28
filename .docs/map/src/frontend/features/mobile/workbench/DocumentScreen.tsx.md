@@ -53,14 +53,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DocumentScreen`](#interface-DocumentScreen) | function | ×1 | ×1 | One workbench document by its listed path (stored key or disk path). | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:48-117` |
+| [`DocumentScreen`](#interface-DocumentScreen) | function | ×1 | ×1 | `listedPath` is a stored key or a disk path. | `src/frontend/features/mobile/workbench/DocumentScreen.tsx:40-109` |
 
 <a id="interface-DocumentScreen"></a>
 
-**`DocumentScreen`** · `src/frontend/features/mobile/workbench/DocumentScreen.tsx:48-117` · function · ×1 files · ×1 uses
+**`DocumentScreen`** · `src/frontend/features/mobile/workbench/DocumentScreen.tsx:40-109` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DocumentScreen({ listedPath }: { listedPath: string })
 ```
 
-One workbench document by its listed path (stored key or disk path).
+`listedPath` is a stored key or a disk path.

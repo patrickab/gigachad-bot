@@ -24,7 +24,7 @@ Invariants:
 
 Facts:
 - The file panel and the agent thread view, which shows the preview, both load this file on demand: a static import from either would put the Neovim and notebook text code it pulls in into the start page
-- The requested line is shown only once the session's terminal exists, so it applies to Neovim alone
+- A requested line applies to Neovim alone; it is handed to the editor session as soon as Neovim is on, and the session holds it until it can show it
 - Only the preview shows HTML files as an isolated page and plots as figures; the panel treats both as text
 - Non-Markdown text is rendered as a code block highlighted by its extension, a plot file without a figure included
 
@@ -70,35 +70,33 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilePreview`](#interface-FilePreview) | function | ×0 | ×0 | `path` to look at, never to edit: image and PDF as such, plots as figures, HTML as an isolated page, other text… | `src/frontend/features/editor/RootFileView.tsx:75-78` |
-| [`RootFileView`](#interface-RootFileView) | function | ×0 | ×0 | Show `path` (absolute, inside a file root): image and PDF as such, text in Neovim (setting on) or read-only. | `src/frontend/features/editor/RootFileView.tsx:55-61` |
-| [`RootFileViewProps`](#interface-RootFileViewProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/RootFileView.tsx:46-52` |
+| [`FilePreview`](#interface-FilePreview) | function | ×0 | ×0 | A read-only look at the file at `path`, following its changes. `onShown` is called once the content shows, or the file… | `src/frontend/features/editor/RootFileView.tsx:66-69` |
+| [`RootFileView`](#interface-RootFileView) | function | ×0 | ×0 | Show the file at `path` (absolute, inside a file root). Text opens in Neovim, or read-only where Neovim is off. | `src/frontend/features/editor/RootFileView.tsx:51-57` |
+| [`RootFileViewProps`](#interface-RootFileViewProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/RootFileView.tsx:42-48` |
 
 <a id="interface-FilePreview"></a>
 
-**`FilePreview`** · `src/frontend/features/editor/RootFileView.tsx:75-78` · function · ×0 files · ×0 uses
+**`FilePreview`** · `src/frontend/features/editor/RootFileView.tsx:66-69` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FilePreview({ path, title, onShown }: { path: string; title: string; onShown?: () => void })
 ```
 
-`path` to look at, never to edit: image and PDF as such, plots as figures, HTML as an isolated page, other text rendered; follows the file.
-
-- `onShown` is called once the content shows, or the file could not be read
+A read-only look at the file at `path`, following its changes. `onShown` is called once the content shows, or the file could not be read.
 
 <a id="interface-RootFileView"></a>
 
-**`RootFileView`** · `src/frontend/features/editor/RootFileView.tsx:55-61` · function · ×0 files · ×0 uses
+**`RootFileView`** · `src/frontend/features/editor/RootFileView.tsx:51-57` · function · ×0 files · ×0 uses
 
 ```tsx
 export function RootFileView(props: RootFileViewProps)
 ```
 
-Show `path` (absolute, inside a file root): image and PDF as such, text in Neovim (setting on) or read-only.
+Show the file at `path` (absolute, inside a file root). Text opens in Neovim, or read-only where Neovim is off.
 
 <a id="interface-RootFileViewProps"></a>
 
-**`RootFileViewProps`** · `src/frontend/features/editor/RootFileView.tsx:46-52` · interface · ×0 files · ×0 uses
+**`RootFileViewProps`** · `src/frontend/features/editor/RootFileView.tsx:42-48` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface RootFileViewProps

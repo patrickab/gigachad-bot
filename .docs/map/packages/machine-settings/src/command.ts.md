@@ -20,3 +20,4 @@ Invariants:
 
 - [`packages/machine-settings/src/entries.ts`](entries.ts.md)
 - [`packages/machine-settings/src/reader.ts`](reader.ts.md)
+- [`packages/machine-settings/src/scarcity.ts`](scarcity.ts.md)

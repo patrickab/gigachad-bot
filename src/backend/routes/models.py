@@ -1,10 +1,4 @@
-"""Model catalog, model settings, provider usage, Claude account and prompt routes.
-
-- Every JSON route declares a response model mirroring `lib/domain/types.ts`, so the OpenAPI schema types it
-- The models never change the answer: optional keys the libs leave out stay out (`response_model_exclude_unset`)
-- Works with `lib.model_access.model_provider_store`, `lib.model_access.pi_models`, `lib.model_access.provider_usage`
-  and `lib.model_access.prompt_store`, which own the shapes
-"""
+"""Model catalog, model settings, provider usage, Claude account and prompt routes."""
 
 import asyncio
 from contextlib import AbstractContextManager
@@ -39,8 +33,6 @@ Prompts = Annotated[PromptStore, Depends(get_prompt_store)]
 Slug = Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]+$")]
 
 
-# Store calls block on Postgres, so they run in a worker thread (or the handler is sync, run in FastAPI's threadpool):
-# a blocking call on the event loop would stall every concurrent request, SSE streams included.
 async def _models_payload(
     store: ModelProviderStore,
     *,
@@ -48,7 +40,7 @@ async def _models_payload(
     defaults: dict | None = None,
     tab_order: list[str] | None = None,
 ) -> dict:
-    """The models catalog, where a part the caller just saved replaces re-reading it from the store."""
+    """The answer about all models; a part left out is read from *store*."""
 
     def stored() -> tuple[dict, dict, list[str]]:
         return (
@@ -58,10 +50,10 @@ async def _models_payload(
         )
 
     def ollama() -> tuple[list[str], dict[str, list[str]] | None]:
-        """Installed Ollama chat models as selectors, synced into Pi first so the gateway lists a new pull, then its models."""
+        """Selectors of the installed chat models, and the models the gateway serves."""
+        # Synced first, so that the gateway already lists a newly pulled model.
         return [f"ollama/{tag}" for tag in ollama_models.sync_pi_provider()], pi_models.served_ladders()
 
-    # Ollama's API runs alongside the store reads instead of after them.
     (installed, served), (all_providers, all_defaults, all_tab_order) = await asyncio.gather(
         asyncio.to_thread(ollama), asyncio.to_thread(stored)
     )
@@ -72,7 +64,7 @@ async def _models_payload(
     return {
         "ollama": installed,
         "providers": [{"label": label, **provider} for label, provider in visible.items()],
-        # Catalog models the gateway does not list (D16), empty while the gateway is unreachable and nothing is known.
+        # Empty while the gateway is unreachable: nothing is known then.
         "unavailable": [] if served is None else [s for s in selectors if pi_models.gateway_model_id(s) not in served],
         "defaults": all_defaults,
         "tab_order": all_tab_order,
@@ -86,8 +78,7 @@ class OrderBody(BaseModel):
 class ProviderDefinition(BaseModel):
     provider_id: str
     models: list[str]
-    # Marks where the models came from (`pi_models.SOURCE`, the gateway row). Absent for hand-entered
-    # providers. The store drops the key rather than persisting a null.
+    # Absent for a hand-entered provider.
     source: str | None = None
 
 
@@ -216,7 +207,6 @@ class PromptDeleted(BaseModel):
     deleted: bool
 
 
-# A hand-entered provider has no `source` key: unset fields stay out of the answer instead of turning into nulls.
 @router.get("/models", response_model=ModelsResponse, response_model_exclude_unset=True)
 async def get_models(store: Models) -> dict:
     return await _models_payload(store)
@@ -238,10 +228,9 @@ async def pick_preview_model(body: PickedModel) -> genai_host.PreviewModels:
     return await genai_host.pick_preview_model(pi_models.gateway_model_id(body.model))
 
 
-# The libs never set `unavailable`; it stays out of the answer like `source` above.
 @router.get("/provider-usage", response_model=ProviderUsage, response_model_exclude_unset=True)
 async def get_provider_usage(refresh: bool = False) -> dict:
-    """Subscription rate-limit usage of Pi's login; `refresh` bypasses genai-host's 60 s cache."""
+    """Subscription rate-limit usage of Pi's login; `refresh` reads it anew instead of up to a minute old."""
     with http_errors((UsageUnavailable, 502, None)):
         return await asyncio.to_thread(provider_usage, refresh)
 
@@ -256,7 +245,7 @@ def _account_errors() -> AbstractContextManager[None]:
     )
 
 
-# Sync handlers: `lib.machine_sync.claude_accounts` blocks and needs FastAPI's threadpool.
+# Not async: `claude_accounts` calls back to the event loop and must run in FastAPI's threadpool.
 @router.get("/claude-accounts", dependencies=[_ACCOUNTS_ACCESS])
 def get_claude_accounts() -> ClaudeAccounts:
     """The Claude subscriptions Pi can use: the one it uses now and the others."""
@@ -269,7 +258,6 @@ def switch_claude_account(body: ClaudeAccountChoice) -> None:
     """Have Pi use another subscription, on every host and in running threads too."""
     with _account_errors():
         claude_accounts.switch(get_postgres_pool(), body.account)
-    forget_report("anthropic")
 
 
 @router.post("/provider-usage/reset", dependencies=[_ACCOUNTS_ACCESS])
@@ -343,11 +331,7 @@ async def save_model_tab_order(body: OrderBody, store: Models) -> dict:
 
 @router.get("/models/pi", response_model=PiCatalog)
 async def get_pi_models(refresh: bool = False) -> dict:
-    """Providers genai-host's gateway serves, and their models.
-
-    Reachability is part of the payload, never an HTTP error: genai-host can be
-    stopped, and the settings panel renders that instead of failing to load.
-    """
+    """Providers genai-host's gateway serves, and their models. A stopped genai-host is part of the answer, no error."""
     return await asyncio.to_thread(pi_models.catalog, refresh=refresh)
 
 

@@ -1,6 +1,6 @@
 /**
  * `agent-factory/answers`: the answer types of `waves.list`, `brainstorm.get`, `brainstorm.details`, `plans.get`, `insights`, `workspaces.get`,
- * `workspaces.list`, `map.agentView`, `tasks.list`, `tasks.get`, `tasks.timeline`, `release.status`, `release.promote`,
+ * `workspaces.list`, `map.agentView`, `tasks.list`, `tasks.get`, `tasks.timeline`, `scouts.get`, `release.status`, `release.promote`,
  * `figures.export` and the resolved settings, and every type and enumeration they reach, for clients such as gigachad-bot (contract `factory-answer-types`).
  * Their one home: the factory's modules import them from here.
  * - A closed set: it imports only `generated-answers.ts`, the types that have a schema in `answer-schemas.ts`, so a client
@@ -257,6 +257,46 @@ export interface WaveFinding {
 }
 export type ScoutState = "queued" | "running" | "done" | "failed" | "cancelled";
 export const FINAL_SCOUT_STATES: readonly ScoutState[] = ["done", "failed", "cancelled"];
+/** Who started an agent. `id`: the task's, the wave's, the session's, the plan's store, the workspace's or, for a planner, its repository's primary checkout (null for a caller without one: the CLI). */
+export type AgentCaller = { kind: "task" | "wave" | "plan" | "session" | "workspace" | "planner"; id: string | null };
+/** A scout as clients see it. `running`: its runner lives. `interrupted`: not final, its runner gone. */
+export interface ScoutView {
+  id: string;
+  role: Extract<ModelRole, "scout" | "explainer">;
+  caller: AgentCaller;
+  /** The primary checkout of the folder it explores. */
+  repo: string;
+  concern: string;
+  questions: string[];
+  /** The directories whose overview it may write. */
+  writes: string[];
+  /** How long its report may be. */
+  length: "brief" | "normal" | "full";
+  /** The name of the map's store it reads and writes. */
+  mapStore: string;
+  /** The caller's plan store, null for a caller without a plan. */
+  plan: string | null;
+  /** The commit it reads the map at and checks its writes against; git may prune it after the scout's run. */
+  commit: string;
+  agent: AgentLaunch;
+  createdAt: string;
+  state: ScoutState;
+  error: string | null;
+  running: boolean;
+  interrupted: boolean;
+  usage: Usage | null;
+  runningSince: string | null;
+  endedAt: string | null;
+  /** Null before the scout is done. */
+  report: string | null;
+  reportPath: string | null;
+  /** The map entries it wrote so far, directories and files, in order, each once. */
+  written: string[];
+  /** Its `contexts.get` handle. */
+  contextHandle: string;
+}
+/** The answer of `scouts.get`. */
+export type ScoutAnswer = { scout: ScoutView };
 /** What a runner waits for: cores of the machine's budget (`core-budget.ts`) or a pi-slot. */
 export type SlotWait = "cores" | "pi-slot";
 /** One way to decide an ask; exactly one option of an ask is `recommended: true`. */
@@ -268,7 +308,7 @@ export type DecisionAsk = { question: string; problem: string; implications: str
 
 export const TASK_ACTIONS = ["tasks.retry", "tasks.cancel", "tasks.remove", "tasks.message"] as const;
 export type TaskActionName = (typeof TASK_ACTIONS)[number];
-/** A task as every client sees it. `running`: a live runner holds the task. */
+/** A task as every client sees it. `running`: a live runner holds the task, or its launch is under way. */
 export interface TaskView {
   id: string;
   /** What its agent does: code or documentation. */

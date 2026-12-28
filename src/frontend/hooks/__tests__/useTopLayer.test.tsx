@@ -1,4 +1,3 @@
-// An open menu lies in the browser's top layer and goes back to its own place once closed.
 import { fireEvent, render, screen } from "@testing-library/react"
 import { useRef, useState } from "react"
 import { afterEach, expect, it, vi } from "vitest"
@@ -6,9 +5,10 @@ import { useTopLayer } from "@/hooks/useTopLayer"
 
 function Menu() {
   const ref = useRef<HTMLDivElement>(null)
+  const menuRef = useRef<HTMLUListElement>(null)
   const [open, setOpen] = useState(false)
-  useTopLayer(ref, open)
-  return <div ref={ref} data-testid="wrapper"><button type="button" onClick={() => setOpen(!open)}>Open</button><ul data-testid="menu" style={{ position: "absolute", top: 30 }} /></div>
+  useTopLayer(ref, menuRef, open)
+  return <div ref={ref} data-testid="wrapper"><button type="button" onClick={() => setOpen(!open)}>Open</button><ul ref={menuRef} data-testid="menu" style={{ position: "absolute", top: 30 }} /></div>
 }
 
 afterEach(() => {

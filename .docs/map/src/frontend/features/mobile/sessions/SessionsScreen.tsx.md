@@ -4,14 +4,17 @@ The phone's start screen: agent sessions and chats in one searchable, filterable
 
 Consumes:
 - The live thread list, the listing of all chats and the repositories
+- The shared projects list, whose folders place a project's chats
+- The content search of the list's entry module, while a query is entered
 
 Provides:
-- Grouping, search and filtering by kind and project, all done in the browser over the full lists
+- Grouping and filtering by kind and project, done in the browser over the full lists
 - Starts `open_chat` or the session opening on a row's tap, records `search_sessions`
 
 Facts:
 - The full thread and chat lists are downloaded although rows are shown 60 at a time
 - Chats are read again on each foreground signal (window focus or page visible), aborting the read before
+- The list counts as read, so that a picked project may fall back to all, only once threads, chats, repositories and projects are all read
 - Arriving here cancels running session and chat records, which the left view can no longer end
 
 ## Directory
@@ -33,6 +36,7 @@ Facts:
 - [`src/frontend/features/threads/threadSessions.ts`](../../threads/threadSessions.ts.md)
 - [`src/frontend/hooks/useDebouncedSearch.ts`](../../../hooks/useDebouncedSearch.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../../hooks/useNowMs.ts.md)
+- [`src/frontend/hooks/useResource.ts`](../../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
 - [`src/frontend/lib/platform/index.ts`](../../../lib/platform/index.ts.md)
@@ -46,14 +50,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionsScreen`](#interface-SessionsScreen) | function | ×1 | ×1 | Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and… | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:143-209` |
+| [`SessionsScreen`](#interface-SessionsScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:131-199` |
 
 <a id="interface-SessionsScreen"></a>
 
-**`SessionsScreen`** · `src/frontend/features/mobile/sessions/SessionsScreen.tsx:143-209` · function · ×1 files · ×1 uses
+**`SessionsScreen`** · `src/frontend/features/mobile/sessions/SessionsScreen.tsx:131-199` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionsScreen()
 ```
-
-Agent sessions and chats under their groups, newest first in each, searchable across both and narrowed by kind and project.

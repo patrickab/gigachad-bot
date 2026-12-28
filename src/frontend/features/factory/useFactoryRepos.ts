@@ -1,4 +1,4 @@
-// The repositories registered with the factory, read once while enabled; empty while the backend is down.
+// Finds the factory's registered repository for a directory.
 import { useState } from "react"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { callFactory } from "@/lib/client"
@@ -12,13 +12,12 @@ async function listRepos(): Promise<string[]> {
   return (await callFactory<{ repos: string[] }>("repos.list")).repos
 }
 
-/** Paths of the repos registered with the factory, loaded once while `enabled`; empty while the backend is down. */
+/** Answers the registered repo at a directory; registers its checkout first when the factory does not know it yet. */
 export function useFactoryRepos(enabled: boolean): (directory: string) => Promise<string> {
   const [repos, setRepos] = useState<string[]>([])
 
   useLoadWhile(enabled, listRepos, setRepos)
 
-  /** The registered repo at *directory*, registering the checkout first when the factory does not know it yet. */
   return async (directory) => {
     const known = repos.find((repo) => trimSlash(repo) === trimSlash(directory))
     if (known) return known

@@ -68,6 +68,8 @@ vi.mock("@/hooks/useResource", async (importOriginal) => ({
   useResource: () => undefined,
   useResourceState: () => ({ value: undefined, error: null }),
   useResourceFamily: () => ({}),
+  useQuietResource: () => undefined,
+  useQuietResourceFamily: () => ({}),
 }))
 vi.mock("@/features/navigation/BranchContext", () => ({ useBranchActions: () => branches }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => undoDelete }))

@@ -1,4 +1,4 @@
-// The user's scheduled tasks (`/api/scheduled-tasks`); typed by the backend's schema through `apiClient`.
+// Calls to the user's scheduled tasks, which run an agent at set times.
 import { apiClient, dataOf } from "../http/request"
 import type { ScheduledTask, TaskDefinition, TaskRun } from "@/lib/domain/schedules"
 

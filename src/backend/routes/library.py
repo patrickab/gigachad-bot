@@ -1,8 +1,7 @@
-"""`/api/library`: the store of agents, skills and connectors (contract library-http). Host access only.
+"""The store of agents, skills and connectors, relayed from genai-host. Host access only.
 
-- Relays genai-host's `/library` routes (`lib.model_access.genai_host`); its refusals keep their status and sentence
-- genai-host checks `kind` and `source`, so an unknown one is its 400, not a 422
-- A read is cancelled when its client goes away, which ends genai-host's download; an install or removal always runs on
+- genai-host's refusals keep their status and sentence
+- A read ends when its client goes away, an install or removal runs on
 """
 
 import asyncio
@@ -35,7 +34,7 @@ class ConnectorAddress(BaseModel):
 
 @contextmanager
 def _readable_errors() -> Iterator[None]:
-    """Word an unanswered call for the owner, who reads `detail` as it is."""
+    """Answer 503 with a sentence for the user while genai-host does not answer."""
     unanswered = "The store cannot be reached because genai-host does not answer."
     with http_errors((genai_host.GenaiHostUnavailable, 503, unanswered)):
         yield
@@ -47,7 +46,7 @@ async def _client_departure(request: Request) -> None:
 
 
 async def _while_client_waits[Answer](request: Request, read: Coroutine[None, None, Answer]) -> Answer:
-    """The answer of *read*, which is cancelled once the client is gone."""
+    """The answer of *read*, which is cancelled when the client goes away."""
     reading = asyncio.create_task(read)
     departure = asyncio.create_task(_client_departure(request))
     try:

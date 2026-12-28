@@ -1,7 +1,5 @@
-// A `factory` tool call in a Pi transcript: its verb and params, then its result as a card, a rendered answer or text.
-// - `VERBS` names only actions the factory still offers; an action without a verb (an old transcript's) shows its raw name
-// - A result with a card (`details.card`, the thread item's `result.card`) shows the card, else the result text; calls served
-//   by the factory's tool server carry none
+// The transcript's row of a `factory` tool call: what it asked for, then its result as a card or text.
+// Importing this module registers it.
 "use client"
 
 import type { ReactNode } from "react"
@@ -18,12 +16,11 @@ import { runResultText, ToolRowFrame } from "@/features/conversation/tools/ToolR
 import { WholeOutput } from "@/components/content/WholeOutput"
 import type { ToolRun } from "./types"
 
-/** The details of a factory or memory row, spaced inside the frame's panel. */
 export function RowDetails({ children }: { children: ReactNode }) {
   return <div className="space-y-1 px-2 py-1.5 text-[11px]">{children}</div>
 }
 
-/** The run's result behind a collapsed `Result` disclosure: plain text, or `render` of it. */
+/** A finished run's result, collapsed; `render` draws it unless it is an error, else it shows as plain text. */
 export function ResultDisclosure({ run, render }: { run: ToolRun | undefined; render?: (text: string) => ReactNode }) {
   const text = runResultText(run)
   if (text === null || run?.running) return null
@@ -37,6 +34,7 @@ export function ResultDisclosure({ run, render }: { run: ToolRun | undefined; re
   )
 }
 
+/** An action without a verb, e.g. of an old transcript, shows its raw name. */
 const VERBS: Record<string, string> = {
   "waves.start": "start wave", "waves.add": "add tasks", "waves.get": "wave", "waves.list": "waves",
   "waves.retry": "retry wave",
@@ -49,7 +47,7 @@ const VERBS: Record<string, string> = {
   "branches.list": "branches",
 }
 
-/** Long text fields shown behind a disclosure of their own, with their label per action. */
+/** The label of a long text parameter, which gets a disclosure of its own; null for any other parameter. */
 function longTextLabel(action: string, key: string): string | null {
   if (key === "request") return action.startsWith("waves.") ? "Reviewer instructions" : "Request"
   if (key === "text") return action === "tasks.message" || action === "waves.message" ? "Message" : action === "config.write" ? "factory.yaml" : "Text"
@@ -62,7 +60,6 @@ const isWaveTask = (value: unknown): value is WaveTask => isRecord(value) && typ
 const shortId = (value: unknown): string | undefined => (typeof value === "string" && value ? value.slice(0, 8) : undefined)
 const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`
 
-/** A parameter's value as one line: lists joined, objects as `key: value` pairs. */
 function formatValue(value: unknown): string {
   if (value === null || value === undefined) return ""
   if (Array.isArray(value)) return value.map(formatValue).join(", ")
@@ -70,7 +67,6 @@ function formatValue(value: unknown): string {
   return String(value)
 }
 
-/** The collapsed row's text after the verb: the tag, title or short id the call names, and a wave's task count. */
 function factorySummary(action: string, params: Record<string, unknown>, tasks: WaveTask[] | null): string {
   const verb = VERBS[action] ?? action
   const ids = Array.isArray(params.ids) ? params.ids.map(shortId).filter(Boolean).join(", ") : undefined
@@ -98,11 +94,6 @@ function WaveTaskLines({ tasks }: { tasks: WaveTask[] }) {
   )
 }
 
-/**
- * The `factory` tool's row: a verb for the action and what it names, the result's first line at the right; opened,
- * the parameters as a short list, a wave's tasks one line each, long text and the result behind disclosures.
- * A settled result with a card (`details.card`) shows the card instead, its text being the result's.
- */
 registerToolRenderer("factory", (call, run, next) => {
   const card = run?.result && !run.running && !run.isError ? factoryCard(run.result.details) : null
   if (card) return <FactoryEvent card={card} text={runResultText(run) ?? ""} />

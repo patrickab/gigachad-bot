@@ -35,12 +35,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useConnectionState`](#interface-useConnectionState) | function | ×1 | ×1 | The aggregate state of the data layer's streams; `open` on the server and before hydration. | `src/frontend/hooks/useConnectionState.ts:11-13` |
-| [`useIsBackendDown`](#interface-useIsBackendDown) | function | ×1 | ×1 | Whether the backend itself is down, not just one stream. | `src/frontend/hooks/useConnectionState.ts:21-46` |
+| [`useConnectionState`](#interface-useConnectionState) | function | ×1 | ×1 | The aggregate state of the data layer's streams; `open` on the server and before hydration. | `src/frontend/hooks/useConnectionState.ts:10-12` |
+| [`useIsBackendDown`](#interface-useIsBackendDown) | function | ×1 | ×1 | Whether the backend itself is down: a stream has dropped and a request goes unanswered too. Nothing is polled while… | `src/frontend/hooks/useConnectionState.ts:15-40` |
 
 <a id="interface-useConnectionState"></a>
 
-**`useConnectionState`** · `src/frontend/hooks/useConnectionState.ts:11-13` · function · ×1 files · ×1 uses
+**`useConnectionState`** · `src/frontend/hooks/useConnectionState.ts:10-12` · function · ×1 files · ×1 uses
 
 ```ts
 export function useConnectionState(): ConnectionState
@@ -50,13 +50,10 @@ The aggregate state of the data layer's streams; `open` on the server and before
 
 <a id="interface-useIsBackendDown"></a>
 
-**`useIsBackendDown`** · `src/frontend/hooks/useConnectionState.ts:21-46` · function · ×1 files · ×1 uses
+**`useIsBackendDown`** · `src/frontend/hooks/useConnectionState.ts:15-40` · function · ×1 files · ×1 uses
 
 ```ts
 export function useIsBackendDown(): boolean
 ```
 
-Whether the backend itself is down, not just one stream.
-
-The aggregate state is the worst of all streams, so a single failing one only triggers the check: the backend counts
-as down when it also leaves a request unanswered. Nothing is polled while every stream is up.
+Whether the backend itself is down: a stream has dropped and a request goes unanswered too. Nothing is polled while every stream is up.

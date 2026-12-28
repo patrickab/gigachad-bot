@@ -1,19 +1,13 @@
 #!/usr/bin/env bash
-# Starts genai-host (genai-host/): the completion gateway, usage service and engine bridge the backend talks to.
+# Starts genai-host, the local service for completions, usage, agent threads and the agents' tool server.
 #
-# Loopback only, bearer token in ${XDG_STATE_HOME:-~/.local/state}/gigachad-bot/genai-host.token (genai-host creates it).
-# Idempotent: a genai-host already listening on its port is reused rather than restarted, so a second gigachad
-# instance does not collide. Only a genai-host this script started is stopped on exit; one that ends by itself, whatever
-# its status, is a failure, so the caller starts it again.
-# GENAI_HOST_FOLLOW_COMMITS=1 (run.sh) also ends it once a commit in this checkout (a landing) changed its sources, so the
-# caller starts the new code (status 75: at once); uncommitted edits need a restart by hand. Not `bun --watch`: it misses files under
-# packages/ that git replaces. Production's genai-host is restarted by the deploy.
-#
-# genai-host also serves the gigachad tool server (MCP, genai-host/src/tools/) on 127.0.0.1:$GIGACHAD_TOOLS_PORT and calls
-# its backend's internal tool routes at $GIGACHAD_BACKEND_URL; both default to development's (deploy/addresses.json),
-# production's unit sets its own, and its own GIGACHAD_TOOLS_STATE_DIR (tool-server.json, terminal/; unset: genai-host's
-# state dir). GIGACHAD_TOOLS_TOKEN (terminal Pi's fixed token) is only passed through from the
-# caller's environment (run.sh and deploy/run-production-genai-host.sh source ~/.secrets): never write it to a file here.
+# - A genai-host already listening on its port is reused; one this script started is stopped with it, and fails the
+#   script when it ends by itself
+# - GENAI_HOST_FOLLOW_COMMITS=1 also ends it, with status 75, once a commit changed its sources; uncommitted
+#   edits need a restart by hand (`bun --watch` misses files that git replaces under packages/)
+# - A caller may set GENAI_HOST_BIND_HOST, GENAI_HOST_PORT, GENAI_HOST_PI_BIN, GIGACHAD_TOOLS_PORT and
+#   GIGACHAD_BACKEND_URL (development's by default), GIGACHAD_TOOLS_STATE_DIR and GIGACHAD_PERF_INSTANCE
+# - GIGACHAD_TOOLS_TOKEN is only passed through from the caller's environment: never write it to a file here
 set -euo pipefail
 
 root_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -26,7 +20,7 @@ genai_host_dir="$root_dir/genai-host"
 GIGACHAD_TOOLS_PORT="${GIGACHAD_TOOLS_PORT:-$(address development tools port)}"
 GIGACHAD_BACKEND_URL="${GIGACHAD_BACKEND_URL:-http://$(address development backend)}"
 export GIGACHAD_TOOLS_PORT GIGACHAD_BACKEND_URL
-export_zk_root
+export_zettelkasten_root
 # The tool server writes tool-server.json into it without creating it
 if [[ -n "${GIGACHAD_TOOLS_STATE_DIR:-}" ]]; then
     mkdir -p -m 0700 "$GIGACHAD_TOOLS_STATE_DIR"
@@ -52,15 +46,11 @@ if port_open "$bind"; then
     exit 0
 fi
 
-# genai-host is a bun workspace of the repository root (package.json there, with packages/*).
 workspace_dir="$(cd -- "$genai_host_dir/.." && pwd)"
 install_workspace_deps
 
-# The Pi SDK follows the installed Pi: the gateway shares Pi's auth.json and models files with the Pi engine's
-# threads, so it reads them with the SDK of the Pi that writes them. Not saved: the manifest names no version. A failed fetch (offline) leaves the SDK that is installed.
-# Without bunfig.toml's release age: Pi updates itself on release day and pins its dependencies exactly, some of them days
-# old. The installed Pi runs those versions already. The flag covers version ranges too: one that bun.lock does not hold yet
-# resolves to the newest release, whatever its age. Install scripts stay off.
+# The Pi SDK follows the installed Pi, which updates itself and writes the auth.json and models files the gateway reads.
+# No release age: the installed Pi already runs dependencies it pins exactly, some released days ago.
 pi_version="$("${GENAI_HOST_PI_BIN:-pi}" --version 2>/dev/null | awk 'END { print $NF }')" || pi_version=''
 sdk_version="$(sed -n 's/^[[:space:]]*"version": "\(.*\)",\{0,1\}$/\1/p' "$workspace_dir/node_modules/@earendil-works/pi-coding-agent/package.json" | head -n 1)"
 if [[ -n "$pi_version" && "$pi_version" != "$sdk_version" ]]; then
@@ -69,7 +59,7 @@ if [[ -n "$pi_version" && "$pi_version" != "$sdk_version" ]]; then
         || printf 'The Pi SDK of %s could not be installed, genai-host runs with %s\n' "$pi_version" "${sdk_version:-none}" >&2
 fi
 
-# True once `bind` answers or the child has exited; an exit sets `child_exited`.
+# Also true once the child has exited, which sets `child_exited`.
 genai_host_settled() {
     port_open "$bind" && return 0
     kill -0 "$owned_pid" 2>/dev/null && return 1
@@ -84,19 +74,18 @@ committed_sources() {
 }
 [[ "${GENAI_HOST_FOLLOW_COMMITS:-0}" == 1 ]] && started_sources="$(committed_sources)"
 
-# Which instance's performance records genai-host writes. As a unit (GIGACHAD_ENV_FILE set) it is production's.
+# A unit (GIGACHAD_ENV_FILE set) records performance as production
 perf_instance=dev
 [[ -z ${GIGACHAD_ENV_FILE+x} ]] || perf_instance=production
 export GIGACHAD_PERF_INSTANCE="${GIGACHAD_PERF_INSTANCE:-$perf_instance}"
 
 printf 'Starting genai-host on %s\n' "$bind"
-# Plain `bun`, not `bun run`: that puts node_modules/.bin first on PATH, so /health would report the npm
-# package's `pi` (cli.js) instead of the installed binary, and the tool server's shells would see genai-host's tools
+# Not `bun run`: it puts node_modules/.bin first on PATH, so the npm package's `pi` would shadow the installed one and
+# the tool server's shells would see genai-host's tools
 (cd -- "$genai_host_dir" && exec bun src/server.ts) &
 owned_pid=$!
 child_exited=false
 if ! wait_until 120 0.25 genai_host_settled; then
-    # The EXIT trap stops the unresponsive child.
     printf 'genai-host did not answer on %s\n' "$bind" >&2
     exit 1
 fi

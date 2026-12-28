@@ -40,11 +40,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AttachmentPreview`](#interface-AttachmentPreview) | function | ×3 | ×3 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:86-94` |
+| [`AttachmentPreview`](#interface-AttachmentPreview) | function | ×3 | ×3 | Shows `attachment`, nothing while it is null; `onContentChange` stores edits of a text attachment. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:73-81` |
 
 <a id="interface-AttachmentPreview"></a>
 
-**`AttachmentPreview`** · `src/frontend/features/conversation/preview/AttachmentPreview.tsx:86-94` · function · ×3 files · ×3 uses
+**`AttachmentPreview`** · `src/frontend/features/conversation/preview/AttachmentPreview.tsx:73-81` · function · ×3 files · ×3 uses
 
 ```tsx
 export function AttachmentPreview({ attachment, onClose, onContentChange }: {
@@ -54,8 +54,4 @@ export function AttachmentPreview({ attachment, onClose, onContentChange }: {
 })
 ```
 
-Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel.
-
-- PDFs switch between the PDF and its rendered extraction, when MinerU produced one
-- Text attachments switch between Neovim (setting on, the default then) and rendered markdown
-- `onContentChange` stores edits of text attachments: Neovim `:w`, markdown task-list checkboxes
+Shows `attachment`, nothing while it is null; `onContentChange` stores edits of a text attachment.

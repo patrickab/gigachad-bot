@@ -1,7 +1,5 @@
-// Outline of a long markdown text: one tick per heading beside it, the titles on hover or focus, each a `#slug` link (anchors.ts).
-// - Its root is one text or the texts of one answer (anchors.ts), and handles the clicks with `followAnchorLink`
-// - Computed from the headings, never written into the markdown. A title opening the text is left out.
-// - Headings are read from the DOM, so the outline names exactly what is rendered (math, sanitized tags).
+// Outline of the headings in a long markdown text, without a title that opens it: one tick each beside the text, the
+// titles on hover or focus. Its links jump only where `root` handles clicks with `followAnchorLink`.
 "use client"
 
 import { useEffect, useState, type RefObject } from "react"

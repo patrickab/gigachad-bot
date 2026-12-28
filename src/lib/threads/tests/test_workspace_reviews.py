@@ -1,4 +1,4 @@
-"""`lib.threads.workspace_reviews`: what the cheap model's answer and the reviewer's findings are read as."""
+"""What the reviewer's findings and the stored translations are read as."""
 
 from datetime import UTC, datetime
 import json

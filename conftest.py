@@ -1,19 +1,15 @@
-"""What every test gets without asking, in `tests/` and in the `tests/` folder of a package under `src/lib`.
+"""What every test gets without asking: a stripped environment, scratch folders and a database per xdist worker.
 
-- Importing `tests` strips the host's environment, before any app module reads it
-- No module of `lib` is imported here, directly or through a helper: pytest loads this file for every test, so the import
-  graph that picks the tests a change affects (`affected-tests` of repo-map) would count it as used by all of them
-- Also decides how `--dist loadfile` spreads the tests over the workers: `LONG_FILES` start first, the tests of
-  `SPREAD_FILES` are spread one by one
-- Shared helpers and other fixtures live in `tests/support/`, imported by the tests that use them
+Also spreads slow test files over the xdist workers.
 """
+
+# Import no module of `lib`, not even through a helper: the test selection would count it as used by every test.
 
 from collections.abc import Iterator
 import gc
 import os
 from pathlib import Path
 import shutil
-import sys
 from typing import TYPE_CHECKING
 
 import psycopg
@@ -21,20 +17,15 @@ from psycopg.conninfo import conninfo_to_dict, make_conninfo
 import pytest
 from xdist.scheduler import LoadFileScheduling
 
+import tests  # noqa: F401 - strips the host's environment
+
 if TYPE_CHECKING:
     from xdist.remote import Producer
     from xdist.workermanage import WorkerController
 
-# Plain `pytest`, unlike `python -m pytest`, leaves out the repository's root, where every test finds `tests.support`.
-# First in the path: the main checkout's `.venv`, which worktrees use, lists the main checkout and so its `tests`.
-sys.path.insert(0, str(Path(__file__).parent))
-import tests  # noqa: E402, F401
-
-# Files that take longest as a whole, longest first: they go to the workers first. Started late, one of them would keep a
-# single worker busy after all others ended (`factory/gates.sh --times` lists the slowest files).
+# Longest first: started late, one of them keeps a single worker busy after the others ended (`factory/gates.sh --times`).
 LONG_FILES = ("tests/test_gates_selection.py", "tests/test_gates_named_runs.py", "tests/test_redeploy.py")
-# Files whose tests mostly wait (quiet windows, runs of `factory/gates.sh`) and have no module fixture: each of their
-# tests goes to whichever worker is free, right after `LONG_FILES`.
+# Their tests mostly wait and share no module fixture, so each goes to whichever worker is free.
 SPREAD_FILES = (
     "tests/test_factory_changes.py",
     "tests/test_gates_reruns.py",
@@ -66,11 +57,8 @@ def pytest_xdist_make_scheduler(config: pytest.Config, log: "Producer") -> LoadF
 
 @pytest.hookimpl(wrapper=True)
 def pytest_collection() -> Iterator[None]:
-    """Collect without the garbage collector, and keep what stays loaded out of its later runs.
-
-    Collecting only adds modules and test items that live to the end, yet each collector run visits all of them. That is
-    a quarter of the CPU time of collecting, in every xdist worker.
-    """
+    """Collect with the garbage collector off and keep what stays loaded out of its later runs."""
+    # Collected modules and items live to the end, yet each collector run would visit them: costly CPU time.
     gc.disable()
     try:
         return (yield)
@@ -81,10 +69,8 @@ def pytest_collection() -> Iterator[None]:
 
 @pytest.fixture
 def scratch_root(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
-    """One folder for all scratch folders of a test: `mktemp` lists every folder made before to number the next one.
-
-    Removed with the test: pytest's retention covers `tmp_path` alone.
-    """
+    """One folder for all scratch folders of a test, removed with it."""
+    # One, as `mktemp` lists all earlier folders to number the next. Pytest's retention covers `tmp_path` alone.
     root = tmp_path_factory.mktemp("scratch")
     yield root
     shutil.rmtree(root, ignore_errors=True)
@@ -119,8 +105,8 @@ def scratch_memory_store(scratch_root: Path, monkeypatch: pytest.MonkeyPatch) ->
 
 @pytest.fixture(scope="session")
 def worker_database_url() -> Iterator[str | None]:
-    """`POSTGRES_TEST_DATABASE_URL`, or under pytest-xdist a database of the worker's own on the same server
-    (`<name>_<worker>`, dropped at the end): workers truncate and listen on it, so they must never share one."""
+    """`POSTGRES_TEST_DATABASE_URL`, or under pytest-xdist a temporary database of the worker's own on that server."""
+    # Tests truncate and listen on the database, so workers must never share one.
     url = os.environ.get("POSTGRES_TEST_DATABASE_URL")
     worker = os.environ.get("PYTEST_XDIST_WORKER")
     if not url or not worker:

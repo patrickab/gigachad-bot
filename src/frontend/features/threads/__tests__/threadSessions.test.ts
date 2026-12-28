@@ -1,15 +1,11 @@
-// The Pi session lists' rows against a fake backend: the user's threads per cwd, forks under their parent, session ids
-// resolved to listed threads only, archive and delete shown before the re-read, and unread marks that follow the thread's
-// `updatedAt`.
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import {
   archiveSessionRow, backendConfigResource, deleteSessionRow, loadBackendConfigAtStart, markThreadRead, resetResources, sessionForest, sessionRows, threadOfSession, type SessionNode,
 } from "@/lib/client"
-import { useSessionRows, useThreadSessionStatus } from "../threadSessions"
+import { sessionGroupMark, useSessionRows, useThreadSessionStatus } from "../threadSessions"
 
-/** A socket that never opens: the lists are read over HTTP only. */
 class SilentSocket {
   static OPEN = 1
   readyState = 0
@@ -179,6 +175,35 @@ describe("archiveSessionRow and deleteSessionRow", () => {
     expect(listed()).toEqual([{ key: "archived", archived: true }])
     await act(async () => { await archiveSessionRow(archivedRow!, false) })
     expect(listed()).toEqual([{ key: "archived", archived: false }])
+  })
+})
+
+describe("sessionGroupMark", () => {
+  const NOW = 1_000
+  const calm = { running: false, waiting: false, unread: false }
+  const warm = { ...calm, cachedUntil: NOW + 1 }
+  const byUrgency = [
+    ["Waiting", { ...calm, waiting: true }],
+    ["Reviewing", { ...calm, workspaceJob: "Reviewing" }],
+    ["Merging", { ...calm, workspaceJob: "Merging" }],
+    ["Merge scheduled", { ...calm, workspaceJob: "Merge scheduled" }],
+    ["Running and merging", { ...calm, factoryWork: { building: true, merging: true } }],
+    ["Merging waves", { ...calm, factoryWork: { building: false, merging: true } }],
+    ["Running", { ...calm, running: true }],
+    ["Running waves", { ...calm, factoryWork: { building: true, merging: false } }],
+    ["Running subagents", { ...calm, hasSubagents: true }],
+    ["Failed", { ...calm, failed: true }],
+    ["Merge failed", { ...calm, mergeFailure: "The gates failed" }],
+    ["Unread, ready", { ...warm, unread: true }],
+    ["Unread", { ...calm, unread: true }],
+    ["Ready", warm],
+  ] satisfies [string, Parameters<typeof sessionGroupMark>[0][number]][]
+
+  it("shows the most pressing mark of the group, whatever the order of its sessions", () => {
+    const statuses = byUrgency.map(([, status]) => status)
+    const shown = statuses.map((_, index) => sessionGroupMark([calm, ...statuses.slice(index).reverse()], NOW)?.label)
+    expect(shown).toEqual(byUrgency.map(([label]) => label))
+    expect(sessionGroupMark([calm], NOW)).toBeNull()
   })
 })
 

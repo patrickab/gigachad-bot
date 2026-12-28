@@ -10,6 +10,7 @@ Provides:
 
 Facts:
 - One `waves.list` read covers all sessions, and none is made while no listed session started a wave
+- A failed read keeps the last answer, so the dots show what was true last
 
 ## Directory
 
@@ -30,25 +31,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSupervisedWork`](#interface-useSupervisedWork) | function | ×2 | ×2 | Finds the factory work under way of a session, undefined without any; kept current while the page is visible and `rows`… | `src/frontend/features/threads/useSupervisedWork.ts:42-48` |
-| [`heldSupervisedWork`](#interface-heldSupervisedWork) | function | ×1 | ×1 | Finds the factory work of a session in the last answer read; reads nothing itself. | `src/frontend/features/threads/useSupervisedWork.ts:37-39` |
+| [`useSupervisedWork`](#interface-useSupervisedWork) | function | ×2 | ×2 | Finds a session's factory work under way, undefined without any; kept current while the page is visible. | `src/frontend/features/threads/useSupervisedWork.ts:40-47` |
+| [`heldSupervisedWork`](#interface-heldSupervisedWork) | function | ×1 | ×1 | Finds a session's factory work in the last answer read; reads nothing itself. | `src/frontend/features/threads/useSupervisedWork.ts:35-37` |
 
 <a id="interface-useSupervisedWork"></a>
 
-**`useSupervisedWork`** · `src/frontend/features/threads/useSupervisedWork.ts:42-48` · function · ×2 files · ×2 uses
+**`useSupervisedWork`** · `src/frontend/features/threads/useSupervisedWork.ts:40-47` · function · ×2 files · ×2 uses
 
 ```ts
 export function useSupervisedWork(rows: readonly SessionRow[]): (row: SessionRow) => FactoryWork | undefined
 ```
 
-Finds the factory work under way of a session, undefined without any; kept current while the page is visible and `rows` holds a session that started a wave.
+Finds a session's factory work under way, undefined without any; kept current while the page is visible.
 
 <a id="interface-heldSupervisedWork"></a>
 
-**`heldSupervisedWork`** · `src/frontend/features/threads/useSupervisedWork.ts:37-39` · function · ×1 files · ×1 uses
+**`heldSupervisedWork`** · `src/frontend/features/threads/useSupervisedWork.ts:35-37` · function · ×1 files · ×1 uses
 
 ```ts
 export function heldSupervisedWork(): (row: SessionRow) => FactoryWork | undefined
 ```
 
-Finds the factory work of a session in the last answer read; reads nothing itself.
+Finds a session's factory work in the last answer read; reads nothing itself.

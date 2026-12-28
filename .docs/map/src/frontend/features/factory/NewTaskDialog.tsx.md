@@ -53,12 +53,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NewTaskDialog`](#interface-NewTaskDialog) | function | ×1 | ×1 | Modal that starts a factory task in the repo at path `repo` from a title and a request, in its own worktree. | `src/frontend/features/factory/NewTaskDialog.tsx:51-156` |
-| [`changedOverrides`](#interface-changedOverrides) | function | ×0 | ×0 | The overrides of a new task: only the choices that differ from the repo's `settings`. | `src/frontend/features/factory/NewTaskDialog.tsx:35-40` |
+| [`NewTaskDialog`](#interface-NewTaskDialog) | function | ×1 | ×1 | Starts a task in the repo at path `repo`. Start closes the dialog at once; the board shows the start on its way or… | `src/frontend/features/factory/NewTaskDialog.tsx:31-132` |
+| [`changedOverrides`](#interface-changedOverrides) | function | ×0 | ×0 | The overrides of a new task: only the chosen models that differ from the repo's `settings`. | `src/frontend/features/factory/NewTaskDialog.tsx:25-28` |
 
 <a id="interface-NewTaskDialog"></a>
 
-**`NewTaskDialog`** · `src/frontend/features/factory/NewTaskDialog.tsx:51-156` · function · ×1 files · ×1 uses
+**`NewTaskDialog`** · `src/frontend/features/factory/NewTaskDialog.tsx:31-132` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NewTaskDialog({ repo, open, onClose }: {
@@ -68,20 +68,14 @@ export function NewTaskDialog({ repo, open, onClose }: {
 })
 ```
 
-Modal that starts a factory task in the repo at path `repo` from a title and a request, in its own worktree.
-
-- Images (picked or pasted into the request) are stored on the host when Start is pressed, their paths join the request
-- Start closes the dialog at once: the start runs on as a launch on the board (`launchTask`), which shows a refusal
-- Everything starts at the repo's settings. Only a choice that differs from them is sent as an override ("Repo
-  default" names the setting)
-- The big model select offers the factory models list; while it is empty the core refuses a start, so Start is off
+Starts a task in the repo at path `repo`. Start closes the dialog at once; the board shows the start on its way or refused.
 
 <a id="interface-changedOverrides"></a>
 
-**`changedOverrides`** · `src/frontend/features/factory/NewTaskDialog.tsx:35-40` · function · ×0 files · ×0 uses
+**`changedOverrides`** · `src/frontend/features/factory/NewTaskDialog.tsx:25-28` · function · ×0 files · ×0 uses
 
 ```tsx
-export function changedOverrides(settings: FactoryResolvedSettings, choices: TaskChoices): FactoryTaskOverrides
+export function changedOverrides(settings: FactoryResolvedSettings, choices: { models: Partial<FactoryTierModels> }): FactoryTaskOverrides
 ```
 
-The overrides of a new task: only the choices that differ from the repo's `settings`.
+The overrides of a new task: only the chosen models that differ from the repo's `settings`.

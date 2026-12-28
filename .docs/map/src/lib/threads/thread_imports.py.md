@@ -40,53 +40,58 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadImports`](#interface-ThreadImports) | class | ×8 | ×13 | The `imported_threads` record of every user; ownership stays with `lib.threads.thread_owners`. | `src/lib/threads/thread_imports.py:68-106` |
-| [`ImportedThread`](#interface-ImportedThread) | class | ×1 | ×3 | One import; `archived` is the read-only thread's own state (continuable threads archive in the engine). | `src/lib/threads/thread_imports.py:46-65` |
-| [`terminal_sessions`](#interface-terminal_sessions) | function | ×1 | ×1 | The session files under *roots* a user ran in a terminal, newest first: never the engine's own files. | `src/lib/threads/thread_imports.py:114-117` |
-| [`HISTORY_ITEM_PREFIX`](#interface-HISTORY_ITEM_PREFIX) | constant | ×0 | ×0 |  | `src/lib/threads/thread_imports.py:36` |
-| [`READ_ONLY_HARNESS`](#interface-READ_ONLY_HARNESS) | constant | ×0 | ×0 |  | `src/lib/threads/thread_imports.py:37` |
-| [`UNKNOWN_MODEL`](#interface-UNKNOWN_MODEL) | constant | ×0 | ×0 |  | `src/lib/threads/thread_imports.py:39` |
-| [`hidden_original_ids`](#interface-hidden_original_ids) | function | ×0 | ×0 | The import originals among *listed_ids* that lists leave out: their import shows them. | `src/lib/threads/thread_imports.py:183-189` |
-| [`last_entry_time`](#interface-last_entry_time) | function | ×0 | ×0 | The original file's last entry timestamp; None when the file is gone or no entry has one. | `src/lib/threads/thread_imports.py:152-157` |
-| [`read_history`](#interface-read_history) | function | ×0 | ×0 | A read-only import's file items, ids prefixed so they never meet engine ids; None when the file is gone. | `src/lib/threads/thread_imports.py:205-217` |
-| [`read_only_summary`](#interface-read_only_summary) | function | ×0 | ×0 | A read-only import's summary from its original file; None when the file is gone or no session file. | `src/lib/threads/thread_imports.py:160-180` |
-| [`with_imported`](#interface-with_imported) | function | ×0 | ×0 | The summary carrying where its thread was imported from, unchanged for a thread that was not imported. | `src/lib/threads/thread_imports.py:120-124` |
+| [`ThreadImports`](#interface-ThreadImports) | class | ×8 | ×13 | The imports of every user; callers check ownership. | `src/lib/threads/thread_imports.py:60-93` |
+| [`ImportedThread`](#interface-ImportedThread) | class | ×1 | ×3 | One import. | `src/lib/threads/thread_imports.py:33-57` |
+| [`terminal_sessions`](#interface-terminal_sessions) | function | ×1 | ×1 | The session files under *roots* that a user ran in a terminal, newest first. | `src/lib/threads/thread_imports.py:101-104` |
+| [`HISTORY_ITEM_PREFIX`](#interface-HISTORY_ITEM_PREFIX) | constant | ×0 | ×0 |  | `src/lib/threads/thread_imports.py:24` |
+| [`READ_ONLY_HARNESS`](#interface-READ_ONLY_HARNESS) | constant | ×0 | ×0 |  | `src/lib/threads/thread_imports.py:25` |
+| [`UNKNOWN_MODEL`](#interface-UNKNOWN_MODEL) | constant | ×0 | ×0 |  | `src/lib/threads/thread_imports.py:26` |
+| [`hidden_original_ids`](#interface-hidden_original_ids) | function | ×0 | ×0 | The import originals among *listed_ids* that lists leave out, since their import shows them. | `src/lib/threads/thread_imports.py:169-174` |
+| [`last_entry_time`](#interface-last_entry_time) | function | ×0 | ×0 | The original file's last entry timestamp; None when the file is gone or no entry has one. | `src/lib/threads/thread_imports.py:138-143` |
+| [`read_history`](#interface-read_history) | function | ×0 | ×0 | What the engine's transcript lacks of the session, under ids that never meet the engine's; None when the file is gone. | `src/lib/threads/thread_imports.py:190-202` |
+| [`read_only_summary`](#interface-read_only_summary) | function | ×0 | ×0 | A read-only import's summary from its original file; None when the file is gone or no session file. | `src/lib/threads/thread_imports.py:146-166` |
+| [`with_imported`](#interface-with_imported) | function | ×0 | ×0 | The summary with where its thread was imported from, if it was. | `src/lib/threads/thread_imports.py:107-111` |
 
 <a id="interface-ThreadImports"></a>
 
-**`ThreadImports`** · `src/lib/threads/thread_imports.py:68-106` · class · ×8 files · ×13 uses
+**`ThreadImports`** · `src/lib/threads/thread_imports.py:60-93` · class · ×8 files · ×13 uses
 
 ```python
 class ThreadImports
 ```
 
-The `imported_threads` record of every user; ownership stays with `lib.threads.thread_owners`.
+The imports of every user; callers check ownership.
 
 <a id="interface-ImportedThread"></a>
 
-**`ImportedThread`** · `src/lib/threads/thread_imports.py:46-65` · class · ×1 files · ×3 uses
+**`ImportedThread`** · `src/lib/threads/thread_imports.py:33-57` · class · ×1 files · ×3 uses
 
 ```python
 class ImportedThread
 ```
 
-One import; `archived` is the read-only thread's own state (continuable threads archive in the engine).
+One import.
 
-`synced_last_entry` is the original file's last entry time the engine copy holds; None when not known.
+Attributes
+----------
+archived : bool
+    Counts for a read-only import; the engine keeps the state of a continuable one.
+synced_last_entry : str | None
+    Time of the original's last entry that the engine's copy holds, None when not known.
 
 <a id="interface-terminal_sessions"></a>
 
-**`terminal_sessions`** · `src/lib/threads/thread_imports.py:114-117` · function · ×1 files · ×1 uses
+**`terminal_sessions`** · `src/lib/threads/thread_imports.py:101-104` · function · ×1 files · ×1 uses
 
 ```python
 def terminal_sessions(roots: Iterable[Path]) -> list[pi_session_files.SessionListing]
 ```
 
-The session files under *roots* a user ran in a terminal, newest first: never the engine's own files.
+The session files under *roots* that a user ran in a terminal, newest first.
 
 <a id="interface-HISTORY_ITEM_PREFIX"></a>
 
-**`HISTORY_ITEM_PREFIX`** · `src/lib/threads/thread_imports.py:36` · constant · ×0 files · ×0 uses
+**`HISTORY_ITEM_PREFIX`** · `src/lib/threads/thread_imports.py:24` · constant · ×0 files · ×0 uses
 
 ```python
 HISTORY_ITEM_PREFIX
@@ -94,7 +99,7 @@ HISTORY_ITEM_PREFIX
 
 <a id="interface-READ_ONLY_HARNESS"></a>
 
-**`READ_ONLY_HARNESS`** · `src/lib/threads/thread_imports.py:37` · constant · ×0 files · ×0 uses
+**`READ_ONLY_HARNESS`** · `src/lib/threads/thread_imports.py:25` · constant · ×0 files · ×0 uses
 
 ```python
 READ_ONLY_HARNESS
@@ -102,7 +107,7 @@ READ_ONLY_HARNESS
 
 <a id="interface-UNKNOWN_MODEL"></a>
 
-**`UNKNOWN_MODEL`** · `src/lib/threads/thread_imports.py:39` · constant · ×0 files · ×0 uses
+**`UNKNOWN_MODEL`** · `src/lib/threads/thread_imports.py:26` · constant · ×0 files · ×0 uses
 
 ```python
 UNKNOWN_MODEL
@@ -110,20 +115,19 @@ UNKNOWN_MODEL
 
 <a id="interface-hidden_original_ids"></a>
 
-**`hidden_original_ids`** · `src/lib/threads/thread_imports.py:183-189` · function · ×0 files · ×0 uses
+**`hidden_original_ids`** · `src/lib/threads/thread_imports.py:169-174` · function · ×0 files · ×0 uses
 
 ```python
 def hidden_original_ids(imports: ThreadImports, listed_ids: Iterable[str]) -> set[str]
 ```
 
-The import originals among *listed_ids* that lists leave out: their import shows them.
+The import originals among *listed_ids* that lists leave out, since their import shows them.
 
-Kept listed: a continuable import's original that is gone or got entries after the import's last sync (continued
-in a terminal). An import whose last sync is not known counts as synced.
+The original of a continuable import stays listed when its file is gone or was continued in a terminal since the import.
 
 <a id="interface-last_entry_time"></a>
 
-**`last_entry_time`** · `src/lib/threads/thread_imports.py:152-157` · function · ×0 files · ×0 uses
+**`last_entry_time`** · `src/lib/threads/thread_imports.py:138-143` · function · ×0 files · ×0 uses
 
 ```python
 def last_entry_time(path: Path) -> str | None
@@ -133,19 +137,19 @@ The original file's last entry timestamp; None when the file is gone or no entry
 
 <a id="interface-read_history"></a>
 
-**`read_history`** · `src/lib/threads/thread_imports.py:205-217` · function · ×0 files · ×0 uses
+**`read_history`** · `src/lib/threads/thread_imports.py:190-202` · function · ×0 files · ×0 uses
 
 ```python
 def read_history(imported: ImportedThread) -> SessionTranscript | None
 ```
 
-A read-only import's file items, ids prefixed so they never meet engine ids; None when the file is gone.
+What the engine's transcript lacks of the session, under ids that never meet the engine's; None when the file is gone.
 
-A continuable import has none: its engine transcript holds the whole session.
+That is the whole session of a read-only import and nothing of a continuable one.
 
 <a id="interface-read_only_summary"></a>
 
-**`read_only_summary`** · `src/lib/threads/thread_imports.py:160-180` · function · ×0 files · ×0 uses
+**`read_only_summary`** · `src/lib/threads/thread_imports.py:146-166` · function · ×0 files · ×0 uses
 
 ```python
 def read_only_summary(imported: ImportedThread) -> engine.ThreadSummary | None
@@ -155,10 +159,10 @@ A read-only import's summary from its original file; None when the file is gone 
 
 <a id="interface-with_imported"></a>
 
-**`with_imported`** · `src/lib/threads/thread_imports.py:120-124` · function · ×0 files · ×0 uses
+**`with_imported`** · `src/lib/threads/thread_imports.py:107-111` · function · ×0 files · ×0 uses
 
 ```python
 def with_imported(summary: engine.ThreadSummary, imported: ImportedThread | None) -> engine.ThreadSummary
 ```
 
-The summary carrying where its thread was imported from, unchanged for a thread that was not imported.
+The summary with where its thread was imported from, if it was.

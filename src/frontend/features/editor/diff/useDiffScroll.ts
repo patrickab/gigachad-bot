@@ -1,13 +1,10 @@
 // Which file of a diff is selected: follows the scroll position, and jumps to a file or a review note.
-// - `jumpToFile` and `registerSection` keep their identity, the memoized file tree and file sections rely on it
-// - Used by DiffSurface over the sections FileSection registers
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 import type { RootDiffFiles } from "@/lib/domain/files"
 
-/** Leave room above the destination for the sticky header and three code lines. */
+// Room for the sticky header and three code lines above the note
 const NOTE_JUMP_OFFSET = 96
 
-/** Scroll `container` to the next or previous review note below its sticky file header. */
 export function jumpToNote(container: HTMLElement, direction: 1 | -1) {
   const anchor = container.getBoundingClientRect().top + NOTE_JUMP_OFFSET
   const offsets = [...container.querySelectorAll("[data-review-note]")].map((note) => note.getBoundingClientRect().top - anchor)
@@ -15,12 +12,11 @@ export function jumpToNote(container: HTMLElement, direction: 1 | -1) {
   if (target !== undefined) container.scrollTop += target
 }
 
-/** Scroll `container` so `section` starts at its top edge. */
 function scrollToSection(container: HTMLElement, section: HTMLElement) {
   container.scrollTop += section.getBoundingClientRect().top - container.getBoundingClientRect().top
 }
 
-/** Scroll-tracked file selection over the per-file sections inside `container`; `blocked` pauses tracking. */
+/** `blocked` pauses scroll tracking. `jumpToFile` and `registerSection` keep their identity. */
 export function useDiffScroll(container: RefObject<HTMLElement | null>, files: RootDiffFiles["files"], blocked: boolean) {
   const [selected, setSelected] = useState<string | null>(null)
   const sections = useRef(new Map<string, HTMLElement>())
@@ -36,7 +32,7 @@ export function useDiffScroll(container: RefObject<HTMLElement | null>, files: R
     const section = sections.current.get(path)
     if (element && section) scrollToSection(element, section)
   }, [container])
-  /** Find the file at the top of the viewport at most once per frame, scroll events fire far more often. */
+  // At most once per frame, scroll events fire far more often
   const trackScroll = () => {
     if (blocked || scrollFrame.current) return
     scrollFrame.current = requestAnimationFrame(() => {

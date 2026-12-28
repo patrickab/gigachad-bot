@@ -52,7 +52,7 @@ import { followLanding, isPublished, landCentral } from "../central-worktree/cen
 import { writeCommitMessage } from "../task/commit-writer.ts";
 import { agreedCommitMessage, changelogText, commitMessageFallback, handedOverMessage, requireCommitMessage, type CommitMessage } from "../task/commitmsg.ts";
 import { trackGates, type GateTracker } from "../task/gate-progress.ts";
-import { blockingGates, runGates, type GateTree } from "../task/gates.ts";
+import { runGates, workspaceLandingGates, type GateTree } from "../task/gates.ts";
 import type { MergeResult } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
 import { resumeReview } from "./workspace-review.ts";
@@ -192,7 +192,7 @@ async function land(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
   const { config } = await loadTaskFiles(runCommand, root, base);
   const submitted = await landableChange(record, root, base, config);
   if ("reason" in submitted) return endRefused(record.id, submitted);
-  const tracker = await trackGates(record.id, record.skipsGates === true ? [] : [...config.gates, ...blockingGates(config)]);
+  const tracker = await trackGates(record.id, record.skipsGates === true ? [] : [...config.gates, ...workspaceLandingGates(config)]);
   try {
     await landTracked(record, env, { root, base, config, tracker });
   } finally {

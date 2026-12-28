@@ -1,7 +1,3 @@
-/**
- * `request_secret` and `list_secrets` through the MCP endpoint, over a fake SecretStore; and what a role's
- * `roles/<role>.secrets` file leaves it, by `list_secrets` and `terminal`, over the tool host's own store and a fake backend.
- */
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
@@ -12,7 +8,7 @@ import type { ToolDeps } from "../../src/tools/deps.ts";
 import { startToolHost } from "../../src/tools/host.ts";
 import { createProcessTools } from "../../src/tools/process.ts";
 import { secretTools } from "../../src/tools/secrets.ts";
-import { fakeToolDeps, NO_SESSION_PROCESSES, startToolServer, TEST_SESSION, type TestToolServer, type ToolDepsOverrides } from "../support/toolServer.ts";
+import { fakeToolDeps, startToolServer, TEST_SESSION, type TestToolServer, type ToolDepsOverrides } from "../support/toolServer.ts";
 
 let running: TestToolServer | undefined;
 const cleanups: (() => unknown)[] = [];
@@ -81,7 +77,7 @@ describe("a role's secrets file", () => {
     return `http://127.0.0.1:${backend.port}`;
   }
 
-  /** The secret and terminal tools of `role` over the tool host's store, where `worker.secrets` names A_KEY and B_KEY. */
+  /** The secret and terminal tools of `role`, where `worker.secrets` names A_KEY and B_KEY. */
   async function serveRole(role: string): Promise<RoleTools> {
     const folder = await mkdtemp(join(tmpdir(), "role-secrets-"));
     cleanups.push(() => rm(folder, { recursive: true, force: true }));
@@ -107,7 +103,6 @@ describe("a role's secrets file", () => {
       statePath: join(folder, "tool-server.json"),
       fixedToken: "",
       rolesDirectory: folder,
-      ...NO_SESSION_PROCESSES,
     });
     cleanups.push(() => host.close());
     const terminal = createProcessTools(deps!, {

@@ -1,10 +1,6 @@
 /**
- * Colours source code for display with Shiki, finished code (`highlightCode`) and code still streaming in (`createIncrementalHighlighter`).
- *
- * - Shiki's core (`shikiBundle`) loads with the first code block, each grammar with the first block of its language
- * - Registering a grammar replaces the registered grammars that embed it, Markdown above all: a grammar state is valid only for the
- *   grammar object it came from
- * - Fences inside a Markdown block are coloured only when their language is already registered
+ * Colours source code for display, finished code (`highlightCode`) and code still streaming in (`createIncrementalHighlighter`).
+ * Fences inside a Markdown block are coloured only when their language was highlighted before.
  */
 import type { GrammarState, HighlighterCore } from "shiki/core"
 import { SCHEME_THEME } from "./schemeTheme.ts"
@@ -15,7 +11,6 @@ type Shiki = { highlighter: HighlighterCore; hastToHtml: typeof import("shiki/co
 const PLAIN_TEXT = "text"
 
 let shikiPromise: Promise<Shiki> | null = null
-/** Registrations by the grammar's Shiki name, under way or done. */
 const grammarRegistrations = new Map<string, Promise<void>>()
 
 async function createShiki(): Promise<Shiki> {
@@ -25,7 +20,7 @@ async function createShiki(): Promise<Shiki> {
   return { highlighter, hastToHtml, grammarSources }
 }
 
-/** The shared highlighter, created on first use. A failed load is tried again at the next call. */
+/** A failed load is tried again at the next call. */
 function getShiki(): Promise<Shiki> {
   shikiPromise ??= createShiki().catch((error: unknown) => {
     shikiPromise = null
@@ -34,7 +29,7 @@ function getShiki(): Promise<Shiki> {
   return shikiPromise
 }
 
-/** Registers a grammar once. A failed load is tried again at the next call. */
+/** A failed load is tried again at the next call. */
 function registerGrammar(highlighter: HighlighterCore, { names: [name], load }: GrammarSource): Promise<void> {
   const known = grammarRegistrations.get(name)
   if (known) return known
@@ -46,7 +41,7 @@ function registerGrammar(highlighter: HighlighterCore, { names: [name], load }: 
   return registration
 }
 
-/** The shared highlighter with the grammar for `lang` registered. `language` is its Shiki name, plain text when unknown or not loadable. */
+/** Shiki with the grammar for `lang` registered. `language` is its Shiki name, plain text when unknown or not loadable. */
 async function getShikiFor(lang: string): Promise<Shiki & { language: string }> {
   const shiki = await getShiki()
   const source = shiki.grammarSources.find(({ names }) => names.includes(lang))
@@ -60,12 +55,12 @@ async function getShikiFor(lang: string): Promise<Shiki & { language: string }> 
 }
 
 const SHIKI_OPTIONS = {
-  // One theme for both app schemes, its colours are the scheme's variables. A second theme would repeat every token's colour
+  // One theme for light and dark: its colours are CSS variables that follow the page
   themes: { dark: SCHEME_THEME },
   defaultColor: false,
 } as const
 
-/** HTML in the color scheme's syntax colors. Unknown languages fall back to plain text. Returns "" if highlighting fails. */
+/** Highlighted HTML. Unknown languages show as plain text, "" when highlighting fails. */
 export async function highlightCode(code: string, lang: string): Promise<string> {
   const { highlighter: hl, language } = await getShikiFor(lang)
   try {
@@ -81,18 +76,17 @@ export async function highlightCode(code: string, lang: string): Promise<string>
 
 type Grammar = ReturnType<HighlighterCore["getLanguage"]>
 
-/** Highlighted code as `CodeBlock` mounts it: Shiki's `<pre>` attributes, the markup of the settled lines and of the last line. */
 export interface HighlightedLines {
   preClass: string
   preStyle: Record<string, string>
-  /** `.line` spans of every line but the last, unchanged until the next line break. */
+  /** Markup of every line but the last, unchanged until the next line break. */
   settled: string
-  /** The `.line` span of the last line. */
+  /** Markup of the last line. */
   tail: string
 }
 
 export interface IncrementalHighlighter {
-  /** Highlight `code`. Null if highlighting fails. Calls resolve in the order made. */
+  /** Null when highlighting fails. Calls resolve in the order made. */
   highlight(code: string): Promise<HighlightedLines | null>
 }
 
@@ -109,17 +103,13 @@ function preAttributes(html: string): Pick<HighlightedLines, "preClass" | "preSt
 }
 
 /**
- * A highlighter for code that grows at its end, a streamed fence: each line is tokenized once, when the line after it starts,
- * and only the last line again per call. The markup equals `highlightCode`'s, split at the last line.
- *
- * - The grammar's state at the end of the settled lines is kept, the next lines continue from it (TextMate grammars work line by line)
- * - Code that is no continuation of the last call's starts over, and so does all code once its grammar was replaced
- * - Unknown languages fall back to plain text, as `highlightCode` does
+ * A highlighter for code that grows at its end, such as a streamed fence: a call costs only the lines that are new.
+ * Any other code works too. The markup equals `highlightCode`'s, split at the last line.
  */
 export function createIncrementalHighlighter(lang: string): IncrementalHighlighter {
-  /** The grammar object `settled` and `state` come from, null for plain text. */
+  /** Null for plain text. */
   let settledGrammar: Grammar | null = null
-  /** The settled lines' text, null before the first line break. */
+  /** Null before the first line break. */
   let settledCode: string | null = null
   let settled = ""
   let state: GrammarState | undefined
@@ -153,6 +143,7 @@ export function createIncrementalHighlighter(lang: string): IncrementalHighlight
         return { ...preAttributes(last), settled, tail: lineMarkup(last) }
       }
       try {
+        // Registering a grammar replaces those that embed it (Markdown above all), and a state is valid only for its own grammar object
         const grammar = language === PLAIN_TEXT ? null : hl.getLanguage(language)
         if (grammar !== settledGrammar) startOver(grammar)
         return run()

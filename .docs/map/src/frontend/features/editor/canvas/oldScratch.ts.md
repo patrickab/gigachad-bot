@@ -20,18 +20,14 @@ Moves the one unsaved canvas older builds kept in `localStorage` into a stored c
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`storeOldScratch`](#interface-storeOldScratch) | function | ×1 | ×1 | Store the old scratch canvas as `Scratch &lt;date>` under the general canvases. | `src/frontend/features/editor/canvas/oldScratch.ts:20-29` |
+| [`storeOldScratch`](#interface-storeOldScratch) | function | ×1 | ×1 | Stores it as `Scratch &lt;date>`. It leaves `localStorage` only once the server stored it; text that is no canvas stays. | `src/frontend/features/editor/canvas/oldScratch.ts:14-23` |
 
 <a id="interface-storeOldScratch"></a>
 
-**`storeOldScratch`** · `src/frontend/features/editor/canvas/oldScratch.ts:20-29` · function · ×1 files · ×1 uses
+**`storeOldScratch`** · `src/frontend/features/editor/canvas/oldScratch.ts:14-23` · function · ×1 files · ×1 uses
 
 ```ts
 export async function storeOldScratch(): Promise<void>
 ```
 
-Store the old scratch canvas as `Scratch <date>` under the general canvases.
-
-- It leaves `localStorage` only once the server stored it: a failure, or another tab storing it at the same moment
-  under the same name, keeps it for the next start
-- A text that is no canvas stays untouched
+Stores it as `Scratch <date>`. It leaves `localStorage` only once the server stored it; text that is no canvas stays.

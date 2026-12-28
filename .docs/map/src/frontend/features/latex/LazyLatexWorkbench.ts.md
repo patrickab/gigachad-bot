@@ -24,7 +24,7 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyLatexWorkbench`](#interface-LazyLatexWorkbench) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the LaTeX workbench in the start page's bundle. | `src/frontend/features/latex/LazyLatexWorkbench.ts:6-9` |
+| [`LazyLatexWorkbench`](#interface-LazyLatexWorkbench) | constant | ×1 | ×1 |  | `src/frontend/features/latex/LazyLatexWorkbench.ts:6-9` |
 
 <a id="interface-LazyLatexWorkbench"></a>
 
@@ -33,5 +33,3 @@ Invariants:
 ```ts
 export const LazyLatexWorkbench
 ```
-
-Own module, like LazyAnnotatedPdfViewer: a static import would put the LaTeX workbench in the start page's bundle.

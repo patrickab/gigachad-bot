@@ -1,12 +1,7 @@
-"""Plugins of a project (`lib.host_programs.plugins`) for its pages.
+"""Project plugins for the browser: lists them, serves their pages and runs their actions, for logins with host access.
 
-Host access only, since a plugin's server runs with the user's rights.
-
-- `GET /api/plugins` lists every project's plugins without running any code
-- `GET .../page` answers the page's source, `POST .../actions/{action}` runs one action of `server.py`
-- `WS .../live` stays open while a page is: it keeps the server running and reports
-  `{"type": "changed"}` (read the data again) and `{"type": "reload"}` (the plugin's files changed, load the page again)
-- Agents reach the same actions through genai-host, see `/api/internal/tools/plugins` in `tool_server`
+A page holds `WS .../live` open: it keeps the plugin's server running and reports `{"type": "changed"}` (read the data again) and
+`{"type": "reload"}` (load the page again).
 """
 
 import asyncio
@@ -37,12 +32,12 @@ class PluginEntry(BaseModel):
     name: str
     title: str
     description: str
-    # Why `plugin.json` is unusable.
+    # Why `plugin.json` is unusable
     error: str | None
 
 
 class PluginList(BaseModel):
-    # By project slug.
+    # By project slug
     projects: dict[str, list[PluginEntry]]
 
 
@@ -62,7 +57,6 @@ class ActionResult(BaseModel):
 def project_directory(
     slug: str, store: ProjectStore = Depends(get_project_store), roots: FileRoots = Depends(get_file_roots)
 ) -> Path | None:
-    """The project's folder on disk (`project_folder`), None when it has none."""
     with http_errors((FileNotFoundError, 404, "Project not found")):
         linked_root = store.get_project(slug)["linked_root"]
     folder = project_folder(slug, linked_root, roots.roots())

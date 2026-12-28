@@ -44,11 +44,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCardFit`](#interface-useCardFit) | function | ×1 | ×1 | Shows the card at the size its text needs, never below its saved one, while `textEditCount` says the text has unsaved… | `src/frontend/features/editor/architecture/useCardFit.ts:39-84` |
+| [`CARD_BORDERS_PX`](#interface-CARD_BORDERS_PX) | constant | ×1 | ×1 | Both borders of a card on one axis. | `src/frontend/features/editor/architecture/useCardFit.ts:10` |
+| [`useCardFit`](#interface-useCardFit) | function | ×1 | ×1 | Shows the card at the size its text needs, never below its saved one, while `textEditCount` says there are unsaved… | `src/frontend/features/editor/architecture/useCardFit.ts:34-79` |
+
+<a id="interface-CARD_BORDERS_PX"></a>
+
+**`CARD_BORDERS_PX`** · `src/frontend/features/editor/architecture/useCardFit.ts:10` · constant · ×1 files · ×1 uses
+
+```ts
+export const CARD_BORDERS_PX
+```
+
+Both borders of a card on one axis.
 
 <a id="interface-useCardFit"></a>
 
-**`useCardFit`** · `src/frontend/features/editor/architecture/useCardFit.ts:39-84` · function · ×1 files · ×1 uses
+**`useCardFit`** · `src/frontend/features/editor/architecture/useCardFit.ts:34-79` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCardFit(data: ArchitectureNodeData, { textRef, textEditCount, titleDraft, bulletDrafts, cardSize, selected }: {
@@ -61,7 +72,5 @@ export function useCardFit(data: ArchitectureNodeData, { textRef, textEditCount,
 })
 ```
 
-Shows the card at the size its text needs, never below its saved one, while `textEditCount`
-says the text has unsaved edits. `minHeight` is the resize floor, `heightForText` what a card
-of a new width needs, `sizeForText` the size to save with the text, and `discardGrowth` shows
-the saved size again.
+Shows the card at the size its text needs, never below its saved one, while `textEditCount` says there are unsaved edits.
+`sizeForText` answers the size to save with the text, `minHeight` how low a resize may go, `discardGrowth` shows the saved size again.

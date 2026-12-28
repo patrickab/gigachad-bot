@@ -28,11 +28,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`normalizeServerAddress`](#interface-normalizeServerAddress) | function | ×1 | ×1 | `input` as `http(s)://host[:port]/[path/]`: https when no scheme is given, query and fragment dropped. | `packages/memory-store/apps/repo-map-explorer/page/address.ts:11-23` |
+| [`normalizeServerAddress`](#interface-normalizeServerAddress) | function | ×1 | ×1 | `input` as `http(s)://host[:port]/[path/]`: https when no scheme is given, query and fragment dropped. | `packages/memory-store/apps/repo-map-explorer/page/address.ts:8-21` |
 
 <a id="interface-normalizeServerAddress"></a>
 
-**`normalizeServerAddress`** · `packages/memory-store/apps/repo-map-explorer/page/address.ts:11-23` · function · ×1 files · ×1 uses
+**`normalizeServerAddress`** · `packages/memory-store/apps/repo-map-explorer/page/address.ts:8-21` · function · ×1 files · ×1 uses
 
 ```ts
 export function normalizeServerAddress(input: string): string

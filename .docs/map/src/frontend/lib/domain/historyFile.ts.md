@@ -32,25 +32,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`parseHistoryFile`](#interface-parseHistoryFile) | function | ×6 | ×8 | Split `slug/filename` (project chat) into parts. A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:2-8` |
-| [`buildHistoryFile`](#interface-buildHistoryFile) | function | ×2 | ×2 | Inverse of `parseHistoryFile`. | `src/frontend/lib/domain/historyFile.ts:11-13` |
+| [`parseHistoryFile`](#interface-parseHistoryFile) | function | ×6 | ×8 | A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:4-10` |
+| [`buildHistoryFile`](#interface-buildHistoryFile) | function | ×2 | ×2 |  | `src/frontend/lib/domain/historyFile.ts:12-14` |
 
 <a id="interface-parseHistoryFile"></a>
 
-**`parseHistoryFile`** · `src/frontend/lib/domain/historyFile.ts:2-8` · function · ×6 files · ×8 uses
+**`parseHistoryFile`** · `src/frontend/lib/domain/historyFile.ts:4-10` · function · ×6 files · ×8 uses
 
 ```ts
 export function parseHistoryFile(historyFile: string): { slug: string | null; filename: string }
 ```
 
-Split `slug/filename` (project chat) into parts. A bare filename has no slug.
+A bare filename has no slug.
 
 <a id="interface-buildHistoryFile"></a>
 
-**`buildHistoryFile`** · `src/frontend/lib/domain/historyFile.ts:11-13` · function · ×2 files · ×2 uses
+**`buildHistoryFile`** · `src/frontend/lib/domain/historyFile.ts:12-14` · function · ×2 files · ×2 uses
 
 ```ts
 export function buildHistoryFile(filename: string, slug: string | null): string
 ```
-
-Inverse of `parseHistoryFile`.

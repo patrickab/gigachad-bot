@@ -1,6 +1,6 @@
+// Tells a late answer whether its component is still mounted.
 import { useEffect, useRef, type RefObject } from "react"
 
-/** Whether the component is still there, for what an answer that comes later may touch. */
 export function useIsMounted(): RefObject<boolean> {
   const isMounted = useRef(false)
   useEffect(() => {

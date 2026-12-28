@@ -4,7 +4,7 @@ Loads reusable agent descriptions (roles) from files and runs them as agent sess
 
 A role is a file `<name>.role.md` that describes an agent: its prompt, tools, skills and default model, and optionally the structured result it must return, called its handoff. A consumer can run such a role on any engine without assembling the session itself.
 
-Loading merges the file with the base roles it includes, using the parser and merge of the neighbouring places code. Running first checks that the engine, the structured output and the named tool servers fit, so a run refused there leaves no session behind. It then creates the session, grants it access to its tools and sends task and briefing as the first message; when creating the session fails, the grants are revoked, but when granting or sending fails, the session and its grants stay. The caller gets the session at once and a promise for the handoff of the first turn, or for its last text when the role asks for no handoff. When the handoff is missing or invalid, the agent is asked for it once more on engines that support this, but never after an error or an interrupt; the promise fails when no valid result came.
+Loading merges the file with the base roles it includes, using the parser and merge of the neighbouring places code. Running first checks that the engine, the structured output and the named tool servers fit, so a run refused there leaves no session behind. It then issues one grant per tool server, creates the session, binds the grants to it and sends task and briefing as the first message; when any of these steps fails, the grants are revoked, but a session already created stays. The caller gets the session at once and a promise for the handoff of the first turn, or for its last text when the role asks for no handoff. When the handoff is missing or invalid, the agent is asked for it once more on engines that support this, but never after an error or an interrupt; the promise fails when no valid result came.
 
 ## Boundaries
 
@@ -42,19 +42,21 @@ Loading merges the file with the base roles it includes, using the parser and me
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Role`](roles/role.ts.md#interface-Role) | type | ×4 | ×9 |  | `packages/harness-bridge/src/roles/role.ts:27-60` |
-| [`RoleError`](roles/role.ts.md#interface-RoleError) | class | ×2 | ×6 | A role file that is missing or invalid; `issues` lists every problem, each naming its field. | `packages/harness-bridge/src/roles/role.ts:93-102` |
+| [`Role`](roles/role.ts.md#interface-Role) | type | ×4 | ×7 | `H`: the type of the handoff the role asks for, or `string` for a role without one. | `packages/harness-bridge/src/roles/role.ts:25-57` |
+| [`RoleError`](roles/role.ts.md#interface-RoleError) | class | ×2 | ×6 | `issues` lists every problem of the file, each naming its field. | `packages/harness-bridge/src/roles/role.ts:88-97` |
 
-**`Role`** · `packages/harness-bridge/src/roles/role.ts:27-60` · type · ×4 files · ×9 uses
+**`Role`** · `packages/harness-bridge/src/roles/role.ts:25-57` · type · ×4 files · ×7 uses
 
 ```ts
 export type Role<H = unknown>
 ```
 
-**`RoleError`** · `packages/harness-bridge/src/roles/role.ts:93-102` · class · ×2 files · ×6 uses
+`H`: the type of the handoff the role asks for, or `string` for a role without one.
+
+**`RoleError`** · `packages/harness-bridge/src/roles/role.ts:88-97` · class · ×2 files · ×6 uses
 
 ```ts
 export class RoleError extends Error
 ```
 
-A role file that is missing or invalid; `issues` lists every problem, each naming its field.
+`issues` lists every problem of the file, each naming its field.

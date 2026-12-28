@@ -2,7 +2,7 @@
 
 Keeps a workspace's live preview from changing the user's real threads: it may change only threads it created.
 
-A live preview of a factory workspace runs against the same agent engine as the real app, so it sees the owner's threads. This guard stands before the engine calls of the preview's call route and tool server: reading stays possible, a change to a foreign thread is refused in plain words.
+A live preview of a factory workspace runs against the same agent engine as the real app, so it sees the owner's threads. This guard stands before its engine calls: reading stays possible, a change to a foreign thread is refused in plain words.
 
 Consumes:
 - The file GIGACHAD_OWN_THREADS_FILE names, a JSON list of thread ids
@@ -12,11 +12,11 @@ Provides:
 
 Invariants:
 - A method is refused on a foreign thread unless it is listed as reading or as naming no thread, so a new engine method is refused by default
-- A created or forked thread is recorded before its call answers
-- This process is the only writer of the file, and reads it again for every decision
+- A new or forked thread is recorded before its call answers
+- This process is the only writer of the file, and reads it again for every decision; the backend reads it too (src/config.py)
 
 State:
-- The list of own thread ids in that file, which the backend reads too
+- The list of own thread ids in that file
 
 Facts:
 - A missing file means no own threads; a malformed one blocks every change, thread creation included
@@ -39,13 +39,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createOwnThreadsGuard`](#interface-createOwnThreadsGuard) | function | ×1 | ×1 |  | `genai-host/src/engine/ownThreads.ts:43-90` |
-| [`GuardedCall`](#interface-GuardedCall) | type | ×0 | ×0 |  | `genai-host/src/engine/ownThreads.ts:32-38` |
-| [`OwnThreadsGuard`](#interface-OwnThreadsGuard) | type | ×0 | ×0 | Runs a call that may go through and records the threads it creates or deletes; refuses a change to a foreign thread. | `genai-host/src/engine/ownThreads.ts:41` |
+| [`createOwnThreadsGuard`](#interface-createOwnThreadsGuard) | function | ×1 | ×1 |  | `genai-host/src/engine/ownThreads.ts:30-75` |
+| [`GuardedCall`](#interface-GuardedCall) | type | ×0 | ×0 |  | `genai-host/src/engine/ownThreads.ts:21-26` |
+| [`OwnThreadsGuard`](#interface-OwnThreadsGuard) | type | ×0 | ×0 |  | `genai-host/src/engine/ownThreads.ts:28` |
 
 <a id="interface-createOwnThreadsGuard"></a>
 
-**`createOwnThreadsGuard`** · `genai-host/src/engine/ownThreads.ts:43-90` · function · ×1 files · ×1 uses
+**`createOwnThreadsGuard`** · `genai-host/src/engine/ownThreads.ts:30-75` · function · ×1 files · ×1 uses
 
 ```ts
 export function createOwnThreadsGuard(path: string): OwnThreadsGuard
@@ -53,7 +53,7 @@ export function createOwnThreadsGuard(path: string): OwnThreadsGuard
 
 <a id="interface-GuardedCall"></a>
 
-**`GuardedCall`** · `genai-host/src/engine/ownThreads.ts:32-38` · type · ×0 files · ×0 uses
+**`GuardedCall`** · `genai-host/src/engine/ownThreads.ts:21-26` · type · ×0 files · ×0 uses
 
 ```ts
 export type GuardedCall
@@ -61,10 +61,8 @@ export type GuardedCall
 
 <a id="interface-OwnThreadsGuard"></a>
 
-**`OwnThreadsGuard`** · `genai-host/src/engine/ownThreads.ts:41` · type · ×0 files · ×0 uses
+**`OwnThreadsGuard`** · `genai-host/src/engine/ownThreads.ts:28` · type · ×0 files · ×0 uses
 
 ```ts
 export type OwnThreadsGuard
 ```
-
-Runs a call that may go through and records the threads it creates or deletes; refuses a change to a foreign thread.

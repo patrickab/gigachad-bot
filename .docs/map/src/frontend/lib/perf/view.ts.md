@@ -1,6 +1,6 @@
 # `src/frontend/lib/perf/view.ts`
 
-What the user has in front: surface, size class, device and whether an answer streams (contract browser-records).
+What the user has in front, as views report it: surface, size class, device and whether an answer streams.
 
 ## Directory
 
@@ -24,28 +24,28 @@ What the user has in front: surface, size class, device and whether an answer st
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`showSurface`](#interface-showSurface) | function | ×7 | ×6 | Note `surface` as shown, with the `count` of what it lists; call from an effect of the view, returns the release. | `src/frontend/lib/perf/view.ts:21-29` |
-| [`Surface`](#interface-Surface) | type | ×4 | ×3 |  | `src/frontend/lib/perf/view.ts:7-8` |
-| [`viewDetail`](#interface-viewDetail) | function | ×4 | ×7 | The surface in front, its size class where it is known, and the device. | `src/frontend/lib/perf/view.ts:55-62` |
-| [`isStreaming`](#interface-isStreaming) | function | ×1 | ×1 |  | `src/frontend/lib/perf/view.ts:36-38` |
-| [`setStreaming`](#interface-setStreaming) | function | ×1 | ×1 | Note whether an answer streams in the view in front. | `src/frontend/lib/perf/view.ts:32-34` |
-| [`sizeClassOf`](#interface-sizeClassOf) | function | ×1 | ×1 |  | `src/frontend/lib/perf/view.ts:40-45` |
-| [`Device`](#interface-Device) | type | ×0 | ×0 |  | `src/frontend/lib/perf/view.ts:9` |
-| [`SizeClass`](#interface-SizeClass) | type | ×0 | ×0 |  | `src/frontend/lib/perf/view.ts:10` |
+| [`showSurface`](#interface-showSurface) | function | ×7 | ×6 | Note `surface` as shown, with the `count` of what it lists. Returns the release. | `src/frontend/lib/perf/view.ts:20-28` |
+| [`Surface`](#interface-Surface) | type | ×4 | ×3 |  | `src/frontend/lib/perf/view.ts:6-7` |
+| [`viewDetail`](#interface-viewDetail) | function | ×4 | ×7 |  | `src/frontend/lib/perf/view.ts:52-59` |
+| [`isStreaming`](#interface-isStreaming) | function | ×1 | ×1 |  | `src/frontend/lib/perf/view.ts:34-36` |
+| [`setStreaming`](#interface-setStreaming) | function | ×1 | ×1 |  | `src/frontend/lib/perf/view.ts:30-32` |
+| [`sizeClassOf`](#interface-sizeClassOf) | function | ×1 | ×1 |  | `src/frontend/lib/perf/view.ts:38-43` |
+| [`Device`](#interface-Device) | type | ×0 | ×0 |  | `src/frontend/lib/perf/view.ts:8` |
+| [`SizeClass`](#interface-SizeClass) | type | ×0 | ×0 |  | `src/frontend/lib/perf/view.ts:9` |
 
 <a id="interface-showSurface"></a>
 
-**`showSurface`** · `src/frontend/lib/perf/view.ts:21-29` · function · ×7 files · ×6 uses
+**`showSurface`** · `src/frontend/lib/perf/view.ts:20-28` · function · ×7 files · ×6 uses
 
 ```ts
 export function showSurface(surface: Surface, count?: number): () => void
 ```
 
-Note `surface` as shown, with the `count` of what it lists; call from an effect of the view, returns the release.
+Note `surface` as shown, with the `count` of what it lists. Returns the release.
 
 <a id="interface-Surface"></a>
 
-**`Surface`** · `src/frontend/lib/perf/view.ts:7-8` · type · ×4 files · ×3 uses
+**`Surface`** · `src/frontend/lib/perf/view.ts:6-7` · type · ×4 files · ×3 uses
 
 ```ts
 export type Surface
@@ -53,17 +53,15 @@ export type Surface
 
 <a id="interface-viewDetail"></a>
 
-**`viewDetail`** · `src/frontend/lib/perf/view.ts:55-62` · function · ×4 files · ×7 uses
+**`viewDetail`** · `src/frontend/lib/perf/view.ts:52-59` · function · ×4 files · ×7 uses
 
 ```ts
 export function viewDetail(): { surface: Surface; device: Device; size?: SizeClass }
 ```
 
-The surface in front, its size class where it is known, and the device.
-
 <a id="interface-isStreaming"></a>
 
-**`isStreaming`** · `src/frontend/lib/perf/view.ts:36-38` · function · ×1 files · ×1 uses
+**`isStreaming`** · `src/frontend/lib/perf/view.ts:34-36` · function · ×1 files · ×1 uses
 
 ```ts
 export function isStreaming(): boolean
@@ -71,17 +69,15 @@ export function isStreaming(): boolean
 
 <a id="interface-setStreaming"></a>
 
-**`setStreaming`** · `src/frontend/lib/perf/view.ts:32-34` · function · ×1 files · ×1 uses
+**`setStreaming`** · `src/frontend/lib/perf/view.ts:30-32` · function · ×1 files · ×1 uses
 
 ```ts
 export function setStreaming(isStreaming: boolean): void
 ```
 
-Note whether an answer streams in the view in front.
-
 <a id="interface-sizeClassOf"></a>
 
-**`sizeClassOf`** · `src/frontend/lib/perf/view.ts:40-45` · function · ×1 files · ×1 uses
+**`sizeClassOf`** · `src/frontend/lib/perf/view.ts:38-43` · function · ×1 files · ×1 uses
 
 ```ts
 export function sizeClassOf(count: number): SizeClass
@@ -89,7 +85,7 @@ export function sizeClassOf(count: number): SizeClass
 
 <a id="interface-Device"></a>
 
-**`Device`** · `src/frontend/lib/perf/view.ts:9` · type · ×0 files · ×0 uses
+**`Device`** · `src/frontend/lib/perf/view.ts:8` · type · ×0 files · ×0 uses
 
 ```ts
 export type Device
@@ -97,7 +93,7 @@ export type Device
 
 <a id="interface-SizeClass"></a>
 
-**`SizeClass`** · `src/frontend/lib/perf/view.ts:10` · type · ×0 files · ×0 uses
+**`SizeClass`** · `src/frontend/lib/perf/view.ts:9` · type · ×0 files · ×0 uses
 
 ```ts
 export type SizeClass

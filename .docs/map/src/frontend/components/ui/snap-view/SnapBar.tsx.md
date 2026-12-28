@@ -29,8 +29,8 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BarButton`](#interface-BarButton) | function | ×3 | ×6 | A button of the bar, drawn like the delete button of an image on the canvas. | `src/frontend/components/ui/snap-view/SnapBar.tsx:11-17` |
-| [`SnapBar`](#interface-SnapBar) | function | ×2 | ×4 | The bar above a floating view or one in the left sidebar: dragged by it (`onPress`), with the buttons in `children` and… | `src/frontend/components/ui/snap-view/SnapBar.tsx:23-42` |
+| [`BarButton`](#interface-BarButton) | function | ×3 | ×6 |  | `src/frontend/components/ui/snap-view/SnapBar.tsx:11-17` |
+| [`SnapBar`](#interface-SnapBar) | function | ×2 | ×4 | The bar with the view's name, `leading` at its left, `children` and close at its right. `onPress` hears of a press… | `src/frontend/components/ui/snap-view/SnapBar.tsx:20-39` |
 
 <a id="interface-BarButton"></a>
 
@@ -40,15 +40,12 @@ Provides:
 export function BarButton({ icon: Icon, label, onClick, isPressed }: { icon: LucideIcon; label: string; onClick: () => void; isPressed?: boolean })
 ```
 
-A button of the bar, drawn like the delete button of an image on the canvas.
-
 <a id="interface-SnapBar"></a>
 
-**`SnapBar`** · `src/frontend/components/ui/snap-view/SnapBar.tsx:23-42` · function · ×2 files · ×4 uses
+**`SnapBar`** · `src/frontend/components/ui/snap-view/SnapBar.tsx:20-39` · function · ×2 files · ×4 uses
 
 ```tsx
 export function SnapBar({ view, kind, onPress, leading, children }: { view: OpenView; kind: SnapViewKind; onPress: (event: PointerEvent<HTMLElement>) => void; leading?: ReactNode; children: ReactNode })
 ```
 
-The bar above a floating view or one in the left sidebar: dragged by it (`onPress`), with the buttons in `children` and close at its right, `leading` at its left.
-Its grip holds the name and is as long as the name.
+The bar with the view's name, `leading` at its left, `children` and close at its right. `onPress` hears of a press beside the buttons.

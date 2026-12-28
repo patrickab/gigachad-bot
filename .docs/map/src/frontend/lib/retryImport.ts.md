@@ -19,21 +19,21 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/editor/NeovimEditor.tsx`](../features/editor/NeovimEditor.tsx.md)
 - [`src/frontend/features/editor/ShellTerminal.tsx`](../features/editor/ShellTerminal.tsx.md)
+- [`src/frontend/features/editor/neovimDisplay.ts`](../features/editor/neovimDisplay.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`retryImport`](#interface-retryImport) | function | ×2 | ×2 | `load()`, called again with backoff when it rejects, up to `ATTEMPTS` times. Rejects with the last error. | `src/frontend/lib/retryImport.ts:8-17` |
+| [`retryImport`](#interface-retryImport) | function | ×2 | ×2 | Calls `load` with backoff up to `ATTEMPTS` times, then rejects with the last error. | `src/frontend/lib/retryImport.ts:7-17` |
 
 <a id="interface-retryImport"></a>
 
-**`retryImport`** · `src/frontend/lib/retryImport.ts:8-17` · function · ×2 files · ×2 uses
+**`retryImport`** · `src/frontend/lib/retryImport.ts:7-17` · function · ×2 files · ×2 uses
 
 ```ts
 export async function retryImport<T>(load: () => Promise<T>): Promise<T>
 ```
 
-`load()`, called again with backoff when it rejects, up to `ATTEMPTS` times. Rejects with the last error.
+Calls `load` with backoff up to `ATTEMPTS` times, then rejects with the last error.

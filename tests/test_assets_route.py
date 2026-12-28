@@ -1,5 +1,3 @@
-"""The asset route: revalidation, ranges, stored media type, sandbox policy, 404s, and the restore of MinerU images from Nextcloud."""
-
 import pytest
 
 from backend.identity import get_request_identity

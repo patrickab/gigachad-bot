@@ -1,3 +1,4 @@
+// The shown slide, kept in step across the windows of a talk.
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
@@ -5,12 +6,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 /** `page`: a window moved to that slide. `ask`: a window joined and wants the current slide. */
 type PositionMessage = { type: "page"; page: number } | { type: "ask" }
 
-/** `page` within 1..pageCount, 1 while the page count is unknown. */
+/** 1 while the page count is unknown. */
 function clampPage(page: number, pageCount: number): number {
   return Math.min(Math.max(1, page), Math.max(1, pageCount))
 }
 
-/** The shown slide (1-based, clamped to `pageCount`) and `go` to move to one, shared both ways with every window on `channelName`. A joining window takes the others' slide. */
+/** The 1-based slide and `go`, shared with every window on `channelName`. A joining window takes the others' slide. */
 export function useSlidePosition(channelName: string, pageCount: number) {
   const [requested, setRequested] = useState(1)
   const requestedRef = useRef(requested)

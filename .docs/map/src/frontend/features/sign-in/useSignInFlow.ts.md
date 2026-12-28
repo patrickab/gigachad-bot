@@ -34,14 +34,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSignInFlow`](#interface-useSignInFlow) | function | ×1 | ×1 | Sign in to `login` by `method`, from the moment there is one. `onDone` fires once the login is stored. | `src/frontend/features/sign-in/useSignInFlow.ts:50-97` |
+| [`useSignInFlow`](#interface-useSignInFlow) | function | ×1 | ×1 | Starts once `method` is given. `onDone` fires once the login is stored. | `src/frontend/features/sign-in/useSignInFlow.ts:46-95` |
 
 <a id="interface-useSignInFlow"></a>
 
-**`useSignInFlow`** · `src/frontend/features/sign-in/useSignInFlow.ts:50-97` · function · ×1 files · ×1 uses
+**`useSignInFlow`** · `src/frontend/features/sign-in/useSignInFlow.ts:46-95` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSignInFlow(login: string, method: LoginMethod | undefined, onDone: () => void)
 ```
 
-Sign in to `login` by `method`, from the moment there is one. `onDone` fires once the login is stored.
+Starts once `method` is given. `onDone` fires once the login is stored.

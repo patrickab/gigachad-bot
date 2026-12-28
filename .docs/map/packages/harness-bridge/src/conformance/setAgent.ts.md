@@ -34,11 +34,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerSetAgentSuite`](#interface-registerSetAgentSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/setAgent.ts:40-175` |
+| [`registerSetAgentSuite`](#interface-registerSetAgentSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/setAgent.ts:37-165` |
 
 <a id="interface-registerSetAgentSuite"></a>
 
-**`registerSetAgentSuite`** · `packages/harness-bridge/src/conformance/setAgent.ts:40-175` · function · ×1 files · ×1 uses
+**`registerSetAgentSuite`** · `packages/harness-bridge/src/conformance/setAgent.ts:37-165` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerSetAgentSuite(subject: ConformanceSubject): void

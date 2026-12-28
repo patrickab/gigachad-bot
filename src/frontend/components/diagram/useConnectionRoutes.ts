@@ -1,18 +1,5 @@
-// Routes a diagram's connections around its cards. Routing everything can take
-// seconds on a dense diagram, so lib/domain/edgeRouting does it in the
-// background and only when a card rectangle or a connection changed. Until a
-// route arrives, a connection keeps its last one, stretched after its cards.
-//
-// useConnectionRoutes is for a live diagram; it expects the node list of
-// nestedNodes, parents before their children. A card drag routes only the dragged
-// cards' connections, a bend drag only the bent one, both in a router of their
-// own; the drop routes all.
-//
-// useFrameRoutes is the other way in, for a read-only diagram that knows every
-// card's size and joins only cards of the same frame, from left to right: it
-// routes each frame by itself and only when something inside that frame changed.
-// Connections to the same card share their last stretch, also before the first
-// route arrives, when they step around the cards.
+// Routes a diagram's connections around its cards, in the background: a dense diagram can take seconds.
+// `useConnectionRoutes` is for an editable diagram, `useFrameRoutes` for a read-only one whose card sizes are known.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import type { Node } from "@xyflow/react"
 import {
@@ -48,7 +35,7 @@ function useStableData<T>(data: T): T {
   return useMemo(() => JSON.parse(json) as T, [json])
 }
 
-/** The cards a drag moves: the dragged ones and everything inside them. Relies on parents coming before their children. */
+/** The dragged cards and everything inside them; `nodes` has parents before their children. */
 function draggedCardIds(nodes: readonly Node[]): string[] {
   const dragged = new Set<string>()
   for (const node of nodes) {
@@ -58,7 +45,6 @@ function draggedCardIds(nodes: readonly Node[]): string[] {
   return [...dragged]
 }
 
-/** Whether connections can be routed; stays false if they cannot. */
 function useRouterReady(): boolean {
   const [routerReady, setRouterReady] = useState(false)
   useEffect(() => {
@@ -96,14 +82,13 @@ function createRoutingQueue(router: RouterName): RoutingQueue {
   }
 }
 
-/** A queue of this component; what waits is dropped at unmount. */
+/** A queue whose waiting jobs are dropped at unmount. */
 function useRoutingQueue(router: RouterName): RoutingQueue {
   const [queue] = useState(() => createRoutingQueue(router))
   useEffect(() => () => queue.replaceWaiting([]), [queue])
   return queue
 }
 
-/** A route with what it was computed for. */
 interface DrawnRoute {
   points: Point[]
   ends: RouteEnds
@@ -137,7 +122,6 @@ function currentRoute(drawn: DrawnRoute | undefined, connection: DiagramConnecti
 /** The diagram with the cards where they were before a running drag. */
 interface SettledDiagram { cards: RouteCard[], connections: Connection[] }
 
-/** The diagram as it is now. */
 interface LiveDiagram extends SettledDiagram {
   draggedIds: readonly string[]
   settled: SettledDiagram
@@ -170,7 +154,6 @@ function useDrawnRoutes(live: LiveDiagram, attachments: Attachments): ReadonlyMa
   const settledQueue = useRoutingQueue("settled")
   const quickQueue = useRoutingQueue("quick")
   const [drawn, setDrawn] = useState<ReadonlyMap<string, DrawnRoute> | null>(null)
-  // What a result finds when it arrives
   const liveRef = useRef(live)
   useLayoutEffect(() => { liveRef.current = live }, [live])
   const drawnDiagramRef = useRef<SettledDiagram | null>(null)
@@ -204,7 +187,7 @@ function useDrawnRoutes(live: LiveDiagram, attachments: Attachments): ReadonlyMa
       input: routeInput(live.cards, moved, attachments),
       onRoutes: (routes) => {
         const now = liveRef.current
-        // The drag may have gone on meanwhile, the route is stretched to where it is now
+        // The drag may have gone on meanwhile
         const isSameDrag = now.draggedIds === live.draggedIds && hasSameCards(now.cards, live.cards)
         const isSettled = now.draggedIds.length === 0 && drawnDiagramRef.current === now.settled
         if (!routes || !isSameDrag || isSettled) return
@@ -219,9 +202,8 @@ function useDrawnRoutes(live: LiveDiagram, attachments: Attachments): ReadonlyMa
 }
 
 /**
- * Where the connections between the live flow nodes run. The arguments may be new objects on every render.
- *
- * A connection whose bend just changed keeps its last route until one through the new bend arrives.
+ * Where the connections between the live flow nodes run; `nodes` has parents before their children.
+ * Until a new route arrives, a connection keeps its last one, stretched after its cards.
  */
 export function useConnectionRoutes(nodes: readonly RoutableNode[], connections: readonly DiagramConnection[]): ConnectionRoutes {
   // React Flow hands over a new node list even for a selection click, and a saved edit brings new edge objects.
@@ -229,7 +211,7 @@ export function useConnectionRoutes(nodes: readonly RoutableNode[], connections:
   const stableConnections = useStableData(connections.map(({ id, source, target, bend = 0 }) => ({ id, source, target, bend })))
   const draggedIds = useStableData(draggedCardIds(nodes))
   const attachments = useMemo(() => edgeAttachments(cards, stableConnections), [cards, stableConnections])
-  // The full routing stays at the cards as they were before a drag until the drag ends.
+  // A drag routes only what it moves; the whole diagram is routed again once it ends
   const isDragging = draggedIds.length > 0
   const [cardsBeforeDrag, setCardsBeforeDrag] = useState(cards)
   if (!isDragging && cardsBeforeDrag !== cards) setCardsBeforeDrag(cards)
@@ -249,15 +231,10 @@ export function useConnectionRoutes(nodes: readonly RoutableNode[], connections:
   return { cards, attachments, routes }
 }
 
-// Longer than any route would go to get around a wall.
+/** Longer than any route would go to get around a wall. */
 const WALL_OVERHANG = 100_000
 
-/**
- * Obstacles that keep a crowded frame's routes inside it.
- *
- * - Right behind the last target, else a route runs around the last column, out of the frame and back
- * - Above and below the cards at `padding`, so routes stay off the frame's header; null for the outermost cards, which no frame holds
- */
+/** Obstacles that keep a frame's routes inside it: behind the last target, and at `padding` above and below the cards; null for the outermost cards, which no frame holds. */
 function frameWalls(cards: readonly RouteCard[], connections: readonly DiagramConnection[], padding: number | null): RouteCard[] {
   const targetIds = new Set(connections.map((connection) => connection.target))
   const right = Math.max(...cards.filter((card) => targetIds.has(card.id)).map((card) => card.x + card.width))
@@ -274,7 +251,7 @@ function frameWalls(cards: readonly RouteCard[], connections: readonly DiagramCo
   ]
 }
 
-/** One frame's cards, relative to its corner, and the connections between them. */
+/** Its cards lie relative to its corner. */
 interface Frame {
   id: string | null
   origin: Point
@@ -298,7 +275,7 @@ function connectedFrames(cards: readonly NestableCard[], connections: readonly D
   return [...frames.values()].filter((frame) => frame.connections.length > 0)
 }
 
-/** A frame's last routes; `key` stands for the content they were computed for. */
+/** `key` stands for the content the routes were computed for. */
 interface RoutedFrame { key: string, routes: ReadonlyMap<string, DrawnRoute> }
 
 /** A frame's routes as far as they arrived and still pass its cards, the rest stepped around them. */
@@ -317,11 +294,9 @@ function frameRoutes({ cards, connections }: Frame, routed: RoutedFrame | undefi
 /**
  * Routes for connections from left to right between cards of the same frame, by connection id in absolute coordinates.
  *
- * - An open frame is an obstacle like any card for its siblings; its contents are routed apart
- * - Routes are kept relative to their frame, so a frame that moves as a whole is not routed again
+ * - Connections to one card end in a shared trunk
+ * - Until a route arrives, a connection steps around the cards
  * - `framePadding`: the free space above and below a frame's contents, which its routes may use but not leave
- * - Connections to one card end in a shared trunk that branches to their sources
- * - Until a route past the cards arrives, a connection steps around them
  */
 export function useFrameRoutes(cards: readonly NestableCard[], connections: readonly DiagramConnection[], framePadding: number): Routes {
   const isRouterReady = useRouterReady()

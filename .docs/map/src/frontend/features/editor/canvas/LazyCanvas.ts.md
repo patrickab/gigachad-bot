@@ -37,21 +37,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasCaptureContext`](#interface-CanvasCaptureContext) | constant | ×2 | ×3 | Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not… | `src/frontend/features/editor/canvas/LazyCanvas.ts:7` |
+| [`CanvasCaptureContext`](#interface-CanvasCaptureContext) | constant | ×2 | ×3 | Receives every canvas screenshot as a PNG, e.g. to attach it to a chat. Here, so that its provider stays out of the… | `src/frontend/features/editor/canvas/LazyCanvas.ts:8` |
 | [`LazyCanvasDocumentEditor`](#interface-LazyCanvasDocumentEditor) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:15-18` |
-| [`LazyCompanionCanvas`](#interface-LazyCompanionCanvas) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would pull the canvas editor (ink, camera, attachments,… | `src/frontend/features/editor/canvas/LazyCanvas.ts:10-13` |
+| [`LazyCompanionCanvas`](#interface-LazyCompanionCanvas) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:10-13` |
 | [`LazyFileCanvasEditor`](#interface-LazyFileCanvasEditor) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:20-23` |
 | [`LazySharedCanvas`](#interface-LazySharedCanvas) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:25-28` |
 
 <a id="interface-CanvasCaptureContext"></a>
 
-**`CanvasCaptureContext`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:7` · constant · ×2 files · ×3 uses
+**`CanvasCaptureContext`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:8` · constant · ×2 files · ×3 uses
 
 ```ts
 export const CanvasCaptureContext
 ```
 
-Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not beside the screenshot code, so its provider stays out of the canvas bundle.
+Receives every canvas screenshot as a PNG, e.g. to attach it to a chat. Here, so that its provider stays out of the canvas bundle.
 
 <a id="interface-LazyCanvasDocumentEditor"></a>
 
@@ -68,8 +68,6 @@ export const LazyCanvasDocumentEditor
 ```ts
 export const LazyCompanionCanvas
 ```
-
-Own module, like LazyAnnotatedPdfViewer: a static import would pull the canvas editor (ink, camera, attachments, mutation sync) into every importer's bundle.
 
 <a id="interface-LazyFileCanvasEditor"></a>
 

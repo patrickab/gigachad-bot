@@ -39,14 +39,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Composer`](#interface-Composer) | function | ×2 | ×3 | Message card: growing draft editor over an action row with dictation and send/stop. | `src/frontend/components/ui/Composer.tsx:39-84` |
-| [`COMPOSER_CARD_CLASS`](#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 | The composer's card around its draft and action row. It floats over the turns on a color level of its own… | `src/frontend/components/ui/Composer.tsx:19` |
-| [`COMPOSER_ICON_BUTTON`](ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON) | re-export | ×1 | ×1 | from src/frontend/components/ui/ComposerMicButton.tsx | `src/frontend/components/ui/Composer.tsx:11` |
-| [`ComposerSendButton`](#interface-ComposerSendButton) | function | ×1 | ×1 | Stop while streaming, a spinner while `busy`, send otherwise; `ready` already includes "not disabled". `hasFollowUp`… | `src/frontend/components/ui/Composer.tsx:87-107` |
+| [`Composer`](#interface-Composer) | function | ×2 | ×3 | The whole card. Enter submits while sending is possible, Shift+Enter breaks the line. | `src/frontend/components/ui/Composer.tsx:27-75` |
+| [`COMPOSER_CARD_CLASS`](#interface-COMPOSER_CARD_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/Composer.tsx:16` |
+| [`COMPOSER_ICON_BUTTON`](ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON) | re-export | ×1 | ×1 | from src/frontend/components/ui/ComposerMicButton.tsx | `src/frontend/components/ui/Composer.tsx:10` |
+| [`ComposerSendButton`](#interface-ComposerSendButton) | function | ×1 | ×1 | Stop while streaming, a spinner while `busy`, else send, which a press reaches only when `ready`. `hasFollowUp` names… | `src/frontend/components/ui/Composer.tsx:78-98` |
 
 <a id="interface-Composer"></a>
 
-**`Composer`** · `src/frontend/components/ui/Composer.tsx:39-84` · function · ×2 files · ×3 uses
+**`Composer`** · `src/frontend/components/ui/Composer.tsx:27-75` · function · ×2 files · ×3 uses
 
 ```tsx
 export function Composer({
@@ -61,45 +61,40 @@ export function Composer({
   placeholder?: string
   disabled?: boolean
   isStreaming?: boolean
+  /** Shows a spinner instead of send, e.g. while an attachment is extracted. */
   busy?: boolean
   canSend?: boolean
   /** Runs before the editor's own paste, preventing it takes the paste over. */
   onPaste?: (event: ClipboardEvent<HTMLElement>) => void
+  /** Controls at the left of the action row. */
   leading?: ReactNode
+  /** Overlays above the draft, e.g. a completion menu. */
   children?: ReactNode
 })
 ```
 
-Message card: growing draft editor over an action row with dictation and send/stop.
-
-- Enter (or Ctrl+Enter, Alt+Enter) submits, Shift+Enter adds a line
-- `leading` adds action-row controls on the left
-- `busy` shows a spinner instead of send, e.g. while an attachment is extracted
-- `canSend` defaults to a non-blank `value`
-- `children` render at the card's top, for overlays like a completion menu
+The whole card. Enter submits while sending is possible, Shift+Enter breaks the line.
 
 <a id="interface-COMPOSER_CARD_CLASS"></a>
 
-**`COMPOSER_CARD_CLASS`** · `src/frontend/components/ui/Composer.tsx:19` · constant · ×1 files · ×1 uses
+**`COMPOSER_CARD_CLASS`** · `src/frontend/components/ui/Composer.tsx:16` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const COMPOSER_CARD_CLASS
 ```
 
-The composer's card around its draft and action row. It floats over the turns on a color level of its own (`--composer`), with a hairline and a soft shadow.
-
 <a id="interface-COMPOSER_ICON_BUTTON"></a>
 
-**`COMPOSER_ICON_BUTTON`** · `src/frontend/components/ui/Composer.tsx:11` · re-export · ×1 files · ×1 uses
+**`COMPOSER_ICON_BUTTON`** · `src/frontend/components/ui/Composer.tsx:10` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/components/ui/ComposerMicButton.tsx`](ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON)
 
 <a id="interface-ComposerSendButton"></a>
 
-**`ComposerSendButton`** · `src/frontend/components/ui/Composer.tsx:87-107` · function · ×1 files · ×1 uses
+**`ComposerSendButton`** · `src/frontend/components/ui/Composer.tsx:78-98` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ComposerSendButton({ isStreaming, busy, ready, hasFollowUp = false, onStop, onSend }: { isStreaming?: boolean; busy?: boolean; ready: boolean; hasFollowUp?: boolean; onStop?: () => void; onSend: () => void })
 ```
 
-Stop while streaming, a spinner while `busy`, send otherwise; `ready` already includes "not disabled". `hasFollowUp` names Alt+Enter in the tooltip.
+Stop while streaming, a spinner while `busy`, else send, which a press reaches only when `ready`. `hasFollowUp` names Alt+Enter in the tooltip.

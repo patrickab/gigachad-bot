@@ -1,4 +1,3 @@
-// Links in agent answers: which open a local file, and that no malformed percent escape throws while rendering.
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { resolveLocalFileHref } from "@/lib/fileLinks"

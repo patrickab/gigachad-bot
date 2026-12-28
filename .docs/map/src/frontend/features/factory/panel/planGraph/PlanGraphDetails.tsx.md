@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx`
 
-What the plan graph knows of a node, on the page of its card (../FactoryItemPage): everything the card leaves out in…
+Everything the plan graph knows of one node, for the page of its card. It offers the node's open decisions, links to…
 
 ## Directory
 
@@ -25,12 +25,12 @@ What the plan graph knows of a node, on the page of its card (../FactoryItemPage
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`KIND_LABELS`](#interface-KIND_LABELS) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:27` |
-| [`PlanGraphDetails`](#interface-PlanGraphDetails) | function | ×1 | ×1 | The node's details, most pressing first. | `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:56-93` |
+| [`KIND_LABELS`](#interface-KIND_LABELS) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:19` |
+| [`PlanGraphDetails`](#interface-PlanGraphDetails) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:40-76` |
 
 <a id="interface-KIND_LABELS"></a>
 
-**`KIND_LABELS`** · `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:27` · constant · ×1 files · ×1 uses
+**`KIND_LABELS`** · `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:19` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const KIND_LABELS: Record<WorkKind, string>
@@ -38,12 +38,10 @@ export const KIND_LABELS: Record<WorkKind, string>
 
 <a id="interface-PlanGraphDetails"></a>
 
-**`PlanGraphDetails`** · `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:56-93` · function · ×1 files · ×1 uses
+**`PlanGraphDetails`** · `src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx:40-76` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PlanGraphDetails({
   work, node, factsById, nowMs, onSelect, renderDecisions, hasTitle = true, unloadedPart = null,
 }: PlanGraphDetailsProps): ReactElement
 ```
-
-The node's details, most pressing first.

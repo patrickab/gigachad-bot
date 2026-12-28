@@ -36,12 +36,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`patchPins`](#interface-patchPins) | function | ×2 | ×2 | A null entry unpins: the node returns to LikeC4's placement, the connection straightens (a zero bend does too). | `src/c4/ops/pins.ts:19-30` |
-| [`renamePins`](#interface-renamePins) | function | ×1 | ×1 | Saved positions follow renamed and moved elements. | `src/c4/ops/pins.ts:7-16` |
+| [`patchPins`](#interface-patchPins) | function | ×2 | ×2 | A null entry unpins: the node returns to LikeC4's placement, the connection straightens (a zero bend does too). | `src/c4/ops/pins.ts:18-29` |
+| [`renamePins`](#interface-renamePins) | function | ×1 | ×1 |  | `src/c4/ops/pins.ts:6-15` |
 
 <a id="interface-patchPins"></a>
 
-**`patchPins`** · `src/c4/ops/pins.ts:19-30` · function · ×2 files · ×2 uses
+**`patchPins`** · `src/c4/ops/pins.ts:18-29` · function · ×2 files · ×2 uses
 
 ```ts
 export function patchPins(pins: Pins, op: Op<'layout'>): Pins
@@ -51,10 +51,8 @@ A null entry unpins: the node returns to LikeC4's placement, the connection stra
 
 <a id="interface-renamePins"></a>
 
-**`renamePins`** · `src/c4/ops/pins.ts:7-16` · function · ×1 files · ×1 uses
+**`renamePins`** · `src/c4/ops/pins.ts:6-15` · function · ×1 files · ×1 uses
 
 ```ts
 export function renamePins(pins: Pins, renames: Record<string, string>): Pins
 ```
-
-Saved positions follow renamed and moved elements.

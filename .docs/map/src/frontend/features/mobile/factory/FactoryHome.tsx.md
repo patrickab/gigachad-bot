@@ -1,6 +1,6 @@
 # `src/frontend/features/mobile/factory/FactoryHome.tsx`
 
-The phone's factory channel (`/m/factory`) of one repository: what waits for the user or the supervisor, what works,…
+The phone's factory page (`/m/factory`) of one repository: what waits for the user or the supervisor, what works, the…
 
 ## Directory
 
@@ -36,12 +36,12 @@ The phone's factory channel (`/m/factory`) of one repository: what waits for the
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryHome`](#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:67-76` |
-| [`useFactoryRepo`](#interface-useFactoryRepo) | function | ×1 | ×1 | The repository in view: the last pick on this device, else the newest session's, else the first; null until known. | `src/frontend/features/mobile/factory/FactoryHome.tsx:52-65` |
+| [`FactoryHome`](#interface-FactoryHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryHome.tsx:60-69` |
+| [`useFactoryRepo`](#interface-useFactoryRepo) | function | ×1 | ×1 | The repository in view: the last pick on this device, else the newest session's, else the first; null until known. | `src/frontend/features/mobile/factory/FactoryHome.tsx:45-58` |
 
 <a id="interface-FactoryHome"></a>
 
-**`FactoryHome`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:67-76` · function · ×1 files · ×1 uses
+**`FactoryHome`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:60-69` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactoryHome()
@@ -49,7 +49,7 @@ export function FactoryHome()
 
 <a id="interface-useFactoryRepo"></a>
 
-**`useFactoryRepo`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:52-65` · function · ×1 files · ×1 uses
+**`useFactoryRepo`** · `src/frontend/features/mobile/factory/FactoryHome.tsx:45-58` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useFactoryRepo()

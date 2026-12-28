@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/findings/FindingPage.tsx`
 
-One finding to read and act on, the content beside the findings overview: what is wrong, what to do about it, and the…
+One finding to read and act on: what is wrong, what to do about it, and the proof. Evidence opens in the front thread's…
 
 ## Directory
 
@@ -32,14 +32,14 @@ One finding to read and act on, the content beside the findings overview: what i
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FindingPage`](#interface-FindingPage) | function | ×0 | ×0 | `onDismissed` and `onReopened` hear that the finding was closed or opened, unless the page shows another one by then. | `src/frontend/features/pi/findings/FindingPage.tsx:28-59` |
+| [`FindingPage`](#interface-FindingPage) | function | ×0 | ×0 | `onDismissed` and `onReopened` are not called once the page is gone. | `src/frontend/features/pi/findings/FindingPage.tsx:27-58` |
 
 <a id="interface-FindingPage"></a>
 
-**`FindingPage`** · `src/frontend/features/pi/findings/FindingPage.tsx:28-59` · function · ×0 files · ×0 uses
+**`FindingPage`** · `src/frontend/features/pi/findings/FindingPage.tsx:27-58` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FindingPage({ repo, exploration, id, closedReason, isShown, onDismissed, onReopened }: { isShown: boolean; onDismissed: () => void; onReopened: () => void } & OpenedFinding)
 ```
 
-`onDismissed` and `onReopened` hear that the finding was closed or opened, unless the page shows another one by then.
+`onDismissed` and `onReopened` are not called once the page is gone.

@@ -1,34 +1,7 @@
-"""Server-to-server client for genai-host, the Bun service that serves the completion gateway, the engine and the tool server.
+"""Client for genai-host, the local service for models, agent threads, agent tools and stored knowledge.
 
-- The only module that knows genai-host (D6): its URL, its shared bearer token and its HTTP plumbing (`send_request`, `_request`)
-- Provides `send_request`: one authenticated request to any route, which `lib.threads.engine` reuses for the engine's routes
-  and `lib.assistant.chat_tools` for the chat's tools
-- Consumes the token file genai-host creates on start
-- Provides `request_headers` for every HTTP request to genai-host, also made elsewhere: the bearer token and the current
-  trace in `X-Trace-Id` (contract perf-records)
-- Provides the gateway URL and tokens
-- Provides `put_secret_value`: a thread's secret answered by value goes to genai-host's tool server, which holds it in
-  memory (contract gigachad-tool-server); the value travels only in the request body, which nothing here logs
-- Provides `renew_login`: Pi renews one of its logins ahead of time, for the exchange between hosts (`lib.machine_sync.login_sync`)
-- Provides the sign-in calls (`list_logins`, `start_login_flow`, `login_flow`, `answer_login_flow`, `cancel_login_flow`,
-  `sign_out`): genai-host's `/logins` routes (contract sign-in). An answered value travels only in the request body
-- Provides the store's calls (`library_items`, `library_item`, `install_library_item`, `add_library_connector`,
-  `remove_library_item`): genai-host's `/library/*` routes (contract library-http); installing downloads, so they wait
-  longer than other calls
-- Provides `running_terminal`: the tmux server and session a thread's `terminal` tool processes run in, which only genai-host knows
-- Provides the Memory window's calls (`memory_tree`, `memory_topic`, `memory_edit`): genai-host's `/memory/*` routes on
-  memory-store's user memory plugin (contract user-memory-wiring); a refusal keeps genai-host's `{code, message}` body
-- Provides `ask_cheap_model`: one question to the cheap tier's model, answered in the shape of a contract, through
-  genai-host's `/cheap/answers`
-- Provides the zettelkasten's calls (`zettelkasten_*`): genai-host's `/zettelkasten/*` routes on the user's folder of notes
-- Provides the Findings panel's reads and writes: genai-host's `/explorations` routes on memory-store's explorations
-  (contract findings-panel)
-- Provides `open_browser_stream`: genai-host's `/browser/stream` socket of a thread's browser (contract session-browser),
-  opened with the full token; the backend relays it and never reaches an agent-browser port
-- Answers are validated against `generated_models`, generated from genai-host's own schemas (contract generated-models);
-  a changed shape fails loudly with the field name
-- Failures are `GenaiHostUnavailable` (503), `GenaiHostBadResponse` (502) or `GenaiHostRejected` (genai-host's own status and body)
-- The disk scan for where a session may start is not genai-host's: it lives in `repository_index`
+Calls raise `GenaiHostUnavailable` without an answer, `GenaiHostRejected` for a refusal and `GenaiHostBadResponse` for an
+answer of an unknown shape.
 """
 
 from collections.abc import Mapping
@@ -82,7 +55,6 @@ from lib.model_access.generated_models import (
 )
 
 DEFAULT_URL = address("development", "genaiHost").url
-# A genai-host answer slower than this is logged, so a stall names its call.
 SLOW_SECONDS = 5.0
 # Above the 90 s after which genai-host ends a download of the store itself.
 LIBRARY_TIMEOUT_SECONDS = 120.0
@@ -90,13 +62,11 @@ LIBRARY_TIMEOUT_SECONDS = 120.0
 logger = logging.getLogger(__name__)
 LABEL = "genai-host"
 
-# Failures before the request left: there was no connection to send it on.
 _UNSENT_ERRORS = (httpx.ConnectError, httpx.ConnectTimeout, httpx.PoolTimeout)
 # Tests swap in an `httpx.MockTransport`, None is the real network.
 _transport: httpx.AsyncBaseTransport | None = None
-# Pooled connections of every HTTP call, closed with the app's lifespan (`upstream.close_clients`).
 _client = UpstreamClient(env="GIGACHAD_GENAI_HOST_URL", default=DEFAULT_URL, label=LABEL)
-# The token by file and modification time: re-read only when the file changed.
+# The token's file, the file's modification time in nanoseconds, the token.
 _token_cache: tuple[Path, int, str] | None = None
 
 
@@ -121,7 +91,6 @@ class GenaiHostRejected(UpstreamRequestFailed):
 
 
 def base_url() -> str:
-    """Base URL the backend reaches genai-host at (`GIGACHAD_GENAI_HOST_URL`)."""
     return upstream_url("GIGACHAD_GENAI_HOST_URL", DEFAULT_URL)
 
 
@@ -137,7 +106,7 @@ def _token_file() -> Path:
 
 
 def token() -> str:
-    """The shared bearer token genai-host wrote on first start, `GenaiHostUnavailable` when there is none."""
+    """The bearer token for all of genai-host, `GenaiHostUnavailable` when it never started."""
     global _token_cache
     path = _token_file()
     try:
@@ -154,7 +123,7 @@ def token() -> str:
 
 
 def gateway_token() -> str:
-    """The gateway-only token (`/v1/*`) genai-host wrote on first start, for sandboxed callers. `GenaiHostUnavailable` when absent."""
+    """The token for the completion gateway alone, for sandboxed callers; `GenaiHostUnavailable` when genai-host never started."""
     path = Path(os.environ.get("PI_GATEWAY_TOKEN_FILE") or state_dir() / "pi-gateway.token")
     try:
         value = path.read_text().strip()
@@ -176,7 +145,6 @@ def trace_headers() -> dict[str, str]:
 
 
 def request_headers() -> dict[str, str]:
-    """The headers of one HTTP request to genai-host."""
     return _auth_headers() | trace_headers()
 
 
@@ -196,8 +164,7 @@ async def send_request(
     headers: Mapping[str, str] | None = None,
     timeout: float = TIMEOUT_SECONDS,
 ) -> httpx.Response:
-    """One authenticated request, `GenaiHostRejected` for an error status. A failure and a slow answer are logged with
-    the call, its duration and the exception type."""
+    """One authenticated request to any route. Failures and slow answers are logged."""
     headers = {**(headers or {}), **request_headers()}
     started = time.monotonic()
     try:
@@ -238,7 +205,7 @@ async def _request[Result](
 
 
 async def put_secret_value(request_id: str, thread_id: str, value: str) -> None:
-    """Hand genai-host the value answering the thread's secret request *request_id*."""
+    """Hand genai-host the value answering the thread's secret request *request_id*. It is never logged."""
     await send_request("PUT", f"/tools/secret-values/{request_id}", json={"threadId": thread_id, "value": value})
 
 
@@ -324,7 +291,7 @@ async def preview_models() -> PreviewModels | None:
 
 
 async def pick_preview_model(model: str) -> PreviewModels:
-    """Let this preview's calls for the gateway id *model* run on it. Only for a pick of the user in a model menu."""
+    """Let this preview's calls for the gateway id *model* run on it, which the user picked in a model menu."""
     return await _request("POST", "/preview/models", PreviewModels, json={"model": model})
 
 
@@ -335,13 +302,12 @@ async def memory_tree(path: str | None) -> list[TopicNode]:
 
 
 async def memory_topic(path: str | None) -> Topic:
-    """The user memory's topic *path* with its facts."""
     params: dict[str, str | int] | None = None if path is None else {"path": path}
     return await _request("GET", "/memory/topic", Topic, params=params)
 
 
 async def memory_edit(edits: list[object]) -> EditResults:
-    """Apply the Memory window's *edits* as the user; genai-host's plugin validates them."""
+    """Apply *edits* as the user; a bad edit is answered in its result."""
     return await _request("POST", "/memory/edit", EditResults, json={"edits": edits})
 
 
@@ -359,22 +325,19 @@ async def ask_cheap_model(request: str, contract: str) -> CheapAnswer:
 
 
 async def zettelkasten_notes(query: str) -> list[ZettelkastenEntry]:
-    """The notes that hold every word of *query*, all of them for an empty one."""
+    """The notes that match every regular expression in *query*, all of them for an empty one."""
     return await _request("GET", "/zettelkasten/notes", list[ZettelkastenEntry], params={"query": query})
 
 
 async def zettelkasten_note(name: str) -> ZettelkastenNote:
-    """The note *name* with its text."""
     return await _request("GET", "/zettelkasten/note", ZettelkastenNote, params={"name": name})
 
 
 async def zettelkasten_mark_read(name: str) -> ZettelkastenDone:
-    """Note that the user opened the note *name*."""
     return await _request("POST", "/zettelkasten/read", ZettelkastenDone, json={"name": name})
 
 
 async def zettelkasten_delete(name: str) -> ZettelkastenDone:
-    """Delete the note *name* from disk."""
     return await _request("POST", "/zettelkasten/delete", ZettelkastenDone, json={"name": name})
 
 
@@ -394,7 +357,6 @@ async def zettelkasten_folders() -> list[str]:
 
 
 async def zettelkasten_create_folder(folder: str) -> ZettelkastenDone:
-    """Create an empty folder."""
     return await _request("POST", "/zettelkasten/folders/create", ZettelkastenDone, json={"folder": folder})
 
 
@@ -414,7 +376,6 @@ async def zettelkasten_save_image(name: str, data: str) -> ZettelkastenImage:
 
 
 async def zettelkasten_image(name: str) -> ZettelkastenImageData:
-    """The stored image *name*."""
     return await _request("GET", "/zettelkasten/image", ZettelkastenImageData, params={"name": name})
 
 
@@ -462,7 +423,7 @@ async def start_findings_clean_up(repository: str, directory: Path) -> Acknowled
 
 
 async def open_browser_stream(thread_id: str) -> ClientConnection:
-    """genai-host's stream socket of the thread's browser (`/browser/stream`), `GenaiHostUnavailable` when it cannot be opened."""
+    """A socket that streams the thread's browser."""
     url = "ws" + base_url().removeprefix("http") + "/browser/stream?" + urlencode({"session": thread_id})
     try:
         return await connect(url, additional_headers=_auth_headers(), max_size=None, compression=None, proxy=None)

@@ -28,7 +28,7 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyAnnotatedPdfViewer`](#interface-LazyAnnotatedPdfViewer) | constant | ×3 | ×3 | Own module, like LazyPdfViewer: a static import would pull react-pdf and pdf.js into every importer's bundle. | `src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts:6-9` |
+| [`LazyAnnotatedPdfViewer`](#interface-LazyAnnotatedPdfViewer) | constant | ×3 | ×3 |  | `src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts:6-9` |
 
 <a id="interface-LazyAnnotatedPdfViewer"></a>
 
@@ -37,5 +37,3 @@ Invariants:
 ```ts
 export const LazyAnnotatedPdfViewer
 ```
-
-Own module, like LazyPdfViewer: a static import would pull react-pdf and pdf.js into every importer's bundle.

@@ -1,16 +1,4 @@
-/**
- * The `cheap` tier: small one-shot chores that need no agent, e.g. choosing a folder for a note.
- *
- * - Consumes: `settings.models.cheap` of this checkout's `factory.yaml`, else `models.cheap` of the agent factory's
- *   `defaults.yaml`, both read at every call; the completion bridge; the contracts of `agent-definitions/contracts`
- * - Provides: `askCheapModel`; `cheapModel`, the model it asks; `handleCheapAnswer`, the backend's route to it:
- *   `POST /cheap/answers {request, contract}` -> `CheapAnswer`, behind the full token by `server.ts`
- *
- * Invariants:
- * - A pinned preview model (`previewModel.ts`) wins over both files
- * - One question, one answer: no conversation, given up after `TIMEOUT_MS`
- * - The route's model gets the contract's tool alone, and its answer is that call's arguments, unchecked
- */
+/** The model of the `cheap` tier, for one-shot chores that need no agent, and the backend's route to ask it for a contract's answer. */
 import { join } from "node:path";
 import { type AgentContract, FINDING_TRANSLATION } from "agent-definitions/contracts";
 import type { Completer, Completion, CompletionTool } from "completion-bridge";
@@ -24,7 +12,6 @@ const TIMEOUT_MS = 30_000;
 /** The contracts the route serves, by name. */
 const SERVED_CONTRACTS = new Map<string, AgentContract<unknown>>([[FINDING_TRANSLATION.name, FINDING_TRANSLATION]]);
 
-/** The model of the `cheap` tier in the repository at `root`. */
 export async function cheapModel(root = REPOSITORY): Promise<string> {
   const { settings } = await yamlAt(join(root, "factory.yaml"));
   const defaults = await yamlAt(join(root, "packages", "agent-factory", "defaults.yaml"));
@@ -33,7 +20,6 @@ export async function cheapModel(root = REPOSITORY): Promise<string> {
   return model;
 }
 
-/** The cheap model's answer to `request`; rejects when there is none. */
 export async function askCheapModel(request: string): Promise<string> {
   const completion = await completeCheaply(request);
   const text = completion.choices[0]?.message.content;
@@ -41,7 +27,7 @@ export async function askCheapModel(request: string): Promise<string> {
   return text;
 }
 
-/** The answer to a `/cheap/answers` request, `undefined` for any other path. */
+/** `POST /cheap/answers {request, contract}` -> `CheapAnswer`; `undefined` for any other path. */
 export async function handleCheapAnswer(
   request: Request,
   url: URL,

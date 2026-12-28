@@ -1,18 +1,6 @@
 /**
- * The notes pass's files and scouts: tells which files need a note, packs each group, runs one scout per group through
- * the scout engine, checks the group's files through repo-map, and gives every group with missed files exactly one
- * retry for those files, unless its scout may still run.
- *
- * - Consumes `runScoutJobs` of ../scouting/scout-rounds.ts (factory call, concurrency, rounds), `writeGroupPack` of
- *   ../scouting/pack.ts and `noteStates` of repo-map
- * - Provides `populationCandidates`, `populateGroups` and `scoutConcern`, used by populate; re-exports MAX_CONCURRENT_SCOUTS
- * - Candidates are the snapshot's files without a note or with a stale one (`needsNote`): a header comment makes a file
- *   `current` but stores no content hash, so only a note gives a staleness check; state `check` alone is no candidate.
- *   Under `--rewrite` every file of the snapshot is one, whatever its state. The snapshot already leaves out test files
- *   and `.repomapignore` paths
- * - Invariants: those of the engine; a group's pack goes to `<workDirectory>/group-<index>`, its retry's to `-retry`
- * - A file is missed while it needs a note or its note still has the version named in `replacedNoteVersions`
- *   (`--rewrite`: a rewritten file is current before its scout runs, so its state alone cannot show a skipped file)
+ * The notes pass of `repo-map populate`: tells which files need a note and has one scout per group of files write them,
+ * with one retry for the files missed.
  */
 import { join } from "node:path";
 import { noteStates, type FileEntry } from "../index.ts";
@@ -32,18 +20,18 @@ export interface FanOutOptions {
   replacedNoteVersions: ReadonlyMap<string, string>;
 }
 
-/** Whether `file` lacks a note or its note is stale. */
+// Not by state alone: a header comment makes a file current, yet only a note can go stale
 function needsNote(file: FileEntry): boolean {
   return file.note === null || file.status.state === "stale";
 }
 
-/** Paths of the snapshot's files that need a note, or with isRewrite of all its files, sorted by code unit. */
+/** The sorted paths of the files that need a note, with `isRewrite` of all files. */
 export function populationCandidates(files: readonly FileEntry[], isRewrite: boolean): string[] {
   const candidates = isRewrite ? files : files.filter(needsNote);
   return candidates.map((file) => file.path).sort();
 }
 
-/** Packs every group, runs one scout per group, checks, retries once per group with missed files, checks again. Outcomes in group order. */
+/** Outcomes in group order. */
 export async function populateGroups(options: FanOutOptions): Promise<GroupOutcome[]> {
   const { repositoryDir, groups, workDirectory, factoryCommand, replacedNoteVersions } = options;
   const notesPass: ScoutPass = {
@@ -52,7 +40,7 @@ export async function populateGroups(options: FanOutOptions): Promise<GroupOutco
     prepare: async (paths, deliveryDirectory) => {
       const pack = await writeGroupPack(repositoryDir, paths, deliveryDirectory);
       const isRewrite = paths.some((path) => replacedNoteVersions.has(path));
-      return { concern: scoutConcern(paths, pack, isRewrite) };
+      return { task: notesTask(paths, pack, isRewrite) };
     },
     missedOf: (paths) => missedPaths(repositoryDir, paths, replacedNoteVersions),
   };
@@ -61,8 +49,8 @@ export async function populateGroups(options: FanOutOptions): Promise<GroupOutco
   return groups.map((group, groupIndex) => ({ group, ...jobOutcomes[groupIndex] }));
 }
 
-/** The whole text a scout gets; isRewrite: some of the files have notes the scout must replace. */
-export function scoutConcern(paths: readonly string[], pack: GroupPack, isRewrite: boolean): string {
+/** `isRewrite`: some of the files have notes the scout must replace. */
+function notesTask(paths: readonly string[], pack: GroupPack, isRewrite: boolean): string {
   return [
     `Write one repo-map file note for each of these ${paths.length} files:`,
     ...paths.map((path) => `- ${path}`),
@@ -84,7 +72,6 @@ export function scoutConcern(paths: readonly string[], pack: GroupPack, isRewrit
 
 const REWRITE_RULE = "- These files' notes were written under earlier rules: write each one anew from the source, never confirm it";
 
-/** What the concern says about a note's `entry` line; the candidates are named only when the pack has some. */
 function entryLineRules(entryCandidates: readonly string[]): string[] {
   const entryLineRule = "- Write a note's `entry` line (one line: what a reader enters the system through here) only where the file"
     + " is an entry point; every other note gets none";
@@ -101,7 +88,7 @@ function pathsOf(group: Group): string[] {
   return group.files.map((file) => file.path);
 }
 
-/** Those of `paths` that still need a note, keep a note version to replace or are absent from repo-map's answer, in the given order. */
+/** Those of `paths` that still need a note or keep a note version to replace, in the given order. */
 async function missedPaths(
   repositoryDir: string,
   paths: readonly string[],

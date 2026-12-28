@@ -1,17 +1,6 @@
 /**
  * What every scout of an exploring run is told about findings, how its findings are checked, where they are kept and which
  * are known already.
- *
- * - The rule texts decide what the exploration records: every finder gets FINDING_RULES and FINDING_EXAMPLES
- * - MAP_RULES goes to every scout of the workflow and decoupling passes, not to a checking scout, which corrects pages
- * - The form of a finding is the contract's; what no schema can say is checked here by the rules of the exploration plugin's
- *   record, and a finding that breaks one makes its scout's answer unusable
- * - A finder says what is wrong, never what to change: the explainer weighs gain and complexity
- * - An exploration lies below the map's store as a memory_store of its own; one name is one exploration, continued by every run
- * - A finder is pointed to a file of the known findings of all explorations, written once per pass into the run's work
- *   directory; one exploration that cannot be read fails the run
- * - Consumes `memory-store/exploration` (the plugin boundary forbids a relative import); provides its texts and readers to
- *   ts/checks and to the exploring passes
  */
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -98,7 +87,7 @@ export const FINDING_RULES: readonly string[] = [
   "",
 ];
 
-/** Overrules the scout's standing prompt, for scouts that only read the map. */
+/** Overrules the scout's standing prompt for scouts that only read the map. */
 export const MAP_RULES: readonly string[] = [
   "## Two of your standing instructions do not hold here",
   "",
@@ -155,7 +144,6 @@ export function findingProposals(findings: CodeFindings["findings"]): FindingPro
     try {
       return findingProposal(finding);
     } catch (error) {
-      // A MemoryStoreError would count as a fault of the storage and end the run, but only the answer is unusable.
       throw new Error(`findings[${index}]: ${(error as Error).message}`);
     }
   });

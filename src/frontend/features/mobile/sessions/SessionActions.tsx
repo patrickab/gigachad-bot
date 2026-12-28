@@ -1,5 +1,5 @@
-// The actions on one session as the rows of a bottom sheet: pin, archive and delete an agent session (sessions list and
-// thread screen), delete a chat. Deleting, and archiving with unmerged work, asks once more in the same sheet; both name unmerged work.
+// The actions on one session as rows of a bottom sheet. Deleting, and archiving with unmerged work, asks once more and names
+// that work.
 "use client"
 
 import { useState } from "react"

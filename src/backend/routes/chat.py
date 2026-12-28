@@ -1,11 +1,4 @@
-"""The plain chat's completion route: one SSE turn, with the tools the request enables or none.
-
-- Works with `lib.assistant.chat_tools` (tools), `lib.assistant.chat_skills` (`$<name>` calls), `lib.assistant.image_paths` (uploads)
-  and `backend.http_plumbing` (SSE)
-- Tool names nobody offers, which open tabs of an older version still send, are ignored
-- A turn with `draws_diagrams` is told what the chat can draw (`templates/thread/diagrams.md`, the agents' own text). The editor's
-  assistants leave it out: their replies go into the document as they are
-"""
+"""The plain chat's routes: stream one turn as SSE, and list the skills and tools a chat may use."""
 
 import asyncio
 from functools import cache
@@ -52,7 +45,7 @@ def get_chat_skills() -> list[ChatSkillEntry]:
 
 @router.get("/chat/tools")
 async def get_chat_tools(identity: Annotated[RequestIdentity, Depends(get_request_identity)]) -> list[str]:
-    """The names of the tools this login's chats may enable: genai-host's list (`chatTools.ts`)."""
+    """The names of the tools this login's chats may enable."""
     return [tool.name for tool in await offered_tools(has_host_access=identity.has_host_access)]
 
 
@@ -62,16 +55,16 @@ class ChatRequest(BaseModel):
     user_msg: str
     system_prompt: str = ""
     reasoning_effort: str | None = None
+    # Storage keys of chat uploads (`attachment/...`). A bare file name is an upload of this chat, as older clients send it.
     img_paths: list[str] = []
-    """Storage keys of chat uploads (`attachment/...`). A bare file name is an upload of this chat, as older clients send it."""
     downscale_images: bool = True
     messages: list[dict[str, str]] = []
     project_slug: str | None = None
-    """Tool names the model may call this turn. Empty means a plain, tool-free completion."""
+    # Names of the tools the model may call this turn. Unknown ones, as open tabs of an older version send them, are ignored.
     tools: list[str] = []
     tool_options: ToolOptions = ToolOptions()
+    # Whether the reply is shown where `mermaid` and `markmap` blocks are drawn as pictures.
     draws_diagrams: bool = False
-    """Whether the reply is shown where `mermaid` and `markmap` blocks are drawn as pictures."""
 
 
 def _resolve_images(req: ChatRequest, assets: AssetStore) -> list | None:
@@ -95,9 +88,8 @@ async def chat(
     model_defaults: Annotated[dict[str, str], Depends(get_model_defaults)],
     identity: Annotated[RequestIdentity, Depends(get_request_identity)],
 ) -> EventSourceResponse:
-    """Stream a completion as SSE, running the tool loop when `req.tools` is non-empty."""
+    """Stream the model's answer as SSE, with the calls it makes when `tools` names any."""
     kwargs = reasoning_levels.effort_kwargs(req.reasoning_effort)
-    # Upload reads and downscaling block, so they run off the event loop.
     img = await asyncio.to_thread(_resolve_images, req, assets)
     model, user_msg = req.model, req.user_msg
     system_prompt = req.system_prompt
@@ -126,6 +118,5 @@ async def chat(
                 **kwargs,
             )
         )
-    # Encoding undownscaled uploads as data URIs blocks too.
     messages = await asyncio.to_thread(completions.build_messages, user_msg, req.messages, system_prompt, img)
     return stream_completion(model, messages, **kwargs)

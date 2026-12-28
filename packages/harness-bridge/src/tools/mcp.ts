@@ -1,18 +1,5 @@
-// The MCP side of the tool server (contract `tool-server`, "/mcp"), on the official `@modelcontextprotocol/sdk`:
-// one stateless SDK server and Streamable HTTP transport per HTTP request, answering one already authenticated
-// caller. The HTTP layer (./toolServer.ts) authenticates, routes and owns everything beyond one request.
-// - Stateless: no `Mcp-Session-Id`, so a thread's client goes on calling after a consumer restart
-// - A tool runs only when the caller's token names it and the server has it; otherwise -32602 and nothing runs
-// - A fixed token's session comes from the call's `_meta`, else the connection's `Harness-Bridge-Session` header
-// - Answers are event streams: while a tool runs, a caller that sent a progress token gets a progress notification every
-//   `progressIntervalMs`. Clients end a silent request (Pi after 60 s) and restart that clock on progress, so a tool may
-//   take as long as it needs, while a server that died still times out
-// - Calls of tools marked `inOrder` wait for their turn (./callOrder.ts), reporting progress like running ones
-// - `notifications/cancelled` (Pi's Stop) arrives as a request of its own, so the running calls are kept across requests
-//   (`RunningCalls`): it aborts the `signal` of the call with that request id, of the same token and session only.
-//   Clients count their ids anew, so two processes of one session can use the same id at once: then neither is aborted
-// - A tool's context reaches the server's `wake`, `status` and `notice` for the call's session, also after it returned
-// Only modules under src/tools/ may import the SDK, so the other entries never load it.
+// Answers MCP requests of authenticated callers: lists the tools a caller's token names and runs their calls, whose
+// clients get progress while they wait or run. Stateless, so a client goes on calling after a restart of the server.
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import {
@@ -34,9 +21,7 @@ const SERVER_VERSION = "1.0.0";
 
 export type McpCaller = {
   token: ResolvedToken;
-  /** The bearer token itself: tells the calls of two tokens apart. */
   bearer: string;
-  /** The `Harness-Bridge-Session` header of the request, when set. */
   sessionHeader: string | null;
   signal: AbortSignal;
 };
@@ -53,7 +38,7 @@ export type McpServerSide = {
   callOrders?: CallOrders;
 };
 
-/** The tool calls running on one tool server, by who may cancel them: token, session and JSON-RPC request id. */
+/** The tool calls running on one tool server, across its HTTP requests: a cancel arrives as a request of its own. */
 export class RunningCalls {
   private readonly cancellations = new Map<string, Set<AbortController>>();
 
@@ -66,7 +51,7 @@ export class RunningCalls {
       calls.delete(cancellation);
       if (calls.size === 0 && this.cancellations.get(key) === calls) this.cancellations.delete(key);
     };
-    // A caller that left cancels nothing any more, and must not make the id of a live call ambiguous
+    // A caller that left must not make the key of a live call ambiguous
     callerSignal.addEventListener("abort", forget, { once: true });
     try {
       return await call(AbortSignal.any([callerSignal, cancellation.signal]));
@@ -76,6 +61,7 @@ export class RunningCalls {
     }
   }
 
+  /** Does nothing when several calls run under `key`, as two processes of one session can use the same request id. */
   cancel(key: string): void {
     const calls = this.cancellations.get(key);
     if (calls?.size !== 1) return;
@@ -89,7 +75,6 @@ function callKey(caller: McpCaller, session: SessionId, request: RequestId): str
 
 type JsonObject = { [key: string]: Json };
 
-/** Answers one `/mcp` request of an authenticated caller. */
 export async function handleMcpRequest(request: Request, caller: McpCaller, side: McpServerSide): Promise<Response> {
   const turn = side.callOrders && (await receiveForOrder(request, caller, side, side.callOrders));
   const server = createMcpServer(caller, side, turn);
@@ -102,20 +87,22 @@ export async function handleMcpRequest(request: Request, caller: McpCaller, side
   return response;
 }
 
-/** Counts the request's messages as arrived; the call of a marked tool gets its turn. A batch's calls are not ordered. */
+/**
+ * Counts the request's messages as arrived; the call of a marked tool gets its turn. A batch's calls are not ordered, and
+ * a message that names no session belongs to no order.
+ */
 async function receiveForOrder(request: Request, caller: McpCaller, side: McpServerSide, orders: CallOrders): Promise<Turn | undefined> {
   // What is no JSON is left to the transport to refuse.
   const body: unknown = await request.clone().json().catch(() => undefined);
   const messages = (Array.isArray(body) ? body : [body]).filter((message) => typeof message === "object" && message !== null);
   const turns = messages.map((message: ClientMessage) => {
-    // Only a call the SDK accepts reaches the handler that ends its turn
+    // Only a call the SDK accepts reaches the handler that ends its turn.
     const call = CallToolRequestSchema.safeParse(message);
     const isMarkedCall =
       !Array.isArray(body) && call.success && grantedTools(caller, side).some((tool) => tool.name === call.data.params.name && tool.inOrder);
     const meta = (message.params as { _meta?: { [key: string]: unknown } } | undefined)?._meta;
     const session = knownSession(meta, caller);
-    // A call naming no session is refused before it would end its turn, so it gets none.
-    return orders.receive(caller.bearer, session ?? ("" as SessionId), message, isMarkedCall && session !== undefined);
+    return session && orders.receive(caller.bearer, session, message, isMarkedCall);
   });
   return turns.find((turn) => turn !== undefined);
 }
@@ -155,7 +142,7 @@ function createMcpServer(caller: McpCaller, side: McpServerSide, turn: Turn | un
     const reportProgress = () => {
       if (progressToken === undefined) return;
       progress += 1;
-      // The empty message keeps clients from showing a bare counter as the tool's output. A client that left misses it
+      // The empty message keeps clients from showing a bare counter as the tool's output
       extra.sendNotification({ method: "notifications/progress", params: { progressToken, progress, message: "" } }).catch(() => {});
     };
     const progressTimer = setInterval(reportProgress, side.progressIntervalMs);

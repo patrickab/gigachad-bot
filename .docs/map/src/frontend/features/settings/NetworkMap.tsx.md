@@ -1,6 +1,6 @@
 # `src/frontend/features/settings/NetworkMap.tsx`
 
-The gigachad network as a read-only React Flow surface: this host in the middle, the workhorses left of it, the other…
+The gigachad network as a read-only map: this host in the middle, workhorses left of it, other hosts right of it. A…
 
 ## Directory
 
@@ -23,23 +23,21 @@ The gigachad network as a read-only React Flow surface: this host in the middle,
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NetworkMachine`](#interface-NetworkMachine) | interface | ×1 | ×1 | One machine as the map draws it. | `src/frontend/features/settings/NetworkMap.tsx:19-30` |
-| [`NetworkMap`](#interface-NetworkMap) | function | ×1 | ×1 |  | `src/frontend/features/settings/NetworkMap.tsx:129-171` |
-| [`placeMachines`](#interface-placeMachines) | function | ×0 | ×0 | Where each machine lies: workhorses, this host, the other hosts; a column without machines takes no room, each is… | `src/frontend/features/settings/NetworkMap.tsx:115-127` |
+| [`NetworkMachine`](#interface-NetworkMachine) | interface | ×1 | ×1 |  | `src/frontend/features/settings/NetworkMap.tsx:16-25` |
+| [`NetworkMap`](#interface-NetworkMap) | function | ×1 | ×1 |  | `src/frontend/features/settings/NetworkMap.tsx:123-165` |
+| [`placeMachines`](#interface-placeMachines) | function | ×0 | ×0 | Columns of workhorses, this host and other hosts, each centred; an empty column takes no room. | `src/frontend/features/settings/NetworkMap.tsx:109-121` |
 
 <a id="interface-NetworkMachine"></a>
 
-**`NetworkMachine`** · `src/frontend/features/settings/NetworkMap.tsx:19-30` · interface · ×1 files · ×1 uses
+**`NetworkMachine`** · `src/frontend/features/settings/NetworkMap.tsx:16-25` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface NetworkMachine
 ```
 
-One machine as the map draws it.
-
 <a id="interface-NetworkMap"></a>
 
-**`NetworkMap`** · `src/frontend/features/settings/NetworkMap.tsx:129-171` · function · ×1 files · ×1 uses
+**`NetworkMap`** · `src/frontend/features/settings/NetworkMap.tsx:123-165` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NetworkMap({ machines, selectedId, onSelect }: {
@@ -51,10 +49,10 @@ export function NetworkMap({ machines, selectedId, onSelect }: {
 
 <a id="interface-placeMachines"></a>
 
-**`placeMachines`** · `src/frontend/features/settings/NetworkMap.tsx:115-127` · function · ×0 files · ×0 uses
+**`placeMachines`** · `src/frontend/features/settings/NetworkMap.tsx:109-121` · function · ×0 files · ×0 uses
 
 ```tsx
 export function placeMachines(machines: readonly NetworkMachine[]): Map<string, { x: number; y: number }>
 ```
 
-Where each machine lies: workhorses, this host, the other hosts; a column without machines takes no room, each is centred.
+Columns of workhorses, this host and other hosts, each centred; an empty column takes no room.

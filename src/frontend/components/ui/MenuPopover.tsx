@@ -1,18 +1,13 @@
-// A trigger with a dropdown menu, and what every menu of components/ui does with Escape.
-// - An open menu is an escape layer (hooks/useEscapeLayer.ts): Escape closes it and nothing around it, e.g. its dialog
-// - Pressed inside the menu's box, the key handlers there have it first; unhandled, `closeMenuOnEscape` ends it
-// - The trigger must render one element and the menu be the one after it: placement and fading address the second child
-// Used by the menus of the features; PillPopover shares `closeMenuOnEscape`.
+// A trigger with a dropdown menu: Escape closes the open menu and nothing around it, e.g. its dialog.
 "use client"
 
 import { useCallback, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react"
 import { animate, useReducedMotion } from "framer-motion"
-import { useEscapeLayer, useEscapeWithin } from "@/hooks/useEscapeLayer"
+import { useMenuEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useOutsidePress } from "@/hooks/useOutsidePress"
-import { useTopLayer } from "@/hooks/useTopLayer"
+import { liftToTopLayer } from "@/hooks/useTopLayer"
 import { cn } from "@/lib/utils"
 
-/** How long a closed menu fades out before it unmounts. */
 const MENU_EXIT_S = 0.12
 
 /** Handles a key pressed inside an open menu's box: Escape runs `close` and reaches nothing around the menu. */
@@ -31,17 +26,14 @@ interface MenuPopoverState {
   close: () => void
 }
 
-/** Open state of a trigger plus popover menu, closed by a mousedown outside `ref` and, with `escape`, by Escape. */
+/** Open state of a trigger and its menu, closed by a press outside `ref` and, with `escape`, by Escape. */
 export function useMenuPopover({ escape = true }: { escape?: boolean } = {}): MenuPopoverState {
   const ref = useRef<HTMLDivElement>(null)
   const [open, setOpen] = useState(false)
   const toggle = useCallback(() => setOpen((current) => !current), [])
   const close = useCallback(() => setOpen(false), [])
   useOutsidePress(ref, close, { active: open })
-  const closesOnEscape = open && escape
-  useEscapeLayer(close, closesOnEscape)
-  // Registered second, so it lies on top: a key pressed in the box reaches the handlers there
-  useEscapeWithin(ref, closesOnEscape)
+  useMenuEscapeLayer([ref], close, open && escape)
   return { ref, open, toggle, close }
 }
 
@@ -58,42 +50,55 @@ function visibleBand(wrapper: HTMLElement): { top: number; bottom: number } {
   return { top, bottom }
 }
 
-/**
- * Opens a downward menu upward when it would run past the bottom of its scroll container or the viewport
- * and there is more room above, keeping its gap to the trigger. Runs before paint, so the menu never jumps.
- */
-function useFlipUp(ref: RefObject<HTMLDivElement | null>, open: boolean) {
+/** Opens a downward menu upward when it has no room below and more above, keeping its gap to the trigger. Returns the undo, nothing for a menu left as it is. */
+function flipUpWithoutRoom(wrapper: HTMLElement, menu: HTMLElement): (() => void) | undefined {
+  if (getComputedStyle(menu).position !== "absolute") return
+  // Layout offsets, not the menu's rect: the entrance animation already shifts and scales it.
+  const anchor = wrapper.getBoundingClientRect()
+  const gap = menu.offsetTop - wrapper.offsetHeight
+  if (gap < 0) return
+  const band = visibleBand(wrapper)
+  if (anchor.bottom + gap + menu.offsetHeight <= band.bottom || anchor.top - band.top <= band.bottom - anchor.bottom) return
+  const flipped: Record<string, string> = {
+    top: "auto",
+    bottom: `calc(100% + ${gap}px)`,
+    "margin-top": "0",
+    "transform-origin": "bottom",
+    "--motion-popover-shift": "4px",
+  }
+  const saved = Object.keys(flipped).map((name) => [name, menu.style.getPropertyValue(name)] as const)
+  for (const [name, value] of Object.entries(flipped)) menu.style.setProperty(name, value)
+  return () => {
+    for (const [name, value] of saved) menu.style.setProperty(name, value)
+  }
+}
+
+/** The menu a `MenuPopover` holds in its slot, null while it renders none. */
+function menuIn(slot: HTMLElement | null): HTMLElement | null {
+  const menu = slot?.firstElementChild
+  return menu instanceof HTMLElement ? menu : null
+}
+
+/** Places the menu while `shown`: on the side with room, above everything else on the page. */
+function useMenuPlacement(wrapperRef: RefObject<HTMLElement | null>, slotRef: RefObject<HTMLElement | null>, shown: boolean) {
   useLayoutEffect(() => {
-    const wrapper = ref.current
-    const menu = wrapper?.children[1]
-    if (!open || !wrapper || !(menu instanceof HTMLElement) || getComputedStyle(menu).position !== "absolute") return
-    // Layout offsets, not the menu's rect: the entrance animation already shifts and scales it.
-    const anchor = wrapper.getBoundingClientRect()
-    const gap = menu.offsetTop - wrapper.offsetHeight
-    if (gap < 0) return
-    const band = visibleBand(wrapper)
-    if (anchor.bottom + gap + menu.offsetHeight <= band.bottom || anchor.top - band.top <= band.bottom - anchor.bottom) return
-    const flipped: Record<string, string> = {
-      top: "auto",
-      bottom: `calc(100% + ${gap}px)`,
-      "margin-top": "0",
-      "transform-origin": "bottom",
-      "--motion-popover-shift": "4px",
-    }
-    const saved = Object.keys(flipped).map((name) => [name, menu.style.getPropertyValue(name)] as const)
-    for (const [name, value] of Object.entries(flipped)) menu.style.setProperty(name, value)
+    const wrapper = wrapperRef.current
+    const menu = menuIn(slotRef.current)
+    if (!shown || !wrapper || !menu) return
+    const undoFlip = flipUpWithoutRoom(wrapper, menu)
+    // After the flip: the lift keeps the place it finds
+    const undoLift = liftToTopLayer(wrapper, menu)
     return () => {
-      for (const [name, value] of saved) menu.style.setProperty(name, value)
+      undoLift?.()
+      undoFlip?.()
     }
-  }, [ref, open])
+  }, [wrapperRef, slotRef, shown])
 }
 
 /**
- * A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape, which puts the focus back on the trigger.
+ * A trigger and its popover menu, closed by an outside press or Escape, which puts the focus back on the trigger.
  *
- * - `trigger` renders the button, `children` the menu; both get the open state, so the menu decides how it appears (conditionally, or inside `AnimatePresence`)
- * - The menu, the element after the trigger, fades and rises from the trigger on mount (`motion-popover` in globals.css): up from a `bottom-full` menu, down otherwise
- * - On close the menu stays mounted for a short fade and sink back towards the trigger (`children` still gets `true` meanwhile), instantly under reduced motion
+ * - `children` renders the menu as one element placed `absolute` next to the trigger; it still gets `true` while the closed menu fades out
  * - A downward menu without room below in its scroll container or the viewport opens upward instead
  */
 export function MenuPopover({ trigger, children, className }: {
@@ -102,8 +107,8 @@ export function MenuPopover({ trigger, children, className }: {
   className?: string
 }) {
   const { ref, open, toggle, close } = useMenuPopover()
+  const slotRef = useRef<HTMLDivElement>(null)
   const reduceMotion = useReducedMotion()
-  // `leaving`: the menu has just closed and fades out before it unmounts
   const [wasOpen, setWasOpen] = useState(open)
   const [leaving, setLeaving] = useState(false)
   if (wasOpen !== open) {
@@ -111,11 +116,10 @@ export function MenuPopover({ trigger, children, className }: {
     setLeaving(!open && !reduceMotion)
   }
   const shown = open || leaving
-  useFlipUp(ref, shown)
-  useTopLayer(ref, shown)
+  useMenuPlacement(ref, slotRef, shown)
   useLayoutEffect(() => {
-    const menu = ref.current?.children[1]
-    if (!(menu instanceof HTMLElement)) return
+    const menu = menuIn(slotRef.current)
+    if (!menu) return
     if (open) {
       // Reopened mid-fade: hand the menu back to its own entrance
       menu.style.removeProperty("opacity")
@@ -131,15 +135,15 @@ export function MenuPopover({ trigger, children, className }: {
       fade.stop()
       clearTimeout(done)
     }
-  }, [ref, open, leaving])
+  }, [open, leaving])
   const closeToTrigger = () => {
     ref.current?.querySelector("button")?.focus()
     close()
   }
   return (
-    <div ref={ref} data-menu-popover className={cn("relative", className)} onKeyDown={open ? (event) => closeMenuOnEscape(event, closeToTrigger) : undefined}>
+    <div ref={ref} className={cn("relative", className)} onKeyDown={open ? (event) => closeMenuOnEscape(event, closeToTrigger) : undefined}>
       {trigger(open, toggle)}
-      {children(shown, close)}
+      <div ref={slotRef} data-menu-popover className="contents">{children(shown, close)}</div>
     </div>
   )
 }

@@ -1,12 +1,3 @@
-// One plain turn of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: a
-// created session listed before it ran, a turn through the service with its marker in the session file, its items
-// live (also resumed from a cursor on a second connection) equal to the stored transcript, a message Pi handles
-// without a run ending its turn, a Pi process exiting right after its last records, a turn whose Pi process is gone as
-// the service looks for outside entries still ending and freeing its session, a send made as soon as `turn.ended` is
-// seen (an extension makes the look for outside entries slow, so a session freed only after it fails), every event of a turn logged before
-// its awaitTurn resolves (the service's marks reads held through a named pipe make that order deterministic), an entry
-// an idle Pi appends while the service looks at another not counting as outside, and no process left after the service
-// stops.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, open, readdir, readFile, rename, rm, writeFile, type FileHandle } from "node:fs/promises";
@@ -40,11 +31,12 @@ import {
   fakePiNativeCommand,
   fakePiPrompt,
   foldContext,
+  heldInput,
   reply,
 } from "../support/fakePi";
+import { findSessionFile, waitFor } from "../support/piSessions";
 import { startQuietService } from "../support/quietService";
 
-/** A Pi extension that ends its process instead of writing `agent_settled`, as when Pi dies while pruning after its answer. */
 const EXIT_BEFORE_SETTLE_EXTENSION = `
 export default function exitBeforeSettle() {
   const send = fakePiWire.send;
@@ -57,17 +49,14 @@ export default function exitBeforeSettle() {
 
 const execFileAsync = promisify(execFile);
 type DialogRequested = Extract<EngineEvent, { type: "dialog.requested" }>;
-/** The service's marks file in its state dir (`src/pi/marks.ts`); every session summary it announces reads it. */
 const MARKS_FILE = "marks.json";
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "You are a test.", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const FINAL_ANSWER = "the final answer";
-/** How long the run's usage may take to reach `onUsage` after the turn ended. */
 const USAGE_REPORT_TIMEOUT_MS = 2000;
-/** Large enough that Pi's last records are still unread in the pipe when its process exits. */
+// Large enough that Pi's last records are still unread in the pipe when its process exits.
 const LONG_ANSWER = "x".repeat(512 * 1024);
-/** A Pi extension that ends its process right after Pi wrote `agent_settled`. */
 const EXIT_AFTER_SETTLE_EXTENSION = `
 export default function exitAfterSettle() {
   const send = fakePiWire.send;
@@ -78,11 +67,7 @@ export default function exitAfterSettle() {
 }
 `;
 
-/**
- * A Pi extension that answers no `get_entries` of its run and ends its process right after Pi wrote
- * `agent_settled`, so Pi is always gone before such a request is answered. Only for a run that fails: after any
- * other answer Pi waits for the service before it settles.
- */
+// Only for a run that fails: after any other answer Pi waits for the service before it settles.
 const EXIT_WITH_ENTRIES_UNANSWERED_EXTENSION = `
 export default function exitWithEntriesUnanswered() {
   let isRunning = false;
@@ -99,7 +84,6 @@ export default function exitWithEntriesUnanswered() {
 }
 `;
 
-/** A Pi extension that ends its process at the first `get_entries` request after `agent_settled`, unanswered. */
 const EXIT_AT_ENTRIES_REQUEST_EXTENSION = `
 export default function exitAtEntriesRequest() {
   let hasSettled = false;
@@ -116,9 +100,8 @@ export default function exitAtEntriesRequest() {
 }
 `;
 
-/** How long `SLOW_ENTRIES_EXTENSION` keeps `get_entries` from Pi: far longer than a client needs from an event to its send. */
+// Far longer than a client needs from an event to its send.
 const ENTRIES_DELAY_MS = 500;
-/** A Pi extension that hands Pi every `get_entries` request late, so the look for outside entries after a turn takes long. */
 const SLOW_ENTRIES_EXTENSION = `
 export default function slowEntries() {
   const receive = fakePiWire.receive;
@@ -130,12 +113,8 @@ export default function slowEntries() {
 }
 `;
 
-/** How long after its turn the extension below appends its entry: long enough for the look at turn end to be over. */
+// Long enough for the look for outside entries at turn end to be over.
 const IDLE_APPEND_DELAY_MS = 200;
-/**
- * A Pi extension that appends an entry once idle after its first turn and another while the look for that one waits
- * for `get_entries`. Each of its processes adds its pid to `startsFile`.
- */
 const appendDuringIdleLookExtension = (startsFile: string) => `
 import { appendFileSync } from "node:fs";
 
@@ -185,7 +164,6 @@ afterAll(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-/** Reads `events` until `isLast` holds for one, which is included. */
 async function collect(events: AsyncIterator<EngineEvent>, isLast: (event: EngineEvent) => boolean): Promise<EngineEvent[]> {
   const collected: EngineEvent[] = [];
   while (true) {
@@ -289,6 +267,23 @@ test("a message Pi handles without a run ends its turn, and the session takes th
 
   const nextTurn = await engine.send(session.id, { message: [{ type: "text", text: fakePiPrompt("again", reply(FINAL_ANSWER)) }] });
   expect((await engine.awaitTurn(nextTurn)).status).toBe("completed");
+});
+
+test("an interrupt that arrives before Pi takes a message it handles without a run still ends the turn", async () => {
+  const release = join(root, "turnless-release");
+  const command = `/${FAKE_PI_COMMANDS.turnless} ${heldInput(release)}`;
+  const session = await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace });
+  const sending = engine.send(session.id, { message: [{ type: "text", text: command }] });
+  await waitFor(() => Bun.file(`${release}.asked`).exists());
+
+  const interrupted = engine.interrupt(session.id);
+  // Answered only after the interrupt arrived
+  await engine.getSession(session.id);
+  await writeFile(release, "");
+  await interrupted;
+
+  expect((await engine.awaitTurn(await sending)).status).toBe("completed");
+  expect((await engine.getSession(session.id)).status).toBe("idle");
 });
 
 test("the last records of a Pi process that exits at once are taken before its turn ends", async () => {
@@ -485,24 +480,19 @@ async function expectMarkerBeforeUserEntry(turn: TurnId): Promise<void> {
   expect(entries[markerIndex + 1]).toMatchObject({ type: "message", message: { role: "user" } });
 }
 
-/** A session stream that receives every event appended from now on: a round trip after its call confirms it. */
+// A round trip after its call confirms that the stream receives every later event.
 async function openSessionStream(id: SessionId): Promise<AsyncIterator<EngineEvent>> {
   const events = engine.events({ session: id })[Symbol.asyncIterator]();
   await engine.harnesses();
   return events;
 }
 
-/** Holds the service's reads of its marks file one at a time; each read answers the marks the file held. */
 type MarksReads = {
-  /** Resolves once the service opened the marks file for the read held now. */
   nextRead(): Promise<void>;
-  /** Answers the read held now and holds the next one. */
   letThrough(): Promise<void>;
-  /** Answers the read held now; later reads find a regular file again. */
   release(): Promise<void>;
 };
 
-/** Makes the marks file a named pipe, so a read of it waits until the test writes the marks into the pipe. */
 async function holdMarksReads(): Promise<MarksReads> {
   const marksFile = join(stateDir, MARKS_FILE);
   const marks = (await readFile(marksFile, "utf8").catch(() => undefined)) ?? "{}";
@@ -523,7 +513,6 @@ async function holdMarksReads(): Promise<MarksReads> {
   };
 }
 
-/** Puts a named pipe in place of `file`; its writing end opens once a reader opened the pipe. */
 async function pipeInPlaceOf(file: string): Promise<{ writer: Promise<FileHandle> }> {
   const pipe = `${file}.pipe`;
   await execFileAsync("mkfifo", [pipe]);
@@ -536,12 +525,8 @@ async function writeAndClose(handle: FileHandle, content: string): Promise<void>
   await handle.close();
 }
 
-async function sessionFileOf(id: string): Promise<string> {
-  const { stdout } = await execFileAsync("find", [join(agentDir, "sessions"), "-name", `*_${id}.jsonl`]);
-  return stdout.trim();
-}
+const sessionFileOf = (id: string) => findSessionFile(agentDir, id as SessionId);
 
-/** Events resumed from a cursor on another connection continue without loss or repeat. */
 async function expectResumedOnSecondConnection(streamed: EngineEvent[]): Promise<void> {
   const resumeAfter = streamed.findIndex((event) => event.type === "item.added");
   const secondEngine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });

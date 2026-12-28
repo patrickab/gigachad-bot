@@ -48,30 +48,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryCard`](#interface-FactoryCard) | function | ×2 | ×2 | A factory card (contract `cards`) drawn as the factory computed it: the factory icon, the title (attention in the… | `src/frontend/features/pi/FactoryCard.tsx:234-290` |
-| [`ConventionalTitleCells`](#interface-ConventionalTitleCells) | function | ×1 | ×1 | A title's conventional prefix and text as two grid cells; the caller's grid aligns the prefix over its list. | `src/frontend/features/pi/FactoryCard.tsx:97-105` |
+| [`FactoryCard`](#interface-FactoryCard) | function | ×2 | ×2 | A factory card as the factory computed it. An attention card starts open; a plan's landing commit, the open points and… | `src/frontend/features/pi/FactoryCard.tsx:220-276` |
+| [`ConventionalTitleCells`](#interface-ConventionalTitleCells) | function | ×1 | ×1 | A title's prefix (`feat(pi)`) and text as two cells of the caller's grid, which aligns the prefixes over its list. | `src/frontend/features/pi/FactoryCard.tsx:88-96` |
 
 <a id="interface-FactoryCard"></a>
 
-**`FactoryCard`** · `src/frontend/features/pi/FactoryCard.tsx:234-290` · function · ×2 files · ×2 uses
+**`FactoryCard`** · `src/frontend/features/pi/FactoryCard.tsx:220-276` · function · ×2 files · ×2 uses
 
 ```tsx
 export function FactoryCard({ card, onOpenFile, actions, className = "my-1" }: FactoryCardProps)
 ```
 
-A factory card (contract `cards`) drawn as the factory computed it: the factory icon, the title (attention in the
-warning ink, quiet muted), tag, state, progress, cost and time at the right; opened, its rows, its findings grouped by
-severity and collapsed to counts, open points as a counts line under the title row, a contract's changes above its rows, its text as markdown. An attention card starts open. Nothing is derived here.
-- A plan card: its landing commit under the title row; opened, its specifications, minors and summary sections.
-- A merged wave's card: its summary under the title row, open or closed.
-- A card with `tasks`: its own tasks with their commits, above the rows.
+A factory card as the factory computed it. An attention card starts open; a plan's landing commit, the open points and a merged
+wave's summary show even while it is closed.
 
 <a id="interface-ConventionalTitleCells"></a>
 
-**`ConventionalTitleCells`** · `src/frontend/features/pi/FactoryCard.tsx:97-105` · function · ×1 files · ×1 uses
+**`ConventionalTitleCells`** · `src/frontend/features/pi/FactoryCard.tsx:88-96` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ConventionalTitleCells({ title }: { title: string })
 ```
 
-A title's conventional prefix and text as two grid cells; the caller's grid aligns the prefix over its list.
+A title's prefix (`feat(pi)`) and text as two cells of the caller's grid, which aligns the prefixes over its list.

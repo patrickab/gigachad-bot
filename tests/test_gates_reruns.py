@@ -1,10 +1,4 @@
-"""What factory/gates.sh reruns itself, and the trailer that tells the agent factory so, which else repeats the whole run
-(`innerReruns` in packages/agent-factory/src/task/gates.ts). Named tests it runs once, and answers the same call with their
-stored failure until a file changes.
-
-Runs in a small repository that holds only what the script reads. pytest and bun run planted tests, vitest is a stub that
-answers each call with a prepared output, npm a stub that fails.
-"""
+"""What factory/gates.sh reruns itself and tells the agent factory, and how it answers a failed named test again."""
 
 from collections.abc import Callable
 import json
@@ -74,6 +68,7 @@ def git(repository: Path, *arguments: str) -> None:
 
 @pytest.fixture
 def repository(tmp_path: Path) -> Path:
+    """A small repository that holds only what the script reads."""
     repository = tmp_path / "repository"
     for name in SCRIPT_FILES:
         (repository / name).parent.mkdir(parents=True, exist_ok=True)
@@ -87,7 +82,7 @@ def repository(tmp_path: Path) -> Path:
         (repository / "src/frontend" / name).touch()
     (repository / ".venv").symlink_to(sys.prefix)
     (repository / ".gitignore").write_text("__pycache__\nnode_modules\n.venv\n")
-    # Loading the installed plugins, which no test here uses, is most of what a run of pytest costs
+    # Loading the installed plugins, which no test here uses, is most of what a run of pytest costs.
     (repository / "pyproject.toml").write_text(f"[tool.pytest.ini_options]\naddopts = '{UNUSED_PLUGINS_OFF}'\n")
     git(repository, "init", "-q", "-b", "master")
     git(repository, "add", "-A")
@@ -211,7 +206,6 @@ def test_runs() -> None:
     with (Path(os.environ["HOME"]) / "events").open("a") as events:
         events.write(f"python {os.environ['PYTEST_XDIST_WORKER_COUNT']}\\n")
 """
-# Notes its folder and its number of workers.
 BUN_STUB = """
 for argument in "$@"; do [[ $argument != --parallel=* ]] || echo "${PWD##*/} ${argument#*=}" >>"$HOME/events"; done
 echo "Ran 1 test across 1 file."
@@ -383,7 +377,6 @@ def runs_of(home: Path) -> int:
 
 @pytest.fixture(params=FAILING_NAMED_TESTS, ids=["pytest", "bun", "vitest"])
 def failing_test(request, repository, home) -> str:
-    """A test file that always fails."""
     (repository / request.param).write_text(FAILING_NAMED_TESTS[request.param])
     answer_vitest(home, *[B_FAILED] * 5)
     return request.param

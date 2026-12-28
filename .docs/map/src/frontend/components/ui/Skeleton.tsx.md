@@ -24,11 +24,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Skeleton`](#interface-Skeleton) | function | ×4 | ×5 |  | `src/frontend/components/ui/Skeleton.tsx:7-16` |
+| [`Skeleton`](#interface-Skeleton) | function | ×4 | ×5 |  | `src/frontend/components/ui/Skeleton.tsx:8-17` |
 
 <a id="interface-Skeleton"></a>
 
-**`Skeleton`** · `src/frontend/components/ui/Skeleton.tsx:7-16` · function · ×4 files · ×5 uses
+**`Skeleton`** · `src/frontend/components/ui/Skeleton.tsx:8-17` · function · ×4 files · ×5 uses
 
 ```tsx
 export function Skeleton({ className }: SkeletonProps)

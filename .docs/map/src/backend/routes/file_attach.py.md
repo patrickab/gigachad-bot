@@ -52,14 +52,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AddToProjectBody`](#interface-AddToProjectBody) | class | ×0 | ×0 |  | `src/backend/routes/file_attach.py:44-46` |
-| [`add_to_project`](#interface-add_to_project) | function | ×0 | ×0 | Reference file-root files and LaTeX project folders from a project. | `src/backend/routes/file_attach.py:80-110` |
-| [`attach_file`](#interface-attach_file) | function | ×0 | ×0 | Attach a file as a live reference: validate the path, return current content. | `src/backend/routes/file_attach.py:50-76` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/file_attach.py:41` |
+| [`AddToProjectBody`](#interface-AddToProjectBody) | class | ×0 | ×0 |  | `src/backend/routes/file_attach.py:38-40` |
+| [`add_to_project`](#interface-add_to_project) | function | ×0 | ×0 | List mounted files and folders in a project, without copying them. | `src/backend/routes/file_attach.py:71-98` |
+| [`attach_file`](#interface-attach_file) | function | ×0 | ×0 | Answer the current content of a file. Call it again to refresh the content. | `src/backend/routes/file_attach.py:44-67` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/file_attach.py:35` |
 
 <a id="interface-AddToProjectBody"></a>
 
-**`AddToProjectBody`** · `src/backend/routes/file_attach.py:44-46` · class · ×0 files · ×0 uses
+**`AddToProjectBody`** · `src/backend/routes/file_attach.py:38-40` · class · ×0 files · ×0 uses
 
 ```python
 class AddToProjectBody(BaseModel)
@@ -67,7 +67,7 @@ class AddToProjectBody(BaseModel)
 
 <a id="interface-add_to_project"></a>
 
-**`add_to_project`** · `src/backend/routes/file_attach.py:80-110` · function · ×0 files · ×0 uses
+**`add_to_project`** · `src/backend/routes/file_attach.py:71-98` · function · ×0 files · ×0 uses
 
 ```python
 def add_to_project(
@@ -79,18 +79,15 @@ def add_to_project(
 ) -> FileListResponse
 ```
 
-Reference file-root files and LaTeX project folders from a project.
+List mounted files and folders in a project, without copying them.
 
-- A folder holding a root `.tex` stays one folder entry, any other folder expands to its files recursively
-- Every entry is stored as its absolute path, so the project always sees the mounted file or folder
-  and removing it from the project never touches the filesystem
-- PDFs are also synced into the shared library and queued for extraction, as on attach,
-  and their Markdown joins the project's files once done
-- Files that are neither PDF nor valid UTF-8 text are skipped
+- A LaTeX project folder becomes one entry, any other folder is replaced by all files below it
+- The Markdown of a PDF joins the project once it is extracted
+- Files that are neither PDF nor UTF-8 text are skipped
 
 <a id="interface-attach_file"></a>
 
-**`attach_file`** · `src/backend/routes/file_attach.py:50-76` · function · ×0 files · ×0 uses
+**`attach_file`** · `src/backend/routes/file_attach.py:44-67` · function · ×0 files · ×0 uses
 
 ```python
 def attach_file(
@@ -101,18 +98,15 @@ def attach_file(
 ) -> AttachResult
 ```
 
-Attach a file as a live reference: validate the path, return current content.
+Answer the current content of a file. Call it again to refresh the content.
 
-- Idempotent and copy-free, the frontend re-calls it at send time to refresh content
-- A file that moved inside its mount is followed, the returned `path` is where it is now
-- PDFs are synced into the shared library (`PDFs/<name>`), which drops the cached extraction when the file changed
-- `extractionFailed` tells a PDF whose extraction failed recently from one that is still extracted
-- A stored project PDF (`project/<slug>/document/<name>`) is synced the same way and keeps its key as `path`
-- A library key (`PDFs/<name>`, what older chats stored) is still accepted and reads the library copy
+- `path` is a mounted file, a project PDF (`project/<slug>/document/<name>`) or a library PDF (`PDFs/<name>`)
+- A file that moved inside its mount is followed: the returned `path` is where it is now
+- A PDF without `parsedMd` is still being extracted, unless `extractionFailed` is set
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/file_attach.py:41` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/file_attach.py:35` · constant · ×0 files · ×0 uses
 
 ```python
 router

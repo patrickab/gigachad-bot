@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/panel/InsightStandstills.tsx`
 
-The analytics page's view of standstills: how often and how long waves stood still while nobody was asked (contract…
+The analytics page's standstills: how long waves stood still while nobody was asked, per week, then per plan and cause.…
 
 ## Directory
 
@@ -20,14 +20,12 @@ The analytics page's view of standstills: how often and how long waves stood sti
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StandstillViews`](#interface-StandstillViews) | function | ×1 | ×1 | Standstills per week, then per plan and week with their causes. `standstills` undefined: the factory release predates… | `src/frontend/features/factory/panel/InsightStandstills.tsx:38-64` |
+| [`StandstillViews`](#interface-StandstillViews) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightStandstills.tsx:33-60` |
 
 <a id="interface-StandstillViews"></a>
 
-**`StandstillViews`** · `src/frontend/features/factory/panel/InsightStandstills.tsx:38-64` · function · ×1 files · ×1 uses
+**`StandstillViews`** · `src/frontend/features/factory/panel/InsightStandstills.tsx:33-60` · function · ×1 files · ×1 uses
 
 ```tsx
 export function StandstillViews({ standstills }: { standstills: StandstillInsight | undefined }): ReactNode
 ```
-
-Standstills per week, then per plan and week with their causes. `standstills` undefined: the factory release predates them.

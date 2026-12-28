@@ -1,4 +1,4 @@
-// What a diagram hands to the frame its host shows it in. The host owns size, pan and zoom, the package only draws.
+// What a diagram hands to the frame its host shows it in, which owns size, pan and zoom.
 import type { ComponentType, ReactNode } from "react"
 
 export interface DiagramFrameProps {

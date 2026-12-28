@@ -1,11 +1,11 @@
-// A turn whose answer pi-context-prune followed with a step that only prunes, on the entries Pi stores for it.
 import { expect, test } from "bun:test";
 
 import type { SessionId } from "harness-bridge";
 
+import { STEER_MARK_TYPE, STEP_STOP_TYPE } from "../../src/pi/piExtension";
 import type { PiEntry } from "../../src/pi/sessionFile";
 import { outputRequestPrompt } from "../../src/pi/structuredOutput";
-import { readConversation, STEER_MARK_TYPE, STEP_STOP_TYPE } from "../../src/pi/transcriptItems";
+import { readConversation } from "../../src/pi/transcriptItems";
 
 const usage = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2 };
 const message = (id: string, fields: object) =>

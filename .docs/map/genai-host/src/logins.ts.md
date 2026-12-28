@@ -37,13 +37,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Logins`](#interface-Logins) | type | ×1 | ×1 |  | `genai-host/src/logins.ts:148-151` |
-| [`createLogins`](#interface-createLogins) | function | ×1 | ×1 |  | `genai-host/src/logins.ts:155-246` |
-| [`SignInFlow`](#interface-SignInFlow) | type | ×0 | ×0 |  | `genai-host/src/logins.ts:37-46` |
+| [`Logins`](#interface-Logins) | type | ×1 | ×1 |  | `genai-host/src/logins.ts:133-136` |
+| [`createLogins`](#interface-createLogins) | function | ×1 | ×1 |  | `genai-host/src/logins.ts:140-231` |
+| [`SignInFlow`](#interface-SignInFlow) | type | ×0 | ×0 |  | `genai-host/src/logins.ts:23-32` |
 
 <a id="interface-Logins"></a>
 
-**`Logins`** · `genai-host/src/logins.ts:148-151` · type · ×1 files · ×1 uses
+**`Logins`** · `genai-host/src/logins.ts:133-136` · type · ×1 files · ×1 uses
 
 ```ts
 export type Logins
@@ -51,7 +51,7 @@ export type Logins
 
 <a id="interface-createLogins"></a>
 
-**`createLogins`** · `genai-host/src/logins.ts:155-246` · function · ×1 files · ×1 uses
+**`createLogins`** · `genai-host/src/logins.ts:140-231` · function · ×1 files · ×1 uses
 
 ```ts
 export function createLogins(kinds: LoginKind[]): Logins
@@ -59,7 +59,7 @@ export function createLogins(kinds: LoginKind[]): Logins
 
 <a id="interface-SignInFlow"></a>
 
-**`SignInFlow`** · `genai-host/src/logins.ts:37-46` · type · ×0 files · ×0 uses
+**`SignInFlow`** · `genai-host/src/logins.ts:23-32` · type · ×0 files · ×0 uses
 
 ```ts
 export type SignInFlow

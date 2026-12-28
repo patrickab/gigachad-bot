@@ -1,6 +1,5 @@
-// Public types and `PlaceError` of contract `places`: place layers, thread deviations, the resolved place with its provenance.
-// Holds shapes only (no `resolvePlace`, which lives in `resolvePlace.ts`); exported whole from the package entry.
-// The place `agent`, its option and its issues are contract `agent-definition`, whose data is `agents/types.ts`.
+// Public types of places, the sources an agent thread's setup is merged from: a thread's deviations, the resolved place
+// with where each value came from, and `PlaceError`.
 import type { AgentId, AgentIssue, AgentRef, AgentRegistry } from "../agents/types";
 import type { AgentDefinition, BuiltinTool, HarnessId, Json, McpServer, ModelId, ThinkingLevel } from "../contract";
 
@@ -9,9 +8,9 @@ export type PlaceName = "global" | "role" | "project" | "agent" | "thread";
 export type PlaceSource =
   | { place: "global"; path: string }
   | { place: "role"; path: string; name: string }
-  /** `path`: absolute path in the checkout; `commit`: the default branch commit read. */
+  /** `commit`: the commit of the default branch the file was read from. */
   | { place: "project"; path: string; commit: string }
-  /** The agent the thread is, at the version read; null for an agent read live. */
+  /** `version`: null for an agent read live. */
   | { place: "agent"; id: AgentId; version: string | null }
   | { place: "thread" };
 
@@ -31,7 +30,7 @@ export type PlaceHide = {
   harness?: { [harnessId: string]: { [extrasListKey: string]: string[] } };
 };
 
-/** A thread's own deviations; paths absolute, same merge rules as a file layer. */
+/** What one thread sets itself, above every file. Paths are absolute. */
 export type ThreadDeviations = {
   /** Role file path. */
   role?: string;
@@ -44,7 +43,7 @@ export type ThreadDeviations = {
   tools?: BuiltinTool[];
   mcpServers?: McpServer[];
   serverTools?: { [server: string]: string[] };
-  /** Only these tools of the named MCP server, by their own MCP names; of several layers naming a server the highest wins. */
+  /** Only these tools of the named MCP server; of several layers naming a server the highest wins. */
   mcpTools?: { [mcpServer: string]: string[] };
   skills?: string[];
   contextFiles?: string[];
@@ -52,9 +51,13 @@ export type ThreadDeviations = {
   hide?: PlaceHide;
 };
 
-/** Opaque; compare with === only. Deterministic hash of the committed layers. */
+/**
+ * Opaque; compare with === only. Changes when a layer is added, dropped or edited, but not when a file it refers to is
+ * edited, except the prompt files of the agent.
+ */
 export type ConfigVersion = string & { readonly __configVersion: unique symbol };
 
+/** The entries of one list's items stand in the order of the definition, the hidden ones behind them. */
 export type ProvenanceEntry = {
   field:
     | "harness"
@@ -80,7 +83,7 @@ export type ResolvedPlace = {
   harness: HarnessId;
   model: ModelId;
   thinking?: ThinkingLevel;
-  /** Nearest wins, `false` when no layer sets it: whether the caller should start the thread in a workspace of its own. */
+  /** Whether the caller should start the thread in a workspace of its own; false when no layer says so. */
   worktree: boolean;
   /** Without tool server grants: `mcpServers` holds the layers' own only. */
   definition: AgentDefinition;
@@ -108,7 +111,7 @@ export type ResolveOptions = {
 
 export type PlaceErrorCode = "not_found" | "invalid" | "unreadable";
 
-/** A place file or role file a place needs that is missing, invalid or unreadable; `issues` lists every problem, each naming its field. */
+/** A place file, role file or agent that is missing, invalid or unreadable; `issues` lists every problem, each naming its field. */
 export class PlaceError extends Error {
   constructor(
     readonly code: PlaceErrorCode,

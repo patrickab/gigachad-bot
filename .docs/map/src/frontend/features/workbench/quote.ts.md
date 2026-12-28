@@ -27,14 +27,14 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`quoteSelection`](#interface-quoteSelection) | function | ×2 | ×2 | The composer draft for `selection`: `name:start-end` of the file it was picked in, over the lines fenced as `language`,… | `src/frontend/features/workbench/quote.ts:6-8` |
+| [`quoteSelection`](#interface-quoteSelection) | function | ×2 | ×2 | `name:start-end` over the lines fenced as `language`, then a blank line to type below. | `src/frontend/features/workbench/quote.ts:7-9` |
 
 <a id="interface-quoteSelection"></a>
 
-**`quoteSelection`** · `src/frontend/features/workbench/quote.ts:6-8` · function · ×2 files · ×2 uses
+**`quoteSelection`** · `src/frontend/features/workbench/quote.ts:7-9` · function · ×2 files · ×2 uses
 
 ```ts
 export function quoteSelection(selection: NeovimSelection, language: string): string
 ```
 
-The composer draft for `selection`: `name:start-end` of the file it was picked in, over the lines fenced as `language`, then a blank line to type below.
+`name:start-end` over the lines fenced as `language`, then a blank line to type below.

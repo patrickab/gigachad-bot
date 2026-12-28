@@ -1,26 +1,25 @@
+// Finds words on a PDF page: the one a double-click means, and the line that holds a searched word.
 import type { PdfPage } from "./pdfLayout"
 
-/** Longest selection taken as the double-clicked word, a longer one is not a word. */
+/** Longest selection taken as a double-clicked word. */
 const MAX_WORD_LENGTH = 64
-/** A letter or digit, which a word holds and a blank or punctuation does not. */
 const WORD_CHARACTER = /[\p{L}\p{N}]/u
-/** A word of page text: a run of letters and digits. */
 const WORD = /[\p{L}\p{N}]+/gu
-/** Share of a line's height two text items of it lie apart by at least where a space separates them, more than a kern. */
+/** Text items of a line further apart than this share of its height have a space between them, not a kern. */
 const SPACE_SHARE = 0.1
 
-/** The word at a double-clicked spot: its `text` (empty when none), the 0-based `offset` of the clicked character in it and its 0-based `occurrence` among the equal words of its rendered line. */
+/** The word at a double-clicked spot: `text` (empty when none), the clicked character's `offset` in it in code points, and its `occurrence` among the equal words of its rendered line, both 0-based. */
 export type PdfWord = { text: string; offset: number; occurrence: number }
 
 const NO_WORD: PdfWord = { text: "", offset: 0, occurrence: 0 }
 
-/** The word a double-click selected and the offset in it of the clicked character, null when the browser measured none. */
+/** The word a double-click selected. `offset` is the clicked character's, null when the browser measured none. */
 export type SelectedWord = { text: string; offset: number | null }
 
 /** A text item of a page, placed in PDF points from the page's top-left corner. */
 type PageText = { str: string; left: number; baseline: number; width: number; height: number }
 
-/** The text items of *pdfPage* placed in PDF points from its top-left corner, none when its text fails to load. */
+/** The text items of `pdfPage`, none when its text fails to load. */
 async function pageTexts(pdfPage: PdfPage): Promise<PageText[]> {
   const viewport = pdfPage.getViewport({ scale: 1 })
   const items = await pdfPage.getTextContent().then(({ items }) => items, () => [])
@@ -33,20 +32,19 @@ async function pageTexts(pdfPage: PdfPage): Promise<PageText[]> {
   return texts
 }
 
-/** PDF points down from the top of *pdfPage* to the middle of its first text item holding one of *words*, tried in order, else *y* on the page, else 0. */
+/** PDF points from the top of `pdfPage` to the middle of its first text item that holds one of `words`, tried in order. Without one `y`, or 0 when `y` lies off the page. */
 export async function revealedY(pdfPage: PdfPage, y: number, words: readonly string[] | undefined): Promise<number> {
   if (words?.length) {
     const texts = await pageTexts(pdfPage)
     for (const word of words) {
       const text = texts.find((entry) => entry.str.includes(word))
-      // The mark is centred on the spot, so the line's middle puts it over the line instead of half a line above it
       if (text) return Math.max(0, text.baseline - text.height / 2)
     }
   }
   return y >= 0 && y <= pdfPage.getViewport({ scale: 1 }).height ? y : 0
 }
 
-/** The word a double-click at `clientX` in `slot` selected in its text layer, empty for a blank, punctuation, too long or outside selection. */
+/** The word a double-click at `clientX` selected in `slot`, empty when the selection is no word or lies elsewhere. */
 export function doubleClickedWord(slot: Element, clientX: number): SelectedWord {
   const selection = window.getSelection()
   if (!selection?.anchorNode || !slot.contains(selection.anchorNode) || selection.rangeCount === 0) return { text: "", offset: null }
@@ -94,7 +92,7 @@ function wholeWordStarts(text: string, word: string): number[] {
   return starts
 }
 
-/** The text of the rendered line of `nearest` among `texts`, its items on that baseline left to right, and the spot `x` as a character position in it, taking glyphs as equally wide. */
+/** The rendered line that `nearest` lies on, and `x` as a character position in it, taking glyphs as equally wide. */
 function renderedLine(texts: readonly PageText[], nearest: PageText, x: number): { line: string; spot: number } {
   const items = texts.filter((text) => Math.abs(text.baseline - nearest.baseline) <= nearest.height / 2).sort((a, b) => a.left - b.left)
   let line = ""
@@ -110,7 +108,7 @@ function renderedLine(texts: readonly PageText[], nearest: PageText, x: number):
   return { line, spot }
 }
 
-/** The word at the spot `x`, `y` (PDF points from the top-left corner of *pdfPage*), `selected` or else the page's word nearest the spot (empty when no text is within a line height), with its occurrence among the equal whole words of the rendered line of the text item nearest the spot and its offset, the selected one or else the character under the spot taking glyphs as equally wide, in code points. */
+/** The `selected` word, or else the word of `pdfPage` nearest the spot `x`, `y` (PDF points from its top-left corner). Empty when nothing is selected and no text lies within a line height. */
 export async function clickedWord(pdfPage: PdfPage, x: number, y: number, selected: SelectedWord): Promise<PdfWord> {
   const texts = (await pageTexts(pdfPage)).filter((text) => text.width > 0 && text.height > 0 && WORD_CHARACTER.test(text.str))
   let nearest: { text: PageText; distance: number } | null = null

@@ -41,14 +41,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasTextNote`](#interface-CanvasTextNote) | function | ×1 | ×1 | A text note: Markdown while unfocused, a source textarea once clicked. Rasterized as source text in canvas exports. | `src/frontend/features/editor/canvas/CanvasTextNote.tsx:65-93` |
+| [`CanvasTextNote`](#interface-CanvasTextNote) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/CanvasTextNote.tsx:62-88` |
 
 <a id="interface-CanvasTextNote"></a>
 
-**`CanvasTextNote`** · `src/frontend/features/editor/canvas/CanvasTextNote.tsx:65-93` · function · ×1 files · ×1 uses
+**`CanvasTextNote`** · `src/frontend/features/editor/canvas/CanvasTextNote.tsx:62-88` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasTextNote({ note: t, scale, offset, editing, autoFocus, onStartEditing, onEdit, onFocusNote, onBlurNote, onDragStart }: CanvasTextNoteProps)
 ```
-
-A text note: Markdown while unfocused, a source textarea once clicked. Rasterized as source text in canvas exports.

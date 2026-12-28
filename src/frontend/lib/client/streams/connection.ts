@@ -1,25 +1,18 @@
-// The shared core of every stream client (contract client-data-layer, "Streams" and "Connection state"): reconnect with
-// capped backoff, resume from the last delivered cursor, one explicit `resync`, close on the last unsubscribe, and the
-// connection state per stream and as one aggregate.
-// - A stream adds only its transport: `connect(cursor, link)` opens one connection and reports through `link`
-// - That connection is opened through `transports.ts`, which counts its messages for the performance records
-// - Calls from the link of a closed connection are ignored, so a late event of an old transport never leaks through
-// - Frames whose cursor is not after the delivered one are dropped (needs `isAfter`), so a replay delivers nothing twice
-// - A reopen after a drop with no cursor (cursorless stream, or one forgotten by `resync`) signals `resync` once
-// - Online/offline and foreground come from the platform (`setup.ts`); the core touches no DOM global
+// The shared core of the stream clients: a connection that is open while someone subscribes, reconnects after a drop and
+// resumes where it stopped, and the connection state of each stream and of all together.
 import { onForeground, onOffline, onOnline } from "../setup"
 
 export type ConnectionState = "connecting" | "open" | "reconnecting" | "offline"
 
-/** Consecutive failed attempts after which a stream reads `offline`, one bound for every stream. */
+/** Consecutive failed attempts after which a stream reads `offline`. */
 export const MAX_FAILED_ATTEMPTS = 3
-// A backend restart (deploy, dev reload) is back within seconds: a longer wait only delays the page's recovery.
+// A backend restart is over within seconds: a longer wait only delays the page's recovery
 const DEFAULT_BACKOFF = { initialMs: 500, maxMs: 3_000 }
 const STATE_SEVERITY: Record<ConnectionState, number> = { open: 0, connecting: 1, reconnecting: 2, offline: 3 }
 
-/** How a transport reports one connection to the core. */
+/** How a transport reports on its connection; ignored once that connection is closed. */
 export interface StreamLink<Frame, Cursor> {
-  /** The connection is up: state `open`, backoff reset. Repeated calls do nothing. */
+  /** The connection is up. Repeated calls do nothing. */
   opened(): void
   /** Hand `frame` to every subscriber, unless its `cursor` is not after the last delivered one. */
   deliver(frame: Frame, cursor?: Cursor): void
@@ -27,7 +20,7 @@ export interface StreamLink<Frame, Cursor> {
   advance(cursor: Cursor): void
   /** The server cannot replay from the cursor: forget it and signal `resync` to every subscriber. */
   resync(): void
-  /** The connection broke: the core closes it and reconnects with backoff while anyone subscribes. */
+  /** The connection broke: it is closed and opened again after a delay while anyone subscribes. */
   dropped(): void
 }
 
@@ -36,36 +29,35 @@ export interface StreamTransport {
 }
 
 export interface StreamDefinition<Frame, Cursor> {
-  /** Open one connection that resumes after `cursor` (null: none known yet, or a cursorless stream). */
+  /** Open one connection, through `transports.ts`, that resumes after `cursor` (null: none known, or a stream without cursors). */
   connect(cursor: Cursor | null, link: StreamLink<Frame, Cursor>): StreamTransport
   /** Whether `cursor` comes after `previous`; without it cursors are opaque and every frame is delivered. */
   isAfter?(cursor: Cursor, previous: Cursor): boolean
-  /** Delay before the first retry, doubled per failed attempt up to `maxMs`; default 0.5 s to 3 s. */
+  /** Delay before the first retry, doubled per failed attempt up to `maxMs`. */
   backoff?: { initialMs: number; maxMs: number }
-  /** Keep the connection this long after the last unsubscribe, so a remount reuses it; default 0. */
+  /** Keep the connection this long after the last unsubscribe, so a remount reuses it. */
   idleCloseMs?: number
 }
 
 export interface StreamSubscriber<Frame> {
   onFrame(frame: Frame): void
-  /** Frames were missed and cannot be replayed: re-read state. */
+  /** Frames were missed and cannot be replayed: read the state again. Also after a drop of a stream without a cursor. */
   onResync?(): void
 }
 
-/** A connection state, readable now and subscribable. */
 export interface ConnectionStateSource {
   state(): ConnectionState
   subscribeState(listener: (state: ConnectionState) => void): () => void
 }
 
 export interface ReconnectingStream<Frame, Cursor> extends ConnectionStateSource {
-  /** Receive frames from now on, opening the connection if needed. Returns the unsubscribe. */
+  /** Receive frames from now on. Returns the unsubscribe. */
   subscribe(subscriber: StreamSubscriber<Frame>): () => void
   /** The last delivered or advanced cursor, null when none is known. */
   cursor(): Cursor | null
 }
 
-// The state of every stream that has subscribers; the aggregate is the worst of them.
+// Only streams with subscribers have an entry
 const activeStreamStates = new Map<object, ConnectionState>()
 const aggregateListeners = new Set<(state: ConnectionState) => void>()
 let lastAggregateState: ConnectionState = "open"
@@ -77,7 +69,7 @@ export function connectionState(): ConnectionState {
   return worst
 }
 
-/** Call `listener` whenever the aggregate `connectionState()` changes. Returns the unsubscribe. */
+/** Call `listener` whenever `connectionState()` changes. Returns the unsubscribe. */
 export function subscribeConnectionState(listener: (state: ConnectionState) => void): () => void {
   aggregateListeners.add(listener)
   return () => {
@@ -85,7 +77,7 @@ export function subscribeConnectionState(listener: (state: ConnectionState) => v
   }
 }
 
-/** Record a stream's state for the aggregate, or remove it with null. */
+/** Count `state` into `connectionState()`; null: the stream no longer counts. */
 function reportStreamState(stream: object, state: ConnectionState | null): void {
   if (state === null) activeStreamStates.delete(stream)
   else activeStreamStates.set(stream, state)
@@ -95,7 +87,7 @@ function reportStreamState(stream: object, state: ConnectionState | null): void 
   for (const listener of [...aggregateListeners]) listener(aggregate)
 }
 
-/** Build one stream client on the shared core; nothing connects before the first `subscribe`. */
+/** A stream that connects on its first `subscribe`. */
 export function createReconnectingStream<Frame, Cursor = never>(
   definition: StreamDefinition<Frame, Cursor>,
 ): ReconnectingStream<Frame, Cursor> {
@@ -108,7 +100,7 @@ export function createReconnectingStream<Frame, Cursor = never>(
   let state: ConnectionState = "connecting"
   let cursor: Cursor | null = null
   let transport: StreamTransport | null = null
-  // The link of the current connection; a link that is not this one belongs to a closed connection.
+  // A link that is not this one belongs to a closed connection
   let currentLink: StreamLink<Frame, Cursor> | null = null
   let isOpen = false
   let hasDroppedSinceOpen = false
@@ -200,7 +192,7 @@ export function createReconnectingStream<Frame, Cursor = never>(
     const link = createLink()
     currentLink = link
     const opened = definition.connect(cursor, link)
-    // The transport may have dropped while it was being opened.
+    // The transport may have dropped while it was being opened
     if (currentLink === link) transport = opened
     else opened.close()
   }
@@ -222,7 +214,7 @@ export function createReconnectingStream<Frame, Cursor = never>(
     if (stopNetworkSignals) return
     const stopOnline = onOnline(onNetworkBack)
     const stopOffline = onOffline(onNetworkLost)
-    // A tab back in the foreground retries at once instead of waiting out a backoff its hidden time may have grown.
+    // A tab back in the foreground retries at once: its hidden time may have grown the backoff
     const stopForeground = onForeground(onNetworkBack)
     stopNetworkSignals = () => {
       stopOnline()

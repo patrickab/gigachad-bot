@@ -20,7 +20,8 @@ import { coldResumeText, planReport, toolFailureText } from "../stats/plan-repor
 import { startApprovedPlan } from "../plan/plan-approval.ts";
 import { startDuePlans } from "../plan/plan-due.ts";
 import { PLAN_FIX_WAVES } from "../plan/plan-landing.ts";
-import { planAnswer, planMarkdown, planStageText, standingText } from "../views/plan-answer.ts";
+import { planStageText } from "../detail-text.ts";
+import { planAnswer, planMarkdown, standingText } from "../views/plan-answer.ts";
 import { landPlanStore } from "../views/plan-card.ts";
 import { dollars, FactoryError, nonEmpty, short } from "../base/util.ts";
 

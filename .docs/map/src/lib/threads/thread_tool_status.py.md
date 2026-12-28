@@ -1,6 +1,6 @@
 # `src/lib/threads/thread_tool_status.py`
 
-Tool-server status lines and notices of agent threads (contract thread-features-seams, "Backend HTTP").
+What tool servers tell the user in an agent thread: status lines, which stay until replaced, and passing notices.
 
 ## Directory
 
@@ -22,18 +22,18 @@ Tool-server status lines and notices of agent threads (contract thread-features-
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NoticeLevel`](#interface-NoticeLevel) | constant | ×2 | ×2 |  | `src/lib/threads/thread_tool_status.py:38` |
-| [`ThreadToolStatus`](#interface-ThreadToolStatus) | class | ×2 | ×5 | Every thread's tool-server status lines and notices; callers check thread ownership themselves. | `src/lib/threads/thread_tool_status.py:61-110` |
-| [`ToolNotice`](#interface-ToolNotice) | class | ×2 | ×2 | A notice of a thread's tool server; `notice_id` is unique per notice, `action` harness-bridge's `NoticeAction`. | `src/lib/threads/thread_tool_status.py:50-58` |
-| [`StatusLine`](#interface-StatusLine) | class | ×1 | ×1 |  | `src/lib/threads/thread_tool_status.py:42-46` |
-| [`CHANGES_CHANNEL`](#interface-CHANGES_CHANNEL) | constant | ×0 | ×0 |  | `src/lib/threads/thread_tool_status.py:33` |
-| [`MAX_NOTICE_PAYLOAD_BYTES`](#interface-MAX_NOTICE_PAYLOAD_BYTES) | constant | ×0 | ×0 |  | `src/lib/threads/thread_tool_status.py:36` |
-| [`MAX_NOTICE_TEXT_CHARS`](#interface-MAX_NOTICE_TEXT_CHARS) | constant | ×0 | ×0 |  | `src/lib/threads/thread_tool_status.py:35` |
-| [`NOTICES_CHANNEL`](#interface-NOTICES_CHANNEL) | constant | ×0 | ×0 |  | `src/lib/threads/thread_tool_status.py:34` |
+| [`NoticeLevel`](#interface-NoticeLevel) | constant | ×2 | ×2 |  | `src/lib/threads/thread_tool_status.py:29` |
+| [`ThreadToolStatus`](#interface-ThreadToolStatus) | class | ×2 | ×5 | Status lines and notices of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_tool_status.py:50-96` |
+| [`ToolNotice`](#interface-ToolNotice) | class | ×2 | ×2 |  | `src/lib/threads/thread_tool_status.py:41-47` |
+| [`StatusLine`](#interface-StatusLine) | class | ×1 | ×1 |  | `src/lib/threads/thread_tool_status.py:33-37` |
+| [`CHANGES_CHANNEL`](#interface-CHANGES_CHANNEL) | constant | ×0 | ×0 |  | `src/lib/threads/thread_tool_status.py:23` |
+| [`MAX_NOTICE_PAYLOAD_BYTES`](#interface-MAX_NOTICE_PAYLOAD_BYTES) | constant | ×0 | ×0 |  | `src/lib/threads/thread_tool_status.py:27` |
+| [`MAX_NOTICE_TEXT_CHARS`](#interface-MAX_NOTICE_TEXT_CHARS) | constant | ×0 | ×0 |  | `src/lib/threads/thread_tool_status.py:25` |
+| [`NOTICES_CHANNEL`](#interface-NOTICES_CHANNEL) | constant | ×0 | ×0 |  | `src/lib/threads/thread_tool_status.py:24` |
 
 <a id="interface-NoticeLevel"></a>
 
-**`NoticeLevel`** · `src/lib/threads/thread_tool_status.py:38` · constant · ×2 files · ×2 uses
+**`NoticeLevel`** · `src/lib/threads/thread_tool_status.py:29` · constant · ×2 files · ×2 uses
 
 ```python
 NoticeLevel
@@ -41,27 +41,25 @@ NoticeLevel
 
 <a id="interface-ThreadToolStatus"></a>
 
-**`ThreadToolStatus`** · `src/lib/threads/thread_tool_status.py:61-110` · class · ×2 files · ×5 uses
+**`ThreadToolStatus`** · `src/lib/threads/thread_tool_status.py:50-96` · class · ×2 files · ×5 uses
 
 ```python
 class ThreadToolStatus
 ```
 
-Every thread's tool-server status lines and notices; callers check thread ownership themselves.
+Status lines and notices of every thread; whether the user owns the thread is for the caller to check.
 
 <a id="interface-ToolNotice"></a>
 
-**`ToolNotice`** · `src/lib/threads/thread_tool_status.py:50-58` · class · ×2 files · ×2 uses
+**`ToolNotice`** · `src/lib/threads/thread_tool_status.py:41-47` · class · ×2 files · ×2 uses
 
 ```python
 class ToolNotice
 ```
 
-A notice of a thread's tool server; `notice_id` is unique per notice, `action` harness-bridge's `NoticeAction`.
-
 <a id="interface-StatusLine"></a>
 
-**`StatusLine`** · `src/lib/threads/thread_tool_status.py:42-46` · class · ×1 files · ×1 uses
+**`StatusLine`** · `src/lib/threads/thread_tool_status.py:33-37` · class · ×1 files · ×1 uses
 
 ```python
 class StatusLine
@@ -69,7 +67,7 @@ class StatusLine
 
 <a id="interface-CHANGES_CHANNEL"></a>
 
-**`CHANGES_CHANNEL`** · `src/lib/threads/thread_tool_status.py:33` · constant · ×0 files · ×0 uses
+**`CHANGES_CHANNEL`** · `src/lib/threads/thread_tool_status.py:23` · constant · ×0 files · ×0 uses
 
 ```python
 CHANGES_CHANNEL
@@ -77,7 +75,7 @@ CHANGES_CHANNEL
 
 <a id="interface-MAX_NOTICE_PAYLOAD_BYTES"></a>
 
-**`MAX_NOTICE_PAYLOAD_BYTES`** · `src/lib/threads/thread_tool_status.py:36` · constant · ×0 files · ×0 uses
+**`MAX_NOTICE_PAYLOAD_BYTES`** · `src/lib/threads/thread_tool_status.py:27` · constant · ×0 files · ×0 uses
 
 ```python
 MAX_NOTICE_PAYLOAD_BYTES
@@ -85,7 +83,7 @@ MAX_NOTICE_PAYLOAD_BYTES
 
 <a id="interface-MAX_NOTICE_TEXT_CHARS"></a>
 
-**`MAX_NOTICE_TEXT_CHARS`** · `src/lib/threads/thread_tool_status.py:35` · constant · ×0 files · ×0 uses
+**`MAX_NOTICE_TEXT_CHARS`** · `src/lib/threads/thread_tool_status.py:25` · constant · ×0 files · ×0 uses
 
 ```python
 MAX_NOTICE_TEXT_CHARS
@@ -93,7 +91,7 @@ MAX_NOTICE_TEXT_CHARS
 
 <a id="interface-NOTICES_CHANNEL"></a>
 
-**`NOTICES_CHANNEL`** · `src/lib/threads/thread_tool_status.py:34` · constant · ×0 files · ×0 uses
+**`NOTICES_CHANNEL`** · `src/lib/threads/thread_tool_status.py:24` · constant · ×0 files · ×0 uses
 
 ```python
 NOTICES_CHANNEL

@@ -23,8 +23,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolLimit.ts:21` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolLimit.ts:16` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/toolLimit.ts:21` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/toolLimit.ts:16` · unknown · ×1 files · ×1 uses

@@ -1,10 +1,11 @@
+// The dimmed page behind a modal window.
 "use client"
 
 import type { ReactNode } from "react"
 import { motion, useReducedMotion } from "framer-motion"
 import { cn } from "@/lib/utils"
 
-/** Full-screen fading overlay that centers its children in the app window and calls `onClose` when the backdrop itself is clicked. Fades instantly under reduced motion, and in at once when `isInstant`. `hidden` takes it off screen while it stays mounted. */
+/** Centers its children over the dimmed page and calls `onClose` on every click that they do not stop. `isInstant` shows it without a fade. */
 export function ModalBackdrop({ onClose, className, isInstant = false, hidden, children }: { onClose?: () => void; className?: string; isInstant?: boolean; hidden?: boolean; children?: ReactNode }) {
   const reduceMotion = useReducedMotion()
   return (

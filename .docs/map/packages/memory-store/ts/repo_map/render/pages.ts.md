@@ -19,7 +19,7 @@ Invariants:
 - Interface anchors `interface-<name>` exist on file pages only, where names are unique; directory pages link to them
 
 Facts:
-- The header comment says where-to-change rows are shown nowhere, but the overview block renders them under `## Where to change`
+- The overview block renders where-to-change rows under `## Where to change`
 - A free-prose overview shows its whole text without a separate one-line summary, because that line is its first paragraph
 - A description equal to the summary apart from case, whitespace and trailing punctuation is dropped
 - Interface rows of a file whose language has no grammar make the render throw when they carry a signature
@@ -48,14 +48,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`renderedPagesOf`](#interface-renderedPagesOf) | function | ×1 | ×1 | Every page of the map: `module-map.md`, one per other directory and one per file, keyed by path relative to the output… | `packages/memory-store/ts/repo_map/render/pages.ts:94-102` |
+| [`renderedPagesOf`](#interface-renderedPagesOf) | function | ×1 | ×1 | Each page's text by its POSIX path relative to the output directory. | `packages/memory-store/ts/repo_map/render/pages.ts:68-76` |
 
 <a id="interface-renderedPagesOf"></a>
 
-**`renderedPagesOf`** · `packages/memory-store/ts/repo_map/render/pages.ts:94-102` · function · ×1 files · ×1 uses
+**`renderedPagesOf`** · `packages/memory-store/ts/repo_map/render/pages.ts:68-76` · function · ×1 files · ×1 uses
 
 ```ts
 export function renderedPagesOf(snapshot: RepositorySnapshot): Map<string, string>
 ```
 
-Every page of the map: `module-map.md`, one per other directory and one per file, keyed by path relative to the output directory.
+Each page's text by its POSIX path relative to the output directory.

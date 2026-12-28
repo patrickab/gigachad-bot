@@ -37,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Zettelkasten`](#interface-Zettelkasten) | function | ×0 | ×0 | The folders with the notes that match `query`; `onOpen` shows a note, `shownNote` is the one on screen. | `src/frontend/features/zettelkasten/Zettelkasten.tsx:23-62` |
+| [`Zettelkasten`](#interface-Zettelkasten) | function | ×0 | ×0 |  | `src/frontend/features/zettelkasten/Zettelkasten.tsx:21-60` |
 
 <a id="interface-Zettelkasten"></a>
 
-**`Zettelkasten`** · `src/frontend/features/zettelkasten/Zettelkasten.tsx:23-62` · function · ×0 files · ×0 uses
+**`Zettelkasten`** · `src/frontend/features/zettelkasten/Zettelkasten.tsx:21-60` · function · ×0 files · ×0 uses
 
 ```tsx
 export function Zettelkasten({ isShown, query, onQuery, shownNote, onOpen }: {
@@ -52,5 +52,3 @@ export function Zettelkasten({ isShown, query, onQuery, shownNote, onOpen }: {
   onOpen: (name: string, title?: string) => void
 })
 ```
-
-The folders with the notes that match `query`; `onOpen` shows a note, `shownNote` is the one on screen.

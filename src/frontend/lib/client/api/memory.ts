@@ -1,5 +1,4 @@
-// The host's user memory through the backend relay `/api/pi/memory/*` (contract user-memory-wiring); typed by the
-// backend's schema through `apiClient`. A refusal rejects with ApiError carrying the plugin's message and code.
+// Calls to read and edit what the assistant remembers about the user, kept as a tree of topics with facts.
 import { apiClient, relayedDataOf } from "../http/request"
 import type { EditResult, Topic, TopicEdit, TopicNode } from "@/lib/domain/memory"
 

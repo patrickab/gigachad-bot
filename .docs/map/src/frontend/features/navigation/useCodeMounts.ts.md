@@ -21,6 +21,7 @@ State:
 - The last loaded tree, kept on screen until the tree for other worktrees or open folders arrives
 
 Facts:
+- `useCodeMounts` runs only while the sidebar shows; `useActivationReads` also while it is collapsed
 - Every tab switch re-reads every loaded mount tree and worktree list, besides the disk-backed project lists, architectures and plugins
 - While the page is visible each shown root's checkout is watched, and a change re-reads the trees and that mount's worktrees
 - The watch cannot tell changes in a mount without git, of ignored files or to a worktree not shown, hence the tab-switch re-reads
@@ -59,36 +60,34 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCodeMounts`](#interface-useCodeMounts) | function | ×2 | ×2 | File mounts of the Code section: their tree, worktrees, Pi sessions and archive state. Every tab shares the tree and… | `src/frontend/features/navigation/useCodeMounts.ts:53-124` |
-| [`mountThen`](#interface-mountThen) | function | ×1 | ×2 | Run `add`, then read the tree again; the file picker's availability may change with it. | `src/frontend/features/navigation/useCodeMounts.ts:40-44` |
-| [`useActivationReads`](#interface-useActivationReads) | function | ×1 | ×1 | Read again what changes without an event, and every failed read of the data layer, whenever another tab comes to the… | `src/frontend/features/navigation/useCodeMounts.ts:33-37` |
+| [`useCodeMounts`](#interface-useCodeMounts) | function | ×2 | ×2 |  | `src/frontend/features/navigation/useCodeMounts.ts:49-121` |
+| [`changeMounts`](#interface-changeMounts) | function | ×1 | ×2 | Run `change`, which adds or removes a mount, then read again what depends on the mounts. | `src/frontend/features/navigation/useCodeMounts.ts:37-41` |
+| [`useActivationReads`](#interface-useActivationReads) | function | ×1 | ×1 | Read again what changes without an event, and every failed read, whenever another tab comes to the front. | `src/frontend/features/navigation/useCodeMounts.ts:30-34` |
 
 <a id="interface-useCodeMounts"></a>
 
-**`useCodeMounts`** · `src/frontend/features/navigation/useCodeMounts.ts:53-124` · function · ×2 files · ×2 uses
+**`useCodeMounts`** · `src/frontend/features/navigation/useCodeMounts.ts:49-121` · function · ×2 files · ×2 uses
 
 ```ts
 export function useCodeMounts({ expandedFolders, onItemOpen }: CodeMountsOptions)
 ```
 
-File mounts of the Code section: their tree, worktrees, Pi sessions and archive state. Every tab shares the tree and worktrees.
+<a id="interface-changeMounts"></a>
 
-<a id="interface-mountThen"></a>
-
-**`mountThen`** · `src/frontend/features/navigation/useCodeMounts.ts:40-44` · function · ×1 files · ×2 uses
+**`changeMounts`** · `src/frontend/features/navigation/useCodeMounts.ts:37-41` · function · ×1 files · ×2 uses
 
 ```ts
-export async function mountThen(add: () => Promise<unknown>)
+export async function changeMounts(change: () => Promise<unknown>)
 ```
 
-Run `add`, then read the tree again; the file picker's availability may change with it.
+Run `change`, which adds or removes a mount, then read again what depends on the mounts.
 
 <a id="interface-useActivationReads"></a>
 
-**`useActivationReads`** · `src/frontend/features/navigation/useCodeMounts.ts:33-37` · function · ×1 files · ×1 uses
+**`useActivationReads`** · `src/frontend/features/navigation/useCodeMounts.ts:30-34` · function · ×1 files · ×1 uses
 
 ```ts
 export function useActivationReads(tabId: string)
 ```
 
-Read again what changes without an event, and every failed read of the data layer, whenever another tab comes to the front.
+Read again what changes without an event, and every failed read, whenever another tab comes to the front.

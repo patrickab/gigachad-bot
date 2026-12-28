@@ -21,7 +21,7 @@ Chats here are plain question and answer with a model, apart from the phone's ag
 | ------------------------------------------------------ | --- |
 | [`ChatConversation.tsx`](chat/ChatConversation.tsx.md) | A saved chat on the phone: its messages, the message field and the choice of model. |
 | [`ChatModelPicker.tsx`](chat/ChatModelPicker.tsx.md)   | Lets the phone user choose which model answers a chat, grouped by provider. |
-| [`newChat.ts`](chat/newChat.ts.md)                     | Starts a new chat on the phone: saves it empty and leaves its first message for the chat screen to send. |
+| [`newChat.ts`](chat/newChat.ts.md)                     | Starts a new chat on the phone: saves it empty and leaves its first message for the chat screen to send |
 | [`useChatSession.ts`](chat/useChatSession.ts.md)       | Runs one saved chat on the phone: reads its history, streams a reply at a time and saves each exchange. |
 
 ## Imports from
@@ -47,19 +47,19 @@ Chats here are plain question and answer with a model, apart from the phone's ag
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatConversation`](chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:155-204` |
-| [`ChatModelPicker`](chat/ChatModelPicker.tsx.md#interface-ChatModelPicker) | function | ×1 | ×1 | `catalog` is undefined while it loads. | `src/frontend/features/mobile/chat/ChatModelPicker.tsx:14-24` |
-| [`beginChat`](chat/newChat.ts.md#interface-beginChat) | function | ×1 | ×1 | Save an empty chat titled after `first` and leave `first` to its screen; resolves its history file. | `src/frontend/features/mobile/chat/newChat.ts:22-32` |
-| [`chatTitleOf`](chat/newChat.ts.md#interface-chatTitleOf) | function | ×1 | ×1 | The chat's title from its first message: the first line, cut at a word. | `src/frontend/features/mobile/chat/newChat.ts:14-19` |
-| [`useChatSession`](chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:82-206` |
+| [`ChatConversation`](chat/ChatConversation.tsx.md#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:143-192` |
+| [`ChatModelPicker`](chat/ChatModelPicker.tsx.md#interface-ChatModelPicker) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatModelPicker.tsx:13-23` |
+| [`beginChat`](chat/newChat.ts.md#interface-beginChat) | function | ×1 | ×1 | Resolves the history file of the new chat. | `src/frontend/features/mobile/chat/newChat.ts:20-30` |
+| [`chatTitleOf`](chat/newChat.ts.md#interface-chatTitleOf) | function | ×1 | ×1 | The first line of the chat's first message, cut at a word. | `src/frontend/features/mobile/chat/newChat.ts:12-17` |
+| [`useChatSession`](chat/useChatSession.ts.md#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:73-199` |
 
-**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:155-204` · function · ×1 files · ×1 uses
+**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:143-192` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatConversation({ session }: { session: ChatSession })
 ```
 
-**`ChatModelPicker`** · `src/frontend/features/mobile/chat/ChatModelPicker.tsx:14-24` · function · ×1 files · ×1 uses
+**`ChatModelPicker`** · `src/frontend/features/mobile/chat/ChatModelPicker.tsx:13-23` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatModelPicker({ catalog, current, onChange }: {
@@ -69,25 +69,23 @@ export function ChatModelPicker({ catalog, current, onChange }: {
 })
 ```
 
-`catalog` is undefined while it loads.
-
-**`beginChat`** · `src/frontend/features/mobile/chat/newChat.ts:22-32` · function · ×1 files · ×1 uses
+**`beginChat`** · `src/frontend/features/mobile/chat/newChat.ts:20-30` · function · ×1 files · ×1 uses
 
 ```ts
 export async function beginChat(first: DraftMessage, model: string, projectSlug: string | null): Promise<string>
 ```
 
-Save an empty chat titled after `first` and leave `first` to its screen; resolves its history file.
+Resolves the history file of the new chat.
 
-**`chatTitleOf`** · `src/frontend/features/mobile/chat/newChat.ts:14-19` · function · ×1 files · ×1 uses
+**`chatTitleOf`** · `src/frontend/features/mobile/chat/newChat.ts:12-17` · function · ×1 files · ×1 uses
 
 ```ts
 export function chatTitleOf(text: string): string
 ```
 
-The chat's title from its first message: the first line, cut at a word.
+The first line of the chat's first message, cut at a word.
 
-**`useChatSession`** · `src/frontend/features/mobile/chat/useChatSession.ts:82-206` · function · ×1 files · ×1 uses
+**`useChatSession`** · `src/frontend/features/mobile/chat/useChatSession.ts:73-199` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatSession(historyFile: string): ChatSession

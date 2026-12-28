@@ -52,6 +52,7 @@ Facts:
 - [`src/frontend/components/content/pdf/pdfPassages.ts`](../../../components/content/pdf/pdfPassages.ts.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/ViewSwitch.tsx`](../../../components/ui/ViewSwitch.tsx.md)
+- [`src/frontend/components/ui/pages.ts`](../../../components/ui/pages.ts.md)
 - [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../../components/ui/top-bar/TopBarSlots.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../FilePanel.tsx.md)
 - [`src/frontend/hooks/useOutgoing.ts`](../../../hooks/useOutgoing.ts.md)
@@ -69,11 +70,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PdfAssistant`](#interface-PdfAssistant) | function | ×0 | ×0 | Wrap a PDF viewer with an LLM assistant grounded in the PDF's MinerU Markdown. | `src/frontend/features/editor/pdf/PdfAssistant.tsx:96-159` |
+| [`PdfAssistant`](#interface-PdfAssistant) | function | ×0 | ×0 | A PDF viewer with an assistant that answers from the PDF's text. | `src/frontend/features/editor/pdf/PdfAssistant.tsx:88-150` |
 
 <a id="interface-PdfAssistant"></a>
 
-**`PdfAssistant`** · `src/frontend/features/editor/pdf/PdfAssistant.tsx:96-159` · function · ×0 files · ×0 uses
+**`PdfAssistant`** · `src/frontend/features/editor/pdf/PdfAssistant.tsx:88-150` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PdfAssistant({ model, path, chatOpen, onChatOpenChange, renderChat, children }: {
@@ -86,8 +87,7 @@ export function PdfAssistant({ model, path, chatOpen, onChatOpenChange, renderCh
 })
 ```
 
-Wrap a PDF viewer with an LLM assistant grounded in the PDF's MinerU Markdown.
+A PDF viewer with an assistant that answers from the PDF's text.
 
-- `chatOpen` shows the chat in the tab's file panel, closing it calls `onChatOpenChange(false)`. Its history lives as long as this component
-- `renderChat` replaces that local chat with the owner's, e.g. the PDF's Pi chat, given the panel width, close action and a message to send
-- Selected text can be asked about (a one-shot call) and, where the owner's chat takes them, commented on: the comments go there together
+- The built-in chat lives as long as this component
+- `renderChat` replaces it, and only then can selected text be commented on: the comments go to that chat

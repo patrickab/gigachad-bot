@@ -1,13 +1,5 @@
-// The canvas mutation feeds: accepted mutation batches of one canvas after a known revision.
-// - An owner's canvases share the page's one WebSocket (`WS /api/canvases/ws`), so open canvases do not use up the
-//   browser's connections per host. A share link's guest follows its canvas by SSE (`<canvas endpoint>/stream`)
-// - Each subscription is a stream of the shared core (`connection.ts`): backoff, resume, connection state. On the shared
-//   socket its connection is a channel: `subscribed` opens it, an `error` frame or a closed socket drops it
-// - The server removes old revisions: asked to follow from one it no longer reaches, it answers `resync`. That ends the
-//   subscription, and the subscriber loads the snapshot and subscribes again from its revision
-// - The socket opens with the first channel and closes with the last
-// - Every (re)connect resumes after the last delivered revision (`sinceRevision`), starting from the caller's snapshot
-// - The core drops batches at or below the delivered revision, so a replay never reaches a subscriber twice
+// Follows the accepted edits of a canvas from a known revision on. An owner's canvases share one WebSocket, a share link's
+// guest follows by SSE.
 import type { CanvasAcceptedBatch } from "@/lib/domain/canvasDocument"
 import type { CanvasEndpoint } from "../api/canvases"
 import { canvasMutationStreamUrl, canvasSocketUrl } from "../urls"
@@ -25,13 +17,14 @@ type CanvasServerFrame =
   | { type: "error"; id: number; status: number; message: string }
   | { type: "resync"; id: number }
 
+/** One canvas on the shared socket. A socket each would use up the browser's connections per host. */
 interface Channel {
   canvasKey: string
   sinceRevision: number
   link: CanvasLink
 }
 
-// The channels on the socket by their id, which tags every frame of theirs.
+// By the id that tags the frames of the channel
 const channels = new Map<number, Channel>()
 let nextChannelId = 0
 let socket: WebSocket | null = null
@@ -113,9 +106,9 @@ function openCanvasFeed(endpoint: CanvasEndpoint, revision: number, link: Canvas
 }
 
 /**
- * Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision).
- * `onConnectionState` receives every change of this stream's connection state. Returns the unsubscribe.
- * `onResync` is called once, after this subscription ended: load the snapshot again and subscribe from its revision.
+ * Receive every batch of a canvas after `sinceRevision` (the snapshot's revision) once and in order. Returns the unsubscribe.
+ * `onResync` says that the server no longer holds those batches and that this subscription ended: load the snapshot again
+ * and subscribe from its revision.
  */
 export function subscribeToCanvasMutationBatches(
   endpoint: CanvasEndpoint,
@@ -126,7 +119,7 @@ export function subscribeToCanvasMutationBatches(
 ): () => void {
   const stream = createReconnectingStream<CanvasAcceptedBatch, number>({
     connect(cursor, link) {
-      // The first connection starts at the snapshot, so the core drops replayed batches it already holds.
+      // Batches the snapshot already holds are then dropped when the server replays them
       if (cursor === null) link.advance(sinceRevision)
       return openCanvasFeed(endpoint, cursor ?? sinceRevision, link)
     },

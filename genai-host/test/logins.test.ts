@@ -1,7 +1,4 @@
-/**
- * `logins.ts` over HTTP with a fake login kind: a flow from its question to its end, how it is cancelled and replaced,
- * the statuses of contract sign-in, and that no answer of a route holds what the owner entered.
- */
+/** The `/logins` routes over HTTP with a fake login kind; no answer of theirs may hold what the owner entered. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { loginId, SignInRefused, type Login, type LoginKind, type SignInInteraction } from "harness-bridge";
 import { createLogins, type SignInFlow } from "../src/logins.ts";
@@ -14,10 +11,8 @@ const FROM_ENVIRONMENT = loginId("fake", "from-environment");
 
 type Answer<Body> = { status: number; body: Body };
 
-/** How the fake kind signs in; a test sets it. */
 let signIn: (interaction: SignInInteraction) => Promise<void>;
 let signedOut: string[];
-/** The flows' signals, in the order the kind was started. */
 let signals: AbortSignal[];
 let server: ReturnType<typeof startServer>;
 
@@ -62,7 +57,6 @@ async function start(): Promise<string> {
   return body.id;
 }
 
-/** The flow once `isReached` holds for it, asked for as a client does. */
 async function flowOnce(id: string, isReached: (flow: SignInFlow) => boolean): Promise<SignInFlow> {
   for (;;) {
     const { body } = await call<SignInFlow>("GET", `/sign-in/${id}`);

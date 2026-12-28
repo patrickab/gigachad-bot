@@ -1,6 +1,6 @@
 # `src/frontend/features/mobile/sessions/SessionActions.tsx`
 
-The actions on one session as the rows of a bottom sheet: pin, archive and delete an agent session (sessions list and…
+The actions on one session as rows of a bottom sheet. Deleting, and archiving with unmerged work, asks once more and…
 
 ## Directory
 

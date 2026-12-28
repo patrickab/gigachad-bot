@@ -8,7 +8,7 @@ Consumes:
 - The package's one-shot and incremental highlighters
 
 Provides:
-- Highlighted HTML, or an empty string until ready
+- Highlighted HTML, or an empty string until ready or when highlighting fails
 - Highlighted lines for growing code, or null until ready; a streamed block tokenizes each finished line once and its last line again with each change
 
 Invariants:
@@ -17,7 +17,7 @@ Invariants:
 
 Facts:
 - While new code is being highlighted, both hooks still return the previous code's result
-- The one-shot hook keeps its last result after being disabled; the line hook returns null
+- Only the line hook can be disabled, and returns null then
 
 ## Directory
 
@@ -37,26 +37,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useHighlightedHtml`](#interface-useHighlightedHtml) | function | ×2 | ×1 | Highlighted HTML of `code`, "" until the async highlight resolves (and while not `enabled`); superseded results are… | `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:7-22` |
-| [`useHighlightedLines`](#interface-useHighlightedLines) | function | ×2 | ×2 | Highlighted lines of `code`, null until the async highlight resolves (and while not `enabled`). For code that grows at… | `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:28-45` |
+| [`useHighlightedHtml`](#interface-useHighlightedHtml) | function | ×2 | ×1 | Highlighted HTML of `code`, "" until the first highlight is ready or when it fails. Changed code shows the previous… | `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:8-22` |
+| [`useHighlightedLines`](#interface-useHighlightedLines) | function | ×2 | ×2 | Like `useHighlightedHtml` for code that grows at its end, such as a streamed fence. Null instead of "", also while not… | `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:25-41` |
 
 <a id="interface-useHighlightedHtml"></a>
 
-**`useHighlightedHtml`** · `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:7-22` · function · ×2 files · ×1 uses
+**`useHighlightedHtml`** · `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:8-22` · function · ×2 files · ×1 uses
 
 ```ts
-export function useHighlightedHtml(code: string, lang: string, enabled = true): string
+export function useHighlightedHtml(code: string, lang: string): string
 ```
 
-Highlighted HTML of `code`, "" until the async highlight resolves (and while not `enabled`); superseded results are dropped.
+Highlighted HTML of `code`, "" until the first highlight is ready or when it fails. Changed code shows the previous HTML meanwhile.
 
 <a id="interface-useHighlightedLines"></a>
 
-**`useHighlightedLines`** · `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:28-45` · function · ×2 files · ×2 uses
+**`useHighlightedLines`** · `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:25-41` · function · ×2 files · ×2 uses
 
 ```ts
 export function useHighlightedLines(code: string, lang: string, enabled = true): HighlightedLines | null
 ```
 
-Highlighted lines of `code`, null until the async highlight resolves (and while not `enabled`).
-For code that grows at its end: a streamed fence tokenizes each line once, not the whole block per character.
+Like `useHighlightedHtml` for code that grows at its end, such as a streamed fence. Null instead of "", also while not `enabled` and after a change of `lang`.

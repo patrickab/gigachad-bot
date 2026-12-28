@@ -1,27 +1,4 @@
-"""Client of the factory's `workspaces.*` actions (contract factory-workspaces): one typed function per action the backend uses.
-
-- A workspace is a worktree on a branch of its own that the factory keeps up to its target branch, reviews and lands
-- Consumes `lib.factory_client.factory_cli.factory_call`; provides the answers as the models generated from the
-  factory's schemas, and hand-written ones where the browser gets another shape. An answer of an unknown shape is an
-  `UpstreamContractError`
-- Errors: a refusal is a `FactoryCallError`, as `UnknownToFactory` or `FactoryBusy` where callers act on its code; no
-  startable CLI is `FactoryPluginMissing`
-- `get_workspace` starts a factory process only when its answer can have changed: the answer comes from the record file
-  and two branch tips, so it holds while those stay as they were just before it was asked for
-  - Of the record only its content counts, without `UNANSWERED_FIELDS`: the agent process that starts right behind a
-    new thread rewrites it to announce its turns
-  - The answer of `open_workspace` is remembered too. Its sources exist only afterwards, so it is kept only when the record
-    and the tips read then still agree with it: a fresh workspace, not one gone on with that holds earlier work
-  - A job under way is asked for every `JOB_CHECK_SECONDS` all the same: the call restarts one whose runner died silently
-  - The answers are remembered per process
-- After a landing the factory runs the full gates on the landed commit (`full_run`, contract workspace-full-run); a factory
-  release without them answers no `fullRun`, read as None
-- `gate_progress` reads how far the gates of a landing or full run are from the file the factory rewrites every second
-  (contract gate-progress), without a factory process
-- A review's findings are typed (contract review-findings). `WorkspaceFinding.of_line` is the one reader of the lines an older
-  release answers, and of those in rounds stored before
-- Knows no threads and no database: `lib.threads.thread_workspaces` ties a thread to its workspace
-"""
+"""Typed client of the factory's workspaces: worktrees on a branch of their own, which it keeps current, reviews and lands."""
 
 from __future__ import annotations
 
@@ -59,19 +36,19 @@ from lib.factory_client.generated_models import (
 from lib.foundation.git import GitError, git_text
 
 ENDED_STATES: frozenset[WorkspaceState] = frozenset({"landed", "released"})
-# The factory's job already runs: the state says so, whatever follow-up led to it.
 WORKING_STATES: frozenset[WorkspaceState] = frozenset({"landing", "reviewing"})
 # The factory refuses a sync while landing and after the end.
 SYNCABLE_STATES: frozenset[WorkspaceState] = frozenset({"open", "conflict", "reviewing"})
 LANDABLE_STATES: frozenset[WorkspaceState] = frozenset({"open", "conflict"})
 # The landing failures an agent can fix in the worktree.
 FIXABLE_REASONS = frozenset({"gates", "conflict"})
+# Asking the factory restarts a job whose runner died silently.
 JOB_CHECK_SECONDS = 30.0
-# Far above the worktrees a machine holds at once: only answers nobody asks for any more are dropped.
+# Far above the worktrees a machine holds at once.
 MAX_REMEMBERED_WORKSPACES = 256
-# What a `WorkspaceView` takes over from the record file as it is; the rest it derives from git and locks.
+# What the factory answers from the record file as it is; the rest it derives from git and locks.
 RECORDED_FIELDS = ("id", "title", "repo", "branch", "target", "path", "state", "conflict", "lastLand", "review")
-# What the factory records but leaves out of a `WorkspaceView`: a change of it alone changes no answer.
+# What the factory records but never answers.
 UNANSWERED_FIELDS = ("announcesTurns",)
 SEVERITIES: tuple[Severity, ...] = get_args(Severity)  # most severe first
 # The names in the lines of an older factory release and of older stored rounds.
@@ -96,7 +73,7 @@ def is_rejecting(severity: Severity) -> bool:
 
 
 class UnknownToFactory(FactoryCallError):
-    """The factory knows no such repository, target branch or workspace: it answers `not_found` for all three."""
+    """The factory knows no such repository, target branch or workspace."""
 
 
 class NoWorktreeHere(FactoryCallError):
@@ -104,7 +81,7 @@ class NoWorktreeHere(FactoryCallError):
 
 
 class FactoryBusy(FactoryCallError):
-    """No free slot, or a session's turn still holds the workspace: not yet."""
+    """No free slot, or a session's turn still holds the workspace."""
 
 
 class WorkspaceConflict(BaseModel):
@@ -115,8 +92,8 @@ class WorkspaceConflict(BaseModel):
 
 
 class WorkspaceLanding(BaseModel):
-    """The outcome of the workspace's last landing as one flat object: `reason` and `detail` say why one failed, `detail`
-    of a successful one what stayed on the branch."""
+    """The outcome of the workspace's last landing as one flat object; `detail` of a successful one says what stayed
+    on the branch."""
 
     ok: bool
     commit: str | None
@@ -130,7 +107,6 @@ class WorkspaceLanding(BaseModel):
 
     @property
     def is_fixable(self) -> bool:
-        """The landing failed on something the agent can fix in the worktree."""
         return self.reason in FIXABLE_REASONS
 
 
@@ -206,14 +182,13 @@ def _finding_line_parts(line: str) -> dict[str, str | None]:
 
 
 async def list_targets(repo: Path) -> WorkspaceTargets:
-    """The branches a workspace of the repository *repo* lies in can start from."""
     return factory_cli.validated(WorkspaceTargets, await _call("workspaces.targets", {"repo": str(repo)}))
 
 
 async def open_workspace(
     repo: Path, title: str, owner: str, target: str | None = None, earlier_id: str | None = None
 ) -> Workspace:
-    """Open a workspace on the branch *target*, else the default branch; it goes on with the ended one *earlier_id*."""
+    """Open a workspace on *target*, else the default branch, going on with the ended workspace *earlier_id* if given."""
     params = {"repo": str(repo), "title": title, "owner": owner}
     params |= {"target": target} if target else {}
     params |= {"from": earlier_id} if earlier_id else {}
@@ -227,19 +202,19 @@ async def open_workspace(
 
 
 async def list_workspaces() -> list[Workspace]:
-    """Every workspace that holds a worktree; landed and released ones are left out."""
+    """Every workspace that has not ended."""
     return factory_cli.validated(WorkspacesListAnswer, await _call("workspaces.list", {})).workspaces
 
 
 async def sync_workspace(workspace_id: str) -> RecordedConflict | None:
-    """Merge the target into the worktree; the conflict that left."""
+    """Merge the target into the worktree and return the conflict that is left."""
     return factory_cli.validated(WorkspaceSync, await _call("workspaces.sync", {"id": workspace_id})).conflict
 
 
 async def start_review(workspace_id: str, brief: str, earlier: list[FindingToSettle]) -> Workspace:
-    """Have the factory's reviewer judge the workspace, told the agent's *brief* and the *earlier* findings.
+    """Start a review with the agent's *brief* and the *earlier* findings.
 
-    The answer is not `reviewing` when no review started because the last approval still holds.
+    The answer is not `reviewing` when the last approval still holds.
     """
     params: dict[str, Any] = {"id": workspace_id, "brief": brief}
     if earlier:  # an older release refuses the parameter
@@ -256,7 +231,7 @@ def _finding_to_settle_param(to_settle: FindingToSettle) -> dict[str, Any]:
 
 
 async def store_changelog(workspace_id: str, *, text: str | None = None, author_thread_id: str | None = None) -> None:
-    """Store the coming landing's changelog entry, or the engine thread the factory asks for the wording still missing."""
+    """Store the next landing's changelog entry, or the thread the factory asks for a missing one."""
     wording = {"text": text, "thread": author_thread_id}
     given_wording = {name: value for name, value in wording.items() if value is not None}
     await _call("workspaces.changelog", {"id": workspace_id} | given_wording)
@@ -269,17 +244,16 @@ async def land_workspace(workspace_id: str, *, skips_gates: bool) -> Workspace:
 
 
 async def rename_workspace(workspace_id: str, branch: str) -> Workspace:
-    """Rename the workspace's branch."""
     return factory_cli.validated(Workspace, await _call("workspaces.rename", {"id": workspace_id, "branch": branch}))
 
 
 async def release_workspace(workspace_id: str) -> Workspace:
-    """End the workspace and give its folder back; its work stays on its branch."""
+    """End the workspace; its work stays on its branch."""
     return factory_cli.validated(Workspace, await _call("workspaces.release", {"id": workspace_id}))
 
 
 async def report_moved_target(repo: str, target: str) -> None:
-    """Have every worktree of *repo* that lands on *target* brought up to it: the factory sees only its own landings."""
+    """Have every workspace that lands on *target* brought up to it, after the branch moved without the factory."""
     await _call("workspaces.targetMoved", {"repo": repo, "target": target})
 
 
@@ -290,7 +264,7 @@ def commit_message_command(workspace_id: str) -> str:
 
 @dataclass(frozen=True)
 class _AnswerSources:
-    """What the factory answers a workspace from: its record, without `UNANSWERED_FIELDS`, and its two branch tips."""
+    """What the factory answers a workspace from: while it stays the same, so does the answer."""
 
     record: dict[str, Any]
     branch_tips: str
@@ -303,7 +277,7 @@ class _RememberedWorkspace:
     asked_at: float  # on the monotonic clock
 
     def holds(self, sources: _AnswerSources) -> bool:
-        """Whether the factory would answer the same from *sources* and has no job to look after."""
+        """Whether the answer still holds for *sources* and no job is due for a check."""
         full_run = self.workspace.full_run
         is_full_run_underway = full_run is not None and full_run.state == "running"
         is_job_underway = self.workspace.state in WORKING_STATES or is_full_run_underway
@@ -315,7 +289,7 @@ _remembered_workspaces: dict[str, _RememberedWorkspace] = {}  # by id, the last 
 
 
 async def get_workspace(workspace_id: str) -> Workspace:
-    """The workspace as it is now, from the last answer while that holds; not to be changed."""
+    """The workspace as it is now; callers must not change the answer, which others share."""
     # Read before the call: a change during it makes the next read ask again.
     sources = await asyncio.to_thread(_answer_sources, workspace_id)
     remembered = _remembered_workspaces.pop(workspace_id, None)
@@ -348,7 +322,6 @@ def gate_progress(workspace: Workspace | WorkspaceBase) -> GateProgress | None:
 
 
 def _remember(remembered: _RememberedWorkspace) -> None:
-    """Keep the answer as the last used one and drop the longest unused one above the limit."""
     workspace_id = remembered.workspace.id
     _remembered_workspaces.pop(workspace_id, None)  # stored by a call at the same time
     _remembered_workspaces[workspace_id] = remembered
@@ -357,7 +330,6 @@ def _remember(remembered: _RememberedWorkspace) -> None:
 
 
 def _answer_sources(workspace_id: str) -> _AnswerSources | None:
-    """None when they cannot be read, e.g. without a record file: the factory is asked then."""
     record_file = factory_changes.factory_home() / "workspaces" / f"{workspace_id}.json"
     try:
         record = json.loads(record_file.read_text(encoding="utf-8"))
@@ -371,7 +343,7 @@ def _answer_sources(workspace_id: str) -> _AnswerSources | None:
 
 
 def _is_still_answered_by(sources: _AnswerSources, view: dict[str, Any]) -> bool:
-    """Whether *sources*, read after the factory answered *view*, would still give that answer."""
+    """Whether the factory would still answer *view* from *sources*, which were read after it."""
     is_record_unchanged = all(sources.record.get(field) == view[field] for field in RECORDED_FIELDS)
     # Where the answer is not behind and both tips are its base, git still says what it said.
     tips_at_base = {f"refs/heads/{view[name]} {view['base']}" for name in ("branch", "target")}

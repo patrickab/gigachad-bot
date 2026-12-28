@@ -1,4 +1,4 @@
-// Enter and Tab in a markdown list, shared by every text input that edits markdown (textareas here, the composer's CodeMirror).
+// Enter and Tab in a markdown list, for every text input that edits markdown.
 // - Enter after text opens the next item at the same level (numbers count up, a task item opens an unchecked one)
 // - Enter on an empty item moves it one level out, on the outermost level it ends the list
 // - Tab nests the item under the one above, Shift+Tab moves it out
@@ -70,13 +70,13 @@ export function listEnter(text: string, cursor: number): TextEdit | null {
   return { from: cursor, to: cursor, insert, caret: cursor + insert.length }
 }
 
-/** What Tab (`outdent`: Shift+Tab) does in a list item, null outside of one. An item that can't move answers an edit without change. */
-export function listTab(text: string, cursor: number, outdent: boolean): TextEdit | null {
+/** What Tab does in a list item, null outside of one. An item that can't move answers an edit without change. */
+export function listTab(text: string, cursor: number, isShiftHeld: boolean): TextEdit | null {
   const { from, to, lines, index } = lineAt(text, cursor)
   const item = parseItem(text.slice(from, to))
   if (!item) return null
   const unchanged = { from: cursor, to: cursor, insert: "", caret: cursor }
-  if (outdent) return movedOut(text, cursor, item) ?? unchanged
+  if (isShiftHeld) return movedOut(text, cursor, item) ?? unchanged
   const above = index > 0 ? parseItem(lines[index - 1]) : null
   if (!above || above.indentation.length < item.indentation.length) return unchanged
   // Nested content starts below the parent's text; a nested numbered list counts from one
@@ -105,7 +105,7 @@ function applyEdit(field: HTMLTextAreaElement, { from, to, insert, caret }: Text
   field.setSelectionRange(caret, caret)
 }
 
-/** Handles Enter, Tab and Shift+Tab of a markdown textarea inside a list. True: the key was taken. */
+/** Applies Enter, Tab and Shift+Tab inside a list of a markdown textarea. Answers whether it took the key. */
 export function handleListKey(event: KeyboardEvent<HTMLTextAreaElement>): boolean {
   const field = event.currentTarget
   const { value, selectionStart: cursor, selectionEnd } = field

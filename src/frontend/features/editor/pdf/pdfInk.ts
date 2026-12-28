@@ -1,10 +1,11 @@
+// Where annotation ink lies on a PDF's pages, in units independent of zoom.
 import { A4_WIDTH } from "@/lib/domain/canvasDocument"
 import type { StrokeData } from "@/lib/drawing"
 
-/** Page width in stroke units, so canvas pen widths look the same on a page. */
+// Page width in stroke units, so canvas pen widths look the same on a page
 export const PAGE_UNITS = A4_WIDTH
 
-/** Strokes grouped by the PDF page they are anchored to, in first-seen order. Strokes carry page units, points may lie outside the page (margin notes). */
+/** By PDF page, in first-seen order. Points may lie outside the page (margin notes). */
 export function strokesByPage(strokes: StrokeData[]): Map<number | undefined, StrokeData[]> {
   const pages = new Map<number | undefined, StrokeData[]>()
   for (const stroke of strokes) {
@@ -41,13 +42,12 @@ export function pageAt(pages: PageBox[], clientX: number, clientY: number, insid
   return nearest
 }
 
-/** Client point in page units of the page drawn at `rect`. */
 export function toPagePoint(rect: DOMRect, clientX: number, clientY: number): [number, number] {
   const unitsPerPixel = PAGE_UNITS / rect.width
   return [(clientX - rect.left) * unitsPerPixel, (clientY - rect.top) * unitsPerPixel]
 }
 
-/** Download name of a PDF with its annotations: `notes/paper.pdf` -> `paper-annotated.pdf`. */
+/** `notes/paper.pdf` -> `paper-annotated.pdf`. */
 export function annotatedFileName(path: string): string {
   const name = path.split("/").pop() || "document.pdf"
   return `${name.replace(/\.pdf$/i, "")}-annotated.pdf`

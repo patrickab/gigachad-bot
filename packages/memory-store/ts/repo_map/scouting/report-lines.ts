@@ -1,11 +1,4 @@
-/**
- * The lines every scouting pass words alike in the listing of a dry run and in the report of a run (pure).
- *
- * - Consumes the run of one scout (./types.ts)
- * - Provides them to the exploring passes (../explore/) and to ../populate/report.ts
- * - A scout counts as started when the factory answered it with an id; a cost line appears only when at least one
- *   answer of the pass carried a cost
- */
+/** The lines the scouting passes word alike in a dry run's listing and in a run's report. */
 import type { ScoutRun } from "./types.ts";
 
 export function onOneLine(text: string): string {
@@ -26,12 +19,11 @@ export function leftOverText({ name, reason }: { name: string; reason: string })
   return `${onOneLine(name)}: ${onOneLine(reason)}`;
 }
 
-/** Without those an earlier run or an earlier load of the same report had added. */
+/** `findingCount` leaves out findings that were already recorded. */
 export function findingCountLine(findingCount: number): string {
   return `Findings added in this run: ${findingCount}`;
 }
 
-/** Scouts, wall time and cost of a pass that also collects the scouts an aborted run left open. */
 export function effortLines(passLabel: string, scoutRuns: readonly ScoutRun[], wallTimeSeconds: number): string[] {
   return [
     `Scouts started or collected from an earlier run: ${startedScoutCount(scoutRuns)}`,
@@ -48,6 +40,7 @@ export function scoutFailureLines(scoutRuns: readonly ScoutRun[]): string[] {
   return scoutRuns.flatMap((run) => (run.failure === null ? [] : [`  scout failure: ${run.failure}`]));
 }
 
+/** Empty when no run carried a cost. */
 export function costLines(scoutRuns: readonly ScoutRun[]): string[] {
   const costs = scoutRuns.flatMap((run) => (run.costDollars === null ? [] : [run.costDollars]));
   if (costs.length === 0) return [];

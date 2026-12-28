@@ -1,9 +1,4 @@
-// The frontend's shared domain types: chat usage and messages, model catalogs, workspace views (Pi) and the shapes the
-// backend's non-thread routes answer. Agent-thread wire shapes live in `./threads.ts`, not here.
-// - A shape the backend's schema declares is an alias of the generated type (narrowed only where noted); the rest (saved
-//   messages, tool-call records, SSE payloads) has no schema and stays hand-written
-// - `PiView` is a union: a thread view (`threadId`, null before the first send) or a legacy pre-thread Pi session (`sessionId`);
-//   tabs persisted before the switch still carry the legacy form until their session is imported
+// Shared types: chat messages, tool calls, model catalogs and what a Pi tab shows.
 import type { components } from "@/lib/client/generated/openapi"
 import { isRecord } from "@/lib/utils"
 
@@ -37,28 +32,26 @@ export interface Attachment {
   missing?: boolean
 }
 
-/** A cited source as it reaches the browser: the backend strips the model-only evidence
- *  `content` from every source before emitting the result event. */
+/** A cited source, without the evidence text that only the model sees. */
 export interface ToolSource {
   label?: string
   title: string
   url: string
 }
 
-/** Plotly figure JSON exactly as `fig.to_json()` writes it; Plotly validates the interior. */
+/** Plotly figure JSON as `fig.to_json()` writes it. */
 export interface PlotFigure {
   data?: unknown[]
   layout?: Record<string, unknown>
   frames?: unknown[]
 }
 
-/** Any JSON object passes: Plotly validates the interior, so the guard only rejects non-objects. */
+/** Any JSON object passes: Plotly validates the interior. */
 export function isPlotFigure(value: unknown): value is PlotFigure {
   return isRecord(value)
 }
 
-/** Per-tool detail, flattened: one record holds whichever tool ran, and saved chats may carry
- *  keys this build no longer writes. */
+/** The detail of whichever tool ran. Saved chats may carry keys that are no longer written. */
 interface ToolCallDetail {
   /** The text a tool without a result view of its own answered with. */
   text?: string
@@ -87,7 +80,7 @@ interface ToolStage {
   duration: number
 }
 
-/** `tool_progress` SSE payload: an updated timeline for a running tool. */
+/** `tool_progress` SSE payload: the updated stages of a running tool. */
 export interface ToolCallProgress {
   id: string
   stages: ToolStage[]
@@ -100,8 +93,7 @@ export interface ToolCallStarted {
   arguments: Record<string, unknown>
 }
 
-/** `tool_result` SSE payload: every field is always present on the wire. It carries no
- *  arguments or status, so the browser keeps the arguments it already has and derives status. */
+/** `tool_result` SSE payload; it carries no arguments or status. */
 export interface ToolCallResult {
   id: string
   name: string
@@ -112,9 +104,7 @@ export interface ToolCallResult {
   error: string | null
 }
 
-/** A tool invocation the model made on its own, rendered as its own chat element.
- *  Unlike a QA pair it has no user turn: it is produced mid-answer and belongs to the
- *  assistant message it interrupted, so pair indexing and branching stay untouched. */
+/** A tool call the model made mid-answer. It belongs to that assistant message and is no pair of its own. */
 export interface ToolCallRecord {
   id: string
   name: string
@@ -162,10 +152,7 @@ export type Message = {
 type ChatRequestWire = Schemas["ChatRequest"]
 type BackendDefaultedField = "system_prompt" | "downscale_images" | "draws_diagrams"
 
-/**
- * The chat stream's request (`POST /api/chat`). Narrowed from the schema: fields the backend defaults stay optional, prior
- * messages are role and content pairs, and the server ignores tools it does not offer; empty or absent `tools` means a tool-free completion.
- */
+/** The request of `POST /api/chat`. The server ignores tools it does not offer; no `tools` means a tool-free completion. */
 export type ChatRequest = Omit<ChatRequestWire, BackendDefaultedField | "messages" | "tools" | "tool_options">
   & Partial<Pick<ChatRequestWire, BackendDefaultedField>>
   & { messages?: { role: string; content: string }[]; tools?: string[]; tool_options?: Partial<Schemas["ToolOptions"]> }
@@ -188,11 +175,11 @@ export type ProviderUsageReport = Schemas["ProviderUsageReport"]
 export type PromptMeta = Schemas["PromptMeta"]
 
 /**
- * What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null until its
- * first message creates one. Legacy: a tab naming a Pi session from before agent threads (`sessionId`), read only until that
- * session is imported as a thread.
+ * What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null
+ * until its first message creates one.
  */
 export type PiView =
   | { threadId: string | null; repo: string; sessionId?: undefined }
+  // A stored tab from before agent threads, until its session is imported as one
   | { sessionId: string; repo: string; threadId?: undefined }
 

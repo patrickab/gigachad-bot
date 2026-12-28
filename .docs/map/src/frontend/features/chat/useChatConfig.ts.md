@@ -30,14 +30,12 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useChatConfig`](#interface-useChatConfig) | function | ×1 | ×1 | The model and prompt config every tab shares. | `src/frontend/features/chat/useChatConfig.ts:22-26` |
+| [`useChatConfig`](#interface-useChatConfig) | function | ×1 | ×1 |  | `src/frontend/features/chat/useChatConfig.ts:21-25` |
 
 <a id="interface-useChatConfig"></a>
 
-**`useChatConfig`** · `src/frontend/features/chat/useChatConfig.ts:22-26` · function · ×1 files · ×1 uses
+**`useChatConfig`** · `src/frontend/features/chat/useChatConfig.ts:21-25` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatConfig()
 ```
-
-The model and prompt config every tab shares.

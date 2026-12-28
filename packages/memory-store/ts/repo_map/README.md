@@ -52,7 +52,7 @@ The contract `repo-map-repositories` (memory-store `run/contract/repo-map-reposi
   - The leading dot keeps it out of memory-store's listings; it is no memory-store store marker, so a directory holding only the record is no store until a write creates one
 - Written by `resolveStore` only, whatever the store's name, when the file is missing or names another checkout; an unchanged record is not touched
   - Replaced atomically (temporary file and rename); a directory it creates gets mode 0700, the file 0600
-  - Every failure of recording (no git checkout, a directory or file that cannot be created, read or written) is ignored and leaves no record; `resolveStore` answers as without it
+  - Every failure of recording (no git checkout, a directory or file that cannot be created, read or written) leaves no record and does not fail `resolveStore`: its answer then names the reason in `recordFailure`
 - To make a repository disappear from the viewer's start page, remove its `.repo-map-checkout.json`; it is listed again the next time repo-map reads or writes it
 
 ```ts
@@ -203,10 +203,10 @@ Imports, exported definitions, re-exports and uses are read from tree-sitter syn
   - Workers that cannot start (no `Worker` in the host, the entry does not load): the read parses on the calling thread and says so once per process on stderr
   - Each worker loads its own WebAssembly runtime and grammars, about 100 MB and 0.4 to 1.7 s CPU per worker: on a large TypeScript monorepo the default starts 8 workers and a cold read takes 1.9 GB peak memory and 36 s CPU, against 1.1 GB and 23 s on one thread (see Read time on a large repository)
 - Parse cache: `<store directory>/.repo-map-cache/extractions-2/<first two hex digits of the key>/<key>.json`, one file per parsed file
-  - Key: sha256 over the file's content, the language unit's id, grammar and version, the core extraction version and the installed versions of the runtime and grammar packages
+  - Key: sha256 over the file's content, the language unit's id and grammar, the source files of `ts/analysis/` (tests and fixtures aside) and the installed versions of the runtime and grammar packages; code that decides what is extracted therefore lives in that folder
   - Written as each file's result is back: a read killed part-way keeps all it parsed but the files in progress (one on the calling thread, else at most 4 per worker), and the next read parses only the rest
   - Bound: 64 entries per shard directory, 16,384 in all (`MAX_CACHE_ENTRIES`); a write that takes its shard above the bound trims it, the least recently used entries (read or written) first, never one the running read used
-  - No source of truth: delete it at any time, no result changes; a damaged entry is a miss and a failing read or write is ignored; the former single file `extractions.json` is removed at the next write
+  - No source of truth: delete it at any time, no result changes; a damaged entry is a miss and a failing read or write is ignored
 - Adding a language: one unit file under `ts/analysis/languages/` (its shape and rules in the docstrings of `LanguageUnit` and `UnitQueries` in `unit.ts`), its line in the registry `ts/analysis/languages/index.ts`, its test and fixtures under `fixtures/<unit file>/`
 - Runtime dependencies: `web-tree-sitter` (MIT) and `@vscode/tree-sitter-wasm` (MIT); grammars are loaded from the installed packages, never downloaded
 
@@ -545,7 +545,7 @@ isRenderedPath(".docs/map/ts.md");                                  // true
 `repo-map` without a repository argument opens a start page listing every known repository (see Checkout record); `repo-map <name>` or `repo-map <path>` opens one repository in the explorer. One server serves all repositories. Contracts (memory-store): `repo-map-viewer` owns the command, the graph document and the base routes; `explorer-api` the node page and search index; `explorer-client` the page's modules and keys; `explorer-page-embedding` what a shell loading the page (e.g. a Tauri app) may rely on.
 
 - Start page: one entry per listed repository, in the listing's order
-  - Available: its name, the first line of its root overview when it has one, and its number of files per state (unexplored, stale, check, current), linking to its graph
+  - Available: its name, the summary of its root directory when it has an overview, and its number of files per state (unexplored, stale, check, current), linking to its graph
     - Line and counts are the repository's summary, derived from its graph by the server (`/api/summary`) and by the static copy's page; each entry fills as soon as its own summary arrived, a failed load shows its message in that entry
   - Not available: its name, that it is not available and its last path; no link, never left out
   - The list and the summaries are loaded again each time the start page is shown
@@ -672,9 +672,9 @@ Measured on an i7-12700 in headless Chrome 158 (agent-browser), software rasteri
 - No loop, no timer, no event stream on the server: each request lists or reads at its moment, so an idle server reads nothing and a new or changed repository needs no restart
   - `/api/repositories` always reads fresh
   - `/api/graph`, `/api/summary`, `/api/page` and `/api/search-index` answer from the last snapshot of the repository, one kept per repository and shared by the four, while a check at the request shows it unchanged; else the server reads the whole map again and keeps that. The answer equals a fresh read's
-    - The check compares inode, size, mtime and ctime of the git index, `.repomapignore`, every tree file, every note log, the overview logs of the tree's directories and the legacy `overviews.jsonl`
+    - The check compares inode, size, mtime and ctime of every file and listed directory the read opened (`ts/repo_map/file-reads.ts` records them): the git index, `.repomapignore`, the tree files, the logs of notes and overviews
     - Requests arriving during a read share it; a failed read is not kept
-  - Trap: a write within the file system's timestamp granularity that keeps the size, during a read, goes unseen in all four answers; fetching again does not correct it, only the next change the check sees does
+    - A snapshot whose files changed within 20 ms before its read, or during it, serves only the requests waiting for it: a second change could leave the same file times
 - While a repository's graph is shown, the page fetches it again in a loop, one fetch at a time
   - Pause after each fetch: at least 10 seconds and at least ten times that fetch's duration, so an open page costs a bounded share of one core
   - The start page holds each summary it got with its revision and sends that when shown again; an unchanged repository is answered 304
@@ -839,15 +839,17 @@ This section owns the current rules for directory overviews, among them versions
 - `renderOverview` shows one overview whole under its directory's name and summary line: the answer to a writer whose base is outdated
 
 ```ts
-import { repoStoreName, headCommit, readDirectories, writeOverview, renderOverview } from "memory-store/repo-map";
+import { repoStoreName, headCommit, readDirectories, writeOverview, confirmOverview, renderOverview } from "memory-store/repo-map";
 
 const store = await repoStoreName(dir);
 const { directories } = await readDirectories(dir, { store, commit: await headCommit(dir) });
 const overview = directories.find((directory) => directory.path === "ts")?.overview;
 if (overview) console.log(renderOverview("ts", overview));  // markdown, shows the version
 const result = await writeOverview({ repositoryDir: dir, store, directory: "ts", base: overview?.version ?? null,
-  author: { role: "coder", id: "c-1" }, text: "The sources." });  // without text: confirm the current one
+  author: { role: "coder", id: "c-1" }, text: "The sources." });
 if (!result.ok) console.log(renderOverview("ts", result.current));    // stale_base: someone wrote a newer version first
+else await confirmOverview({ repositoryDir: dir, store, directory: "ts", base: result.overview.version,
+  author: { role: "reviewer", id: "r-1" } });  // it still holds: a new version with the same content
 ```
 
 ### Staleness
@@ -869,10 +871,10 @@ if (!result.ok) console.log(renderOverview("ts", result.current));    // stale_b
 ### Writing an overview
 
 - `base`: the version the writer read (`overview.version`, shown by full views and `renderOverview`); `null` when no overview existed
-- Exactly one of `parts`, `text`, or neither:
+- `writeOverview` takes exactly one of `parts` and `text`:
   - `parts` (`summary`, optional `description`, `boundaries` and `whereToChange`): a structured overview; validated before anything is written; stored trimmed, a row's paths sorted and each once
   - `text`: free prose, trimmed
-  - Neither: the text and parts of `base` are confirmed as a new version with the new author and time
+- `confirmOverview` stores the text and parts of `base` as a new version with the new author and time
 - A where-to-change path has the map's form: a file path, or a directory without `./` or trailing `/`, strictly below `directory` (for the root any file or non-root directory); checked against the tree at `commit`
 - `commit`: the tree the write is checked against, default HEAD
 - A refused write is a result, not a throw: `{ ok: false, reason: "stale_base", current }` when `base` is not the version the tree shows at `commit` when the write is stored, with the version it shows and its stale reasons; nothing is written
@@ -883,34 +885,39 @@ if (!result.ok) console.log(renderOverview("ts", result.current));    // stale_b
 
 ### Errors
 
-`RepoMapError` with `code`. `writeOverview` checks author, `text`/`parts` (each field needing no tree), directory, then the rows' paths, in this order, before anything is written:
+`RepoMapError` with `code`. `writeOverview` checks author, `text`/`parts` (each field needing no tree), directory, then the rows' paths, in this order, before anything is written; `confirmOverview` author, then directory:
 
 - `invalid_author`: role or id empty after trimming, or more than one line
 - `invalid_text`: text empty after trimming or over 4,000 characters; the message names the limit
-- `invalid_overview`: both `text` and `parts`; a summary empty, multi-line or over 120; a description over 4,000; a boundary empty or multi-line; a row with empty or multi-line change, no paths, or a path that is no file or directory of the map inside `directory` at `commit`; the message names the field and the reason
-- `no_such_directory`: the path is no directory of the map at the commit (writeOverview)
-- `no_overview`: a confirm (no `text`) or a `base` naming a version while the directory has no overview
+- `invalid_overview`: both or neither of `text` and `parts`; a summary empty, multi-line or over 120; a description over 4,000; a boundary empty or multi-line; a row with empty or multi-line change, no paths, or a path that is no file or directory of the map inside `directory` at `commit`; the message names the field and the reason
+- `no_such_directory`: the path is no directory of the map at the commit (writeOverview, confirmOverview)
+- `no_overview`: a confirm or a `base` naming a version while the directory has no overview
 - `store_malformed`: a store log that does not read (see Where things are stored)
 
 Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Error`.
 
 ## Affected tests
 
-`affectedTests(repositoryDir, { changedPaths?, base? }, options?)` and `repo-map affected-tests` answer which test files a set of changed paths can affect, or `all` with one reason. Selection only: repo-map runs no test and knows no runner.
+`affectedTests(repositoryDir, { changedPaths?, base? }, options?)` and `repo-map affected-tests` answer which test files a set of changed paths can affect, or `all` with one reason. Selection only: repo-map runs no test.
 
 - The changed set: `changedPaths` plus, with `base`, every path that differs between that commit and the working tree (added, changed, deleted, both paths of a rename) and the untracked files git does not ignore
 - The import graph: every tracked file minus submodules, rendered paths and the repository's own `.repomapignore` (the defaults do not apply: a test may reach code through a fixture or generated file), test files included (a test file is any file the module tree leaves out as one, helpers and data in a test folder too); its edges are the resolved imports of Source analysis, so a test may reach code through a test helper. Built for this answer only: test files stay out of the map
 - The rule: a test file is affected when it is changed itself or reaches a changed file through imports, at any depth; a file that parsed with errors counts as importing every changed file
   - A Python file also counts as importing the `__init__.py` files of its directory and those above, a Python test file the `conftest.py` files there too: both run without an import naming them
   - A test file of another language counts as importing the `vitest.setup.ts` of its directory and those above
+  - It also counts as importing the bun and vitest configurations (`bunfig.toml`, `vitest.config.*`, `vite.config.*`, `vitest.workspace.*`) there, and these the files they name for the test run (`preload`, `setupFiles`, `globalSetup`, `runner` and the like). A test that imports `bun:test` has no vitest configuration, one that imports `vitest` below a vitest configuration no `bunfig.toml`
+  - An import by the name of a package of the repository reaches the file its `exports` name, or every file of the package when they do not say
+- `bySetup` of the answer, also beside `all` and only when there are any: the tests whose configuration changed, loads a changed file or cannot be read. For a caller that runs such test folders in full
 - Documentation never affects a test: a path under `.docs/` or ending in `.md`, `.markdown` or `.txt`, except a test file and a `.txt` whose path holds `requirements` or `constraints`
 - The answer is `all` for the first changed path, in sorted order, that
   - is no file of the graph (untracked, removed, excluded by `.repomapignore`, a directory): configuration, manifests, lockfiles, data
   - has no content on disk (deleted)
   - is of a language whose tests are not selected: any but TypeScript, TSX, JavaScript, JSX and Python (Rust tests live inside the files they test)
   - is `__init__.py` or `conftest.py`, which Python and pytest load without an import naming them
+  - is a bun or vitest configuration
   - parsed with errors, so its imports may be lost
-- What it cannot see: imports built at run time, tests that reach code over HTTP, a database or a subprocess, an import the resolution maps to no file. A full run at merge or landing must stay
+- It is also `all` for any change while a test configuration names its files in a way only its execution tells (a variable, a spread) or names one that is not tracked
+- What it cannot see: a setup file given on the command line, imports built at run time, tests that reach code over HTTP, a database or a subprocess, an import the resolution maps to no file. A full run at merge or landing must stay
 
 ## Filling the map
 
@@ -995,7 +1002,7 @@ repo-map affected-tests <name or path> [--base <commit>] [--format <text|json>] 
 - The viewer's repository argument, at most one:
   - None: the start page
   - The name of a known repository (`listRepositories`): that repository, from any working directory; a name wins over a directory of the same name, `./<dir>` names the directory
-  - Else an existing directory: the repository it lies in, recorded by `resolveStore`; outside a git checkout it fails with the git error
+  - Else an existing directory: the repository it lies in, recorded by `resolveStore`; fails with the reason when it cannot be recorded, outside a git checkout with the git error
   - Else a failure naming the argument and every known name
   - A known repository that is not available fails, naming its last path
 - The viewer and `guidance` read only; they write nothing but the checkout record and the viewer the parse cache (see Where things are stored); `render` writes its output files, the checkout record and the parse cache; `affected-tests` writes the checkout record and the parse cache

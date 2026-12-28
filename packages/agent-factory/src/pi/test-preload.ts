@@ -8,7 +8,6 @@
  *   before the code under test imports it
  * - The other libraries are replaced only in the files of `LAZY_IMPORTS`, by rewriting the import: libraries that
  *   import each other get the real ones. A file missing there loads the real library
- * - Keep the file's name: `factory/gates.sh` runs every test after a change to a `test-preload.ts`, which no test imports
  */
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

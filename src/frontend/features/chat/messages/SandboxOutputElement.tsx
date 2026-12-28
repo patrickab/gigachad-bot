@@ -1,6 +1,4 @@
-// Renders one sandbox output of a chat tool run: Plotly figures, images, tables, text and asset download links.
-// - Malformed figure JSON falls back to the other renderings instead of failing
-// - An image whose bytes are gone shows the shared missing state (`MissingFile`)
+// Renders one sandbox output of a chat tool run: a Plotly figure, an image, text or a link to the file.
 "use client"
 
 import { memo, type ReactNode } from "react"
@@ -18,7 +16,7 @@ interface SandboxOutputElementProps {
   output: SandboxOutputRecord
 }
 
-/** Parse the figure JSON, or null when it is malformed so the caller falls back to other renderings. */
+/** Null when the JSON is malformed. */
 function parsePlotFigure(text: string): PlotFigure | null {
   try {
     return JSON.parse(text) as PlotFigure
@@ -27,7 +25,6 @@ function parsePlotFigure(text: string): PlotFigure | null {
   }
 }
 
-/** Underlined new-tab link to a sandbox asset, with `tone` setting its text size and color. */
 function AssetLink({ assetPath, tone, children }: { assetPath: string; tone: string; children: ReactNode }) {
   return (
     <a

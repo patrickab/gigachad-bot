@@ -27,10 +27,7 @@ _GATEWAY_PROVIDER_ALIASES = {"gemini": "google"}
 
 
 def gateway_model_id(selector: str) -> str:
-    """The gateway's `<provider>/<id>` of a stored selector: `litellm_proxy/x` -> `x`, `gemini/m` -> `google/m`.
-
-    Mirrored by the frontend's `gatewayModelId` (`src/frontend/lib/models.ts`), keep both in step.
-    """
+    """The gateway's `<provider>/<id>` of a stored selector: `litellm_proxy/x` -> `x`, `gemini/m` -> `google/m`."""
     if selector.startswith(f"{LITELLM_ID}/"):
         return selector.removeprefix(f"{LITELLM_ID}/")
     provider, separator, model = selector.partition("/")
@@ -39,7 +36,7 @@ def gateway_model_id(selector: str) -> str:
     return f"{_GATEWAY_PROVIDER_ALIASES.get(provider, provider)}/{model}"
 
 
-# Every gateway pick shares one provider row, labelled and sourced by these two values (the browser mirrors them).
+# Every gateway pick shares one provider row, labelled and sourced by these two values.
 PROVIDER_LABEL = "Pi"
 SOURCE = "pi"
 

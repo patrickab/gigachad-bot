@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 import multiprocessing
 from multiprocessing.synchronize import Barrier
 from pathlib import Path
+from threading import Thread
 import time
 from uuid import UUID
 
@@ -16,11 +17,14 @@ from lib.storage.asset_store import AssetStore
 from lib.storage.changes import UserScope
 from lib.storage.storage_namespace import library_markdown
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.documents import documents_root_fixture  # noqa: F401
 from tests.support.stores import MemoryAssetStore
+
+pytestmark = pytest.mark.usefixtures("documents_root")
 
 
 def test_uploaded_images_are_numbered_img_nn_whatever_their_name() -> None:
-    uploads = ChatUploads(MemoryAssetStore(), "chat-1")  # type: ignore[arg-type]
+    uploads = ChatUploads(MemoryAssetStore(), "chat-1")
 
     names = [
         uploads.store(filename, b"px", mime, overwrite=False).name
@@ -41,7 +45,7 @@ def test_uploads_sent_together_each_get_a_name_of_their_own(monkeypatch) -> None
     monkeypatch.setattr(assets, "write", slow_write)
 
     def upload(content: bytes) -> str:
-        return ChatUploads(assets, "chat-1").store("photo.jpg", content, "image/jpeg", overwrite=False).name  # type: ignore[arg-type]
+        return ChatUploads(assets, "chat-1").store("photo.jpg", content, "image/jpeg", overwrite=False).name
 
     with ThreadPoolExecutor(3) as pool:
         names = sorted(pool.map(upload, (b"a", b"b", b"c")))
@@ -54,7 +58,7 @@ def test_a_parse_without_the_heavy_jobs_environment_tells_how_to_install_it(monk
         raise HeavyJobsEnvironmentError("Run uv sync")
 
     monkeypatch.setattr(attachments, "parse_pdf", parse_pdf)
-    uploads = ChatUploads(MemoryAssetStore(), "chat-1")  # type: ignore[arg-type]
+    uploads = ChatUploads(MemoryAssetStore(), "chat-1")
     uploads.store("paper.pdf", b"%PDF", "application/pdf", overwrite=False)
 
     [parsed] = asyncio.run(uploads.parse(["paper.pdf"]))
@@ -95,7 +99,7 @@ def test_images_stored_by_two_processes_at_once_are_both_kept(postgres_pool, cle
 
 
 def test_overwritten_image_and_deduplicated_text_keep_their_names() -> None:
-    uploads = ChatUploads(MemoryAssetStore(), "chat-1")  # type: ignore[arg-type]
+    uploads = ChatUploads(MemoryAssetStore(), "chat-1")
 
     assert uploads.store("plan.jpg", b"px", "image/jpeg", overwrite=True).name == "plan.jpg"
     assert [uploads.store("notes.txt", b"a", "text/plain", overwrite=False).name for _ in range(2)] == ["notes.txt", "notes (1).txt"]
@@ -103,12 +107,12 @@ def test_overwritten_image_and_deduplicated_text_keep_their_names() -> None:
 
 def test_a_replaced_pdf_loses_the_text_of_the_old_one() -> None:
     assets = MemoryAssetStore()
-    uploads = ChatUploads(assets, "chat-1")  # type: ignore[arg-type]
+    uploads = ChatUploads(assets, "chat-1")
     uploads.store("paper.pdf", b"old", "application/pdf", overwrite=False)
     assets.write("mineru_markdown", library_markdown("paper"), b"old text")
     assert asyncio.run(uploads.parse(["paper.pdf"]))[0].parsedMd == "old text"
 
-    ChatUploads(assets, "chat-2").store("paper.pdf", b"old", "application/pdf", overwrite=False)  # type: ignore[arg-type]
+    ChatUploads(assets, "chat-2").store("paper.pdf", b"old", "application/pdf", overwrite=False)
     assert assets.stat(library_markdown("paper")) is not None
 
     uploads.store("paper.pdf", b"new", "application/pdf", overwrite=True)
@@ -117,7 +121,7 @@ def test_a_replaced_pdf_loses_the_text_of_the_old_one() -> None:
 
 def test_a_users_markdown_survives_uploading_a_pdf_of_the_same_stem() -> None:
     assets = MemoryAssetStore()
-    uploads = ChatUploads(assets, "chat-1")  # type: ignore[arg-type]
+    uploads = ChatUploads(assets, "chat-1")
     uploads.store("paper.md", b"my notes", "text/markdown", overwrite=False)
 
     uploads.store("paper.pdf", b"pdf", "application/pdf", overwrite=False)
@@ -127,7 +131,7 @@ def test_a_users_markdown_survives_uploading_a_pdf_of_the_same_stem() -> None:
 
 def test_a_parse_never_leaves_its_text_to_another_pdf_of_the_same_name(monkeypatch) -> None:
     assets = MemoryAssetStore()
-    old, new = ChatUploads(assets, "chat-1"), ChatUploads(assets, "chat-2")  # type: ignore[arg-type]
+    old, new = ChatUploads(assets, "chat-1"), ChatUploads(assets, "chat-2")
     during_parse = [lambda: new.store("paper.pdf", b"NEW", "application/pdf", overwrite=False)]
 
     async def parse_pdf(pdf: Path, output_dir: Path) -> tuple[Path, Path]:
@@ -148,26 +152,37 @@ def test_a_parse_never_leaves_its_text_to_another_pdf_of_the_same_name(monkeypat
     assert [text(old), text(new), text(old)] == ["text of OLD", "text of NEW", "text of OLD"]
 
 
-def test_text_of_the_old_pdf_stored_while_it_is_replaced_does_not_stay(monkeypatch) -> None:
+def test_a_parse_ending_while_another_chat_replaces_the_pdf_leaves_no_old_text(monkeypatch) -> None:
     assets = MemoryAssetStore()
-    uploads = ChatUploads(assets, "chat-1")  # type: ignore[arg-type]
-    uploads.store("paper.pdf", b"old", "application/pdf", overwrite=False)
+    old, new = ChatUploads(assets, "chat-1"), ChatUploads(assets, "chat-2")
+    old.store("paper.pdf", b"old", "application/pdf", overwrite=False)
+    replacement = Thread(target=new.store, args=("paper.pdf", b"new", "application/pdf"), kwargs={"overwrite": False})
     write = assets.write
 
-    def write_after_a_late_parse(kind: str, logical_path: str, content: bytes, **options):
-        if kind == "pdf":
-            write("mineru_markdown", library_markdown("paper"), b"old text")
-        return write(kind, logical_path, content, **options)
+    async def parse_pdf(_: Path, output_dir: Path) -> tuple[Path, Path]:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        markdown = output_dir / "paper.md"
+        markdown.write_bytes(b"old text")
+        return markdown, output_dir / "images"
 
-    monkeypatch.setattr(assets, "write", write_after_a_late_parse)
-    uploads.store("paper.pdf", b"new", "application/pdf", overwrite=True)
+    def write_as_the_replacement_arrives(kind: str, *args, **kwargs):
+        if kind == "mineru_markdown":
+            replacement.start()
+            replacement.join(timeout=0.5)  # ends early unless the store keeps it out
+        return write(kind, *args, **kwargs)
 
+    monkeypatch.setattr(attachments, "parse_pdf", parse_pdf)
+    monkeypatch.setattr(assets, "write", write_as_the_replacement_arrives)
+    asyncio.run(old.parse(["paper.pdf"]))
+    replacement.join()
+
+    assert assets.read("PDFs/paper.pdf").content == b"new"
     assert assets.stat(library_markdown("paper")) is None
 
 
 def test_a_failed_replacement_leaves_no_text_of_the_old_pdf(monkeypatch) -> None:
     assets = MemoryAssetStore()
-    uploads = ChatUploads(assets, "chat-1")  # type: ignore[arg-type]
+    uploads = ChatUploads(assets, "chat-1")
     uploads.store("paper.pdf", b"old", "application/pdf", overwrite=False)
     assets.write("mineru_markdown", library_markdown("paper"), b"old text")
     asyncio.run(uploads.parse(["paper.pdf"]))

@@ -1,10 +1,7 @@
-// Normalises an explorer server address as a user pastes it into the absolute page URL the app's window loads.
-// - Pure; the app's prompt page (main.ts) calls it before storing an address, the Rust side only rechecks its shape
-// - The result always ends with `/`: the explorer requests everything relative to its page (contract
-//   explorer-page-embedding), so a path prefix of a reverse proxy works only with the slash
+// Turns an explorer server address as a user pastes it into the URL of the explorer's page.
 const WEB_PROTOCOLS = ["http:", "https:"];
 const HAS_SCHEME = /^[a-z][a-z\d+.-]*:\/\//i;
-// Whitespace, quotes, backticks and angle brackets a pasted address (e.g. from Markdown) often carries around it
+// What an address pasted from Markdown often carries around it
 const WRAPPING = /^[\s`'"<>]+|[\s`'"<>]+$/g;
 
 /** `input` as `http(s)://host[:port]/[path/]`: https when no scheme is given, query and fragment dropped. */
@@ -18,6 +15,7 @@ export function normalizeServerAddress(input: string): string {
   if (!WEB_PROTOCOLS.includes(url.protocol)) {
     throw new Error(`A server address is http or https, got "${input}"`);
   }
+  // The explorer requests everything relative to its page, so a path prefix works only with the slash
   const path = url.pathname.endsWith("/") ? url.pathname : `${url.pathname}/`;
   return `${url.origin}${path}`;
 }

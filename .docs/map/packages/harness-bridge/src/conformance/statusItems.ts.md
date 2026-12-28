@@ -30,11 +30,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerStatusItemSuite`](#interface-registerStatusItemSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/statusItems.ts:24-83` |
+| [`registerStatusItemSuite`](#interface-registerStatusItemSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/statusItems.ts:21-74` |
 
 <a id="interface-registerStatusItemSuite"></a>
 
-**`registerStatusItemSuite`** · `packages/harness-bridge/src/conformance/statusItems.ts:24-83` · function · ×1 files · ×1 uses
+**`registerStatusItemSuite`** · `packages/harness-bridge/src/conformance/statusItems.ts:21-74` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerStatusItemSuite(subject: ConformanceSubject): void

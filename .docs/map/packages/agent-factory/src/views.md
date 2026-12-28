@@ -78,9 +78,8 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`agentError`](views/agent-view.ts.md#interface-agentError) | function | ×2 | ×2 | An error as one line: `code: message · next: the way out`. | `packages/agent-factory/src/views/agent-view.ts:63-65` |
 | [`fenced`](views/cards.ts.md#interface-fenced) | function | ×2 | ×4 | `text` as a fenced block (output, logs): code, never markdown. | `packages/agent-factory/src/views/cards.ts:43-46` |
 | [`landPlanStore`](views/plan-card.ts.md#interface-landPlanStore) | constant | ×2 | ×2 | Lands one store of a plan (`finishPlan`), with the plan's report and landing card. | `packages/agent-factory/src/views/plan-card.ts:24` |
-| [`planAnswer`](views/plan-answer.ts.md#interface-planAnswer) | function | ×2 | ×2 | The plan's standing, its specifications with their state and every wave of the plan with its tasks, computed from the… | `packages/agent-factory/src/views/plan-answer.ts:89-108` |
-| [`planMarkdown`](views/plan-answer.ts.md#interface-planMarkdown) | function | ×2 | ×2 | The plan as one markdown document: per specification what was asked, then where it stands. | `packages/agent-factory/src/views/plan-answer.ts:119-130` |
-| [`planStageText`](views/plan-answer.ts.md#interface-planStageText) | function | ×2 | ×3 | The plan's stage in one line, alike in `plans.get`, `plans.report` and `run/report.md`. | `packages/agent-factory/src/views/plan-answer.ts:64-68` |
+| [`planAnswer`](views/plan-answer.ts.md#interface-planAnswer) | function | ×2 | ×2 | The plan's standing, its specifications with their state and every wave of the plan with its tasks, computed from the… | `packages/agent-factory/src/views/plan-answer.ts:82-101` |
+| [`planMarkdown`](views/plan-answer.ts.md#interface-planMarkdown) | function | ×2 | ×2 | The plan as one markdown document: per specification what was asked, then where it stands. | `packages/agent-factory/src/views/plan-answer.ts:112-123` |
 | [`present`](views/cards.ts.md#interface-present) | function | ×2 | ×2 | The card `build` makes (the first of several: the others are its subjects, `tasks.wait`'s) and the agent's text of… | `packages/agent-factory/src/views/cards.ts:697-708` |
 | [`proofCard`](views/cards.ts.md#interface-proofCard) | function | ×2 | ×3 | A gate proof: id, state, branch and commit, each step; the failing step's tail as text. | `packages/agent-factory/src/views/cards.ts:397-412` |
 | [`scoutCard`](views/cards.ts.md#interface-scoutCard) | function | ×2 | ×4 |  | `packages/agent-factory/src/views/cards.ts:309-323` |
@@ -126,11 +125,11 @@ For the overview of work, `tree-input.ts` first reads the records of waves, plan
 | [`row`](views/cards.ts.md#interface-row) | constant | ×1 | ×2 |  | `packages/agent-factory/src/views/cards.ts:48` |
 | [`sampleShapes`](views/view-fixtures.ts.md#interface-sampleShapes) | function | ×1 | ×1 | The shape of each published sample, as JSON carries it; a `workspaces.get` view carries no version of its own. | `packages/agent-factory/src/views/view-fixtures.ts:895-899` |
 | [`scrolled`](views/session-widget.ts.md#interface-scrolled) | function | ×1 | ×1 | The state after the wheel moved `delta` lines over `total` lines. | `packages/agent-factory/src/views/session-widget.ts:536-540` |
-| [`servedSpecifications`](views/plan-answer.ts.md#interface-servedSpecifications) | function | ×1 | ×1 | The ids of `served` that are specifications of the plan: an id removed from the brainstorm since serves none. | `packages/agent-factory/src/views/plan-answer.ts:71-74` |
+| [`servedSpecifications`](views/plan-answer.ts.md#interface-servedSpecifications) | function | ×1 | ×1 | The ids of `served` that are specifications of the plan: an id removed from the brainstorm since serves none. | `packages/agent-factory/src/views/plan-answer.ts:64-67` |
 | [`slimAnswer`](views/brainstorm-settled.ts.md#interface-slimAnswer) | function | ×1 | ×1 | The answer of `brainstorm.get` with `foldEnded`. | `packages/agent-factory/src/views/brainstorm-settled.ts:119-134` |
-| [`specificationState`](views/plan-answer.ts.md#interface-specificationState) | function | ×1 | ×1 | A wave counts whole in every specification it serves, so their costs need not add up to the plan's total. | `packages/agent-factory/src/views/plan-answer.ts:77-80` |
+| [`specificationState`](views/plan-answer.ts.md#interface-specificationState) | function | ×1 | ×1 | A wave counts whole in every specification it serves, so their costs need not add up to the plan's total. | `packages/agent-factory/src/views/plan-answer.ts:70-73` |
 | [`summaryNotice`](views/cards.ts.md#interface-summaryNotice) | function | ×1 | ×1 | `notice` of a card with a summary for the user, its text the brief: the summary whole, no other detail. | `packages/agent-factory/src/views/cards.ts:785-788` |
-| [`surroundingsText`](views/plan-answer.ts.md#interface-surroundingsText) | function | ×1 | ×1 | The waves of the plan of `fold` and those linked to it through the chain, a line each, grouped by their relation to it;… | `packages/agent-factory/src/views/plan-answer.ts:159-189` |
+| [`surroundingsText`](views/plan-answer.ts.md#interface-surroundingsText) | function | ×1 | ×1 | The waves of the plan of `fold` and those linked to it through the chain, a line each, grouped by their relation to it;… | `packages/agent-factory/src/views/plan-answer.ts:152-182` |
 | [`taskDetail`](views/task-detail.ts.md#interface-taskDetail) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/task-detail.ts:24-30` |
 | [`taskNoticeCard`](views/cards.ts.md#interface-taskNoticeCard) | function | ×1 | ×1 | A task's notice: its card, a blocked one's failure cut to its first error lines and the file that holds it whole. | `packages/agent-factory/src/views/cards.ts:176-181` |
 | [`taskState`](views/cards.ts.md#interface-taskState) | function | ×1 | ×2 |  | `packages/agent-factory/src/views/cards.ts:75-77` |
@@ -210,7 +209,7 @@ export const landPlanStore: LandPlanStore
 
 Lands one store of a plan (`finishPlan`), with the plan's report and landing card.
 
-**`planAnswer`** · `packages/agent-factory/src/views/plan-answer.ts:89-108` · function · ×2 files · ×2 uses
+**`planAnswer`** · `packages/agent-factory/src/views/plan-answer.ts:82-101` · function · ×2 files · ×2 uses
 
 ```ts
 export async function planAnswer(store: string): Promise<PlanAnswer>
@@ -218,21 +217,13 @@ export async function planAnswer(store: string): Promise<PlanAnswer>
 
 The plan's standing, its specifications with their state and every wave of the plan with its tasks, computed from the waves' logs.
 
-**`planMarkdown`** · `packages/agent-factory/src/views/plan-answer.ts:119-130` · function · ×2 files · ×2 uses
+**`planMarkdown`** · `packages/agent-factory/src/views/plan-answer.ts:112-123` · function · ×2 files · ×2 uses
 
 ```ts
 export function planMarkdown(state: PlanAnswer): string
 ```
 
 The plan as one markdown document: per specification what was asked, then where it stands.
-
-**`planStageText`** · `packages/agent-factory/src/views/plan-answer.ts:64-68` · function · ×2 files · ×3 uses
-
-```ts
-export function planStageText({ stage, landed, landingFailure }: PlanStageFields): string
-```
-
-The plan's stage in one line, alike in `plans.get`, `plans.report` and `run/report.md`.
 
 **`present`** · `packages/agent-factory/src/views/cards.ts:697-708` · function · ×2 files · ×2 uses
 
@@ -590,7 +581,7 @@ export function scrolled(state: WidgetState, delta: number, total: number): Widg
 
 The state after the wheel moved `delta` lines over `total` lines.
 
-**`servedSpecifications`** · `packages/agent-factory/src/views/plan-answer.ts:71-74` · function · ×1 files · ×1 uses
+**`servedSpecifications`** · `packages/agent-factory/src/views/plan-answer.ts:64-67` · function · ×1 files · ×1 uses
 
 ```ts
 export function servedSpecifications(served: string[] | undefined, specifications: readonly { id: string }[]): string[]
@@ -606,7 +597,7 @@ export function slimAnswer(answer: BrainstormAnswer): BrainstormSlimAnswer
 
 The answer of `brainstorm.get` with `foldEnded`.
 
-**`specificationState`** · `packages/agent-factory/src/views/plan-answer.ts:77-80` · function · ×1 files · ×1 uses
+**`specificationState`** · `packages/agent-factory/src/views/plan-answer.ts:70-73` · function · ×1 files · ×1 uses
 
 ```ts
 export function specificationState(specification: PlanSpecification, waves: readonly { tag: string; cost: number | null; specifications: string[] }[]): SpecificationState
@@ -622,7 +613,7 @@ export function summaryNotice(key: string, origin: string, title: string, build:
 
 `notice` of a card with a summary for the user, its text the brief: the summary whole, no other detail.
 
-**`surroundingsText`** · `packages/agent-factory/src/views/plan-answer.ts:159-189` · function · ×1 files · ×1 uses
+**`surroundingsText`** · `packages/agent-factory/src/views/plan-answer.ts:152-182` · function · ×1 files · ×1 uses
 
 ```ts
 export async function surroundingsText(fold: WaveFold & { plan: string }): Promise<string | null>

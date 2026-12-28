@@ -1,6 +1,6 @@
 # `src/frontend/components/diagram/PictureFrame.css`
 
-The frame of a drawn diagram (`PictureFrame.tsx`), which sets its height and moves the layer in it.
+The frame of a drawn diagram and the layer that is panned and zoomed in it.
 
 ## Directory
 

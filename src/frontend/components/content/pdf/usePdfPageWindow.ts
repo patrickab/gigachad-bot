@@ -1,53 +1,48 @@
+// Decides which pages of the scrolling PDF viewer are drawn sharply and which only hold a low-res picture (placeholder).
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type RefObject } from "react"
 
-// pages within two viewport heights above or below the visible area keep a rendered canvas
+/** Pages this close to the visible area are drawn sharply. */
 const MOUNT_MARGIN = "200% 0px"
-// pages this close keep a low-res placeholder, so scrolling never shows a blank page
+/** Pages this close hold a placeholder. */
 const PLACEHOLDER_MARGIN = "1500% 0px"
-// scrolling must rest this long before a placeholder renders, so it never competes with visible pages
+/** Scrolling must rest this long before a placeholder renders, which would compete with the visible pages. */
 const PLACEHOLDER_IDLE_MS = 120
 
 type PageSetUpdate = (update: (previous: ReadonlySet<number>) => ReadonlySet<number>) => void
 
 export interface PdfPageWindow {
-  /** Pages that hold a live canvas. */
+  /** Pages to draw sharply. */
   nearPages: ReadonlySet<number>
-  /** Pages that hold a low-res placeholder. */
+  /** Pages to hold a placeholder, `nearPages` among them. */
   keepPages: ReadonlySet<number>
   /** Mounted page slots by page number. */
   slotsRef: RefObject<Map<number, HTMLDivElement>>
   registerSlot: (pageNumber: number, slot: HTMLDivElement | null) => void
   onPlaceholderChange: (pageNumber: number, settled: boolean) => void
-  /** The page rendering its placeholder. */
+  /** The one page that renders its placeholder now. */
   activePlaceholderTarget: number | null
-  /** Record a scroll, so placeholders wait for scrolling to rest. */
+  /** To call on every scroll: placeholders wait until scrolling rests. */
   markScrolled: () => void
 }
 
-/**
- * Which pages of the scroller hold a canvas or a placeholder, and the one-at-a-time placeholder scheduler.
- *
- * - `ready`: the pages are laid out, placeholders may render
- * - `currentPageRef`: the page placeholders render outward from
- */
+/** The page window of `scrollRef`. Placeholders render one at a time once `ready`, outward from the page of `currentPageRef`. */
 export function usePdfPageWindow(scrollRef: RefObject<HTMLDivElement | null>, ready: boolean, currentPageRef: RefObject<number>): PdfPageWindow {
   const [nearPages, setNearPages] = useState<ReadonlySet<number>>(() => new Set())
   const [keepPages, setKeepPages] = useState<ReadonlySet<number>>(() => new Set())
-  // the one page currently rendering its placeholder
   const [placeholderTarget, setPlaceholderTarget] = useState<number | null>(null)
   const settledPlaceholdersRef = useRef(new Set<number>())
   const lastScrollRef = useRef(0)
   const slotsRef = useRef(new Map<number, HTMLDivElement>())
   const pageObserversRef = useRef<IntersectionObserver[]>([])
 
-  // Track pages near the viewport: `nearPages` hold a canvas, `keepPages` a placeholder. A hidden scroller (inactive tab) reports nothing visible, its pages stay as they are.
   useEffect(() => {
     const scroller = scrollRef.current
     if (!scroller) return
     const observe = (rootMargin: string, setPages: PageSetUpdate) =>
       new IntersectionObserver((entries) => {
+        // A hidden scroller (inactive tab) reports nothing visible: its pages stay as they are
         if (!entries[0]?.rootBounds?.height) return
         setPages((previous) => {
           const next = new Set(previous)
@@ -89,10 +84,8 @@ export function usePdfPageWindow(scrollRef: RefObject<HTMLDivElement | null>, re
     lastScrollRef.current = performance.now()
   }, [])
 
-  // A target that got a live canvas or left the kept band is dropped, its scratch render cancels.
   const activePlaceholderTarget = placeholderTarget != null && !nearPages.has(placeholderTarget) && keepPages.has(placeholderTarget) ? placeholderTarget : null
 
-  // While scrolling rests, render placeholders one page at a time for kept pages that have none, nearest to the current page first.
   useEffect(() => {
     if (!ready || activePlaceholderTarget != null) return
     let timer: ReturnType<typeof setTimeout>

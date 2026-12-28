@@ -55,16 +55,16 @@ The present button in the LaTeX editor opens the presenter window as a popup wit
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PresentButton`](present/PresentButton.tsx.md#interface-PresentButton) | function | ×1 | ×1 | Opens the presenter window on a fresh channel, the presenter opens the audience window from there. Turns red when the… | `src/frontend/features/latex/present/PresentButton.tsx:9-20` |
-| [`parsePresentQuery`](present/presentParams.ts.md#interface-parsePresentQuery) | function | ×1 | ×1 | The presentation window a `/present` query string describes, null when it is incomplete. | `src/frontend/features/latex/present/presentParams.ts:23-30` |
+| [`PresentButton`](present/PresentButton.tsx.md#interface-PresentButton) | function | ×1 | ×1 | Turns red when the browser blocks the popup. | `src/frontend/features/latex/present/PresentButton.tsx:10-21` |
+| [`parsePresentQuery`](present/presentParams.ts.md#interface-parsePresentQuery) | function | ×1 | ×1 | Null when the query is incomplete. | `src/frontend/features/latex/present/presentParams.ts:23-30` |
 
-**`PresentButton`** · `src/frontend/features/latex/present/PresentButton.tsx:9-20` · function · ×1 files · ×1 uses
+**`PresentButton`** · `src/frontend/features/latex/present/PresentButton.tsx:10-21` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PresentButton({ pdfUrl }: { pdfUrl: string | null })
 ```
 
-Opens the presenter window on a fresh channel, the presenter opens the audience window from there. Turns red when the browser blocks the popup.
+Turns red when the browser blocks the popup.
 
 **`parsePresentQuery`** · `src/frontend/features/latex/present/presentParams.ts:23-30` · function · ×1 files · ×1 uses
 
@@ -72,4 +72,4 @@ Opens the presenter window on a fresh channel, the presenter opens the audience 
 export function parsePresentQuery(search: string): PresentParams | null
 ```
 
-The presentation window a `/present` query string describes, null when it is incomplete.
+Null when the query is incomplete.

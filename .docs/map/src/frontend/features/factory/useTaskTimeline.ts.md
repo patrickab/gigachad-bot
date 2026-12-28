@@ -45,43 +45,40 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTaskTimeline`](#interface-useTaskTimeline) | function | ×3 | ×3 | The timeline of task `taskId`, in append order. | `src/frontend/features/factory/useTaskTimeline.ts:91-112` |
-| [`TimelineMessage`](#interface-TimelineMessage) | type | ×1 | ×1 | A message of the round's conversation: the user's or the coder's text, or the coder's question to the user. | `src/frontend/features/factory/useTaskTimeline.ts:14` |
-| [`TimelineRound`](#interface-TimelineRound) | interface | ×1 | ×1 |  | `src/frontend/features/factory/useTaskTimeline.ts:16-25` |
-| [`TimelineStep`](#interface-TimelineStep) | type | ×1 | ×1 | What ran in a round: a hook or gate, the review, the merge. | `src/frontend/features/factory/useTaskTimeline.ts:11` |
-| [`groupTimeline`](#interface-groupTimeline) | function | ×1 | ×1 | Group timeline entries in append order by round. | `src/frontend/features/factory/useTaskTimeline.ts:40-79` |
-| [`Timeline`](#interface-Timeline) | interface | ×0 | ×0 |  | `src/frontend/features/factory/useTaskTimeline.ts:27-31` |
+| [`useTaskTimeline`](#interface-useTaskTimeline) | function | ×3 | ×3 | The timeline of task `taskId`, in append order; key the owner by the task. | `src/frontend/features/factory/useTaskTimeline.ts:79-101` |
+| [`TimelineMessage`](#interface-TimelineMessage) | type | ×1 | ×1 | A message of a round's conversation; a `question` is the coder's to the user. | `src/frontend/features/factory/useTaskTimeline.ts:12` |
+| [`TimelineRound`](#interface-TimelineRound) | interface | ×1 | ×1 |  | `src/frontend/features/factory/useTaskTimeline.ts:14-22` |
+| [`TimelineStep`](#interface-TimelineStep) | type | ×1 | ×1 | What ran in a round: a hook or gate, the review, the merge. | `src/frontend/features/factory/useTaskTimeline.ts:9` |
+| [`groupTimeline`](#interface-groupTimeline) | function | ×1 | ×1 | Groups timeline entries in append order by round; an entry that names no round joins the newest one. | `src/frontend/features/factory/useTaskTimeline.ts:31-70` |
+| [`Timeline`](#interface-Timeline) | interface | ×0 | ×0 |  | `src/frontend/features/factory/useTaskTimeline.ts:24-28` |
 
 <a id="interface-useTaskTimeline"></a>
 
-**`useTaskTimeline`** · `src/frontend/features/factory/useTaskTimeline.ts:91-112` · function · ×3 files · ×3 uses
+**`useTaskTimeline`** · `src/frontend/features/factory/useTaskTimeline.ts:79-101` · function · ×3 files · ×3 uses
 
 ```ts
 export function useTaskTimeline(taskId: string, sessionId: string, running: boolean): { entries: FactoryTimelineEntry[]; error: string }
 ```
 
-The timeline of task `taskId`, in append order.
+The timeline of task `taskId`, in append order; key the owner by the task.
 
-- Reads all of it once, then on from the last answer's `next` on each news of the task's session `sessionId`, and on
-  the slow fallback while `running`; nothing while the page is hidden or the app tab is not in front, one read when it
-  shows again
-- `sessionId` is empty until it is known: the timeline is read once all the same, its news are followed from then on
-- `taskId` is fixed per mount: key the owner by task
-- A failed read keeps the entries and sets `error`, the next successful one clears it
+- Read again on each news of the task's session, while the page is visible and the app tab in front
+- `sessionId` may be empty while it is not known yet
+- A failed read keeps the entries
 
 <a id="interface-TimelineMessage"></a>
 
-**`TimelineMessage`** · `src/frontend/features/factory/useTaskTimeline.ts:14` · type · ×1 files · ×1 uses
+**`TimelineMessage`** · `src/frontend/features/factory/useTaskTimeline.ts:12` · type · ×1 files · ×1 uses
 
 ```ts
 export type TimelineMessage
 ```
 
-A message of the round's conversation: the user's or the coder's text, or the coder's question to the user.
+A message of a round's conversation; a `question` is the coder's to the user.
 
 <a id="interface-TimelineRound"></a>
 
-**`TimelineRound`** · `src/frontend/features/factory/useTaskTimeline.ts:16-25` · interface · ×1 files · ×1 uses
+**`TimelineRound`** · `src/frontend/features/factory/useTaskTimeline.ts:14-22` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface TimelineRound
@@ -89,7 +86,7 @@ export interface TimelineRound
 
 <a id="interface-TimelineStep"></a>
 
-**`TimelineStep`** · `src/frontend/features/factory/useTaskTimeline.ts:11` · type · ×1 files · ×1 uses
+**`TimelineStep`** · `src/frontend/features/factory/useTaskTimeline.ts:9` · type · ×1 files · ×1 uses
 
 ```ts
 export type TimelineStep
@@ -99,21 +96,17 @@ What ran in a round: a hook or gate, the review, the merge.
 
 <a id="interface-groupTimeline"></a>
 
-**`groupTimeline`** · `src/frontend/features/factory/useTaskTimeline.ts:40-79` · function · ×1 files · ×1 uses
+**`groupTimeline`** · `src/frontend/features/factory/useTaskTimeline.ts:31-70` · function · ×1 files · ×1 uses
 
 ```ts
 export function groupTimeline(entries: readonly FactoryTimelineEntry[]): Timeline
 ```
 
-Group timeline entries in append order by round.
-
-- Gates, reviews and states join the round they name, a merge, a started task, a message and a question (they name
-  none) the newest round: the extension records a round before the coder turn it opens, and an answer continues it
-- A round's `state` is the last one written for it: the approval and the merge of a round stay in its group
+Groups timeline entries in append order by round; an entry that names no round joins the newest one.
 
 <a id="interface-Timeline"></a>
 
-**`Timeline`** · `src/frontend/features/factory/useTaskTimeline.ts:27-31` · interface · ×0 files · ×0 uses
+**`Timeline`** · `src/frontend/features/factory/useTaskTimeline.ts:24-28` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface Timeline

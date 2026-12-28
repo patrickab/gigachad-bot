@@ -1,6 +1,4 @@
-// What kind of content a file's text is, decided from its path and text alone, so every view shows a file as the same thing.
-// - How a kind is drawn is each view's choice: the file picker shows HTML as source
-// - Images and PDFs are told apart by path before any text is read: `kindOf` of `lib/paths`
+// Decides from a text file's path and content what kind of content it is, so that every view treats a file alike.
 import { extOf, kindOf } from "@/lib/paths"
 import { isRecord } from "@/lib/utils"
 import { isPlotFigure, type PlotFigure } from "./types"
@@ -21,12 +19,12 @@ export type FileContent =
 /**
  * The figure a `.json` document holds, null when it holds none.
  *
- * - `.plot.json` (the plot tool's documents): any JSON object, Plotly validates the interior
+ * - `.plot.json` (the plot tool's documents): any JSON object
  * - Any other `.json`: only what `fig.to_json()` writes, a `data` array of traces beside a `layout` object
  */
 function plotFigureOf(path: string, text: string): PlotFigure | null {
   const isPlotTool = path.endsWith(PLOT_DOCUMENT_SUFFIX)
-  // Cheap guards first: a large unrelated JSON file is edited per keystroke and must not be parsed each time.
+  // Cheap guards first: a large unrelated JSON file must not be parsed on every keystroke
   if (!isPlotTool && (!path.endsWith(".json") || !text.includes('"data"') || !text.includes('"layout"'))) return null
   try {
     const parsed: unknown = JSON.parse(text)
@@ -46,7 +44,7 @@ export function withoutToolHeading(text: string): string {
   return text.replace(TOOL_HEADING, "")
 }
 
-/** A markmap fence, or the diagram tool's header plus a mermaid fence: a note that merely contains a mermaid block is ordinary Markdown. */
+// A note that merely contains a mermaid block is ordinary Markdown
 function isDiagramDocument(text: string): boolean {
   return /```markmap\b/i.test(text) || TOOL_HEADING.test(text)
 }

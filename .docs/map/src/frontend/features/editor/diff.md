@@ -29,7 +29,7 @@ For the folder diff, `useRootDiff.ts` reads the changed files when the view beco
 | Name                                                     | Description |
 | -------------------------------------------------------- | --- |
 | [`BranchDiff.tsx`](diff/BranchDiff.tsx.md)               | Diff view of a branch (factory task or thread workspace) with line comments, without file editing |
-| [`DiffSurface.tsx`](diff/DiffSurface.tsx.md)             | The diff view itself: the changed files beside per-file diff sections with review comments. |
+| [`DiffSurface.tsx`](diff/DiffSurface.tsx.md)             | The diff view: the changed files as a tree, in the app's sidebar where there is one, beside one section of diff and… |
 | [`DiffViewer.tsx`](diff/DiffViewer.tsx.md)               | Folder diff view of a git checkout: live changes, line notes, sending the review, editing a file in Neovim |
 | [`FileSection.tsx`](diff/FileSection.tsx.md)             | Renders one file of a diff, unified or side by side, with its review notes under their lines |
 | [`LazyDiffViewer.ts`](diff/LazyDiffViewer.ts.md)         | Loads the code review views (folder diff, branch diff) on demand, in the browser only |
@@ -71,29 +71,28 @@ For the folder diff, `useRootDiff.ts` reads the changed files when the view beco
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BranchDiffFile`](diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×3 | ×5 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:9-20` |
-| [`useBranchDiff`](diff/useBranchDiff.ts.md#interface-useBranchDiff) | function | ×3 | ×3 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:22-56` |
-| [`useBranchReview`](diff/useBranchDiff.ts.md#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: comments kept under `key`, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:59-64` |
-| [`BranchDiff`](diff/BranchDiff.tsx.md#interface-BranchDiff) | function | ×1 | ×1 | A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the… | `src/frontend/features/editor/diff/BranchDiff.tsx:14-21` |
-| [`Draft`](diff/useReviewSession.ts.md#interface-Draft) | type | ×1 | ×1 | New note when noteId is null, otherwise an existing note. | `src/frontend/features/editor/diff/useReviewSession.ts:17` |
-| [`LazyBranchDiff`](diff/LazyDiffViewer.ts.md#interface-LazyBranchDiff) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/LazyDiffViewer.ts:12-15` |
-| [`LazyDiffViewer`](diff/LazyDiffViewer.ts.md#interface-LazyDiffViewer) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the diff and review surfaces in the start page's… | `src/frontend/features/editor/diff/LazyDiffViewer.ts:7-10` |
-| [`NO_NOTES`](diff/useReviewSession.ts.md#interface-NO_NOTES) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/useReviewSession.ts:26` |
-| [`ReviewActions`](diff/useReviewSession.ts.md#interface-ReviewActions) | type | ×1 | ×4 |  | `src/frontend/features/editor/diff/useReviewSession.ts:19-24` |
-| [`ReviewNote`](diff/review.ts.md#interface-ReviewNote) | interface | ×1 | ×4 |  | `src/frontend/features/editor/diff/review.ts:24-27` |
-| [`anchorAt`](diff/review.ts.md#interface-anchorAt) | function | ×1 | ×1 | Anchor at `lines[index]`, quoting neighbours within the same hunk. | `src/frontend/features/editor/diff/review.ts:34-45` |
-| [`locateNote`](diff/review.ts.md#interface-locateNote) | function | ×1 | ×1 | Resolve by line text and adjacent same-side context, leaving ambiguous matches outdated. | `src/frontend/features/editor/diff/review.ts:48-82` |
-| [`useReviewSession`](diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×1 | ×1 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
+| [`BranchDiffFile`](diff/branchPatch.ts.md#interface-BranchDiffFile) | interface | ×3 | ×5 |  | `src/frontend/features/editor/diff/branchPatch.ts:6-16` |
+| [`useBranchDiff`](diff/useBranchDiff.ts.md#interface-useBranchDiff) | function | ×3 | ×3 | The files of the diff `read` answers, undefined until the first answer. | `src/frontend/features/editor/diff/useBranchDiff.ts:20-54` |
+| [`useBranchReview`](diff/useBranchDiff.ts.md#interface-useBranchReview) | function | ×3 | ×3 | The review of `files` as the diff views take it: the comments `storedNotes` holds, sent to `target`. | `src/frontend/features/editor/diff/useBranchDiff.ts:57-62` |
+| [`useReviewNotes`](diff/review.ts.md#interface-useReviewNotes) | function | ×3 | ×3 | The pending notes of `root`, kept across reloads. | `src/frontend/features/editor/diff/review.ts:125-136` |
+| [`BranchDiff`](diff/BranchDiff.tsx.md#interface-BranchDiff) | function | ×1 | ×1 | `files` is undefined while the first read runs, `root` names the branch. | `src/frontend/features/editor/diff/BranchDiff.tsx:12-18` |
+| [`Draft`](diff/useReviewSession.ts.md#interface-Draft) | type | ×1 | ×1 | `noteId` is null for a new note. | `src/frontend/features/editor/diff/useReviewSession.ts:15` |
+| [`LazyBranchDiff`](diff/LazyDiffViewer.ts.md#interface-LazyBranchDiff) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/LazyDiffViewer.ts:11-14` |
+| [`LazyDiffViewer`](diff/LazyDiffViewer.ts.md#interface-LazyDiffViewer) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/LazyDiffViewer.ts:6-9` |
+| [`NO_NOTES`](diff/useReviewSession.ts.md#interface-NO_NOTES) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/useReviewSession.ts:24` |
+| [`ReviewActions`](diff/useReviewSession.ts.md#interface-ReviewActions) | type | ×1 | ×4 |  | `src/frontend/features/editor/diff/useReviewSession.ts:17-22` |
+| [`ReviewNote`](diff/review.ts.md#interface-ReviewNote) | interface | ×1 | ×4 |  | `src/frontend/features/editor/diff/review.ts:21-24` |
+| [`anchorAt`](diff/review.ts.md#interface-anchorAt) | function | ×1 | ×1 |  | `src/frontend/features/editor/diff/review.ts:30-41` |
+| [`locateNote`](diff/review.ts.md#interface-locateNote) | function | ×1 | ×1 | The index of the note's line in `lines`, null when it is gone or ambiguous. | `src/frontend/features/editor/diff/review.ts:44-78` |
+| [`useReviewSession`](diff/useReviewSession.ts.md#interface-useReviewSession) | function | ×1 | ×1 | `send` clears the notes it sent to `review`; without `review` it copies them and keeps them. | `src/frontend/features/editor/diff/useReviewSession.ts:27-78` |
 
-**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:9-20` · interface · ×3 files · ×5 uses
+**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:6-16` · interface · ×3 files · ×5 uses
 
 ```ts
 export interface BranchDiffFile
 ```
 
-One file of a branch's diff, shaped like a changed file of a root diff.
-
-**`useBranchDiff`** · `src/frontend/features/editor/diff/useBranchDiff.ts:22-56` · function · ×3 files · ×3 uses
+**`useBranchDiff`** · `src/frontend/features/editor/diff/useBranchDiff.ts:20-54` · function · ×3 files · ×3 uses
 
 ```ts
 export function useBranchDiff(read: () => Promise<BranchChanges>, revision: string | number, isEnabled: boolean): { files: BranchDiffFile[] | undefined; error: string }
@@ -101,91 +100,93 @@ export function useBranchDiff(read: () => Promise<BranchChanges>, revision: stri
 
 The files of the diff `read` answers, undefined until the first answer.
 
-- Read only while `isEnabled`: when first enabled and whenever `revision` differs from the one read last
-- The files read last stay held while disabled and until the new ones arrive
-- `read` has to keep its identity: a new one is another diff, read at once, and the files of the former one are dropped
+- Reads only while `isEnabled`, and again when `revision` changed; the files read last stay until the new ones arrive
+- `read` must keep its identity: a new one means another diff
 
-**`useBranchReview`** · `src/frontend/features/editor/diff/useBranchDiff.ts:59-64` · function · ×3 files · ×3 uses
+**`useBranchReview`** · `src/frontend/features/editor/diff/useBranchDiff.ts:57-62` · function · ×3 files · ×3 uses
 
 ```ts
-export function useBranchReview(key: string, files: BranchDiffFile[] | undefined, target: ReviewTarget)
+export function useBranchReview(storedNotes: StoredReviewNotes, files: BranchDiffFile[] | undefined, target: ReviewTarget)
 ```
 
-The review of `files` as the diff views take it: comments kept under `key`, sent to `target`.
+The review of `files` as the diff views take it: the comments `storedNotes` holds, sent to `target`.
 
-**`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:14-21` · function · ×1 files · ×1 uses
+**`useReviewNotes`** · `src/frontend/features/editor/diff/review.ts:125-136` · function · ×3 files · ×3 uses
+
+```ts
+export function useReviewNotes(root: string): StoredReviewNotes
+```
+
+The pending notes of `root`, kept across reloads.
+
+**`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:12-18` · function · ×1 files · ×1 uses
 
 ```tsx
 export function BranchDiff({ files, root, review, renderAsk, onClose, isShown, start }: {
   files: BranchDiffFile[] | undefined; root: string; review: BranchDiffReview; renderAsk?: (props: AskProps) => ReactNode; onClose?: () => void
-  /** As in `DiffSurface`. */
   isShown?: boolean
   start?: DiffStartChoice
 })
 ```
 
-A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the branch.
+`files` is undefined while the first read runs, `root` names the branch.
 
-**`Draft`** · `src/frontend/features/editor/diff/useReviewSession.ts:17` · type · ×1 files · ×1 uses
+**`Draft`** · `src/frontend/features/editor/diff/useReviewSession.ts:15` · type · ×1 files · ×1 uses
 
 ```ts
 export type Draft
 ```
 
-New note when noteId is null, otherwise an existing note.
+`noteId` is null for a new note.
 
-**`LazyBranchDiff`** · `src/frontend/features/editor/diff/LazyDiffViewer.ts:12-15` · constant · ×1 files · ×1 uses
+**`LazyBranchDiff`** · `src/frontend/features/editor/diff/LazyDiffViewer.ts:11-14` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyBranchDiff
 ```
 
-**`LazyDiffViewer`** · `src/frontend/features/editor/diff/LazyDiffViewer.ts:7-10` · constant · ×1 files · ×1 uses
+**`LazyDiffViewer`** · `src/frontend/features/editor/diff/LazyDiffViewer.ts:6-9` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyDiffViewer
 ```
 
-Own module, like LazyAnnotatedPdfViewer: a static import would put the diff and review surfaces in the start page's bundle.
-
-**`NO_NOTES`** · `src/frontend/features/editor/diff/useReviewSession.ts:26` · constant · ×1 files · ×1 uses
+**`NO_NOTES`** · `src/frontend/features/editor/diff/useReviewSession.ts:24` · constant · ×1 files · ×1 uses
 
 ```ts
 export const NO_NOTES: ReviewNote[]
 ```
 
-**`ReviewActions`** · `src/frontend/features/editor/diff/useReviewSession.ts:19-24` · type · ×1 files · ×4 uses
+**`ReviewActions`** · `src/frontend/features/editor/diff/useReviewSession.ts:17-22` · type · ×1 files · ×4 uses
 
 ```ts
 export type ReviewActions
 ```
 
-**`ReviewNote`** · `src/frontend/features/editor/diff/review.ts:24-27` · interface · ×1 files · ×4 uses
+**`ReviewNote`** · `src/frontend/features/editor/diff/review.ts:21-24` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface ReviewNote extends NoteAnchor
 ```
 
-**`anchorAt`** · `src/frontend/features/editor/diff/review.ts:34-45` · function · ×1 files · ×1 uses
+**`anchorAt`** · `src/frontend/features/editor/diff/review.ts:30-41` · function · ×1 files · ×1 uses
 
 ```ts
 export function anchorAt(path: string, lines: PatchLine[], index: number, side: ReviewSide): NoteAnchor | null
 ```
 
-Anchor at `lines[index]`, quoting neighbours within the same hunk.
-
-**`locateNote`** · `src/frontend/features/editor/diff/review.ts:48-82` · function · ×1 files · ×1 uses
+**`locateNote`** · `src/frontend/features/editor/diff/review.ts:44-78` · function · ×1 files · ×1 uses
 
 ```ts
 export function locateNote(anchor: NoteAnchor, lines: PatchLine[]): number | null
 ```
 
-Resolve by line text and adjacent same-side context, leaving ambiguous matches outdated.
+The index of the note's line in `lines`, null when it is gone or ambiguous.
 
-**`useReviewSession`** · `src/frontend/features/editor/diff/useReviewSession.ts:29-81` · function · ×1 files · ×1 uses
+**`useReviewSession`** · `src/frontend/features/editor/diff/useReviewSession.ts:27-78` · function · ×1 files · ×1 uses
 
 ```ts
-export function useReviewSession(root: string, review: ReviewTarget | undefined, files: RootDiffFiles["files"], patches: Record<string, FilePatch>)
+export function useReviewSession({ notes, update: updateNotes }: StoredReviewNotes, review: ReviewTarget | undefined, files: RootDiffFiles["files"], patches: Record<string, FilePatch>)
 ```
 
-Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard.
+`send` clears the notes it sent to `review`; without `review` it copies them and keeps them.

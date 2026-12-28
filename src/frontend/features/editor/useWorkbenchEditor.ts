@@ -1,20 +1,21 @@
-// One Neovim session over a workbench's files: the shown file plus every file shown since, as hidden buffers.
+// One Neovim session over several files on disk: the shown one and those shown before, each kept in step with its file.
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState, type RefObject } from "react"
-import { useNeovimTerminal, type NeovimSelection, type NeovimStatus, type NeovimTerminal } from "./NeovimEditor"
+import { useNeovimTerminal, type NeovimSelection, type NeovimStatus } from "./NeovimEditor"
 import type { NeovimCommand } from "./neovimProtocol"
+import type { TerminalHandle } from "./terminalSlot"
 import { useFollowFiles } from "@/hooks/useFollowFiles"
 import { loadFailureOf, type FileLoadFailure } from "@/hooks/useRootFileDocument"
 import { loadFileViewerText, writeRootFile, onFileMove, syncCursorReady } from "@/lib/client"
 import { baseName } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 
-/** Time between tries to show a file while Neovim's session is not open yet. */
-const OPEN_RETRY_MS = 200
+/** A place in a file: 1-based `line`, 0-based UTF-8 byte `column`. */
+interface Spot { path: string; line: number; column: number }
 
 interface WorkbenchEditorOptions {
-  /** The shown file. The first path starts the session, another one under the same session switches Neovim's buffer to it. */
+  /** The shown file. A change switches Neovim to it. */
   path: string
   /** Whether Neovim may run. */
   enabled: boolean
@@ -22,68 +23,61 @@ interface WorkbenchEditorOptions {
   onPathChange: (path: string) => void
   /** A `:w` left the file at `path` holding `text`. */
   onSaved?: (text: string, path: string) => void
-  /** `:q` in Neovim. */
+  /** `:q` in Neovim. An owner that stays mounted has a fresh session when it shows the editor again. */
   onClose: () => void
-  /** Visual-mode `<leader>a` picked lines; without it the keymap is not installed. */
+  /** Visual-mode `<leader>a` picked lines; without a handler the keymap is not installed. */
   onSelection?: (selection: NeovimSelection) => void
-  /** Normal-mode `<leader>v` in a `.tex` buffer asked for the PDF spot of 1-based `line` of the file at `path`. */
+  /** Normal-mode `<leader>v` in a `.tex` buffer, `line` is 1-based. */
   onForwardSearch?: (path: string, line: number) => void
-  /** What went wrong beside the editor (a file that did not open, a command Neovim could not take), null after the next success. */
+  /** Why a file did not open or Neovim did not take a command, null after the next success. */
   onNotice: (notice: string | null) => void
 }
 
 export interface WorkbenchEditor {
-  terminal: NeovimTerminal | null
+  terminal: TerminalHandle | null
   status: NeovimStatus
+  /** Start a fresh session with the first file and the shown one. Unsaved edits are gone. */
   restart: () => void
-  /** The text the session opens with: the first file's, null while it loads or after a failed load. */
+  /** The first file's text, null while it loads or after a failed load. */
   content: string | null
-  /** Why the first file could not load, null otherwise. */
+  /** Why the first file could not load. */
   loadError: FileLoadFailure | null
   /** The shown file's text on disk as last read or saved, null while unknown. */
   shownText: string | null
-  /** The shown file's text in Neovim while it has unsaved edits, null otherwise. Markdown files only. */
+  /** The shown file's text while it has unsaved edits. Markdown files only. */
   unsavedText: string | null
   /** Put the edit from `base` to `next` into the shown file's buffer, unsaved. False while the session is not open. */
   editUnsaved: (next: string, base: string) => boolean
   /** Every file open in Neovim and its text on disk as last read or saved. */
   synced: RefObject<ReadonlyMap<string, string>>
-  /** Read the open file at `path` and take what it holds now like a change from outside. Never rejects. */
+  /** Read the open file at `path` again and hand a change to Neovim. Never rejects. */
   refresh: (path: string) => Promise<void>
-  /** Hand `command` to Neovim. False while the session is not open, `onNotice` then gets `refusal`. */
+  /** False when Neovim did not take `command`, `onNotice` then gets `refusal`. */
   send: (command: NeovimCommand, refusal: string) => boolean
   /** Show the text between two places of the shown file (0-based row and byte column) like a visual selection, null ends it. The cursor stays. */
   showPassage: (passage: { first: [number, number]; last: [number, number] } | null) => void
-  /** Save the shown file's unsaved edits like `:w`, rejects with the reason when it could not. */
+  /** Save the shown file's unsaved edits like `:w`. Rejects with the reason when it could not. */
   saveUnsaved: () => Promise<void>
-  /** Save every file opened in the session, before something ends it. Rejects with the reason when one could not be saved. */
+  /** Save every open file, for use before something ends the session. Rejects with the reason when one could not be saved. */
   saveAll: () => Promise<void>
-  /** Put Neovim's cursor on 1-based `line` and 0-based UTF-8 byte `column` of the file at `path`, switching to its buffer through `onPathChange` when Neovim shows another file. A refusal while the session is not open goes to `onNotice`. */
+  /** Put the cursor on 1-based `line` and 0-based UTF-8 byte `column` of the file at `path`, showing that file first through `onPathChange`. Waits for a session that is still to open, a stopped one refuses it through `onNotice`. */
   reveal: (path: string, line: number, column?: number) => void
 }
 
 /**
- * One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers.
+ * Edit the file at `path` in Neovim. Files shown before stay open as hidden buffers of the same session, with their unsaved edits.
  *
- * - The session starts with the first `path` and learns later ones through `open_file`, loading each from disk once
- * - While the session is stopped no newly shown file is read or opened, a restart does it
- * - `reveal` of a file that is not shown keeps its line and column until the owner's `path` reaches that file and Neovim took it
- * - A `:bnext` in Neovim reports the new buffer to `onPathChange`, the owner's `path` follows
- * - Saves go to the path Neovim names, over the base it names, one write at a time. The stored text, which may hold a merged change, becomes the synced one
- * - A file this device renames (`onFileMove`) or any device does (a change event with `moved_to`) is renamed in Neovim, unsaved edits stay
- * - A restart keeps the first file and the shown one, the other buffers are gone
- * - `:q` starts a fresh session behind `onClose`: a workbench whose window closed stays mounted and shows again when its file is opened
- * - Every change of an open file from outside Neovim (the agent, a terminal, another device) is read and, when it differs from its synced text, becomes that text and is pushed into Neovim, the backend merges it into unsaved edits
- * - Without a running session the change still becomes the synced text, which the rendered pane shows and a restart opens
- * - A file closed or renamed while it was read is not pushed
- * - A failed read is left to the file's next change
+ * - The session lives until this unmounts, whether or not the editor is on screen. `:q`, a restart and unmounting discard unsaved edits
+ * - `:w` writes the file, merged with what others wrote since. A refused write leaves the edits unsaved in Neovim
+ * - A change of an open file on disk is merged into its unsaved edits, which stay unsaved. Where both changed a line, the disk wins
+ * - A renamed file keeps its buffer and unsaved edits
  */
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor {
-  // The session is named after its first file for good, its Neovim buffer follows the file's renames
+  // Stays when the first file is renamed: another key would end the session
   const [sessionKey] = useState(path)
   const [startPath, setStartPath] = useState(path)
   const [synced, setSynced] = useState<ReadonlyMap<string, string>>(() => new Map())
-  // The agent sync and the Neovim callbacks read the map between renders, so it lives in a ref as well
+  // Read between renders as well
   const syncedRef = useRef(synced)
   const [loadError, setLoadError] = useState<FileLoadFailure | null>(null)
   // The path Neovim shows. Not state: it must be right before the owner's path catches up
@@ -91,8 +85,8 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
   // The path Neovim showed before the latest `open_file`, back on screen when that file cannot load
   const shownBefore = useRef(path)
   const [restarts, setRestarts] = useState(0)
-  // The line and column `reveal` asked for in a file the owner's path has not reached yet
-  const pendingLine = useRef<{ path: string; line: number; column: number } | null>(null)
+  // What `reveal` asked for while its file or the session was not there yet
+  const pendingSpot = useRef<Spot | null>(null)
 
   const updateSynced = useCallback((change: (next: Map<string, string>) => void) => {
     const next = new Map(syncedRef.current)
@@ -129,8 +123,8 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
     onPathChange(target)
   }
 
+  // The file stays in `synced`: it may be open with unsaved edits, when only the jump to its line failed
   const openFailed = ({ path: failedPath, message }: { path: string; message: string }) => {
-    updateSynced((next) => { next.delete(failedPath) })
     onNotice(message)
     if (failedPath !== shown.current) return
     shown.current = shownBefore.current
@@ -139,7 +133,6 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
 
   const startText = synced.get(startPath)
   const opening = enabled && startText !== undefined ? { key: sessionKey, path: startPath, filename: baseName(startPath), content: startText } : null
-  /** Start over in a session that `restartSession` opens. */
   const startOver = (restartSession: () => void) => {
     restartSession()
     updateSynced((next) => {
@@ -187,31 +180,27 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
   }
 
   const reveal = (target: string, line: number, column = 0) => {
-    if (target !== shown.current) {
-      pendingLine.current = { path: target, line, column }
-      onPathChange(target)
+    if (target !== shown.current || opening === null) {
+      pendingSpot.current = { path: target, line, column }
+      if (target !== shown.current) onPathChange(target)
       return
     }
-    pendingLine.current = null
+    pendingSpot.current = null
     send({ type: "open_file", path: target, line, column }, "Neovim is not ready, the line was not shown")
   }
 
-  const openInEditor = useEffectEvent((target: string, spot: { line: number; column: number } | undefined) => sendCommand(spot === undefined ? { type: "open_file", path: target } : { type: "open_file", path: target, line: spot.line, column: spot.column }))
   const showShownAgain = useEffectEvent(() => onPathChange(shown.current))
   const reportOpen = useEffectEvent(onNotice)
-  const isSessionStopped = editor.status.state === "stopped"
-  // The owner's path moved on: load the file when Neovim has not got it yet, then show it.
-  // Neovim answers `false` while its session is not yet there, the next try follows.
-  // A stopped session takes nothing until a restart, so there is nothing to try
+  const hasSession = opening !== null && editor.status.state !== "stopped"
+  // Shows the owner's `path` in a session that shows another file
   useEffect(() => {
-    if (pendingLine.current?.path !== path) pendingLine.current = null
-    if (!enabled || isSessionStopped || path === shown.current) return
+    if (pendingSpot.current?.path !== path) pendingSpot.current = null
+    const isInPlace = path === shown.current && pendingSpot.current === null
+    if (!hasSession || isInPlace) return
     let cancelled = false
-    let timer: number | undefined
-    // Kept across the tries, so the file is read once
-    let loaded: string | undefined
-    const attempt = async () => {
-      if (loaded === undefined && !syncedRef.current.has(path)) {
+    const show = async () => {
+      let loaded: string | undefined
+      if (!syncedRef.current.has(path)) {
         try {
           loaded = await loadFileViewerText(path)
         } catch (cause) {
@@ -221,26 +210,17 @@ export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClo
           return
         }
       }
-      if (cancelled) return
-      // Read on every try: a line asked for while the session was not open waits for it too
-      const spot = pendingLine.current?.path === path ? pendingLine.current : undefined
-      if (!openInEditor(path, spot)) {
-        timer = window.setTimeout(() => void attempt(), OPEN_RETRY_MS)
-        return
-      }
-      pendingLine.current = null
-      shownBefore.current = shown.current
+      // A session that ended meanwhile takes nothing: its restart shows the file
+      if (cancelled || !sendCommand({ type: "open_file", path, line: pendingSpot.current?.line, column: pendingSpot.current?.column })) return
+      pendingSpot.current = null
+      if (path !== shown.current) shownBefore.current = shown.current
       shown.current = path
       reportOpen(null)
-      const text = loaded
-      if (text !== undefined) updateSynced((next) => { next.set(path, text) })
+      if (loaded !== undefined) updateSynced((next) => { next.set(path, loaded) })
     }
-    void attempt()
-    return () => {
-      cancelled = true
-      window.clearTimeout(timer)
-    }
-  }, [path, enabled, isSessionStopped, restarts, updateSynced])
+    void show()
+    return () => { cancelled = true }
+  }, [path, hasSession, restarts, sendCommand, updateSynced])
 
   const renameBuffer = useEffectEvent((from: string, to: string) => {
     const text = syncedRef.current.get(from)

@@ -35,7 +35,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatContextUsage`](#interface-ChatContextUsage) | function | ×1 | ×1 | A chat's readout, `12.3k \| 1%`: the last turn's tokens against the selected model's context window, tokens only when it… | `src/frontend/features/chat/ContextUsage.tsx:13-32` |
+| [`ChatContextUsage`](#interface-ChatContextUsage) | function | ×1 | ×1 | Reads like `12.3k \| 1%`, tokens only when the context window is unknown; hidden before the first turn. | `src/frontend/features/chat/ContextUsage.tsx:13-32` |
 
 <a id="interface-ChatContextUsage"></a>
 
@@ -45,4 +45,4 @@ Facts:
 export function ChatContextUsage({ chat, model }: { chat: ChatStore; model: string })
 ```
 
-A chat's readout, `12.3k | 1%`: the last turn's tokens against the selected model's context window, tokens only when it is unknown. Hidden before the first turn. Styled like the model chip's label.
+Reads like `12.3k | 1%`, tokens only when the context window is unknown; hidden before the first turn.

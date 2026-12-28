@@ -11,7 +11,7 @@ Provides:
 - The rendered changelog, a note while no merge is recorded, and a retry after a failed read
 
 Invariants:
-- The `load` callback changes only with a retry: a new identity reads again
+- The `load` callback changes only with the repository: a new identity reads again, and a retry changes the read's key instead
 
 Facts:
 - It is read once when it opens: a merge that lands while it is open does not appear until it is opened again
@@ -36,14 +36,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChangelogView`](#interface-ChangelogView) | function | ×0 | ×0 | The changelog of the repository that `repo`, a directory in its checkout, belongs to; read when it opens. | `src/frontend/features/factory/ChangelogView.tsx:12-29` |
+| [`ChangelogView`](#interface-ChangelogView) | function | ×0 | ×0 | `repo` is any directory in the repository's checkout. | `src/frontend/features/factory/ChangelogView.tsx:13-26` |
 
 <a id="interface-ChangelogView"></a>
 
-**`ChangelogView`** · `src/frontend/features/factory/ChangelogView.tsx:12-29` · function · ×0 files · ×0 uses
+**`ChangelogView`** · `src/frontend/features/factory/ChangelogView.tsx:13-26` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ChangelogView({ repo }: { repo: string })
 ```
 
-The changelog of the repository that `repo`, a directory in its checkout, belongs to; read when it opens.
+`repo` is any directory in the repository's checkout.

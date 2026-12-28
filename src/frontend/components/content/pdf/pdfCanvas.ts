@@ -1,3 +1,4 @@
+// Canvas helpers of the PDF viewer: sharp drawing at any screen density, and the low-res pictures of pages.
 "use client"
 
 import { useSyncExternalStore } from "react"
@@ -7,8 +8,8 @@ const PLACEHOLDER_WIDTH = 480
 
 export type RenderTask = ReturnType<PdfPage["render"]>
 
-/** Re-attach a one-shot media query per DPR value, since each query only matches the DPR it was built for. */
 function subscribeDevicePixelRatio(onChange: () => void) {
+  // A media query only matches the ratio it was built for, so each change needs a new one
   let query: MediaQueryList
   const listen = () => {
     query = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`)
@@ -27,13 +28,10 @@ export function useDevicePixelRatio(): number {
   return useSyncExternalStore(subscribeDevicePixelRatio, () => window.devicePixelRatio || 1, () => 1)
 }
 
-/** Size the canvas to exactly bitmap / DPR so every bitmap pixel lands on one device pixel.
- *
- * - react-pdf floors the CSS size independently of the truncated bitmap size
- * - At fractional DPRs (1.25, 1.5) that mismatch makes the browser resample, i.e. blur
- */
+/** Size the canvas so that every bitmap pixel lands on one device pixel. */
 export function mapCanvasToDevicePixels(canvas: HTMLCanvasElement | null | undefined, devicePixelRatio: number) {
   if (!canvas) return
+  // react-pdf rounds the CSS size apart from the bitmap size, which blurs at fractional ratios (1.25, 1.5)
   canvas.style.width = `${canvas.width / devicePixelRatio}px`
   canvas.style.height = `${canvas.height / devicePixelRatio}px`
 }
@@ -58,7 +56,7 @@ export function showPlaceholder(target: HTMLCanvasElement, source: HTMLCanvasEle
   target.style.display = ""
 }
 
-/** Rasterize a page at PLACEHOLDER_WIDTH into a scratch canvas, `onRenderTask` hands out the task for cancelling. */
+/** Draw a page in low resolution on a canvas of its own. `onRenderTask` gets the running task for cancelling, null once it is done. */
 export async function renderPlaceholder(pdf: PdfDocument, pageNumber: number, onRenderTask: (task: RenderTask | null) => void): Promise<HTMLCanvasElement> {
   const page = await pdf.getPage(pageNumber)
   const viewport = page.getViewport({ scale: PLACEHOLDER_WIDTH / page.getViewport({ scale: 1 }).width })

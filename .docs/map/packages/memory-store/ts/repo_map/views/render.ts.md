@@ -22,7 +22,8 @@ Invariants:
 Facts:
 - A directory's imports and importers and the import and use counts of interface rows are deliberately left out of the text; the data and the rendered pages still have them, and a full file view lists the file's imports and importers
 - Directory markers are `?` unexplored and `!` stale; a directory has no check state
-- The tree puts every path under an artificial `root` segment, because the tree renderer has no empty path for the root directory
+- The tree shows the root directory as the tree renderer's labelled root node
+- Interface rows are not column-aligned because padding was up to 40 % of a long view
 
 ## Directory
 
@@ -46,48 +47,43 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`renderMapViews`](#interface-renderMapViews) | function | ×2 | ×1 | Each entry in order, separated by a blank line; each shows exactly what its detail level holds. | `packages/memory-store/ts/repo_map/views/render.ts:222-224` |
-| [`interfaceLocation`](#interface-interfaceLocation) | function | ×1 | ×2 | Where a row is defined: `&lt;path>:&lt;start>-&lt;end>` across lines, `&lt;path>:&lt;line>` on one, `&lt;path>` without a line; also the… | `packages/memory-store/ts/repo_map/views/render.ts:133-137` |
-| [`renderOverview`](#interface-renderOverview) | function | ×1 | ×0 | A directory's whole overview under its name and summary line. | `packages/memory-store/ts/repo_map/views/render.ts:188-191` |
-| [`renderRepositoryIndex`](#interface-renderRepositoryIndex) | function | ×1 | ×0 | The index as a tree: its top directory first, named by its full path, each directory under its parent, its own files… | `packages/memory-store/ts/repo_map/views/render.ts:123-127` |
+| [`renderMapViews`](#interface-renderMapViews) | function | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/views/render.ts:196-198` |
+| [`interfaceLocation`](#interface-interfaceLocation) | function | ×1 | ×2 | `&lt;path>:&lt;start>-&lt;end>` across lines, `&lt;path>:&lt;line>` on one, `&lt;path>` without a line. | `packages/memory-store/ts/repo_map/views/render.ts:111-115` |
+| [`renderOverview`](#interface-renderOverview) | function | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/views/render.ts:163-166` |
+| [`renderRepositoryIndex`](#interface-renderRepositoryIndex) | function | ×1 | ×0 | The index as a tree below the root, or below the directory a subtree starts at, named by its full path. | `packages/memory-store/ts/repo_map/views/render.ts:101-105` |
 
 <a id="interface-renderMapViews"></a>
 
-**`renderMapViews`** · `packages/memory-store/ts/repo_map/views/render.ts:222-224` · function · ×2 files · ×1 uses
+**`renderMapViews`** · `packages/memory-store/ts/repo_map/views/render.ts:196-198` · function · ×2 files · ×1 uses
 
 ```ts
 export function renderMapViews(entries: MapViewEntry[]): string
 ```
 
-Each entry in order, separated by a blank line; each shows exactly what its detail level holds.
-
 <a id="interface-interfaceLocation"></a>
 
-**`interfaceLocation`** · `packages/memory-store/ts/repo_map/views/render.ts:133-137` · function · ×1 files · ×2 uses
+**`interfaceLocation`** · `packages/memory-store/ts/repo_map/views/render.ts:111-115` · function · ×1 files · ×2 uses
 
 ```ts
 export function interfaceLocation(row: Pick<FileInterface, "path" | "line" | "endLine">): string
 ```
 
-Where a row is defined: `<path>:<start>-<end>` across lines, `<path>:<line>` on one, `<path>` without a line; also the location of ts/render/pages.ts.
+`<path>:<start>-<end>` across lines, `<path>:<line>` on one, `<path>` without a line.
 
 <a id="interface-renderOverview"></a>
 
-**`renderOverview`** · `packages/memory-store/ts/repo_map/views/render.ts:188-191` · function · ×1 files · ×0 uses
+**`renderOverview`** · `packages/memory-store/ts/repo_map/views/render.ts:163-166` · function · ×1 files · ×0 uses
 
 ```ts
 export function renderOverview(directory: DirectoryPath, overview: Overview): string
 ```
 
-A directory's whole overview under its name and summary line.
-
 <a id="interface-renderRepositoryIndex"></a>
 
-**`renderRepositoryIndex`** · `packages/memory-store/ts/repo_map/views/render.ts:123-127` · function · ×1 files · ×0 uses
+**`renderRepositoryIndex`** · `packages/memory-store/ts/repo_map/views/render.ts:101-105` · function · ×1 files · ×0 uses
 
 ```ts
 export function renderRepositoryIndex(index: RepositoryIndex): string
 ```
 
-The index as a tree: its top directory first, named by its full path, each directory under its parent, its own files
-right below it. The top is the root, or the directory a subtree starts at.
+The index as a tree below the root, or below the directory a subtree starts at, named by its full path.

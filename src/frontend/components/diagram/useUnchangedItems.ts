@@ -1,7 +1,5 @@
-// Keeps cards and connections of a read-only diagram the same objects while their content is: a diagram rebuilds its whole
-// list on every change, and React Flow renders each item again that is a new object.
-// - The parts of a changed item are kept too, so a card that only moved keeps its `data`: a feature's memoized card compares that
-// - An editable diagram merges into its live nodes with `reconcile` (nestedNodes.ts) instead
+// Keeps the cards and connections of a read-only diagram the same objects while their content is the same: React Flow renders
+// every item again that is a new object.
 import { useMemo, useState } from "react"
 
 type Item = { id: string }
@@ -44,7 +42,21 @@ function createItemKeeper<T extends Item>() {
   }
 }
 
-/** The given items, as the objects of the render before where their content is the same; the list itself too. */
+function createValueKeeper<T>() {
+  let kept: { value: T } | null = null
+  return (next: T): T => {
+    if (kept === null || !hasSameContent(kept.value, next)) kept = { value: next }
+    return kept.value
+  }
+}
+
+/** The value given in the render before while its content is the same, else the new one. Memoize `value`: each new object is compared in full. */
+export function useUnchangedValue<T>(value: T): T {
+  const [keepUnchanged] = useState(() => createValueKeeper<T>())
+  return useMemo(() => keepUnchanged(value), [keepUnchanged, value])
+}
+
+/** The given items, as the objects of the render before where their content is the same; so too the list and the parts of a changed item. */
 export function useUnchangedItems<T extends Item>(items: T[]): T[] {
   const [keepUnchanged] = useState(() => createItemKeeper<T>())
   return useMemo(() => keepUnchanged(items), [keepUnchanged, items])

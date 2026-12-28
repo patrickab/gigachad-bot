@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/ThreadAsk.tsx`
 
-A question about a passage, answered at the passage: by a hidden thread of its own (`open`), so the chat is untouched.
+A question about a passage and its answer beside it, given by a hidden thread so that the chat stays untouched.
 
 ## Directory
 
@@ -26,23 +26,25 @@ A question about a passage, answered at the passage: by a hidden thread of its o
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadAsk`](#interface-ThreadAsk) | function | ×4 | ×4 |  | `src/frontend/features/pi/ThreadAsk.tsx:23-89` |
-| [`forkOf`](#interface-forkOf) | constant | ×3 | ×3 | Forks the chat `threadId` answers, which a document's may have to open first. | `src/frontend/features/pi/ThreadAsk.tsx:21` |
+| [`ThreadAsk`](#interface-ThreadAsk) | function | ×4 | ×4 | Every question goes to the one thread `open` makes, which is deleted once the card closes. | `src/frontend/features/pi/ThreadAsk.tsx:22-88` |
+| [`forkOf`](#interface-forkOf) | constant | ×3 | ×3 | An `open` for `ThreadAsk` that forks the chat `threadId` names. | `src/frontend/features/pi/ThreadAsk.tsx:19` |
 
 <a id="interface-ThreadAsk"></a>
 
-**`ThreadAsk`** · `src/frontend/features/pi/ThreadAsk.tsx:23-89` · function · ×4 files · ×4 uses
+**`ThreadAsk`** · `src/frontend/features/pi/ThreadAsk.tsx:22-88` · function · ×4 files · ×4 uses
 
 ```tsx
 export function ThreadAsk({ passage, isHidden, onClose, open }: AskProps & { open: () => Promise<ThreadSummary> })
 ```
 
+Every question goes to the one thread `open` makes, which is deleted once the card closes.
+
 <a id="interface-forkOf"></a>
 
-**`forkOf`** · `src/frontend/features/pi/ThreadAsk.tsx:21` · constant · ×3 files · ×3 uses
+**`forkOf`** · `src/frontend/features/pi/ThreadAsk.tsx:19` · constant · ×3 files · ×3 uses
 
 ```tsx
 export const forkOf
 ```
 
-Forks the chat `threadId` answers, which a document's may have to open first.
+An `open` for `ThreadAsk` that forks the chat `threadId` names.

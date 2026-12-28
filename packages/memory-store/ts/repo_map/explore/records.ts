@@ -1,12 +1,6 @@
 /**
- * What the map's store remembers about exploring scouts: the memory-store Log `exploration-scouts.jsonl`, one item per scout.
- *
- * - An item is open from `recordStartedScout` until `settleScout` fills its `settlement` in one append
- * - One log holds the scouts of all explorations of the repository; `readScoutLog` answers those of one, while a scout id
- *   is unique over the whole log
- * - Holds only which scout worked on what: findings, impacts and statuses live in the exploration itself
- * - Consumes ts/scouting/job-log.ts, which keeps the log; provides the records to ./recorded-jobs.ts and the exploration
- *   passes
+ * The record in the map's store of which exploring scout works on what, for all explorations of the repository. A scout
+ * is open until it is settled, and its id is recorded at most once.
  */
 import { json, line, record } from "../../plugin-kit.ts";
 import { JobLog } from "../scouting/job-log.ts";
@@ -45,7 +39,7 @@ export async function readScoutLog(store: ResolvedStore, exploration: string): P
   return { open, settled };
 }
 
-/** Whether the log holds the scout, open or settled, for any exploration. */
+/** Whether the scout is recorded, open or settled, for any exploration. */
 export async function isScoutRecorded(store: ResolvedStore, scoutId: string): Promise<boolean> {
   const items = await scoutLog.read(store);
   return items.some((item) => item.scout_id === scoutId);

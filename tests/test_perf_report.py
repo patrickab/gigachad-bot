@@ -1,5 +1,3 @@
-"""What the two commands over performance records conclude: `perf/report.py` with `perf/moment_report.py`, and `perf/follow.py`."""
-
 from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 import json
@@ -8,7 +6,7 @@ import socket
 
 import pytest
 
-from perf import follow, report, store
+from perf import follow, report, report_parts, store
 
 DAY = date(2026, 1, 8)
 DAY_BEFORE = date(2026, 1, 7)
@@ -204,6 +202,17 @@ def test_bytes_are_compared_per_event(capsys) -> None:
     assert [(step.period.value, step.jump_commits) for step in steps] == [(1_000, None), (2_000, ["bbbbbbbbbbbb"])]
 
 
+@pytest.mark.parametrize("figure", ["total", "bytes", "bytes-per-event"])
+def test_a_followed_sum_of_zero_is_shown_and_a_day_without_values_is_a_gap(figure) -> None:
+    write_records(DAY_BEFORE, "route", [0] * 5, bytes=0)
+    write_records(DAY, "route", [None] * 5)
+    summaries = store.scan_summary(DAY_BEFORE, DAY).collect()
+
+    steps = follow.follow_figure(summaries, figure, by_week=False, end=DAY)
+
+    assert [step.period.value for step in steps] == [0, None]
+
+
 def test_routes_show_their_share_of_not_modified_answers(capsys) -> None:
     write_records(DAY, "route", [10] * 3)
     write_records(DAY, "route", [1], outcome="not_modified")
@@ -224,7 +233,7 @@ def test_a_figure_that_is_slow_only_on_a_loaded_machine_is_marked(agent_dir) -> 
         write_records(DAY, "always slow", [200] * 10, hour=hour)
 
     samples = report.read_machine_samples(DAY, DAY)
-    figures = report.measure_groups(store.scan_records(DAY, DAY), samples).sort("name")
+    figures = report_parts.measure_groups(store.scan_records(DAY, DAY), samples).sort("name")
 
     assert samples["is_loaded"].to_list() == [False] * 6 + [True] * 6
     assert figures.select("name", "p95", "unloaded_p95", "is_slow_under_load").rows() == [

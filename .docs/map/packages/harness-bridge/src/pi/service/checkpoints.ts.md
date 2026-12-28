@@ -50,25 +50,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`checkpointsOf`](#interface-checkpointsOf) | function | ×1 | ×1 | The checkpoints of the session's active branch `branch`, oldest first; the running turn `runningTurnKey` has none. | `packages/harness-bridge/src/pi/service/checkpoints.ts:172-174` |
-| [`cutOfCheckpoint`](#interface-cutOfCheckpoint) | function | ×1 | ×1 | The cut of `checkpoint` on the session's active branch `branch`. Rejects `not_found` for an id these functions did not… | `packages/harness-bridge/src/pi/service/checkpoints.ts:180-193` |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/checkpoints.ts:63` |
-| [`CheckpointCut`](#interface-CheckpointCut) | type | ×0 | ×0 | Where a checkpoint cuts its session's conversation: `conversation` is the active branch from the root to the cut. | `packages/harness-bridge/src/pi/service/checkpoints.ts:36-40` |
-| [`resolveCheckpointCut`](#interface-resolveCheckpointCut) | function | ×0 | ×0 | The cut of `checkpoint` in the session `id` as its file reads now; `not_found` as `cutOfCheckpoint`. | `packages/harness-bridge/src/pi/service/checkpoints.ts:162-169` |
+| [`checkpointsOf`](#interface-checkpointsOf) | function | ×1 | ×1 | Oldest first; the running turn has none. | `packages/harness-bridge/src/pi/service/checkpoints.ts:135-137` |
+| [`cutOfCheckpoint`](#interface-cutOfCheckpoint) | function | ×1 | ×1 | Throws `not_found` unless `checkpoint` ends a turn of this session's `branch`. | `packages/harness-bridge/src/pi/service/checkpoints.ts:140-153` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/checkpoints.ts:41` |
+| [`CheckpointCut`](#interface-CheckpointCut) | type | ×0 | ×0 | A checkpoint and the conversation up to the end of its turn, root first. | `packages/harness-bridge/src/pi/service/checkpoints.ts:15-19` |
 
 <a id="interface-checkpointsOf"></a>
 
-**`checkpointsOf`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:172-174` · function · ×1 files · ×1 uses
+**`checkpointsOf`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:135-137` · function · ×1 files · ×1 uses
 
 ```ts
 export function checkpointsOf(session: SessionId, branch: readonly PiEntry[], runningTurnKey?: string): Checkpoint[]
 ```
 
-The checkpoints of the session's active branch `branch`, oldest first; the running turn `runningTurnKey` has none.
+Oldest first; the running turn has none.
 
 <a id="interface-cutOfCheckpoint"></a>
 
-**`cutOfCheckpoint`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:180-193` · function · ×1 files · ×1 uses
+**`cutOfCheckpoint`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:140-153` · function · ×1 files · ×1 uses
 
 ```ts
 export function cutOfCheckpoint(
@@ -79,33 +78,18 @@ export function cutOfCheckpoint(
 ): CheckpointCut
 ```
 
-The cut of `checkpoint` on the session's active branch `branch`. Rejects `not_found` for an id these functions did
-not make, another session's checkpoint, and a turn that is not an ended turn of the branch.
+Throws `not_found` unless `checkpoint` ends a turn of this session's `branch`.
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:63` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:41` · unknown · ×1 files · ×1 uses
 
 <a id="interface-CheckpointCut"></a>
 
-**`CheckpointCut`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:36-40` · type · ×0 files · ×0 uses
+**`CheckpointCut`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:15-19` · type · ×0 files · ×0 uses
 
 ```ts
 export type CheckpointCut
 ```
 
-Where a checkpoint cuts its session's conversation: `conversation` is the active branch from the root to the cut.
-
-<a id="interface-resolveCheckpointCut"></a>
-
-**`resolveCheckpointCut`** · `packages/harness-bridge/src/pi/service/checkpoints.ts:162-169` · function · ×0 files · ×0 uses
-
-```ts
-export async function resolveCheckpointCut(
-  sessions: Sessions,
-  id: SessionId,
-  checkpoint: CheckpointId,
-): Promise<CheckpointCut>
-```
-
-The cut of `checkpoint` in the session `id` as its file reads now; `not_found` as `cutOfCheckpoint`.
+A checkpoint and the conversation up to the end of its turn, root first.

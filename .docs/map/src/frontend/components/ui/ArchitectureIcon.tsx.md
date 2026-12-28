@@ -18,7 +18,7 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureIcon`](#interface-ArchitectureIcon) | function | ×2 | ×2 | Layered-plane glyph: a gridded top layer over two plain ones, drawn like lucide icons. | `src/frontend/components/ui/ArchitectureIcon.tsx:2-14` |
+| [`ArchitectureIcon`](#interface-ArchitectureIcon) | function | ×2 | ×2 | Icon of layered planes, drawn like lucide icons. | `src/frontend/components/ui/ArchitectureIcon.tsx:2-14` |
 
 <a id="interface-ArchitectureIcon"></a>
 
@@ -28,4 +28,4 @@ Provides:
 export function ArchitectureIcon({ className }: { className?: string })
 ```
 
-Layered-plane glyph: a gridded top layer over two plain ones, drawn like lucide icons.
+Icon of layered planes, drawn like lucide icons.

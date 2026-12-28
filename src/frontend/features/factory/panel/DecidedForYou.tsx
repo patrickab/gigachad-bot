@@ -1,18 +1,5 @@
-// The factory overview's "Decided for you" list: decisions taken on the owner's behalf (contract decision-asks-api,
-// `GET /api/decisions/decided?origin=`), newest first as the backend sends them, each overrulable once.
-// - `useDecidedForYou` reads on `refresh` and, while `isShown`, its app tab is in front and the page is visible, at once,
-//   on a factory notice of `decisions` (contract change-topics), on the thread socket's `decided_changed` (contract
-//   decision-push) and on an open of the thread socket or reopen of the factory's: never on a timer, as each read starts a
-//   factory process. Hidden it holds no socket. The last entries stay meanwhile
-// - A thread socket's first open while the read of showing is still under way reads nothing more: that read covers it
-// - The announced reads share one pacing (`pacedRuns`): never two at a time, `NOTICE_REST_MS` apart
-// - A read superseded by a newer one (also after `origin` changed) is ignored
-// - A failed read keeps the last entries and reports its error, which the list shows above them
-// - A row: what was decided, the rejected alternative when recorded, who decided, how long ago; "Overrule" opens a field that posts
-//   the correction with the entry's id and decider (`overruleDecided`), then `onOverruled` re-reads the list
-// - An overruled row shows the correction and its delivery: sent, pending (its session is no thread of the app; nothing
-//   sends it later) or failed with its error
-// FactorySidebar.tsx mounts the list at the Plans panel's end, inside its own collapsible section.
+// The decisions taken on the owner's behalf, newest first. Each can be overruled once: the correction goes to whoever decided,
+// and its row then shows whether it arrived.
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react"
@@ -30,7 +17,12 @@ import { describeError } from "@/lib/utils"
 const NO_ENTRIES: readonly DecidedEntry[] = []
 const TEXT_BUTTON_CLASS = "shrink-0 rounded px-1 text-xs text-ink-muted ring-1 ring-ink-muted/40 hover:bg-hover hover:text-ink disabled:opacity-60"
 
-/** The decided entries of the session `origin` (recorded ones only when null), read while shown whenever a change of them is announced. */
+/**
+ * The decisions taken in the session `origin`, only the recorded ones when null.
+ *
+ * - Read when shown and, while shown, on each announced change and each opening of a socket that announces them, never on a timer
+ * - A failed read keeps the last entries and sets `readError`
+ */
 export function useDecidedForYou(origin: string | null, isShown: boolean): {
   entries: readonly DecidedEntry[]
   readError: string | null
@@ -45,8 +37,7 @@ export function useDecidedForYou(origin: string | null, isShown: boolean): {
   const refresh = useCallback(() => {
     const read = ++latestRead.current
     const isCurrent = () => read === latestRead.current
-    // Started inside a promise so even a synchronous failure counts as a failed read
-    return Promise.resolve().then(() => listDecided(origin)).then(
+    return listDecided(origin).then(
       (decided) => {
         if (!isCurrent()) return
         setEntries(decided)
@@ -61,6 +52,7 @@ export function useDecidedForYou(origin: string | null, isShown: boolean): {
     const runs = pacedRuns(refresh, () => NOTICE_REST_MS)
     const readAgain = () => { void runs.ask() }
     const stopNotices = observeFactoryChanges(readAgain, ["decisions"])
+    // The read below covers a first opening of the socket while it is under way
     let isFirstOpenCovered = !isThreadSocketOpen()
     const readUnlessCovered = () => {
       if (!isFirstOpenCovered) readAgain()
@@ -77,7 +69,6 @@ export function useDecidedForYou(origin: string | null, isShown: boolean): {
   return { entries, readError, refresh }
 }
 
-/** The entries one line each, the read error above them. */
 export function DecidedForYouList({ entries, readError, onOverruled }: {
   entries: readonly DecidedEntry[]
   readError: string | null
@@ -140,7 +131,6 @@ function OverruleState({ overrule }: { overrule: Overrule }) {
   )
 }
 
-/** The owner's correction: Enter or the button sends it, a refused post shows its message. */
 function OverruleField({ entry, onOverruled }: { entry: DecidedEntry; onOverruled: () => void }) {
   const [correction, setCorrection] = useState("")
   const [isSending, setIsSending] = useState(false)

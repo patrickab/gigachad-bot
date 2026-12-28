@@ -17,8 +17,7 @@ Invariants:
 - A session's event subscription is opened without waiting for the session check, so the check delays no subscription
 
 Facts:
-- Which service method `createSession` calls is a precedence chain: hidden session, then MCP server with `signIn` or `isOnDemand`, then server tool list, then `afterStep`, then `toolLimit`, else the plain one; each variant exists so an older service rejects `outdated` instead of ignoring the field
-- `setAgent` chooses the same way among connector, server tool list, `toolLimit` and plain
+- The table `SETUP_FEATURES`, newest first, picks the service method of `createSession` and `setAgent`: a new setup feature goes on top, so a service that knows it is required. Hidden and step hook take no part in `setAgent`
 - A listing with `visibility`, a fork with visibility `hidden`, a read-only move and a keyed injection likewise call methods of their own
 - A handoff has no service method: it is a side question (`btw`) with a schema and, unless the caller gives one, a default request to hand off the work
 - An operation an older, still busy service lacks rejects `outdated`, raised by the client
@@ -49,11 +48,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:95-288` |
+| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:85-286` |
 
 <a id="interface-PiEngine"></a>
 
-**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:95-288` · class · ×1 files · ×1 uses
+**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:85-286` · class · ×1 files · ×1 uses
 
 ```ts
 export class PiEngine implements Engine

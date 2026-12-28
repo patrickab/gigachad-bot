@@ -1,11 +1,6 @@
 """Token usage of the user's other hosts: each host copies the others' records, so the usage dashboard counts them all.
 
-- Consumes `lib.model_access.usage_report`'s tables and the hosts of `lib.machine_sync.machines`; provides `changes_after` for
-  `GET /api/threads/usage/changes` and the background job `pull_forever(pool)`
-- A host asks each other one for the files that changed since the last change it holds (`usage_hosts`), in batches
-- Records travel, not sums: `usage_daily` counts a request that sits on several hosts once, by `entry_key`
-- A host that is off keeps counting with what it sent last. Only a host's own files are handed out, never copies
-- Costs and parsing are the sending host's; days split at the reading host's midnight
+A host that is off keeps counting with what it sent last.
 """
 
 from __future__ import annotations
@@ -40,8 +35,10 @@ class UsageFile(BaseModel):
 
 
 class UsageChanges(BaseModel):
-    """The files changed after change `after` up to `change`. `after` is 0 instead of the one asked for when the asking
-    host's copy does not continue this feed: it then drops the copy and starts over."""
+    """The files changed after `after` up to `change`.
+
+    `after` is 0 instead of the one asked for when the asking host has to drop its copy and start over.
+    """
 
     feed: UUID
     after: int
@@ -86,7 +83,7 @@ def _position(pool: ConnectionPool, host: str) -> tuple[UUID | None, int]:
 
 
 def store_changes(pool: ConnectionPool, host: str, position: tuple[UUID | None, int], changes: UsageChanges) -> bool:
-    """Take a batch asked for at *position* over; False when another worker moved the copy on meanwhile."""
+    """Store a batch asked for at *position*; False when another worker moved the copy on meanwhile."""
     with pool.connection() as connection, connection.transaction():
         usage_report.lock(connection)
         row = connection.execute("SELECT feed, change FROM usage_hosts WHERE host = %s", (host,)).fetchone()
@@ -104,11 +101,10 @@ def store_changes(pool: ConnectionPool, host: str, position: tuple[UUID | None, 
 
 
 _last_failures: dict[str, str] = {}
-"""The message of each host whose last pull failed."""
+"""The error message by host whose last pull failed."""
 
 
 async def _pull(client: httpx.AsyncClient, pool: ConnectionPool, host: str) -> None:
-    """Bring the copy of *host* up to date."""
     try:
         while True:
             position = await asyncio.to_thread(_position, pool, host)
@@ -137,7 +133,7 @@ async def _pull_all(client: httpx.AsyncClient, pool: ConnectionPool) -> None:
 
 
 async def pull_forever(pool: ConnectionPool) -> None:
-    """Follow the other hosts' usage. It only reads from them, so the development backend may too."""
+    """Follow the other hosts' usage. Only reads from them, so the development backend may too."""
     async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
         await background.repeat(
             lambda: _pull_all(client, pool), PULL_SECONDS, "The usage of the other hosts could not be read"

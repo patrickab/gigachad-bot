@@ -1,6 +1,6 @@
 # `src/frontend/packages/chat-ui/src/diagramFrame.ts`
 
-What a diagram hands to the frame its host shows it in. The host owns size, pan and zoom, the package only draws.
+What a diagram hands to the frame its host shows it in, which owns size, pan and zoom.
 
 ## Directory
 

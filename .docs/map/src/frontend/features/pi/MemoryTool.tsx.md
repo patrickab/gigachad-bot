@@ -44,14 +44,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MemoryOpLines`](#interface-MemoryOpLines) | function | ×0 | ×0 | An `apply_memory_ops` call's ops, one line each: marker, id or path, text. | `src/frontend/features/pi/MemoryTool.tsx:14-26` |
+| [`MemoryOpLines`](#interface-MemoryOpLines) | function | ×0 | ×0 |  | `src/frontend/features/pi/MemoryTool.tsx:13-25` |
 
 <a id="interface-MemoryOpLines"></a>
 
-**`MemoryOpLines`** · `src/frontend/features/pi/MemoryTool.tsx:14-26` · function · ×0 files · ×0 uses
+**`MemoryOpLines`** · `src/frontend/features/pi/MemoryTool.tsx:13-25` · function · ×0 files · ×0 uses
 
 ```tsx
 export function MemoryOpLines({ ops }: { ops: MemoryOpLine[] })
 ```
-
-An `apply_memory_ops` call's ops, one line each: marker, id or path, text.

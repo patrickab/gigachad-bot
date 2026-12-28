@@ -1,6 +1,6 @@
 # `src/frontend/features/mobile/factory/WaveScreen.tsx`
 
-One factory wave on the phone (`/m/wave`): its goal, tasks, reviews with their findings and open notes, the commands…
+One factory wave on the phone (`/m/wave`): its goal, tasks, reviews and their findings, with the actions the factory…
 
 ## Directory
 
@@ -33,11 +33,11 @@ One factory wave on the phone (`/m/wave`): its goal, tasks, reviews with their f
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveScreen`](#interface-WaveScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/WaveScreen.tsx:65-111` |
+| [`WaveScreen`](#interface-WaveScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/WaveScreen.tsx:63-109` |
 
 <a id="interface-WaveScreen"></a>
 
-**`WaveScreen`** · `src/frontend/features/mobile/factory/WaveScreen.tsx:65-111` · function · ×1 files · ×1 uses
+**`WaveScreen`** · `src/frontend/features/mobile/factory/WaveScreen.tsx:63-109` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WaveScreen({ repo, waveId }: { repo: string; waveId: string })

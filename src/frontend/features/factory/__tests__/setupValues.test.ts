@@ -1,4 +1,3 @@
-// Tests of the setup form's values: commands as lines and back, and what a changed field sends.
 import { describe, expect, it } from "vitest"
 import type { ConfigForm, ShownField } from "@/lib/domain/factory"
 import { commandLines, parseCommandLines } from "@/features/factory/panel/setup/commandLines"

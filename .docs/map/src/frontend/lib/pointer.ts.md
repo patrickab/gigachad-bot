@@ -32,12 +32,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`capturePointerDrag`](#interface-capturePointerDrag) | function | ×6 | ×9 | Captures the pointer on `handle` and reports its moves until release, cancel or lost capture, then runs `onEnd` once. | `src/frontend/lib/pointer.ts:13-43` |
-| [`trackPointer`](#interface-trackPointer) | function | ×3 | ×3 | Follows the pointer on `window` until it lifts or is cancelled, then runs `end`. The returned function ends the… | `src/frontend/lib/pointer.ts:46-62` |
+| [`capturePointerDrag`](#interface-capturePointerDrag) | function | ×6 | ×9 | Captures the pointer on `handle`, also over embedded pages, and reports its moves until release, cancel or lost… | `src/frontend/lib/pointer.ts:11-41` |
+| [`trackPointer`](#interface-trackPointer) | function | ×3 | ×3 | Follows the pointer until it lifts or is cancelled, then runs `end`. The returned function ends it early, as a cancel. | `src/frontend/lib/pointer.ts:44-60` |
 
 <a id="interface-capturePointerDrag"></a>
 
-**`capturePointerDrag`** · `src/frontend/lib/pointer.ts:13-43` · function · ×6 files · ×9 uses
+**`capturePointerDrag`** · `src/frontend/lib/pointer.ts:11-41` · function · ×6 files · ×9 uses
 
 ```ts
 export function capturePointerDrag(
@@ -47,17 +47,17 @@ export function capturePointerDrag(
 ): () => void
 ```
 
-Captures the pointer on `handle` and reports its moves until release, cancel or lost capture, then runs `onEnd` once.
+Captures the pointer on `handle`, also over embedded pages, and reports its moves until release, cancel or lost capture, then runs `onEnd` once.
 
-- `pageCursor` shows that cursor on the whole page and locks text selection while dragging; without it the page stays untouched
-- The returned function stops the drag early (e.g. on unmount) without calling `onEnd`
+- `pageCursor` shows on the whole page while dragging, which then selects no text
+- The returned function stops the drag without calling `onEnd`
 
 <a id="interface-trackPointer"></a>
 
-**`trackPointer`** · `src/frontend/lib/pointer.ts:46-62` · function · ×3 files · ×3 uses
+**`trackPointer`** · `src/frontend/lib/pointer.ts:44-60` · function · ×3 files · ×3 uses
 
 ```ts
 export function trackPointer(move: ((event: PointerEvent) => void) | null, end: (cancelled: boolean) => void): () => void
 ```
 
-Follows the pointer on `window` until it lifts or is cancelled, then runs `end`. The returned function ends the tracking early, as a cancel.
+Follows the pointer until it lifts or is cancelled, then runs `end`. The returned function ends it early, as a cancel.

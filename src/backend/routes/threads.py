@@ -1,67 +1,7 @@
-"""`/api/threads`: the browser's agent-thread routes and socket over `lib.threads.engine` (contract threads-http-api).
+"""`/api/threads`: the browser's HTTP routes and sockets for its agent threads and for legacy session files.
 
-- Every HTTP route needs host access; a thread id in the path passes `owned_thread` (another user's or unknown: 404)
-- Routes that change a thread also list `changes_thread`: a preview answers 409 for a thread it did not create, before
-  any other effect (contract own-threads). The browser socket closes for such a thread before reaching genai-host:
-  agent-browser's sessions are machine-wide and named from the thread id, so it would steer the real thread's browser
-- `GET /api/threads` mounts the git repository of every listed thread (the primary checkout, a worktree's main clone)
-  as a file root with a linked project, once per repository, so the file tree shows where threads work; a repository the
-  user unmounted stays unmounted
-- How a thread is started, forked, asked a side question, archived, deleted and listed is owned by `lib.threads.user_threads`: the
-  routes check access, map its errors and announce the changes. `PUT /{id}/model` pins the record's model and thinking
-  once the engine took the switch
-- `GET /{id}/configuration` (the 'why' answer) and `GET /defaults` (a new thread's harness, model and thinking) ask
-  genai-host's resolve route (`engine.resolve`); nothing here resolves or hard-codes a default model
-- A thread's agent (contract thread-agents): `POST /api/threads` and `GET /defaults` take one beside the coding role only,
-  any other role with it is 400; genai-host's resolution answers an unknown agent 404 and an invalid one 400 before anything
-  is created. Its version is fixed in the record at the start, every summary names it
-- Side questions (/btw, contract thread-tab-parts): `POST /{id}/side-questions` starts one, which no `threads_changed`
-  announces, as no list shows it; `GET /{id}/side-questions` lists them for their panel; each stays readable by id.
-  `GET /{id}/items` of a side question holds only the items written after its fork was made: inherited items keep their
-  old times, so `at` against the fork's registration tells them apart. Any other thread, an ordinary fork too, is whole
-- Workspace threads (`lib.threads.thread_workspaces`, contract thread-workspaces): `POST /api/threads` resolves the place
-  first and, when it sets `worktree`, starts the thread in a factory workspace's folder with its context file; a send
-  that starts a turn syncs the workspace and leads with a conflict not told yet (`lib.threads.thread_sends`); while the merge
-  runs and after the landing send, `!` and commands read the repository's main checkout (contract reading-session), after
-  a release `!` and commands answer 409; forks and side questions are bound to the parent's workspace and read with it;
-  archive and delete of the opener release it, 409 naming the other
-  sessions that work in it. Factory refusals answer as `routes.factory.factory_result` maps them. Threads
-  without a workspace make no factory call
-- Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down, 409 unsupported, the engine's status for a refusal);
-  `engine.ThreadNotFound` answers 404 here. Operations harness-bridge lacks fail there as unsupported, never emulated
-- Engine JSON (items, events, context usage) passes through; summaries are `lib.threads.engine`'s camelCase models
-- Long tool outputs reach the browser shortened (`engine.OutputShortener`), in `GET /{id}/items` and in events alike;
-  `GET /{id}/tool-outputs/{callId}` answers a whole one when its row is opened
-- `GET /{id}/images/{imageId}?mime=` serves `image/*` types only, under
-  `content_policy`, so SVG among an agent's bytes runs no script on this origin (the legacy image route too);
-  `imageId` is a path parameter: a Pi image id holds a `/` (its item id), which the URL decodes before routing
-- `/{id}/secrets` lists and settles the thread's secret requests (`lib.threads.thread_secrets`); a refused reference answers
-  422 with the CLI's reason. A `value` answer goes only to genai-host (`genai_host.put_secret_value`) before the request
-  settles; genai-host down answers 503 and the request stays open
-- `/legacy/{sessionId}/...` reads Pi/OMP session files that are not the user's threads (`lib.model_access.pi_session_files`,
-  contract legacy-session-transcript): host access only, no ownership check, no engine; the session roots are the
-  `session_roots` dependency so tests point it at a temp dir. A factory agent that ran as engine threads (contract
-  agent-session-read) answers those threads' Pi session files, found only through the factory's record of the asked
-  session (`lib.factory_client.factory_agent_sessions`)
-- Imported threads (`lib.threads.thread_imports`, contract imported-threads): every summary carries `imported`; a read-only
-  import has no engine thread, so its summary comes from its original file, engine actions answer 409
-  (`engine_thread`), `items` is empty and a subscribe yields no events; `/{id}/history` answers a read-only import's
-  items from its original file and none for a continuable one, whose engine transcript is whole
-- Lists and search leave out import originals their import shows (`thread_imports.hidden_original_ids`);
-  sessions the sweep adopted (`lib.threads.factory_sessions`) are listed like any owned thread
-- `WS /ws`: one socket per page. Origin and identity are checked here, `backend.thread_feed` serves it; a route that
-  changed a summary in the engine or deleted a thread announces it there
-- `/{id}/ui-parts` lists the thread's UI-only parts (`lib.threads.thread_ui_parts`); genai-host adds them through
-  `backend.routes.tool_server`
-- `/{id}/tool-status` lists the tool-server status lines set now (`lib.threads.thread_tool_status`); genai-host sets them
-  through `backend.routes.tool_server`
-- `/{id}/remove-turn` drops a turn and every later one; only a real removal (not `dryRun`) announces the thread
-- `/{id}/shell` (the Pi tab's `!`/`!!`, `lib.threads.thread_shell`) runs a command in the thread's cwd and records it as a
-  UI part; `/{id}/send` takes the pending `!` parts once and prepends them to the text (`lib.threads.thread_sends`)
-- `WS /{id}/browser` (contract session-browser) relays text frames, close codes and reasons unchanged between the
-  Browser panel and genai-host's `/browser/stream` of the thread; same gate as `/ws` (1008), a thread that is not the
-  login's closes with 4404 before genai-host is contacted, genai-host unreachable closes with 1011. Close codes no peer may
-  send (1005, 1006, 1015) become 1000 towards genai-host and 1011 towards the panel
+A thread in the path must be the user's: another user's and an unknown one answer the same 404. A preview reads the
+threads it did not create but answers 409 to a change of them, except on the routes that take `ThreadOpenToPreviews`.
 """
 
 import asyncio
@@ -71,15 +11,14 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 import re
-import threading
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response, WebSocket
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.routing import APIRoute
 from psycopg_pool import ConnectionPool
-from pydantic import Base64Bytes, JsonValue, SecretStr, model_validator
+from pydantic import Base64Bytes, Field, JsonValue, SecretStr, model_validator
 from starlette import status
 from starlette.websockets import WebSocketState
 from websockets.asyncio.client import ClientConnection
@@ -92,9 +31,9 @@ from backend.routes.deps import (
     FOREIGN_THREAD,
     Configs,
     Secrets,
+    ThreadOpenToPreviews,
     ToolStatus,
     UiParts,
-    changes_thread,
     get_file_roots,
     get_pool,
     get_project_store,
@@ -131,19 +70,19 @@ from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.threads.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound
 from lib.threads.thread_tool_status import StatusLine
 from lib.threads.thread_ui_parts import UiPart
-from lib.threads.thread_workspaces import SessionsAtWork, WorkspaceEnded
+from lib.threads.thread_workspaces import MessageAlreadySent, SessionsAtWork, WorkspaceEnded
 
 READ_ONLY_THREAD = "read-only imported thread"
 NOT_IMPORTED = "Thread was not imported"
-# The refusal of a send the browser holds and repeats (`features/threads/useThreadFollowUps.ts`).
+# Error code of a refused send, which the browser holds and repeats.
 ENGINE_OUTDATED = "engine_outdated"
 IMAGE_MIME_PATTERN = r"^image/[A-Za-z0-9.+-]+$"
 SECRET_REQUEST_NOT_FOUND = "Secret request not found"
 THREAD_NOT_OWNED_CLOSE_CODE = 4404
 # Codes that only report a missing or broken close frame: no peer may send them.
 UNSENDABLE_CLOSE_CODES = frozenset({1005, 1006, 1015})
-# A close frame's reason holds at most 123 bytes.
-MAX_CLOSE_REASON_LENGTH = 123  # bytes
+# The most a WebSocket close frame has room for.
+MAX_CLOSE_REASON_BYTES = 123
 
 OwnedThread = Annotated[str, Depends(owned_thread)]
 Owners = Annotated[ThreadOwners, Depends(get_thread_owners)]
@@ -185,11 +124,9 @@ http_router = APIRouter(dependencies=[host_access_only("agent threads")], route_
 
 
 class NewThreadBody(ContractModel):
-    """`model` None starts on what the places resolve for the role; `role` None is the coding role.
+    """`role` None is the coding role, `model` None its configured default. `agent` is an `AgentChoice`'s id.
 
-    `agent` is an `AgentChoice`'s id, None starts the role alone.
-
-    `branch` is the one a workspace of its own forks from and merges into; None is the repository's default branch.
+    `branch`: where a workspace of the thread's own starts and merges into, None for the repository's default branch.
     """
 
     cwd: str
@@ -200,8 +137,8 @@ class NewThreadBody(ContractModel):
     title: str | None = None
 
 
-class ThreadConfiguration(engine.Resolution):
-    """A thread's record and what genai-host resolves it to now; `agent` is the record's, `issues` are today's."""
+class ThreadConfiguration(engine.Resolution, json_schema_serialization_defaults_required=True):
+    """A thread's stored role, agent and deviations, and what they resolve to now."""
 
     role: str
     deviations: Deviations
@@ -216,6 +153,14 @@ class SendBody(ContractModel):
     text: str
     images: tuple[OutgoingImage, ...] = ()
     mode: engine.SendMode = "prompt"
+    # The alias keeps the contract's name, which the class would turn into camelCase.
+    message_key: str | None = Field(default=None, alias="message_key", min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def _only_a_prompt_has_a_key(self) -> Self:
+        if self.message_key is not None and self.mode != "prompt":
+            raise ValueError("message_key needs mode prompt")
+        return self
 
 
 class ModelBody(ContractModel):
@@ -284,7 +229,7 @@ class EarlierItemsAnswer(ContractModel):
 
 class ItemsAnswer(ContractModel):
     items: list[engine.Item]
-    # What the page leaves out: the `before` that reads the next older page, and the tools used there; null at the start
+    # The `before` that reads the next older page, and the tools used in what is left out; null at the transcript's start
     earlier: EarlierItemsAnswer | None
 
 
@@ -295,7 +240,7 @@ class ToolOutputAnswer(ContractModel):
 class LegacyItemsAnswer(ContractModel):
     items: list[pi_session_files.ThreadItem]
     complete: bool
-    # The items follow this one, which the caller holds; None: they are the whole transcript
+    # The items follow this one, which the caller holds; None for the whole transcript
     after: str | None = None
 
 
@@ -329,7 +274,7 @@ class SecretRequestsAnswer(ContractModel):
     requests: list[SecretRequestView]
 
 
-# The same limits the panel's frame sets (`components/content/HtmlFrame.tsx`).
+# The sandbox gives the untrusted page an opaque origin. The panel's frame (`HtmlFrame.tsx`) sets the same limits.
 WIDGET_PAGE_HEADERS = {
     "Content-Security-Policy": "sandbox allow-scripts; default-src https: data: blob: 'unsafe-inline' 'unsafe-eval';"
     " connect-src 'none'; form-action 'none'",
@@ -370,7 +315,6 @@ class ShellAnswer(ContractModel):
 
 
 def get_change_announcer(identity: Annotated[RequestIdentity, Depends(get_request_identity)]) -> Callable[[str], None]:
-    """Announces a changed thread to the request user's sockets."""
     return lambda thread_id: thread_feed.announce_changed(identity.user_id, thread_id)
 
 
@@ -388,22 +332,14 @@ async def get_harnesses() -> list[engine.Harness]:
     return await engine.harnesses()
 
 
-# Concurrent thread lists (several tabs) must not both find a repository unmounted and give it two projects.
-_MOUNTING_THREAD_REPOSITORIES = threading.Lock()
-
-
 def _mount_thread_repositories(
     summaries: list[engine.ThreadSummary], roots: FileRoots, projects: ProjectStore
 ) -> list[str]:
-    """Mount the repository of every thread, each new mount with its project, so files and contexts work there.
-
-    Answers the new mounts.
-    """
-    with _MOUNTING_THREAD_REPOSITORIES:
-        mounted = roots.mount_repositories_of(summary.cwd for summary in summaries)
-        for folder in mounted:
-            repository_index.add(folder)
-            projects.ensure_folder_project(str(folder))
+    """Mount the threads' repositories, each with a project, but those the user unmounted; answers the new mounts."""
+    mounted = roots.mount_repositories_of(summary.cwd for summary in summaries)
+    for folder in mounted:
+        repository_index.add(folder)
+        projects.ensure_folder_project(str(folder))
     return [str(folder) for folder in mounted]
 
 
@@ -420,10 +356,9 @@ async def get_threads(
     cwd: str | None = None,
     thread_id: Annotated[list[str] | None, Query(alias="threadId")] = None,
 ) -> list[engine.ThreadSummary]:
-    """The user's threads but side questions, newest registered first; a filter left out does not filter.
+    """The user's threads but side questions, newest registered first; *thread_id* asks for these alone.
 
-    - *thread_id* names the threads to answer, so a client re-reads the changed ones alone; one no list shows is left out
-    - Mounts the repositories of the threads read, those *archived* and *cwd* filter out included
+    Mounts the repositories of the threads as file roots with a project, also of those *archived* and *cwd* filter out.
     """
     summaries = await user_threads.list_threads(owners, imports, secrets, thread_id)
     mounted = await asyncio.to_thread(_mount_thread_repositories, summaries, roots, projects)
@@ -434,7 +369,7 @@ async def get_threads(
 
 
 def _agent_ref(agent_id: str | None, role: str) -> AgentRef | None:
-    """The current version of the agent, None without one; 400 beside another role than coding."""
+    """The agent to start with; 400 beside another role than coding."""
     if agent_id is None:
         return None
     if role != engine.CODING_ROLE:
@@ -446,7 +381,7 @@ def _agent_ref(agent_id: str | None, role: str) -> AgentRef | None:
 async def post_thread(
     body: NewThreadBody, pool: Pool, identity: Identity
 ) -> engine.ThreadSummary:
-    """Start a thread in *cwd*, or in a workspace of its own when its place sets `worktree`; at once when a spare fits."""
+    """Start a thread in *cwd*, or in a workspace of its own where the settings of *cwd* ask for a worktree."""
     role = body.role or engine.CODING_ROLE
     started = spare_threads.start_thread(
         pool,
@@ -468,10 +403,7 @@ async def get_defaults(
     role: Annotated[str, Query(pattern=ROLE_NAME_PATTERN)] = engine.CODING_ROLE,
     agent: str | None = None,
 ) -> engine.NewThreadDefaults:
-    """The harness, model and thinking a new thread of *role* and *agent* in *cwd* starts on without deviations.
-
-    With the layer that set the model.
-    """
+    """What a new thread of *role* and *agent* in *cwd* starts on, and which layer of settings chose the model."""
     resolution = await engine.resolve(Path(cwd), role, agent=_agent_ref(agent, role))
     return engine.NewThreadDefaults(
         harness=resolution.harness,
@@ -485,7 +417,7 @@ async def get_defaults(
 async def get_branches(cwd: str) -> WorkspaceTargets | None:
     """The branches a new thread in *cwd* can start from, or why it gets no worktree (`no_worktree`).
 
-    Null outside git, and where the place itself sets no worktree.
+    Null outside git, and where the settings of *cwd* ask for no worktree.
     """
     resolution = await engine.resolve(Path(cwd), engine.CODING_ROLE)
     return await factory_result(thread_workspaces.workspace_targets(Path(cwd))) if resolution.worktree else None
@@ -500,7 +432,7 @@ def get_unmerged(owners: Owners, pool: Pool) -> list[str]:
 
 @http_router.get("/subagents")
 async def get_with_subagents(owners: Owners) -> list[str]:
-    """The listed threads a subagent of the factory still works for: a turn's own subagents end with it."""
+    """The listed threads a subagent of the factory still works for."""
     return await user_threads.with_running_subagents(owners)
 
 
@@ -516,7 +448,6 @@ async def get_search(owners: Owners, imports: Imports, q: str) -> list[engine.Th
 
 
 def session_roots() -> tuple[Path, ...]:
-    """Where legacy session files are searched."""
     return pi_session_files.session_roots()
 
 
@@ -527,7 +458,7 @@ SESSION_MESSAGES_MISSING = "This session has no messages on disk: they are not w
 
 @dataclass(frozen=True)
 class _LegacySession:
-    """The files that hold a session: its own one and, for a factory agent run as engine threads, theirs."""
+    """The files that hold a session: its own and, for a factory agent run as engine threads, theirs."""
 
     own_file: Path | None
     thread_files: list[Path]
@@ -541,7 +472,7 @@ class _LegacySession:
 def _find_legacy_session(session_id: str, roots: tuple[Path, ...]) -> _LegacySession:
     recorded = factory_agent_sessions.recorded_session(session_id)
     if recorded is None or not recorded.thread_ids:
-        # A recorded session's file lies in its folder: the roots are walked only when it is not there, e.g. a moved folder
+        # A recorded file can be missing from its folder, e.g. after a move
         own_file = recorded.own_file if recorded else None
         own_file = own_file or pi_session_files.find_session_file(session_id, roots)
         if own_file is None:
@@ -557,16 +488,13 @@ def _find_legacy_session(session_id: str, roots: tuple[Path, ...]) -> _LegacySes
 
 
 def _read_legacy_transcript(session_id: str, roots: tuple[Path, ...]) -> pi_session_files.SessionTranscript:
-    """The own file's items, then each thread's, oldest thread first.
-
-    Beside threads, the own file's `harness` items are left out: the factory's log entries, which no view draws and
-    which would grow in the middle of the joined list.
-    """
+    """The own file's items, then each thread's, oldest thread first."""
     session = _find_legacy_session(session_id, roots)
     items: list[pi_session_files.ThreadItem] = []
     is_complete = not session.has_missing_thread
     for path in session.files:
         transcript = pi_session_files.read_transcript(path, session_id)
+        # Beside threads the own file is a growing log, which would insert items into the middle of the joined list
         is_hidden_log = bool(session.thread_files) and path == session.own_file
         items += [item for item in transcript.items if not (is_hidden_log and item["kind"] == "harness")]
         is_complete = is_complete and transcript.is_complete
@@ -583,10 +511,9 @@ def _read_legacy_image(
 
 @http_router.get("/legacy/{session_id}/items")
 async def get_legacy_items(session_id: str, roots: SessionRoots, after: str | None = None) -> LegacyItemsAnswer:
-    """The conversation of a session that is not the user's thread: the active branch of each of its files.
+    """The conversation of a session that is not the user's thread, or what follows its item *after*.
 
-    `complete` is false when a line did not parse or one of its engine threads has no file. Only what follows the item
-    *after* while that is in the list, for callers that read a running session again.
+    An unknown *after* answers the whole. `complete` is false when a line did not parse or a file is missing.
     """
     transcript = await asyncio.to_thread(_read_legacy_transcript, session_id, roots)
     held = next((index for index, item in enumerate(transcript.items) if item["itemId"] == after), None) if after else None
@@ -596,7 +523,7 @@ async def get_legacy_items(session_id: str, roots: SessionRoots, after: str | No
 
 @http_router.get("/legacy/{session_id}/images/{entry_id}/{image_index}")
 async def get_legacy_image(session_id: str, entry_id: str, image_index: int, roots: SessionRoots) -> Response:
-    """An image of a legacy session entry; a stored type other than `image/*` is treated as absent."""
+    """An image of a legacy session; a stored type other than `image/*` answers 404."""
     image = await asyncio.to_thread(_read_legacy_image, session_id, entry_id, image_index, roots)
     if image is None or not re.fullmatch(IMAGE_MIME_PATTERN, image.mime_type):
         raise HTTPException(status_code=404, detail="Image not found")
@@ -610,10 +537,7 @@ async def get_usage_report(
     granularity: usage_report.Granularity = "daily",
     refresh: bool = False,
 ) -> dict[str, Any]:
-    """Tokens and cost of all harness sessions on every host of the network, for the usage dashboard (`lib.model_access.usage_report`).
-
-    The backend refreshes the data every few minutes; `refresh` reads this host's changed session files first.
-    """
+    """Tokens and cost of all sessions on every host; `refresh` reads this host's changed session files first."""
     if refresh:
         await asyncio.to_thread(usage_report.refresh, get_postgres_pool())
     names = await machines.host_names()
@@ -622,7 +546,7 @@ async def get_usage_report(
 
 @http_router.get("/usage/changes")
 def get_usage_changes(after: Annotated[int, Query(ge=0)] = 0, feed: UUID | None = None) -> usage_sync.UsageChanges:
-    """This host's usage records that another host of the user does not hold yet (`lib.machine_sync.usage_sync`)."""
+    """This host's usage records that another host of the user does not hold yet."""
     return usage_sync.changes_after(get_postgres_pool(), feed, after)
 
 
@@ -630,8 +554,7 @@ def get_usage_changes(after: Annotated[int, Query(ge=0)] = 0, feed: UUID | None 
 async def get_thread(thread_id: OwnedThread, imports: Imports, configs: Configs) -> engine.ThreadSummary:
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is None or not imported.is_read_only:
-        # Unlike in lists, an open secret request does not make it `waiting`: an open view follows the engine's status, and no
-        # event would end that `waiting`
+        # Unlike in lists, an open secret request does not make it `waiting`: no event would end that in an open view
         summary = await asyncio.to_thread(thread_imports.with_imported, await engine.get_thread(thread_id), imported)
         (summary,) = await user_threads.with_records(configs, [summary])
         return summary
@@ -650,12 +573,10 @@ async def get_items(
     since: Annotated[str | None, Query()] = None,
     whole: Annotated[bool, Query()] = False,
 ) -> ItemsAnswer:
-    """
-    A page of the persisted transcript, oldest first: the newest, or the one before item `before` (an answer's `earlier`).
+    """A page of the transcript, oldest first: the newest, or the one before item `before` (an answer's `earlier`).
 
-    `since` widens it back to that item, `whole` to the transcript's first.
-
-    Without unread extension output and with long tool outputs shortened.
+    `since` widens it back to that item, `whole` to the first. Long tool outputs are shortened. A read-only import
+    has no items here, a side question only those after its fork.
     """
     imported = await asyncio.to_thread(imports.by_thread, thread_id)
     if imported is not None and imported.is_read_only:
@@ -663,26 +584,24 @@ async def get_items(
     items = await engine.items(thread_id)
     forked_at = await asyncio.to_thread(owners.side_question_created_at, thread_id)
     if forked_at is not None:
-        # The inherited copy can be megabytes, and the panel shows only what was asked in the fork
+        # Items copied at the fork keep their old times
         items = [item for item in items if datetime.fromisoformat(str(item["at"])) > forked_at]
-    shortener = engine.OutputShortener()
-    # Before the cut: the shortener reads a result's tool from the call it saw
-    shown = [shortener.shorten(item) for item in engine.without_unread_output(items)]
     try:
-        page, earlier = engine.transcript_page(shown, before, since=since, whole=whole)
-    except KeyError as error:
+        page = engine.transcript_page(items, before, since=since, whole=whole)
+    except engine.ItemNotFound as error:
         raise HTTPException(status_code=404, detail="Transcript item not found") from error
+    earlier = page.earlier
     left_out = EarlierItemsAnswer(before=earlier.cursor, tool_names=earlier.tool_names) if earlier else None
-    return ItemsAnswer(items=page, earlier=left_out)
+    return ItemsAnswer(items=page.items, earlier=left_out)
 
 
 @http_router.get("/{thread_id}/tool-outputs/{call_id:path}", dependencies=[Depends(engine_thread)])
 async def get_tool_output(thread_id: OwnedThread, call_id: str, response: Response) -> ToolOutputAnswer:
-    """The whole output of an ended tool call, whose items carry it shortened."""
+    """The whole output of an ended tool call."""
     output = await engine.tool_output(thread_id, call_id)
     if output is None:
         raise HTTPException(status_code=404, detail="Tool output not found")
-    # An ended call's output never changes, and each read makes the engine rebuild the transcript
+    # An ended call's output never changes
     response.headers["Cache-Control"] = "private, max-age=31536000, immutable"
     return ToolOutputAnswer(output=output)
 
@@ -699,15 +618,16 @@ async def get_history(thread_id: OwnedThread, imports: Imports) -> LegacyItemsAn
     return LegacyItemsAnswer(items=history.items, complete=history.is_complete)
 
 
+# A `path` parameter: a Pi image id holds a `/`, which the URL decodes before routing.
 @http_router.get("/{thread_id}/images/{image_id:path}", dependencies=[Depends(engine_thread)])
 async def get_image(
     image_id: str, mime: Annotated[str, Query(pattern=IMAGE_MIME_PATTERN)], thumbnail: bool = False
 ) -> Response:
-    """An image a transcript item refers to, served as *mime*, its `ImageRef`'s type, or as a small WebP *thumbnail*."""
+    """An image of a transcript item, served as *mime* or as a small WebP *thumbnail*."""
     content = await engine.image(image_id, mime)
     if thumbnail and (small := await asyncio.to_thread(image_thumbnail, content)) is not None:
         content, mime = small, THUMBNAIL_MIME
-    # An image id never gets other bytes: the browser may keep it, each fetch runs through the engine
+    # An image id never gets other bytes
     headers = {
         "X-Content-Type-Options": "nosniff",
         "Cache-Control": "private, max-age=31536000, immutable",
@@ -716,21 +636,25 @@ async def get_image(
     return Response(content=content, media_type=mime, headers=headers)
 
 
-@http_router.post("/{thread_id}/send", status_code=204, dependencies=[changes_thread])
+@http_router.post("/{thread_id}/send", status_code=204)
 async def post_send(thread_id: EngineThread, body: SendBody, pool: Pool) -> None:
-    """Send the text after the output of every `!` run since the last send, a workspace conflict not told yet first."""
+    """Send a message, preceded by what the agent was not told yet: `!` output and a conflict of its workspace.
+
+    A repeat of a `message_key` the thread holds answers the same and changes nothing.
+    """
     images = [engine.ImageRef(mime_type=image.mime_type, data=image.data) for image in body.images]
     try:
         with http_errors((WorkspaceEnded, 409, None)):
-            await factory_result(thread_sends.send(pool, thread_id, body.text, images, body.mode))
+            await factory_result(thread_sends.send(pool, thread_id, body.text, images, body.mode, body.message_key))
         await asyncio.to_thread(spare_threads.note_use, pool, thread_id)
+    except MessageAlreadySent:
+        return
     except engine.EngineOutdated as exc:
         detail = {"code": ENGINE_OUTDATED, "message": await _engine_update_message()}
         raise HTTPException(status_code=503, detail=detail) from exc
 
 
 async def _engine_update_message() -> str:
-    """What the engine's replacement waits for: it happens once no session of any user runs a turn."""
     try:
         running = sum(session.status == "running" for session in await engine.list_sessions())
     except (UpstreamUnavailable, UpstreamContractError, UpstreamRequestFailed):
@@ -741,11 +665,11 @@ async def _engine_update_message() -> str:
     return f"The engine must be updated before this session can go on, and {sessions} still running"
 
 
-@http_router.post("/{thread_id}/shell", dependencies=[changes_thread])
+@http_router.post("/{thread_id}/shell")
 async def post_shell(thread_id: EngineThread, body: ShellBody, ui_parts: UiParts, pool: Pool) -> ShellAnswer:
     """Run the command in the thread's folder and record it; with `context` its output goes with the next send.
 
-    - It runs read-only in the repository's main checkout where the thread reads that; 409 after a release
+    Read-only while the thread reads the repository's main checkout; 409 once its workspace was released.
     """
     with http_errors((WorkspaceEnded, 409, None)):
         place = await factory_result(thread_workspaces.shell_place(pool, thread_id))
@@ -755,16 +679,16 @@ async def post_shell(thread_id: EngineThread, body: ShellBody, ui_parts: UiParts
     return ShellAnswer(output=run.output, exit_code=run.exit_code, truncated=run.is_truncated)
 
 
-@http_router.post("/{thread_id}/interrupt", status_code=204, dependencies=[changes_thread])
+@http_router.post("/{thread_id}/interrupt", status_code=204)
 async def post_interrupt(thread_id: EngineThread, secrets: Secrets) -> None:
-    """Stop the running turn; the secrets it asked for are declined, as nobody waits for them any more."""
+    """Stop the running turn and decline the secrets it asked for."""
     await engine.interrupt(thread_id)
     await asyncio.to_thread(secrets.decline_open, thread_id)
 
 
-@http_router.put("/{thread_id}/model", status_code=204, dependencies=[changes_thread])
+@http_router.put("/{thread_id}/model", status_code=204)
 async def put_model(thread_id: EngineThread, body: ModelBody, configs: Configs, announce: AnnounceChanged) -> None:
-    """Switch the model, then pin it in the record; a switch the engine refuses (another harness) changes no record."""
+    """Switch the thread's model; one of another harness is refused."""
     await engine.set_model(thread_id, body.model)
     await asyncio.to_thread(configs.set_model, thread_id, body.model)
     announce(thread_id)
@@ -772,7 +696,6 @@ async def put_model(thread_id: EngineThread, body: ModelBody, configs: Configs, 
 
 @http_router.get("/{thread_id}/configuration", response_model_exclude_unset=True)
 async def get_configuration(thread_id: OwnedThread, configs: Configs) -> ThreadConfiguration:
-    """The thread's role, deviations and agent, and what they resolve to now with where each value comes from."""
     config = await asyncio.to_thread(configs.get, thread_id)
     if config is None:
         raise HTTPException(status_code=404, detail="Thread has no configuration record")
@@ -784,23 +707,22 @@ async def get_configuration(thread_id: OwnedThread, configs: Configs) -> ThreadC
     )
 
 
-@http_router.put("/{thread_id}/pin", status_code=204, dependencies=[changes_thread])
+@http_router.put("/{thread_id}/pin", status_code=204)
 async def put_pin(thread_id: EngineThread, body: PinBody, announce: AnnounceChanged) -> None:
     await engine.set_pinned(thread_id, body.pinned)
     announce(thread_id)
 
 
-@http_router.put("/{thread_id}/title", status_code=204, dependencies=[changes_thread])
+@http_router.put("/{thread_id}/title", status_code=204)
 async def put_title(thread_id: EngineThread, body: TitleBody, announce: AnnounceChanged) -> None:
     await engine.rename_thread(thread_id, body.title)
     announce(thread_id)
 
 
-# The thread's workspace cannot be released now, which fails its archive or delete.
 RELEASE_REFUSED = ((SessionsAtWork, WorkspaceEnded), 409, None)
 
 
-@http_router.post("/{thread_id}/archive", status_code=204, dependencies=[changes_thread])
+@http_router.post("/{thread_id}/archive", status_code=204)
 async def post_archive(
     thread_id: OwnedThread, body: ArchiveBody, imports: Imports, pool: Pool, announce: AnnounceChanged
 ) -> None:
@@ -811,7 +733,7 @@ async def post_archive(
         announce(thread_id)
 
 
-@http_router.delete("/{thread_id}", status_code=204, dependencies=[changes_thread])
+@http_router.delete("/{thread_id}", status_code=204)
 async def delete_thread(
     thread_id: OwnedThread, owners: Owners, imports: Imports, pool: Pool, announce: AnnounceChanged
 ) -> None:
@@ -826,14 +748,14 @@ async def get_commands(thread_id: EngineThread) -> list[engine.HarnessCommand]:
     return await engine.commands(thread_id)
 
 
-@http_router.post("/{thread_id}/command", status_code=204, dependencies=[changes_thread])
+@http_router.post("/{thread_id}/command", status_code=204)
 async def post_command(thread_id: EngineThread, body: CommandBody, pool: Pool) -> None:
-    """Run the harness command where the thread's next turn belongs, as it can start one; 409 after a release."""
+    """Run the harness command, which can start a turn; 409 once the thread's workspace was released."""
     with http_errors((WorkspaceEnded, 409, None)):
         await factory_result(thread_sends.run_command(pool, thread_id, body.name, body.args))
 
 
-@http_router.post("/{thread_id}/dialogs/{dialog_id}", status_code=204, dependencies=[changes_thread])
+@http_router.post("/{thread_id}/dialogs/{dialog_id}", status_code=204)
 async def post_dialog_answer(thread_id: EngineThread, dialog_id: str, body: DialogAnswerBody) -> None:
     await engine.answer_dialog(thread_id, dialog_id, body.answer)
 
@@ -856,20 +778,20 @@ async def get_pending(thread_id: EngineThread, pool: Pool) -> list[engine.Pendin
     return [message.model_copy(update={"text": text}) for message, text in zip(pending, texts, strict=True)]
 
 
-@http_router.post("/{thread_id}/pending/{message_id}/take-back", dependencies=[changes_thread])
+@http_router.post("/{thread_id}/pending/{message_id}/take-back")
 async def post_take_back_pending(thread_id: EngineThread, message_id: str, pool: Pool) -> engine.TakenBackMessage:
     """Take a waiting message off the queue; 409 once the agent is taking it, 404 once it is gone."""
     with http_errors((WorkspaceEnded, 409, None)):
         return await thread_sends.take_back(pool, thread_id, message_id)
 
 
-@http_router.post("/{thread_id}/pending/{message_id}/steer", status_code=204, dependencies=[changes_thread])
+@http_router.post("/{thread_id}/pending/{message_id}/steer", status_code=204)
 async def post_steer_pending(thread_id: EngineThread, message_id: str) -> None:
-    """Give a waiting follow-up to the running turn instead of a turn of its own; refused as a take-back."""
+    """Give a waiting message to the running turn; 409 once the agent is taking it, 404 once it is gone."""
     await engine.steer_pending(thread_id, message_id)
 
 
-@http_router.post("/{thread_id}/remove-turn", dependencies=[changes_thread])
+@http_router.post("/{thread_id}/remove-turn")
 async def post_remove_turn(thread_id: EngineThread, body: RemoveTurnBody, announce: AnnounceChanged) -> RemoveTurnAnswer:
     """Remove the turn and every later one; a dry run only answers which, and announces nothing."""
     dropped_turns = await engine.remove_turn(thread_id, body.turn, body.dry_run, body.restore_files)
@@ -880,7 +802,6 @@ async def post_remove_turn(thread_id: EngineThread, body: RemoveTurnBody, announ
 
 @http_router.get("/{thread_id}/tool-status")
 async def get_tool_status(thread_id: OwnedThread, tool_status: ToolStatus) -> ToolStatusAnswer:
-    """The tool-server status lines set now on the thread."""
     lines = await asyncio.to_thread(tool_status.lines, thread_id)
     return ToolStatusAnswer(lines=[StatusLineView.of(line) for line in lines])
 
@@ -893,13 +814,16 @@ async def get_secrets(thread_id: OwnedThread, secrets: Secrets) -> SecretRequest
 
 
 @http_router.post("/{thread_id}/secrets/{request_id}", status_code=204)
-async def post_secret_answer(thread_id: OwnedThread, request_id: str, body: SecretAnswerBody, secrets: Secrets) -> None:
-    """Answer an open request with a reference that resolves now or with a value genai-host takes, or decline it."""
+async def post_secret_answer(
+    thread_id: ThreadOpenToPreviews, request_id: str, body: SecretAnswerBody, secrets: Secrets
+) -> None:
+    """Answer an open request or decline it; a reference that does not resolve now answers 422 with the reason."""
     with http_errors((SecretRequestNotFound, 404, SECRET_REQUEST_NOT_FOUND), (SecretReferenceRefused, 422, None)):
         if body.reference is not None:
             await asyncio.to_thread(secrets.answer, thread_id, request_id, body.reference)
         elif body.value is not None:
             await asyncio.to_thread(secrets.require_open, thread_id, request_id)
+            # The value goes to genai-host alone, never into the database
             await genai_host.put_secret_value(request_id, thread_id, body.value.get_secret_value())
             await asyncio.to_thread(secrets.answer_by_value, thread_id, request_id)
         else:
@@ -915,7 +839,7 @@ async def get_ui_parts(thread_id: OwnedThread, ui_parts: UiParts) -> UiPartsAnsw
 
 @http_router.get("/{thread_id}/plots/{call_id}")
 async def get_plot(thread_id: OwnedThread, call_id: str, ui_parts: UiParts) -> dict[str, JsonValue]:
-    """The Plotly figure of a plot the agent showed, which the list of parts leaves out."""
+    """The Plotly figure of a plot the agent showed."""
     figure = await asyncio.to_thread(ui_parts.figure, thread_id, call_id)
     if not isinstance(figure, dict):
         raise HTTPException(status_code=404, detail="Plot not found")
@@ -924,7 +848,7 @@ async def get_plot(thread_id: OwnedThread, call_id: str, ui_parts: UiParts) -> d
 
 @http_router.get("/{thread_id}/widgets/{widget_id}/page", response_class=HTMLResponse)
 async def get_widget_page(thread_id: OwnedThread, widget_id: str, ui_parts: UiParts) -> HTMLResponse:
-    """A widget's newest version as a page of its own; the sandbox gives it an opaque origin, so it reaches nothing of the app."""
+    """A widget's newest version as a page of its own."""
     part = await asyncio.to_thread(ui_parts.widget, thread_id, widget_id)
     if part is None or not isinstance(part.content, dict):
         raise HTTPException(status_code=404, detail="Widget not found")
@@ -932,8 +856,10 @@ async def get_widget_page(thread_id: OwnedThread, widget_id: str, ui_parts: UiPa
 
 
 @http_router.post("/{thread_id}/widgets/{widget_id}/errors", status_code=204)
-async def post_widget_error(thread_id: OwnedThread, widget_id: str, body: WidgetErrorBody, ui_parts: UiParts) -> None:
-    """A script error of the shown widget; the agent gets it with the thread's next send, each one once per version."""
+async def post_widget_error(
+    thread_id: ThreadOpenToPreviews, widget_id: str, body: WidgetErrorBody, ui_parts: UiParts
+) -> None:
+    """Note a script error of the shown widget; the agent gets it with the thread's next send, once per version."""
     await asyncio.to_thread(ui_parts.add_widget_error, thread_id, widget_id, body.message)
 
 
@@ -945,23 +871,23 @@ async def get_checkpoints(thread_id: OwnedThread) -> list[engine.Checkpoint]:
 
 @http_router.get("/{thread_id}/usage")
 async def get_thread_usage(thread_id: OwnedThread) -> engine.TokenUsage:
-    """The thread's token and cost sums over its ended turns."""
+    """Tokens and cost of the thread's ended turns."""
     return await engine.thread_usage(thread_id)
 
 
-@http_router.post("/{thread_id}/fork", dependencies=[changes_thread])
+@http_router.post("/{thread_id}/fork")
 async def post_fork(
     thread_id: OwnedThread, body: ForkBody, owners: Owners, configs: Configs, pool: Pool
 ) -> engine.ThreadSummary:
-    """A new thread from the checkpoint, which works in its parent's workspace, if any."""
+    """A new thread from the checkpoint, in its parent's workspace, if any."""
     return await user_threads.fork(pool, owners, configs, thread_id, body.checkpoint_id)
 
 
-@http_router.post("/{thread_id}/side-questions", dependencies=[changes_thread])
+@http_router.post("/{thread_id}/side-questions")
 async def post_side_question(
     thread_id: EngineThread, owners: Owners, configs: Configs, pool: Pool
 ) -> engine.ThreadSummary:
-    """A hidden fork of the thread for a /btw question; the thread itself is untouched."""
+    """Fork the thread for a /btw question; no list shows the fork."""
     return await user_threads.start_side_question(pool, owners, configs, thread_id)
 
 
@@ -973,9 +899,8 @@ async def get_side_questions(
     return await user_threads.with_records(configs, await user_threads.side_questions(owners, secrets, thread_id))
 
 
-@http_router.post("/{thread_id}/rewind", status_code=204, dependencies=[changes_thread])
+@http_router.post("/{thread_id}/rewind", status_code=204)
 async def post_rewind(thread_id: OwnedThread, body: RewindBody, pool: Pool, announce: AnnounceChanged) -> None:
-    """Return the thread to the checkpoint; its status and update time change."""
     await engine.rewind(thread_id, body.checkpoint_id, body.restore_files)
     await thread_workspaces.forget_told_reading(pool, thread_id)
     announce(thread_id)
@@ -983,7 +908,7 @@ async def post_rewind(thread_id: OwnedThread, body: RewindBody, pool: Pool, anno
 
 @router.websocket(f"{PREFIX}/ws")
 async def thread_socket(websocket: WebSocket, identity: Annotated[RequestIdentity, Depends(get_request_identity)]) -> None:
-    # Refusals accept first: a close before the handshake becomes HTTP 403, and the browser sees 1006 for every case.
+    # Accepted before any refusal: the browser reads a close before the handshake as 1006, whatever its code.
     await websocket.accept()
     if not is_allowed_websocket(websocket, identity):
         await websocket.close(code=POLICY_VIOLATION)
@@ -1037,7 +962,7 @@ async def _relay_browser_stream(websocket: WebSocket, upstream: ClientConnection
 async def thread_browser_socket(
     websocket: WebSocket, thread_id: str, identity: Annotated[RequestIdentity, Depends(get_request_identity)]
 ) -> None:
-    # Refusals accept first, as `/ws` does: a close before the handshake reaches the browser as 1006 for every case.
+    # Accepted before any refusal: the browser reads a close before the handshake as 1006, whatever its code.
     await websocket.accept()
     if not is_allowed_websocket(websocket, identity):
         await websocket.close(code=POLICY_VIOLATION)
@@ -1047,13 +972,14 @@ async def thread_browser_socket(
     except ThreadNotOwned:
         await websocket.close(code=THREAD_NOT_OWNED_CLOSE_CODE, reason=THREAD_NOT_FOUND)
         return
+    # Browser sessions are machine-wide and named by thread id: a preview would steer the real thread's browser
     if await asyncio.to_thread(is_foreign_thread, thread_id):
         await websocket.close(code=POLICY_VIOLATION, reason=FOREIGN_THREAD)
         return
     try:
         upstream = await genai_host.open_browser_stream(thread_id)
     except genai_host.GenaiHostUnavailable as exc:
-        reason = str(exc).encode()[:MAX_CLOSE_REASON_LENGTH].decode(errors="ignore")
+        reason = str(exc).encode()[:MAX_CLOSE_REASON_BYTES].decode(errors="ignore")
         await websocket.close(code=status.WS_1011_INTERNAL_ERROR, reason=reason)
         return
     await _relay_browser_stream(websocket, upstream)

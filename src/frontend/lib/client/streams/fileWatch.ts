@@ -1,25 +1,20 @@
-// The file watch socket (`WS /api/files/watch`): disk files the open views follow, announced through `state/fileEvents.ts`,
-// and git checkouts whose state they show (`watchCheckouts`), told to their own listeners only.
-// - Built on the shared stream core (`connection.ts`): backoff, connection state, close when nothing is watched
-// - Cursorless: every reopen after a drop sends the watch set again, then resyncs by announcing every watched path once;
-//   the first open does not
-// - The server says once per connection that it does not watch a checkout: remembered for listeners that join later, until the
-//   connection breaks or the checkout leaves the watch set
+// Follows files, folders and git checkouts on the host's disk that open views show. Changed files are announced as file
+// events, a changed checkout to those who watch it.
 import { announceFileChange } from "../state/fileEvents"
 import { fileWatchUrl } from "../urls"
 import { createReconnectingStream, type ConnectionStateSource, type StreamLink, type StreamTransport } from "./connection"
 import { openWebSocket } from "./transports"
 
-/** What one registration watches: absolute files and folders, a folder covers every file below it. */
+/** Absolute paths; a folder covers every file below it. */
 export interface WatchTargets {
   files: readonly string[]
   folders: readonly string[]
 }
 
-// Registrations arriving within this window go out as one `watch` frame.
+/** Registrations within this time go out as one frame. */
 const SET_DEBOUNCE_MS = 50
 
-// How many registrations hold each path. A path is watched while it has a holder.
+// How many registrations hold each path
 const fileHolders = new Map<string, number>()
 const folderHolders = new Map<string, number>()
 
@@ -31,21 +26,16 @@ interface CheckoutListeners {
   onUnwatched?: (path: string) => void
 }
 
-/** One `watchCheckouts` call. */
 interface CheckoutRegistration extends CheckoutListeners {
   onChange: (path: string) => void
 }
 
-/** Who hears of each watched checkout. */
 const checkoutRegistrations = new Map<string, Set<CheckoutRegistration>>()
-/** The checkouts the server told this connection it does not watch. */
+// The server names a checkout it does not watch once per connection: kept for listeners that join later
 const unwatchedCheckouts = new Set<string>()
 
-// The open socket, null while connecting or disconnected.
 let openSocket: WebSocket | null = null
-// The last `watch` frame the open socket was sent, so an unchanged set sends nothing.
 let sentFrame: string | null = null
-// The subscription that holds the stream open while anything is watched.
 let releaseStream: (() => void) | null = null
 let flushTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -77,7 +67,7 @@ function announceCheckout(path: string, listener: keyof CheckoutRegistration = "
   for (const registration of checkoutRegistrations.get(path) ?? []) registration[listener]?.(path)
 }
 
-/** Report every watched path once: files by their own path, folders by the folder path (something below may have changed). */
+/** Report every watched path once, a folder by its own path. */
 function announceWatched(): void {
   for (const path of checkoutRegistrations.keys()) announceCheckout(path)
   for (const path of [...fileHolders.keys(), ...folderHolders.keys()]) announceFileChange(path)
@@ -115,7 +105,7 @@ function openWatchSocket(_cursor: null, link: StreamLink<ReportFrame, never>): S
   })
   socket.onopen = () => {
     openSocket = socket
-    // The frame goes before `opened`, whose resync starts readers: they then run after the server watches again.
+    // Before `opened`, whose resync starts readers: the server then watches again before they read
     sendSet(socket)
     link.opened()
   }
@@ -134,7 +124,6 @@ function openWatchSocket(_cursor: null, link: StreamLink<ReportFrame, never>): S
 
 const fileWatchStream = createReconnectingStream<ReportFrame>({ connect: openWatchSocket })
 
-/** The file watch socket's connection state. */
 export const fileWatchConnection: ConnectionStateSource = fileWatchStream
 
 function announce({ type, path }: ReportFrame): void {
@@ -151,7 +140,6 @@ function announce({ type, path }: ReportFrame): void {
 function flush(): void {
   const isWatchingAnything = fileHolders.size > 0 || folderHolders.size > 0 || checkoutRegistrations.size > 0
   if (!isWatchingAnything) {
-    // Closing the socket drops the server's watch set too.
     releaseStream?.()
     releaseStream = null
   } else if (!releaseStream) {
@@ -167,12 +155,8 @@ function scheduleFlush(): void {
 }
 
 /**
- * Follow the disk changes of absolute files and folders until the returned function is called.
- *
- * - One lazy WebSocket per browser tab serves every registration. It opens on the first and closes after the last leaves
- * - A path held by several registrations is sent once and unwatched only when the last one leaves
- * - Each change goes to the `onFileChange` listeners, a folder watch reports the changed file inside it
- * - After a reconnect every watched path is reported once more, since writes during the outage were missed; not on the first open
+ * Announce disk changes of files and folders to the `onFileChange` listeners until the returned function is called. A
+ * change in a folder names the changed file. After a reconnect every watched path is announced once, a folder by its own.
  */
 export function watchFiles({ files, folders }: WatchTargets): () => void {
   const watchedFiles = new Set(files)
@@ -191,11 +175,9 @@ export function watchFiles({ files, folders }: WatchTargets): () => void {
 }
 
 /**
- * Call `onChange` with its path whenever the git state of a checkout in `checkouts` (absolute folders) changes: its changed files, commit or branches.
- *
- * - Also called once per checkout when its watch runs and after a reconnect, since nobody saw the changes before
- * - A folder outside a git repository is never reported
- * - Further saves of changed files and checkouts the server does not watch are told only to `listeners`
+ * Call `onChange` with its path whenever the git state of a checkout in `checkouts` (absolute folders) changes: its changed
+ * files, commit or branches. Also once per checkout when its watch starts and after a reconnect. A folder outside a git
+ * repository is never reported. Returns the unwatch.
  */
 export function watchCheckouts(checkouts: readonly string[], onChange: (path: string) => void, listeners: CheckoutListeners = {}): () => void {
   const registration: CheckoutRegistration = { ...listeners, onChange }

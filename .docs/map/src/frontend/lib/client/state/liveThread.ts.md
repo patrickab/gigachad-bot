@@ -12,11 +12,12 @@ Consumes:
 Provides:
 - One observable state per thread, shared by all its views; it counts as loaded only after summary, items, checkpoints, pending messages and context usage were all read
 - The newest transcript page on opening, then the whole rest in one read: in the background about 1 s later while a view asks for it, or at once when the reader needs it
-- A re-read on request, which a caller needs after a rewind
+- A re-read on request; the engine reports no removed items, so whoever removes turns must call it
 - A revision that counts loads and ended turns
+- Whether the thread's UI parts were read at least once, so a view can tell parts gained later as new
 
 Invariants:
-- Events that arrive during a reload, or while a failed one waits for its retry, are held and applied after it
+- Events that arrive during a reload, or while a failed one waits for its retry, are held and applied after it, replacing items by id, so none is lost or doubled
 - Each kind of read has a generation counter, and an outdated answer is dropped
 - A waiting retry ends with a newer reload and with the last release
 
@@ -34,6 +35,9 @@ Facts:
 - Events are applied in one batch per display frame
 - A new or forked thread is seeded with its summary, so its first view is not empty
 - An imported thread's history shows once every transcript page is loaded
+- Every transcript read costs the engine the whole transcript, so the older items are fetched in one read, not page by page
+- Usage sums count `turn.ended` on arrival, not with its frame's batch, else a held event is added to sums read after it
+- An imported thread's history is only displayed: continuing the thread resumes from the copy made at import, without later terminal turns
 
 ## Directory
 
@@ -61,18 +65,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveThreadState`](#interface-LiveThreadState) | interface | ×19 | ×63 |  | `src/frontend/lib/client/state/liveThread.ts:65-76` |
-| [`liveThread`](#interface-liveThread) | function | ×17 | ×21 | The thread's live state, shared by every view of it. | `src/frontend/lib/client/state/liveThread.ts:125-132` |
-| [`LiveNotice`](#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:58-63` |
-| [`LiveThread`](#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:78-88` |
-| [`seedThreadSummary`](#interface-seedThreadSummary) | function | ×1 | ×2 | Show `summary` for its thread until the first read answers, when none is read yet. | `src/frontend/lib/client/state/liveThread.ts:140-143` |
-| [`NOTICE_DURATION_MS`](#interface-NOTICE_DURATION_MS) | constant | ×0 | ×0 | How long a live notice shows: the old Pi tab's toast time. | `src/frontend/lib/client/state/liveThread.ts:101` |
-| [`dropRestingThreads`](#interface-dropRestingThreads) | function | ×0 | ×0 | Empty every resting thread, as if each had rested too long. | `src/frontend/lib/client/state/liveThread.ts:120-122` |
-| [`errorLine`](#interface-errorLine) | function | ×0 | ×0 | A failure as one short line: the thread shows `error` in a single notice row, never a page of text. | `src/frontend/lib/client/state/liveThread.ts:201-204` |
+| [`LiveThreadState`](#interface-LiveThreadState) | interface | ×19 | ×63 |  | `src/frontend/lib/client/state/liveThread.ts:26-39` |
+| [`liveThread`](#interface-liveThread) | function | ×17 | ×21 |  | `src/frontend/lib/client/state/liveThread.ts:85-92` |
+| [`LiveNotice`](#interface-LiveNotice) | interface | ×1 | ×1 | A notice shown live, as a toast: from the harness or a tool server. | `src/frontend/lib/client/state/liveThread.ts:19-24` |
+| [`LiveThread`](#interface-LiveThread) | interface | ×1 | ×1 |  | `src/frontend/lib/client/state/liveThread.ts:41-51` |
+| [`seedThreadSummary`](#interface-seedThreadSummary) | function | ×1 | ×2 | Show `summary`, e.g. of a thread just created, for its thread until the first read answers. | `src/frontend/lib/client/state/liveThread.ts:95-98` |
+| [`NOTICE_DURATION_MS`](#interface-NOTICE_DURATION_MS) | constant | ×0 | ×0 |  | `src/frontend/lib/client/state/liveThread.ts:63` |
+| [`dropRestingThreads`](#interface-dropRestingThreads) | function | ×0 | ×0 | Empty every thread that is kept live without a view. | `src/frontend/lib/client/state/liveThread.ts:81-83` |
+| [`errorLine`](#interface-errorLine) | function | ×0 | ×0 | A failure as one short line, as the thread shows `error`. | `src/frontend/lib/client/state/liveThread.ts:153-156` |
 
 <a id="interface-LiveThreadState"></a>
 
-**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:65-76` · interface · ×19 files · ×63 uses
+**`LiveThreadState`** · `src/frontend/lib/client/state/liveThread.ts:26-39` · interface · ×19 files · ×63 uses
 
 ```ts
 export interface LiveThreadState
@@ -80,17 +84,15 @@ export interface LiveThreadState
 
 <a id="interface-liveThread"></a>
 
-**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:125-132` · function · ×17 files · ×21 uses
+**`liveThread`** · `src/frontend/lib/client/state/liveThread.ts:85-92` · function · ×17 files · ×21 uses
 
 ```ts
 export function liveThread(threadId: string): LiveThread
 ```
 
-The thread's live state, shared by every view of it.
-
 <a id="interface-LiveNotice"></a>
 
-**`LiveNotice`** · `src/frontend/lib/client/state/liveThread.ts:58-63` · interface · ×1 files · ×1 uses
+**`LiveNotice`** · `src/frontend/lib/client/state/liveThread.ts:19-24` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface LiveNotice
@@ -100,7 +102,7 @@ A notice shown live, as a toast: from the harness or a tool server.
 
 <a id="interface-LiveThread"></a>
 
-**`LiveThread`** · `src/frontend/lib/client/state/liveThread.ts:78-88` · interface · ×1 files · ×1 uses
+**`LiveThread`** · `src/frontend/lib/client/state/liveThread.ts:41-51` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface LiveThread
@@ -108,43 +110,38 @@ export interface LiveThread
 
 <a id="interface-seedThreadSummary"></a>
 
-**`seedThreadSummary`** · `src/frontend/lib/client/state/liveThread.ts:140-143` · function · ×1 files · ×2 uses
+**`seedThreadSummary`** · `src/frontend/lib/client/state/liveThread.ts:95-98` · function · ×1 files · ×2 uses
 
 ```ts
 export function seedThreadSummary(summary: ThreadSummary): void
 ```
 
-Show `summary` for its thread until the first read answers, when none is read yet.
-
-A thread just created or forked answers with its summary: seeding it lets the thread's first view show its model and thinking at
-once instead of an empty top bar that fills only once the subscription read the thread.
+Show `summary`, e.g. of a thread just created, for its thread until the first read answers.
 
 <a id="interface-NOTICE_DURATION_MS"></a>
 
-**`NOTICE_DURATION_MS`** · `src/frontend/lib/client/state/liveThread.ts:101` · constant · ×0 files · ×0 uses
+**`NOTICE_DURATION_MS`** · `src/frontend/lib/client/state/liveThread.ts:63` · constant · ×0 files · ×0 uses
 
 ```ts
 export const NOTICE_DURATION_MS
 ```
 
-How long a live notice shows: the old Pi tab's toast time.
-
 <a id="interface-dropRestingThreads"></a>
 
-**`dropRestingThreads`** · `src/frontend/lib/client/state/liveThread.ts:120-122` · function · ×0 files · ×0 uses
+**`dropRestingThreads`** · `src/frontend/lib/client/state/liveThread.ts:81-83` · function · ×0 files · ×0 uses
 
 ```ts
 export function dropRestingThreads(): void
 ```
 
-Empty every resting thread, as if each had rested too long.
+Empty every thread that is kept live without a view.
 
 <a id="interface-errorLine"></a>
 
-**`errorLine`** · `src/frontend/lib/client/state/liveThread.ts:201-204` · function · ×0 files · ×0 uses
+**`errorLine`** · `src/frontend/lib/client/state/liveThread.ts:153-156` · function · ×0 files · ×0 uses
 
 ```ts
 export function errorLine(message: string): string
 ```
 
-A failure as one short line: the thread shows `error` in a single notice row, never a page of text.
+A failure as one short line, as the thread shows `error`.

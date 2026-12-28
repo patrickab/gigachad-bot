@@ -10,14 +10,16 @@ Consumes:
 
 Provides:
 - The full cancellation of a wave, ending with its kept record and, for a plan's wave, a poke of its runner
+- One `failed` error after the cancel that names each clean-up step that failed
 
 Invariants:
 - waves.cancel logs the cancelled stage before it stops anything, so a runner or poke that looks then starts nothing
+- The stop of the runner, the scouts, each task and the branch restore are each tried even when an earlier one failed
 - The plan's wave is poked only after the clean-up and the kept record; a failed poke does not fail the cancel
 
 Facts:
-- The clean-up recognises an undo blocked by a worktree by the words "checked out" in the text from wave-fixes.ts: rewording that text hides the failure
 - A clean-up failure is thrown only after the wave is cancelled, its record kept and its runner poked: the error does not mean the cancel failed
+- A conflict-branch restore that answers the branch is not back counts as a failure, as one that throws does
 - The answered view is read before the poke, else it would show the woken runner as the cancelled wave's
 - A wave without a plan is not poked: it has no plan stage, and a live runner makes waves.remove refuse
 - A linked wave keeps its work and stage: its live runner is poked and notes the cancel, for one without a runner the note is written here; a failure there does not fail the cancel
@@ -51,11 +53,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cancelWave`](#interface-cancelWave) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-cancel.ts:22-42` |
+| [`cancelWave`](#interface-cancelWave) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-cancel.ts:23-44` |
 
 <a id="interface-cancelWave"></a>
 
-**`cancelWave`** · `packages/agent-factory/src/wave/wave-cancel.ts:22-42` · function · ×1 files · ×1 uses
+**`cancelWave`** · `packages/agent-factory/src/wave/wave-cancel.ts:23-44` · function · ×1 files · ×1 uses
 
 ```ts
 export async function cancelWave(waveId: string, env: RunnerEnv | undefined): Promise<{ wave: WaveView }>

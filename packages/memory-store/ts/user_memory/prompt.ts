@@ -1,10 +1,4 @@
-/**
- * The memory rules and a thread's prompt block of the user_memory plugin (contracts user-memory-plugin and
- * user-memory-text).
- * - `USER_MEMORY_RULES` is the one home of the memory rules text; no other copy exists, change it here
- * - The block: the rules, the pinned topics in full (left out when none), the whole tree; sections separated by one
- *   blank line, ending in one `\n`; formatted through lines.ts, read through `topicTree` and `readTopic` (topics.ts)
- */
+/** The rules by which agents remember things about the user, and the memory block of a thread's prompt. */
 import { flattenTopics, topicText, treeText } from "./lines.ts";
 import { readTopic, topicTree, type UserMemoryOptions } from "./topics.ts";
 

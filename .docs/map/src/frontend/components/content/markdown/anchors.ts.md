@@ -35,24 +35,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`followAnchorLink`](#interface-followAnchorLink) | function | ×2 | ×2 | Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the… | `src/frontend/components/content/markdown/anchors.ts:55-63` |
-| [`headingSlugs`](#interface-headingSlugs) | function | ×1 | ×1 | Every heading of `root` with its slug. Repeated ones count up as on GitHub: `title`, `title-1`. | `src/frontend/components/content/markdown/anchors.ts:33-41` |
-| [`headingTitle`](#interface-headingTitle) | constant | ×1 | ×1 | The heading's text as shown: KaTeX holds each formula twice, its MathML copy is left out. | `src/frontend/components/content/markdown/anchors.ts:11-12` |
-| [`textsOf`](#interface-textsOf) | constant | ×1 | ×1 | The markdown texts `root` stands for: itself, or those directly inside it. | `src/frontend/components/content/markdown/anchors.ts:17-18` |
+| [`followAnchorLink`](#interface-followAnchorLink) | function | ×2 | ×2 | Click handler of a root: jumps to what the clicked link names inside it, false when it names nothing there. | `src/frontend/components/content/markdown/anchors.ts:53-61` |
+| [`headingSlugs`](#interface-headingSlugs) | function | ×1 | ×1 | Every heading of `root` with its slug. Repeated ones count up as on GitHub: `title`, `title-1`. | `src/frontend/components/content/markdown/anchors.ts:31-39` |
+| [`headingTitle`](#interface-headingTitle) | constant | ×1 | ×1 | The heading's text as shown: KaTeX holds each formula twice, its MathML copy is left out. | `src/frontend/components/content/markdown/anchors.ts:9-10` |
+| [`textsOf`](#interface-textsOf) | constant | ×1 | ×1 | The markdown texts `root` stands for: itself, or those directly inside it, not those deeper down such as reasoning. | `src/frontend/components/content/markdown/anchors.ts:15-16` |
 
 <a id="interface-followAnchorLink"></a>
 
-**`followAnchorLink`** · `src/frontend/components/content/markdown/anchors.ts:55-63` · function · ×2 files · ×2 uses
+**`followAnchorLink`** · `src/frontend/components/content/markdown/anchors.ts:53-61` · function · ×2 files · ×2 uses
 
 ```ts
 export function followAnchorLink(event: MouseEvent<Element>): boolean
 ```
 
-Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the root around it.
+Click handler of a root: jumps to what the clicked link names inside it, false when it names nothing there.
 
 <a id="interface-headingSlugs"></a>
 
-**`headingSlugs`** · `src/frontend/components/content/markdown/anchors.ts:33-41` · function · ×1 files · ×1 uses
+**`headingSlugs`** · `src/frontend/components/content/markdown/anchors.ts:31-39` · function · ×1 files · ×1 uses
 
 ```ts
 export function headingSlugs(root: Element): Map<Element, string>
@@ -62,7 +62,7 @@ Every heading of `root` with its slug. Repeated ones count up as on GitHub: `tit
 
 <a id="interface-headingTitle"></a>
 
-**`headingTitle`** · `src/frontend/components/content/markdown/anchors.ts:11-12` · constant · ×1 files · ×1 uses
+**`headingTitle`** · `src/frontend/components/content/markdown/anchors.ts:9-10` · constant · ×1 files · ×1 uses
 
 ```ts
 export const headingTitle
@@ -72,10 +72,10 @@ The heading's text as shown: KaTeX holds each formula twice, its MathML copy is 
 
 <a id="interface-textsOf"></a>
 
-**`textsOf`** · `src/frontend/components/content/markdown/anchors.ts:17-18` · constant · ×1 files · ×1 uses
+**`textsOf`** · `src/frontend/components/content/markdown/anchors.ts:15-16` · constant · ×1 files · ×1 uses
 
 ```ts
 export const textsOf
 ```
 
-The markdown texts `root` stands for: itself, or those directly inside it.
+The markdown texts `root` stands for: itself, or those directly inside it, not those deeper down such as reasoning.

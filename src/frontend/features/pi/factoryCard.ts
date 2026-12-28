@@ -1,5 +1,5 @@
-// The factory's card (contract `cards`, version 1): the readable form of a factory notice or `factory` tool result,
-// computed by the factory and drawn as it is. Unknown fields are dropped, malformed entries skipped.
+// The factory's card: the readable form of a factory notice or tool result, computed by the factory. Reads it from a message's
+// details, dropping unknown fields and malformed entries.
 
 import { readSeverity, type Severity } from "@/lib/domain/severities"
 import { isRecord } from "@/lib/utils"
@@ -10,9 +10,9 @@ export type FactoryCardKind = (typeof CARD_KINDS)[number]
 
 export interface FactoryCardRow { label: string; text: string }
 export interface FactoryCardFinding { severity: Severity; file?: string; line?: number; text: string }
-/** A landed commit: its short sha and subject line. */
+/** `sha` is the short one. */
 export interface FactoryCardCommit { sha: string; subject: string }
-/** A task of a wave; `commit` absent when it landed none. */
+/** `commit` is absent when the task landed none. */
 export interface FactoryCardTask { key: string; title: string; state: string; commit?: FactoryCardCommit }
 export interface FactoryCardSpecification {
   id: string
@@ -23,13 +23,13 @@ export interface FactoryCardSpecification {
   goal?: string
   tasks?: FactoryCardTask[]
 }
-/** A section of a plan summary; items are one line of inline markdown each. */
+/** A section of a plan's summary; each item is one line of inline markdown. */
 export interface FactoryCardSection { title: string; items: string[] }
 
 export interface FactoryCard {
   v: 1
   kind: FactoryCardKind
-  /** attention: it needs a ruling (a question, rejected, blocked, can never start, failing). */
+  /** `attention`: it needs a ruling, e.g. a question or a blocked task. */
   tone: "attention" | "quiet"
   title: string
   tag?: string
@@ -46,15 +46,15 @@ export interface FactoryCard {
   answers?: string
   /** The wave's own tasks, in order. */
   tasks?: FactoryCardTask[]
-  /** Plan card: the landing commit on the target branch. */
+  /** Plan card: the commit on the branch `target`. */
   landing?: FactoryCardCommit & { target: string }
-  /** Plan card: wall time from the plan's start to its landing, in ms. */
+  /** Plan card: milliseconds from the plan's start to its landing. */
   time?: number
   /** Plan card: one per goal of the plan, in plan order. */
   specifications?: FactoryCardSpecification[]
   /** Plan card: medium findings over all its waves. */
   minors?: { fixed: number; open: number }
-  /** Merged wave: Markdown for the user, shown without a click. Plan card: the plan summary's sections, in order. */
+  /** Merged wave: Markdown for the user. Plan card: the sections of its summary, in order. */
   summary?: string | FactoryCardSection[]
 }
 
@@ -149,16 +149,16 @@ export function factoryCard(details: unknown): FactoryCard | null {
   }
 }
 
-/** The wave id (prefix) an orchestrator-question card asks for, null for any other card. */
+/** The id of the wave whose orchestrator asks a question with `card`, null for any other card. */
 export function orchestratorQuestionWave(card: FactoryCard): string | null {
   const asksForMessage = card.rows?.some((entry) => entry.label === "next" && entry.text === "waves.message") ?? false
   return card.kind === "wave" && card.id !== undefined && asksForMessage ? card.id : null
 }
 
-/** `<type>(<scope>)<!>: <text>`, scope and `!` optional; group 1 the prefix without the colon, group 2 the text. */
+/** `<type>(<scope>)<!>: <text>`, scope and `!` optional. */
 const CONVENTIONAL_TITLE = /^([a-z]+(?:\([^()]+\))?!?):\s*(.*)$/
 
-/** A title split into its conventional `type(scope)` prefix (null when it is no conventional title) and its text. */
+/** `feat(pi): cards` as `feat(pi)` and `cards`; a null `prefix` for a title of another form. */
 export function splitConventionalTitle(title: string): { prefix: string | null; text: string } {
   const match = CONVENTIONAL_TITLE.exec(title)
   return match ? { prefix: match[1], text: match[2].trim() } : { prefix: null, text: title }
@@ -166,12 +166,11 @@ export function splitConventionalTitle(title: string): { prefix: string | null; 
 
 export const CHANGE_KINDS = ["added", "changed", "removed"] as const
 export type FactoryCardChangeKind = (typeof CHANGE_KINDS)[number]
-/** One changed part of a contract: `place` is the row's text (`<path>` or `<path> · <section>`), shown as it is. */
+/** A changed part of a contract; `place` is `<path>` or `<path> · <section>`. */
 export interface FactoryCardChange { kind: FactoryCardChangeKind; place: string; old?: string; new?: string }
-/** A card's rows split into the contract changes and the rows that are none, both in the card's order. */
 export interface FactoryCardBody { changes: FactoryCardChange[]; rows: FactoryCardRow[] }
 
-/** The contract changes of `card` (a change row, then its `old` and `new` rows) and its remaining rows. */
+/** The rows of `card` to show: contract changes apart, and without the counts `cardPoints` reads. */
 export function cardBody(card: FactoryCard): FactoryCardBody {
   const cardRows = rowsWithoutPoints(card)
   if (card.kind !== "contract") return { changes: [], rows: cardRows }
@@ -192,7 +191,7 @@ export function cardBody(card: FactoryCard): FactoryCardBody {
   return { changes, rows }
 }
 
-/** The counts a card carries in its rows `minors` and `open points`; null = the card does not say. */
+/** null: the card does not say. */
 export interface FactoryCardPoints { fixed: number | null; left: number | null; open: number; planOpen: number | null }
 
 const OPEN_POINTS_LABEL = "open points"
@@ -203,7 +202,7 @@ const MINORS_COUNTS = /^fixed (\d+), left (\d+)$/
 
 const rowText = (card: FactoryCard, label: string) => card.rows?.find((cardRow) => cardRow.label === label)?.text
 
-/** The card's points, or null when it has no row `open points` whose text starts with a count. */
+/** The counts in the card's rows `minors` and `open points`, null when it gives no open points. */
 export function cardPoints(card: FactoryCard): FactoryCardPoints | null {
   const openMatch = OPEN_COUNT.exec(rowText(card, OPEN_POINTS_LABEL) ?? "")
   if (!openMatch) return null
@@ -217,30 +216,10 @@ export function cardPoints(card: FactoryCard): FactoryCardPoints | null {
   }
 }
 
-/** The card's rows without those `cardPoints` read, so the counts are not shown twice. */
 function rowsWithoutPoints(card: FactoryCard): FactoryCardRow[] {
   const cardRows = card.rows ?? []
   const points = cardPoints(card)
   if (!points) return cardRows
   const isMinorsRead = points.fixed !== null
   return cardRows.filter((cardRow) => cardRow.label !== OPEN_POINTS_LABEL && !(isMinorsRead && cardRow.label === MINORS_LABEL))
-}
-
-/** What a transcript's factory events say about rulings: the keys of its notices with a card. */
-export interface FactoryRulings {
-  notices: ReadonlySet<string>
-}
-
-interface EventLike { role: string; customType?: string; details?: unknown }
-
-/** The rulings of `messages` (a Pi transcript's). */
-export function factoryRulings(messages: readonly EventLike[]): FactoryRulings {
-  const notices = new Set<string>()
-  for (const message of messages) {
-    if (message.role !== "custom" || message.customType !== "factory-notice") continue
-    const card = factoryCard(message.details)
-    const key = isRecord(message.details) && isString(message.details.key) ? message.details.key : null
-    if (card && key !== null) notices.add(key)
-  }
-  return { notices }
 }

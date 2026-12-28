@@ -41,12 +41,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UiFiles`](#interface-UiFiles) | class | ×1 | ×1 |  | `src/backend/ui.py:28-80` |
+| [`UiFiles`](#interface-UiFiles) | class | ×1 | ×1 | The current build. Pages still open on a former build get its files while that build is kept. | `src/backend/ui.py:24-78` |
 
 <a id="interface-UiFiles"></a>
 
-**`UiFiles`** · `src/backend/ui.py:28-80` · class · ×1 files · ×1 uses
+**`UiFiles`** · `src/backend/ui.py:24-78` · class · ×1 files · ×1 uses
 
 ```python
 class UiFiles(StaticFiles)
 ```
+
+The current build. Pages still open on a former build get its files while that build is kept.

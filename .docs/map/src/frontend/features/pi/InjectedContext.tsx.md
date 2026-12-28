@@ -39,14 +39,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InjectedContextRow`](#interface-InjectedContextRow) | function | ×1 | ×1 | An injected context's row: one line, expanding to its output or text. | `src/frontend/features/pi/InjectedContext.tsx:30-65` |
+| [`InjectedContextRow`](#interface-InjectedContextRow) | function | ×1 | ×1 |  | `src/frontend/features/pi/InjectedContext.tsx:23-58` |
 
 <a id="interface-InjectedContextRow"></a>
 
-**`InjectedContextRow`** · `src/frontend/features/pi/InjectedContext.tsx:30-65` · function · ×1 files · ×1 uses
+**`InjectedContextRow`** · `src/frontend/features/pi/InjectedContext.tsx:23-58` · function · ×1 files · ×1 uses
 
 ```tsx
 export function InjectedContextRow({ item }: { item: Extract<ThreadItem, { kind: "contextInjected" }> })
 ```
-
-An injected context's row: one line, expanding to its output or text.

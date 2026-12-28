@@ -45,11 +45,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TurnRail`](#interface-TurnRail) | function | ×1 | ×1 |  | `src/frontend/features/conversation/TurnRail.tsx:52-147` |
+| [`TurnRail`](#interface-TurnRail) | function | ×1 | ×1 |  | `src/frontend/features/conversation/TurnRail.tsx:47-140` |
 
 <a id="interface-TurnRail"></a>
 
-**`TurnRail`** · `src/frontend/features/conversation/TurnRail.tsx:52-147` · function · ×1 files · ×1 uses
+**`TurnRail`** · `src/frontend/features/conversation/TurnRail.tsx:47-140` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TurnRail<T extends { key: string; label: string }>({ turns, scroller, bottom = 0, columnWidth, renderBody, onJump, onEnter }: {
@@ -59,10 +59,8 @@ export function TurnRail<T extends { key: string; label: string }>({ turns, scro
   bottom?: number
   /** The column's width, which the card's content is laid out at before scaling. */
   columnWidth: number
-  /** An open turn's card content, the column's own. */
   renderBody: (turn: T, index: number, collapse: undefined) => ReactNode
   onJump: (key: string) => void
-  /** The pointer came to the rail. */
   onEnter?: () => void
 })
 ```

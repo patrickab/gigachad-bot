@@ -33,31 +33,28 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`diffStats`](#interface-diffStats) | function | ×1 | ×1 | How many lines a diff adds and removes. | `src/frontend/features/conversation/tools/patch.ts:48-51` |
-| [`editPreview`](#interface-editPreview) | function | ×1 | ×1 | What an edit call's arguments (`edits: [{ oldText, newText }]`, or one pair directly) replace, without line numbers:… | `src/frontend/features/conversation/tools/patch.ts:57-70` |
+| [`diffStats`](#interface-diffStats) | function | ×1 | ×1 |  | `src/frontend/features/conversation/tools/patch.ts:46-49` |
+| [`editPreview`](#interface-editPreview) | function | ×1 | ×1 | What an edit call's arguments replace, without line numbers; null while no text is there yet. | `src/frontend/features/conversation/tools/patch.ts:52-65` |
 | [`parseToolDiff`](#interface-parseToolDiff) | function | ×1 | ×1 | The files of a tool's diff text, a unified patch or Pi's display diff; null when it is neither. | `src/frontend/features/conversation/tools/patch.ts:6-9` |
-| [`parsePiDisplayDiff`](#interface-parsePiDisplayDiff) | function | ×0 | ×0 | Pi's display diff (`details.diff` of the `edit` tool), null when the text is not one. | `src/frontend/features/conversation/tools/patch.ts:21-45` |
+| [`parsePiDisplayDiff`](#interface-parsePiDisplayDiff) | function | ×0 | ×0 | Pi's display diff (`details.diff` of the `edit` tool), null when the text is not one. Lines are `&lt;+\|-\| >&lt;padded line… | `src/frontend/features/conversation/tools/patch.ts:19-44` |
 
 <a id="interface-diffStats"></a>
 
-**`diffStats`** · `src/frontend/features/conversation/tools/patch.ts:48-51` · function · ×1 files · ×1 uses
+**`diffStats`** · `src/frontend/features/conversation/tools/patch.ts:46-49` · function · ×1 files · ×1 uses
 
 ```ts
 export function diffStats(files: readonly PatchFile[]): { added: number; removed: number }
 ```
 
-How many lines a diff adds and removes.
-
 <a id="interface-editPreview"></a>
 
-**`editPreview`** · `src/frontend/features/conversation/tools/patch.ts:57-70` · function · ×1 files · ×1 uses
+**`editPreview`** · `src/frontend/features/conversation/tools/patch.ts:52-65` · function · ×1 files · ×1 uses
 
 ```ts
 export function editPreview(input: Record<string, unknown>): PatchFile[] | null
 ```
 
-What an edit call's arguments (`edits: [{ oldText, newText }]`, or one pair directly) replace, without line numbers:
-shown while the call is written, and for a result without a diff. Null while no text is there yet.
+What an edit call's arguments replace, without line numbers; null while no text is there yet.
 
 <a id="interface-parseToolDiff"></a>
 
@@ -71,13 +68,11 @@ The files of a tool's diff text, a unified patch or Pi's display diff; null when
 
 <a id="interface-parsePiDisplayDiff"></a>
 
-**`parsePiDisplayDiff`** · `src/frontend/features/conversation/tools/patch.ts:21-45` · function · ×0 files · ×0 uses
+**`parsePiDisplayDiff`** · `src/frontend/features/conversation/tools/patch.ts:19-44` · function · ×0 files · ×0 uses
 
 ```ts
 export function parsePiDisplayDiff(text: string): PatchFile[] | null
 ```
 
 Pi's display diff (`details.diff` of the `edit` tool), null when the text is not one.
-
-- Lines are `<+|-| ><padded line number> <text>`, a skipped gap is ` <padding> ...`
-- Context lines carry the old line number only, the new one is derived from the running offset
+Lines are `<+|-| ><padded line number> <text>`, a skipped gap is ` <padding> ...`.

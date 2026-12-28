@@ -10,4 +10,4 @@
 
 | Name                                          | Description |
 | --------------------------------------------- | --- |
-| [`publish-app.sh`](scripts/publish-app.sh.md) | Publishes one built app to the rolling release: publish-app.sh &lt;built file> &lt;asset name> &lt;manifest> &lt;built file>.sig… |
+| [`publish-app.sh`](scripts/publish-app.sh.md) | Publishes one built app and its system's update manifest to the rolling release, then removes that system's older… |

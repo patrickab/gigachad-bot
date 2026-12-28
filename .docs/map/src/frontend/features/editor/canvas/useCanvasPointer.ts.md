@@ -36,14 +36,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCanvasPointer`](#interface-useCanvasPointer) | function | ×1 | ×1 | Pointer handling of the canvas container: focus, pan, the pen side button and the typing position. | `src/frontend/features/editor/canvas/useCanvasPointer.ts:21-67` |
+| [`useCanvasPointer`](#interface-useCanvasPointer) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/useCanvasPointer.ts:19-61` |
 
 <a id="interface-useCanvasPointer"></a>
 
-**`useCanvasPointer`** · `src/frontend/features/editor/canvas/useCanvasPointer.ts:21-67` · function · ×1 files · ×1 uses
+**`useCanvasPointer`** · `src/frontend/features/editor/canvas/useCanvasPointer.ts:19-61` · function · ×1 files · ×1 uses
 
 ```ts
-export function useCanvasPointer({ active, screenToCanvas, pointerPointRef, rubberBand, clearSelection, startPan, movePan, endPan }: CanvasPointerOptions)
+export function useCanvasPointer({ isTabActive, screenToCanvas, pointerPointRef, rubberBand, clearSelection, startPan, movePan, endPan }: CanvasPointerOptions)
 ```
-
-Pointer handling of the canvas container: focus, pan, the pen side button and the typing position.

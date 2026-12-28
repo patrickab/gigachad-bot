@@ -30,6 +30,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../components/content/LaTeXMarkdown.tsx.md)
+- [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/IconButton.tsx`](../../components/ui/IconButton.tsx.md)
 - [`src/frontend/components/ui/SidePanel.tsx`](../../components/ui/SidePanel.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
@@ -43,13 +44,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BtwActions`](#interface-BtwActions) | interface | ×1 | ×1 |  | `src/frontend/features/pi/BtwPanel.tsx:19-23` |
-| [`BtwTab`](#interface-BtwTab) | function | ×1 | ×1 | The `/btw` conversation as a tab of the tab's file panel, present while a thread exists. | `src/frontend/features/pi/BtwPanel.tsx:67-77` |
-| [`BtwPanel`](#interface-BtwPanel) | function | ×0 | ×0 | The `/btw` side questions: the newest thread (question, streaming answer, follow-ups, a follow-up input, Stop while it… | `src/frontend/features/pi/BtwPanel.tsx:84-128` |
+| [`BTW_TAB_ID`](#interface-BTW_TAB_ID) | constant | ×1 | ×1 |  | `src/frontend/features/pi/BtwPanel.tsx:13` |
+| [`BtwActions`](#interface-BtwActions) | interface | ×1 | ×1 |  | `src/frontend/features/pi/BtwPanel.tsx:15-20` |
+| [`BtwTab`](#interface-BtwTab) | function | ×1 | ×1 | The panel as a tab, there while it has something to show. Closing it dismisses the read error and the newest side… | `src/frontend/features/pi/BtwPanel.tsx:67-82` |
+| [`BtwPanel`](#interface-BtwPanel) | function | ×0 | ×0 |  | `src/frontend/features/pi/BtwPanel.tsx:84-130` |
+
+<a id="interface-BTW_TAB_ID"></a>
+
+**`BTW_TAB_ID`** · `src/frontend/features/pi/BtwPanel.tsx:13` · constant · ×1 files · ×1 uses
+
+```tsx
+export const BTW_TAB_ID
+```
 
 <a id="interface-BtwActions"></a>
 
-**`BtwActions`** · `src/frontend/features/pi/BtwPanel.tsx:19-23` · interface · ×1 files · ×1 uses
+**`BtwActions`** · `src/frontend/features/pi/BtwPanel.tsx:15-20` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface BtwActions
@@ -57,25 +67,18 @@ export interface BtwActions
 
 <a id="interface-BtwTab"></a>
 
-**`BtwTab`** · `src/frontend/features/pi/BtwPanel.tsx:67-77` · function · ×1 files · ×1 uses
+**`BtwTab`** · `src/frontend/features/pi/BtwPanel.tsx:67-82` · function · ×1 files · ×1 uses
 
 ```tsx
-export function BtwTab({ threads, actions, fileLinks }: { threads: BtwThread[]; actions: BtwActions; fileLinks?: FileLinks })
+export function BtwTab(props: BtwProps)
 ```
 
-The `/btw` conversation as a tab of the tab's file panel, present while a thread exists.
-
-- Questions read back after a reload show it too, so whoever asks a new one uncovers the panel
-- A new question shows the tab, its close dismisses the newest thread like the panel's own close
+The panel as a tab, there while it has something to show. Closing it dismisses the read error and the newest side question.
 
 <a id="interface-BtwPanel"></a>
 
-**`BtwPanel`** · `src/frontend/features/pi/BtwPanel.tsx:84-128` · function · ×0 files · ×0 uses
+**`BtwPanel`** · `src/frontend/features/pi/BtwPanel.tsx:84-130` · function · ×0 files · ×0 uses
 
 ```tsx
-export function BtwPanel({ threads, actions, fileLinks }: { threads: BtwThread[]; actions: BtwActions; fileLinks?: FileLinks })
+export function BtwPanel({ threads, readError, actions, fileLinks }: BtwProps)
 ```
-
-The `/btw` side questions: the newest thread (question, streaming answer, follow-ups, a follow-up input,
-Stop while it streams, close to dismiss it), older ones collapsed. Draws what `btw.ts` reads from a thread's
-side-question forks; `actions` act on them.

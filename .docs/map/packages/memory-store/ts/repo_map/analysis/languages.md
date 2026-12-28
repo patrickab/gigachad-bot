@@ -45,17 +45,17 @@ The analysis asks `index.ts` for the unit of a path by its last extension, runs 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LanguageUnit`](languages/unit.ts.md#interface-LanguageUnit) | interface | ×4 | ×12 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:11-33` |
-| [`unitFor`](languages/index.ts.md#interface-unitFor) | function | ×3 | ×5 | By the last extension of `path`; null for an unknown language. | `packages/memory-store/ts/repo_map/analysis/languages/index.ts:20-22` |
-| [`directoriesAbove`](languages/unit.ts.md#interface-directoriesAbove) | function | ×2 | ×2 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:6-9` |
+| [`LanguageUnit`](languages/unit.ts.md#interface-LanguageUnit) | interface | ×4 | ×12 |  | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:11-31` |
+| [`unitFor`](languages/index.ts.md#interface-unitFor) | function | ×4 | ×7 | By the last extension of `path`; null for an unknown language. | `packages/memory-store/ts/repo_map/analysis/languages/index.ts:20-22` |
+| [`directoriesAbove`](languages/unit.ts.md#interface-directoriesAbove) | function | ×2 | ×3 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:6-9` |
 
-**`LanguageUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:11-33` · interface · ×4 files · ×12 uses
+**`LanguageUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:11-31` · interface · ×4 files · ×12 uses
 
 ```ts
 export interface LanguageUnit
 ```
 
-**`unitFor`** · `packages/memory-store/ts/repo_map/analysis/languages/index.ts:20-22` · function · ×3 files · ×5 uses
+**`unitFor`** · `packages/memory-store/ts/repo_map/analysis/languages/index.ts:20-22` · function · ×4 files · ×7 uses
 
 ```ts
 export function unitFor(path: string): LanguageUnit | null
@@ -63,7 +63,7 @@ export function unitFor(path: string): LanguageUnit | null
 
 By the last extension of `path`; null for an unknown language.
 
-**`directoriesAbove`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:6-9` · function · ×2 files · ×2 uses
+**`directoriesAbove`** · `packages/memory-store/ts/repo_map/analysis/languages/unit.ts:6-9` · function · ×2 files · ×3 uses
 
 ```ts
 export function directoriesAbove(path: string): string[]

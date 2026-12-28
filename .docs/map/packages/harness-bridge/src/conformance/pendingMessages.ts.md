@@ -35,11 +35,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerPendingMessageSuite`](#interface-registerPendingMessageSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/pendingMessages.ts:21-155` |
+| [`registerPendingMessageSuite`](#interface-registerPendingMessageSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/pendingMessages.ts:21-150` |
 
 <a id="interface-registerPendingMessageSuite"></a>
 
-**`registerPendingMessageSuite`** · `packages/harness-bridge/src/conformance/pendingMessages.ts:21-155` · function · ×1 files · ×1 uses
+**`registerPendingMessageSuite`** · `packages/harness-bridge/src/conformance/pendingMessages.ts:21-150` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerPendingMessageSuite(subject: ConformanceSubject): void

@@ -9,14 +9,11 @@ Consumes:
 Provides:
 - Candidate files for a Rust module path within its own crate
 
-Invariants:
-- VERSION must be bumped with any change to the queries or functions, else the parse cache keeps serving old results
-
 Facts:
 - The crate's sources are assumed under `src/` beside `Cargo.toml`: a crate with another source path gets no `crate::` edges
 - Paths into another crate give no candidate, so there are no edges between workspace crates
 - Items inside an inline `mod x { }` or an `impl` are not listed as definitions
-- Grouped `use` statements are read one nesting level deep; deeper groups, and entries with a path of their own inside a nested group (`a::{b::{c::D}}`), are missed
+- Grouped `use` statements are read at the top level and nested once, because the queries have a fixed depth; deeper groups stay unread
 - Top-level functions, macros, types, traits, constants and statics are offered even without `pub`, since child modules reach them through `super::`; `exported` reflects `pub` or `#[macro_export]`
 - `mod x;` counts the members the file reaches through `x::`
 
@@ -37,11 +34,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`rustUnit`](#interface-rustUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/rust.ts:205-223` |
+| [`rustUnit`](#interface-rustUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/rust.ts:205-222` |
 
 <a id="interface-rustUnit"></a>
 
-**`rustUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/rust.ts:205-223` · constant · ×1 files · ×1 uses
+**`rustUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/rust.ts:205-222` · constant · ×1 files · ×1 uses
 
 ```ts
 export const rustUnit: LanguageUnit

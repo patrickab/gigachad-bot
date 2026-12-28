@@ -33,33 +33,33 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SidebarHead`](#interface-SidebarHead) | function | ×1 | ×1 | The sidebar's top row. A docked tool is taken out by its button or by dragging the row. | `src/frontend/components/ui/snap-view/SidebarView.tsx:23-44` |
-| [`SidebarView`](#interface-SidebarView) | function | ×1 | ×1 | `view` filling the left sidebar: a tool under the sidebar's own head, any other under its bar, where `onCollapse` shuts… | `src/frontend/components/ui/snap-view/SidebarView.tsx:47-61` |
-| [`useSidebarView`](#interface-useSidebarView) | function | ×1 | ×1 | The view docked in the left sidebar, null without one. | `src/frontend/components/ui/snap-view/SidebarView.tsx:18-20` |
+| [`SidebarHead`](#interface-SidebarHead) | function | ×1 | ×1 | The sidebar's top row. Dragging it takes a docked tool out. | `src/frontend/components/ui/snap-view/SidebarView.tsx:21-42` |
+| [`SidebarView`](#interface-SidebarView) | function | ×1 | ×1 | `view` filling the left sidebar, one that is no tool under a bar of its own with a button for `onCollapse`. | `src/frontend/components/ui/snap-view/SidebarView.tsx:45-59` |
+| [`useSidebarView`](#interface-useSidebarView) | function | ×1 | ×1 | The view docked in the left sidebar, null without one. | `src/frontend/components/ui/snap-view/SidebarView.tsx:16-18` |
 
 <a id="interface-SidebarHead"></a>
 
-**`SidebarHead`** · `src/frontend/components/ui/snap-view/SidebarView.tsx:23-44` · function · ×1 files · ×1 uses
+**`SidebarHead`** · `src/frontend/components/ui/snap-view/SidebarView.tsx:21-42` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SidebarHead({ hasTools, onCollapse }: { hasTools: boolean; onCollapse: () => void })
 ```
 
-The sidebar's top row. A docked tool is taken out by its button or by dragging the row.
+The sidebar's top row. Dragging it takes a docked tool out.
 
 <a id="interface-SidebarView"></a>
 
-**`SidebarView`** · `src/frontend/components/ui/snap-view/SidebarView.tsx:47-61` · function · ×1 files · ×1 uses
+**`SidebarView`** · `src/frontend/components/ui/snap-view/SidebarView.tsx:45-59` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SidebarView({ view, onCollapse }: { view: OpenView; onCollapse: () => void })
 ```
 
-`view` filling the left sidebar: a tool under the sidebar's own head, any other under its bar, where `onCollapse` shuts the sidebar.
+`view` filling the left sidebar, one that is no tool under a bar of its own with a button for `onCollapse`.
 
 <a id="interface-useSidebarView"></a>
 
-**`useSidebarView`** · `src/frontend/components/ui/snap-view/SidebarView.tsx:18-20` · function · ×1 files · ×1 uses
+**`useSidebarView`** · `src/frontend/components/ui/snap-view/SidebarView.tsx:16-18` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useSidebarView(): OpenView | null

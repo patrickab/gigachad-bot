@@ -1,11 +1,6 @@
 """Share links: a revocable secret granting one stored resource of its owner to whoever holds it.
 
-- Only the secret's SHA-256 is stored: the secret is shown once, at creation
-- One link per resource: creating another rotates the secret, revoking deletes it
-- The row references its resource, so a link follows renames and dies with the resource
-- How a link opens and what it allows follow from its resource (`ShareTarget.view`, `.access`):
-  canvases are edited together, all else is viewed
-- A new resource kind is a `Kind`, a `_KINDS` entry and its referencing column in `share_links`
+A resource has at most one link, which follows it through renames and ends with it.
 """
 
 from __future__ import annotations
@@ -34,6 +29,9 @@ Kind = Literal["document", "asset"]
 Access = Literal["view", "edit"]
 View = Literal["canvas", "content"]
 
+# The kind announced on the change channel when the link of a resource is created, replaced or revoked.
+SHARE_LINK = "share_link"
+
 
 class ShareTargetNotFound(LookupError):
     """The owner has no such resource to share."""
@@ -41,8 +39,8 @@ class ShareTargetNotFound(LookupError):
 
 @dataclass(frozen=True)
 class _ResourceKind:
-    column: str  # the `share_links` column referencing this kind's resource. Fixed, never user input
-    read: Callable[[UserScope, str], tuple[bytes, str]]  # the resource's bytes and MIME type
+    column: str  # Goes into SQL unescaped: never user input.
+    read: Callable[[UserScope, str], tuple[bytes, str]]
 
 
 def _read_document(scope: UserScope, key: str) -> tuple[bytes, str]:
@@ -107,7 +105,7 @@ class ShareLinks:
             ).fetchone() is not None
 
     def create(self, target: ShareTarget) -> str:
-        """Issue the resource's secret, invalidating any previous link to it."""
+        """Issue the resource's secret, which cannot be read again. A previous link stops working at once."""
         secret = secrets.token_urlsafe(32)
         column = _KINDS[target.kind].column
         try:
@@ -119,7 +117,8 @@ class ShareLinks:
                     """,
                     (_hash(secret), self._scope.user_id, target.key),
                 )
-        except ForeignKeyViolation as exc:  # the referenced resource does not exist
+                self._scope.announce(connection, kind=SHARE_LINK, key=target.key)
+        except ForeignKeyViolation as exc:
             raise ShareTargetNotFound(f"No {target.kind} {target.key!r} to share") from exc
         return secret
 
@@ -129,6 +128,7 @@ class ShareLinks:
                 f"DELETE FROM share_links WHERE user_id = %s AND {_KINDS[target.kind].column} = %s",
                 (self._scope.user_id, target.key),
             )
+            self._scope.announce(connection, kind=SHARE_LINK, key=target.key)
 
 
 def find_grant(pool: ConnectionPool, secret: str) -> ShareGrant | None:

@@ -64,34 +64,41 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NO_MODEL`](#interface-NO_MODEL) | constant | ×1 | ×1 | What the reader is told when a chat without a model is asked to send. | `src/frontend/features/chat/useChatTurns.ts:55` |
-| [`chatUnsaved`](#interface-chatUnsaved) | constant | ×1 | ×1 | What the reader is told when saving the chat to its file failed. | `src/frontend/features/chat/useChatTurns.ts:61` |
-| [`useChatTurns`](#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns: attachment intake, autosave, pair edit, and undoable attachment removal. | `src/frontend/features/chat/useChatTurns.ts:74-287` |
-| [`EDIT_UNSAVED`](#interface-EDIT_UNSAVED) | constant | ×0 | ×0 | What the reader is told when an edit's cut could not be saved: the pair stays. | `src/frontend/features/chat/useChatTurns.ts:58` |
+| [`joinNotices`](#interface-joinNotices) | function | ×2 | ×2 | All standing notices as one text, so that an older one never hides a newer; undefined without any. | `src/frontend/features/chat/useChatTurns.ts:59-61` |
+| [`NO_MODEL`](#interface-NO_MODEL) | constant | ×1 | ×1 |  | `src/frontend/features/chat/useChatTurns.ts:50` |
+| [`chatUnsaved`](#interface-chatUnsaved) | constant | ×1 | ×1 |  | `src/frontend/features/chat/useChatTurns.ts:54` |
+| [`useChatTurns`](#interface-useChatTurns) | function | ×1 | ×1 | Send and edit chat turns; every answer that ends, also a stopped or failed one, is saved. | `src/frontend/features/chat/useChatTurns.ts:73-273` |
+| [`EDIT_UNSAVED`](#interface-EDIT_UNSAVED) | constant | ×0 | ×0 |  | `src/frontend/features/chat/useChatTurns.ts:52` |
+
+<a id="interface-joinNotices"></a>
+
+**`joinNotices`** · `src/frontend/features/chat/useChatTurns.ts:59-61` · function · ×2 files · ×2 uses
+
+```ts
+export function joinNotices(...notices: (string | null)[]): string | undefined
+```
+
+All standing notices as one text, so that an older one never hides a newer; undefined without any.
 
 <a id="interface-NO_MODEL"></a>
 
-**`NO_MODEL`** · `src/frontend/features/chat/useChatTurns.ts:55` · constant · ×1 files · ×1 uses
+**`NO_MODEL`** · `src/frontend/features/chat/useChatTurns.ts:50` · constant · ×1 files · ×1 uses
 
 ```ts
 export const NO_MODEL
 ```
 
-What the reader is told when a chat without a model is asked to send.
-
 <a id="interface-chatUnsaved"></a>
 
-**`chatUnsaved`** · `src/frontend/features/chat/useChatTurns.ts:61` · constant · ×1 files · ×1 uses
+**`chatUnsaved`** · `src/frontend/features/chat/useChatTurns.ts:54` · constant · ×1 files · ×1 uses
 
 ```ts
 export const chatUnsaved
 ```
 
-What the reader is told when saving the chat to its file failed.
-
 <a id="interface-useChatTurns"></a>
 
-**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:74-287` · function · ×1 files · ×1 uses
+**`useChatTurns`** · `src/frontend/features/chat/useChatTurns.ts:73-273` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatTurns({
@@ -111,26 +118,23 @@ export function useChatTurns({
   config: TabConfig
   reasoningEffort: string
   prompts: Record<string, string>
-  /** The chat's saved history has not arrived, also after a failed load. */
+  /** The chat's saved history has not arrived, also after a failed load: nothing is sent, the reply would be saved over it. */
   historyLoading: boolean
   track: <T>(work: () => Promise<T>) => Promise<T>
   save: (messages: Message[], usage: Usage) => Promise<void>
 })
 ```
 
-Send and edit chat turns: attachment intake, autosave, pair edit, and undoable attachment removal.
+Send and edit chat turns; every answer that ends, also a stopped or failed one, is saved.
 
 - `track` counts a send as busy while its attachments are read and extracted
-- `save` writes the file the chat has by then (a no-op without one); it rejects when it fails
-- `turnError`: why the last edit left its pair in place or the last autosave failed, null once a later edit or a send
-  goes through. The tab reports a failed branch or save there too (`setTurnError`)
+- `save` writes the chat's file, a no-op without one, and rejects when it fails
+- `turnError` says why the last send, edit or autosave did not go through, until a later one does
 
 <a id="interface-EDIT_UNSAVED"></a>
 
-**`EDIT_UNSAVED`** · `src/frontend/features/chat/useChatTurns.ts:58` · constant · ×0 files · ×0 uses
+**`EDIT_UNSAVED`** · `src/frontend/features/chat/useChatTurns.ts:52` · constant · ×0 files · ×0 uses
 
 ```ts
 export const EDIT_UNSAVED
 ```
-
-What the reader is told when an edit's cut could not be saved: the pair stays.

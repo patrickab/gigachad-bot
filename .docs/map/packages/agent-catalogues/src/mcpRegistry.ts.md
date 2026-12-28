@@ -32,11 +32,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`mcpRegistry`](#interface-mcpRegistry) | function | ×1 | ×1 |  | `packages/agent-catalogues/src/mcpRegistry.ts:96-163` |
+| [`mcpRegistry`](#interface-mcpRegistry) | function | ×1 | ×1 |  | `packages/agent-catalogues/src/mcpRegistry.ts:88-155` |
 
 <a id="interface-mcpRegistry"></a>
 
-**`mcpRegistry`** · `packages/agent-catalogues/src/mcpRegistry.ts:96-163` · function · ×1 files · ×1 uses
+**`mcpRegistry`** · `packages/agent-catalogues/src/mcpRegistry.ts:88-155` · function · ×1 files · ×1 uses
 
 ```ts
 export function mcpRegistry({

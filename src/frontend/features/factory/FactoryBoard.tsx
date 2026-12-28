@@ -1,5 +1,4 @@
-// The factory board: a repository's tasks as cards in state columns, with a resizable column gap. Takes the rows of tasks and waves
-// from `useFactoryTasks`, which render it only when they change, and sends changes to the core with `callFactory`.
+// The factory board: a repository's tasks and waves as cards in state columns, with a resizable column gap.
 "use client"
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -33,10 +32,9 @@ import { dismissLaunch, retryLaunch, useFactoryLaunches, useOlderTasks, type Fac
 import { ICON_BUTTON_CLASS, PRIMARY_BUTTON_CLASS } from "@/components/ui/controlClasses"
 import { formatFlow } from "./usage"
 
-/** Finished tasks shown before "Show all", the column otherwise grows without bound. */
+/** Finished tasks shown before "Show all". */
 const FINISHED_LIMIT = 10
 
-/** How a card enters and leaves a column. */
 const CARD_MOTION = {
   initial: { opacity: 0, scale: 0.95 },
   animate: { opacity: 1, scale: 1 },
@@ -44,25 +42,19 @@ const CARD_MOTION = {
   transition: { duration: 0.2 },
 }
 
-/** The gap between two columns in px: today's default is also the widest, dragging or the arrow keys narrow it. */
-const GAP_MAX = 64
-/** What one arrow key press moves the gap. */
-const GAP_STEP = 8
+const MAX_GAP_PX = 64
+const DEFAULT_GAP_PX = MAX_GAP_PX
+const GAP_KEY_STEP_PX = 8
 
-/** A stored gap clamped to `0..GAP_MAX`, the default when missing or not a number. */
 function parseGap(raw: unknown): number {
-  return typeof raw === "number" && Number.isFinite(raw) ? clampGap(raw) : GAP_MAX
+  return typeof raw === "number" && Number.isFinite(raw) ? clampGap(raw) : DEFAULT_GAP_PX
 }
 
 function clampGap(px: number): number {
-  return Math.min(GAP_MAX, Math.max(0, Math.round(px)))
+  return Math.min(MAX_GAP_PX, Math.max(0, Math.round(px)))
 }
 
-/**
- * The gap between two columns, a drag handle for the one gap value of the board: a rightward drag widens it, the arrow
- * keys step it, Home and End jump to its ends. No grip shows until hovered or focused. A drag shows through `onDrag`
- * and is kept once released through `onChange`. The pointer capture follows `SidePanel`'s resize handle.
- */
+/** The gap between two columns, resized by dragging or with the arrow keys, Home and End. `onDrag` gets the gap during a drag, null at its end; `onChange` the one to keep. */
 function ColumnGap({ gap, onDrag, onChange }: { gap: number; onDrag: (gap: number | null) => void; onChange: (gap: number) => void }) {
   /** Ends the running drag's listeners and body styles, null while not dragging. */
   const stopDrag = useRef<(() => void) | null>(null)
@@ -88,7 +80,7 @@ function ColumnGap({ gap, onDrag, onChange }: { gap: number; onDrag: (gap: numbe
     })
   }
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const next = { ArrowLeft: gap - GAP_STEP, ArrowRight: gap + GAP_STEP, Home: 0, End: GAP_MAX }[event.key]
+    const next = { ArrowLeft: gap - GAP_KEY_STEP_PX, ArrowRight: gap + GAP_KEY_STEP_PX, Home: 0, End: MAX_GAP_PX }[event.key]
     if (next === undefined) return
     event.preventDefault()
     onChange(clampGap(next))
@@ -102,7 +94,7 @@ function ColumnGap({ gap, onDrag, onChange }: { gap: number; onDrag: (gap: numbe
         aria-label="Resize column gap"
         aria-valuenow={gap}
         aria-valuemin={0}
-        aria-valuemax={GAP_MAX}
+        aria-valuemax={MAX_GAP_PX}
         tabIndex={0}
         onPointerDown={onPointerDown}
         onKeyDown={onKeyDown}
@@ -114,12 +106,11 @@ function ColumnGap({ gap, onDrag, onChange }: { gap: number; onDrag: (gap: numbe
   )
 }
 
-/** Column order of two tasks: the newest first. */
-function boardOrder(left: FactoryTask, right: FactoryTask): number {
+function newestFirst(left: FactoryTask, right: FactoryTask): number {
   return right.createdAt.localeCompare(left.createdAt)
 }
 
-/** Age of a task as the card shows it: minutes under an hour, hours under a day, days under a week, then weeks. */
+/** `5min`, `3h`, `2d` or `4w`, in the largest unit that fits. */
 export function formatAge(createdAt: string, now = Date.now()): string {
   const minutes = Math.max(0, Math.floor((now - Date.parse(createdAt)) / 60_000))
   if (minutes < 60) return `${minutes}min`
@@ -129,41 +120,34 @@ export function formatAge(createdAt: string, now = Date.now()): string {
   return days < 7 ? `${days}d` : `${Math.floor(days / 7)}w`
 }
 
-/** The ids in `raw`, empty when it is not a list of strings. */
-function parseArchived(raw: unknown): string[] {
+function parseArchivedIds(raw: unknown): string[] {
   return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === "string") : []
 }
 
-/** Whether `cause` is the core's refusal of a removal that `force` would allow. */
 function forceWouldAllow(cause: unknown): boolean {
   return cause instanceof ApiError && cause.code === "refused" && cause.detail?.force === true
 }
 
-/**
- * One task on the board. Delete shows while the core accepts `tasks.remove` and asks first; a refusal that `force`
- * would allow (unmerged work) then shows with a second question that deletes it anyway, any other shows its message.
- */
+/** One task on the board. Delete asks first, and once more when the factory refuses it for unmerged work. */
 function TaskCard({ task, archived, waveLabel, onArchive, onOpen, onDelete, onDeleteError }: {
   task: FactoryTask
   /** Whether the task is archived, null when it cannot be (not finished). */
   archived: boolean | null
-  /** The name of the listed wave the task belongs to, null when none. */
   waveLabel?: string | null
   onArchive: () => void
   onOpen: () => void
-  /** Delete the task, dropping its unmerged work with `force`. Throws the core's refusal. */
+  /** Drops unmerged work only with `force`; throws the factory's refusal. */
   onDelete: (force: boolean) => Promise<unknown>
   onDeleteError: (message: string) => void
 }) {
   const [confirming, setConfirming] = useState(false)
   const [deleting, setDeleting] = useState(false)
-  /** The core's refusal of a delete without `force`, null until one. */
+  /** Why the factory refused a delete that `force` would allow. */
   const [refusal, setRefusal] = useState<string | null>(null)
-  // An unchanged task list renders nothing, so the age follows the clock
   const now = useNowMs()
   const state = shownState(task)
   const failed = state === "blocked" || state === "interrupted"
-  // A wave's merged code stays: the backend refuses to delete such a task.
+  // The backend refuses to delete a merged task of a wave
   const revertsCode = task.state === "done" && Boolean(task.merged) && task.wave == null
   const close = () => {
     setConfirming(false)
@@ -236,7 +220,7 @@ function TaskCard({ task, archived, waveLabel, onArchive, onOpen, onDelete, onDe
   )
 }
 
-/** A start on its way, "Launching session" in Working, or refused, with its reason, in the Waiting block. */
+/** A task start on its way, or refused with its reason. */
 function LaunchCard({ launch }: { launch: FactoryLaunch }) {
   const { repo, title } = launch.body
   const failed = launch.error !== null
@@ -260,23 +244,14 @@ function LaunchCard({ launch }: { launch: FactoryLaunch }) {
   )
 }
 
-/**
- * Kanban board of the tasks of the repo at path `repo`: what waits on the user first, then what runs, then what is
- * finished. A wave is a container in the column of its stage holding its done tasks (`WaveContainers`); its other tasks
- * are cards in the columns of their states, naming the wave.
- *
- * - `tasks` lacks the older finished ones: "Show all" reads them, and is offered until pressed, since only that read tells whether there are any
- */
+/** The board of the repo at path `repo`. `tasks` lacks the older finished ones: "Show all" reads them. */
 export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh, onOpenTask, onOpenSession }: {
   repo: string
   tasks: FactoryTask[]
   waves: FactoryBoardWave[]
-  /** Why the last read of the tasks failed, null when it did not. */
   error: string | null
-  /** Read the tasks again, after a change this board made. */
   refresh: () => Promise<void>
   onOpenTask: (taskId: string) => void
-  /** Opens a Pi session (a wave's supervisor or reviewer) in the workspace. */
   onOpenSession: (sessionId: string) => void
 }) {
   useTabWorkingDirectory(repo)
@@ -287,13 +262,12 @@ export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh,
   const [config, setConfig] = useState<FactoryConfig | null>(null)
   const loadConfig = useCallback(() => callFactory<FactoryConfig>("config.get", { repo }), [repo])
   useLoadWhile(true, loadConfig, setConfig)
-  // Until the repo has a factory.yaml (or while that is unknown) no task starts.
   const missingConfig = config !== null && !config.exists
   const [showAllFinished, setShowAllFinished] = useState(false)
   const { olderTasks, isLoading: isLoadingOlder, error: olderError, refresh: refreshOlder } = useOlderTasks(repo, currentTasks, showAllFinished)
   const tasks = useMemo(() => [...currentTasks, ...olderTasks], [currentTasks, olderTasks])
   const [showArchived, setShowArchived] = useState(false)
-  const [archivedIds, updateArchived] = useStoredJson(`gigachad:factory-archived:${repo}`, parseArchived)
+  const [archivedIds, updateArchived] = useStoredJson(`gigachad:factory-archived:${repo}`, parseArchivedIds)
   const toggleArchived = (id: string) => updateArchived((ids) => (ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]))
   const [deleteError, setDeleteError] = useState("")
   const deleteTask = async (id: string, force: boolean) => {
@@ -301,17 +275,17 @@ export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh,
     await Promise.all([refresh(), refreshOlder()])
   }
   const listed = useMemo(() => new Map(waves.map((wave) => [wave.id, wave])), [waves])
-  /** The listed wave of `task`, undefined for a task without one. `== null`: a TaskView of an older plugin has no `wave`. */
+  // `== null`: a task of an older factory has no `wave`
   const waveOf = useCallback((task: FactoryTask) => (task.wave == null ? undefined : listed.get(task.wave)), [listed])
   const labelOf = (task: FactoryTask) => {
     const wave = waveOf(task)
     return wave ? waveName(wave) : null
   }
-  // A listed wave's done tasks collect in its container, every other task is a card in the column of its state.
+  // A listed wave's done tasks collect in its container, every other task is a card of its own
   const { doneTasks, columnsTasks } = useMemo(() => {
     const done = new Map<string, FactoryTask[]>()
     const rest: FactoryTask[] = []
-    for (const task of [...tasks].sort(boardOrder)) {
+    for (const task of [...tasks].sort(newestFirst)) {
       const wave = waveOf(task)
       if (wave && shownState(task) === "done") done.set(wave.id, [...(done.get(wave.id) ?? []), task])
       else rest.push(task)
@@ -337,12 +311,11 @@ export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh,
     />
   )
   const [storedGap, updateGap] = useStoredJson(DEVICE_SETTINGS.factoryColumnGap.key, parseGap)
-  /** The gap while a drag moves it, null otherwise: it is stored only once released. */
+  /** The gap while a drag moves it, null otherwise. */
   const [dragGap, setDragGap] = useState<number | null>(null)
   const gap = dragGap ?? storedGap
   const changeGap = (next: number) => updateGap(() => next)
-  // Newest first, like the tasks.
-  const renderLaunches = (list: FactoryLaunch[]) => [...list].reverse().map((launch) => (
+  const renderLaunches = (oldestFirst: FactoryLaunch[]) => [...oldestFirst].reverse().map((launch) => (
     <motion.div key={launch.id} layout {...CARD_MOTION}>
       <LaunchCard launch={launch} />
     </motion.div>
@@ -399,7 +372,6 @@ export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh,
             const archivedCount = isFinished ? inColumn.filter((task) => archivedIds.includes(task.id)).length : 0
             const showWaves = !(isFinished && showArchived && archivedCount > 0)
             const columnWaves = showWaves ? waveTrees.get(column.id as WaveColumn) : undefined
-            // Working's Waiting block: what waits on the supervisor or the user, a refused start among it.
             const waitingTasks = isWorking ? inColumn.filter((task) => WAITING_STATES.includes(shownState(task))) : []
             const waitingLaunches = isWorking ? launches.filter((launch) => launch.error !== null) : []
             const waitingWaves = isWorking ? waveTrees.get("waiting") : undefined

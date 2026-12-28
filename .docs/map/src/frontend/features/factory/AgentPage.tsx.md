@@ -45,14 +45,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentPage`](#interface-AgentPage) | function | ×0 | ×0 | The agent `handle` beside a tab or in a window. Without a key: its wave stays read while h and l step through the tasks. | `src/frontend/features/factory/AgentPage.tsx:345-347` |
+| [`AgentPage`](#interface-AgentPage) | function | ×0 | ×0 | The agent `handle`. Do not key it by the handle: its wave stays read while the user steps through the tasks. | `src/frontend/features/factory/AgentPage.tsx:307-309` |
 
 <a id="interface-AgentPage"></a>
 
-**`AgentPage`** · `src/frontend/features/factory/AgentPage.tsx:345-347` · function · ×0 files · ×0 uses
+**`AgentPage`** · `src/frontend/features/factory/AgentPage.tsx:307-309` · function · ×0 files · ×0 uses
 
 ```tsx
 export function AgentPage({ handle, onOpenAgent }: AgentPageProps)
 ```
 
-The agent `handle` beside a tab or in a window. Without a key: its wave stays read while h and l step through the tasks.
+The agent `handle`. Do not key it by the handle: its wave stays read while the user steps through the tasks.

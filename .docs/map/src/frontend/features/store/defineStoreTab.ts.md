@@ -1,6 +1,6 @@
 # `src/frontend/features/store/defineStoreTab.ts`
 
-What a tab of the store window has to provide (contract store-window): a catalogue to search and a view of one entry.
+What a tab of the store window provides: a catalogue to search and a view of one entry. `Detail` and `compare` get the…
 
 ## Directory
 
@@ -21,18 +21,18 @@ What a tab of the store window has to provide (contract store-window): a catalog
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StoreEntry`](#interface-StoreEntry) | interface | ×5 | ×6 |  | `src/frontend/features/store/defineStoreTab.ts:7-17` |
-| [`StoreTab`](#interface-StoreTab) | interface | ×5 | ×7 |  | `src/frontend/features/store/defineStoreTab.ts:52-66` |
-| [`StorePage`](#interface-StorePage) | interface | ×2 | ×2 |  | `src/frontend/features/store/defineStoreTab.ts:27-35` |
-| [`StoreRequest`](#interface-StoreRequest) | interface | ×2 | ×2 |  | `src/frontend/features/store/defineStoreTab.ts:19-25` |
-| [`defineStoreTab`](#interface-defineStoreTab) | function | ×2 | ×2 | A tab whose entries have fields of their own, as an element of the window's list of tabs. | `src/frontend/features/store/defineStoreTab.ts:69-72` |
-| [`StoreFilter`](#interface-StoreFilter) | interface | ×1 | ×1 |  | `src/frontend/features/store/defineStoreTab.ts:47-50` |
-| [`StoreOption`](#interface-StoreOption) | interface | ×0 | ×0 |  | `src/frontend/features/store/defineStoreTab.ts:37-40` |
-| [`StoreSort`](#interface-StoreSort) | interface | ×0 | ×0 |  | `src/frontend/features/store/defineStoreTab.ts:42-45` |
+| [`StoreEntry`](#interface-StoreEntry) | interface | ×5 | ×6 |  | `src/frontend/features/store/defineStoreTab.ts:6-15` |
+| [`StoreTab`](#interface-StoreTab) | interface | ×5 | ×7 |  | `src/frontend/features/store/defineStoreTab.ts:49-62` |
+| [`StorePage`](#interface-StorePage) | interface | ×2 | ×2 |  | `src/frontend/features/store/defineStoreTab.ts:25-32` |
+| [`StoreRequest`](#interface-StoreRequest) | interface | ×2 | ×2 |  | `src/frontend/features/store/defineStoreTab.ts:17-23` |
+| [`defineStoreTab`](#interface-defineStoreTab) | function | ×2 | ×2 |  | `src/frontend/features/store/defineStoreTab.ts:64-67` |
+| [`StoreFilter`](#interface-StoreFilter) | interface | ×1 | ×1 |  | `src/frontend/features/store/defineStoreTab.ts:44-47` |
+| [`StoreOption`](#interface-StoreOption) | interface | ×0 | ×0 |  | `src/frontend/features/store/defineStoreTab.ts:34-37` |
+| [`StoreSort`](#interface-StoreSort) | interface | ×0 | ×0 |  | `src/frontend/features/store/defineStoreTab.ts:39-42` |
 
 <a id="interface-StoreEntry"></a>
 
-**`StoreEntry`** · `src/frontend/features/store/defineStoreTab.ts:7-17` · interface · ×5 files · ×6 uses
+**`StoreEntry`** · `src/frontend/features/store/defineStoreTab.ts:6-15` · interface · ×5 files · ×6 uses
 
 ```ts
 export interface StoreEntry
@@ -40,7 +40,7 @@ export interface StoreEntry
 
 <a id="interface-StoreTab"></a>
 
-**`StoreTab`** · `src/frontend/features/store/defineStoreTab.ts:52-66` · interface · ×5 files · ×7 uses
+**`StoreTab`** · `src/frontend/features/store/defineStoreTab.ts:49-62` · interface · ×5 files · ×7 uses
 
 ```ts
 export interface StoreTab<Entry extends StoreEntry = StoreEntry>
@@ -48,7 +48,7 @@ export interface StoreTab<Entry extends StoreEntry = StoreEntry>
 
 <a id="interface-StorePage"></a>
 
-**`StorePage`** · `src/frontend/features/store/defineStoreTab.ts:27-35` · interface · ×2 files · ×2 uses
+**`StorePage`** · `src/frontend/features/store/defineStoreTab.ts:25-32` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface StorePage<Entry extends StoreEntry = StoreEntry>
@@ -56,7 +56,7 @@ export interface StorePage<Entry extends StoreEntry = StoreEntry>
 
 <a id="interface-StoreRequest"></a>
 
-**`StoreRequest`** · `src/frontend/features/store/defineStoreTab.ts:19-25` · interface · ×2 files · ×2 uses
+**`StoreRequest`** · `src/frontend/features/store/defineStoreTab.ts:17-23` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface StoreRequest
@@ -64,17 +64,15 @@ export interface StoreRequest
 
 <a id="interface-defineStoreTab"></a>
 
-**`defineStoreTab`** · `src/frontend/features/store/defineStoreTab.ts:69-72` · function · ×2 files · ×2 uses
+**`defineStoreTab`** · `src/frontend/features/store/defineStoreTab.ts:64-67` · function · ×2 files · ×2 uses
 
 ```ts
 export function defineStoreTab<Entry extends StoreEntry>(tab: StoreTab<Entry>): StoreTab
 ```
 
-A tab whose entries have fields of their own, as an element of the window's list of tabs.
-
 <a id="interface-StoreFilter"></a>
 
-**`StoreFilter`** · `src/frontend/features/store/defineStoreTab.ts:47-50` · interface · ×1 files · ×1 uses
+**`StoreFilter`** · `src/frontend/features/store/defineStoreTab.ts:44-47` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface StoreFilter extends StoreOption
@@ -82,7 +80,7 @@ export interface StoreFilter extends StoreOption
 
 <a id="interface-StoreOption"></a>
 
-**`StoreOption`** · `src/frontend/features/store/defineStoreTab.ts:37-40` · interface · ×0 files · ×0 uses
+**`StoreOption`** · `src/frontend/features/store/defineStoreTab.ts:34-37` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface StoreOption
@@ -90,7 +88,7 @@ export interface StoreOption
 
 <a id="interface-StoreSort"></a>
 
-**`StoreSort`** · `src/frontend/features/store/defineStoreTab.ts:42-45` · interface · ×0 files · ×0 uses
+**`StoreSort`** · `src/frontend/features/store/defineStoreTab.ts:39-42` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface StoreSort<Entry extends StoreEntry = StoreEntry> extends StoreOption

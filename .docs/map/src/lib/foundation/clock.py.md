@@ -18,14 +18,12 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`utc_now_iso`](#interface-utc_now_iso) | function | ×2 | ×3 | Current UTC time as an ISO 8601 string. | `src/lib/foundation/clock.py:6-8` |
+| [`utc_now_iso`](#interface-utc_now_iso) | function | ×2 | ×3 |  | `src/lib/foundation/clock.py:6-7` |
 
 <a id="interface-utc_now_iso"></a>
 
-**`utc_now_iso`** · `src/lib/foundation/clock.py:6-8` · function · ×2 files · ×3 uses
+**`utc_now_iso`** · `src/lib/foundation/clock.py:6-7` · function · ×2 files · ×3 uses
 
 ```python
 def utc_now_iso() -> str
 ```
-
-Current UTC time as an ISO 8601 string.

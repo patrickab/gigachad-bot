@@ -28,12 +28,12 @@ A project's architecture is written in LikeC4, a text language kept in `.c4` fil
 
 | Name                                                                               | Description |
 | ---------------------------------------------------------------------------------- | --- |
-| [`ArchitectureDetails.tsx`](architecture/ArchitectureDetails.tsx.md)               | What the details panel of the architecture diagram says about the selected element or connection. |
+| [`ArchitectureDetails.tsx`](architecture/ArchitectureDetails.tsx.md)               | What the details panel of the architecture diagram says about the selected element or connection. Connections the open… |
 | [`ArchitectureDiagramSurface.tsx`](architecture/ArchitectureDiagramSurface.tsx.md) | The interactive architecture diagram canvas: draw, move, connect, label and delete boxes and connections. |
-| [`ArchitectureEdge.css`](architecture/ArchitectureEdge.css.md)                     | The bend handle of a selected connection (ArchitectureEdge.tsx). Its reach keeps its size on the screen at every zoom;… |
+| [`ArchitectureEdge.css`](architecture/ArchitectureEdge.css.md)                     | The bend handle of a selected connection, whose reach keeps its size on the screen at every zoom. `--line-zoom` comes… |
 | [`ArchitectureEdge.tsx`](architecture/ArchitectureEdge.tsx.md)                     | Draws one connection of the architecture diagram and lets the user bend and label it. |
 | [`ArchitectureMenu.tsx`](architecture/ArchitectureMenu.tsx.md)                     | The architecture editor's own controls: its popover menu, the row its menus are made of, and its text button. |
-| [`ArchitectureNodeCard.css`](architecture/ArchitectureNodeCard.css.md)             | What a zoomed out card shows of its text, the title's line limit and the controls around an architecture card. The… |
+| [`ArchitectureNodeCard.css`](architecture/ArchitectureNodeCard.css.md)             | The text and the controls of an architecture card, whose sizes come as variables from ArchitectureNodeCard.tsx. The… |
 | [`ArchitectureNodeCard.tsx`](architecture/ArchitectureNodeCard.tsx.md)             | One element card of the architecture diagram: title, kind and description, edited in place, resized and connected. |
 | [`ArchitectureTree.tsx`](architecture/ArchitectureTree.tsx.md)                     | The architecture window's file tree: lists systems, modules and saved views, creates and deletes them. |
 | [`ArchitectureViewPicker.tsx`](architecture/ArchitectureViewPicker.tsx.md)         | The "Add to view" menu: picks model elements to show in a saved architecture view. |
@@ -79,12 +79,10 @@ A project's architecture is written in LikeC4, a text language kept in `.c4` fil
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyArchitectureWindow`](architecture/LazyArchitectureWindow.ts.md#interface-LazyArchitectureWindow) | constant | ×3 | ×3 | Own module, like LazyAnnotatedPdfViewer: a static import would pull React Flow, libavoid and the diagram surface into… | `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts:6-9` |
+| [`LazyArchitectureWindow`](architecture/LazyArchitectureWindow.ts.md#interface-LazyArchitectureWindow) | constant | ×3 | ×3 |  | `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts:6-9` |
 
 **`LazyArchitectureWindow`** · `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts:6-9` · constant · ×3 files · ×3 uses
 
 ```ts
 export const LazyArchitectureWindow
 ```
-
-Own module, like LazyAnnotatedPdfViewer: a static import would pull React Flow, libavoid and the diagram surface into every importer's bundle.

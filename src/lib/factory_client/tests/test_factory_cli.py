@@ -1,8 +1,3 @@
-"""The factory CLI run's contract: answer, origin, refusals, a missing command and the timeout.
-
-- Each test names a stand-in CLI (a shell script in its temp dir) through `AGENT_FACTORY_CLI`, never the installed factory
-"""
-
 import asyncio
 import json
 import os
@@ -16,7 +11,7 @@ from tests.support.processes import is_running
 
 @pytest.fixture
 def use_cli(tmp_path, monkeypatch):
-    """Write a stand-in CLI running *body* (a shell script) and name it in `AGENT_FACTORY_CLI`."""
+    """Make a shell script with the given body the factory's CLI."""
 
     def write(body: str) -> Path:
         cli = tmp_path / "factory"
@@ -72,7 +67,7 @@ async def test_actions_are_the_catalogue_of_factory_actions(use_cli):
 @pytest.mark.parametrize("code", factory_cli.FACTORY_ERROR_CODES)
 async def test_a_refusal_on_stdout_is_its_code_message_and_detail(use_cli, code):
     document = json.dumps({"error": {"code": code, "message": "it went wrong", "detail": {"force": True}}})
-    # As the real CLI: only `--call` prints the document, any other mode a stderr line without the detail
+    # As the real CLI: only `--call` prints the document, any other mode a line on stderr without the detail.
     use_cli(f"""echo 'factory: busy: other' >&2; [ "$3" = --call ] && echo '{document}'; exit 1""")
 
     with pytest.raises(factory_cli.FactoryCallError) as refused:
@@ -108,16 +103,16 @@ async def test_a_run_without_a_factory_answer_is_failed_naming_exit_and_stderr(u
     assert all(part in failed.value.message for part in parts)
 
 
-async def test_a_missing_or_non_executable_command_is_factory_plugin_missing(tmp_path, monkeypatch):
+async def test_a_missing_or_non_executable_command_is_factory_cli_missing(tmp_path, monkeypatch):
     not_executable = tmp_path / "not-executable"
     not_executable.write_text("#!/bin/sh\necho '{}'\n")
     for command in (tmp_path / "absent", not_executable):
         monkeypatch.setenv("AGENT_FACTORY_CLI", str(command))
         for call in (factory_cli.factory_actions(), factory_cli.factory_call("repos.list", {})):
-            with pytest.raises(factory_cli.FactoryPluginMissing) as missing:
+            with pytest.raises(factory_cli.FactoryCliMissing) as missing:
                 await call
             assert str(command) in str(missing.value)
-            assert factory_cli.FACTORY_PLUGIN_SOURCE in str(missing.value)
+            assert factory_cli.FACTORY_SOURCE in str(missing.value)
 
 
 async def test_a_timeout_kills_the_cli_and_fails_the_call(use_cli, tmp_path, monkeypatch):
@@ -164,7 +159,7 @@ async def test_equal_reads_share_runs_and_a_call_during_a_run_gets_the_next_ones
     later = [asyncio.create_task(factory_cli.factory_read("waves.list", {}, origin="me")) for _ in range(5)]
     other = asyncio.create_task(factory_cli.factory_read("waves.list", {}, origin="another"))
     await asyncio.sleep(0.01)
-    assert len(runs) == 2  # One per origin; the five wait
+    assert len(runs) == 2  # one per origin
 
     later[0].cancel()
     runs[0].set_exception(factory_cli.FactoryCallError("failed", "down"))
@@ -179,7 +174,7 @@ async def test_equal_reads_share_runs_and_a_call_during_a_run_gets_the_next_ones
 
     again = asyncio.create_task(factory_cli.factory_read("waves.list", {}, origin="me"))
     await asyncio.sleep(0.01)
-    assert len(runs) == 4  # Nothing is kept: a call after a run reads anew
+    assert len(runs) == 4
     runs[3].set_result("newest")
     assert await again == "newest"
 

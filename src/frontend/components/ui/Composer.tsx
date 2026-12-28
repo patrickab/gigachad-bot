@@ -1,5 +1,4 @@
-// The composer card and its parts: the draft editor (`ComposerEditor`) over an action row with dictation and send/stop.
-// `Composer` is the whole card (AgentPanel, AssistantChat); `ChatInput` builds its own card from the exported parts.
+// The card a message is written in: the draft editor over an action row with dictation and send/stop, whole or as parts.
 "use client"
 
 import { type ClipboardEvent, type ReactNode } from "react"
@@ -10,32 +9,21 @@ import { ComposerMicButton } from "./ComposerMicButton"
 
 export { COMPOSER_ICON_BUTTON } from "./ComposerMicButton"
 
-/** Send and stop share one circle: raised surface when actionable, outlined when not. */
 const SEND_BUTTON = "ml-1.5 flex h-8 w-8 items-center justify-center rounded-full border transition-all focus-visible:outline-offset-2"
 const SEND_READY = "border-divider bg-hover-strong text-ink hover:border-divider-strong active:scale-[0.96]"
 const SEND_IDLE = "border-divider/50 text-ink-faint"
 
-/** The composer's card around its draft and action row. It floats over the turns on a color level of its own (`--composer`), with a hairline and a soft shadow. */
 export const COMPOSER_CARD_CLASS = "relative z-20 rounded-3xl border border-composer-line bg-composer px-4 pb-2.5 pt-3.5 shadow-[var(--shadow-composer)]"
 
-/** Class of the composer's send/stop circle, raised when `ready`. */
 function composerSendButton(ready: boolean): string {
   return cn(SEND_BUTTON, ready ? SEND_READY : SEND_IDLE)
 }
-/** The send button's tooltip, naming the keys that send. */
+
 function sendTooltip(hasFollowUp: boolean): string {
   return hasFollowUp ? "Send: Enter · Follow-up: Alt+Enter" : "Send: Enter"
 }
 
-/**
- * Message card: growing draft editor over an action row with dictation and send/stop.
- *
- * - Enter (or Ctrl+Enter, Alt+Enter) submits, Shift+Enter adds a line
- * - `leading` adds action-row controls on the left
- * - `busy` shows a spinner instead of send, e.g. while an attachment is extracted
- * - `canSend` defaults to a non-blank `value`
- * - `children` render at the card's top, for overlays like a completion menu
- */
+/** The whole card. Enter submits while sending is possible, Shift+Enter breaks the line. */
 export function Composer({
   value, onValueChange, onSubmit, onStop, label, placeholder, disabled = false, isStreaming = false, busy = false,
   canSend = value.trim().length > 0, onPaste, leading, children,
@@ -48,11 +36,14 @@ export function Composer({
   placeholder?: string
   disabled?: boolean
   isStreaming?: boolean
+  /** Shows a spinner instead of send, e.g. while an attachment is extracted. */
   busy?: boolean
   canSend?: boolean
   /** Runs before the editor's own paste, preventing it takes the paste over. */
   onPaste?: (event: ClipboardEvent<HTMLElement>) => void
+  /** Controls at the left of the action row. */
   leading?: ReactNode
+  /** Overlays above the draft, e.g. a completion menu. */
   children?: ReactNode
 }) {
   const sendable = canSend && !disabled
@@ -83,7 +74,7 @@ export function Composer({
   )
 }
 
-/** Stop while streaming, a spinner while `busy`, send otherwise; `ready` already includes "not disabled". `hasFollowUp` names Alt+Enter in the tooltip. */
+/** Stop while streaming, a spinner while `busy`, else send, which a press reaches only when `ready`. `hasFollowUp` names Alt+Enter in the tooltip. */
 export function ComposerSendButton({ isStreaming, busy, ready, hasFollowUp = false, onStop, onSend }: { isStreaming?: boolean; busy?: boolean; ready: boolean; hasFollowUp?: boolean; onStop?: () => void; onSend: () => void }) {
   if (isStreaming) {
     return (

@@ -1,3 +1,4 @@
+// A yes/no question in a dialog window: Enter confirms (unless on Cancel), Escape and the backdrop cancel.
 "use client"
 
 import type { LucideIcon } from "lucide-react"
@@ -7,11 +8,6 @@ import { FloatingWindow } from "@/components/ui/FloatingWindow"
 const QUIET_BUTTON_CLASS = "rounded-full px-3 py-1.5 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink"
 const CONFIRM_BUTTON_CLASS = "rounded-full border border-divider bg-surface-elevated px-3 py-1.5 text-xs font-medium text-danger transition-colors focus-visible:outline-offset-2"
 
-/**
- * A yes/no question in a dialog window: Enter confirms (unless on Cancel), Escape and the backdrop cancel.
- *
- * - A press on it counts as inside for the menu or picker that asked, which stays open
- */
 export function ConfirmDialog({ open, icon, title, body, confirmLabel, onConfirm, onCancel }: {
   open: boolean
   icon: LucideIcon
@@ -22,7 +18,7 @@ export function ConfirmDialog({ open, icon, title, body, confirmLabel, onConfirm
   onCancel: () => void
 }) {
   if (typeof document === "undefined") return null
-  // The wrapper lies in the body too, so it puts no element among the caller's
+  // The wrapper keeps presses from the menu or picker that asked, which would close on one outside
   return createPortal(
     <div className="contents" onMouseDown={(event) => event.stopPropagation()}>
       <FloatingWindow open={open} variant="dialog" onClose={onCancel} icon={icon} title={title}>

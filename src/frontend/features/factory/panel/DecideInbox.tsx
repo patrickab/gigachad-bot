@@ -1,14 +1,5 @@
-// The factory overview's Decide inbox: one collapsed row per item that waits on the owner (model ./decideInbox), expanding to the
-// full text as markdown and the control that answers it.
-// - A row: kind marker, one-line title, what it belongs to, how long it waits; its button toggles it, the caller holds which is open
-//   so a card's link (`onShowDecision` of ./BrainstormCards) can open and reveal it (`data-decision-id` marks the row)
-// - Controls: brainstorm questions record a decision (`answerQuestion`), plan approvals open the plan's document, where Approve sits
-// - A brainstorm question listing options `(a) … (b) …` gets one-click choices (`AnswerField`'s `choices`)
-// - A structured ask (contract decision-asks-api) expands to its problem and implications, then every option with its implications,
-//   the recommended one marked, and the default if unanswered; it answers by accepting the recommendation, choosing another option
-//   (both send the option's index) or an own answer prefilled with the recommended label (sends `text`). A failed delivery shows its
-//   `deliveryError` like a refusal; only a delivered answer calls `onAskAnswered`, so the error stays until the next read drops the row
-// - A refused action shows its message in the row; the lists refresh through the factory's notices, not here
+// The Decide inbox: one collapsed row per item that waits on the owner, expanding to its full text and the control that answers it.
+// A refused action, and an answer that was stored but not delivered, show their message in the row.
 "use client"
 
 import { useState } from "react"
@@ -19,6 +10,7 @@ import { useNowMs } from "@/hooks/useNowMs"
 import { answerAsk } from "@/lib/client"
 import type { Ask, AskAnswerChoice } from "@/lib/domain/decisions"
 import { cn, describeError } from "@/lib/utils"
+import { BUTTON_SIZE_CLASS, FIELD_SIZE_CLASS, type ControlSize } from "./AgentLine"
 import { AnswerField, answerQuestion, READ_ONLY_HINT } from "./BrainstormCards"
 import { ageLabel, answerOptions, recommendedIndex, type DecisionItem, type DecisionKind } from "./decideInbox"
 import type { BrainstormData } from "./useBrainstorm"
@@ -32,7 +24,7 @@ const KIND_MARKERS: Record<DecisionKind, { icon: LucideIcon; label: string }> = 
 const ROW_CLASS = "flex w-full min-w-0 items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs hover:bg-hover"
 const TEXT_BUTTON_CLASS = "shrink-0 rounded px-1 text-xs text-ink-muted ring-1 ring-ink-muted/40 hover:bg-hover hover:text-ink"
 
-/** Runs an action of a row: true once it succeeded, false with its message shown in the row. */
+/** Answers whether the action succeeded; a failure shows in the row. */
 type RunAction = (action: () => Promise<unknown>) => Promise<boolean>
 
 interface DecideInboxProps {
@@ -40,23 +32,22 @@ interface DecideInboxProps {
   brainstorm: BrainstormData
   expandedId: string | null
   onToggle: (decisionId: string) => void
-  /** Opens the plan `planId`'s document. */
   onOpenPlan: (planId: string) => void
-  /** Called once a structured ask's answer was stored and not refused delivery. */
+  /** Called once an ask's answer was stored and its delivery did not fail. */
   onAskAnswered?: (askId: string) => void
+  /** Of the rows' buttons and answer fields. */
+  size?: ControlSize
 }
 
-/** What a row's control reaches beyond its item. */
-type ControlProps = Pick<DecideInboxProps, "brainstorm" | "onOpenPlan" | "onAskAnswered">
+type ControlProps = Pick<DecideInboxProps, "brainstorm" | "onOpenPlan" | "onAskAnswered"> & { size: ControlSize }
 
-/** The inbox's rows, in the model's order. */
-export function DecideInbox({ items, expandedId, onToggle, ...controlProps }: DecideInboxProps) {
+export function DecideInbox({ items, expandedId, onToggle, size = "dense", ...controlProps }: DecideInboxProps) {
   const nowMs = useNowMs()
   return (
     <ul className="flex min-w-0 flex-col">
       {items.map((item) => (
         <DecisionRow key={item.id} item={item} ageText={ageLabel(item.at, nowMs)} isExpanded={item.id === expandedId}
-          onToggle={() => onToggle(item.id)} {...controlProps} />
+          onToggle={() => onToggle(item.id)} size={size} {...controlProps} />
       ))}
     </ul>
   )
@@ -90,7 +81,7 @@ function DecisionRow({ item, ageText, isExpanded, onToggle, ...controlProps }: C
   }
   return (
     <li data-decision-id={item.id} className="min-w-0">
-      <button type="button" aria-expanded={isExpanded} onClick={onToggle} className={ROW_CLASS}>
+      <button type="button" aria-expanded={isExpanded} onClick={onToggle} className={cn(ROW_CLASS, BUTTON_SIZE_CLASS[controlProps.size])}>
         <KindMarker kind={item.kind} />
         <span className={cn("min-w-0 flex-1", isExpanded ? "break-words text-ink" : "truncate text-ink-muted")}>{item.title}</span>
         <span className="min-w-0 max-w-[40%] truncate text-ink-faint">{item.context}</span>
@@ -107,31 +98,30 @@ function DecisionRow({ item, ageText, isExpanded, onToggle, ...controlProps }: C
   )
 }
 
-/** What answers the item: an answer field for a question, the ask's options, the plan's document for an approval. */
-function DecisionControl({ item, run, brainstorm, onOpenPlan, onAskAnswered }: ControlProps & { item: DecisionItem; run: RunAction }) {
+function DecisionControl({ item, run, brainstorm, onOpenPlan, onAskAnswered, size }: ControlProps & { item: DecisionItem; run: RunAction }) {
   switch (item.kind) {
     case "brainstormQuestion":
       if (brainstorm.isReadOnly) return <p className="text-ink-faint">{READ_ONLY_HINT}</p>
-      return <AnswerField choices={answerOptions(item.text)} onSend={(answer) => answerQuestion(item.line, { brainstorm, run }, answer)} />
+      return <AnswerField size={size} choices={answerOptions(item.text)} onSend={(answer) => answerQuestion(item.line, { brainstorm, run }, answer)} />
     case "structuredAsk":
-      return <AskControls ask={item.ask} run={run} onAnswered={onAskAnswered} />
+      return <AskControls ask={item.ask} run={run} onAnswered={onAskAnswered} size={size} />
     case "planApproval":
       return (
         <div className="flex items-center gap-1">
-          <button type="button" className={TEXT_BUTTON_CLASS} onClick={() => onOpenPlan(item.planId)}>Open plan</button>
+          <button type="button" className={cn(TEXT_BUTTON_CLASS, BUTTON_SIZE_CLASS[size])} onClick={() => onOpenPlan(item.planId)}>Open plan</button>
         </div>
       )
   }
 }
 
-/** Posts the answer; a refused delivery fails the action with the factory's message, though the answer is stored. */
+/** Rejects when the answer could not be delivered, though it is stored. */
 async function sendAskAnswer(askId: string, choice: AskAnswerChoice): Promise<void> {
   const answered = await answerAsk(askId, choice)
   if (answered.delivery === "failed") throw new Error(`Answer stored but not delivered: ${answered.deliveryError ?? "no reason given"}`)
 }
 
-/** A structured ask's problem, implications and options, with its three ways to answer. */
-function AskControls({ ask, run, onAnswered }: { ask: Ask; run: RunAction; onAnswered?: (askId: string) => void }) {
+/** The ask in full, answered by one of its options or by an own text. */
+function AskControls({ ask, run, onAnswered, size }: { ask: Ask; run: RunAction; onAnswered?: (askId: string) => void; size: ControlSize }) {
   const recommended = recommendedIndex(ask)
   const [ownAnswer, setOwnAnswer] = useState(ask.options[recommended]?.label ?? "")
   const [isSending, setIsSending] = useState(false)
@@ -155,7 +145,7 @@ function AskControls({ ask, run, onAnswered }: { ask: Ask; run: RunAction; onAns
               <div className="flex min-w-0 items-center gap-1.5">
                 <span className="min-w-0 flex-1 break-words font-medium text-ink">{option.label}</span>
                 {isRecommended && <span className="shrink-0 text-warning">recommended</span>}
-                <button type="button" disabled={isSending} className={TEXT_BUTTON_CLASS}
+                <button type="button" disabled={isSending} className={cn(TEXT_BUTTON_CLASS, BUTTON_SIZE_CLASS[size])}
                   aria-label={`${isRecommended ? "Accept" : "Choose"} ${option.label}`} onClick={() => void send({ option: index })}>
                   {isRecommended ? "Accept" : "Choose"}
                 </button>
@@ -169,8 +159,8 @@ function AskControls({ ask, run, onAnswered }: { ask: Ask; run: RunAction; onAns
       <div className="flex min-w-0 items-start gap-1">
         <textarea aria-label="Own answer" value={ownAnswer} readOnly={isSending} rows={Math.max(ownAnswer.split("\n").length, 1)}
           onChange={(event) => setOwnAnswer(event.target.value)}
-          className="w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-divider focus:ring-divider-strong" />
-        <button type="button" disabled={isSending || isOwnAnswerEmpty} className={TEXT_BUTTON_CLASS}
+          className={cn("w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-divider focus:ring-divider-strong", FIELD_SIZE_CLASS[size])} />
+        <button type="button" disabled={isSending || isOwnAnswerEmpty} className={cn(TEXT_BUTTON_CLASS, BUTTON_SIZE_CLASS[size])}
           onClick={() => void send({ text: ownAnswer.trim() })}>Send own answer</button>
       </div>
     </div>

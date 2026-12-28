@@ -30,7 +30,7 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDeleteChat`](#interface-useDeleteChat) | function | ×2 | ×2 | Schedules an undoable delete of a chat together with its branches. | `src/frontend/features/navigation/useDeleteChat.ts:9-15` |
+| [`useDeleteChat`](#interface-useDeleteChat) | function | ×2 | ×2 |  | `src/frontend/features/navigation/useDeleteChat.ts:9-15` |
 
 <a id="interface-useDeleteChat"></a>
 
@@ -39,5 +39,3 @@ Invariants:
 ```ts
 export function useDeleteChat()
 ```
-
-Schedules an undoable delete of a chat together with its branches.

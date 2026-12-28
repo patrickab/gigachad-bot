@@ -40,12 +40,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PopoverSelector`](#interface-PopoverSelector) | function | ×4 | ×4 |  | `src/frontend/components/ui/PopoverSelector.tsx:75-168` |
-| [`SelectorSwitch`](#interface-SelectorSwitch) | interface | ×0 | ×0 | A segmented choice above a selector's settings view: `value` is the shown option's id. | `src/frontend/components/ui/PopoverSelector.tsx:42-47` |
+| [`PopoverSelector`](#interface-PopoverSelector) | function | ×4 | ×4 | Pill trigger opening a list to pick one item from. The up and down arrows move through the items, Enter or Space picks,… | `src/frontend/components/ui/PopoverSelector.tsx:56-147` |
+| [`SelectorSwitch`](#interface-SelectorSwitch) | interface | ×0 | ×0 | A segmented choice above a selector's `view`: `value` is the shown option's id. | `src/frontend/components/ui/PopoverSelector.tsx:16-21` |
 
 <a id="interface-PopoverSelector"></a>
 
-**`PopoverSelector`** · `src/frontend/components/ui/PopoverSelector.tsx:75-168` · function · ×4 files · ×4 uses
+**`PopoverSelector`** · `src/frontend/components/ui/PopoverSelector.tsx:56-147` · function · ×4 files · ×4 uses
 
 ```tsx
 export function PopoverSelector<T>({
@@ -54,12 +54,14 @@ export function PopoverSelector<T>({
 }: PopoverSelectorProps<T>)
 ```
 
+Pill trigger opening a list to pick one item from. The up and down arrows move through the items, Enter or Space picks, Escape closes.
+
 <a id="interface-SelectorSwitch"></a>
 
-**`SelectorSwitch`** · `src/frontend/components/ui/PopoverSelector.tsx:42-47` · interface · ×0 files · ×0 uses
+**`SelectorSwitch`** · `src/frontend/components/ui/PopoverSelector.tsx:16-21` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface SelectorSwitch
 ```
 
-A segmented choice above a selector's settings view: `value` is the shown option's id.
+A segmented choice above a selector's `view`: `value` is the shown option's id.

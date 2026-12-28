@@ -36,7 +36,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`KernelRef`](#interface-KernelRef) | class | ×3 | ×6 |  | `src/lib/host_programs/jupyter.py:127-129` |
 | [`KernelSpecList`](#interface-KernelSpecList) | class | ×3 | ×6 |  | `src/lib/host_programs/jupyter.py:122-124` |
-| [`JupyterHost`](#interface-JupyterHost) | class | ×1 | ×2 | The Jupyter Server and the kernels of the notebooks, safe to call from any thread. | `src/lib/host_programs/jupyter.py:261-616` |
+| [`JupyterHost`](#interface-JupyterHost) | class | ×2 | ×3 | The Jupyter Server and the kernels of the notebooks, safe to call from any thread. | `src/lib/host_programs/jupyter.py:261-616` |
 | [`browser_request_headers`](#interface-browser_request_headers) | function | ×1 | ×1 | Drop hop-by-hop fields and the browser's credentials from its request *headers*. | `src/lib/host_programs/jupyter.py:212-214` |
 | [`websocket_subprotocols`](#interface-websocket_subprotocols) | function | ×1 | ×1 | *names* as a WebSocket client takes them, None for none. | `src/lib/host_programs/jupyter.py:619-623` |
 | [`APP_KERNELSPEC`](#interface-APP_KERNELSPEC) | constant | ×0 | ×0 |  | `src/lib/host_programs/jupyter.py:48` |
@@ -69,7 +69,7 @@ class KernelSpecList(BaseModel)
 
 <a id="interface-JupyterHost"></a>
 
-**`JupyterHost`** · `src/lib/host_programs/jupyter.py:261-616` · class · ×1 files · ×2 uses
+**`JupyterHost`** · `src/lib/host_programs/jupyter.py:261-616` · class · ×2 files · ×3 uses
 
 ```python
 class JupyterHost

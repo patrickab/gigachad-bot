@@ -42,12 +42,12 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`Address`](#interface-Address) | type | ×5 | ×22 | A plain session is addressed by its own id. No session id starts with `post:`. | `packages/harness-bridge/src/messagePools/types.ts:12` |
 | [`PoolMessage`](#interface-PoolMessage) | type | ×5 | ×27 |  | `packages/harness-bridge/src/messagePools/types.ts:41-58` |
-| [`PoolOwner`](#interface-PoolOwner) | interface | ×4 | ×8 | Implemented by the consumer. Computed at each call; harness-bridge stores none of it. | `packages/harness-bridge/src/messagePools/types.ts:76-92` |
+| [`PoolOwner`](#interface-PoolOwner) | interface | ×4 | ×8 | Says who is in the pools; asked at each use. `seatsOf`, `members` and `standing` agree with each other, and reject when… | `packages/harness-bridge/src/messagePools/types.ts:70-90` |
 | [`MessageId`](#interface-MessageId) | type | ×3 | ×4 |  | `packages/harness-bridge/src/messagePools/types.ts:13` |
-| [`MessagePools`](#interface-MessagePools) | interface | ×3 | ×6 | The open pools of one message store. They belong to one tool server at most, which delivers to sessions; without one… | `packages/harness-bridge/src/messagePools/types.ts:109-143` |
+| [`MessagePools`](#interface-MessagePools) | interface | ×3 | ×6 | The open pools of one message store. What the tool or `post` answered as stored survives a crash and a restart. | `packages/harness-bridge/src/messagePools/types.ts:103-131` |
 | [`NewPoolMessage`](#interface-NewPoolMessage) | type | ×2 | ×2 | A message the owner's program writes itself. `id`: a UUID of its own, with which it can repeat the call safely. | `packages/harness-bridge/src/messagePools/types.ts:64` |
 | [`PoolMember`](#interface-PoolMember) | type | ×2 | ×5 |  | `packages/harness-bridge/src/messagePools/types.ts:20-32` |
-| [`PostAddress`](#interface-PostAddress) | type | ×2 | ×4 | Stands for whoever is in charge of something; the session behind it may change. Unique in one store. | `packages/harness-bridge/src/messagePools/types.ts:10` |
+| [`PostAddress`](#interface-PostAddress) | type | ×2 | ×4 | Stands for whoever is in charge of something, unique in one store. The session behind it may change: the owner looks it… | `packages/harness-bridge/src/messagePools/types.ts:10` |
 | [`Seat`](#interface-Seat) | type | ×2 | ×14 | What a session is in a pool. | `packages/harness-bridge/src/messagePools/types.ts:18` |
 | [`DistributiveOmit`](#interface-DistributiveOmit) | type | ×1 | ×1 | `Omit` that keeps a union a union. | `packages/harness-bridge/src/messagePools/types.ts:61` |
 | [`Pool`](#interface-Pool) | type | ×1 | ×0 |  | `packages/harness-bridge/src/messagePools/types.ts:15` |
@@ -73,20 +73,14 @@ export type PoolMessage
 
 <a id="interface-PoolOwner"></a>
 
-**`PoolOwner`** · `packages/harness-bridge/src/messagePools/types.ts:76-92` · interface · ×4 files · ×8 uses
+**`PoolOwner`** · `packages/harness-bridge/src/messagePools/types.ts:70-90` · interface · ×4 files · ×8 uses
 
 ```ts
 export interface PoolOwner
 ```
 
-Implemented by the consumer. Computed at each call; harness-bridge stores none of it.
-- `seatsOf`, `members` and `standing` agree with each other; `standing` answers `member` for every address in
-  `members`
-- They reject when the truth cannot be found out, instead of answering empty or `ended`
-- For a post the owner fetches with `pending`, stores the message id together with the state it changes in one step,
-  then calls `confirm`. After a crash between the two, `pending` answers the message again; the stored id tells that
-  it was handled
-- The owner resolves the session behind a post each time it starts a turn, never once for all
+Says who is in the pools; asked at each use. `seatsOf`, `members` and `standing` agree with each other, and reject
+when the truth cannot be found out instead of answering empty or `ended`.
 
 <a id="interface-MessageId"></a>
 
@@ -98,25 +92,21 @@ export type MessageId
 
 <a id="interface-MessagePools"></a>
 
-**`MessagePools`** · `packages/harness-bridge/src/messagePools/types.ts:109-143` · interface · ×3 files · ×6 uses
+**`MessagePools`** · `packages/harness-bridge/src/messagePools/types.ts:103-131` · interface · ×3 files · ×6 uses
 
 ```ts
 export interface MessagePools
 ```
 
-The open pools of one message store. They belong to one tool server at most, which delivers to sessions; without one
-everything works except reaching sessions addressed by their own id.
-- Stored before the tool or `post` answers: a message whose id was answered survives a crash and a restart
-- One inbox per address across its pools. A message reaches its address only after every earlier one there was
-  delivered, returned or confirmed
-- A plain session is woken with its message. A message to a post is never pushed: only `pending` and `confirm` move
-  it
-- Before each delivery attempt and before each `pending` answer, `standing` is asked. For `ended` and `unknown` the
-  undelivered messages go back to their sender as `returned`, once each; a `returned` one whose sender also ended is
-  dropped and logged
-- A failed attempt keeps the message and is repeated, at least once a minute
-- Undelivered messages are never pruned. Delivered ones, open questions included, stay readable and answerable for
-  30 days at least
+The open pools of one message store. What the tool or `post` answered as stored survives a crash and a restart.
+- A plain session is woken with its message, for which the pools need a tool server; a message to a post waits for
+  `pending` and `confirm`
+- Each address gets its messages in the order stored, across its pools. A failed attempt is repeated at least once a
+  minute
+- What an address can no longer receive goes back to its sender as `returned`, once; it is dropped and logged when
+  the sender ended too
+- Undelivered messages are kept without limit; delivered ones, open questions included, stay readable and answerable
+  for 30 days at least
 
 <a id="interface-NewPoolMessage"></a>
 
@@ -144,7 +134,8 @@ export type PoolMember
 export type PostAddress
 ```
 
-Stands for whoever is in charge of something; the session behind it may change. Unique in one store.
+Stands for whoever is in charge of something, unique in one store. The session behind it may change: the owner looks
+it up each time it starts a turn.
 
 <a id="interface-Seat"></a>
 

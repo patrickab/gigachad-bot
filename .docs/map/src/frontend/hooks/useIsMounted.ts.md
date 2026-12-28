@@ -1,6 +1,6 @@
 # `src/frontend/hooks/useIsMounted.ts`
 
-?
+Tells a late answer whether its component is still mounted.
 
 ## Directory
 
@@ -16,7 +16,7 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useIsMounted`](#interface-useIsMounted) | function | ×3 | ×3 | Whether the component is still there, for what an answer that comes later may touch. | `src/frontend/hooks/useIsMounted.ts:4-11` |
+| [`useIsMounted`](#interface-useIsMounted) | function | ×3 | ×3 |  | `src/frontend/hooks/useIsMounted.ts:4-11` |
 
 <a id="interface-useIsMounted"></a>
 
@@ -25,5 +25,3 @@
 ```ts
 export function useIsMounted(): RefObject<boolean>
 ```
-
-Whether the component is still there, for what an answer that comes later may touch.

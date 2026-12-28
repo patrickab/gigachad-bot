@@ -43,11 +43,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`subscribeToCanvasMutationBatches`](#interface-subscribeToCanvasMutationBatches) | function | ×2 | ×2 | Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision). `onConnectionState`… | `src/frontend/lib/client/streams/canvas.ts:120-149` |
+| [`subscribeToCanvasMutationBatches`](#interface-subscribeToCanvasMutationBatches) | function | ×2 | ×2 | Receive every batch of a canvas after `sinceRevision` (the snapshot's revision) once and in order. Returns the… | `src/frontend/lib/client/streams/canvas.ts:113-142` |
 
 <a id="interface-subscribeToCanvasMutationBatches"></a>
 
-**`subscribeToCanvasMutationBatches`** · `src/frontend/lib/client/streams/canvas.ts:120-149` · function · ×2 files · ×2 uses
+**`subscribeToCanvasMutationBatches`** · `src/frontend/lib/client/streams/canvas.ts:113-142` · function · ×2 files · ×2 uses
 
 ```ts
 export function subscribeToCanvasMutationBatches(
@@ -59,6 +59,6 @@ export function subscribeToCanvasMutationBatches(
 ): () => void
 ```
 
-Subscribe to one canvas's gapless batch feed after `sinceRevision` (the snapshot's revision).
-`onConnectionState` receives every change of this stream's connection state. Returns the unsubscribe.
-`onResync` is called once, after this subscription ended: load the snapshot again and subscribe from its revision.
+Receive every batch of a canvas after `sinceRevision` (the snapshot's revision) once and in order. Returns the unsubscribe.
+`onResync` says that the server no longer holds those batches and that this subscription ended: load the snapshot again
+and subscribe from its revision.

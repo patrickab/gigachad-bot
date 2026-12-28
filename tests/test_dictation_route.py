@@ -1,5 +1,3 @@
-"""`POST /api/dictation`: a WAV recording is transcribed by the host's voxtype, stubbed here by a script."""
-
 from pathlib import Path
 
 import pytest
@@ -40,7 +38,7 @@ def test_the_dictated_text_is_read_from_voxtypes_output(output, text):
 
 
 def test_the_recording_reaches_voxtype_and_its_transcript_answers(tmp_path, monkeypatch):
-    # The stub echoes its arguments so the test sees that the uploaded WAV was handed over
+    # Answers only when it was handed a file that is not empty
     script = 'echo "Processing..."; echo; test -s "$3" && echo "$1 $2 ok"'
     answer = _client(tmp_path, monkeypatch, script).post("/api/dictation", files={"file": ("speech.wav", b"RIFF....", "audio/wav")})
 

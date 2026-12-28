@@ -40,17 +40,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileChat`](#interface-FileChat) | function | ×0 | ×0 | The chat of a file its owner only views, a PDF or a canvas: threads, menu and New session like the workbench, no editor. | `src/frontend/features/workbench/FileChat.tsx:36-48` |
+| [`FileChat`](#interface-FileChat) | function | ×0 | ×0 |  | `src/frontend/features/workbench/FileChat.tsx:29-41` |
 
 <a id="interface-FileChat"></a>
 
-**`FileChat`** · `src/frontend/features/workbench/FileChat.tsx:36-48` · function · ×0 files · ×0 uses
+**`FileChat`** · `src/frontend/features/workbench/FileChat.tsx:29-41` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FileChat({ path, ...props }: FileChatProps & { path: string })
 ```
-
-The chat of a file its owner only views, a PDF or a canvas: threads, menu and New session like the workbench, no editor.
-
-- The backend resolves the file to read on disk (a stored PDF's library copy), nothing moves. A canvas stays stored, its key links its threads
-- Which thread shows lives only in the file's links, the owner keeps no view state

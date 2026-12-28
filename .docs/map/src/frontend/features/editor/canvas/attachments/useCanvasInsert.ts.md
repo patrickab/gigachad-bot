@@ -29,6 +29,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/features/editor/canvas/canvasFailures.tsx`](../canvasFailures.tsx.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../../../hooks/useEventListener.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/canvasAttachments.ts`](../../../../lib/domain/canvasAttachments.ts.md)
@@ -42,14 +43,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCanvasInsert`](#interface-useCanvasInsert) | function | ×1 | ×1 | Everything that puts new content on a canvas: pages, image frames, attachment windows and pasted images. | `src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts:30-101` |
+| [`useCanvasInsert`](#interface-useCanvasInsert) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts:28-105` |
 
 <a id="interface-useCanvasInsert"></a>
 
-**`useCanvasInsert`** · `src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts:30-101` · function · ×1 files · ×1 uses
+**`useCanvasInsert`** · `src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts:28-105` · function · ×1 files · ×1 uses
 
 ```ts
-export function useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, active, isPasteTarget }: CanvasInsertOptions)
+export function useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, isTabActive, isPasteTarget, beginAction }: CanvasInsertOptions)
 ```
-
-Everything that puts new content on a canvas: pages, image frames, attachment windows and pasted images.

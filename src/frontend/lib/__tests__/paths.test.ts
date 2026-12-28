@@ -1,4 +1,3 @@
-// Whether a path lies in a directory, and its shortened form there.
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { isInside, relativeIn } from "../paths"

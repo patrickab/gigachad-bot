@@ -62,6 +62,7 @@ const api = vi.hoisted(() => ({
     ],
   }] })),
   fileRootsEnabled: vi.fn<typeof import("@/lib/client/api").fileRootsEnabled>(async () => ({ enabled: true })),
+  fetchRootDiffFiles: vi.fn(async () => ({ files: [] })),
   fetchWorktrees: vi.fn<typeof import("@/lib/client/api").fetchWorktrees>(async () => ({ is_clone: false, default_base: null, branches: [], worktrees: [] })),
   removeWorktree: vi.fn<typeof import("@/lib/client/api").removeWorktree>(async () => {}),
   deleteWorktreeBranch: vi.fn<typeof import("@/lib/client/api").deleteWorktreeBranch>(async () => {}),
@@ -127,8 +128,7 @@ function piThread(threadId: string, cwd: string, extra: Partial<ThreadSummary> =
   }
 }
 
-/** Pi checkouts `/git/<name>` for every name. */
-const piRepositories = (...names: string[]) => names.map((name) => ({ name, path: `/git/${name}` }))
+const piRepositories = (...names: string[]) => names.map((name) => ({ name, path: `/git/${name}`, worktrees_path: `/git/worktrees/${name}` }))
 
 const unlinkedProjects = fixtures.projects
 
@@ -159,8 +159,7 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-/** The contents of project "Proj" once the test expanded it. */
-/** Proj expanded, with its section `section` open. */
+/** The contents of project "Proj", expanded with its section `section` open. */
 function openedProject(view: RenderResult, section = "Files") {
   fireEvent.click(view.getByRole("button", { name: "Expand Proj" }))
   const project = within(view.getByLabelText("Proj contents"))
@@ -168,7 +167,6 @@ function openedProject(view: RenderResult, section = "Files") {
   return project
 }
 
-/** Open the section `name` of a project or directory row in `scope`, unless it is open. */
 function openSection(scope: Pick<RenderResult, "getByRole">, name: string) {
   const button = scope.getByRole("button", { name })
   if (button.getAttribute("aria-pressed") !== "true") fireEvent.click(button)
@@ -692,6 +690,19 @@ describe("Project navigation", () => {
     expect(fixtures.removeDocument).toHaveBeenCalledWith("proj", "project/proj/document/Paper.md")
   })
 
+  it("shows why the LaTeX templates could not be loaded where they would be listed", async () => {
+    api.loadTemplateSets.mockRejectedValue(new Error("backend is away"))
+    const view = render(<Sidebar workbench />)
+    const project = openedProject(view)
+    await waitFor(() => expect(api.loadTemplateSets).toHaveBeenCalled())
+
+    fireEvent.click(await project.findByRole("button", { name: "New file in Proj" }))
+    fireEvent.click(within(await view.findByRole("listbox", { name: "File type" })).getByRole("option", { name: "LaTeX" }))
+
+    expect(await view.findByRole("option", { name: "Blank" })).toBeInTheDocument()
+    expect(view.getByRole("alert")).toHaveTextContent("backend is away")
+  })
+
   it("creates a blank LaTeX file and a LaTeX file from a template on disk and a Markdown file in the project, all opening in the workbench", async () => {
     const onItemOpen = vi.fn()
     const view = render(<Sidebar workbench onItemOpen={onItemOpen} />)
@@ -1018,14 +1029,14 @@ describe("Project navigation", () => {
     const actual = await vi.importActual<typeof import("@/features/navigation/BranchContext")>("@/features/navigation/BranchContext")
     vi.mocked(useBranches).mockImplementation(actual.useBranches)
     vi.mocked(useBranchActions).mockImplementation(actual.useBranchActions)
-    const root: BranchMeta = { chat_id: "root", parent_id: null, branch_message_idx: null, children: [{ chat_id: "child", branch_message_idx: 0 }], qa_count: 0 }
-    const child: BranchMeta = { chat_id: "child", parent_id: "root", branch_message_idx: 0, children: [], qa_count: 0 }
+    const root: BranchMeta = { chat_id: "root", parent_id: null, branch_message_idx: null, children: [{ chat_id: "child", branch_message_idx: 0 }], qa_count: 0, has_parent_diverged: false }
+    const child: BranchMeta = { chat_id: "child", parent_id: "root", branch_message_idx: 0, children: [], qa_count: 0, has_parent_diverged: false }
     api.listChatHistories.mockResolvedValue({ files: ["loose.json", "child.json"] })
     api.fetchBranchMeta.mockResolvedValue({ "loose.json": root, "child.json": child })
     api.moveHistoryItem.mockImplementation(async () => {
       api.listChatHistories.mockResolvedValue({ files: [] })
       api.fetchBranchMeta.mockResolvedValue({ "proj/loose-2.json": root, "proj/child-2.json": child })
-      return { status: "ok", new_path: "proj/loose-2.json" }
+      return { status: "ok", new_path: "proj/loose-2.json", new_paths: { "loose.json": "proj/loose-2.json", "child.json": "proj/child-2.json" } }
     })
     const manager = createRef<TabManagerHandle>()
     const view = testingRender(<BranchProvider onFileClick={vi.fn()} onHistoriesMoved={(moves) => manager.current!.relocateHistories(moves)}>
@@ -1090,8 +1101,8 @@ describe("Project navigation", () => {
     const actual = await vi.importActual<typeof import("@/features/navigation/BranchContext")>("@/features/navigation/BranchContext")
     vi.mocked(useBranches).mockImplementation(actual.useBranches)
     vi.mocked(useBranchActions).mockImplementation(actual.useBranchActions)
-    const root: BranchMeta = { chat_id: "root", parent_id: null, branch_message_idx: null, children: [{ chat_id: "child", branch_message_idx: 0 }], qa_count: 2 }
-    const child: BranchMeta = { chat_id: "child", parent_id: "root", branch_message_idx: 0, children: [], qa_count: 1 }
+    const root: BranchMeta = { chat_id: "root", parent_id: null, branch_message_idx: null, children: [{ chat_id: "child", branch_message_idx: 0 }], qa_count: 2, has_parent_diverged: false }
+    const child: BranchMeta = { chat_id: "child", parent_id: "root", branch_message_idx: 0, children: [], qa_count: 1, has_parent_diverged: true }
     api.listChatHistories.mockResolvedValue({ files: ["loose.json", "child.json"] })
     api.fetchBranchMeta.mockResolvedValue({ "loose.json": root, "child.json": child })
     const shown = (activeQaIndex: number | null) => (
@@ -1207,7 +1218,7 @@ describe("Tab picker", () => {
     expect(rowNames(view)).not.toContain("general / chats / Beta")
     expect(search()).toHaveFocus()
 
-    // Gamma is the current tab: the picker closes it too, the start page takes its place and the picker stays open
+    // Gamma is the current tab
     fireEvent.mouseMove(tabRow(view, "general / chats / Gamma"), { clientX: 2, clientY: 0 })
     fireEvent.keyDown(search(), { key: "Delete" })
     expect(rowNames(view)).not.toContain("general / chats / Gamma")
@@ -1223,7 +1234,7 @@ describe("Tab picker", () => {
 
   it("switches on pick, closes tabs on their row's button, the last one into the start page with the picker open", () => {
     const manager = createRef<TabManagerHandle>()
-    // In the app's chrome like the real app, so the picker survives the front tab closing
+    // In the app's chrome, whose picker survives the front tab closing
     const view = testingRender(<TabManager ref={manager} chrome={(stack) => <>{stack}<TabPicker /></>}>{null}</TabManager>)
     tabRows(view)
     expect(view.getByRole("button", { name: /^Close / })).toBeInTheDocument()
@@ -1236,7 +1247,6 @@ describe("Tab picker", () => {
     fireEvent.click(view.getByRole("button", { name: "Close general / chats / Other" }))
     expect(manager.current!.getTabs()).toHaveLength(1)
 
-    // The last tab closes into the plain start page, the picker stays open
     tabRows(view)
     const [last] = manager.current!.getTabs()
     fireEvent.click(view.getByRole("button", { name: /^Close / }))
@@ -1310,7 +1320,7 @@ describe("Tab picker", () => {
     expect(rowNames(view)).toEqual(expected)
     expect(highlightedCrumb(view)).toBe("Proj / architecture / System overview")
     fireEvent.click(tabRow(view, expected[1]))
-    // Picking is no activity: the order stays, the highlight follows the tab in front
+    // Picking is no activity
     expect(rowNames(view)).toEqual(expected)
     expect(highlightedCrumb(view)).toBe(expected[1])
     fireEvent.click(view.getByRole("button", { name: "Close Proj / files / alpha.md" }))

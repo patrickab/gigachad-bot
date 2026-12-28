@@ -39,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PluginTab`](#interface-PluginTab) | function | ×0 | ×0 |  | `src/frontend/features/plugins/PluginTab.tsx:15-59` |
+| [`PluginTab`](#interface-PluginTab) | function | ×0 | ×0 |  | `src/frontend/features/plugins/PluginTab.tsx:14-58` |
 
 <a id="interface-PluginTab"></a>
 
-**`PluginTab`** · `src/frontend/features/plugins/PluginTab.tsx:15-59` · function · ×0 files · ×0 uses
+**`PluginTab`** · `src/frontend/features/plugins/PluginTab.tsx:14-58` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PluginTab({ slug, name, title }: { slug: string; name: string; title: string })

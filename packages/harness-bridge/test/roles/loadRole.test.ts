@@ -1,6 +1,3 @@
-// `loadRole` against the fixture role files (one per consumer kind, one with per-harness blocks) and a table of broken
-// role files written to a temp dir; each broken file must reject `RoleError` with the contract's code and the file's path.
-// Role include chains are written to the temp dir too: a loaded role is its chain merged, base first.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

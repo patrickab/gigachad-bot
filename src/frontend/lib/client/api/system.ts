@@ -1,18 +1,17 @@
-// Backend config, a preview's models, user settings, provider usage, Claude accounts, OCR stream, dictation and redeploy routes.
-// - Typed by the backend's schema through `apiClient`; the OCR stream (SSE) stays on the core's untyped path
+// Calls about the app itself and its machines: configuration, settings, usage, Claude accounts, text recognition, dictation and redeploy.
 import type { SSEStreamResult } from "../http/sse"
 import type { components } from "../generated/openapi"
 import { ApiError, apiClient, dataOf, fileForm, sseStream } from "../http/request"
 import type { BackendConfig, ProviderUsageReport } from "@/lib/domain/types"
 
-/** Subscription usage per Pi login; `refresh` skips the server's 5 minute cache. */
+/** Subscription usage per Pi login; `refresh` asks the providers instead of answering a value up to 5 minutes old. */
 export async function fetchProviderUsage(refresh = false): Promise<{ reports: ProviderUsageReport[] }> {
   return dataOf(apiClient.GET("/api/provider-usage", { params: { query: { refresh } } }))
 }
 
 export type ClaudeAccounts = components["schemas"]["ClaudeAccounts"]
 
-/** The Claude subscriptions Pi can use: the one it uses now and the others. Host-access logins only, like the calls below. */
+/** The Claude subscriptions Pi can use: the one it uses now and the others. Host-access logins only. */
 export async function fetchClaudeAccounts(signal?: AbortSignal): Promise<ClaudeAccounts> {
   return dataOf(apiClient.GET("/api/claude-accounts", { signal }))
 }
@@ -69,17 +68,14 @@ export async function fetchBackendConfig(signal?: AbortSignal): Promise<BackendC
 
 const REACHABILITY_TIMEOUT_MS = 3_000
 
-/**
- * Whether the backend answers requests right now; never rejects.
- *
- * Asks an `/api` route, not `/healthz`: the dev stack over the tailnet routes only `/api` to the backend. A 4xx is still
- * an answer, a 5xx is a proxy without a backend or a backend without its database.
- */
+/** Whether the backend and its database answer requests right now; never rejects. */
 export async function isBackendReachable(): Promise<boolean> {
   try {
+    // Not `/healthz`: over the private network the dev stack routes only `/api` to the backend
     await fetchBackendConfig(AbortSignal.timeout(REACHABILITY_TIMEOUT_MS))
     return true
   } catch (error) {
+    // A 5xx comes from a proxy without a backend or a backend without its database
     return error instanceof ApiError && error.status < 500
   }
 }
@@ -91,7 +87,7 @@ export async function fetchUserSettings(signal?: AbortSignal): Promise<UserSetti
   return dataOf(apiClient.GET("/api/settings", { signal }))
 }
 
-/** Change the named settings; `null` resets one to its default. Returns the stored settings. Outlives the page, for changes stored as it closes. */
+/** Change the named settings, `null` resets one to its default, and answer the stored ones. The request outlives the page. */
 export async function updateUserSettings(changes: UserSettingsData): Promise<UserSettingsData> {
   return dataOf(apiClient.PATCH("/api/settings", { body: changes, keepalive: true }))
 }
@@ -103,7 +99,7 @@ export function createOCRStream(
   return sseStream("/ocr", { img_base64: imgBase64, model })
 }
 
-/** The schema types a multipart file part as a string; openapi-fetch sends a FormData body as is. */
+/** What the schema says of the form: it types the file part as a string. */
 type DictationForm = components["schemas"]["Body_dictation_api_dictation_post"]
 
 /** Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. */

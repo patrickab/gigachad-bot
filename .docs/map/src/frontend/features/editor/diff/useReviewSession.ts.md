@@ -5,6 +5,7 @@ Runs a diff's review: pending notes, the open draft, and sending the review to a
 Connects the notes a person writes in a diff with whoever should act on them. The receiver is supplied by the caller, for example a factory task or an agent thread.
 
 Consumes:
+- The stored notes and their update function, which the caller holds
 - A review target with a send function and whether it can receive now
 - The changed files and patches, to give each note its current location
 
@@ -16,7 +17,7 @@ Invariants:
 - The actions object stays the same across renders: the memoized file sections depend on it
 
 State:
-- Notes are stored per root in the browser; draft and delivery state live only in the component
+- Draft and delivery state live only in the component; the notes are the caller's
 
 Facts:
 - A sent review removes exactly the note objects it sent, so a note added or edited while sending stays pending
@@ -32,6 +33,7 @@ Facts:
 
 - [`src/frontend/features/editor/diff/review.ts`](review.ts.md)
 - [`src/frontend/features/editor/diff/useRootDiff.ts`](useRootDiff.ts.md)
+- [`src/frontend/lib/copyText.ts`](../../../lib/copyText.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../../lib/domain/files.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
@@ -48,26 +50,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Draft`](#interface-Draft) | type | ×4 | ×8 | New note when noteId is null, otherwise an existing note. | `src/frontend/features/editor/diff/useReviewSession.ts:17` |
-| [`ReviewActions`](#interface-ReviewActions) | type | ×4 | ×10 |  | `src/frontend/features/editor/diff/useReviewSession.ts:19-24` |
-| [`NO_NOTES`](#interface-NO_NOTES) | constant | ×3 | ×3 |  | `src/frontend/features/editor/diff/useReviewSession.ts:26` |
-| [`useReviewSession`](#interface-useReviewSession) | function | ×3 | ×3 | Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. | `src/frontend/features/editor/diff/useReviewSession.ts:29-81` |
-| [`ReviewTarget`](#interface-ReviewTarget) | type | ×2 | ×2 | Review delivery callback and receiver availability. | `src/frontend/features/editor/diff/useReviewSession.ts:14` |
-| [`ReviewTargetChoice`](#interface-ReviewTargetChoice) | type | ×0 | ×0 | Receivers the user picks among, `send` delivers to `chosen`. | `src/frontend/features/editor/diff/useReviewSession.ts:11` |
+| [`Draft`](#interface-Draft) | type | ×4 | ×8 | `noteId` is null for a new note. | `src/frontend/features/editor/diff/useReviewSession.ts:15` |
+| [`ReviewActions`](#interface-ReviewActions) | type | ×4 | ×10 |  | `src/frontend/features/editor/diff/useReviewSession.ts:17-22` |
+| [`NO_NOTES`](#interface-NO_NOTES) | constant | ×3 | ×3 |  | `src/frontend/features/editor/diff/useReviewSession.ts:24` |
+| [`useReviewSession`](#interface-useReviewSession) | function | ×3 | ×3 | `send` clears the notes it sent to `review`; without `review` it copies them and keeps them. | `src/frontend/features/editor/diff/useReviewSession.ts:27-78` |
+| [`ReviewTarget`](#interface-ReviewTarget) | type | ×2 | ×2 |  | `src/frontend/features/editor/diff/useReviewSession.ts:12` |
+| [`ReviewTargetChoice`](#interface-ReviewTargetChoice) | type | ×0 | ×0 | The receivers the user picks among. | `src/frontend/features/editor/diff/useReviewSession.ts:10` |
 
 <a id="interface-Draft"></a>
 
-**`Draft`** · `src/frontend/features/editor/diff/useReviewSession.ts:17` · type · ×4 files · ×8 uses
+**`Draft`** · `src/frontend/features/editor/diff/useReviewSession.ts:15` · type · ×4 files · ×8 uses
 
 ```ts
 export type Draft
 ```
 
-New note when noteId is null, otherwise an existing note.
+`noteId` is null for a new note.
 
 <a id="interface-ReviewActions"></a>
 
-**`ReviewActions`** · `src/frontend/features/editor/diff/useReviewSession.ts:19-24` · type · ×4 files · ×10 uses
+**`ReviewActions`** · `src/frontend/features/editor/diff/useReviewSession.ts:17-22` · type · ×4 files · ×10 uses
 
 ```ts
 export type ReviewActions
@@ -75,7 +77,7 @@ export type ReviewActions
 
 <a id="interface-NO_NOTES"></a>
 
-**`NO_NOTES`** · `src/frontend/features/editor/diff/useReviewSession.ts:26` · constant · ×3 files · ×3 uses
+**`NO_NOTES`** · `src/frontend/features/editor/diff/useReviewSession.ts:24` · constant · ×3 files · ×3 uses
 
 ```ts
 export const NO_NOTES: ReviewNote[]
@@ -83,30 +85,28 @@ export const NO_NOTES: ReviewNote[]
 
 <a id="interface-useReviewSession"></a>
 
-**`useReviewSession`** · `src/frontend/features/editor/diff/useReviewSession.ts:29-81` · function · ×3 files · ×3 uses
+**`useReviewSession`** · `src/frontend/features/editor/diff/useReviewSession.ts:27-78` · function · ×3 files · ×3 uses
 
 ```ts
-export function useReviewSession(root: string, review: ReviewTarget | undefined, files: RootDiffFiles["files"], patches: Record<string, FilePatch>)
+export function useReviewSession({ notes, update: updateNotes }: StoredReviewNotes, review: ReviewTarget | undefined, files: RootDiffFiles["files"], patches: Record<string, FilePatch>)
 ```
 
-Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard.
+`send` clears the notes it sent to `review`; without `review` it copies them and keeps them.
 
 <a id="interface-ReviewTarget"></a>
 
-**`ReviewTarget`** · `src/frontend/features/editor/diff/useReviewSession.ts:14` · type · ×2 files · ×2 uses
+**`ReviewTarget`** · `src/frontend/features/editor/diff/useReviewSession.ts:12` · type · ×2 files · ×2 uses
 
 ```ts
 export type ReviewTarget
 ```
 
-Review delivery callback and receiver availability.
-
 <a id="interface-ReviewTargetChoice"></a>
 
-**`ReviewTargetChoice`** · `src/frontend/features/editor/diff/useReviewSession.ts:11` · type · ×0 files · ×0 uses
+**`ReviewTargetChoice`** · `src/frontend/features/editor/diff/useReviewSession.ts:10` · type · ×0 files · ×0 uses
 
 ```ts
 export type ReviewTargetChoice
 ```
 
-Receivers the user picks among, `send` delivers to `chosen`.
+The receivers the user picks among.

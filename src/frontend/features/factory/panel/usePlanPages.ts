@@ -2,6 +2,7 @@
 "use client"
 
 import { useMemo } from "react"
+import { useUnchangedValue } from "@/components/diagram/useUnchangedItems"
 import { useOpenAsks } from "@/hooks/useOpenAsks"
 import type { Brainstorm, BrainstormRef } from "@/lib/domain/brainstorm"
 import { brainstormOverview } from "./brainstormOverview"
@@ -21,15 +22,19 @@ export function usePlanPages(brainstormRef: BrainstormRef, origin: string | null
   const sections = useMemo(() => (answer === null ? [] : brainstormOverview(answer)), [answer])
   const cards = useMemo(() => sections.flatMap((section) => section.cards), [sections])
   const decisions = useMemo(() => decisionItems(cards, asks), [cards, asks])
-  const decisionsByNodeId = useDecisionsByNodeId(decisions, cards, answer?.work)
-  const settledPlans = answer?.settledPlans
+  // The plan graph lays out anew for each new object it is given
+  const work = useUnchangedValue(answer?.work)
+  const graphNodes = useUnchangedValue(answer?.graph.nodes)
+  const settledPlans = useUnchangedValue(answer?.settledPlans)
+  const decisionsByNodeId = useDecisionsByNodeId(decisions, cards, work)
   const factsById = useMemo(
-    () => (answer?.work ? nodeFacts(answer.work, answer.graph.nodes, decisionsByNodeId, answer.settledPlans) : null), [answer, decisionsByNodeId],
+    () => (work && graphNodes ? nodeFacts(work, graphNodes, decisionsByNodeId, settledPlans) : null),
+    [work, graphNodes, decisionsByNodeId, settledPlans],
   )
   const unloadedPlans = useMemo<UnloadedPlans | null>(
     () => (settledPlans === undefined ? null : { settledById: settledPlans, loadPlan }), [settledPlans, loadPlan],
   )
-  return { brainstorm, answer, sections, cards, factsById, markAnswered, unloadedPlans }
+  return { brainstorm, answer, work, sections, cards, factsById, markAnswered, unloadedPlans }
 }
 
 /** The agent page of a task that was started, null for every other node. */

@@ -13,9 +13,9 @@ Provides:
 - Proof that a side question to an unknown session rejects `not_found` and an empty one `invalid_input`
 
 Facts:
-- The header comment speaks of idle or running sessions, but every test asks an idle session after one finished turn
 - The failures `tool_call` and `output_missing` are not covered here
 - A test of an undeclared capability returns early and shows as passed
+- Every test asks an idle session after one finished turn: a side question to a running one is not covered
 
 ## Directory
 
@@ -33,11 +33,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerBtwSuite`](#interface-registerBtwSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/btw.ts:14-73` |
+| [`registerBtwSuite`](#interface-registerBtwSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/btw.ts:10-64` |
 
 <a id="interface-registerBtwSuite"></a>
 
-**`registerBtwSuite`** · `packages/harness-bridge/src/conformance/btw.ts:14-73` · function · ×1 files · ×1 uses
+**`registerBtwSuite`** · `packages/harness-bridge/src/conformance/btw.ts:10-64` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerBtwSuite(subject: ConformanceSubject): void

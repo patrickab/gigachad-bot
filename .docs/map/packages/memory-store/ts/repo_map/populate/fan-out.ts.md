@@ -11,7 +11,6 @@ Consumes:
 Provides:
 - The files that need a note, or in a rewrite every file of the map
 - Per group the files written and missed and the scout runs, in group order
-- The concern text of a note-writing scout, which the factory places in the scout's prompt beside its own instructions
 
 Invariants:
 - Success is judged by the map's state, never by what a scout reports
@@ -44,35 +43,34 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`populateGroups`](#interface-populateGroups) | function | ×1 | ×1 | Packs every group, runs one scout per group, checks, retries once per group with missed files, checks again. Outcomes… | `packages/memory-store/ts/repo_map/populate/fan-out.ts:47-62` |
-| [`populationCandidates`](#interface-populationCandidates) | function | ×1 | ×1 | Paths of the snapshot's files that need a note, or with isRewrite of all its files, sorted by code unit. | `packages/memory-store/ts/repo_map/populate/fan-out.ts:41-44` |
-| [`FanOutOptions`](#interface-FanOutOptions) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/fan-out.ts:26-33` |
-| [`MAX_CONCURRENT_SCOUTS`](../scouting/scout-rounds.ts.md#interface-MAX_CONCURRENT_SCOUTS) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/scouting/scout-rounds.ts | `packages/memory-store/ts/repo_map/populate/fan-out.ts:24` |
-| [`scoutConcern`](#interface-scoutConcern) | function | ×0 | ×0 | The whole text a scout gets; isRewrite: some of the files have notes the scout must replace. | `packages/memory-store/ts/repo_map/populate/fan-out.ts:65-83` |
+| [`populateGroups`](#interface-populateGroups) | function | ×1 | ×1 | Outcomes in group order. | `packages/memory-store/ts/repo_map/populate/fan-out.ts:35-50` |
+| [`populationCandidates`](#interface-populationCandidates) | function | ×1 | ×1 | The sorted paths of the files that need a note, with `isRewrite` of all files. | `packages/memory-store/ts/repo_map/populate/fan-out.ts:29-32` |
+| [`FanOutOptions`](#interface-FanOutOptions) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/fan-out.ts:14-21` |
+| [`MAX_CONCURRENT_SCOUTS`](../scouting/scout-rounds.ts.md#interface-MAX_CONCURRENT_SCOUTS) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/scouting/scout-rounds.ts | `packages/memory-store/ts/repo_map/populate/fan-out.ts:12` |
 
 <a id="interface-populateGroups"></a>
 
-**`populateGroups`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:47-62` · function · ×1 files · ×1 uses
+**`populateGroups`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:35-50` · function · ×1 files · ×1 uses
 
 ```ts
 export async function populateGroups(options: FanOutOptions): Promise<GroupOutcome[]>
 ```
 
-Packs every group, runs one scout per group, checks, retries once per group with missed files, checks again. Outcomes in group order.
+Outcomes in group order.
 
 <a id="interface-populationCandidates"></a>
 
-**`populationCandidates`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:41-44` · function · ×1 files · ×1 uses
+**`populationCandidates`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:29-32` · function · ×1 files · ×1 uses
 
 ```ts
 export function populationCandidates(files: readonly FileEntry[], isRewrite: boolean): string[]
 ```
 
-Paths of the snapshot's files that need a note, or with isRewrite of all its files, sorted by code unit.
+The sorted paths of the files that need a note, with `isRewrite` of all files.
 
 <a id="interface-FanOutOptions"></a>
 
-**`FanOutOptions`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:26-33` · interface · ×0 files · ×0 uses
+**`FanOutOptions`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:14-21` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface FanOutOptions
@@ -80,16 +78,6 @@ export interface FanOutOptions
 
 <a id="interface-MAX_CONCURRENT_SCOUTS"></a>
 
-**`MAX_CONCURRENT_SCOUTS`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:24` · re-export · ×0 files · ×0 uses
+**`MAX_CONCURRENT_SCOUTS`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:12` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/repo_map/scouting/scout-rounds.ts`](../scouting/scout-rounds.ts.md#interface-MAX_CONCURRENT_SCOUTS)
-
-<a id="interface-scoutConcern"></a>
-
-**`scoutConcern`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:65-83` · function · ×0 files · ×0 uses
-
-```ts
-export function scoutConcern(paths: readonly string[], pack: GroupPack, isRewrite: boolean): string
-```
-
-The whole text a scout gets; isRewrite: some of the files have notes the scout must replace.

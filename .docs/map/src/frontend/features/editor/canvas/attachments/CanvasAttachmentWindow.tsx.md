@@ -37,9 +37,11 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/content/pdf/pdfLayout.ts`](../../../../components/content/pdf/pdfLayout.ts.md)
 - [`src/frontend/features/editor/architecture/LazyArchitectureWindow.ts`](../../architecture/LazyArchitectureWindow.ts.md)
 - [`src/frontend/features/editor/canvas/CanvasResizeHandle.tsx`](../CanvasResizeHandle.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx`](CanvasDocumentAttachment.tsx.md)
+- [`src/frontend/features/editor/canvas/canvasFailures.tsx`](../canvasFailures.tsx.md)
 - [`src/frontend/features/editor/canvas/selection/useCanvasDrag.ts`](../selection/useCanvasDrag.ts.md)
 - [`src/frontend/features/editor/pdf/LazyAnnotatedPdfViewer.ts`](../../pdf/LazyAnnotatedPdfViewer.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../../../hooks/useEscapeLayer.ts.md)
@@ -57,20 +59,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasAttachmentWindow`](#interface-CanvasAttachmentWindow) | function | ×1 | ×1 | A live, scrollable window over the canvas for a PDF, document, architecture diagram or nested canvas. Never baked into… | `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:54-156` |
+| [`CanvasAttachmentWindow`](#interface-CanvasAttachmentWindow) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:52-153` |
 
 <a id="interface-CanvasAttachmentWindow"></a>
 
-**`CanvasAttachmentWindow`** · `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:54-156` · function · ×1 files · ×1 uses
+**`CanvasAttachmentWindow`** · `src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx:52-153` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasAttachmentWindow({
   attachment: att, shownName, scale, offset, pdfAspect, full, inert,
-  onDragStart, onToggleFullscreen, onRemove, onPatch, onRetitle, onPdfAspect, pdfPen, renderNestedCanvas,
+  onDragStart, onToggleFullscreen, onRemove, onPatch, onRetitle, failure, onDismissFailure, onPdfAspect, pdfPen, renderNestedCanvas,
 }: CanvasAttachmentWindowProps)
 ```
-
-A live, scrollable window over the canvas for a PDF, document, architecture diagram or nested canvas. Never baked into export.
-
-- A borderless card lying on the canvas. Its title, buttons and resize grip show on hover or focus (always on touch screens)
-- Picked up by its title bar or grip it lifts: a deeper shadow until the release

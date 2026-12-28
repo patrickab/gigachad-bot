@@ -1,27 +1,12 @@
-"""Decision asks and "Decided for you" entries: their store, validation and delivery (contract decision-asks-api).
+"""Questions agents put to the owner and decisions they or the factory took for the owner, the same for every user.
 
-- Provides the request models with every validation rule of the contract, and create/answer/record/overrule functions:
-  `routes/decisions.py` serves them over HTTP, the only way in: no agent tool calls them
-- Consumes PostgreSQL (`db/schema/0022_decision_asks.sql`, host-wide: no user column)
-  and `lib.factory_client.factory_cli.factory_call`: `tasks.message`/`waves.message` deliver,
-  `decisions.list` supplies the factory's decisions of a session
-- Without task and wave the session's thread gets the text as injected context (`lib.threads.engine`), its turn placed by
-  `lib.threads.thread_workspaces`. The session is the origin the UI passes: the thread's harness session id, else its thread id
-- An answer or overrule is stored first, then delivered; a refused or failed delivery keeps it and records `failed` with
-  the reason. A session that is no thread of the app, such as one still open in a terminal, stays `pending`: nothing sends
-  it later. The engine lists those sessions too, so only a thread registered to a user counts
-- Factory decisions are not stored here; their overrules are, under the entry id `factory:<key>`. A `decisions.list`
-  entry is a settled notice (`card`) or, once agent-factory's `decisions.record` exists, `onBehalf: {what, alternative}`
-- No model call anywhere: answers and corrections pass on as the owner wrote them
-- Only this module writes these tables. Each write that changes the open asks or the decided entries sends a Postgres
-  NOTIFY on `DECISIONS_CHANNEL` (payload: `asks` or `decided`) in its own transaction; `decision_changes` listens and
-  `backend.thread_feed` relays it to the sockets. An ask's delivery sends none: the open asks do not show it
+An answer or correction is stored first, then delivered to the agent as the owner wrote it. One whose delivery fails stays
+stored as `failed`; one for a session that is no thread of the app stays `pending` and is not sent later.
 """
 
 from __future__ import annotations
 
 import asyncio
-from contextlib import asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any, Literal, Self
@@ -42,6 +27,7 @@ from lib.threads import engine, spare_threads, thread_owners, thread_workspaces
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
+    from contextlib import AbstractAsyncContextManager
 
 Delivery = Literal["sent", "pending", "failed"]
 DecisionList = Literal["asks", "decided"]
@@ -51,10 +37,9 @@ DECISIONS_CHANNEL = "decisions_changed"
 RECORDED_PREFIX = "recorded:"
 FACTORY_PREFIX = "factory:"
 FACTORY_DECIDED_BY = "supervisor"
-# What a refused or unreachable delivery raises: the delivery records `failed`, the answer stays stored.
 DELIVERY_FAILURES = (
     factory_cli.FactoryCallError,
-    factory_cli.FactoryPluginMissing,
+    factory_cli.FactoryCliMissing,
     UpstreamUnavailable,
     UpstreamContractError,
     UpstreamRequestFailed,
@@ -65,7 +50,7 @@ DELIVERY_FAILURES = (
 
 
 class DecisionNotFound(LookupError):
-    """No ask or entry has this id."""
+    pass
 
 
 class DecisionAlreadySettled(RuntimeError):
@@ -73,12 +58,10 @@ class DecisionAlreadySettled(RuntimeError):
 
 
 class InvalidAnswer(ValueError):
-    """The answer does not fit the ask: an option index out of range."""
+    """The ask has no option of the answer's index."""
 
 
 class _Model(BaseModel):
-    """camelCase JSON as the contract writes it."""
-
     model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, frozen=True)
 
 
@@ -277,33 +260,24 @@ def _recorded_entry(row: tuple[Any, ...]) -> DecidedEntry:
 
 
 def _uuid(value: str) -> uuid.UUID:
-    """*value* as a uuid; one that is none names nothing stored."""
     try:
         return uuid.UUID(value)
     except ValueError as exc:
         raise DecisionNotFound(f"no decision has id {value!r}") from exc
 
 
-# --- Change notifications ---
-
-
 def _announce_change(connection: Connection, changed: DecisionList) -> None:
-    """Tell every worker that the list changed once *connection*'s transaction commits."""
+    """Announce to every backend worker that the list changed, once *connection*'s transaction commits."""
     connection.execute("SELECT pg_notify(%s, %s)", (DECISIONS_CHANNEL, changed))
 
 
-@asynccontextmanager
-async def decision_changes(pool: ConnectionPool) -> AsyncIterator[AsyncIterator[str]]:
-    """Listen on one dedicated connection; yields the `DecisionList` of each announced change, on any worker."""
-    async with listen(pool, DECISIONS_CHANNEL) as changed_lists:
-        yield changed_lists
-
-
-# --- Delivery ---
+def decision_changes(pool: ConnectionPool) -> AbstractAsyncContextManager[AsyncIterator[str]]:
+    """The `DecisionList` of each change from now on, on any backend worker."""
+    return listen(pool, DECISIONS_CHANNEL)
 
 
 async def _deliver(target: Asker, text: str, summary: str) -> DeliveryOutcome:
-    """Send *text* to the target's task, else its wave, else its session's thread, whose user sees the line *summary*."""
+    """Send *text* to the target's task, else its wave, else its session's thread, which shows the user *summary*."""
     try:
         if target.task is not None:
             await factory_cli.factory_call("tasks.message", {"id": target.task, "text": text})
@@ -328,6 +302,7 @@ async def _thread_of_session(session: str) -> str | None:
     thread_id = next(iter(by_harness_session + by_thread_id), None)
     if thread_id is None:
         return None
+    # The engine also lists sessions that are no threads of the app, such as one open in a terminal.
     try:
         await asyncio.to_thread(thread_owners.owner_of, get_postgres_pool(), thread_id)
     except thread_owners.ThreadNotOwned:
@@ -345,11 +320,7 @@ async def _inject_into_thread(thread_id: str, text: str, summary: str) -> None:
             await thread_workspaces.mark_folder_told(pool, thread_id, place)
 
 
-# --- Asks ---
-
-
 def create_ask(request: NewAsk) -> Ask:
-    """Store a new open ask."""
     options = Jsonb([option.model_dump() for option in request.options])
     asker = request.asker
     with get_postgres_pool().connection() as connection:
@@ -387,7 +358,6 @@ def open_asks() -> list[Ask]:
 
 
 def get_ask(ask_id: str) -> Ask:
-    """The ask, open or answered."""
     with get_postgres_pool().connection() as connection:
         row = connection.execute(f"SELECT {ASK_COLUMNS} FROM decision_asks WHERE id = %s", (_uuid(ask_id),)).fetchone()
     if row is None:
@@ -437,9 +407,6 @@ async def answer_ask(ask_id: str, answer: AnswerRequest) -> Ask:
     return await asyncio.to_thread(_store_ask_delivery, ask.id, outcome)
 
 
-# --- Decided for you ---
-
-
 def record_decision(request: NewDecided) -> DecidedEntry:
     """Store a decision an agent took for the owner."""
     decider = request.decider
@@ -487,11 +454,11 @@ def _first_line(text: str) -> str | None:
 
 
 def _factory_entry(decision: ListedDecision, origin: str) -> DecidedEntry:
-    """A `decisions.list` entry as a decided entry, without its overrule.
+    """A decision of the factory's `decisions.list` as an entry, without its overrule.
 
-    - `{at, onBehalf: {what, alternative}}` (the supervisor's `decisions.record`): its what and alternative as given
-    - `{at, card}` (a notice it settled): what `<title>: <first line of text>`, no alternative
-    - id `factory:<card.answers>`, else `factory:<at>`
+    decision : dict[str, Any]
+        `{at, onBehalf: {what, alternative}}` -> recorded by the supervisor for the owner
+        `{at, card}` -> a notice the supervisor settled, told by the card's title and first line of text
     """
     card, on_behalf = decision.card, decision.on_behalf
     key = (card and card.answers) or decision.at
@@ -523,7 +490,7 @@ async def _factory_entries(origin: str) -> list[DecidedEntry]:
 
 
 def _sort_time(entry: DecidedEntry) -> datetime:
-    """The entry's time, comparable across stored (aware) and factory (ISO, maybe without offset) times."""
+    # The factory's times may lack an offset.
     return entry.at if entry.at.tzinfo is not None else entry.at.replace(tzinfo=UTC)
 
 
@@ -536,7 +503,6 @@ async def decided_entries(origin: str | None = None) -> list[DecidedEntry]:
 
 
 async def _overruled_entry(request: OverruleRequest) -> DecidedEntry:
-    """The entry *request* overrules: stored for `recorded:`, looked up in the decider's `decisions.list` for `factory:`."""
     if request.id.startswith(RECORDED_PREFIX):
         return await asyncio.to_thread(_recorded, request.id)
     if request.id.startswith(FACTORY_PREFIX) and request.decider.session is not None:

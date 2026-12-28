@@ -41,11 +41,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MessageAttachments`](#interface-MessageAttachments) | constant | ×3 | ×3 |  | `src/frontend/features/conversation/MessageAttachments.tsx:90` |
+| [`MessageAttachments`](#interface-MessageAttachments) | constant | ×3 | ×3 |  | `src/frontend/features/conversation/MessageAttachments.tsx:88` |
 
 <a id="interface-MessageAttachments"></a>
 
-**`MessageAttachments`** · `src/frontend/features/conversation/MessageAttachments.tsx:90` · constant · ×3 files · ×3 uses
+**`MessageAttachments`** · `src/frontend/features/conversation/MessageAttachments.tsx:88` · constant · ×3 files · ×3 uses
 
 ```tsx
 export const MessageAttachments

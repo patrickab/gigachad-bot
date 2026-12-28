@@ -52,25 +52,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ResultDisclosure`](#interface-ResultDisclosure) | function | ×1 | ×1 | The run's result behind a collapsed `Result` disclosure: plain text, or `render` of it. | `src/frontend/features/pi/FactoryTool.tsx:27-38` |
-| [`RowDetails`](#interface-RowDetails) | function | ×1 | ×2 | The details of a factory or memory row, spaced inside the frame's panel. | `src/frontend/features/pi/FactoryTool.tsx:22-24` |
+| [`ResultDisclosure`](#interface-ResultDisclosure) | function | ×1 | ×1 | A finished run's result, collapsed; `render` draws it unless it is an error, else it shows as plain text. | `src/frontend/features/pi/FactoryTool.tsx:24-35` |
+| [`RowDetails`](#interface-RowDetails) | function | ×1 | ×2 |  | `src/frontend/features/pi/FactoryTool.tsx:19-21` |
 
 <a id="interface-ResultDisclosure"></a>
 
-**`ResultDisclosure`** · `src/frontend/features/pi/FactoryTool.tsx:27-38` · function · ×1 files · ×1 uses
+**`ResultDisclosure`** · `src/frontend/features/pi/FactoryTool.tsx:24-35` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ResultDisclosure({ run, render }: { run: ToolRun | undefined; render?: (text: string) => ReactNode })
 ```
 
-The run's result behind a collapsed `Result` disclosure: plain text, or `render` of it.
+A finished run's result, collapsed; `render` draws it unless it is an error, else it shows as plain text.
 
 <a id="interface-RowDetails"></a>
 
-**`RowDetails`** · `src/frontend/features/pi/FactoryTool.tsx:22-24` · function · ×1 files · ×2 uses
+**`RowDetails`** · `src/frontend/features/pi/FactoryTool.tsx:19-21` · function · ×1 files · ×2 uses
 
 ```tsx
 export function RowDetails({ children }: { children: ReactNode })
 ```
-
-The details of a factory or memory row, spaced inside the frame's panel.

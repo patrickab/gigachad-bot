@@ -1,3 +1,4 @@
+// Holds a value back while it keeps changing.
 "use client"
 
 import { useEffect, useState } from "react"

@@ -11,11 +11,11 @@ Consumes:
 - The request marks and the stream message count of `lib/perf`, which do nothing until a page turns recording on
 
 Provides:
-- The backend address: the configured one, else the local dev backend on a loopback page, else the page's own /api
+- The backend address: in the desktop app the chosen server's, else the configured one, else the local dev backend on a loopback page, else the page's own /api
 - Window signals that are listened to only while someone subscribes
 
 Invariants:
-- The app layout repeats the address rules in an inline script that loads the theme stylesheet before hydration; both must change together
+- The same address rules run inline in the page (`themeStylesheetScript`) to load the theme stylesheet before hydration, so the functions written into that script may use only their parameters and browser globals
 - It has to be installed before the first request
 - What it imports must not load `@/lib/client`: vitest.setup.ts imports this file before a test's mocks are in place
 
@@ -34,6 +34,7 @@ Facts:
 - [`src/frontend/lib/client/index.ts`](client/index.ts.md)
 - [`src/frontend/lib/perf/requestHeaders.ts`](perf/requestHeaders.ts.md)
 - [`src/frontend/lib/perf/streamMessages.ts`](perf/streamMessages.ts.md)
+- [`src/frontend/lib/platform/desktop.ts`](platform/desktop.ts.md)
 - [`src/frontend/lib/platform/index.ts`](platform/index.ts.md)
 - [`src/frontend/lib/storage.ts`](storage.ts.md)
 
@@ -43,41 +44,30 @@ Facts:
 - [`src/frontend/app/page.tsx`](../app/page.tsx.md)
 - [`src/frontend/app/present/page.tsx`](../app/present/page.tsx.md)
 - [`src/frontend/app/share/page.tsx`](../app/share/page.tsx.md)
-- [`src/frontend/features/mobile/MobileScreen.tsx`](../features/mobile/MobileScreen.tsx.md)
+- [`src/frontend/features/mobile/MobileClient.tsx`](../features/mobile/MobileClient.tsx.md)
 - [`src/frontend/vitest.setup.ts`](../vitest.setup.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`browserClientPlatform`](#interface-browserClientPlatform) | constant | ×5 | ×6 |  | `src/frontend/lib/clientSetup.ts:86-98` |
-| [`LOCAL_BACKEND_API_BASE`](#interface-LOCAL_BACKEND_API_BASE) | constant | ×1 | ×1 | SAFETY: next.config.mjs sets it for every build and dev server, vitest.config.ts for the tests | `src/frontend/lib/clientSetup.ts:21` |
-| [`LOOPBACK_HOSTNAMES`](#interface-LOOPBACK_HOSTNAMES) | constant | ×1 | ×1 | Page hostnames on which the browser talks to the local dev backend directly. | `src/frontend/lib/clientSetup.ts:19` |
+| [`browserClientPlatform`](#interface-browserClientPlatform) | constant | ×5 | ×6 |  | `src/frontend/lib/clientSetup.ts:95-107` |
+| [`themeStylesheetScript`](#interface-themeStylesheetScript) | function | ×1 | ×1 | The inline head script that loads the backend's color scheme before the first paint; nothing in a desktop app without a… | `src/frontend/lib/clientSetup.ts:47-49` |
 
 <a id="interface-browserClientPlatform"></a>
 
-**`browserClientPlatform`** · `src/frontend/lib/clientSetup.ts:86-98` · constant · ×5 files · ×6 uses
+**`browserClientPlatform`** · `src/frontend/lib/clientSetup.ts:95-107` · constant · ×5 files · ×6 uses
 
 ```ts
 export const browserClientPlatform: ClientPlatform
 ```
 
-<a id="interface-LOCAL_BACKEND_API_BASE"></a>
+<a id="interface-themeStylesheetScript"></a>
 
-**`LOCAL_BACKEND_API_BASE`** · `src/frontend/lib/clientSetup.ts:21` · constant · ×1 files · ×1 uses
-
-```ts
-export const LOCAL_BACKEND_API_BASE
-```
-
-SAFETY: next.config.mjs sets it for every build and dev server, vitest.config.ts for the tests
-
-<a id="interface-LOOPBACK_HOSTNAMES"></a>
-
-**`LOOPBACK_HOSTNAMES`** · `src/frontend/lib/clientSetup.ts:19` · constant · ×1 files · ×1 uses
+**`themeStylesheetScript`** · `src/frontend/lib/clientSetup.ts:47-49` · function · ×1 files · ×1 uses
 
 ```ts
-export const LOOPBACK_HOSTNAMES
+export function themeStylesheetScript(): string
 ```
 
-Page hostnames on which the browser talks to the local dev backend directly.
+The inline head script that loads the backend's color scheme before the first paint; nothing in a desktop app without a chosen server.

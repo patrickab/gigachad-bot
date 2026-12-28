@@ -1,6 +1,6 @@
 # `src/lib/foundation/addresses.py`
 
-The app's ports and loopback addresses for Python code, read from `deploy/addresses.json` of its own checkout.
+The app's ports and loopback addresses, as `deploy/addresses.json` of this checkout defines them.
 
 ## Directory
 
@@ -18,16 +18,16 @@ The app's ports and loopback addresses for Python code, read from `deploy/addres
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`address`](#interface-address) | function | ×4 | ×4 | The address of *entry* in one of `ADDRESS_SECTIONS`; an unknown name raises `KeyError`. | `src/lib/foundation/addresses.py:37-39` |
-| [`PREVIEW_PORTS`](#interface-PREVIEW_PORTS) | constant | ×2 | ×5 |  | `src/lib/foundation/addresses.py:34` |
-| [`tailnet_port`](#interface-tailnet_port) | function | ×1 | ×1 | The HTTPS port under which Tailscale Serve offers *entry*; an unknown name raises `KeyError`. | `src/lib/foundation/addresses.py:42-44` |
-| [`ADDRESSES_FILE`](#interface-ADDRESSES_FILE) | constant | ×0 | ×0 |  | `src/lib/foundation/addresses.py:12` |
-| [`ADDRESS_SECTIONS`](#interface-ADDRESS_SECTIONS) | constant | ×0 | ×0 |  | `src/lib/foundation/addresses.py:13` |
-| [`Address`](#interface-Address) | class | ×0 | ×0 | Where a service listens. | `src/lib/foundation/addresses.py:17-25` |
+| [`address`](#interface-address) | function | ×4 | ×4 | The address of *entry* in one of `ADDRESS_SECTIONS`; an unknown name raises `KeyError`. | `src/lib/foundation/addresses.py:33-35` |
+| [`PREVIEW_PORTS`](#interface-PREVIEW_PORTS) | constant | ×2 | ×5 |  | `src/lib/foundation/addresses.py:30` |
+| [`tailnet_port`](#interface-tailnet_port) | function | ×1 | ×1 | The HTTPS port under which Tailscale Serve offers *entry*; an unknown name raises `KeyError`. | `src/lib/foundation/addresses.py:38-40` |
+| [`ADDRESSES_FILE`](#interface-ADDRESSES_FILE) | constant | ×0 | ×0 |  | `src/lib/foundation/addresses.py:10` |
+| [`ADDRESS_SECTIONS`](#interface-ADDRESS_SECTIONS) | constant | ×0 | ×0 |  | `src/lib/foundation/addresses.py:11` |
+| [`Address`](#interface-Address) | class | ×0 | ×0 |  | `src/lib/foundation/addresses.py:15-21` |
 
 <a id="interface-address"></a>
 
-**`address`** · `src/lib/foundation/addresses.py:37-39` · function · ×4 files · ×4 uses
+**`address`** · `src/lib/foundation/addresses.py:33-35` · function · ×4 files · ×4 uses
 
 ```python
 def address(section: str, entry: str) -> Address
@@ -37,7 +37,7 @@ The address of *entry* in one of `ADDRESS_SECTIONS`; an unknown name raises `Key
 
 <a id="interface-PREVIEW_PORTS"></a>
 
-**`PREVIEW_PORTS`** · `src/lib/foundation/addresses.py:34` · constant · ×2 files · ×5 uses
+**`PREVIEW_PORTS`** · `src/lib/foundation/addresses.py:30` · constant · ×2 files · ×5 uses
 
 ```python
 PREVIEW_PORTS
@@ -45,7 +45,7 @@ PREVIEW_PORTS
 
 <a id="interface-tailnet_port"></a>
 
-**`tailnet_port`** · `src/lib/foundation/addresses.py:42-44` · function · ×1 files · ×1 uses
+**`tailnet_port`** · `src/lib/foundation/addresses.py:38-40` · function · ×1 files · ×1 uses
 
 ```python
 def tailnet_port(entry: str) -> int
@@ -55,7 +55,7 @@ The HTTPS port under which Tailscale Serve offers *entry*; an unknown name raise
 
 <a id="interface-ADDRESSES_FILE"></a>
 
-**`ADDRESSES_FILE`** · `src/lib/foundation/addresses.py:12` · constant · ×0 files · ×0 uses
+**`ADDRESSES_FILE`** · `src/lib/foundation/addresses.py:10` · constant · ×0 files · ×0 uses
 
 ```python
 ADDRESSES_FILE
@@ -63,7 +63,7 @@ ADDRESSES_FILE
 
 <a id="interface-ADDRESS_SECTIONS"></a>
 
-**`ADDRESS_SECTIONS`** · `src/lib/foundation/addresses.py:13` · constant · ×0 files · ×0 uses
+**`ADDRESS_SECTIONS`** · `src/lib/foundation/addresses.py:11` · constant · ×0 files · ×0 uses
 
 ```python
 ADDRESS_SECTIONS
@@ -71,10 +71,8 @@ ADDRESS_SECTIONS
 
 <a id="interface-Address"></a>
 
-**`Address`** · `src/lib/foundation/addresses.py:17-25` · class · ×0 files · ×0 uses
+**`Address`** · `src/lib/foundation/addresses.py:15-21` · class · ×0 files · ×0 uses
 
 ```python
 class Address
 ```
-
-Where a service listens.

@@ -1,6 +1,5 @@
-// The look of a library: a searchable list of entries in sections, and the page of one. Memory, zettelkasten, scheduled tasks and findings are made of it.
-// - Drawn for the left sidebar first; in a window, a wider container (`LIBRARY_CLASS`), the cards form columns
-// - Holds no data and no state but which sections are open: the caller filters, opens and changes
+// The look of a library: a searchable list of entries in sections, and the page of one. It fits the sidebar and a wide window.
+// The caller holds the data and filters it; only which sections are open is kept here.
 "use client"
 
 import type { ReactNode } from "react"
@@ -9,9 +8,9 @@ import { entryTitleClass } from "@/components/ui/ListRow"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { cn } from "@/lib/utils"
 
-/** The box around a library: the container its parts measure themselves by, on the sidebar's surface also in a window, whose own has the color of a card. */
+/** The box around a library. Its parts take their layout from the width of this box. */
 export const LIBRARY_CLASS = "@container flex min-h-0 flex-1 bg-surface text-ink"
-/** The surface of a card, for one that is no `LibraryCard`, e.g. a text edited in place. */
+/** The surface of a card, for content that is no `LibraryCard`. */
 export const LIBRARY_CARD_CLASS = "rounded-lg bg-surface-elevated"
 /** Icon buttons on a card or a section's row. */
 export const LIBRARY_ICON_CLASS = "h-6 w-6"
@@ -21,7 +20,6 @@ const QUIET_CLASS = "opacity-0 transition-opacity focus-within:opacity-100 group
 /** Takes no space until its card is hovered or in use, but stays reachable by keyboard. */
 const NO_WIDTH_CLASS = "w-0 overflow-hidden group-hover/card:w-auto group-has-[:focus-visible]/card:w-auto group-has-[[aria-expanded=true]]/card:w-auto [@media(hover:none)]:w-auto group-hover/card:overflow-visible group-has-[:focus-visible]/card:overflow-visible group-has-[[aria-expanded=true]]/card:overflow-visible [@media(hover:none)]:overflow-visible"
 
-/** The search line with the library's `actions` at its right. */
 export function LibrarySearch({ label, query, onQuery, actions }: { label: string; query: string; onQuery: (query: string) => void; actions?: ReactNode }) {
   return (
     <div className="flex h-9 shrink-0 items-center gap-0.5 pl-4 pr-2">
@@ -37,7 +35,7 @@ export function LibraryScroll({ children }: { children: ReactNode }) {
   return <SidePanelScroll className="px-2 pb-6 pt-2">{children}</SidePanelScroll>
 }
 
-/** A quiet line in place of cards, e.g. "No matches". */
+/** A quiet line in place of cards. */
 export function LibraryNote({ children }: { children: ReactNode }) {
   return <p className="px-2 py-1.5 text-xs text-ink-faint">{children}</p>
 }
@@ -61,16 +59,16 @@ export function LibrarySection({ name, count, actions, defaultOpen = true, onOpe
   )
 }
 
-/** The cards of a section, each in an `<li>`: one below the other in the sidebar, in columns in a wide window. Only space parts them. */
+/** The cards of a section, each to be given in an `<li>`: one below the other when narrow, in columns when wide. */
 export function LibraryCards({ label, children }: { label?: string; children: ReactNode }) {
   return <ul aria-label={label} className="grid grid-cols-[minmax(0,1fr)] gap-y-4 pb-5 pt-1 @2xl:grid-cols-2 @2xl:gap-x-8 @2xl:gap-y-5 @2xl:pt-2 @5xl:grid-cols-3">{children}</ul>
 }
 
 /**
- * An entry that opens something as a whole: title, summary and a quiet last line. In a list it has no box, on its own it is a card.
+ * An entry that opens something as a whole: title, summary and a quiet last line.
  *
- * - `control` always shows at its top right: a state or a switch
- * - `actions` show on hover or focus: in the line of `footer`, which has their space until then, or without one beside the title, where it is kept
+ * - `control` always shows at the top right
+ * - `actions` show on hover or focus
  */
 export function LibraryCard({ title, summary, label, control, footer, footerEnd, actions, isMuted = false, isShown, onOpen }: {
   title: string
@@ -83,7 +81,7 @@ export function LibraryCard({ title, summary, label, control, footer, footerEnd,
   footerEnd?: ReactNode
   actions?: ReactNode
   isMuted?: boolean
-  /** What it opens is on screen beside the library: its title is brighter than the others. Left out for a card on its own, which is always bright and has a box. */
+  /** Whether what it opens is on screen beside the library. Left out for a card on its own, which is drawn with a box. */
   isShown?: boolean
   onOpen: () => void
 }) {

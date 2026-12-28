@@ -1,8 +1,7 @@
-// The setup form's values: what a field shows for the file's value and what it sends when changed.
+// What a field of the setup form shows for the file's value, and what it sends when changed.
 import type { ConfigForm, FormChange, ShownField } from "@/lib/domain/factory"
 import { commandLines, parseCommandLines } from "./commandLines"
 
-/** What the user entered: text for typed fields, the value itself for switches and picks. */
 export type FieldInput = string | boolean | string[]
 
 export const fieldKey = (field: Pick<ShownField, "path">): string => field.path.join(".")
@@ -11,7 +10,7 @@ export function valueAt(form: ConfigForm, path: readonly string[]): unknown {
   return path.reduce<unknown>((value, key) => (value !== null && typeof value === "object" ? (value as Record<string, unknown>)[key] : undefined), form.values)
 }
 
-/** Commands a line cannot hold, or a hand-written value that is none, are left to the file. */
+/** Whether a commands field holds a value that lines of text cannot show. */
 export function isTooComplex(field: ShownField, value: unknown): boolean {
   return field.control === "commands" && value !== undefined && value !== null && commandLines(value) === null
 }
@@ -28,7 +27,7 @@ export function shownInput(form: ConfigForm, field: ShownField): FieldInput {
   }
 }
 
-/** The change `input` makes to the file; an emptied field takes its key out, so its default holds again. */
+/** An emptied field takes its key out of the file, so its default holds again. */
 export function changeOf(field: ShownField, input: FieldInput): FormChange {
   const { path } = field
   if (typeof input === "boolean") return { path, value: input }

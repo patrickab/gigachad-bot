@@ -48,23 +48,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatPicker`](#interface-ChatPicker) | function | ×1 | ×1 | Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's… | `src/frontend/features/chat/ChatPicker.tsx:68-71` |
-| [`groupByProject`](#interface-groupByProject) | function | ×0 | ×0 | One group per project (chats without one in "General"), groups ordered by their newest chat, chats newest first. | `src/frontend/features/chat/ChatPicker.tsx:30-43` |
+| [`ChatPicker`](#interface-ChatPicker) | function | ×1 | ×1 | Panel over every chat of the login, opened by Alt+C in the active tab. | `src/frontend/features/chat/ChatPicker.tsx:67-70` |
+| [`groupByProject`](#interface-groupByProject) | function | ×0 | ×0 | One group per project, chats without one in "General"; groups ordered by their newest chat, chats newest first. | `src/frontend/features/chat/ChatPicker.tsx:30-43` |
 
 <a id="interface-ChatPicker"></a>
 
-**`ChatPicker`** · `src/frontend/features/chat/ChatPicker.tsx:68-71` · function · ×1 files · ×1 uses
+**`ChatPicker`** · `src/frontend/features/chat/ChatPicker.tsx:67-70` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatPicker({ onOpenChat }: { onOpenChat: OpenChat })
 ```
 
-Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's chat highlighted.
+Panel over every chat of the login, opened by Alt+C in the active tab.
 
-- Tab / Shift+Tab cycles the project filter: All, then projects by their newest chat
-- No query: the chats grouped by project, the group with the newest chat first, chats newest first
-- A query: chats whose title holds every word, each followed by its own content hits, then every content hit of the other chats, one row each
-- Picking a chat opens it in the active tab, picking a hit reveals its pair and paints its match (`onOpenChat`)
+- Tab / Shift+Tab cycles the project filter
+- A query lists the chats whose title holds every word, then the content hits of the others
+- Picking a hit opens its chat at the match
 
 <a id="interface-groupByProject"></a>
 
@@ -74,4 +73,4 @@ Panel over every chat of the login, opened by Alt+C in the active tab and docked
 export function groupByProject(chats: readonly ChatListing[], projects: readonly ProjectListItem[]): PickerGroup<Entry>[]
 ```
 
-One group per project (chats without one in "General"), groups ordered by their newest chat, chats newest first.
+One group per project, chats without one in "General"; groups ordered by their newest chat, chats newest first.

@@ -1,5 +1,3 @@
-"""Usage of the other hosts: files that changed travel in batches, requests on several hosts count once."""
-
 from __future__ import annotations
 
 from datetime import UTC, datetime

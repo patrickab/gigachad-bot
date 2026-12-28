@@ -1,10 +1,5 @@
-// The phone's chat session at 390x844 against a fake backend (chat stream, chat history, models and settings routes faked at fetch):
-// a sent turn streams its reply into the view and is saved with both messages; an interrupted reply keeps what arrived and
-// is saved as such; a failed save is shown and the exchange stays; a reply's reasoning folds apart from its answer; turns
-// another device stored meanwhile are kept and shown, and a message is answered on them; a chat that cannot be read sends
-// nothing. The fake history refuses a save over another revision, as the backend does. The chat is shown in the phone's
-// screen frame, which loads the settings once: the first case opens it with none cached.
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+// The phone's chat session against a fake backend, which refuses a save over another revision as the real one does.
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Message, ModelsResponse } from "@/lib/domain/types"
 import { ChatConversation } from "../chat/ChatConversation"
@@ -31,7 +26,6 @@ const catalog: ModelsResponse = {
   tab_order: [],
 } as unknown as ModelsResponse
 
-/** The chat stream's body: SSE frames pushed by the test, ended by it or by the request's abort. */
 class FakeChatStream {
   private controller!: ReadableStreamDefaultController<Uint8Array>
   readonly body = new ReadableStream<Uint8Array>({ start: (controller) => { this.controller = controller } })
@@ -58,13 +52,11 @@ let isSaveFailing = false
 let isReadFailing = false
 let storedMessages = savedMessages
 let storedRevision = 1
-/** What a save waits for before it is answered. */
 let saveGate: Promise<void> = Promise.resolve()
 /** What the next read waits for before it is answered, with what the chat held when asked. */
 let nextReadGate: Promise<void> | null = null
 const historySaves: { messages: Message[]; chat_id: string | null; title: string | null; expected_revision: string | null }[] = []
 
-/** How the fake backend answers an upload. */
 let answerUpload: () => Promise<Response>
 
 function storeMessages(messages: Message[]) {
@@ -155,7 +147,6 @@ function shownMessages(): (string | null)[] {
   return Array.from(screen.getByRole("list", { name: "Chat" }).children, (item) => item.textContent)
 }
 
-/** What the view shows for `messages`, whatever a message carries beside its text. */
 async function expectShown(messages: Message[]) {
   await waitFor(() => {
     const shown = shownMessages()
@@ -266,6 +257,7 @@ describe("the phone's chat session", () => {
     const first = render(<PhoneChat historyFile={historyFile} />)
     await screen.findByPlaceholderText("Sending…")
     expect(stored.get(`mobile-draft:chat:${historyFile}`)).toBe("Read this")
+    expect(stored.get(`mobile-draft-model:chat:${historyFile}`)).toBe("openai/gpt")
     first.unmount()
   })
 
@@ -464,23 +456,54 @@ describe("the phone's chat session", () => {
   })
 
   it("answers on a turn whose save landed while the chat was read again", async () => {
-    let answerSave = () => {}
-    saveGate = new Promise((resolve) => { answerSave = resolve })
+    // A failed first save leaves its notice, which the answer to the next save takes away
+    let answerFailedSave = () => {}
+    saveGate = new Promise((resolve) => { answerFailedSave = resolve })
+    isSaveFailing = true
     finishReply(await openChatAndSend("And three plus three?"), "Six.")
     await waitFor(() => expect(historySaves).toHaveLength(1))
+    finishReply(await sendMessage("And four plus four?"), "Eight.")
+    await screen.findByText("Eight.")
+    let answerSave = () => {}
+    saveGate = new Promise((resolve) => { answerSave = resolve })
+    answerFailedSave()
+    await screen.findByText(/could not be saved/)
+    await waitFor(() => expect(historySaves).toHaveLength(2))
+    isSaveFailing = false
 
     let answerRead = () => {}
     nextReadGate = new Promise((resolve) => { answerRead = resolve })
-    const secondStream = sendMessage("And four plus four?")
+    const thirdStream = sendMessage("And five plus five?")
     await waitFor(() => expect(nextReadGate).toBeNull())
     answerSave()
-    await waitFor(() => expect(storedMessages).toHaveLength(savedMessages.length + 2))
-    // One macrotask lets the save's answer reach the session before the older read does
-    await new Promise((resolve) => setTimeout(resolve))
+    await waitFor(() => expect(screen.queryByText(/could not be saved/)).toBeNull())
     answerRead()
 
-    await endWithSave(await secondStream)
-    expect(chatRequests[1]).toMatchObject({ messages: [...savedMessages, ...turn("And three plus three?", "Six.")] })
+    await endWithSave(await thirdStream)
+    expect(chatRequests[2]).toMatchObject({
+      messages: [...savedMessages, ...turn("And three plus three?", "Six."), ...turn("And four plus four?", "Eight.")],
+    })
+  })
+
+  it("refuses a second send while the first is being prepared or answered", async () => {
+    const { result } = renderHook(() => useChatSession(HISTORY_FILE))
+    await waitFor(() => expect(result.current.chat).not.toBeNull())
+    const sendSecond = () => result.current.send("Two", "openai/gpt")
+
+    let answerRead = () => {}
+    nextReadGate = new Promise((resolve) => { answerRead = resolve })
+    let first = Promise.resolve()
+    act(() => { first = result.current.send("One", "openai/gpt") })
+    await expect(sendSecond()).rejects.toThrow()
+
+    await act(async () => {
+      answerRead()
+      await first
+    })
+    await waitFor(() => expect(chatStreams).toHaveLength(1))
+    await expect(sendSecond()).rejects.toThrow()
+    expect(chatStreams).toHaveLength(1)
+    await act(() => endWithSave(chatStreams[0]))
   })
 
   it("saves a turn whose save failed together with the next one", async () => {

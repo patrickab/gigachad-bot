@@ -1,4 +1,4 @@
-// Git worktree and diff routes of mounted file roots, typed by the backend's schema through `apiClient`.
+// Calls to the git routes of mounted folders: worktrees and changed files.
 import { apiClient, dataOf } from "../http/request"
 import type { components } from "../generated/openapi"
 import type { RootDiffFiles, RootFile, WorktreeList } from "@/lib/domain/files"
@@ -33,9 +33,7 @@ export async function deleteWorktreeBranch(root: string, branch: string, force =
 
 /** Files of the git working tree at a mounted root that differ from HEAD. */
 export async function fetchRootDiffFiles(root: string, counts = true): Promise<RootDiffFiles> {
-  // The backend sends every file's counts, null without a text diff; the schema marks them optional
-  const changes = dataOf(apiClient.GET("/api/fileroots/diff/files", { params: { query: { root, counts } } }))
-  return changes as Promise<RootDiffFiles>
+  return dataOf(apiClient.GET("/api/fileroots/diff/files", { params: { query: { root, counts } } }))
 }
 
 /** Unified patch of one changed file, `supported` is false for binary or oversized files. */

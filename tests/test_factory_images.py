@@ -1,5 +1,3 @@
-"""`POST /api/factory/images`: images attached to a factory task land on the host and answer their path."""
-
 from pathlib import Path
 
 from backend.identity import get_request_identity

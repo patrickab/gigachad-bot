@@ -1,4 +1,3 @@
-// A view taking over the app's sidebar: the claim, the way back to the navigation, and the user's own setting untouched by it.
 import { useRef, useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"

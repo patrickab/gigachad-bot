@@ -47,28 +47,28 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TURN_LEFT_WITHOUT_END`](wire/operations.ts.md#interface-TURN_LEFT_WITHOUT_END) | re-export | ×0 | ×0 | from packages/harness-bridge/src/pi/wire/operations.ts | `packages/harness-bridge/src/pi/index.ts:25` |
-| [`claudeAccountLogin`](providerLogins.ts.md#interface-claudeAccountLogin) | re-export | ×0 | ×0 | from packages/harness-bridge/src/pi/providerLogins.ts | `packages/harness-bridge/src/pi/index.ts:24` |
-| [`connectPi`](#interface-connectPi) | function | ×0 | ×0 | Rejects `invalid_input` for an agent dir that is no directory, a state dir inside the sessions dir or an empty… | `packages/harness-bridge/src/pi/index.ts:43-87` |
-| [`piAgentHarness`](#interface-piAgentHarness) | constant | ×0 | ×0 |  | `packages/harness-bridge/src/pi/index.ts:29-33` |
-| [`piConnectorLogins`](#interface-piConnectorLogins) | constant | ×0 | ×0 | The connector logins in Pi's agent dir, without the access to them that only `src/pi` has. | `packages/harness-bridge/src/pi/index.ts:36` |
-| [`providerLogins`](providerLogins.ts.md#interface-providerLogins) | re-export | ×0 | ×0 | from packages/harness-bridge/src/pi/providerLogins.ts | `packages/harness-bridge/src/pi/index.ts:24` |
+| [`TURN_LEFT_WITHOUT_END`](wire/operations.ts.md#interface-TURN_LEFT_WITHOUT_END) | re-export | ×0 | ×0 | from packages/harness-bridge/src/pi/wire/operations.ts | `packages/harness-bridge/src/pi/index.ts:16` |
+| [`claudeAccountLogin`](providerLogins.ts.md#interface-claudeAccountLogin) | re-export | ×0 | ×0 | from packages/harness-bridge/src/pi/providerLogins.ts | `packages/harness-bridge/src/pi/index.ts:15` |
+| [`connectPi`](#interface-connectPi) | function | ×0 | ×0 | Connects to the Pi service of the state dir. Rejects `invalid_input` for directories it cannot use or an empty… | `packages/harness-bridge/src/pi/index.ts:33-60` |
+| [`piAgentHarness`](#interface-piAgentHarness) | constant | ×0 | ×0 |  | `packages/harness-bridge/src/pi/index.ts:20-24` |
+| [`piConnectorLogins`](#interface-piConnectorLogins) | constant | ×0 | ×0 | Without the access to the stored logins that only this package has. | `packages/harness-bridge/src/pi/index.ts:27` |
+| [`providerLogins`](providerLogins.ts.md#interface-providerLogins) | re-export | ×0 | ×0 | from packages/harness-bridge/src/pi/providerLogins.ts | `packages/harness-bridge/src/pi/index.ts:15` |
 
 <a id="interface-TURN_LEFT_WITHOUT_END"></a>
 
-**`TURN_LEFT_WITHOUT_END`** · `packages/harness-bridge/src/pi/index.ts:25` · re-export · ×0 files · ×0 uses
+**`TURN_LEFT_WITHOUT_END`** · `packages/harness-bridge/src/pi/index.ts:16` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/pi/wire/operations.ts`](wire/operations.ts.md#interface-TURN_LEFT_WITHOUT_END)
 
 <a id="interface-claudeAccountLogin"></a>
 
-**`claudeAccountLogin`** · `packages/harness-bridge/src/pi/index.ts:24` · re-export · ×0 files · ×0 uses
+**`claudeAccountLogin`** · `packages/harness-bridge/src/pi/index.ts:15` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/pi/providerLogins.ts`](providerLogins.ts.md#interface-claudeAccountLogin)
 
 <a id="interface-connectPi"></a>
 
-**`connectPi`** · `packages/harness-bridge/src/pi/index.ts:43-87` · function · ×0 files · ×0 uses
+**`connectPi`** · `packages/harness-bridge/src/pi/index.ts:33-60` · function · ×0 files · ×0 uses
 
 ```ts
 export async function connectPi(
@@ -76,40 +76,24 @@ export async function connectPi(
     /** Pi's agent dir: its logins, models and settings. Default: `piAgentDir()`. */
     agentDir?: string;
     /**
-     * Holds the session files the engine lists, continues and creates; default Pi's own `<agentDir>/sessions`. Another
-     * one needs a state dir of its own too: a service serves one sessions dir.
+     * The session files the engine lists, continues and creates; default `<agentDir>/sessions`. Another one needs a
+     * `stateDir` of its own too.
      */
     sessionsDir?: string;
     /** Directory of the service's own state; default `<agentDir>/harness-bridge`. Never inside the sessions dir. */
     stateDir?: string;
-    /** The command that runs Pi, argv without Pi's own arguments; default `["pi"]`. Tests pass the fake Pi. */
+    /** The command that runs Pi, argv without Pi's own arguments; default `["pi"]`. */
     piCommand?: string[];
-    /**
-     * Never start or replace the service, now or at a later reconnect: wait up to `waitMs` for the one another process
-     * starts, and use an older one as it is. Default: start and replace.
-     */
-    runningServiceOnly?: RunningServiceOnly;
-    /**
-     * Replace an idle service started from other sources than this process, but nothing once this process's sources
-     * changed on disk: a process started after the change replaces the service then. Set it in one client of a state
-     * dir only (clients of different checkouts would replace each other's service in turns) and connect with it right
-     * at the process's start, when its own sources are recorded. Default: false. Without effect beside
-     * `runningServiceOnly`.
-     */
-    replaceOutdatedSources?: boolean;
-    /** A service this client starts belongs to it, see `OwnService`. Default: it outlives this process. */
-    ownService?: OwnService;
-  } = {},
+  } & ServiceOptions = {},
 ): Promise<Engine>
 ```
 
-Rejects `invalid_input` for an agent dir that is no directory, a state dir inside the sessions dir or an
-empty `piCommand`, and `unavailable` when the service cannot be reached or started, or none came up in time with
-`runningServiceOnly`.
+Connects to the Pi service of the state dir. Rejects `invalid_input` for directories it cannot use or an empty
+`piCommand`, and `unavailable` when no service can be reached or started.
 
 <a id="interface-piAgentHarness"></a>
 
-**`piAgentHarness`** · `packages/harness-bridge/src/pi/index.ts:29-33` · constant · ×0 files · ×0 uses
+**`piAgentHarness`** · `packages/harness-bridge/src/pi/index.ts:20-24` · constant · ×0 files · ×0 uses
 
 ```ts
 export const piAgentHarness: AgentHarness
@@ -117,16 +101,16 @@ export const piAgentHarness: AgentHarness
 
 <a id="interface-piConnectorLogins"></a>
 
-**`piConnectorLogins`** · `packages/harness-bridge/src/pi/index.ts:36` · constant · ×0 files · ×0 uses
+**`piConnectorLogins`** · `packages/harness-bridge/src/pi/index.ts:27` · constant · ×0 files · ×0 uses
 
 ```ts
 export const piConnectorLogins: (options?: { agentDir?: string }) => ConnectorLogins
 ```
 
-The connector logins in Pi's agent dir, without the access to them that only `src/pi` has.
+Without the access to the stored logins that only this package has.
 
 <a id="interface-providerLogins"></a>
 
-**`providerLogins`** · `packages/harness-bridge/src/pi/index.ts:24` · re-export · ×0 files · ×0 uses
+**`providerLogins`** · `packages/harness-bridge/src/pi/index.ts:15` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/pi/providerLogins.ts`](providerLogins.ts.md#interface-providerLogins)

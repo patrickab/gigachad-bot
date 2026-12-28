@@ -54,18 +54,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AttachRefused`](#interface-AttachRefused) | class | ×0 | ×0 | The thread's processes cannot be shown: the close code and the reason the user reads. | `src/backend/routes/terminal.py:60-66` |
-| [`OpenMessage`](#interface-OpenMessage) | class | ×0 | ×0 |  | `src/backend/routes/terminal.py:52-57` |
-| [`attach_command`](#interface-attach_command) | function | ×0 | ×0 | tmux attaching to the running processes of the login's thread *thread_id*, `AttachRefused` when there is nothing to… | `src/backend/routes/terminal.py:69-81` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/terminal.py:47` |
-| [`login_shell`](#interface-login_shell) | function | ×0 | ×0 | `$SHELL`, else the shell of the backend's user account. | `src/backend/routes/terminal.py:84-86` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/terminal.py:45` |
-| [`start_directory`](#interface-start_directory) | function | ×0 | ×0 | `requested` when it is an existing directory, else the home directory. | `src/backend/routes/terminal.py:89-95` |
-| [`terminal_session`](#interface-terminal_session) | function | ×0 | ×0 |  | `src/backend/routes/terminal.py:155-182` |
+| [`AttachRefused`](#interface-AttachRefused) | class | ×0 | ×0 | The thread's processes cannot be shown: the close code and the reason the user reads. | `src/backend/routes/terminal.py:50-56` |
+| [`OpenMessage`](#interface-OpenMessage) | class | ×0 | ×0 | Opens a shell in `cwd`, or with `thread` the running processes of that agent thread. | `src/backend/routes/terminal.py:40-47` |
+| [`attach_command`](#interface-attach_command) | function | ×0 | ×0 | The command that shows the running processes of a thread the login owns, `AttachRefused` when there is nothing to show. | `src/backend/routes/terminal.py:59-72` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/terminal.py:34` |
+| [`login_shell`](#interface-login_shell) | function | ×0 | ×0 |  | `src/backend/routes/terminal.py:75-76` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/terminal.py:32` |
+| [`start_directory`](#interface-start_directory) | function | ×0 | ×0 | *requested* when it is an existing absolute directory, else the home directory. | `src/backend/routes/terminal.py:79-85` |
+| [`terminal_session`](#interface-terminal_session) | function | ×0 | ×0 |  | `src/backend/routes/terminal.py:145-172` |
 
 <a id="interface-AttachRefused"></a>
 
-**`AttachRefused`** · `src/backend/routes/terminal.py:60-66` · class · ×0 files · ×0 uses
+**`AttachRefused`** · `src/backend/routes/terminal.py:50-56` · class · ×0 files · ×0 uses
 
 ```python
 class AttachRefused(Exception)
@@ -75,25 +75,27 @@ The thread's processes cannot be shown: the close code and the reason the user r
 
 <a id="interface-OpenMessage"></a>
 
-**`OpenMessage`** · `src/backend/routes/terminal.py:52-57` · class · ×0 files · ×0 uses
+**`OpenMessage`** · `src/backend/routes/terminal.py:40-47` · class · ×0 files · ×0 uses
 
 ```python
 class OpenMessage(BaseModel)
 ```
 
+Opens a shell in `cwd`, or with `thread` the running processes of that agent thread.
+
 <a id="interface-attach_command"></a>
 
-**`attach_command`** · `src/backend/routes/terminal.py:69-81` · function · ×0 files · ×0 uses
+**`attach_command`** · `src/backend/routes/terminal.py:59-72` · function · ×0 files · ×0 uses
 
 ```python
 async def attach_command(thread_id: str, identity: RequestIdentity) -> list[str]
 ```
 
-tmux attaching to the running processes of the login's thread *thread_id*, `AttachRefused` when there is nothing to show.
+The command that shows the running processes of a thread the login owns, `AttachRefused` when there is nothing to show.
 
 <a id="interface-log"></a>
 
-**`log`** · `src/backend/routes/terminal.py:47` · constant · ×0 files · ×0 uses
+**`log`** · `src/backend/routes/terminal.py:34` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -101,17 +103,15 @@ log
 
 <a id="interface-login_shell"></a>
 
-**`login_shell`** · `src/backend/routes/terminal.py:84-86` · function · ×0 files · ×0 uses
+**`login_shell`** · `src/backend/routes/terminal.py:75-76` · function · ×0 files · ×0 uses
 
 ```python
 def login_shell() -> str
 ```
 
-`$SHELL`, else the shell of the backend's user account.
-
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/terminal.py:45` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/terminal.py:32` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -119,17 +119,17 @@ router
 
 <a id="interface-start_directory"></a>
 
-**`start_directory`** · `src/backend/routes/terminal.py:89-95` · function · ×0 files · ×0 uses
+**`start_directory`** · `src/backend/routes/terminal.py:79-85` · function · ×0 files · ×0 uses
 
 ```python
 def start_directory(requested: str | None) -> Path
 ```
 
-`requested` when it is an existing directory, else the home directory.
+*requested* when it is an existing absolute directory, else the home directory.
 
 <a id="interface-terminal_session"></a>
 
-**`terminal_session`** · `src/backend/routes/terminal.py:155-182` · function · ×0 files · ×0 uses
+**`terminal_session`** · `src/backend/routes/terminal.py:145-172` · function · ×0 files · ×0 uses
 
 ```python
 async def terminal_session(websocket: WebSocket, identity: RequestIdentity = Depends(get_request_identity)) -> None

@@ -1,9 +1,4 @@
-/**
- * The one declaration of the machine file's entries: what each accepts and what it is when the file leaves it out.
- * - The order of `ENTRIES` is the order every listing prints
- * - Every reader (TypeScript, shell, Python) derives from it: an entry, a default or a rule is written nowhere else in code
- * - A new entry needs a value without the file, else machines without it would break
- */
+/** Declares the machine file's entries: what each accepts and what it is when the file leaves it out. */
 import { cpus, hostname, totalmem } from "node:os";
 
 export type SettingSource = "file" | "hardware" | "default" | "unset";
@@ -59,7 +54,6 @@ function optional<Value>(kind: ValueKind<Value>): Entry<Value, null> {
 
 const GIB = 2 ** 30;
 
-/** The agent work folders a machine with this much memory keeps. */
 export function agentSlotsByMemory(memoryBytes: number): number {
   if (memoryBytes >= 48 * GIB) return 40;
   if (memoryBytes >= 24 * GIB) return 10;
@@ -87,7 +81,6 @@ type ValueOf<Declared> = Declared extends Entry<infer Value, infer WithoutIt> ? 
 
 export type EntryName = keyof typeof ENTRIES;
 
-/** The effective value of every entry. */
 export type MachineSettings = { [Name in EntryName]: ValueOf<(typeof ENTRIES)[Name]> };
 
 export const ENTRY_NAMES = Object.keys(ENTRIES) as EntryName[];

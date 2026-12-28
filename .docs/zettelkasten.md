@@ -34,6 +34,7 @@ Separate search terms with spaces: a note must match all of them. Upper and lowe
 | `#raft\|/databases` | Tag or folder |
 
 - Each term is a JavaScript regular expression, so `elect(ion|ed)` works too
+- An expression that takes too long, for example with a repetition inside a repetition, is refused with a message
 - Notes that match in folder, name, tags or title come first. Those that only hold the characters in their text follow
 - A click on a tag finds exactly that tag
 - Agents search the same way
@@ -78,5 +79,5 @@ The header is optional: without a title, a note shows its file name. Entries you
 ## Good to know
 
 - Only coding threads started in gigachad can use the zettelkasten, not document chats, supervisors or Pi in the terminal
-- If gigachad restarts while a note is being written, the note is probably lost and you are told. Ask for it again
+- If gigachad restarts while a note is being written, it is written after the restart
 - The phone shows a written note only as plain data with its name and title, and cannot open it yet

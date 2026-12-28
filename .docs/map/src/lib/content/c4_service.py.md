@@ -1,6 +1,6 @@
 # `src/lib/content/c4_service.py`
 
-Client for the loopback LikeC4 service in ``src/c4`` (parsing, layout, surgical edits).
+Client for the local diagram service (`src/c4`), which parses, lays out and edits LikeC4 architecture sources.
 
 ## Directory
 
@@ -24,11 +24,11 @@ Client for the loopback LikeC4 service in ``src/c4`` (parsing, layout, surgical 
 | --- | --- | --- | --- | --- | --- |
 | [`ApplyResult`](#interface-ApplyResult) | class | ×1 | ×1 |  | `src/lib/content/c4_service.py:48-51` |
 | [`C4Error`](#interface-C4Error) | class | ×1 | ×1 | A LikeC4 parse error, *line* zero-based. | `src/lib/content/c4_service.py:27-32` |
-| [`C4Model`](#interface-C4Model) | class | ×1 | ×2 | The model as the UI draws it; only its parse errors are read here, the rest passes through to the browser as is. | `src/lib/content/c4_service.py:35-40` |
+| [`C4Model`](#interface-C4Model) | class | ×1 | ×2 | The model as the UI draws it; all but its parse errors passes through to the browser as is. | `src/lib/content/c4_service.py:35-40` |
 | [`C4ServiceUnavailable`](#interface-C4ServiceUnavailable) | class | ×1 | ×1 | The C4 service is not running or failed internally. | `src/lib/content/c4_service.py:23-24` |
 | [`RenderResult`](#interface-RenderResult) | class | ×0 | ×0 |  | `src/lib/content/c4_service.py:43-45` |
-| [`apply_operations`](#interface-apply_operations) | function | ×0 | ×0 | Apply *ops* in order, new top-level elements into *home*. | `src/lib/content/c4_service.py:70-77` |
-| [`render`](#interface-render) | function | ×0 | ×0 | The parsed, laid-out model with saved positions applied, plus the snapshots its pinned views now have. | `src/lib/content/c4_service.py:65-67` |
+| [`apply_operations`](#interface-apply_operations) | function | ×0 | ×0 | Apply *ops* in order, new top-level elements into the source file *home*. | `src/lib/content/c4_service.py:70-77` |
+| [`render`](#interface-render) | function | ×0 | ×0 | The laid-out model with the saved layouts in *snapshots* applied, and every layout the workspace should now hold. | `src/lib/content/c4_service.py:65-67` |
 
 <a id="interface-ApplyResult"></a>
 
@@ -56,7 +56,7 @@ A LikeC4 parse error, *line* zero-based.
 class C4Model(BaseModel)
 ```
 
-The model as the UI draws it; only its parse errors are read here, the rest passes through to the browser as is.
+The model as the UI draws it; all but its parse errors passes through to the browser as is.
 
 <a id="interface-C4ServiceUnavailable"></a>
 
@@ -86,9 +86,9 @@ async def apply_operations(
 ) -> ApplyResult
 ```
 
-Apply *ops* in order, new top-level elements into *home*.
+Apply *ops* in order, new top-level elements into the source file *home*.
 
-Returns the edited sources, every snapshot file the workspace should hold, the model, and what each operation created.
+The result holds all sources and all saved layouts the workspace should have now, not only the changed ones.
 
 <a id="interface-render"></a>
 
@@ -98,4 +98,4 @@ Returns the edited sources, every snapshot file the workspace should hold, the m
 async def render(sources: dict[str, str], snapshots: dict[str, str]) -> RenderResult
 ```
 
-The parsed, laid-out model with saved positions applied, plus the snapshots its pinned views now have.
+The laid-out model with the saved layouts in *snapshots* applied, and every layout the workspace should now hold.

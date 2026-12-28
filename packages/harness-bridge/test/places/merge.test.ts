@@ -1,5 +1,3 @@
-// Tests the merge of place layers into a definition (contract `places`, "Merge rules" and "Provenance") on `PlaceLayer`
-// literals; the only file system use is a temp workspace for the existence of `workspace:` context files.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
@@ -23,7 +21,6 @@ function layer(source: PlaceSource, fields: Partial<Omit<PlaceLayer, "source">> 
 }
 
 type Resolved = Awaited<ReturnType<typeof resolveLayers>>;
-/** A case that resolves `layers` and compares one part of the result. */
 type ReadCase = { name: string; layers: PlaceLayer[]; read: (place: Resolved) => unknown; expected: unknown };
 
 /** The lowest layer: sets harness and model so every case resolves. */

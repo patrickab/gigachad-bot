@@ -1,7 +1,3 @@
-// The Pi engine against every conformance suite, on the fake Pi's native mode with throwaway agent and state dirs:
-// the suites run through the public entries for the capabilities `pi-bare` declares; a suite of an undeclared one
-// skips itself, and the subject's type lets no optional part be left out. The service runs detached, so `closeIdleProcess` reaches it over a connection of its own. The file's
-// last test stops the service and proves no process of the file is left.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { cp, mkdir, mkdtemp, rm } from "node:fs/promises";
@@ -11,7 +7,6 @@ import { promisify } from "node:util";
 
 import type { HarnessId, ModelId, SessionId } from "harness-bridge";
 import { runConformance, type ConformanceScenarios, type ConformanceSubject } from "harness-bridge/conformance";
-import { connectPi } from "harness-bridge/pi";
 
 import { connectService, stopService } from "../../src/pi/client";
 import { LIFECYCLE_METHODS } from "../../src/pi/wire/operations";
@@ -41,6 +36,7 @@ import {
   writeFileToolCall,
 } from "../support/fakePi";
 import { startQuietService } from "../support/quietService";
+import { connectFakePi } from "../support/piSessions";
 
 const execFileAsync = promisify(execFile);
 const PGREP_NO_MATCH_EXIT_CODE = 1;
@@ -66,10 +62,15 @@ afterAll(async () => {
 });
 
 function connectEngine() {
-  return connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  return connectFakePi({ agentDir, stateDir });
 }
 
-/** The git repository with one initial commit every workspace is a copy of. */
+/** Stops the service and starts the next one, quiet as the first: a `connect` would start an ordinary one. */
+async function replaceService(): Promise<void> {
+  await stopService(stateDir);
+  await startQuietService({ agentDir, stateDir });
+}
+
 async function createRepository(): Promise<void> {
   await mkdir(repository);
   const git = (...args: string[]) => execFileAsync("git", args, { cwd: repository });
@@ -77,14 +78,12 @@ async function createRepository(): Promise<void> {
   await git("-c", "user.name=conformance", "-c", "user.email=conformance@invalid", "commit", "--quiet", "--allow-empty", "-m", "initial");
 }
 
-/** A fresh git repository with one initial commit, removed with the file's temp root. */
 async function createWorkspace(): Promise<string> {
   const workspace = await mkdtemp(join(root, "workspace-"));
   await cp(repository, workspace, { recursive: true });
   return workspace;
 }
 
-/** Ends the session's idle Pi process as the service's idle close does. */
 async function closeIdleProcess(session: SessionId): Promise<void> {
   const service = await connectService({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
   try {
@@ -94,13 +93,11 @@ async function closeIdleProcess(session: SessionId): Promise<void> {
   }
 }
 
-/**
- * Every optional part is required here: a suite skips silently what its subject leaves out, so a part lost by accident
- * must fail the type check.
- */
+// Every optional part is required: a suite silently skips what its subject leaves out.
 const PI_SUBJECT: Required<ConformanceSubject> & { scenarios: Required<ConformanceScenarios> } = {
   name: "pi",
   connect: connectEngine,
+  stopEngine: replaceService,
   harness: "pi-bare" as HarnessId,
   model: `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId,
   workspace: createWorkspace,
@@ -146,7 +143,6 @@ test("after the service stops, no process of the file is left", async () => {
   expect(await processesNaming(root)).toEqual([]);
 });
 
-/** PIDs whose command line names `directory`. */
 async function processesNaming(directory: string): Promise<string[]> {
   const { stdout } = await execFileAsync("pgrep", ["-f", directory]).catch((error: { code?: number }) => {
     if (error.code === PGREP_NO_MATCH_EXIT_CODE) return { stdout: "" };

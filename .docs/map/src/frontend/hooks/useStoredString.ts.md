@@ -33,25 +33,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useStoredString`](#interface-useStoredString) | function | ×4 | ×5 | The `localStorage` string under `key` (null when missing or `key` is null), kept in sync across components and tabs.… | `src/frontend/hooks/useStoredString.ts:26-32` |
-| [`writeStoredString`](#interface-writeStoredString) | function | ×1 | ×1 | Store `value` under `key` (null removes it) and notify every `useStoredString` reader in this tab. | `src/frontend/hooks/useStoredString.ts:19-23` |
+| [`useStoredString`](#interface-useStoredString) | function | ×4 | ×5 | The value is null when missing or `key` is null, and is kept in sync across components and tabs. Setting null removes… | `src/frontend/hooks/useStoredString.ts:27-33` |
+| [`writeStoredString`](#interface-writeStoredString) | function | ×1 | ×1 | Null removes the key. Readers in this tab see the change. | `src/frontend/hooks/useStoredString.ts:20-24` |
 
 <a id="interface-useStoredString"></a>
 
-**`useStoredString`** · `src/frontend/hooks/useStoredString.ts:26-32` · function · ×4 files · ×5 uses
+**`useStoredString`** · `src/frontend/hooks/useStoredString.ts:27-33` · function · ×4 files · ×5 uses
 
 ```ts
 export function useStoredString(key: string | null): [string | null, (next: string | null) => void]
 ```
 
-The `localStorage` string under `key` (null when missing or `key` is null), kept in sync across components and tabs. Setting null removes it.
+The value is null when missing or `key` is null, and is kept in sync across components and tabs. Setting null removes it.
 
 <a id="interface-writeStoredString"></a>
 
-**`writeStoredString`** · `src/frontend/hooks/useStoredString.ts:19-23` · function · ×1 files · ×1 uses
+**`writeStoredString`** · `src/frontend/hooks/useStoredString.ts:20-24` · function · ×1 files · ×1 uses
 
 ```ts
 export function writeStoredString(key: string, value: string | null): void
 ```
 
-Store `value` under `key` (null removes it) and notify every `useStoredString` reader in this tab.
+Null removes the key. Readers in this tab see the change.

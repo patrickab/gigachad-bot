@@ -10,10 +10,10 @@ Provides:
 - Backlinks and linked pairs for the graph
 
 Invariants:
-- The rule that tells code from links matches the one genai-host's note store uses; it is written in both places
+- Its rule for code and links must match genai-host/src/zettelkasten/store.ts; a changed rule needs a case in genai-host/test/noteLinkCases.json, which both sides' tests read
 
 Facts:
-- Images are read through `/api/pi/zettelkasten/image`
+- Images are read through /api/pi/zettelkasten/image
 
 ## Directory
 

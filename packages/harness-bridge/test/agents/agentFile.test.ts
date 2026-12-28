@@ -1,4 +1,3 @@
-// `loadAgentFile` and `agentRole`: one agent file read from a path, and the role that runs that agent alone.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import {

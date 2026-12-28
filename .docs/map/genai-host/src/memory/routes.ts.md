@@ -2,7 +2,7 @@
 
 HTTP routes of the app's Memory window: browse, read and edit the user's long-term memory topics.
 
-The memory itself, with all its rules and shapes, belongs to the memory-store package. This file only maps HTTP requests and errors onto it, so a person in the window and an agent with the memory tools work on the same store.
+The memory itself and its rules belong to the memory-store package. This file maps HTTP requests and errors onto it, so a person in the window and an agent with the memory tools work on the same store.
 
 Consumes:
 - memory-store's user memory functions, which validate the edits themselves
@@ -35,14 +35,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`handleMemory`](#interface-handleMemory) | function | ×1 | ×1 | The answer to a `/memory/*` request, `undefined` for any other path. | `genai-host/src/memory/routes.ts:54-64` |
+| [`handleMemory`](#interface-handleMemory) | function | ×1 | ×1 |  | `genai-host/src/memory/routes.ts:46-56` |
 
 <a id="interface-handleMemory"></a>
 
-**`handleMemory`** · `genai-host/src/memory/routes.ts:54-64` · function · ×1 files · ×1 uses
+**`handleMemory`** · `genai-host/src/memory/routes.ts:46-56` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handleMemory(request: Request, url: URL, options: UserMemoryOptions = {}): Promise<Response | undefined>
 ```
-
-The answer to a `/memory/*` request, `undefined` for any other path.

@@ -34,6 +34,7 @@ Facts:
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/copyText.ts`](../../lib/copyText.ts.md)
+- [`src/frontend/packages/chat-ui/src/useActionFeedback.ts`](../../packages/chat-ui/src/useActionFeedback.ts.md)
 
 ## Imported by
 
@@ -45,20 +46,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SignInDialog`](#interface-SignInDialog) | function | ×3 | ×3 | The shared sign-in dialog for `login`, open while mounted. | `src/frontend/features/sign-in/SignInDialog.tsx:132-160` |
+| [`SignInDialog`](#interface-SignInDialog) | function | ×3 | ×3 |  | `src/frontend/features/sign-in/SignInDialog.tsx:130-159` |
 
 <a id="interface-SignInDialog"></a>
 
-**`SignInDialog`** · `src/frontend/features/sign-in/SignInDialog.tsx:132-160` · function · ×3 files · ×3 uses
+**`SignInDialog`** · `src/frontend/features/sign-in/SignInDialog.tsx:130-159` · function · ×3 files · ×3 uses
 
 ```tsx
 export function SignInDialog({ login: loginId, onClose, onDone }: {
   login: string
-  /** Closed before the sign-in succeeded; a running flow is cancelled. */
+  /** Closing cancels a running flow. */
   onClose: () => void
-  /** The login is stored. Also fires after `onClose`, when the flow was done before the cancel reached it. */
+  /** The login is stored. Also fires after `onClose` when the flow was done before the cancel reached it. */
   onDone: () => void
 })
 ```
-
-The shared sign-in dialog for `login`, open while mounted.

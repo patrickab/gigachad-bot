@@ -1,4 +1,4 @@
-// The phone's sessions channel `/m/sessions`: agent sessions and chats in one searchable list (`features/mobile/sessions`).
+// The phone's list of agent sessions and chats, `/m/sessions`.
 "use client"
 
 import { SessionsScreen } from "@/features/mobile/sessions/SessionsScreen"

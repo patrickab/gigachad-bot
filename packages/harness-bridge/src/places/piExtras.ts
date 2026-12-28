@@ -1,24 +1,18 @@
-// Completes a place's Pi extras: turns what place and role files write into what the Pi engine takes. The one home of
-// this step.
-// - Consumes: a place merged by `merge.ts`, its provenance naming the layer that listed each extension; the user's Pi
-//   agent dir (`piAgentDir()`), read anew at every call
-// - Provides: `completedDefinition` for `runRole`'s place path (`resolveRoleInPlaces`) and for callers of
-//   `resolvePlace` (genai-host), whose own `definition` keeps the extras as written; `copiedAgentDirFiles` for a caller
-//   whose version covers the copied files
-// - Keyed by the extras' field names, not by harness; extras that are no mapping pass unchanged
-// - A listed path missing from the agent dir is skipped; any other read failure rejects `invalid_input`
+// Turns the Pi extras that place and role files write into what the Pi engine takes: absolute extension paths and the
+// content of the files to copy.
 import { readdir, readFile, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import { EngineError, type AgentDefinition, type Json } from "../contract";
 import { isPlainObject } from "../values";
 import { expandHome } from "./expandHome";
+import { readAgentDirCopies } from "./layerFile";
 import { piAgentDir } from "./piAgentDir";
-import type { ProvenanceEntry, ResolvedPlace } from "./types";
+import type { PlaceSource, ResolvedPlace } from "./types";
 
 const EXTENSIONS_FIELD = "extras.extensions";
 
-/** `place`'s definition as the engine takes it: `extensions` absolute, `agentDirCopies` replaced by `agentDirFiles`. */
+/** `place`'s definition with its `extensions` absolute and its `agentDirCopies` read into `agentDirFiles`. */
 export async function completedDefinition(
   place: Pick<ResolvedPlace, "definition" | "provenance">,
 ): Promise<AgentDefinition> {
@@ -26,17 +20,21 @@ export async function completedDefinition(
   if (!isPlainObject(extras)) return place.definition;
   const { agentDirCopies, ...completedExtras } = extras;
   if (Array.isArray(extras.extensions)) {
-    completedExtras.extensions = extras.extensions.map((extension) => absoluteExtension(extension, place.provenance));
+    const listedBy = extensionSources(place.provenance);
+    completedExtras.extensions = extras.extensions.map((extension, index) => absoluteExtension(extension, listedBy[index]));
   }
   if (Array.isArray(agentDirCopies)) completedExtras.agentDirFiles = await copiedAgentDirFiles(extras);
   return { ...place.definition, extras: completedExtras };
 }
 
-/** The content of every file the `agentDirCopies` of `extras` list, keyed by its path relative to the user's Pi agent dir. */
+/**
+ * The content of every file the `agentDirCopies` of `extras` list, keyed by its path relative to the user's Pi agent
+ * dir. A listed path that does not exist is skipped; one that is invalid or unreadable rejects `invalid_input`.
+ */
 export async function copiedAgentDirFiles(extras: Json | undefined): Promise<Record<string, string>> {
   const agentDirectory = piAgentDir();
   const files: Record<string, string> = {};
-  for (const copy of agentDirCopiesOf(extras)) {
+  for (const copy of checkedAgentDirCopies(extras)) {
     try {
       for (const filePath of await listedFiles(join(agentDirectory, copy))) {
         const key = relative(agentDirectory, filePath).split(sep).join("/");
@@ -50,24 +48,34 @@ export async function copiedAgentDirFiles(extras: Json | undefined): Promise<Rec
   return files;
 }
 
-/** The place file reader has checked that each entry is a relative path inside the agent dir. */
-function agentDirCopiesOf(extras: Json | undefined): readonly string[] {
-  const hasCopies = isPlainObject(extras) && Array.isArray(extras.agentDirCopies);
-  return hasCopies ? (extras.agentDirCopies as string[]) : [];
+/** The `agentDirCopies` of `extras`; throws `invalid_input` when one leaves the agent dir or is no path a copy may have. */
+export function checkedAgentDirCopies(extras: Json | undefined): string[] {
+  if (!isPlainObject(extras)) return [];
+  const issues: string[] = [];
+  const copies = readAgentDirCopies(extras, "extras", issues);
+  if (issues.length > 0) throw new EngineError("invalid_input", issues.join("; "));
+  return copies;
 }
 
-/** `extension` absolute, a relative path against the folder of the layer that listed it; no string: as it is. */
-function absoluteExtension(extension: Json, provenance: readonly ProvenanceEntry[]): Json {
+/** The layer that listed each extension, in the order of the definition. */
+function extensionSources(provenance: ResolvedPlace["provenance"]): PlaceSource[] {
+  const listed = provenance.filter(({ field, item, hiddenBy }) => {
+    return field === EXTENSIONS_FIELD && item !== undefined && hiddenBy === undefined;
+  });
+  return listed.map((entry) => entry.from);
+}
+
+/** A relative path starts at the folder of `listedBy`. */
+function absoluteExtension(extension: Json, listedBy: PlaceSource | undefined): Json {
   if (typeof extension !== "string") return extension;
   const path = expandHome(extension);
   if (isAbsolute(path)) return path;
-  const listedBy = provenance.find((entry) => entry.field === EXTENSIONS_FIELD && entry.item === path && !entry.hiddenBy);
-  const layerPath = listedBy && "path" in listedBy.from ? listedBy.from.path : undefined;
+  const layerPath = listedBy !== undefined && "path" in listedBy ? listedBy.path : undefined;
   if (layerPath === undefined) throw new EngineError("invalid_input", `extension ${extension} is relative, but no place file listed it`);
   return resolve(dirname(layerPath), path);
 }
 
-/** The files at `path`: itself when a file (a symlink there followed), every regular file below it when a directory. */
+/** `path` itself when it is a file, every regular file below it when it is a directory; none when it does not exist. */
 async function listedFiles(path: string): Promise<string[]> {
   const status = await stat(path).catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") return undefined;
@@ -79,7 +87,7 @@ async function listedFiles(path: string): Promise<string[]> {
   throw new Error(`${path} is neither a file nor a directory`);
 }
 
-/** Every regular file below `directory`, recursively; symlinks inside it are not followed. */
+/** Symlinks below `directory` are left out. */
 async function regularFilesBelow(directory: string): Promise<string[]> {
   const entries = await readdir(directory, { withFileTypes: true });
   const nested = await Promise.all(

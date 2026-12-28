@@ -24,7 +24,8 @@ import { readColdResumes, recordColdResumes, type ColdResumeItem } from "./cold-
 import { insightsOf, insightWaveOf } from "./insights.ts";
 import { BYTES_PER_GIB, orUnknown, UNKNOWN, unmeasuredText } from "./insights-machine.ts";
 import { planSpecifications } from "../plan/plan-store.ts";
-import { planStageFields, planStageText, planWaves, servedSpecifications, specificationState } from "../views/plan-answer.ts";
+import { planStageText } from "../detail-text.ts";
+import { planStageFields, planWaves, servedSpecifications, specificationState } from "../views/plan-answer.ts";
 import { planPoints, type Point } from "../plan/plan-points.ts";
 import { waveFindings } from "../views/wave-answers.ts";
 import { readMapUse, writeMapReport, type MapReport, type MapUseEntry } from "../agents/map-use.ts";

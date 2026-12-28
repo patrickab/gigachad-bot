@@ -38,11 +38,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`connectorAt`](#interface-connectorAt) | function | ×1 | ×0 | A connector ready to install for the MCP server at `url`. | `packages/harness-bridge/src/connectors/connectorAt.ts:32-43` |
+| [`connectorAt`](#interface-connectorAt) | function | ×1 | ×0 | A connector ready to install for the MCP server at `url`. | `packages/harness-bridge/src/connectors/connectorAt.ts:28-39` |
 
 <a id="interface-connectorAt"></a>
 
-**`connectorAt`** · `packages/harness-bridge/src/connectors/connectorAt.ts:32-43` · function · ×1 files · ×0 uses
+**`connectorAt`** · `packages/harness-bridge/src/connectors/connectorAt.ts:28-39` · function · ×1 files · ×0 uses
 
 ```ts
 export async function connectorAt(input: { url: string; name?: string }, signal?: AbortSignal): Promise<Connector>

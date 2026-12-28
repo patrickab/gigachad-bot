@@ -1,12 +1,4 @@
-/**
- * Draws a mermaid fence as a diagram in the host's `Frame`, which pans and zooms it, and paces how both diagram kinds (`MarkmapDiagram.tsx` too) follow a growing source.
- *
- * - The source a diagram mounts with is drawn at once, a changed one only after it rested: a streamed fence grows every frame
- * - mermaid is a singleton: renders run one at a time, each with a fresh id, and a superseded one is skipped before it begins
- * - Its colors are the role colors on `<html>` when it renders (`themeColors.ts`): the `theme` prop must be the page's, and
- *   a change of it draws again
- * - `CodeBlock.tsx` shows the source while it grows and when mermaid rejects it
- */
+// Draws a mermaid fence as a diagram in the host's `Frame`, and says how long a growing source rests before it is drawn.
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
@@ -17,13 +9,13 @@ import { roleColor, type RoleColor } from "./themeColors.ts"
 
 const SOURCE_REST_MS = 150
 
-/** How long `code` must rest before it is drawn: not at all for the code the component mounted with. */
+/** How long `code` rests before it is drawn: not at all for the code the component mounted with, a streamed fence grows every frame. */
 export function useDrawDelayMs(code: string): number {
   const [mountedCode] = useState(code)
   return code === mountedCode ? 0 : SOURCE_REST_MS
 }
 
-/** mermaid's color variables from `roleColor`, without the unresolved ones: mermaid then keeps its own default. */
+/** Leaves out unresolved colors: mermaid then keeps its own default. */
 function mermaidColors(roleColor: RoleColor): Record<string, string> {
   const ink = roleColor("--ink")
   const inkMuted = roleColor("--ink-muted")
@@ -56,24 +48,22 @@ function mermaidColors(roleColor: RoleColor): Record<string, string> {
   return Object.fromEntries(Object.entries(colors).filter((entry): entry is [string, string] => entry[1] !== undefined))
 }
 
-// ponytail: mutex serializes mermaid renders, it's a singleton that corrupts on concurrent calls
+// mermaid keeps global state that breaks when two diagrams are drawn at once
 let mermaidQueue = Promise.resolve()
 
 /** `code` as an SVG in the colors of `colorOf`; `id` must be fresh. Rejects when mermaid cannot draw it. */
 export function enqueueMermaidRender(id: string, code: string, theme: ColorScheme, signal: AbortSignal, colorOf: RoleColor = roleColor): Promise<string> {
   const job = mermaidQueue.then(async () => {
-    // Loaded on the first diagram: mermaid is large and most messages have none.
+    // Loaded on the first diagram: mermaid is large
     const [{ default: mermaid }, { math }] = await Promise.all([import("mermaid"), import("@mermaid-js/plugin-math")])
     signal.throwIfAborted()
     await mermaid.registerPlugins([math])
     // mermaid measures labels on a canvas, which ignores a font that is a CSS variable: pass the family it stands for
     const font = getComputedStyle(document.body).getPropertyValue("--font-sans").trim()
 
-    // theme: "base" is the only mermaid theme fully driven by themeVariables; named
-    // themes recompute their own palette and ignore overrides. Re-initialize every
-    // render (cheap, inside the mutex) so theme switches never inherit stale config.
     mermaid.initialize({
       startOnLoad: false,
+      // The only theme that takes all its colors from themeVariables
       theme: "base",
       securityLevel: "strict",
       fontFamily: font ? `${font}, system-ui, sans-serif` : "system-ui, sans-serif",
@@ -89,23 +79,22 @@ export function enqueueMermaidRender(id: string, code: string, theme: ColorSchem
   return job
 }
 
-/** The size mermaid laid the diagram out for, from the drawing's `viewBox`. */
+/** The size in px that mermaid laid the diagram out for. */
 export function naturalSize(svg: string): { width: number; height: number } {
   const [, width, height] = /viewBox="\S+ \S+ (\S+) (\S+)"/.exec(svg) ?? []
   if (!Number(width) || !Number(height)) throw new Error("mermaid's drawing has no size")
   return { width: Number(width), height: Number(height) }
 }
 
-/** A mermaid fence rendered to SVG in the host's color scheme, the source as a code block while it grows or when it fails. Styled by `code.css`. */
-export function MermaidDiagram({ code, theme, paletteKey, Frame }: { code: string; theme: ColorScheme; /** Changes when the role colors did within one theme: redraws. */ paletteKey?: string; Frame: DiagramFrame }) {
+/** A mermaid fence as a diagram, its source as a code block while it grows or when it cannot be drawn. Needs `code.css`. */
+export function MermaidDiagram({ code, theme, paletteKey, Frame }: { code: string; /** The page's: the colors come from `<html>`. */ theme: ColorScheme; /** Changes when the role colors did within one theme: redraws. */ paletteKey?: string; Frame: DiagramFrame }) {
   // drawing null: the render failed
   const [result, setResult] = useState<{ code: string; drawing: { svg: string; width: number; height: number } | null } | null>(null)
   const drawDelayMs = useDrawDelayMs(code)
 
   useEffect(() => {
     const superseded = new AbortController()
-    // Fresh id per render. Reusing one collides with the previous SVG still in the DOM
-    // (re-render on theme switch), which makes mermaid.render fail.
+    // mermaid fails on an id that the previous drawing still holds in the DOM
     const id = `mmd-${Math.random().toString(36).slice(2)}`
     const draw = () => {
       enqueueMermaidRender(id, code, theme, superseded.signal)

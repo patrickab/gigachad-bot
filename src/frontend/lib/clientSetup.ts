@@ -1,49 +1,58 @@
-// The browser and desktop app's `ClientPlatform` for the data layer `@/lib/client` (contract client-data-layer, "Setup"):
-// every page that talks to the backend installs it with `configureClient(browserClientPlatform)` before its first request.
-// - API base, desktop app (contract desktop-app): the server origin the user chose through `@/lib/platform`, plus `/api`;
-//   it throws before one is chosen, the app entry shows the server-address prompt instead of making requests
-// - API base, browser: `NEXT_PUBLIC_API_BASE` when set at build, else the page's `/api`, or the local dev backend on a
-//   loopback page
-// - Importing `@/lib/platform` here installs its external-link handler in the app, whichever views are mounted
-// - `app/layout.tsx` mirrors the API base rules in an inline script that loads the theme stylesheet before hydration
-// - Requests are marked and stream messages counted for the performance records by `lib/perf`, once a page called
-//   `startPageRecording`
-// - Storage is `lib/storage`'s best-effort `localStorage`; signals are window events, added only while listened to
+// Connects the data layer `@/lib/client` to the browser or desktop app: every page that talks to the backend passes
+// `browserClientPlatform` to `configureClient` before its first request.
+// Also the page's inline script for the backend's theme stylesheet, which reaches the backend at the same address.
 import type { ClientPlatform } from "@/lib/client"
 import { requestHeaders } from "@/lib/perf/requestHeaders"
 import { countStreamMessage } from "@/lib/perf/streamMessages"
-import { platform } from "@/lib/platform"
+// Every page with a backend loads this file, and with it the desktop app's handler for external links
+import "@/lib/platform"
+import { injectedSettings, type DesktopSettings } from "@/lib/platform/desktop"
 import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
 
-/** Page hostnames on which the browser talks to the local dev backend directly. */
-export const LOOPBACK_HOSTNAMES = ["localhost", "127.0.0.1"]
-// SAFETY: next.config.mjs sets it for every build and dev server, vitest.config.ts for the tests
-export const LOCAL_BACKEND_API_BASE = process.env.LOCAL_BACKEND_API_BASE as string
-
-/**
- * `NEXT_PUBLIC_API_BASE` as an absolute URL.
- *
- * - A path (`/preview-api/8100/api`, factory previews) resolves against the page's origin: only the browser knows the
- *   origin the preview gate is reached at
- * - The server render has no page, it only needs a parseable URL
- */
-function resolveApiBase(base: string): string {
-  if (!base.startsWith("/")) return base
-  return `${typeof window === "undefined" ? "http://127.0.0.1" : window.location.origin}${base}`
+const API_ADDRESSES = {
+  /** Absolute, or a path on the page's origin as in factory previews. */
+  configured: process.env.NEXT_PUBLIC_API_BASE || "",
+  // SAFETY: next.config.mjs sets it for every build and dev server, vitest.config.ts for the tests
+  localBackend: process.env.LOCAL_BACKEND_API_BASE as string,
+  /** Page hostnames on which the browser talks to the local dev backend directly. */
+  loopbackHostnames: ["localhost", "127.0.0.1"],
 }
 
-// Without a configured base: the local dev backend, or the page's own `/api` when the dev stack is reached over the
-// tailnet, where Tailscale Serve routes `/api` to it.
-const devBase = typeof window !== "undefined" && !LOOPBACK_HOSTNAMES.includes(window.location.hostname)
-  ? "/api"
-  : LOCAL_BACKEND_API_BASE
-const browserApiBase = resolveApiBase(process.env.NEXT_PUBLIC_API_BASE || devBase)
+type PageAddress = Pick<Location, "hostname" | "origin">
+
+// The static prerender has no page, it only needs a parseable URL
+const pageAddress: PageAddress = typeof window === "undefined" ? { hostname: "127.0.0.1", origin: "http://127.0.0.1" } : window.location
+
+// The source of the next two functions runs inline in the page: they may use only their parameters and browser globals
+
+/** The backend's address for a page, null in a desktop app without a chosen server; `desktop` is undefined in a browser. */
+function resolveApiBase(page: PageAddress, desktop: DesktopSettings | undefined, addresses: typeof API_ADDRESSES): string | null {
+  if (desktop) return desktop.serverOrigin && `${desktop.serverOrigin}/api`
+  // Other hosts reach the dev stack through Tailscale Serve, which routes `/api` to the backend
+  const unconfigured = addresses.loopbackHostnames.includes(page.hostname) ? addresses.localBackend : "/api"
+  const base = addresses.configured || unconfigured
+  return base.startsWith("/") ? `${page.origin}${base}` : base
+}
+
+function writeThemeStylesheet(base: string | null) {
+  if (!base) return
+  const link = document.createElement("link")
+  link.rel = "stylesheet"
+  link.href = `${base}/theme.css`
+  // Written while the head is parsed, so it blocks the first paint as a static <link> would
+  document.write(link.outerHTML)
+}
+
+/** The inline head script that loads the backend's color scheme before the first paint; nothing in a desktop app without a chosen server. */
+export function themeStylesheetScript(): string {
+  return `(${writeThemeStylesheet})((${resolveApiBase})(location, (${injectedSettings})(window), ${JSON.stringify(API_ADDRESSES)}))`
+}
 
 function apiBase(): string {
-  if (platform.kind === "browser") return browserApiBase
-  const serverOrigin = platform.serverOrigin()
-  if (!serverOrigin) throw new Error("No server address chosen yet: the desktop app asks for one before it reaches a backend")
-  return `${serverOrigin}/api`
+  const desktop = typeof window === "undefined" ? undefined : injectedSettings(window)
+  const base = resolveApiBase(pageAddress, desktop, API_ADDRESSES)
+  if (!base) throw new Error("No server address chosen yet: the desktop app asks for one before it reaches a backend")
+  return base
 }
 
 /** The next animation frame while the page is visible; none while hidden, where `requestAnimationFrame` stalls. */

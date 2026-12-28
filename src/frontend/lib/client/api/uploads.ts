@@ -1,6 +1,5 @@
-// Chat upload routes under /files.
-// - Typed by the backend's schema through `apiClient`; uploads send a FormData body, which openapi-fetch passes as is
-// - Keeps the last uploaded images, videos and PDFs, so this page shows and sends them without downloading them again
+// Calls to upload, parse and delete a chat's attachments. The last uploaded images, videos and PDFs stay in memory, so this page
+// shows them without downloading them.
 import type { components } from "../generated/openapi"
 import { chatFileUrl } from "../urls"
 import { apiClient, dataOf, fileForm } from "../http/request"
@@ -15,14 +14,13 @@ const UPLOAD_BASE_TIMEOUT_MS = 30_000
 const UPLOAD_TIMEOUT_MS_PER_MEGABYTE = 200
 const BYTES_PER_MEGABYTE = 1e6
 
-/** How many uploaded files stay in memory, the oldest is dropped first and then loads from the backend. */
 const MAX_LOCAL_FILES = 20
 
 /** The media files behind this page's uploads, by attachment URL, oldest first. */
 const localFiles = new Map<string, File>()
 const objectUrls = new WeakMap<File, string>()
 
-/** The `blob:` URL of `file`, the same one on every call until `releaseObjectUrl`. */
+/** The `blob:` URL of `file`, the same one until `releaseObjectUrl`. */
 export function objectUrlOf(file: File): string {
   const existing = objectUrls.get(file)
   if (existing) return existing
@@ -51,7 +49,7 @@ export function keepLocalFile(url: string, file: File): void {
   releaseObjectUrl(oldestFile)
 }
 
-/** The file this page uploaded as the attachment at `url`, none when it is not kept. */
+/** The file this page uploaded as the attachment at `url`, undefined once it is no longer kept. */
 export function localFile(url: string): File | undefined {
   return localFiles.get(url)
 }
@@ -67,12 +65,7 @@ function toChatAttachment(result: AttachResult, chatId: string, slug: string | n
   return { ...file, content: content ?? undefined, parsedMd: parsedMd ?? undefined, active: true, url: chatFileUrl(chatId, file.name, slug) }
 }
 
-/**
- * A deadline that grows with the file's size.
- *
- * The dev backend's reloader keeps its listening socket while it restarts: an upload in that gap is accepted and never
- * answered. The deadline turns the hang into a failed upload.
- */
+/** A deadline that grows with the file's size: a backend that restarts can accept an upload and never answer it. */
 function uploadDeadline(file: File): AbortSignal {
   const transferMs = (file.size / BYTES_PER_MEGABYTE) * UPLOAD_TIMEOUT_MS_PER_MEGABYTE
   return AbortSignal.timeout(Math.round(UPLOAD_BASE_TIMEOUT_MS + transferMs))
