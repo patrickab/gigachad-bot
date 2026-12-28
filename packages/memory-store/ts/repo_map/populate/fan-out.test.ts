@@ -1,11 +1,3 @@
-/**
- * Tests of ./fan-out.ts on a temp git repository with a fake `repomix` on PATH and a fake factory command.
- *
- * - The fake factory plays a notes scout (./test-support.ts) following the test's plan, which writes while it is waited
- *   for; the argv and params of every `scouts.start` are kept
- * - A scout's hour is over by moving this process's clock, never by waiting
- * - repo-map's store root points at a temp directory (MEMORY_STORE_ROOT); no real scout or repomix runs
- */
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -30,11 +22,9 @@ import type { GroupOutcome } from "./types.ts";
 
 const TEST_TIMEOUT_MS = 60_000;
 
-/** What the fake factory does; a path's behaviour applies to every call whose pack holds it. */
+/** A path's behaviour applies to every call whose pack holds it. */
 interface FakePlan {
-  /** Not written on a first run, written on the retry. */
   omitOnFirstRun?: string[];
-  /** Never written. */
   omitAlways?: string[];
   /** On a first run holding the path: this answer, and nothing written; 'stillRunning' at every wait. */
   failOnFirstRun?: Record<string, FailureKind>;
@@ -49,7 +39,6 @@ let repositoryDir: string;
 let workDirectory: string;
 let fakeFactoryPath: string;
 let plan: FakePlan;
-/** The `scouts.start` calls. */
 let calls: FactoryCall[];
 let startedScouts: Map<string, ScoutParams>;
 let waitedScoutIds: Set<string>;
@@ -148,13 +137,13 @@ describe("populateGroups", () => {
     expect(outcomes[0].missed).toEqual(["src/c.ts"]);
     expect(outcomes[0].scoutRuns).toHaveLength(2);
     expect(outcomes[1].scoutRuns).toHaveLength(1);
-    const retryConcerns = calls
+    const retryTasks = calls
       .map((call) => call.params.task)
-      .filter((concern) => concern.includes("group-1-retry"));
-    expect(retryConcerns).toHaveLength(1);
-    expect(retryConcerns[0]).toContain("src/b.ts");
-    expect(retryConcerns[0]).toContain("src/c.ts");
-    expect(retryConcerns[0]).not.toContain("src/a.ts");
+      .filter((task) => task.includes("group-1-retry"));
+    expect(retryTasks).toHaveLength(1);
+    expect(retryTasks[0]).toContain("src/b.ts");
+    expect(retryTasks[0]).toContain("src/c.ts");
+    expect(retryTasks[0]).not.toContain("src/a.ts");
   }, TEST_TIMEOUT_MS);
 
   const failureKinds: FailureKind[] = ["error", "failed", "interrupted"];
@@ -201,7 +190,7 @@ describe("populateGroups", () => {
     expect(outcome.missed).toEqual(["src/a.ts"]);
   }, TEST_TIMEOUT_MS);
 
-  test("the concern names the files nothing imports as entry-point candidates, and no other", async () => {
+  test("the task names the files nothing imports as entry-point candidates, and no other", async () => {
     createRepository({
       "src/main.ts": 'import { value } from "./used.ts";\nexport const main = value;\n',
       "src/used.ts": "export const value = 1;\n",
@@ -274,7 +263,6 @@ function populate(groups: Group[], replacedNoteVersions = new Map<string, string
   return populateGroups({ repositoryDir, groups, workDirectory, factoryCommand: fakeFactoryPath, replacedNoteVersions });
 }
 
-/** Writes a current note for `path` as an earlier run would have; answers its version. */
 async function writeTestNote(path: string): Promise<string> {
   const { contentHash } = await readNote(repositoryDir, path);
   if (contentHash === null) throw new Error(`no content hash for ${path}`);
@@ -289,7 +277,7 @@ async function noteVersionsOf(paths: string[]): Promise<Map<string, string | und
   return new Map(entries.map((entry) => [entry.path, entry.note?.version]));
 }
 
-/** Commits one small file per path into the repository and answers one group per path list. */
+/** Commits the files and answers one group per path list. */
 function createGroups(groupPaths: string[][]): Group[] {
   const files = Object.fromEntries(groupPaths.flat().map((path) => [path, `export const value = "${path}";\n`]));
   createRepository(files);

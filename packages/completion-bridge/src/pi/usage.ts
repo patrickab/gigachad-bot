@@ -1,12 +1,6 @@
-// The subscription quota of every configured provider, cached 60 s per `createUsage`, and Anthropic's banked resets.
-// - Consumes Pi's logins through `Models.getAuth` (Anthropic's OAuth subscription, Mistral's API key),
-//   `pi-usage-meters`' `tokenFor`/`getJson`, Anthropic's undocumented `GET /api/oauth/usage` and
-//   Mistral's `GET /v1/billing/budget` (the address the Vibe CLI reads for its usage footer). Resets are Claude
-//   Code's undocumented "cedar_ember" program: listed by the usage endpoint, spent by
-//   `POST /api/organizations/<org>/reset_rate_limits`.
-// - Provides `createUsage`: a provider without a credential has no report, one whose quota endpoint refuses carries
-//   `error` instead; it rejects only when no provider can be read.
-// The reference carries the module's types to consumers that compile this file through the package's exports.
+// Reads the providers' quotas with Pi's logins and redeems Anthropic's banked rate-limit resets.
+// A provider without a login has no report, one whose quota cannot be read reports the error.
+// The reference gives the module's types to consumers that compile this file through the package's exports
 /// <reference path="./pi-usage-meters.d.ts" />
 import type { Models } from "@earendil-works/pi-ai";
 import { getJson, tokenFor } from "pi-usage-meters/extensions/core.js";
@@ -24,12 +18,12 @@ import {
 
 const ANTHROPIC_API_URL = "https://api.anthropic.com/api";
 const ANTHROPIC_USAGE_URL = `${ANTHROPIC_API_URL}/oauth/usage?cedar_ember=1`;
-// Resets are offered to Claude Code only, so both requests carry its name.
+// Resets are offered to Claude Code only, so both requests carry its name
 const ANTHROPIC_HEADERS = { "anthropic-beta": "oauth-2025-04-20", "user-agent": "claude-cli/2.1.322 (external, cli)" };
 const REDEEM_TIMEOUT_MS = 25_000;
 const MISTRAL_BUDGET_URL = "https://api.mistral.ai/v1/billing/budget";
 const CACHE_MS = 60_000;
-/** Refused calls come in bursts: one reading answers them all. */
+// Refused calls come in bursts: one reading answers them all
 const REFUSED_CACHE_MS = 5000;
 
 const USAGE_WINDOWS: readonly UsageWindow[] = ["5h", "7d", "week", "month", "api"];
@@ -37,7 +31,6 @@ const USAGE_WINDOWS: readonly UsageWindow[] = ["5h", "7d", "week", "month", "api
 export type FetchJson = (url: string, token: string, headers: Record<string, string>) => Promise<unknown>;
 export type PostJson = (url: string, token: string, headers: Record<string, string>, body: unknown) => Promise<unknown>;
 
-/** `value` when it is a plain JSON object, else an empty one. */
 function asRecord(value: unknown): Record<string, unknown> {
   const isRecord = typeof value === "object" && value !== null && !Array.isArray(value);
   return isRecord ? (value as Record<string, unknown>) : {};
@@ -53,7 +46,6 @@ function limitOf(window: UsageWindow, percent: unknown, resetsAt: unknown, label
   return { window, ...(typeof label === "string" && label ? { label } : {}), usedPercent: percent, resetsAt: isoOrNull(resetsAt) };
 }
 
-/** Map Anthropic's usage payload: `limits[]` session -> 5h, weekly -> 7d (model-scoped keeps its model label). */
 export function mapAnthropicUsage(payload: unknown): UsageLimit[] {
   const usage = asRecord(payload);
   if (Array.isArray(usage.limits)) {
@@ -64,7 +56,7 @@ export function mapAnthropicUsage(payload: unknown): UsageLimit[] {
       return (window && limitOf(window, limit.percent, limit.resets_at, label)) || [];
     });
   }
-  // Older payloads without limits[]: the fixed five_hour / seven_day windows.
+  // Nothing shows that Anthropic always sends `limits`
   const fiveHour = asRecord(usage.five_hour);
   const sevenDay = asRecord(usage.seven_day);
   return [
@@ -73,7 +65,7 @@ export function mapAnthropicUsage(payload: unknown): UsageLimit[] {
   ].filter((limit) => limit !== undefined);
 }
 
-/** Which limit a grant clears, as Claude Code words it. */
+// As Claude Code words them
 function resetKind(grant: Record<string, unknown>): UsageReset["kind"] {
   if (grant.gives_back_weekly === true) return "model";
   if (grant.type === "session") return "5h";
@@ -83,7 +75,6 @@ function resetKind(grant: Record<string, unknown>): UsageReset["kind"] {
   return clears.length && !clears.includes("five_hour") ? "weekly" : "full";
 }
 
-/** The grants of Anthropic's usage payload that can be redeemed now. */
 export function mapAnthropicResets(payload: unknown, now = Date.now()): UsageReset[] {
   const program = asRecord(asRecord(payload).cedar_ember);
   if (program.eligible !== true || !Array.isArray(program.grants)) return [];
@@ -101,11 +92,7 @@ function usageWindow(value: unknown): UsageWindow | undefined {
   return USAGE_WINDOWS.find((window) => window === value);
 }
 
-/**
- * Map Mistral's budget payload: the Vibe Code budget's own windows keep their names (month, week, 5h; the
- * top-level percentage is the month fallback), the pay-as-you-go API budget is one `api` window. The two are
- * independent allowances: requests with `call_source: "vibe_code"` draw on Vibe only, so the Vibe windows lead.
- */
+/** The Vibe plan's windows come first, then the pay-as-you-go API budget, an allowance of its own, as `api`. */
 export function mapMistralUsage(payload: unknown): UsageLimit[] {
   const budget = asRecord(payload);
   const vibe = asRecord(budget.vibe_budget);
@@ -125,7 +112,6 @@ export function mapMistralUsage(payload: unknown): UsageLimit[] {
   return limits;
 }
 
-/** The status a failed fetch keeps: the provider's own (e.g. 429), else 502. */
 function failureStatus(error: unknown): number {
   const status = error && typeof error === "object" && "status" in error ? error.status : undefined;
   return typeof status === "number" && status >= 400 ? status : 502;
@@ -137,7 +123,6 @@ function errorOf(error: unknown): UsageReport["error"] {
   return { message: failureMessage(error), status: failureStatus(error) };
 }
 
-/** The token of Pi's OAuth subscription login, undefined without one. */
 function anthropicToken(models: Models) {
   return tokenFor({ modelRegistry: { getProviderAuth: (id) => models.getAuth(id) } }, "anthropic");
 }
@@ -170,10 +155,7 @@ async function redeemReset(models: Models, fetchJson: FetchJson, postJson: PostJ
   return result;
 }
 
-/**
- * Anthropic's report: undefined without an OAuth subscription login. A login that cannot be read or an endpoint
- * that refuses is the error report, so the backend can serve its last good one meanwhile.
- */
+// A failure is a report with `error`, not none, so the backend can serve its last good one
 async function anthropicReport(models: Models, fetchJson: FetchJson): Promise<UsageReport | undefined> {
   try {
     const token = await anthropicToken(models);
@@ -186,7 +168,6 @@ async function anthropicReport(models: Models, fetchJson: FetchJson): Promise<Us
   }
 }
 
-/** Mistral's report: undefined without an API key, the error report as for Anthropic. */
 async function mistralReport(models: Models, fetchJson: FetchJson): Promise<UsageReport | undefined> {
   try {
     const key = (await models.getAuth("mistral"))?.auth.apiKey;
@@ -198,7 +179,7 @@ async function mistralReport(models: Models, fetchJson: FetchJson): Promise<Usag
   }
 }
 
-/** The quota read with one cache; failures are cached too, so a 429ing endpoint is not hammered. */
+// Failures are cached too, so a 429ing endpoint is not hammered
 export function createUsage(models: () => Promise<Models>, fetchJson: FetchJson = getJson, postJson: PostJson = postedJson) {
   let cached: { at: number; body: Promise<UsageBody> } | undefined;
   let mistral: { at: number; report: Promise<UsageReport | undefined> } | undefined;
@@ -209,7 +190,6 @@ export function createUsage(models: () => Promise<Models>, fetchJson: FetchJson 
       const reports = await Promise.all([anthropicReport(runtime, fetchJson), mistralReport(runtime, fetchJson)]);
       return { fetchedAt: new Date().toISOString(), reports: reports.filter((report) => report !== undefined) };
     } catch (error) {
-      // The model runtime itself did not start: no provider can be read.
       throw new CompletionError(failureStatus(error), failureMessage(error));
     }
   }
@@ -219,7 +199,7 @@ export function createUsage(models: () => Promise<Models>, fetchJson: FetchJson 
       if (refresh || !cached || Date.now() - cached.at > CACHE_MS) cached = { at: Date.now(), body: load() };
       return cached.body;
     },
-    /** Mistral's report for a refused call: fresher than `read`, and without asking Anthropic, whose usage endpoint is easily overrun. */
+    /** Fresher than `read`, and asks Mistral alone: Anthropic's usage endpoint is easily overrun. */
     async readMistral(): Promise<UsageReport | undefined> {
       if (!mistral || Date.now() - mistral.at > REFUSED_CACHE_MS) {
         mistral = { at: Date.now(), report: models().then((runtime) => mistralReport(runtime, fetchJson)) };

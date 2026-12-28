@@ -1,21 +1,6 @@
 /**
- * The explorer's app store (contract explorer-client): state, events, URL fragment navigation, history, title, theme,
- * graph loading and the reload loop. Panels read `app.state`, react to events and never call each other.
- *
- * - The URL fragment is the only source of `repository` and `selectedId`: `select`/`openRepository` push a new history
- *   entry with the new fragment and apply it; back, forward, reload and pasted links arrive as `popstate`/`hashchange`
- *   and are applied with source "url". Applying an unchanged fragment changes nothing, so both browser events may fire
- * - `transition` is the pure core (tested in app.test.ts); `createExplorerApp` is the imperative shell around it
- * - Every repository change bumps `viewGeneration`; a load of an older generation ends without effect, so a `graph`
- *   event always belongs to `state.repository`
- * - Reload loop (served page only): fetch, pause max(10 s, 10 × the fetch's duration), fetch again naming the revision
- *   held; an unchanged answer or a graph equal to the last one changes nothing, a different one is a `graph` event with `isReload: true`; the selection stays as the
- *   fragment names it
- * - Beyond the contract: `state.loadError` with its `loadError` event reports the failed load the current view depends
- *   on (the repository list on the start view, the graph in a repository view) for the live pill and error displays
- * - The repository list also loads once on entering a repository view while it is still empty (a deep link), for the
- *   sidebar's switcher; there its failure is not reported, the switcher then lists the open repository only
- * - Owns Alt+Left/Right and mouse buttons 3/4 (one history step per press, the browser's own handling prevented)
+ * The viewer page's store: state, events, URL navigation, theme and the loading of graphs. Panels read `state`, react
+ * to events and never call each other.
  */
 import type { KnownRepository } from "../../index.ts";
 import { type FragmentTarget, documentTitle, fragmentOf, parseFragment } from "../client-lib.ts";
@@ -23,59 +8,52 @@ import type { MapGraph, MapNode } from "../types.ts";
 import { loadRepositories, pollGraph, staticDocument } from "./data.ts";
 import { errorMessage } from "./dom.ts";
 
-/** Who changed the selection. The canvas keeps its camera for "canvas" and moves it to the node for every other source. */
+/** Who changed the selection; the canvas moves its camera for every source but "canvas". */
 export type SelectionSource = "canvas" | "tree" | "page" | "search" | "url";
 
 export type Theme = "dark" | "light";
 
 export interface ExplorerState {
-  /** Every known repository as the data source lists it; [] until loaded. Loaded on every start view and on a deep link. */
+  /** [] until loaded. */
   repositories: readonly KnownRepository[];
-  /** The repository the URL fragment names; null on the start view. */
+  /** Null on the start view. */
   repository: string | null;
-  /** That repository's graph document; null on the start view, while its first load runs and after a failed first load. */
+  /** Null on the start view and until the repository's first successful load. */
   graph: MapGraph | null;
-  /** The MapNode.id the URL fragment names; null without selection. May name no node of `graph`. */
+  /** A `MapNode.id`, null without selection; may name no node of `graph`. */
   selectedId: string | null;
   theme: Theme;
-  /** The last load of the current view failed with this message; null once one succeeded or the view changed. */
+  /** Why the current view's last load failed; null once one succeeded or the view changed. */
   loadError: string | null;
 }
 
 export type ExplorerEvent =
-  /** state.repositories was loaded or loaded again. */
   | { kind: "repositories" }
-  /** state.repository changed; state.graph is null again and state.selectedId is what the fragment names. */
+  /** `state.graph` is null again and `state.selectedId` belongs to the new repository. */
   | { kind: "repository" }
-  /** state.graph was set: the first load (isReload false) or a reload whose document differs (isReload true). */
+  /** `isReload`: the map of a repository already shown changed. */
   | { kind: "graph"; isReload: boolean }
-  /** state.selectedId changed within the same repository. */
+  /** Within the same repository; entering another one is only a `repository` event. */
   | { kind: "selection"; source: SelectionSource }
   | { kind: "theme" }
-  /** The user asked for the search palette (sidebar trigger); the palette opens. */
   | { kind: "search" }
-  /** state.loadError changed. */
   | { kind: "loadError" };
 
 export interface ExplorerApp {
   readonly state: Readonly<ExplorerState>;
-  /** The node of state.graph with this id. */
   nodeById(id: string): MapNode | undefined;
-  /** nodeById(state.selectedId); null without selection, without graph or when the id names no node. */
+  /** Null without selection, without graph or when the graph holds no such node. */
   selectedNode(): MapNode | null;
   /** Listeners are called synchronously after the state changed, in subscription order. */
   subscribe(listener: (event: ExplorerEvent) => void): void;
-  /** The user selects a node (null clears): one new history entry; no entry and no event when it is already the selection. */
+  /** Null clears the selection. Adds a history entry unless `id` is already selected. */
   select(id: string | null, source: SelectionSource): void;
-  /** Show a repository (null: the start view): one new history entry. */
+  /** Null shows the start view. Adds a history entry unless it is already shown without selection. */
   openRepository(name: string | null): void;
   setTheme(theme: Theme): void;
   requestSearch(): void;
 }
 
-// --- Pure core -----------------------------------------------------------------
-
-/** A change of the store's inputs: what the shell observed or loaded. */
 export type StoreChange =
   | { kind: "navigate"; target: FragmentTarget; source: SelectionSource }
   | { kind: "repositories"; repositories: readonly KnownRepository[] }
@@ -88,7 +66,6 @@ export interface Transition {
   events: ExplorerEvent[];
 }
 
-/** The state after `change` and the events it produces; an unchanged state produces none. */
 export function transition(state: ExplorerState, change: StoreChange): Transition {
   switch (change.kind) {
     case "navigate":
@@ -115,8 +92,6 @@ function navigationTransition(state: ExplorerState, target: FragmentTarget, sour
   return { state: { ...state, selectedId: target.selectedId }, events: [{ kind: "selection", source }] };
 }
 
-// --- Imperative shell ------------------------------------------------------------
-
 const THEME_KEY = "repo-map-theme";
 const MIN_RELOAD_PAUSE_MS = 10_000;
 const RELOAD_PAUSE_PER_FETCH_DURATION = 10;
@@ -136,7 +111,7 @@ export function createExplorerApp(): ExplorerApp {
     loadError: null,
   };
   let nodeById = new Map<string, MapNode>();
-  /** Bumped on every repository change; a load of an older generation belongs to a left view. */
+  /** Bumped on every repository change, so that a late load of a view already left is dropped. */
   let viewGeneration = 0;
 
   function apply(change: StoreChange): void {
@@ -149,7 +124,7 @@ export function createExplorerApp(): ExplorerApp {
     for (const event of result.events) if (event.kind === "repository") loadView();
   }
 
-  /** What the store itself derives from an event before any listener sees it. */
+  /** Runs before any listener sees the event. */
   function reactToEvent(event: ExplorerEvent): void {
     if (event.kind === "repository" || event.kind === "selection") document.title = documentTitle(state);
     if (event.kind === "repository" || event.kind === "graph") nodeById = new Map((state.graph?.nodes ?? []).map((node) => [node.id, node]));
@@ -175,7 +150,7 @@ export function createExplorerApp(): ExplorerApp {
     }
   }
 
-  /** Load the repository's graph; served, keep fetching it until the view leaves it. */
+  /** Served, it polls the graph until the view leaves the repository. */
   async function followRepository(name: string, generation: number): Promise<void> {
     let lastText: string | null = null;
     let heldRevision: string | null = null;
@@ -203,7 +178,6 @@ export function createExplorerApp(): ExplorerApp {
     }
   }
 
-  /** One new history entry with the target's fragment, then the state follows it. */
   function navigate(target: FragmentTarget, source: SelectionSource): void {
     history.pushState(null, "", fragmentOf(target));
     apply({ kind: "navigate", target, source });
@@ -215,6 +189,7 @@ export function createExplorerApp(): ExplorerApp {
     apply({ kind: "navigate", target: parseFragment(location.hash, openRepository), source: "url" });
   }
 
+  // Both may fire for one step; applying an unchanged fragment changes nothing
   window.addEventListener("hashchange", followLocation);
   window.addEventListener("popstate", followLocation);
   installHistoryInputs();
@@ -249,7 +224,6 @@ export function createExplorerApp(): ExplorerApp {
   };
 }
 
-/** The stored theme, else the system's preference. */
 function initialTheme(): Theme {
   const stored = localStorage.getItem(THEME_KEY);
   if (stored === "light" || stored === "dark") return stored;
@@ -260,10 +234,7 @@ function applyTheme(theme: Theme): void {
   document.documentElement.setAttribute("data-theme", theme);
 }
 
-/**
- * Alt+Left/Right and mouse buttons 3/4 step through the session history, one step per press.
- * The browser's own handling is prevented, else it would take a second step.
- */
+/** One history step per press: without preventDefault the browser would take a second one. */
 function installHistoryInputs(): void {
   window.addEventListener("keydown", (event) => {
     const isAltOnly = event.altKey && !event.ctrlKey && !event.metaKey && !event.shiftKey;

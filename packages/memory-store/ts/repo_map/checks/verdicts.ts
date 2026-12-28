@@ -1,13 +1,4 @@
-/**
- * Reads the verdicts of a checking scout: the last fenced `json` block of its report, as typed values.
- *
- * - Checks the block's shape only; whether a verdict fits the stored page is judged by the check pass
- * - Refuses the whole block at its first fault, with an error naming the place, so nothing half read is recorded
- * - The block names the root overview "."; it is answered as "", the map's own path for it
- * - `findings` is null for a block without that list: whether one is required depends on the run, so the caller decides
- * - Consumes the shapes of ts/checks/types.ts, the block's readers of ts/scouting/report-block.ts and the findings'
- *   reader of ts/explore/findings.ts; provides `parseVerdicts` to the check pass
- */
+/** Reads the verdicts of a checking scout from the last fenced `json` block of its report, checking their shape only. */
 import { findingsAt } from "../explore/findings.ts";
 import { choiceAt, lastJsonBlock, listAt, objectAt, textAt, wrongValue } from "../scouting/report-block.ts";
 import { ERROR_KINDS, type ErrorKind, type PageVerdict, type SourceLine, type Verdicts, type WrongDocumentation } from "./types.ts";
@@ -15,7 +6,7 @@ import { ERROR_KINDS, type ErrorKind, type PageVerdict, type SourceLine, type Ve
 const ROOT_IN_REPORT = ".";
 const VERDICTS = ["holds", "corrected"] as const;
 
-/** Throws an Error saying what is wrong with the block. */
+/** Throws an Error naming the block's first fault; the root overview, "." in the block, is answered as "". */
 export function parseVerdicts(report: string): Verdicts {
   const block = objectAt(lastJsonBlock(report), "the block");
   return {
@@ -41,7 +32,6 @@ function wrongDocumentationAt(value: unknown, place: string): WrongDocumentation
   return { place: sourceLineAt(documentation, place), ...claimErrorAt(documentation, place) };
 }
 
-/** What an error of a page and a wrong documentation have in common. */
 function claimErrorAt(error: Record<string, unknown>, place: string): PageVerdict["errors"][number] {
   const evidence = listAt(error.evidence, `${place}.evidence`, sourceLineAt);
   if (evidence.length === 0) throw new Error(`${place}.evidence is empty, expected at least one source line`);

@@ -22,6 +22,7 @@
 import { arr, bool, int, obj, oneOf, opt, str, union, type Schema, type Static } from "harness-bridge/schema";
 import {
   confirmNotes,
+  confirmOverview,
   NOTE_READER_GUIDANCE,
   NOTE_WRITER_GUIDANCE,
   OVERVIEW_WRITER_GUIDANCE,
@@ -209,10 +210,13 @@ async function writeDirectoryOverview(params: OverviewParams, context: MapToolCo
     return toolError(`map_write: you may write only ${allowed}; not ${directoryName(directory)}. Nothing was written`);
   }
   const { summary, description, boundaries, whereToChange } = params;
-  const parts = summary === undefined ? undefined : { summary, description, boundaries, whereToChange };
+  const isReplace = summary !== undefined;
+  const confirm = { store, repositoryDir: cwd, directory, base: params.base ?? null, author, commit };
   let written: WriteResult;
   try {
-    written = await writeOverview({ store, repositoryDir: cwd, directory, base: params.base ?? null, author, parts, commit });
+    written = isReplace
+      ? await writeOverview({ ...confirm, parts: { summary, description, boundaries, whereToChange } })
+      : await confirmOverview(confirm);
   } catch (error) {
     await recordWrite("refused");
     throw error;
@@ -221,7 +225,6 @@ async function writeDirectoryOverview(params: OverviewParams, context: MapToolCo
     await recordWrite("refused");
     return toolError(`map_write: the overview of ${directoryName(directory)} changed since version ${params.base ?? "(none)"}; nothing was written. The newer overview:\n\n${renderOverview(directory, written.current)}`);
   }
-  const isReplace = parts !== undefined;
   await recordWrite(isReplace ? "replace" : "confirm");
   if (scoutDir !== undefined) await writtenLog(scoutDir).add({ path: directory }, author.id);
   return toolText(`${directoryName(directory)}: ${isReplace ? "replaced" : "confirmed"}, version ${written.overview.version}`, { directory, version: written.overview.version });

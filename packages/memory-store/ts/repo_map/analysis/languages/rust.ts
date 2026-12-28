@@ -8,7 +8,6 @@ import { posix } from "node:path";
 import { commentDocumentation } from "./comments.ts";
 import type { ImportResolution, LanguageUnit } from "./unit.ts";
 
-const VERSION = 3;
 const CRATE_FILE_NAME = "Cargo.toml";
 const CRATE_SOURCE_DIRECTORY = "src";
 const CRATE_ROOT_FILES = ["lib.rs", "main.rs"];
@@ -88,6 +87,7 @@ const USE_ARGUMENTS = [
   ...groupNames(TOP_LEVEL),
   ...groupNames(NESTED),
   ...groupEntries(TOP_LEVEL),
+  ...groupEntries(NESTED),
 ];
 
 function usePatterns(argument: string): string {
@@ -207,7 +207,6 @@ export const rustUnit: LanguageUnit = {
   extensions: [".rs"],
   grammar: "rust",
   codeFence: "rust",
-  version: VERSION,
   queries: {
     definitions: DEFINITIONS_QUERY,
     imports: IMPORTS_QUERY,

@@ -2,13 +2,11 @@
 import { chmod, mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
-/** Store codes, log codes and the codes of both. */
 export type ErrorCode =
   | "invalid_path" | "memory_store_missing" | "undeclared_directory" | "corrupt" | "invalid_op"
   | "invalid" | "refused" | "failed"
   | "not_found" | "busy";
 
-/** The library's only error: one sentence with a code. */
 export class MemoryStoreError extends Error {
   readonly code: ErrorCode;
   constructor(code: ErrorCode, message: string) {

@@ -1,9 +1,6 @@
 /**
- * Shared test helpers of the command repo-map: run ../cli.ts as a process of its own, or within the test's process.
- *
- * - Within the process is the cheap way for a case about what a command answers; each command keeps at least one case
- *   run as a process, which alone shows the entry, the exit code and the real streams
- * - A command that serves until a signal only ever runs as a process
+ * Test helpers that run repo-map commands. In-process is cheaper; only a process shows the entry, the exit code and
+ * the real streams, so a command that serves until a signal needs one.
  */
 import { spyOn } from "bun:test";
 import { join } from "node:path";
@@ -17,13 +14,12 @@ export interface CommandRun {
   stderr: string;
 }
 
-/** Run `repo-map <args>` as a process in `cwd`, with `environment` over the test's own. */
 export function runCommandProcess(args: readonly string[], cwd: string, environment: Record<string, string>): CommandRun {
   const result = Bun.spawnSync([process.execPath, CLI_PATH, ...args], { cwd, env: { ...process.env, ...environment } });
   return { exitCode: result.exitCode ?? -1, stdout: result.stdout.toString(), stderr: result.stderr.toString() };
 }
 
-/** Run `repo-map <args>` within this process, its working directory and `environment` in place for the call only. */
+/** `cwd` and `environment` hold for this call only. */
 export async function runCommandInProcess(
   args: readonly string[],
   cwd: string,

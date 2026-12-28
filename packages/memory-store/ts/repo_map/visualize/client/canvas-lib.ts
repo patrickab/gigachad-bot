@@ -1,47 +1,37 @@
 /**
- * The canvas's pure logic: the deterministic layout of the directory tree, folding (which node stands for which at a
- * zoom), the aggregation of imports between the drawn nodes, a selection's import neighbourhood up to N hops, label
- * selection, and the topology signature, labels, parents and sizes of nodes.
- *
- * - No DOM access: canvas.ts owns the DOM, the camera and the drawing and calls in here; tests run without a browser
- * - Imports only types, so nothing of Node or Bun reaches the browser bundle
- * - Layout: nested circle packing. A file is a circle sized by its bytes, a directory the circle enclosing its packed
- *   children plus a padding, so a directory's area shows its weight. Positions depend only on the set of nodes and
- *   their sizes, never on input order or time: a repository opens the same way in every session
- * - Indices: a `CanvasLayout` numbers its nodes by sorted id; folding and aggregation work on those indices
- * - The sibling packing is adapted from d3-hierarchy's packSiblings (ISC; licence text in
- *   ts/visualize/vendor/LICENSE.d3-hierarchy.txt), a front-chain packing after Wang et al. (2006)
+ * The map canvas's computations, free of DOM: the layout as nested circles, which nodes stand for which at a zoom,
+ * aggregated imports, a selection's import neighbourhood and the choice of labels.
+ * The sibling packing is adapted from d3-hierarchy's packSiblings (ISC; licence text in vendor/LICENSE.d3-hierarchy.txt).
  */
 import type { FileState } from "../../index.ts";
 import { ancestorIds, parentId } from "../client-lib.ts";
 import type { MapGraph, MapNode } from "../types.ts";
 
-/** `#RRGGBB` plus an alpha as `rgba(...)`, for the canvas. */
+/** `hexColor` is `#RRGGBB`. */
 export function withAlpha(hexColor: string, alpha: number): string {
   const channel = (offset: number): number => parseInt(hexColor.slice(offset, offset + 2), 16);
   return `rgba(${channel(1)}, ${channel(3)}, ${channel(5)}, ${alpha})`;
 }
 
-/** The node ids and the edges with their kind; equal signatures let a reload keep the layout. */
+/** Equal for graphs with the same nodes and edges, whatever their states and sizes. */
 export function topologySignature(graph: Pick<MapGraph, "nodes" | "edges">): string {
   const nodeIds = graph.nodes.map((node) => node.id).sort();
   const edges = graph.edges.map((edge) => JSON.stringify([edge.kind, edge.source, edge.target])).sort();
   return JSON.stringify([nodeIds, edges]);
 }
 
-/** The short name the graph draws beside a node: the last path segment, a directory with its "/". */
+/** The last segment of the path, a directory's with its "/". */
 export function nodeLabel(node: MapNode): string {
   if (node.path === "") return node.id;
   const name = node.path.slice(node.path.lastIndexOf("/") + 1);
   return node.kind === "directory" ? `${name}/` : name;
 }
 
-/** The id of the directory directly holding a node; null for the root directory. */
 export function parentIdOf(node: MapNode): string | null {
   return parentId(node.id);
 }
 
-/** Per directory id, the number of files anywhere below it. */
+/** By directory id; a directory without files has no entry. */
 export function descendantFileCounts(nodes: readonly MapNode[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const node of nodes) {
@@ -54,10 +44,7 @@ export function descendantFileCounts(nodes: readonly MapNode[]): Map<string, num
 const FILE_RADIUS = { unknown: 4, min: 2.5, max: 14, perDoubling: 1.4, unitBytes: 512 };
 const DIRECTORY_RADIUS = { min: 5, max: 16, perDoubling: 1.5 };
 
-/**
- * A node's drawn radius: a file by its size, a directory by the files below it.
- * Logarithmic, so a lockfile or a generated bundle does not dwarf the rest: 1 KB ≈ 4.7, 10 KB ≈ 8.7, 100 KB ≈ 13.2.
- */
+/** Grows with a file's size or a directory's files, logarithmically: a lockfile must not dwarf the rest. */
 export function nodeRadius(node: MapNode, descendantFiles: number): number {
   if (node.kind === "directory") {
     return Math.min(DIRECTORY_RADIUS.max, DIRECTORY_RADIUS.min + DIRECTORY_RADIUS.perDoubling * Math.log2(1 + descendantFiles));
@@ -66,8 +53,6 @@ export function nodeRadius(node: MapNode, descendantFiles: number): number {
   const radius = FILE_RADIUS.min + FILE_RADIUS.perDoubling * Math.log2(1 + node.bytes / FILE_RADIUS.unitBytes);
   return Math.min(FILE_RADIUS.max, radius);
 }
-
-// --- Layout ---------------------------------------------------------------------------
 
 export interface LayoutNode {
   id: string;
@@ -86,13 +71,13 @@ export interface LayoutNode {
 }
 
 export interface CanvasLayout {
-  /** Sorted by id (code units), so indices do not depend on the input's order. */
+  /** Sorted by id; every index below is a position in it. */
   nodes: LayoutNode[];
   indexById: Map<string, number>;
   root: number;
   /** Every index, each directory before what it holds. */
   preorder: number[];
-  /** The imports edges as node indices, sorted by source, then target. */
+  /** Sorted by source, then target. */
   imports: IndexEdge[];
 }
 
@@ -105,7 +90,7 @@ export interface IndexEdge {
 const DIRECTORY_PADDING = { base: 3, perRadius: 0.07 };
 const EMPTY_DIRECTORY_RADIUS = DIRECTORY_RADIUS.min;
 
-/** The positions of every node of `graph`; equal for an equal set of nodes and sizes whatever their order. */
+/** Positions depend only on the set of nodes and their sizes, never on the input's order. */
 export function buildLayout(graph: Pick<MapGraph, "nodes" | "edges">): CanvasLayout {
   const sortedNodes = [...graph.nodes].sort((first, second) => compareCodeUnits(first.id, second.id));
   const indexById = new Map(sortedNodes.map((node, index) => [node.id, index]));
@@ -132,7 +117,7 @@ function compareCodeUnits(first: string, second: string): number {
   return first < second ? -1 : first > second ? 1 : 0;
 }
 
-/** Sets parent and children; answers the root's index. Fails on a node whose directory is not in the graph. */
+/** Answers the root's index; throws for a node whose directory is not in the graph. */
 function linkParents(sortedNodes: readonly MapNode[], nodes: LayoutNode[], indexById: Map<string, number>): number {
   let root = -1;
   sortedNodes.forEach((node, index) => {
@@ -165,7 +150,7 @@ function preorderOf(nodes: LayoutNode[], root: number): number[] {
   return preorder;
 }
 
-/** Bottom up: each directory packs its children around its own centre and takes the enclosing radius. */
+/** Sets each directory's radius and its children's positions relative to its centre. */
 function packTree(nodes: LayoutNode[], preorder: readonly number[]): void {
   for (let position = preorder.length - 1; position >= 0; position -= 1) {
     const directory = nodes[preorder[position]!]!;
@@ -174,7 +159,7 @@ function packTree(nodes: LayoutNode[], preorder: readonly number[]): void {
       directory.radius = EMPTY_DIRECTORY_RADIUS;
       continue;
     }
-    // Largest first, ties by id: the big ones settle in the middle and the order never depends on the input.
+    // Largest first, so that the big ones settle in the middle
     const children = directory.children
       .map((index) => nodes[index]!)
       .sort((first, second) => second.radius - first.radius || compareCodeUnits(first.id, second.id));
@@ -183,7 +168,7 @@ function packTree(nodes: LayoutNode[], preorder: readonly number[]): void {
   }
 }
 
-/** Top down: children's positions relative to their directory become absolute, the root at the origin. */
+/** Makes the positions relative to a directory absolute, the root at the origin. */
 function placeTree(nodes: LayoutNode[], preorder: readonly number[]): void {
   for (const index of preorder) {
     const node = nodes[index]!;
@@ -206,15 +191,13 @@ function importEdges(graph: Pick<MapGraph, "edges">, indexById: Map<string, numb
   return edges.sort((first, second) => first.source - second.source || first.target - second.target);
 }
 
-// --- Sibling packing (front chain) -----------------------------------------------------
-
 interface Circle {
   x: number;
   y: number;
   radius: number;
 }
 
-/** A link of the front chain: the circles on the packing's outer boundary, in a ring. */
+/** The circles on the packing's outer boundary form a ring of these. */
 interface ChainLink {
   circle: Circle;
   next: ChainLink;
@@ -249,7 +232,7 @@ function packFrontChain(circles: readonly Circle[], first: Circle, second: Circl
   placing: for (let index = 3; index < circles.length; index += 1) {
     const circle = circles[index]!;
     placeTangent(a.circle, b.circle, circle);
-    // Walk the chain from both sides of a-b at once; the first chain circle the new one overlaps replaces a or b.
+    // Search the chain from both ends of a-b; the first circle the new one overlaps replaces a or b
     let forward = b.next;
     let backward = a.previous;
     let forwardLength = b.circle.radius;
@@ -282,7 +265,7 @@ function packFrontChain(circles: readonly Circle[], first: Circle, second: Circl
     a.next = link;
     b.previous = link;
     b = link;
-    // The next circle goes beside the chain pair closest to the origin.
+    // The next circle goes beside the pair closest to the origin
     let closest = a;
     let closestDistance = pairDistanceSquared(a);
     for (let candidate = link.next; candidate !== link; candidate = candidate.next) {
@@ -364,12 +347,7 @@ function centreOnEnclosure(circles: readonly Circle[]): number {
   return enclosingRadius;
 }
 
-// --- Folding and aggregated edges ---------------------------------------------------------
-
-/**
- * Per node index, the index of the node drawn for it: itself when every directory above it is open, else the
- * outermost directory above it that is folded (the nearest folded ancestor whose own ancestors are all open).
- */
+/** Per node index, the node drawn for it: itself when every directory above it is open, else the outermost folded one. */
 export function representatives(layout: CanvasLayout, isOpen: (directory: number) => boolean): Int32Array {
   const representative = new Int32Array(layout.nodes.length);
   for (const index of layout.preorder) {
@@ -381,10 +359,10 @@ export function representatives(layout: CanvasLayout, isOpen: (directory: number
   return representative;
 }
 
-/** The directories in the order they open while zooming in, each with the scale from which it is open. */
+/** The directories in the order they open while zooming in. */
 export interface OpeningOrder {
   directories: number[];
-  /** Ascending, one per directory. */
+  /** The scale from which each directory is open, ascending. */
   scales: Float64Array;
 }
 
@@ -397,7 +375,7 @@ export function openingOrder(layout: CanvasLayout, openingRadius: (directory: La
   return { directories: openings.map((opening) => opening.index), scales: Float64Array.from(openings, (opening) => opening.scale) };
 }
 
-/** How many directories of `order` are open at `scale`: as the open set only grows with the scale, it names the set. */
+/** The first that many directories of `order` are open at `scale`. */
 export function openedCount(order: OpeningOrder, scale: number): number {
   let low = 0;
   let high = order.scales.length;
@@ -412,11 +390,11 @@ export function openedCount(order: OpeningOrder, scale: number): number {
 export interface AggregatedEdge {
   source: number;
   target: number;
-  /** How many imports between files it stands for. */
+  /** The number of imports it stands for. */
   count: number;
 }
 
-/** One edge per ordered pair of distinct representatives, counting the imports between what they stand for. */
+/** One edge per ordered pair of distinct representatives. */
 export function aggregateEdges(edges: readonly IndexEdge[], representative: Int32Array): AggregatedEdge[] {
   const byPair = new Map<number, AggregatedEdge>();
   const nodeCount = representative.length;
@@ -432,9 +410,7 @@ export function aggregateEdges(edges: readonly IndexEdge[], representative: Int3
   return [...byPair.values()];
 }
 
-// --- Import neighbourhood ------------------------------------------------------------------------
-
-/** Per node index, what it imports and what imports it. */
+/** By node index. */
 export interface ImportAdjacency {
   imported: number[][];
   importers: number[][];
@@ -466,18 +442,14 @@ export interface NeighbourhoodEdge extends IndexEdge {
 }
 
 export interface Neighbourhood {
-  /** The origin node and, for a directory, everything below it: it stands for its files. */
+  /** The origin and, for a directory, everything below it. */
   origin: ReadonlySet<number>;
-  /** Every node outside the origin within the hop limit. */
   reached: Map<number, Neighbour>;
-  /** Ordered by hops, so a budget that keeps the first ones keeps the nearest. */
+  /** Nearest first. */
   edges: NeighbourhoodEdge[];
 }
 
-/**
- * The nodes up to `maxHops` imports away from `origin`, following imports only outwards (what it depends on) or only
- * inwards (what depends on it), never mixed: a sibling that merely shares a dependency is not reached.
- */
+/** Follows imports only outwards or only inwards, never mixed: a sibling that merely shares a dependency is not reached. */
 export function neighbourhood(layout: CanvasLayout, adjacency: ImportAdjacency, origin: number, maxHops: number): Neighbourhood {
   const originNodes = subtreeOf(layout, origin);
   const importsWalk = breadthFirst(originNodes, adjacency.imported, maxHops, "imports");
@@ -508,7 +480,7 @@ interface Walk {
   edges: NeighbourhoodEdge[];
 }
 
-/** Breadth first along `next`; every edge into a node at its shortest distance is kept, edges as imports point. */
+/** Keeps every edge that enters a node at its shortest distance, directed as the import. */
 function breadthFirst(start: ReadonlySet<number>, next: readonly number[][], maxHops: number, direction: NeighbourhoodEdge["direction"]): Walk {
   const hops = new Map<number, number>();
   const edges: NeighbourhoodEdge[] = [];
@@ -532,8 +504,6 @@ function breadthFirst(start: ReadonlySet<number>, next: readonly number[][], max
   return { hops, edges };
 }
 
-// --- Labels ------------------------------------------------------------------------------------
-
 export interface LabelBox {
   left: number;
   top: number;
@@ -546,7 +516,7 @@ export interface LabelBox {
 
 const LABEL_GRID_CELL = 96;
 
-/** The boxes to draw: by priority (then key), each one that overlaps none taken before it. */
+/** By priority, each box that overlaps none taken before it. */
 export function selectLabels<Box extends LabelBox>(candidates: readonly Box[]): Box[] {
   const ordered = [...candidates].sort((first, second) => second.priority - first.priority || compareCodeUnits(first.key, second.key));
   const taken: Box[] = [];

@@ -1,4 +1,3 @@
-/** What a report and an import do to a repository's log of reported findings, and what the reporting agent is answered. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";

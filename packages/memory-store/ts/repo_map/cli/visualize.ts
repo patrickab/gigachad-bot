@@ -1,20 +1,6 @@
 /**
- * `repo-map [<name>|<path>] [--no-open] [--port <n>] [--host <address>] [--allow-host <name>]... [--export <dir>]`: the viewer of the contract repo-map-viewer
- *   over every known repository under memory-store's default root, opened on the start page or on one repository.
- *
- * - The repository argument resolves to a store name by the rule of ts/cli/repository.ts, shared with `render`
- * - Without --export: serves the viewer on --host (default 127.0.0.1), prints its URL (with the repository's fragment
- *   `#/<name>` when one is given) once it listens as the last line, and resolves 0 once SIGINT or SIGTERM stopped it
- *   - A non-loopback bind first prints that every machine reaching the address can read the map
- *   - Opens the URL in the default browser only for a loopback bind outside an SSH session and without --no-open
- *   - --allow-host (repeatable) adds a host name the server answers, e.g. a reverse proxy's (contract
- *     explorer-host-allowlist); a value the server's rule refuses is a usage error. The printed URL stays the bound one
- * - --export <dir>: writes the static copy of that one repository, or of every known one without an argument, prints
- *   the path of its index.html; no server, no browser, --allow-host ignored
- * - The browser is started without a shell (the URL is an argument); a launch that fails is ignored
- * - A flag's value never starts with "-" (that is the next flag, a usage error)
- * - Usage errors exit 2; a failure rejects and ts/cli.ts reports it (exit 1)
- * - Loaded only by ts/cli.ts through dynamic import(), so neither `guidance` nor an API call loads the viewer
+ * `repo-map [<name>|<path>]`: serves the map viewer over every known repository until SIGINT or SIGTERM, or with
+ * `--export` writes a static copy. It opens a browser only for a loopback bind outside SSH and without `--no-open`.
  */
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
@@ -34,13 +20,13 @@ const EXIT_USAGE = 2;
 const STOP_SIGNALS = ["SIGINT", "SIGTERM"] as const;
 
 interface VisualizeOptions {
-  /** The repository argument as given: a name or a path; null for the start page. */
+  /** A name or a path; null for the start page. */
   repositoryArgument: string | null;
   isBrowserOpened: boolean;
   port: number;
   /** The address to bind; undefined for the server's default. */
   host: string | undefined;
-  /** Host names the server answers besides its own, one per --allow-host. */
+  /** Host names the server answers besides its own. */
   allowedHosts: string[];
   exportDir: string | null;
 }
@@ -49,7 +35,7 @@ function isValidPort(port: number): boolean {
   return Number.isInteger(port) && port >= MIN_PORT && port <= MAX_PORT;
 }
 
-/** The options `args` give, or null for a usage error. */
+/** Null for a usage error. */
 function parseArguments(args: readonly string[]): VisualizeOptions | null {
   const positionals: string[] = [];
   let isBrowserOpened = true;
@@ -81,7 +67,7 @@ function parseArguments(args: readonly string[]): VisualizeOptions | null {
   return { repositoryArgument, isBrowserOpened, port, host, allowedHosts, exportDir };
 }
 
-/** Open `url` in the default browser, without a shell; a failing launch is ignored. */
+// Without a shell: the URL stays one argument. A failing launch is ignored.
 function openBrowser(url: string): void {
   const [command, commandArgs]: [string, string[]] =
     process.platform === "darwin"
@@ -98,7 +84,6 @@ function isSshSession(): boolean {
   return process.env.SSH_CONNECTION !== undefined || process.env.SSH_TTY !== undefined;
 }
 
-/** Resolve once the process received SIGINT or SIGTERM. */
 function untilStopSignal(): Promise<void> {
   return new Promise((resolveSignal) => {
     const onSignal = (): void => {

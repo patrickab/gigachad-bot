@@ -1,14 +1,4 @@
-/**
- * Pure split of measured files into scout groups near a token target.
- *
- * - Consumes SizedFile from ./types.ts (from measure.ts); provides Group[] to the notes pass, the check of notes and the
- *   decoupling pass
- * - Steps: parts from the directory tree (own files above the band cut into runs of at most the target),
- *   greedy sweep towards the aim, merge of groups below the band into their smaller neighbour, index 1..n
- * - Only a single file larger than the band makes a group above it
- * - Invariants: every input file in exactly one group; groups and their files in tree order
- *   (a directory's own files before its subdirectories, names by code unit); input order irrelevant
- */
+/** Splits measured files into scout groups near a token target, keeping files of a directory together. */
 import type { Group, SizedFile } from "./types.ts";
 
 const ROOT_LABEL = "./";
@@ -32,7 +22,10 @@ interface Part {
   tokens: number;
 }
 
-/** Split `files` into groups of about `targetTokens` tokens each. */
+/**
+ * Every file lands in one group; groups and files follow the tree (own files before subdirectories, names by code
+ * unit), whatever the input order. Only a single file above 1.5 times `targetTokens` makes a group that large.
+ */
 export function splitIntoGroups(files: readonly SizedFile[], targetTokens: number): Group[] {
   if (!(targetTokens > 0)) {
     throw new Error(`targetTokens must be a positive number, got ${targetTokens}`);
@@ -85,10 +78,6 @@ function splitIntoParts(directory: Directory, targetTokens: number, band: Band):
   return parts;
 }
 
-/**
- * One part for a directory's own files, or above the band consecutive runs of at most `targetTokens` each, labelled
- * `<label> (<run>/<runs>)`; in name order, so files sharing a name prefix stay together. A larger file is a run alone.
- */
 function ownFileParts(label: string, files: SizedFile[], targetTokens: number, band: Band): Part[] {
   if (sumTokens(files) <= band.upper) return [makePart(label, files)];
   const runs: SizedFile[][] = [];
@@ -120,10 +109,6 @@ function sortedSubdirectories(directory: Directory): Directory[] {
   return names.map((name) => directory.subdirectories.get(name)!);
 }
 
-/**
- * Close the open group when adding the next part moves it farther from the aim than leaving it out.
- * A part above the band always forms a group of its own.
- */
 function sweepIntoGroups(parts: readonly Part[], total: number, targetTokens: number, band: Band): Part[][] {
   const wantedGroupCount = Math.max(1, Math.round(total / targetTokens));
   const aim = total / wantedGroupCount;
@@ -153,7 +138,6 @@ function sweepIntoGroups(parts: readonly Part[], total: number, targetTokens: nu
   return groups;
 }
 
-/** Merge the leftmost group below the band into its smaller neighbour while the result stays within the band. */
 function mergeSmallGroups(groups: readonly Part[][], band: Band): Part[][] {
   const merged = [...groups];
   while (true) {
@@ -179,7 +163,7 @@ function findMergeableGroup(
   return null;
 }
 
-/** The neighbour with fewer tokens, the previous one on a tie; null for a lone group. */
+/** The previous neighbour on a tie; null for a lone group. */
 function smallerNeighbourIndex(
   groupCount: number,
   groupIndex: number,
