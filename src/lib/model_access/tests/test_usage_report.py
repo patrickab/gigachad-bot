@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 import pytest
 
 from lib.model_access import usage_report
-from tests.support.database import database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.database import database_url_fixture, postgres_pool_fixture, usage_pool_fixture  # noqa: F401
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -41,13 +41,6 @@ def roots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> dict[str, Path]:
     monkeypatch.setattr(usage_report, "_ROOTS", tuple((folder, kind) for kind, folder in folders.items()))
     monkeypatch.setenv("TZ", "UTC")
     return folders
-
-
-@pytest.fixture
-def pool(postgres_pool):
-    with postgres_pool.connection() as connection, connection.transaction():
-        connection.execute("TRUNCATE usage_files, usage_records, usage_daily, usage_hosts")
-    return postgres_pool
 
 
 def test_a_request_repeated_in_an_imported_copy_counts_once(roots, pool) -> None:
