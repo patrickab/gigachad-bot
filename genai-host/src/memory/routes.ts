@@ -17,6 +17,7 @@ import {
   type UserMemoryErrorCode,
   type UserMemoryOptions,
 } from "memory-store/user-memory";
+import type { Answer } from "../answer-schemas.ts";
 import { asRecord } from "../json.ts";
 
 /** Who a Memory window edit is recorded as. */
@@ -35,10 +36,18 @@ const ERROR_STATUS: Record<UserMemoryErrorCode, number> = {
 type Route = { method: "GET" | "POST"; answer: (request: Request, url: URL, options: UserMemoryOptions) => Promise<unknown> };
 
 const ROUTES: Record<string, Route> = {
-  "/memory/tree": { method: "GET", answer: (_request, url, options) => topicTree(url.searchParams.get("path") ?? undefined, options) },
-  "/memory/topic": { method: "GET", answer: (_request, url, options) => readTopic(url.searchParams.get("path") ?? "", options) },
+  "/memory/tree": { method: "GET", answer: treeFor },
+  "/memory/topic": { method: "GET", answer: topicFor },
   "/memory/edit": { method: "POST", answer: editFromBody },
 };
+
+function treeFor(_request: Request, url: URL, options: UserMemoryOptions): Promise<Answer<"TopicNode">[]> {
+  return topicTree(url.searchParams.get("path") ?? undefined, options);
+}
+
+function topicFor(_request: Request, url: URL, options: UserMemoryOptions): Promise<Answer<"Topic">> {
+  return readTopic(url.searchParams.get("path") ?? "", options);
+}
 
 async function editFromBody(request: Request, _url: URL, options: UserMemoryOptions): Promise<unknown> {
   const body = await request.json().catch(() => {
@@ -47,7 +56,7 @@ async function editFromBody(request: Request, _url: URL, options: UserMemoryOpti
   // The plugin validates the edits itself; this route only passes them on.
   const edits = asRecord(body).edits as TopicEdit[];
   const results = await editTopics(edits, { ...options, actor: WINDOW_ACTOR });
-  return { results };
+  return { results } satisfies Answer<"EditResults">;
 }
 
 /** The answer to a `/memory/*` request, `undefined` for any other path. */

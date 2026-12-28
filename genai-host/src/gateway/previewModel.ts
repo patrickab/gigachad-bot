@@ -15,6 +15,7 @@
  */
 import type { CompletionBridge } from "completion-bridge";
 import { join } from "node:path";
+import type { Answer } from "../answer-schemas.ts";
 import { jsonFileRecord } from "../json.ts";
 import { completionBridge } from "./completionBridge.ts";
 
@@ -34,8 +35,7 @@ export async function readPreviewModel(
   return value;
 }
 
-/** What a preview's model calls run on: `model`, and the `picked` ones where they are asked for. */
-export type PreviewModels = { model: string; picked: string[] };
+export type PreviewModels = Answer<"PreviewModels">;
 
 export type PreviewPin = {
   models(): Promise<PreviewModels>;

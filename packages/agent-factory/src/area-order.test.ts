@@ -7,7 +7,7 @@
 //   above can read. They load the rest on first use: every session of the user pays for what the Pi extension loads
 //   at its start, and every CLI read starts a fresh process that pays for all it loads
 // - Not checked: tests, test kits, test-preload, scenarios; scripts/ lies outside src/
-// - Entry points (tier 9): every `src/*.ts` but the published `answers.ts` and `detail-text.ts`, and the runner entries, which no module may import
+// - Entry points (tier 9): every `src/*.ts` but `PUBLISHED_MODULES`, and the runner entries, which no module may import
 // - Cycles are checked through `base/settings.ts` alone, over runtime imports (type-only ones do not count)
 import { expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -15,9 +15,9 @@ import { dirname, relative, resolve } from "node:path";
 
 const SRC = import.meta.dirname;
 const ENTRY_TIER = 9;
-/** `answers.ts` imports nothing and `detail-text.ts` only that, so they sit below every tier and every tier may import them. */
+/** The published answers and their schemas import only each other, so they sit below every tier and every tier may import them. */
 const PUBLISHED_TIER = -1;
-const PUBLISHED_MODULES = ["answers.ts", "detail-text.ts"];
+const PUBLISHED_MODULES = ["answer-schemas.ts", "answers.ts", "detail-text.ts", "generated-answers.ts"];
 const AREA_TIERS: Record<string, number> = {
   base: 0,
   pool: 1,

@@ -43,7 +43,7 @@ export function topicTitle(path: string, parent = ""): string {
 
 /** The tree with a new empty topic at `path`, under its parent when the tree holds it, else at the top level. */
 export function withTopic(nodes: readonly TopicNode[], path: string, descriptor: string): TopicNode[] {
-  const created: TopicNode = { path, descriptor, factCount: 0, children: [] }
+  const created: TopicNode = { path, descriptor, factCount: 0, pinned: false, children: [] }
   const parentPath = path.split("/").slice(0, -1).join("/")
   let isPlaced = false
   const place = (level: readonly TopicNode[]): TopicNode[] => level.map((node) => {

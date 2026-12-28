@@ -11,6 +11,7 @@
  * - One question, one answer: no tools, no conversation, given up after `TIMEOUT_MS`
  */
 import { join } from "node:path";
+import type { Answer } from "../answer-schemas.ts";
 import { asRecord, readIfPresent } from "../json.ts";
 import { completionBridge } from "./completionBridge.ts";
 import { PREVIEW_MODEL } from "./previewModel.ts";
@@ -42,7 +43,7 @@ export async function handleCheapAnswer(request: Request, url: URL): Promise<Res
   if (request.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
   const question = asRecord(await request.json().catch(() => undefined)).request;
   if (typeof question !== "string" || question.trim() === "") return Response.json({ error: "request is missing" }, { status: 400 });
-  return Response.json({ text: await askCheapModel(question) });
+  return Response.json({ text: await askCheapModel(question) } satisfies Answer<"CheapAnswer">);
 }
 
 const yamlAt = async (path: string): Promise<Record<string, unknown>> => asRecord(Bun.YAML.parse((await readIfPresent(path)) ?? ""));

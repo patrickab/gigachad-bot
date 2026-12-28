@@ -48,6 +48,7 @@ import { StringDecoder } from "node:string_decoder";
 import { promisify } from "node:util";
 import { EngineError, type InjectedContext, type Json, type SessionId } from "harness-bridge";
 import type { Tool, ToolContext } from "harness-bridge/tools";
+import type { Answer } from "../answer-schemas";
 import { stateDir } from "../auth";
 import { readIfPresent } from "../json";
 import { childEnv, inUserScope } from "./childEnv";
@@ -132,7 +133,7 @@ export async function endTerminals(tmuxSocketPath = DEFAULT_OPTIONS.tmuxSocketPa
 }
 
 /** What `tmux -S <socketPath> attach -t <session>` needs. */
-export type RunningTerminal = { socketPath: string; session: string };
+export type RunningTerminal = Answer<"RunningTerminal">;
 
 function tmuxSessionOf(session: SessionId): string {
   return `${SESSION_FOLDER_PREFIX}${createHash("sha256").update(session).digest("hex").slice(0, 12)}`;
