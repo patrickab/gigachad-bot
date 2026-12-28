@@ -96,11 +96,11 @@ async function judgeRun(pass: RecordedPass, job: ExplorationJob, paths: readonly
 }
 
 /** What the pass took from the report, or as text why it was unusable; throws when it could not be stored. */
-async function acceptedReportOf(pass: RecordedPass, job: ExplorationJob, { scoutId, failure, report }: ScoutRun): Promise<AcceptedReport | string> {
+async function acceptedReportOf(pass: RecordedPass, job: ExplorationJob, { scoutId, failure, report, answer }: ScoutRun): Promise<AcceptedReport | string> {
   if (failure !== null) return failure;
   if (scoutId === null || report === null) return "its scout gave no report";
   try {
-    return await pass.accept(job, report, scoutId);
+    return await pass.accept(job, { report, answer }, scoutId);
   } catch (error) {
     if (isStorageFault(error)) throw error;
     return (error as Error).message;

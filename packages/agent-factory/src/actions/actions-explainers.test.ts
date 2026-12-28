@@ -6,7 +6,7 @@ import { isCleanUpRunning, readReportedFindings, reportFinding } from "memory-st
 import { readQueueRecord, writeQueueRecord } from "../agents/explainer-queue.ts";
 import { explainerJob, scoutExplainer } from "../agents/explainers.ts";
 import { reportScout, startIdleScouts } from "../agents/scout-test-kit.ts";
-import { cancelScout, scoutDirOf, scoutFacts } from "../agents/scouts.ts";
+import { cancelScout, scoutAnswerPath, scoutDirOf, scoutFacts } from "../agents/scouts.ts";
 import { failure, noted, until } from "../base/base-test-kit.ts";
 import { factoryHome } from "../base/home.ts";
 import { stopJob } from "../base/job.ts";
@@ -113,8 +113,9 @@ test("a run's agent is a scout of role explainer at the checkout, found again by
     const dir = await scoutDirOf(id);
     expect(await scoutFacts(dir)).toMatchObject({ role: "explainer", repo, concern: "Check finding-1", plan: null });
 
-    await reportScout(dir, "the answer");
-    expect(await scoutExplainer(repo).answer(id)).toBe("the answer");
+    writeFileSync(scoutAnswerPath(dir), JSON.stringify({ findings: [] }));
+    await reportScout(dir, "the report");
+    expect(await scoutExplainer(repo).answer(id)).toEqual({ report: "the report", answer: { findings: [] } });
 
     const cancelled = await scoutExplainer(repo).start("Check finding-2");
     await cancelScout(await scoutDirOf(cancelled));

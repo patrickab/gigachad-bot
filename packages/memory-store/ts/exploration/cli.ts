@@ -1,14 +1,15 @@
 /**
  * The command line of the exploration plugin, reached as `memory-store exploration ...` through `ts/cli/main.ts`.
  * - `add` and `list` run the tool a finder gets from `index.ts`, so shell and tool meet the same refusals and answers
- * - `brief` and `explain` let a caller run an explainer itself: its request, then what its report does. Each `explain`
- *   stores under a name of its own, by which a report applied twice is told from a second check
+ * - `brief` and `explain` let a caller run an explainer itself: its request, which asks for a JSON block, then what the
+ *   block does. Each `explain` stores under a name of its own, by which a report applied twice is told from a second check
  * - `settle`, `close` and `reopen` have no tool: they call the library of `index.ts`, for many findings in one append
  * - Data is one JSON object, never a flag per field: a problem holds backticks and quotes, which break in a shell
  */
 import { randomUUID } from "node:crypto";
 import { parseArgs } from "node:util";
-import { MemoryStoreError } from "../plugin-kit.ts";
+import { FINDING_OUTCOMES } from "agent-definitions/contracts";
+import { jsonBlockRules, MemoryStoreError } from "../plugin-kit.ts";
 import {
   applyExplainerReport, explainerBrief, explorationTool, isJudgementDue, leftToCleanUp, readFindings, renderOverview, renderReport, reopenFindings,
   resolveFindings, startExploration, type ExplainerReport, type ExplainerRun, type ExplorationStart, type Resolution,
@@ -153,7 +154,8 @@ const COMMANDS: Record<string, Command> = {
       const run = explainerRun(invocation);
       const { root } = invocation.values;
       const ids = run.ids.length > 0 ? run.ids : await dueFindingIds(run, root);
-      return explainerBrief({ ...run, ids }, { root });
+      const brief = await explainerBrief({ ...run, ids }, { root });
+      return [brief, ...jsonBlockRules(FINDING_OUTCOMES)].join("\n");
     },
   },
   explain: {

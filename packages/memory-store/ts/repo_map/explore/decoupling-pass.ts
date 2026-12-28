@@ -2,8 +2,8 @@
  * The decoupling pass: scouts examine folders for mixed or spread concerns and for boundaries that are missing or
  * bypassed, starting from the coupling facts; their findings land in the run's exploration.
  *
- * - Consumes ./coupling.ts (the facts), ./recorded-jobs.ts (scouts that survive an abort), ./findings.ts (rules and form
- *   of a finding), the splitting and part files of ../scouting, and `addFindings` of memory-store/exploration
+ * - Consumes ./coupling.ts (the facts), ./recorded-jobs.ts (scouts that survive an abort), ./findings.ts (rules and
+ *   examples of a finding), the splitting and part files of ../scouting, and `addFindings` of memory-store/exploration
  * - Provides `decouplingPass` to ./index.ts; its texts for the dry run and the report use ../scouting/report-lines.ts
  * - Invariants:
  *   - Which folders are examined is read from the scout log only: those of every settled decoupling scout without a failure
@@ -15,11 +15,12 @@
  */
 import { mkdir } from "node:fs/promises";
 import { join, posix } from "node:path";
+import { CODE_FINDINGS } from "agent-definitions/contracts";
 import { addFindings } from "memory-store/exploration";
+import { readAnswer } from "../../plugin-kit.ts";
 import { readDirectories } from "../notes/snapshot.ts";
 import { isInScope } from "../scouting/measure.ts";
 import { writeParts } from "../scouting/pack.ts";
-import { lastJsonBlock, objectAt, REPORT_SHAPE_RULES } from "../scouting/report-block.ts";
 import {
   effortLines,
   findingCountLine,
@@ -33,7 +34,7 @@ import { splitIntoGroups } from "../scouting/split.ts";
 import type { SizedFile } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { readCouplingFacts, type CoChange, type CouplingFacts, type FolderImports, type InternalImport } from "./coupling.ts";
-import { FINDING_RULES, FINDINGS_FORM, findingsAt, knownFindingsRules, MAP_RULES } from "./findings.ts";
+import { FINDING_EXAMPLES, FINDING_RULES, findingProposals, knownFindingsRules, MAP_RULES } from "./findings.ts";
 import { collectOpenJobs, runRecordedJobs } from "./recorded-jobs.ts";
 import { readScoutLog } from "./records.ts";
 import type {
@@ -144,9 +145,8 @@ function recordedPass(
       return prepareRequest(facts, folders, exploration, deliveryDirectory, reasons, await knownRules);
     },
     jobOf: (folders) => ({ kind: "decoupling", folders: [...folders] }),
-    accept: async (_job, report, scoutId) => {
-      const block = objectAt(lastJsonBlock(report), "the block");
-      const proposals = findingsAt(block.findings, "findings");
+    accept: async (_job, given, scoutId) => {
+      const proposals = findingProposals(readAnswer(CODE_FINDINGS, given).findings);
       const added = await addFindings(exploration, proposals, `scout:${scoutId}`, { root: store.root });
       countAdded(added.length);
       return { missed: new Map(), workflows: [] };
@@ -216,10 +216,9 @@ async function prepareRequest(
     ...MAP_RULES,
     ...FINDING_RULES,
     ...knownRules,
-    ...REPORT_SHAPE_RULES,
-    ...FINDINGS_FORM,
+    ...FINDING_EXAMPLES,
   ].join("\n");
-  return { concern, length: "full" };
+  return { concern, answer: CODE_FINDINGS, length: "full" };
 }
 
 async function deliveredFactLines(factsText: string, deliveryDirectory: string): Promise<string[]> {

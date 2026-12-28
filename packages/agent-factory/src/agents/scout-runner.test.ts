@@ -41,6 +41,7 @@ function declarationIn(repo: string): ScoutDeclaration {
     concern: "CONCERN",
     params: { questions: ["QUESTION"], writes: [], length: "normal" },
     mapStore: basename(repo),
+    answerContract: null,
     plan: null,
     commit: git(repo, "rev-parse", "HEAD"),
     agent: { tier: "small", model: "a/m", thinking: null },
@@ -105,6 +106,23 @@ test("a blank report is refused and the scout can hand over again", async () => 
   const { scout } = await run({ ...corrected, id: crypto.randomUUID(), concern: fakePiPrompt(handsOff("  ")) });
   expect([scout.state, scout.report]).toEqual(["failed", null]);
   expect(scout.error).toContain("blank report");
+});
+
+test("a scout with a named contract hands over its answer beside the report, after a call without a fitting one is refused", async () => {
+  const repo = makeRepo();
+  const answer = { summary: "linked", proposals: ["one"], goal_conflicts: [] };
+  const submit = (args: Record<string, unknown>) => callServerTool("factory", "submit_report", { report: "RESULT\nshort", ...args });
+  const asked = { ...threadScout(repo, submit({}) + submit({ answer }) + submit({ answer: { summary: "no lists" } })), answerContract: "planner_done" };
+  const run = async (declaration: ScoutDeclaration) => {
+    git(repo, "update-ref", scoutSnapshotRef(declaration.id), declaration.commit);
+    return (await waitForScout(await startScout(declaration))).scout;
+  };
+
+  const named = await run(asked);
+  const unnamed = await run({ ...asked, id: crypto.randomUUID(), concern: fakePiPrompt(submit({})), answerContract: null });
+
+  expect(named).toMatchObject({ state: "done", report: "RESULT\nshort\n", answer });
+  expect(unnamed).toMatchObject({ state: "done", answer: null });
 });
 
 test("a scout is its caller's, found in a reading folder or a coder's pi-slot", async () => {

@@ -4,9 +4,10 @@
  *
  * - ExplorationJob and Workflow are stored as JSON in the map's store, so changing one changes what earlier records mean
  * - `exploration` is always the memory_store path of an exploration of the plugin memory-store/exploration
- * - Consumes the scout engine's request and run (type only) and the map's resolved store (type only)
+ * - Consumes an agent's answer, the scout engine's request and run (type only) and the map's resolved store (type only)
  * - Provides the shapes to the other modules of ts/explore and to `repo-map populate`
  */
+import type { AgentAnswer } from "../../plugin-kit.ts";
 import type { ScoutRequest } from "../scouting/scout-rounds.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import type { ResolvedStore } from "../store.ts";
@@ -51,8 +52,8 @@ export interface RecordedPass {
   /** refusedBefore: path -> why an earlier scout's result did not count. */
   prepare(paths: readonly string[], deliveryDirectory: string, refusedBefore: ReadonlyMap<string, string>): Promise<ScoutRequest>;
   jobOf(paths: readonly string[]): ExplorationJob;
-  /** Stores what the report holds; throws an Error when it is unusable. Must bear a second call with the same report. */
-  accept(job: ExplorationJob, report: string, scoutId: string): Promise<AcceptedReport>;
+  /** Stores what the scout left; throws an Error when it is unusable. Must bear a second call with the same answer. */
+  accept(job: ExplorationJob, given: AgentAnswer, scoutId: string): Promise<AcceptedReport>;
 }
 
 export interface AcceptedReport {

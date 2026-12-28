@@ -30,7 +30,7 @@ import {
 } from "../plugin-kit.ts";
 import {
   currentFinding, EXPLORATION_RECORD, FINDING_RECORD, isJudgementDue, isResolved, isResolvedAsGone, isSeenBy, OPEN_RESOLUTION, placesLine,
-  repetitionKey, resolvingFinding, type Exploration, type Finding,
+  PROPOSED_FIELDS, repetitionKey, resolvingFinding, type Exploration, type Finding, type FindingProposal,
 } from "./records.ts";
 import {
   briefText, checkedOutcomes, decideExplainerReport, failureChanges, type ExplainerDecision, type ExplainerReport, type ExplainerRun, type UnusedOutcome,
@@ -43,13 +43,14 @@ import {
 
 export {
   COMPLEXITY_SCALE, EXPLORATION_CATEGORIES, GAIN_SCALE, isJudgementDue, isResolved, LEVELS, placesLine, RESOLUTIONS, STATUSES,
-  type ExplainFailure, type Explanation, type Exploration, type Finding, type Level, type Sighting, type Solution,
+  type ExplainFailure, type Explanation, type Exploration, type Finding, type FindingProposal, type Level, type Sighting, type Solution,
 } from "./records.ts";
 export {
-  explanationState, isClosedByExplainer, leftToCleanUp, MAX_CLEANED_TOGETHER, MAX_EXPLAINED_TOGETHER, parseExplainerReport, waitingForExplanation,
+  explanationState, isClosedByExplainer, leftToCleanUp, MAX_CLEANED_TOGETHER, MAX_EXPLAINED_TOGETHER, readExplainerAnswer, waitingForExplanation,
   type ExplainerReport, type ExplainerRun, type ExplainerRunKind, type ExplanationState, type FindingOutcome,
 } from "./explainer.ts";
 export { IMPACTS, type Evidence, type FindingReport } from "./report-tool.ts";
+export type { AgentAnswer } from "../plugin-kit.ts";
 export {
   categoryNumbers, outdatedFindings, REPORTED_EXPLORATION, reportAnswer, type CategoryNumbers, type ImportedFinding, type ReportOutcome, type ReportSource,
 } from "./reported.ts";
@@ -61,8 +62,6 @@ export {
 /** A finder adds and lists findings. */
 export type ExplorationRole = "finder";
 export type ExplorationStart = { goal: string; yardstick: string; repository: string };
-/** What a finder says about a finding; its verdict comes later. */
-export type FindingProposal = Pick<Finding, "title" | "category" | "impact" | "area" | "problem" | "evidence" | "boundary">;
 /** What a caller says to resolve findings; the date of the marking is set here. */
 export interface Resolution {
   resolution: NonNullable<Finding["resolution"]>;
@@ -72,9 +71,8 @@ export interface Resolution {
 }
 
 const FINDING_FIELDS = Object.values(FINDING_RECORD.fields);
-const { title, category, impact, area, problem, evidence, boundary } = FINDING_RECORD.fields;
-/** What a finder writes. */
-const PROPOSAL_FIELDS: typeof FINDING_FIELDS = [title, category, impact, area, problem, evidence, boundary];
+/** What a finder writes. Taken from the record, as a schema knows only the record's own fields. */
+const PROPOSAL_FIELDS: typeof FINDING_FIELDS = Object.keys(PROPOSED_FIELDS).map((name) => FINDING_RECORD.fields[name as keyof typeof PROPOSED_FIELDS]);
 const NON_PROPOSAL_FIELDS = FINDING_FIELDS.filter((field) => !PROPOSAL_FIELDS.includes(field));
 const UNPROPOSED = Object.fromEntries(NON_PROPOSAL_FIELDS.map((field) => [field.name, field.initial]));
 

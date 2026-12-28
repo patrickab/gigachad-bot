@@ -354,7 +354,9 @@ describe("the factory tool's visibility", () => {
       const pi = session(repo);
       await pi.emit("session_start");
       expect(pi.toolNames().filter((name) => pi.toolExposure(name) !== "hidden")).toEqual(["spawn_subagent"]);
-      expect(pi.offeredTool("spawn_subagent").parameters).toEqual(JSON.parse(JSON.stringify(ACTIONS["scouts.start"].params)));
+      const { answer: _forPrograms, ...agentParams } = ACTIONS["scouts.start"].params.properties;
+      const agentSchema = { ...ACTIONS["scouts.start"].params, properties: agentParams };
+      expect(pi.offeredTool("spawn_subagent").parameters).toEqual(JSON.parse(JSON.stringify(agentSchema)));
       expect(cliReads).not.toHaveBeenCalled();
 
       await pi.emit("input", { text: "/skill:factory" });
