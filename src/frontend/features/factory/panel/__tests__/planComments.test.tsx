@@ -34,7 +34,7 @@ const DISCUSSION: PlanDiscussion = { recipient: "chat-1", renderAsk: ({ passage,
 function show(tab: string, discussion: PlanDiscussion | null = DISCUSSION) {
   const document = documentOf(brainstormOverview(BRAINSTORM), "plan-1")!
   const view = (isShown: boolean) => <BrainstormDocument document={document} tab={tab} onSelectTab={() => {}} refusal={null} onDismissRefusal={() => {}}
-    actions={{ brainstorm: { brainstorm: BRAINSTORM } } as OverviewActions} discussion={discussion} isShown={isShown} />
+    actions={{ brainstorm: { brainstorm: BRAINSTORM } } as OverviewActions} belowHeader={null} discussion={discussion} isShown={isShown} />
   const { rerender } = render(view(true))
   return { setShown: (isShown: boolean) => rerender(view(isShown)) }
 }

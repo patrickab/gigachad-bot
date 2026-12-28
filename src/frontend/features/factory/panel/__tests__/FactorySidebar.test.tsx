@@ -326,7 +326,7 @@ describe("FactorySidebar reads", () => {
       if (action === "release.status") return CAPTURED_RELEASE_STATUS
       throw new api.ApiError("unknown", 404, "not_found")
     })
-    const overview = (isShown: boolean) => <FactorySidebar brainstormRef={REF} hasBrainstorm={false} origin={null} isShown={isShown} onOpenItem={vi.fn()} />
+    const overview = (isShown: boolean) => <FactorySidebar brainstormRef={REF} hasBrainstorm={false} origin={null} isShown={isShown} onOpenItem={vi.fn()} selectedId={null} revealDecisionId={null} onRevealed={vi.fn()} />
     const { rerender } = render(overview(true))
     const readCounts = () => [
       ...READS.map((read) => api.callFactory.mock.calls.filter(([action]) => action === read).length),

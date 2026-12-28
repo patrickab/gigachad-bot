@@ -16,12 +16,12 @@ import { OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
 import { LazyPlanGraph } from "./planGraph/LazyPlanGraph"
 import { coderHandle, PLAN_SCOPES, usePlanPages } from "./usePlanPages"
 
-export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown = true, onOpenItem }: {
+export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpenItem }: {
   brainstormRef: BrainstormRef
   origin: string | null
   /** The ids the page's session owns records as. */
   ownIds: readonly string[]
-  isShown?: boolean
+  isShown: boolean
   onOpenItem: (target: DocumentTarget, title: string) => void
 }) {
   const { brainstorm, answer, work, cards, factsById, unloadedPlans } = usePlanPages(brainstormRef, origin, isShown)

@@ -39,7 +39,7 @@ vi.mock("../planGraph/PlanGraphSurface", () => ({
   },
 }))
 
-import type { DocumentTarget, DocumentView } from "../brainstormDocument"
+import { OVERVIEW_TAB, type DocumentTarget, type DocumentView } from "../brainstormDocument"
 import { FactoryGraphPage } from "../FactoryGraphPage"
 import { FactoryItemPage } from "../FactoryItemPage"
 import { FactorySidebar } from "../FactorySidebar"
@@ -47,7 +47,7 @@ import { FactorySidebar } from "../FactorySidebar"
 /** The page of "my-plan", first with the plan at work. */
 function PlanPage() {
   const [view, setView] = useState<DocumentView>("work")
-  return <FactoryItemPage onSelectTab={() => {}} view={view} onSelectView={setView} brainstormRef={REF} origin="mine" itemId="my-plan" onOpenItem={() => {}} onShowDecision={() => {}} />
+  return <FactoryItemPage tab={OVERVIEW_TAB} onSelectTab={() => {}} view={view} onSelectView={setView} isShown discussion={null} brainstormRef={REF} origin="mine" itemId="my-plan" onOpenItem={() => {}} onShowDecision={() => {}} />
 }
 
 /** The graph of all plans and beside it the page of what was opened in it. */
@@ -55,8 +55,8 @@ function AllPlans() {
   const [itemId, setItemId] = useState<string | null>(null)
   const open = ({ documentId }: { documentId: string }) => setItemId(documentId)
   return <>
-    <FactoryGraphPage brainstormRef={REF} origin="mine" ownIds={["mine"]} onOpenItem={open} />
-    {itemId && <section aria-label="Page"><FactoryItemPage onSelectTab={() => {}} key={itemId} brainstormRef={REF} origin="mine" itemId={itemId} onOpenItem={open} onShowDecision={() => {}} /></section>}
+    <FactoryGraphPage brainstormRef={REF} origin="mine" ownIds={["mine"]} isShown onOpenItem={open} />
+    {itemId && <section aria-label="Page"><FactoryItemPage key={itemId} tab={OVERVIEW_TAB} onSelectTab={() => {}} view="details" onSelectView={() => {}} isShown discussion={null} brainstormRef={REF} origin="mine" itemId={itemId} onOpenItem={open} onShowDecision={() => {}} /></section>}
   </>
 }
 
@@ -132,7 +132,7 @@ it("opens a started plan's card at work and another plan's at its details", asyn
   const opened: DocumentTarget[] = []
   const started = { ...planItem("my-plan", 7, ["mine"]), approved: "yes" as const, factory_plans: ["factory-plan"] }
   renderPlans({ ...WITH_WORK, logs: { ...WITH_WORK.logs, plan: { seq: 8, items: [started, planItem("other-plan", 8, ["mine"])] } } },
-    <FactorySidebar brainstormRef={REF} hasBrainstorm origin="mine" isShown onOpenItem={(target) => opened.push(target)} selectedId={null} />)
+    <FactorySidebar brainstormRef={REF} hasBrainstorm origin="mine" isShown onOpenItem={(target) => opened.push(target)} selectedId={null} revealDecisionId={null} onRevealed={() => {}} />)
   fireEvent.click(await screen.findByRole("button", { name: "my-plan" }))
   press("other-plan")
   expect(opened.map(({ documentId, view }) => [documentId, view])).toEqual([["my-plan", "work"], ["other-plan", "details"]])
@@ -159,8 +159,8 @@ it("points the graph to a specification's latest wave, and the tree to a wave's 
     ] },
     work: { nodes: [planWork("my-plan"), ...["wave-1", "wave-2"].map((id): WorkNode => ({ ...planWork(id), kind: "wave", parent: "my-plan" }))] },
   }
-  const pageOf = (itemId: string, tab?: string) =>
-    <FactoryItemPage onSelectTab={() => {}} view="work" onSelectView={() => {}} brainstormRef={REF} origin="mine" itemId={itemId} tab={tab} onOpenItem={() => {}} onShowDecision={() => {}} />
+  const pageOf = (itemId: string, tab: string = OVERVIEW_TAB) =>
+    <FactoryItemPage onSelectTab={() => {}} view="work" onSelectView={() => {}} isShown discussion={null} brainstormRef={REF} origin="mine" itemId={itemId} tab={tab} onOpenItem={() => {}} onShowDecision={() => {}} />
   renderPlans(answer, pageOf("my-plan", "specification"))
   expect(await screen.findByRole("status", { name: "Selected node" })).toHaveTextContent("wave-2")
   cleanup()
@@ -198,7 +198,7 @@ it("serves panel and graph with one read, and keeps the graph's layout through a
   })
   const brainstormReads = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.get").length
   renderPlans(answerWith("no"), <>
-    <FactorySidebar brainstormRef={REF} hasBrainstorm origin="mine" isShown onOpenItem={() => {}} selectedId={null} />
+    <FactorySidebar brainstormRef={REF} hasBrainstorm origin="mine" isShown onOpenItem={() => {}} selectedId={null} revealDecisionId={null} onRevealed={() => {}} />
     <PlanPage />
   </>)
   await findGraph()
