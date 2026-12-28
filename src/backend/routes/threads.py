@@ -27,6 +27,7 @@ from websockets.exceptions import ConnectionClosed
 from backend import thread_feed
 from backend.http_plumbing import content_policy, http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
+from backend.reverse_proxy import relay_until_first_ends
 from backend.routes.deps import (
     FOREIGN_THREAD,
     Configs,
@@ -874,16 +875,11 @@ async def _browser_stream_to_panel(websocket: WebSocket, upstream: ClientConnect
 
 async def _relay_browser_stream(websocket: WebSocket, upstream: ClientConnection) -> None:
     """Relay both ways until either side closes, then close the other with the same code and reason."""
-    relays = [
-        asyncio.create_task(_panel_to_browser_stream(websocket, upstream)),
-        asyncio.create_task(_browser_stream_to_panel(websocket, upstream)),
-    ]
     try:
-        await asyncio.wait(relays, return_when=asyncio.FIRST_COMPLETED)
+        await relay_until_first_ends(
+            _panel_to_browser_stream(websocket, upstream), _browser_stream_to_panel(websocket, upstream)
+        )
     finally:
-        for relay in relays:
-            relay.cancel()
-        await asyncio.gather(*relays, return_exceptions=True)
         await upstream.close()
     if websocket.client_state == WebSocketState.CONNECTED:
         code = _sendable_close_code(upstream.close_code, status.WS_1011_INTERNAL_ERROR)
