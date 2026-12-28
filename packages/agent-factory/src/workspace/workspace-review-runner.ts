@@ -108,7 +108,7 @@ async function review(record: WorkspaceRecord, isStopping: () => boolean): Promi
       briefInstruction(record.review?.brief),
       "Judge its robustness too: failure paths, races and edge cases.",
       "This review opens no preview and judges no UI: the user checks that. List no `ui_checks`.",
-      `Only critical and high findings ask for changes; medium ones are kept. Finish with ${VERDICT_ENDING}.`,
+      VERDICT_ENDING,
       ...earlierFindingsSection(earlierFindings),
     ].join("\n");
     const prompt = composedPrompt(await compose("reviewer", { root: folder, ...map.inputs, request: record.title, instruction }));

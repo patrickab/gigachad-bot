@@ -3,7 +3,7 @@ import { obj, str, type Static } from "harness-bridge/schema";
 import type { AgentContract } from "./contract.ts";
 
 const SUBMIT_REPORT_SCHEMA = obj({
-  report: str({ description: "The whole report, in the form your instructions and brief ask for; not blank" }),
+  report: str({ description: "The whole report, in the form your instructions and brief ask for, a JSON block the brief asks for included; not blank" }),
 });
 
 export type SubmitReport = Static<typeof SUBMIT_REPORT_SCHEMA>;

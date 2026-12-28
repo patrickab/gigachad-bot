@@ -36,6 +36,7 @@ export {
   IMPACTS,
   SEVERITIES,
   earlierFinding,
+  findSeverity,
   finding,
   findingAnswer,
   findingRuling,

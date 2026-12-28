@@ -305,17 +305,18 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 `defaults.yaml`'s `agents` sets the extensions every agent's Pi loads and per role the extension tools, hidden tools and prompt fragments; `<home>/agents.yaml` replaces each key it sets whole.
 
 **What defines an agent**:
-- `agents/<role>.md` at the repository's root: its general prompt and built-in tools, usable without the factory, so it names nothing of the factory
-- `protocol/<role>.md`: what the factory adds to that prompt, read as its continuation; the coder's and documenter's is in `src/agents/prompts.ts`. `protocol/goal-links.md` and `protocol/read-only-shell.md` are shared by several roles
-- Its row of `ROLES` (`src/agents/agent-roles.ts`): the factory tools it sees
+- `agents/<role>.md` at the repository's root: its general prompt and built-in tools. It names nothing of the factory and lacks the rules the role shares with others, so a run with the definition alone goes without them
+- `protocol/<role>.md`: what the factory adds for this role alone, read as the definition's continuation; the documenter has none. The fast lane gets `protocol/fast-lane.md` in place of both
+- `protocol/<concern>.md`: a rule several roles are given, in one file
+- Its row of `ROLES` (`src/agents/agent-roles.ts`): which of these files it gets, in which order, and the factory tools it sees
+- `src/agents/prompts.ts`: reads each file as one constant and holds text itself only where code needs the value
 - `agents/contracts/` at the repository's root: what a role hands over with, one contract per file. Each is a tool of the tool server; what only the receiver can check is a check in the receiver's module, mapped by contract name in `src/actions/hand-over-tool.ts` and passed by the launch as `handOver.check` (else a text answer goes unchecked), the stored hand-over in `src/agents/hand-over.ts`
-- For a role without a contract there, the TypeScript schema beside the code that takes the answer: its answer format
 - What a thread starts with: `src/agents/thread-agent.ts`
 
 The **tool server** (one per machine, on demand) serves a run's token only its granted tools, each call in a child `src/agent-call.ts`. Only `factory_message` runs in the server itself, the one holder of the message pools (`src/agents/message-host.ts`); every other process uses `src/agents/message-client.ts`. Orchestrator and coder threads resume across turns; others end revoked.
 
 **Coder threads**:
-- `agents/coder.md` and `agents/documenter.md` at the repository's root hold their general rules and built-in tools; a rule both share stands in both files with the same words, because the format has no include
+- `agents/coder.md` and `agents/documenter.md` at the repository's root hold what is special to each and their built-in tools; what both are told stands in `protocol/task-agent.md`, what the fast lane is told too in `protocol/every-task.md`
 - `harnesses` in `agents.yaml` (tier → harness; the Pi engine serves `pi-bare` only)
 - The task runner steers the thread through harness-bridge run hooks: a write outside the worktree is denied, between steps it syncs the target and tells the output limits' report or stop, at a run end it runs the round's pipeline
 - The coder asks and tells its partner with `factory_message`; the runner fetches the coder's messages itself and pauses the task on a question without a `default` ([A coder's messages](.docs/planning.md#a-coders-messages))

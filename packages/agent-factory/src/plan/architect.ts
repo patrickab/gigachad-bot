@@ -143,7 +143,7 @@ async function architectBrief(input: ArchitectInput, worktree: string, sessionId
     planContracts: (await contractsSection(input.plan)).join("\n").trim(),
     openGraph: input.openGraph,
     header: `# Architecting the plan ${input.plan}\n\nThe code is in ${worktree} (the plan's central branch, read only).`,
-    instruction: `Set the links of this plan's goals with graph.apply (see "Links between goals") and write the contracts between its specifications with contract_write, then, as the last thing you do, call ${ARCHITECT_DONE.name}: your decisions and per specification id the contracts it provides and consumes.`,
+    instruction: `Set the links of this plan's goals and write the contracts between its specifications, then hand over with ${ARCHITECT_DONE.name}.`,
   });
   return composedPrompt(context);
 }

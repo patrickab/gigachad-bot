@@ -24,7 +24,7 @@ import { commitMessageFallback, handedOverMessage, type CommitMessage } from "./
 import { reviewPatch } from "./reviewer.ts";
 
 const PATCH_MAX_CHARS = 100_000;
-const INSTRUCTION = "Hand over the commit message of the change above, with its changelog entry.";
+const INSTRUCTION = `Hand over the commit message of the change above and its changelog entry with \`${COMMIT_MESSAGE.name}\`.`;
 
 export interface CommitWriterLaunch {
   /** At a detached checkout of the change: the committer may read its files. */

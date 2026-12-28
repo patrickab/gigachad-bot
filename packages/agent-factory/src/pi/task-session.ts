@@ -48,7 +48,7 @@
  *   runs, its mainBranch's tip is merged into the worktree (`task/worktree-sync.ts` `boundarySync`)
  */
 import { dirname } from "node:path";
-import { CODER_DONE, COMMIT_MESSAGE } from "agent-definitions/contracts";
+import { checkWritten, CODER_DONE, COMMIT_MESSAGE } from "agent-definitions/contracts";
 import type {
   AgentBeforeSettleEvent,
   AgentBeforeSettleEventResult,
@@ -543,6 +543,20 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     });
   };
 
+  /** Counts the step's hand-over calls that Pi refused by their schema: it validates before it would run the tool. */
+  const countSchemaRefusals = async ({ message, toolResults }: TurnEndEvent, ctx: ExtensionContext): Promise<void> => {
+    for (const { toolCallId, toolName, isError, content } of toolResults) {
+      const contract = [CODER_DONE, COMMIT_MESSAGE].find(({ name }) => name === toolName);
+      if (contract === undefined || !isError || message.role !== "assistant") continue;
+      // The tool's own refusals start with its name and are counted already.
+      const isAnsweredByTool = content.some((part) => part.type === "text" && part.text.startsWith(`${toolName}: `));
+      if (isAnsweredByTool) continue;
+      const call = message.content.find((part) => part.type === "toolCall" && part.id === toolCallId);
+      if (call?.type !== "toolCall" || checkWritten<unknown>(contract, call.arguments).ok) continue;
+      await takeCoderHandOver(deps(ctx).contextSession(), contract, call.arguments);
+    }
+  };
+
   const runVerb = async (args: string, ctx: ExtensionContext): Promise<OpResult> => {
     const ops = deps(ctx);
     const [verb] = args.trim().split(/\s+/, 1);
@@ -678,6 +692,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     async turnEnd(event, ctx) {
       const current = session.snapshot;
       if (current?.state !== "running" || event.outcome !== "completed") return;
+      await countSchemaRefusals(event, ctx);
       handOverOf(ctx).stepEnded(event.toolResults.map(({ toolName }) => toolName));
       const wasEnding = isRunEnding;
       isRunEnding = false;

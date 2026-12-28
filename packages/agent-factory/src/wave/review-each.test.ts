@@ -14,7 +14,7 @@ import { afterAll, afterEach, describe, expect, spyOn } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
-import type { Finding } from "agent-definitions/contracts";
+import type { EarlierFinding, Finding } from "agent-definitions/contracts";
 import { callAction } from "../core.ts";
 import { commitSettings, git, noted, prompts, until } from "../base/base-test-kit.ts";
 import { contractsSection, dueReviews, handOverVerdicts, reviewFit, type ReviewEachDeps } from "./review-each.ts";
@@ -60,7 +60,7 @@ type Call = { key: string; prompt: string; diff: string | null; base: string; st
  * The wave's reviewer without its agent: it notes its calls and waits for `$FAKE_REVIEW_GATE`, rejects the tasks
  * `rejected` with a high finding of `finding` and a medium one, and approves all else.
  */
-function standInReviewer(rejected: string[] = [], finding = "x is wrong"): void {
+function standInReviewer(rejected: string[] = [], finding = "x is wrong", earlier: EarlierFinding[] = []): void {
   const note = (kind: string, value: unknown) => appendFileSync(process.env.FAKE_PI_LOG!, `${kind} ${JSON.stringify(value)}\n`);
   const review = async ({ prompt, diff, base, sessionId, agent }: reviewers.ReviewerLaunch): Promise<reviewers.ReviewerRun> => {
     const key = /Review task (\S+)/.exec(prompt)?.[1] ?? "wave";
@@ -74,7 +74,7 @@ function standInReviewer(rejected: string[] = [], finding = "x is wrong"): void 
       { id: "rejecting", file: "x.txt", line: 1, severity: "high" as const, claim: finding, failing_scenario: "an empty x", fix: "fill x\nthen stop" },
       { id: "kept", file: "x.txt", line: null, severity: "medium" as const, claim: "style", failing_scenario: null, fix: null },
     ] : [];
-    return { status: "ok", findings, earlier: [], uiChecks: [], sessionId, agent, usage: NO_USAGE, wallMs: 0, edited: [] };
+    return { status: "ok", findings, earlier, uiChecks: [], sessionId, agent, usage: NO_USAGE, wallMs: 0, edited: [] };
   };
   standIns.push(spyOn(reviewers, "runReviewer").mockImplementation(review));
 }
@@ -482,6 +482,22 @@ test("the final review gets the handoff of a task without a review of its own, n
   expect([prompt.includes("figures of a"), prompt.includes("figures of b")]).toEqual([false, true]);
 });
 
+test("the final review is told of a finding its task's last review only kept open, and that a ruling approved it", async () => {
+  const repo = await waveRepo();
+  standInReviewer();
+  const agent = { tier: "small" as const, model: "test/reviewer", thinking: null };
+  const nit = { id: "nit", file: "a.txt", line: 1, severity: "medium" as const, claim: "KEPT-NIT", failing_scenario: null, fix: null };
+  const bug = { ...nit, id: "bug", severity: "high" as const, claim: "WAIVED-BUG" };
+  const earlier = [{ finding: "nit", is_settled: false, reason: "unchanged" }];
+  await appendWaveEvent(WAVE(), { kind: "task_review", key: "a", taskId: taskId(1), round: 2, tree: "t", base: "b", change: "c", contracts: null, sessionId: taskId(1), agent, verdict: "rejected", status: "ok", findings: [bug, nit], earlier, usage: NO_USAGE, wallMs: 1 });
+  await appendWaveEvent(WAVE(), { kind: "finding_ruling", key: "a", round: 2, rulings: [{ finding: "bug", must_fix: false, reason: "wrong" }] });
+  const { fold } = await readWave(WAVE());
+  const diff = await treeDiff(reviewEachDeps.exec, repo, fold.base, git(repo, "rev-parse", `${BRANCH}^{tree}`));
+  await reviewFit(fold, { commit: git(repo, "rev-parse", BRANCH), round: 1, diff, contracts: await contractsSection(fold), since: null }, { ...reviewEachDeps, env: process.env, log: () => undefined });
+  const { prompt } = noted<Call>("reviewed").at(-1)!;
+  expect([prompt.includes("Task a, round 2: rejected, approved by the orchestrator's ruling"), prompt.includes("KEPT-NIT")]).toEqual([true, true]);
+});
+
 test("the final review is told the last verdict on a task and of no review that failed", async () => {
   const repo = await waveRepo();
   const agent = { tier: "small" as const, model: "test/reviewer", thinking: null };
@@ -499,8 +515,12 @@ test("the final review is told the last verdict on a task and of no review that 
 
 test("the fix task of a rejected final review holds its rejecting findings whole, with the ids the wave's record holds", async () => {
   await waveRepo();
-  standInReviewer(["wave"]);
+  standInReviewer(["wave"], "x is wrong", [{ finding: "rejecting", is_settled: false, reason: "x is still empty" }]);
   installStandInRunners(["task"]);
+  // The reviewer keeps a finding open only after a round that found it.
+  const agent = { tier: "small" as const, model: "test/reviewer", thinking: null };
+  const found = { id: "rejecting", file: "x.txt", line: 1, severity: "high" as const, claim: "x is wrong", failing_scenario: null, fix: null };
+  await appendWaveEvent(WAVE(), { kind: "review", round: 1, contracts: null, sessionId: WAVE(), agent, verdict: "rejected", status: "ok", findings: [found], usage: NO_USAGE, wallMs: 1 });
   const running = runWave(WAVE());
   const fixTask = async () => (await readWave(WAVE())).fold.tasks.find((task) => task.key === "fix-1");
   await until(async () => (await fixTask()) !== undefined);
@@ -509,9 +529,9 @@ test("the fix task of a rejected final review holds its rejecting findings whole
   await pokeWave(WAVE());
   await running;
   const { fold } = await readWave(WAVE());
-  const [rejecting, kept] = fold.reviews[0]!.findings;
+  const [rejecting, kept] = fold.reviews.at(-1)!.findings;
   const request = taskMarkdown((await fixTask())!);
-  expect([request.includes(findingText(rejecting!)), request.includes(kept!.id)]).toEqual([true, false]);
+  expect([request.includes(findingText(rejecting!)), request.includes("Still open: x is still empty"), request.includes(kept!.id)]).toEqual([true, true, false]);
 }, 30_000);
 
 describe("the final review's report", () => {

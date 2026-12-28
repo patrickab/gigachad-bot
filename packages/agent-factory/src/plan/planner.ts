@@ -248,7 +248,7 @@ async function plannerBrief(run: PlannerRun, { openGraph, messages }: PlannerBri
     messages,
     header: `# Planning the links between open plans\n\nYou are asked about the plans ${askedPlanNames}. The code is in ${worktree} (the target branch, read only).`,
     request: run.request ?? undefined,
-    instruction: `Set the links of the asked plans right with graph.apply, then hand over your result with ${PLANNER_DONE.name}.`,
+    instruction: `Set the links of the asked plans right, then hand over with ${PLANNER_DONE.name}.`,
   });
   return composedPrompt(context);
 }

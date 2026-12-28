@@ -18,6 +18,12 @@ A goal is one specification of a plan, built by one wave. A link says that a goa
 - A plan lands as a whole once its target holds every wave its goals link to. So one link lets a whole plan wait for another plan's landing
 - A link into another repository holds the wave until the other has merged there
 
+**What a wave already built** (actions of the `factory` tool)
+
+- `waves.get`: a wave's tasks with their ids and states
+- `tasks.get`: a task's state and hand-over; with `part` its brief, messages, failed checks or files
+- `tasks.diff`: a task's changed files; with `paths` their code
+
 **Reading and changing the graph** (actions of the `factory` tool; goals and plans are named by their ids)
 
 - `graph.get`: every open plan with its goals, their states and links, and the graph's `revision`
