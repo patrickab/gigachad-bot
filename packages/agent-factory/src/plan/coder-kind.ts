@@ -121,7 +121,7 @@ async function partnerMember({ pool, partner }: CoderSeat, isAboveViewer: boolea
     return {
       address: partner,
       name: "orchestrator",
-      role: "Plans the wave's tasks and answers for its contracts. Ask it for a decision your request and contracts do not settle, and tell it what another task has to know: it passes that on",
+      role: "Plans the wave's tasks and answers for its contracts. Ask it for a decision your request and contracts do not settle, and tell it what changes a goal or a contract",
       isAboveViewer,
     };
   }

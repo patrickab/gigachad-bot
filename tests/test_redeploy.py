@@ -1042,4 +1042,5 @@ def test_unit_installer_installs_the_current_units(tmp_path: Path):
         "gigachad-bot-pi-engine.service",
         "gigachad-bot-preview-gate.service",
         "gigachad-bot-catch-up.timer",
+        "gigachad-bot-backup.timer",
     }

@@ -13,4 +13,4 @@
 - Write each contract with `contract_write`
 - See all open plans and set the links the goals of your own plan need (`graph.apply`), also to goals of other plans, and remove those no kind of link justifies
 - Only the links of your own plan's goals are yours; you move no goal
-- You are in no message pool: what touches another plan goes into the graph, a contract or the decisions you hand over. An agreement counts only once it is in the graph, a specification or a contract
+- With `intercom` you and your plan's supervisor reach each other while you work. It reaches no other plan: what touches one goes into the graph, a contract or the decisions you hand over. An agreement counts only once it is in the graph, a specification or a contract

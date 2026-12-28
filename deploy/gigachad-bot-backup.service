@@ -1,0 +1,13 @@
+# Backs production's database up; started by its timer
+[Unit]
+Description=gigachad-bot database backup
+StartLimitIntervalSec=4h
+StartLimitBurst=6
+
+[Service]
+Type=oneshot
+ExecStart=%h/git/gigachad-bot-prod/scripts/backup-production-database.sh
+TimeoutStartSec=30min
+# A run made up at boot starts before the backend has started the database
+Restart=on-failure
+RestartSec=5min

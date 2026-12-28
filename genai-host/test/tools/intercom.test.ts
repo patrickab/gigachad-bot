@@ -181,6 +181,33 @@ describe("a message", () => {
   });
 });
 
+describe("a hidden session, e.g. a factory agent", () => {
+  const HIDDEN = "hidden-agent" as SessionId;
+  const hiddenAgent = () => fakeSession(HIDDEN, { title: "architect", status: "running", visibility: "hidden" });
+
+  test("is not listed, not even by query, and refused as recipient", async () => {
+    const alpha = await (await startIntercom(new FakeSessionEngine(hiddenAgent(), ...alphaAndBeta()))).as(ALPHA);
+
+    expect(await listedSessions(alpha)).not.toContain(HIDDEN);
+    expect(await listedSessions(alpha, "architect")).toEqual([]);
+    expect((await alpha({ action: "send", to: HIDDEN, message: "Hello" })).isError).toBe(true);
+  });
+
+  test("gives back what waited for it from before it was hidden", async () => {
+    const engine = new FakeSessionEngine(...alphaAndBeta());
+    const { pools, as } = await startIntercom(engine);
+    const alpha = await as(ALPHA);
+    await as(BETA);
+    engine.unreachable.add(BETA);
+    await untilEngineFails(engine, () => alpha({ action: "send", to: BETA, message: "Check the null case" }));
+
+    engine.sessions.set(BETA, fakeSession(BETA, { visibility: "hidden" }));
+    pools.standingChanged(BETA);
+
+    expect((await receivedBy(engine, ALPHA))[0]).toContain("Check the null case");
+  });
+});
+
 describe("a question", () => {
   test("needs a default, as nobody is above anybody", async () => {
     const alpha = await (await startIntercom(new FakeSessionEngine(...alphaAndBeta()))).as(ALPHA);

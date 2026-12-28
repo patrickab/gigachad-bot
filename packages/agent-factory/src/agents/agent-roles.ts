@@ -92,7 +92,7 @@ const TASK_READS = ["tasks.get", "tasks.diff", "waves.get"] as const;
 // A user extension's tool stays visible to the roles that edit files
 const EDITING_TOOLS = {
   actions: [...TASK_READS] as const,
-  factoryTools: ["factory", "report_finding", "map_read", "map_write", "factory_message", "app", "browser", "coder_done", "commit_message"],
+  factoryTools: ["factory", "report_finding", "map_read", "map_write", "intercom", "app", "browser", "coder_done", "commit_message"],
   otherTools: "every-loaded",
 } satisfies RoleTools;
 const SCOUT_TOOLS = {
@@ -113,7 +113,7 @@ const EXPLAINER_TOOLS = {
 // It reads every wave; its other task and wave actions act on its own wave only (`factory-tool.ts`)
 const ORCHESTRATOR_TOOLS = {
   actions: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", ...TASK_READS, "graph.get", "graph.goal", "graph.apply"] as const,
-  factoryTools: ["factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done", "rule_on_findings", "wave_changelog"],
+  factoryTools: ["factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "intercom", "app", "browser", "orchestration_done", "rule_on_findings", "wave_changelog"],
   get otherTools(): string[] {
     return [...agentDefinition("orchestrator").layers.tools, ...PRUNING_TOOLS];
   },
@@ -126,24 +126,23 @@ const COMMITTER_TOOLS = {
     return agentDefinition("committer").layers.tools;
   },
 } satisfies RoleTools;
-// No factory_message: an architect has no seat in a message pool
 const ARCHITECT_TOOLS = {
   actions: [...TASK_READS, "waves.list", "graph.get", "graph.goal", "graph.apply"] as const,
-  factoryTools: ["factory", "map_read", "contract_write", "report_finding", "architect_done"],
+  factoryTools: ["factory", "map_read", "contract_write", "report_finding", "intercom", "architect_done"],
   get otherTools(): string[] {
     return agentDefinition("architect").layers.tools;
   },
 } satisfies RoleTools;
 const PLANNER_TOOLS = {
   actions: [...TASK_READS, "waves.list", "graph.get", "graph.goal", "graph.apply"] as const,
-  factoryTools: ["factory", "map_read", "factory_message", "planner_done"],
+  factoryTools: ["factory", "map_read", "intercom", "planner_done"],
   get otherTools(): string[] {
     return agentDefinition("planner").layers.tools;
   },
 } satisfies RoleTools;
 const REVIEWER_TOOLS = {
   actions: [],
-  factoryTools: ["read_diff", "app", "browser", "report_finding", "notify_supervisor", "submit_verdict"],
+  factoryTools: ["read_diff", "app", "browser", "report_finding", "notify_supervisor", "intercom", "submit_verdict"],
   get otherTools(): string[] {
     return agentDefinition("reviewer").layers.tools;
   },
@@ -362,7 +361,7 @@ export const SUPERVISOR_TOOLS = {
     "workspaces.rename",
     "workspaces.release",
   ] as const,
-  factoryTools: ["factory", "spawn_subagent", "brainstorm", "factory_message"],
+  factoryTools: ["factory", "spawn_subagent", "brainstorm", "intercom"],
   otherTools: "every-loaded",
 } satisfies RoleTools;
 

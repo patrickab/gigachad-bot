@@ -12,7 +12,7 @@ import { randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import type { Address, MessageId, NewPoolMessage, PoolMessage, PostAddress } from "harness-bridge/message-pools";
 import { errorText, FactoryError } from "../base/util.ts";
-import type { MessageHost, MessageRequest, PendingMessage } from "./message-host.ts";
+import type { MessageHost, MessageRequest, MessageTrace, PendingMessage } from "./message-host.ts";
 import type { FactoryMessageData } from "./messages.ts";
 import { control, ToolServerGoneError, toolServerPaths } from "./tool-server.ts";
 
@@ -21,10 +21,10 @@ export type PoolQuestion = Extract<PoolMessage, { kind: "question" }>;
 /** A change of servers costs one or two attempts; more means that the server keeps dying. */
 const MAX_ATTEMPTS = 5;
 
-let hostOfThisProcess: MessageHost | null = null;
+let hostOfThisProcess: Pick<MessageHost, "answer"> | null = null;
 
 /** The client of this process talks to `host` instead of the tool server; null: the tool server again. For tests. */
-export function pointClientAt(host: MessageHost | null): void {
+export function pointClientAt(host: Pick<MessageHost, "answer"> | null): void {
   hostOfThisProcess = host;
 }
 
@@ -53,9 +53,18 @@ export function openQuestions(to: Address): Promise<PoolQuestion[]> {
  * this, so it starts no tool server on a machine that never stored a message.
  */
 export async function pendingPosts(): Promise<PostAddress[]> {
-  const hasStore = hostOfThisProcess !== null || existsSync(toolServerPaths().messages);
-  if (!hasStore) return [];
+  if (!hasStore()) return [];
   return ask({ op: "pendingPosts" });
+}
+
+/** Every message still stored, oldest first; like `pendingPosts` it starts no tool server without a store. */
+export async function messageHistory(): Promise<MessageTrace[]> {
+  if (!hasStore()) return [];
+  return ask({ op: "messageHistory" });
+}
+
+function hasStore(): boolean {
+  return hostOfThisProcess !== null || existsSync(toolServerPaths().messages);
 }
 
 /** Someone ended, or who is in charge changed. A hint for speed: correctness never depends on it. */

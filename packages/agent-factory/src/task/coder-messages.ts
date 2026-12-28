@@ -6,7 +6,7 @@
  */
 import type { PoolMessage } from "harness-bridge/message-pools";
 import type { State } from "../answers.ts";
-import { messageData } from "../agents/messages.ts";
+import { messageData, parsePool } from "../agents/messages.ts";
 
 /**
  * Whether `message` waiting for the coder of a task AT REST starts a run now.
@@ -14,11 +14,13 @@ import { messageData } from "../agents/messages.ts";
  * - `stateAt`: when the task got its state (`Snapshot.at`). A message from before a cancel does not undo it; it is given
  *   with the next run
  * - `questionMessage` absent while `waiting_answer`: the question was asked before the pools, any message answers it
+ * - A message of the wave's pool, from another coder or a reviewer, starts nothing: only the coder's partner does
  * - Whether the task's wave still takes work is the caller's to check
  */
 export function takesUp(task: { state: State | null; stateAt: string | null; questionMessage?: string; isWaveTask: boolean }, message: PoolMessage): boolean {
   const { state, stateAt, questionMessage, isWaveTask } = task;
   if (state === null || state === "merging") return false;
+  if (parsePool(message.pool)?.kind === "wave") return false;
   if (state === "waiting_answer") return questionMessage === undefined || endsPause(questionMessage, message);
   const isDoneInWave = state === "done" && isWaveTask;
   const isFromBeforeCancel = state === "cancelled" && stateAt !== null && message.at <= stateAt;

@@ -880,6 +880,20 @@ function figuresExportSample(): FiguresExport {
         steps: [], tests: null, merges: 2,
       },
     ],
+    messages: [
+      {
+        id: "5b1c0000-1111-4222-8333-944445555666", kind: "question", pool: "wave", wave: WAVE_ID,
+        fromRole: "coder", toRole: "coder", fromTask: TASK_ID, toTask: openTaskId,
+        sentAt: "2025-01-02T10:06:00.000Z", settledAt: "2025-01-02T10:06:02.000Z", outcome: "delivered", settleMs: 2000,
+        answeredAt: "2025-01-02T10:08:00.000Z", answerMs: 120_000,
+      },
+      {
+        id: "5b1c0001-1111-4222-8333-944445555666", kind: "message", pool: "repository", wave: null,
+        fromRole: "supervisor", toRole: null, fromTask: null, toTask: null,
+        sentAt: "2025-01-02T10:07:00.000Z", settledAt: null, outcome: null, settleMs: null,
+        answeredAt: null, answerMs: null,
+      },
+    ],
   };
 }
 

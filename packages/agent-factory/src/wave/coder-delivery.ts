@@ -69,7 +69,7 @@ export async function sayToCoder(seat: CoderSeat, text: string, speaker: Speaker
   if (author !== undefined) await tellOrchestrator(seat, author, text);
 }
 
-/** A plain message without `author`: the orchestrator reads it at its next turn and is not woken. */
+/** A plain message without `author`: the orchestrator reads it in its running or next turn and is not woken. */
 async function tellOrchestrator(seat: CoderSeat, author: "owner" | "supervisor", text: string): Promise<void> {
   const partner = parsePost(seat.partner);
   const coder = parsePost(seat.post);

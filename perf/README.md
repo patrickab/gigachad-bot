@@ -119,7 +119,7 @@ One folder for all instances of the machine: `$GIGACHAD_PERF_DIR`, else `${XDG_S
 
 ## Factory records
 
-What the agent factory did: one row per finished wave, task, agent, review and gate run, and [what its reviews read and said](#reviews-and-translations). They are not performance records:
+What the agent factory did: one row per finished wave, task, agent, review and gate run, per message between its agents, and [what its reviews read and said](#reviews-and-translations). They are not performance records:
 
 - They are **kept for good**: no age or size limit, and `perf.compact` never touches them. A wave the factory forgets stays here
 - They lie apart, in `$GIGACHAD_FACTORY_RECORDS_DIR`, else `${XDG_STATE_HOME:-~/.local/state}/gigachad-bot/factory-records`, readable by the user only. `GIGACHAD_PERF_DIR` does not move them
@@ -137,11 +137,11 @@ What the agent factory did: one row per finished wave, task, agent, review and g
 ```python
 from perf.factory_records import WAVES, scan, sizes
 
-scan(WAVES).collect()  # also TASKS, AGENTS, REVIEWS, GATES
+scan(WAVES).collect()  # also TASKS, AGENTS, REVIEWS, GATES, MESSAGES
 sizes()  # per table: rows, bytes, oldest and newest row, bytes_per_week
 ```
 
-- Every row has `at` (when what it tells of ended), `release` (the factory release that computed it) and `exportedAt`
+- Every row has `at` (when what it tells of ended; for `MESSAGES` when it was sent), `release` (the factory release that computed it) and `exportedAt`
 - Join on `wave`, or on `task` (a task's id). Null means unknown, never 0
 - `bytes_per_week` is the growth over the last 4 weeks, null for a table that does not reach back that far
 

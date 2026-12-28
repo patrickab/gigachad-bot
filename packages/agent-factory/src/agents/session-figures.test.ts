@@ -95,10 +95,10 @@ describe("sessionFigures", () => {
       assistant(45, 1, [question("factory_ask_supervisor")]),
       result(46, "factory_ask_supervisor", "asked"),
       user(50),
-      assistant(55, 1, [{ name: "factory_message", arguments: { action: "send", to: "planner", message: "m" } }]),
+      assistant(55, 1, [{ name: "intercom", arguments: { action: "send", to: "planner", message: "m" } }]),
       user(60),
-      assistant(65, 1, [{ name: "factory_message", arguments: { action: "ask", to: "supervisor", message: "q" } }]),
-      result(66, "factory_message", "stored"),
+      assistant(65, 1, [{ name: "intercom", arguments: { action: "ask", to: "supervisor", message: "q" } }]),
+      result(66, "intercom", "stored"),
       user(72),
     ]).waitingMs;
     expect(waiting).toBe((6 + 15 + 10 + 7) * 1000);
@@ -106,7 +106,7 @@ describe("sessionFigures", () => {
   });
 
   test("a question in a task's session is left to the task's own waiting time", () => {
-    const ask = { name: "factory_message", arguments: { action: "ask", to: "partner", message: "q" } };
+    const ask = { name: "intercom", arguments: { action: "ask", to: "partner", message: "q" } };
     const taskEntry = { type: "custom", customType: "factory-task", timestamp: at(0), data: {} };
     expect(sessionFigures([taskEntry, user(1), assistant(5, 1, [ask]), user(20)]).waitingMs).toBe(0);
   });

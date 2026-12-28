@@ -6,7 +6,7 @@
  * - Trap: Pi stamps a message with its start and the entry with its end; a thread's transcript has the end only, so its
  *   model call starts at the message before it
  * - Estimates (tool argument and result tokens) are characters / `CHARS_PER_TOKEN` of `agent-contexts.ts`, rounded up
- * - The one home of the file-change tools and of what an ask is (`task/output-limits.ts`), of the bash exit rule
+ * - The one home of the file-change tools, of the message tool's names and of what an ask is (`task/output-limits.ts`), of the bash exit rule
  *   (`agents/tool-failures.ts`) and of the probe rule (`stats/insights-errors.ts`, `stats/plan-report.ts`): a probe is counted apart, never as a failed call
  * - Imports at run time only `base/util.ts`, `metrics.ts`, `subagents.ts` and `agent-contexts.ts`, so a runner-loaded module may import it
  */
@@ -20,6 +20,16 @@ type Entry = Record<string, unknown>;
 
 /** The tools whose call changes a file. */
 export const FILE_CHANGE_TOOLS: readonly string[] = ["write", "edit", "hashline_edit"];
+
+/** The message pools' tool in the threads of every role. */
+export const MESSAGE_TOOL_NAME = "intercom";
+/** Its name in a user's own Pi, where another extension may hold `intercom` (`pi-intercom`), and in threads that an older release started. */
+export const PI_MESSAGE_TOOL_NAME = "factory_message";
+/** Begins the description of the tool under `PI_MESSAGE_TOOL_NAME`. */
+export const PI_MESSAGE_TOOL_NOTE = `The factory's \`${MESSAGE_TOOL_NAME}\`, as messages and instructions call it.`;
+
+/** Whether `name`, without a server's prefix, is the message tool under either name. */
+export const isMessageTool = (name: unknown): boolean => name === MESSAGE_TOOL_NAME || name === PI_MESSAGE_TOOL_NAME;
 
 const FINAL_STATES: readonly string[] = ["done", "cancelled"] satisfies State[];
 const SHELL_COULD_NOT_RUN_EXIT_CODES = [126, 127];
@@ -94,7 +104,7 @@ export function sessionFigures(entries: readonly Entry[]): SessionFigures {
 
 /** Whether a call is an `ask` of the message tool; false when its arguments are not known. */
 export function isMessageAsk(call: Entry): boolean {
-  return call.name === "factory_message" && isRecord(call.arguments) && call.arguments.action === "ask";
+  return isMessageTool(call.name) && isRecord(call.arguments) && call.arguments.action === "ask";
 }
 
 /** Whether a call starts a subagent; `scout`: in the sessions that have it. */

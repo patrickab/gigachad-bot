@@ -8,7 +8,7 @@ import { writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type { SessionId } from "harness-bridge";
 import type { Address, MessageId, PoolMessage } from "harness-bridge/message-pools";
-import { recordSessionThread } from "../agents/agent-runs.ts";
+import { recordAgentLaunch, recordSessionThread, type AgentCaller } from "../agents/agent-runs.ts";
 import { parsePool, parsePost, poolName, postAddress, type PoolKind } from "../agents/messages.ts";
 import { threadRecordPath } from "../agents/tool-server.ts";
 import type { WaveDeclaration } from "../answers.ts";
@@ -23,6 +23,7 @@ import { markBrainstormSession, openBrainstorm } from "./brainstorm.ts";
 import { MESSAGE_KINDS, supervisorIn } from "./message-kinds.ts";
 import { appendPlanEvent } from "./plan-state.ts";
 import { appendPlannerEvent } from "./planner.ts";
+import { architectKindWith, waveKindWith } from "./run-kinds.ts";
 
 const test = useWaveFixture();
 
@@ -30,6 +31,7 @@ const kindOf = (pool: string): PoolKind => MESSAGE_KINDS.find((kind) => kind.nam
 const orchestrator = (wave: string) => postAddress({ role: "orchestrator", wave });
 const supervisor = (session: string) => postAddress({ role: "supervisor", session });
 const ownPool = (wave: string) => poolName({ kind: "orchestrator", wave });
+const wavePool = (wave: string) => poolName({ kind: "wave", wave });
 const planPool = (plan: string) => poolName({ kind: "plan", plan });
 
 const standing = (pool: string, address: Address) => kindOf(pool).standing(pool, address);
@@ -115,8 +117,8 @@ test("orchestrators of a chain across plans share their plan pools, an unlinked 
   }
   await world.orchestratorThread(waves.first, "thread-first");
   await world.orchestratorThread(waves.other, "thread-other");
-  expect(await poolsOf("thread-first")).toEqual([ownPool(waves.first), planPool(planA), planPool(planB)].sort());
-  expect(await poolsOf("thread-other")).toEqual([ownPool(waves.other), planPool(planC)].sort());
+  expect(await poolsOf("thread-first")).toEqual([ownPool(waves.first), planPool(planA), planPool(planB), wavePool(waves.first)].sort());
+  expect(await poolsOf("thread-other")).toEqual([ownPool(waves.other), planPool(planC), wavePool(waves.other)].sort());
 });
 
 test("a new link and a new supervising session change the next answers", async () => {
@@ -192,14 +194,13 @@ test("a merged or cancelled wave is ended, with the orchestrator that took over 
   expect(await standing(ownPool(waves.first), postAddress({ role: "supervisor", pool: ownPool(waves.first) }))).toEqual({ state: "member" });
 });
 
-test("a replaced orchestrator thread, a scout and an architect have no seat", async () => {
+test("a replaced orchestrator thread and a scout have no seat", async () => {
   const { world, waves } = await World.chain();
   await world.orchestratorThread(waves.first, "thread-replaced");
   await world.orchestratorThread(waves.first, "thread-now");
   const orchestratorValues = { [AGENT_VALUE.orchestratorWave]: waves.first };
   await world.thread("thread-scout", "scout", orchestratorValues);
-  await world.thread("thread-architect", "architect", { [AGENT_VALUE.architectPlan]: "repo/a" });
-  for (const session of ["thread-replaced", "thread-scout", "thread-architect"]) expect(await poolsOf(session)).toEqual([]);
+  for (const session of ["thread-replaced", "thread-scout"]) expect(await poolsOf(session)).toEqual([]);
   expect(await poolsOf("thread-now")).toContain(ownPool(waves.first));
 });
 
@@ -295,7 +296,7 @@ async function expectMembers({ pool, post, partner, coderSession, partnerSession
   expect((await kindOf(pool).members(pool, partner)).some((member) => member.isAboveViewer)).toBe(false);
   for (const address of [post, partner]) expect(await standing(pool, address)).toEqual({ state: "member" });
   expect(await coderPoolsOf(partnerSession)).toContain(pool);
-  if (coderSession !== undefined) expect(await seats(coderSession)).toMatchObject([{ pool: { name: pool }, address: post }]);
+  if (coderSession !== undefined) expect(await kindOf(pool).seatsOf(coderSession as SessionId)).toMatchObject([{ pool: { name: pool }, address: post }]);
 }
 
 async function expectCoderEnded({ pool, post, coderSession, partnerSession }: PrivatePool, inCharge: Address | null): Promise<void> {
@@ -372,7 +373,7 @@ test("the coder of a lone task stays a member once finished, listed on query onl
   await expectCoderEnded(lone, null);
 });
 
-test("two coders of a wave never see each other, and their orchestrator tells them apart", async () => {
+test("two coders of a wave have pools of their own, and their orchestrator tells them apart", async () => {
   const { world, waves } = await World.chain();
   const wave = waves.first;
   await world.orchestratorThread(wave, "thread-orchestrator");
@@ -382,8 +383,8 @@ test("two coders of a wave never see each other, and their orchestrator tells th
     await coderThread(world, record, `thread-${key}`);
   }
   setState("b", "waiting_answer");
-  expect(await poolsOf("thread-a")).toEqual([coderPool(wave, "a")]);
-  expect(await poolsOf("thread-b")).toEqual([coderPool(wave, "b")]);
+  expect(await poolsOf("thread-a")).toEqual([coderPool(wave, "a"), wavePool(wave)]);
+  expect(await poolsOf("thread-b")).toEqual([coderPool(wave, "b"), wavePool(wave)]);
   expect(await memberAddresses(coderPool(wave, "a"), coder(wave, "a"))).toEqual([coder(wave, "a"), orchestrator(wave)].sort());
   expect(await standing(coderPool(wave, "a"), coder(wave, "b"))).toEqual({ state: "unknown" });
   expect(await standing(coderPool(wave, "never-declared"), coder(wave, "never-declared"))).toEqual({ state: "unknown" });
@@ -399,12 +400,12 @@ test("a coder in a Pi of its own has the coder's seat only, a replaced coder thr
   const record = await declareTask(world, waves.first, "own", 1);
   await startTask(record, waves.first, "own");
   await world.supervise(planA, [record.sessionId]);
-  expect(await poolsOf(record.sessionId)).toEqual([coderPool(waves.first, "own")]);
+  expect(await poolsOf(record.sessionId)).toEqual([coderPool(waves.first, "own"), wavePool(waves.first)]);
 
   await coderThread(world, record, "thread-replaced");
   await coderThread(world, record, "thread-now");
   expect(await poolsOf("thread-replaced")).toEqual([]);
-  expect(await poolsOf("thread-now")).toEqual([coderPool(waves.first, "own")]);
+  expect(await poolsOf("thread-now")).toEqual([coderPool(waves.first, "own"), wavePool(waves.first)]);
 });
 
 test("an orchestrator's question, its answer and its return are recorded in the wave's log once", async () => {
@@ -451,4 +452,71 @@ test("what a person says closes a question from before the pools, a plain messag
   } finally {
     await unlockFile(waveLockPath(wave));
   }
+});
+
+/** A thread that `caller` launched as `role`, with its record. */
+async function launchedThread(world: World, caller: AgentCaller, role: "reviewer" | "architect", session: string, values: Record<string, string>): Promise<SessionId> {
+  const dir = join(caseDir, "runs", session);
+  mkdirSync(dir, { recursive: true });
+  await recordAgentLaunch({ handle: `${role}:${caller.id}`, role, caller, session: { dir, id: `run-${session}` }, at: "2026-01-01T00:00:00.000Z" });
+  await recordSessionThread({ dir, id: `run-${session}` }, session as SessionId);
+  return (await world.thread(session, role, values)) as SessionId;
+}
+
+test("a wave's coders and running reviewers reach each other, and its orchestrator the reviewers", async () => {
+  const { world, waves } = await World.chain();
+  const wave = waves.first;
+  const pool = poolName({ kind: "wave", wave });
+  const [first, second] = [await declareTask(world, wave, "a", 1), await declareTask(world, wave, "b", 2)];
+  await startTask(first, wave, "a");
+  await startTask(second, wave, "b");
+  const running = new Set<SessionId>();
+  const kind = waveKindWith(async (thread) => running.has(thread));
+  const reviewer = await launchedThread(world, { kind: "wave", id: wave }, "reviewer", "thread-reviewer", { [AGENT_VALUE.reviewWave]: wave, [AGENT_VALUE.reviewTask]: first.id });
+  running.add(reviewer);
+  const membersFor = async (viewer: Address) => (await kind.members(pool, viewer)).map(({ address }) => address);
+
+  expect(await membersFor(coder(wave, "a"))).toEqual([coder(wave, "a"), coder(wave, "b"), reviewer]);
+  expect(await membersFor(reviewer)).toEqual([orchestrator(wave), coder(wave, "a"), coder(wave, "b"), reviewer]);
+  expect(await membersFor(orchestrator(wave))).toEqual([orchestrator(wave), reviewer]);
+  expect((await kind.members(pool, reviewer)).some((member) => member.isAboveViewer)).toBe(false);
+  expect(await kind.seatsOf(reviewer)).toMatchObject([{ pool: { name: pool }, address: reviewer }]);
+  for (const address of [orchestrator(wave), coder(wave, "a"), coder(wave, "b")]) expect(await kind.standing(pool, address)).toEqual({ state: "member" });
+  expect(await kind.standing(pool, reviewer)).toEqual({ state: "member", isReachedInTurnOnly: true });
+
+  setState("b", "blocked");
+  expect(await kind.members(pool, coder(wave, "a"))).toContainEqual(expect.objectContaining({ address: coder(wave, "b"), detail: "feat: Task b (blocked)" }));
+
+  running.delete(reviewer);
+  setState("b", "done");
+  const ended = { state: "ended" as const, inCharge: orchestrator(wave) };
+  expect(await membersFor(coder(wave, "a"))).toEqual([coder(wave, "a")]);
+  expect([await kind.standing(pool, reviewer), await kind.standing(pool, coder(wave, "b"))]).toEqual([ended, ended]);
+  expect(await kind.standing(poolName({ kind: "wave", wave: waves.other }), reviewer)).toEqual({ state: "unknown" });
+
+  await world.end(wave, "merged");
+  expect([await membersFor(coder(wave, "a")), await kind.seatsOf(reviewer)]).toEqual([[], []]);
+  expect(await kind.standing(pool, coder(wave, "a"))).toEqual({ state: "ended", inCharge: null });
+});
+
+test("an architect and its plan's supervisor reach each other while it runs", async () => {
+  const { world } = await World.chain();
+  const store = `${basename(world.repo)}/a`;
+  const pool = poolName({ kind: "architect", store });
+  const supervisorPost = poolSupervisor(pool);
+  let isRunning = true;
+  const kind = architectKindWith(async () => isRunning);
+  const architect = await launchedThread(world, { kind: "plan", id: store }, "architect", "thread-architect", { [AGENT_VALUE.architectPlan]: store });
+
+  expect(await supervisorIn(pool)).toBe("session-of-a");
+  expect((await kind.members(pool, architect)).map(({ address }) => address)).toEqual([supervisorPost, architect]);
+  expect(await kind.seatsOf(architect)).toMatchObject([{ pool: { name: pool }, address: architect }]);
+  expect(await kind.seatsOf("session-of-a" as SessionId)).toMatchObject([{ pool: { name: pool }, address: supervisorPost }]);
+  expect(await kind.seatsOf("session-of-b" as SessionId)).toEqual([]);
+  expect(await kind.standing(pool, architect)).toEqual({ state: "member", isReachedInTurnOnly: true });
+
+  isRunning = false;
+  expect(await kind.standing(pool, architect)).toEqual({ state: "ended", inCharge: null });
+  expect(await kind.standing(pool, supervisorPost)).toEqual({ state: "member" });
+  expect(await kind.seatsOf("session-of-a" as SessionId)).toEqual([]);
 });

@@ -163,7 +163,7 @@ export interface StateData {
 }
 /** Starts the reason of a `running` task whose coder waits for the provider's rate limit; the time it goes on follows. */
 export const RATE_LIMIT_WAIT_REASON = "waiting for the rate limit";
-/** What the coder asked its partner, the wave's orchestrator or its supervisor, with `factory_message`. */
+/** What the coder asked its partner, the wave's orchestrator or its supervisor, with `intercom`. */
 export interface QuestionData {
   /** The free text, or the structured ask rendered (`renderDecisionAsk`). */
   text: string;
@@ -334,7 +334,7 @@ export interface TaskView {
   reason: string | null;
   /** The timestamp of the last `factory-state` entry. */
   at: string | null;
-  /** The coder's open question (`factory_message`) while the state is `waiting_answer`, else null. */
+  /** The coder's open question (`intercom`) while the state is `waiting_answer`, else null. */
   question: string | null;
   running: boolean;
   /** No runner lives and the state does not rest: `running` or `merging` (it crashed, the host rebooted), or none yet (its runner died before its first state). */
@@ -458,7 +458,7 @@ export interface WaveDeclaration {
   title: string;
   /** An extra instruction for the wave's reviewer beside its goal (absent: none). */
   request?: string;
-  /** The requirements and constraints, no steps: the wave starts `orchestrating`; its orchestrator alone decides the tasks and their order (a requirement needing another wave first goes to the supervisor with `factory_message`). */
+  /** The requirements and constraints, no steps: the wave starts `orchestrating`; its orchestrator alone decides the tasks and their order (a requirement needing another wave first goes to the supervisor with `intercom`). */
   goal?: string;
   /** Its orchestrator's thinking level, for every turn; absent: `DEFAULT_THINKING`. */
   thinking?: ThinkingLevel;
@@ -754,7 +754,7 @@ export interface SessionFigures {
   peakContext: number;
   /**
    * ms it waited on another party, never on the model, summed: a `spawn_subagent` call until its result, a question with
-   * `factory_message` until the next user message, and a coder's or documenter's task time in `waiting_answer`.
+   * `intercom` until the next user message, and a coder's or documenter's task time in `waiting_answer`.
    */
   waitingMs: number;
 }
@@ -1473,8 +1473,8 @@ export interface PerTask {
   throughput: number | null;
 }
 
-// Figures export (contract `factory-figures-answer`): one row per finished wave, task, agent, review and gate run, for
-// programs. Dollars and ms, unrounded; null or an absent optional field is unknown, never 0. No free text, and a map
+// Figures export (contract `factory-figures-answer`): one row per finished wave, task, agent, review, gate run
+// and message, for programs. Dollars and ms, unrounded; null or an absent optional field is unknown, never 0. No free text, and a map
 // keyed by data or an enum goes out as a list.
 
 export type FiguresExport = {
@@ -1488,6 +1488,7 @@ export type FiguresExport = {
   reviews: FiguresReviewRow[];
   workspaceReviews: FiguresWorkspaceReviewRow[];
   gates: FiguresGateRow[];
+  messages: FiguresMessageRow[];
 };
 export type SeverityCount = { severity: Severity; count: number };
 type FiguresChain = NonNullable<WaveFlow["longestChain"]>;
@@ -1570,6 +1571,29 @@ export type FiguresGateRow = {
   steps: { name: string; durationMs: number; exit: number }[];
   tests: { run: number; failed: number } | null;
   merges: number | null;
+};
+export type MessageRole = "planner" | "orchestrator" | "coder" | "reviewer" | "architect" | "supervisor";
+/** A message between agents of the factory's pools, a `returned` notice included. */
+export type FiguresMessageRow = {
+  id: string;
+  kind: "message" | "question" | "answer" | "returned";
+  /** The kind of its pool, the part of the name before the first "/". */
+  pool: string;
+  wave: string | null;
+  fromRole: MessageRole | null;
+  toRole: MessageRole | null;
+  /** The id of the coder's task; null for every other role. */
+  fromTask: string | null;
+  toTask: string | null;
+  sentAt: string;
+  settledAt: string | null;
+  /** null: not received yet; `dropped`: neither recipient nor sender could get it. */
+  outcome: "delivered" | "returned" | "dropped" | null;
+  /** From sending until it left the inbox. */
+  settleMs: number | null;
+  /** Of a question: when its answer was sent; null: not answered, or no question. */
+  answeredAt: string | null;
+  answerMs: number | null;
 };
 
 // Review exports (contract `review-records`): the findings and texts of the reviews `figures.export` lists, for programs.

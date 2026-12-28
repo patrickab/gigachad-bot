@@ -79,6 +79,7 @@ Apart from these records, what the factory did and what its reviews read and sai
 | [`DetailValue`](perf/recorder.py.md#interface-DetailValue) | unknown | ×1 | ×0 |  | `perf/recorder.py` |
 | [`GATES`](perf/factory_records.py.md#interface-GATES) | constant | ×1 | ×1 |  | `perf/factory_records.py:286-309` |
 | [`Instance`](perf/recorder.py.md#interface-Instance) | constant | ×1 | ×0 |  | `perf/recorder.py:26` |
+| [`MESSAGES`](perf/factory_records.py.md#interface-MESSAGES) | constant | ×1 | ×1 |  | `perf/factory_records.py:310-332` |
 | [`PerfRecord`](perf/recorder.py.md#interface-PerfRecord) | class | ×1 | ×0 | One line of a raw file. `ms` and `bytes` are sums when `count` is given; `ms` leaves out awaited model time. | `perf/recorder.py:43-56` |
 | [`REVIEWS`](perf/factory_records.py.md#interface-REVIEWS) | constant | ×1 | ×2 |  | `perf/factory_records.py:255-285` |
 | [`TASKS`](perf/factory_records.py.md#interface-TASKS) | constant | ×1 | ×2 |  | `perf/factory_records.py:206-229` |
@@ -88,7 +89,7 @@ Apart from these records, what the factory did and what its reviews read and sai
 | [`finding_outcomes`](perf/review_records.py.md#interface-finding_outcomes) | function | ×1 | ×1 | Tell for each row of `REVIEW_FINDINGS` what was last said of it; what nobody said is null. | `perf/review_records.py:109-146` |
 | [`measure`](perf/recorder.py.md#interface-measure) | function | ×1 | ×0 | Record how long the block takes; what it puts into the yielded dict joins *detail*. | `perf/recorder.py:317-331` |
 | [`model_wait`](perf/recorder.py.md#interface-model_wait) | function | ×1 | ×0 | `measure` a wait for a model and count it as model time of the enclosing action; *area* starts with `model.`. | `perf/recorder.py:335-339` |
-| [`scan`](perf/factory_records.py.md#interface-scan) | function | ×1 | ×8 | Read all rows ever stored, one per key; a column or struct field never stored is null. | `perf/factory_records.py:312-324` |
+| [`scan`](perf/factory_records.py.md#interface-scan) | function | ×1 | ×9 | Read all rows ever stored, one per key; a column or struct field never stored is null. | `perf/factory_records.py:335-347` |
 
 **`record`** · `perf/recorder.py:275-306` · function · ×4 files · ×5 uses
 
@@ -207,6 +208,12 @@ GATES
 Instance
 ```
 
+**`MESSAGES`** · `perf/factory_records.py:310-332` · constant · ×1 files · ×1 uses
+
+```python
+MESSAGES
+```
+
 **`PerfRecord`** · `perf/recorder.py:43-56` · class · ×1 files · ×0 uses
 
 ```python
@@ -277,7 +284,7 @@ def model_wait(area: str, name: str) -> Iterator[None]
 
 `measure` a wait for a model and count it as model time of the enclosing action; *area* starts with `model.`.
 
-**`scan`** · `perf/factory_records.py:312-324` · function · ×1 files · ×8 uses
+**`scan`** · `perf/factory_records.py:335-347` · function · ×1 files · ×9 uses
 
 ```python
 def scan(table: Table) -> pl.LazyFrame

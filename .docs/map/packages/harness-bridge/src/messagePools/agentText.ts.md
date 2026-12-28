@@ -31,23 +31,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`agentText`](#interface-agentText) | function | ×2 | ×2 | `text`: the whole message with sender, pool, data and how to answer. `summary`: one line of 1 to 500 characters for… | `packages/harness-bridge/src/messagePools/agentText.ts:9-15` |
-| [`AgentText`](#interface-AgentText) | type | ×0 | ×0 |  | `packages/harness-bridge/src/messagePools/agentText.ts:6` |
+| [`AgentText`](#interface-AgentText) | type | ×1 | ×1 |  | `packages/harness-bridge/src/messagePools/agentText.ts:6` |
+| [`agentText`](#interface-agentText) | function | ×1 | ×1 | `text`: the whole message with sender, pool, data and how to answer. `summary`: one line of 1 to 500 characters for… | `packages/harness-bridge/src/messagePools/agentText.ts:9-15` |
+
+<a id="interface-AgentText"></a>
+
+**`AgentText`** · `packages/harness-bridge/src/messagePools/agentText.ts:6` · type · ×1 files · ×1 uses
+
+```ts
+export type AgentText
+```
 
 <a id="interface-agentText"></a>
 
-**`agentText`** · `packages/harness-bridge/src/messagePools/agentText.ts:9-15` · function · ×2 files · ×2 uses
+**`agentText`** · `packages/harness-bridge/src/messagePools/agentText.ts:9-15` · function · ×1 files · ×1 uses
 
 ```ts
 export async function agentText(message: PoolMessage, options: { toolName: string; owner: PoolOwner }): Promise<AgentText>
 ```
 
 `text`: the whole message with sender, pool, data and how to answer. `summary`: one line of 1 to 500 characters for people.
-
-<a id="interface-AgentText"></a>
-
-**`AgentText`** · `packages/harness-bridge/src/messagePools/agentText.ts:6` · type · ×0 files · ×0 uses
-
-```ts
-export type AgentText
-```

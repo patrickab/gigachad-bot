@@ -1,7 +1,7 @@
 /**
  * The vocabulary of the factory's message pools (contracts factory-pools and pools-build), pure and without I/O.
  * - The one place that builds and parses pool names (`repository/<repo>`, ...) and post addresses (`post:...`)
- * - `<repo>` is URI-encoded; ids, keys and session ids go in unchanged
+ * - `<repo>` and the plan store of an architect are URI-encoded; ids, keys and session ids go in unchanged
  * - `data` of a message is read through `messageData`, which leaves out what is invalid instead of failing
  * Works with `harness-bridge/message-pools` (types) and `base/decision-ask.ts` (the rules of a structured ask).
  */
@@ -12,7 +12,7 @@ import type { DecisionAsk } from "../answers.ts";
 import { type AskParams, DECISION_ASK_PARAMS, decisionAsk } from "../base/decision-ask.ts";
 import { isRecord } from "../base/util.ts";
 
-export type PoolKindName = "repository" | "plan" | "orchestrator" | "coder";
+export type PoolKindName = "repository" | "plan" | "orchestrator" | "coder" | "wave" | "architect";
 /** Who is in the pools whose names start with `<name>/`. */
 export interface PoolKind extends PoolOwner {
   readonly name: PoolKindName;
@@ -25,8 +25,10 @@ export type PoolRef =
   | { kind: "plan"; plan: string }
   | { kind: "orchestrator"; wave: string }
   | { kind: "coder"; wave: string; key: string }
-  | { kind: "coder"; task: string };
-/** `pool` of a supervisor: the name of the private pool (`orchestrator/...` or `coder/...`) it supervises. */
+  | { kind: "coder"; task: string }
+  | { kind: "wave"; wave: string }
+  | { kind: "architect"; store: string };
+/** `pool` of a supervisor: the name of the private pool (`orchestrator/...`, `coder/...` or `architect/...`) it supervises. */
 export type PostRef =
   | { role: "planner"; repo: string }
   | { role: "orchestrator"; wave: string }
@@ -55,6 +57,10 @@ export function poolName(pool: PoolRef): string {
       return `orchestrator/${pool.wave}`;
     case "coder":
       return "task" in pool ? `coder/${pool.task}` : `coder/${pool.wave}/${pool.key}`;
+    case "wave":
+      return `wave/${pool.wave}`;
+    case "architect":
+      return `architect/${encodeURIComponent(pool.store)}`;
   }
 }
 
@@ -81,7 +87,7 @@ export function parsePool(name: string): PoolRef | null {
 
   switch (kind) {
     case "repository": {
-      const repo = decodedRepo(first);
+      const repo = decoded(first);
       return repo === null ? null : { kind, repo };
     }
     case "plan":
@@ -90,6 +96,12 @@ export function parsePool(name: string): PoolRef | null {
       return { kind, wave: first };
     case "coder":
       return { kind, task: first };
+    case "wave":
+      return { kind, wave: first };
+    case "architect": {
+      const store = decoded(first);
+      return store === null ? null : { kind, store };
+    }
     default:
       return null;
   }
@@ -124,11 +136,11 @@ function parseSupervisor(path: string): PostRef | null {
     return session ? { role: "supervisor", session } : null;
   }
   const kind = parsePool(path)?.kind;
-  const isPrivatePool = kind === "orchestrator" || kind === "coder";
+  const isPrivatePool = kind === "orchestrator" || kind === "coder" || kind === "architect";
   return isPrivatePool ? { role: "supervisor", pool: path } : null;
 }
 
-function decodedRepo(encoded: string): string | null {
+function decoded(encoded: string): string | null {
   try {
     return decodeURIComponent(encoded);
   } catch (error) {

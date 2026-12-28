@@ -19,7 +19,7 @@ Keeps the agent factory's reviews and the app's translations of them, so that th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WORKSPACE_REVIEWS`](#interface-WORKSPACE_REVIEWS) | constant | ×2 | ×6 |  | `perf/review_records.py:14-24` |
+| [`WORKSPACE_REVIEWS`](#interface-WORKSPACE_REVIEWS) | constant | ×2 | ×5 |  | `perf/review_records.py:14-24` |
 | [`REVIEW_FINDINGS`](#interface-REVIEW_FINDINGS) | constant | ×1 | ×3 |  | `perf/review_records.py:26-46` |
 | [`REVIEW_TEXTS`](#interface-REVIEW_TEXTS) | constant | ×1 | ×3 |  | `perf/review_records.py:47-64` |
 | [`TRANSLATIONS`](#interface-TRANSLATIONS) | constant | ×1 | ×3 |  | `perf/review_records.py:87-106` |
@@ -30,7 +30,7 @@ Keeps the agent factory's reviews and the app's translations of them, so that th
 
 <a id="interface-WORKSPACE_REVIEWS"></a>
 
-**`WORKSPACE_REVIEWS`** · `perf/review_records.py:14-24` · constant · ×2 files · ×6 uses
+**`WORKSPACE_REVIEWS`** · `perf/review_records.py:14-24` · constant · ×2 files · ×5 uses
 
 ```python
 WORKSPACE_REVIEWS

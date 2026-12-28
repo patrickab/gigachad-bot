@@ -1,5 +1,5 @@
 /**
- * Structured asks (contract decision-ask): what a coder or an orchestrator puts into `data.ask` of `factory_message`,
+ * Structured asks (contract decision-ask): what a coder or an orchestrator puts into `data.ask` of `intercom`,
  * the same fields as params of the retired ask tools (`factory_ask_supervisor`, `ask_supervisor`), their one validator
  * and their plain-text rendering.
  * - Any of `problem`, `implications`, `options`, `default` makes an ask structured; then every rule holds or the

@@ -16,7 +16,7 @@
  *     session is left `MESSAGE_GRACE_MS` to take the message itself: a terminal's Pi keeps no record, and the engine
  *     cannot always tell that it is open. Nor does one get a record while a live process delivers any message to it: a
  *     message queued behind a running tool call keeps the later ones waiting unclaimed (`isBeingDeliveredTo`)
- *   - For an orchestrator: a waking message pokes its wave, whose runner fetches it; a plain one waits for its next turn.
+ *   - For an orchestrator: a waking message pokes its wave, whose runner fetches it; a plain one is read in its running turn, else in its next.
  *     A live runner of an older release fetches none: it is handed all of them (`wave/older-messages.ts`), then poked
  *   - For a coder: its live runner is signalled, a task at rest that a message takes up gets a runner
  *     (`wave/coder-delivery.ts`)

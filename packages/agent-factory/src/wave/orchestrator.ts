@@ -19,7 +19,7 @@
  *   relay turn closes only when the plan or its `plan_complete` changed
  * - A session that ran on a Pi process of its own has no thread: a turn outside orchestrating opens the new one with
  *   the last brief (`briefForNewThread`)
- * - The orchestrator gets its output notice between two steps (`outputNoticeHook`)
+ * - Between two steps the orchestrator gets its output notice and the pool messages that arrived meanwhile (`betweenSteps`)
  * - A goal changed after a finished turn (`waves.update`) gets a turn too, told the goal before and the wave's tasks;
  *   so does a wave whose holders ended (the stage's `detail` says why), told its tasks to add what it still lacks
  * - Every turn on a wave but one on disputed findings opens with what happened since the last one, oldest first (`sinceLastTurn`), before the prompt's
@@ -63,9 +63,10 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { withLock } from "../base/lock.ts";
-import type { MessageId } from "harness-bridge/message-pools";
+import type { MessageId, PoolMessage } from "harness-bridge/message-pools";
 import { confirmMessages, pendingMessages } from "../agents/message-client.ts";
-import { MESSAGE_TOOL_NAME, type PendingMessage } from "../agents/message-host.ts";
+import type { PendingMessage } from "../agents/message-host.ts";
+import { MESSAGE_TOOL_NAME } from "../agents/session-figures.ts";
 import { messageData, postAddress } from "../agents/messages.ts";
 import { ORCHESTRATION_DONE, RULE_ON_FINDINGS, WAVE_CHANGELOG, type FindingRuling, type OrchestrationDone, type RuleOnFindings, type WaveChangelog } from "agent-definitions/contracts";
 import { disputedText, findingIdFaults } from "../task/findings.ts";
@@ -408,11 +409,13 @@ function stuckTestText({ key, test, runs, spentMs }: UntoldItems["stuckTests"][n
   ].join("\n");
 }
 
+const messageTitle = (message: PoolMessage): string => (messageData(message).author === "owner" ? "Message written by the owner" : "Message");
+
 /** The untold items and pool messages as one section, oldest first; empty without any. */
 function sinceLastTurn({ messages, contractChanges, handoffs, syncMessages, stuckTests, isEmpty }: UntoldItems, poolMessages: readonly PendingMessage[]): string[] {
   if (isEmpty && poolMessages.length === 0) return [];
   const items = [
-    ...poolMessages.map(({ message, text }) => ({ at: message.at, title: messageData(message).author === "owner" ? "Message written by the owner" : "Message", text })),
+    ...poolMessages.map(({ message, text }) => ({ at: message.at, title: messageTitle(message), text })),
     ...messages.map(({ at, text, question }) => ({ at, title: "Message of the supervisor", text: question === null ? text : `To your question "${question}": ${text}` })),
     ...contractChanges.map((event) => ({ at: event.at, title: "Contract change", text: contractNote(event.name, event.changes ?? []) })),
     ...handoffs.map(({ at, key, title, handoff }) => ({ at, title: `Handoff of ${key}: ${title}`, text: handoff })),
@@ -476,6 +479,40 @@ function outputNoticeHook(): (step: RunStep) => StepDecision {
     if (notice === null) return { action: "continue" };
     entries.push({ type: "custom_message", customType: ORCHESTRATOR_NOTICE_TYPE });
     return { action: "continue", message: notice };
+  };
+}
+
+/**
+ * Takes the pool messages that arrived during a turn, for its next step, and adds them to `given`, those the turn was told.
+ * A failure is only logged: the messages stay for the next step or turn.
+ */
+export async function takeNewMessages(wave: string, given: PendingMessage[], log: (text: string) => void): Promise<string | null> {
+  try {
+    const givenIds = new Set(given.map(({ message }) => message.id));
+    const waiting = await waitingPoolMessages(wave, (await readWave(wave)).events);
+    const fresh = waiting.filter(({ message }) => !givenIds.has(message.id));
+    if (fresh.length === 0) return null;
+    given.push(...fresh);
+    return fresh.map(({ message, text }) => `### ${messageTitle(message)}\n\n${text}`).join("\n\n");
+  } catch (error) {
+    log(`taking the messages that arrived during the turn: ${errorText(error)}`);
+    return null;
+  }
+}
+
+/**
+ * Between two steps the turn reads its due output notice and what `takeMessages` answers. From the step that calls
+ * `handOverTool` on it takes no messages: they are for the next turn, which can still act on them.
+ */
+export function betweenSteps(takeMessages: () => Promise<string | null>, handOverTool: string): (step: RunStep) => Promise<StepDecision> {
+  const dueNotice = outputNoticeHook();
+  let hasHandedOver = false;
+  return async (step) => {
+    const decision = dueNotice(step);
+    if (decision.action === "stop") return decision;
+    hasHandedOver ||= step.calls.some(({ name }) => bareToolName(name) === handOverTool);
+    const texts = [decision.message, hasHandedOver ? null : await takeMessages()].filter((text) => typeof text === "string");
+    return texts.length === 0 ? decision : { action: "continue", message: texts.join("\n\n") };
   };
 }
 
@@ -577,6 +614,7 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     const slotRequest = { repo: fold.repo, commit: tip, dependencies: waveSlotDependencies(fold), owner: { kind: "wave" as const, id: fold.id }, child: false, session: { dir, id: sessionId }, cancelled: deps.cancelled };
     let recorded: OrchestrationClosing | null = null;
     const handOver = turnHandOver(turn.kind, turn.disputed ?? [], { wave: fold.id, plan: fold.plan }, (closing) => void (recorded = closing));
+    const takeMessages = async () => (isForDisputeAlone ? null : takeNewMessages(fold.id, poolMessages, deps.log));
     const run = await withRoleSlot(slotRequest, async (slot, folder) => {
       const map = await goalMap(folder, fold.goal ?? "", fold.base);
       const turnPrompt = await turn.prompt(folder, map);
@@ -584,7 +622,7 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
       const prompt = [...brief, ...sinceLastTurn({ ...untold, handoffs: toldReports }, poolMessages), turnPrompt.text, ...closingLines].join("\n");
       const values = { [AGENT_VALUE.orchestratorPlan]: fold.plan, [AGENT_VALUE.orchestratorWave]: fold.id, [AGENT_VALUE.orchestratorWorktree]: folder };
       const systemMap = { mapIndex: map.inputs.mapIndex };
-      const launch: RoleLaunch = { slot, systemMap, dir, sessionId, agentRole: "orchestrator", handle: `orchestrator:${fold.id}`, caller: { kind: "wave" as const, id: fold.id }, agent, rolePrompt: undefined, prompt, promptParts: turnPrompt.parts, values, log: deps.log, cancelled: deps.cancelled, handOver, afterStep: outputNoticeHook() };
+      const launch: RoleLaunch = { slot, systemMap, dir, sessionId, agentRole: "orchestrator", handle: `orchestrator:${fold.id}`, caller: { kind: "wave" as const, id: fold.id }, agent, rolePrompt: undefined, prompt, promptParts: turnPrompt.parts, values, log: deps.log, cancelled: deps.cancelled, handOver, afterStep: betweenSteps(takeMessages, handOver.contract.name) };
       // The reviewed wave merges without its entry rather than after the reset.
       const run = await runRecorded(fold, turn, turn.kind === "changelog" ? { ...launch, skipsResetWait: true } : launch);
       // The index in the system prompt delivers no directory; only an orchestrating turn's brief holds the goal's views.

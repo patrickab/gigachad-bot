@@ -24,7 +24,7 @@ const ZETTELKASTEN_EXTENSION = resolve(import.meta.dir, "../extensions/zettelkas
 // Only threads started in the app's composer, which are coding ones, write notes for the user.
 const ZETTELKASTEN_TOOLS = ["zettelkasten_search", "zettelkasten_write"];
 const CODING_ONLY_TOOLS = [...WORKSPACE_TOOLS, ...USER_MEMORY_TOOLS, ...ZETTELKASTEN_TOOLS, FINDING_TOOL];
-const FACTORY_TOOLS = ["factory", "brainstorm", "factory_message"];
+const FACTORY_TOOLS = ["factory", "brainstorm", "intercom"];
 const FACTORY_EXTENSION = "~/.pi/agent/factory/releases/current/src/pi/index.ts";
 const GLOBAL_PLACE_FILE = `---\nharness:\n  ${PI_HARNESS}:\n    extensions:\n      - ${FACTORY_EXTENSION}\n---\n`;
 

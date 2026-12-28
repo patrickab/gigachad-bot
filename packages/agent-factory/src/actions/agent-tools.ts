@@ -9,9 +9,9 @@
  * - `feedback` is granted to no role: it serves the threads an older release granted it, also when their call runs here
  *   (`isToolOfRole`), and stores a friction finding (`plan/report-finding.ts`)
  * - `ask_supervisor` is granted to no new thread either: orchestrators that have it keep it, the others ask with
- *   `factory_message`, which is not in this table (`agents/message-host.ts`)
+ *   `intercom`, which is not in this table (`agents/message-host.ts`)
  * - `factory_ask_supervisor` and `factory_note` likewise: coders and documenters that have them keep them, the others
- *   write to their partner with `factory_message`
+ *   write to their partner with `intercom`
  * - `scout` likewise: orchestrators that have it keep it, with its old arguments; the others have `spawn_subagent`
  * - `factory` here is the thread's: its role is the thread record's, and `listingFor` lists each role the description
  *   and schema of its actions; the CLI child refuses an action outside the caller's role and scopes the orchestrator to

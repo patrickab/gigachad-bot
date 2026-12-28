@@ -32,7 +32,11 @@ export type PoolMember = {
 };
 
 export type Standing =
-  | { state: "member" }
+  /**
+   * `isReachedInTurnOnly`: a message starts no turn in this session. One that finds no running turn, or that its turn ends
+   * without reading, goes back to its sender.
+   */
+  | { state: "member"; isReachedInTurnOnly?: boolean }
   /** `inCharge`: who to contact instead, null when nobody. */
   | { state: "ended"; inCharge: Address | null }
   /** The owner knows no such address in this pool. */
@@ -56,6 +60,15 @@ export type PoolMessage = {
   /** `text` and `data` of message `original`, which `from` never received, back at its sender. */
   | { kind: "returned"; original: MessageId; inCharge: Address | null }
 );
+
+/** A stored message with what became of it. */
+export type MessageRecord = {
+  message: PoolMessage;
+  /** null: still undelivered. */
+  outcome: "delivered" | "returned" | "dropped" | null;
+  /** When it left its inbox, ISO 8601 UTC. */
+  settledAt: string | null;
+};
 
 /** `Omit` that keeps a union a union. */
 export type DistributiveOmit<Union, Key extends PropertyKey> = Union extends unknown ? Omit<Union, Key> : never;
@@ -115,6 +128,8 @@ export interface MessagePools {
   openQuestions(address: Address): Promise<Extract<PoolMessage, { kind: "question" }>[]>;
   /** Every post that has undelivered messages now. */
   pendingPosts(): Promise<PostAddress[]>;
+  /** Every message still stored, oldest first: for figures about the pools. */
+  history(): Promise<MessageRecord[]>;
   /** What an agent reads of `message`, how to reply included; `summary`: one line for people. */
   textOf(message: PoolMessage): Promise<{ text: string; summary: string }>;
   /**

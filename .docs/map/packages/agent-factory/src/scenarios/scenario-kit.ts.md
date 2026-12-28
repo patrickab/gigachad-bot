@@ -44,7 +44,7 @@ Facts:
 
 - [`packages/agent-factory/src/actions/notifier.ts`](../actions/notifier.ts.md)
 - [`packages/agent-factory/src/agents/hand-over.ts`](../agents/hand-over.ts.md)
-- [`packages/agent-factory/src/agents/message-host.ts`](../agents/message-host.ts.md)
+- [`packages/agent-factory/src/agents/session-figures.ts`](../agents/session-figures.ts.md)
 - [`packages/agent-factory/src/agents/thread-transcript.ts`](../agents/thread-transcript.ts.md)
 - [`packages/agent-factory/src/base/base-test-kit.ts`](../base/base-test-kit.ts.md)
 - [`packages/agent-factory/src/base/engine.ts`](../base/engine.ts.md)

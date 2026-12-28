@@ -19,6 +19,7 @@ Where a task's coder sits in the message pools: its pool, its address and its pa
 - [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/plan/coder-kind.ts`](../plan/coder-kind.ts.md)
+- [`packages/agent-factory/src/plan/run-kinds.ts`](../plan/run-kinds.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/wave/coder-delivery.ts`](coder-delivery.ts.md)
 - [`packages/agent-factory/src/wave/wave-questions.ts`](wave-questions.ts.md)
@@ -30,7 +31,7 @@ Where a task's coder sits in the message pools: its pool, its address and its pa
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`coderSeat`](#interface-coderSeat) | function | ×6 | ×7 | Of a started task, lone or of a wave; null: its wave was removed. | `packages/agent-factory/src/wave/coder-seat.ts:31-38` |
-| [`waveCoderSeat`](#interface-waveCoderSeat) | function | ×4 | ×5 | Of a task of `fold`, started or not. | `packages/agent-factory/src/wave/coder-seat.ts:22-28` |
+| [`waveCoderSeat`](#interface-waveCoderSeat) | function | ×5 | ×7 | Of a task of `fold`, started or not. | `packages/agent-factory/src/wave/coder-seat.ts:22-28` |
 | [`CoderSeat`](#interface-CoderSeat) | interface | ×2 | ×8 |  | `packages/agent-factory/src/wave/coder-seat.ts:14-19` |
 | [`loneCoderSeat`](#interface-loneCoderSeat) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/coder-seat.ts:40-43` |
 
@@ -46,7 +47,7 @@ Of a started task, lone or of a wave; null: its wave was removed.
 
 <a id="interface-waveCoderSeat"></a>
 
-**`waveCoderSeat`** · `packages/agent-factory/src/wave/coder-seat.ts:22-28` · function · ×4 files · ×5 uses
+**`waveCoderSeat`** · `packages/agent-factory/src/wave/coder-seat.ts:22-28` · function · ×5 files · ×7 uses
 
 ```ts
 export function waveCoderSeat(fold: WaveFold, key: string): CoderSeat

@@ -27,6 +27,8 @@ The install script copies and enables the production systemd units (service defi
 | Name                                                                               | Description |
 | ---------------------------------------------------------------------------------- | --- |
 | [`addresses.json`](deploy/addresses.json.md)                                       | The one list of local addresses and ports of the app's services, for development, production and shared ones. |
+| [`gigachad-bot-backup.service`](deploy/gigachad-bot-backup.service.md)             | Backs production's database up; started by its timer |
+| [`gigachad-bot-backup.timer`](deploy/gigachad-bot-backup.timer.md)                 | ? |
 | [`gigachad-bot-catch-up.service`](deploy/gigachad-bot-catch-up.service.md)         | One-shot systemd service that deploys on this host what other hosts landed. |
 | [`gigachad-bot-catch-up.timer`](deploy/gigachad-bot-catch-up.timer.md)             | systemd user timer that regularly has this host deploy what other hosts landed. |
 | [`gigachad-bot-dev.service`](deploy/gigachad-bot-dev.service.md)                   | The development stack of the main checkout. Only `install-systemd-service.sh --development` installs it: a production… |

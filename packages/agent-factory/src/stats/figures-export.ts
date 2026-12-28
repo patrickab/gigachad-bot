@@ -1,10 +1,12 @@
 /**
  * The `figures.export` answer (contracts factory-figures-answer and review-records): one row per finished wave, its
- * tasks, agents and reviews, per review of a workspace and per recorded gate run, for programs that keep the figures.
+ * tasks, agents and reviews, per review of a workspace, per recorded gate run and per message, for programs that keep
+ * the figures.
  * The figures come from the computations behind `insights`, the waves' kept tables and the workspaces' review logs; no
  * row holds free text. Also which waves and reviews a period holds and their ids, for `reviews-export.ts`.
  */
 import { createHash } from "node:crypto";
+import { messageHistory } from "../agents/message-client.ts";
 import { ANSWER_VERSIONS, type FiguresAgentRow, type FiguresExport, type FiguresFlow, type FiguresGateRow, type FiguresReviewRow, type FiguresTaskRow, type FiguresWaveRow, type FiguresWorkspaceReviewRow, type SeverityCount, type State, type TaskTime, type WaveFlow, type WaveTableRow } from "../answers.ts";
 import { ownFactoryRoot, releaseOfPath } from "../base/release-roots.ts";
 import { readRunFacts, type GateFact, type LaunchFact, type RunFacts } from "../base/run-facts.ts";
@@ -16,6 +18,7 @@ import { measuresOf } from "./insights-comparison.ts";
 import { launchComposition, parallelismOf } from "./insights-roles.ts";
 import { gateDurations, isFailedCheck, runtimeOf } from "./insights-runtime.ts";
 import { taskTimesOf } from "./insights-task-times.ts";
+import { messageRows } from "./message-rows.ts";
 import { insightWaveOf, isKeptWave, isoTime, tasksOf, type InsightWave } from "./insights.ts";
 
 /** A finished wave: its record and as the insights sections read it. */
@@ -46,11 +49,11 @@ export function waveReviewId(wave: string, review: WaveTaskReview | WaveFinalRev
 
 const reviewedTask = (review: WaveTaskReview | WaveFinalReview): string | null => ("taskId" in review ? review.taskId : null);
 
-/** `from`: ISO; only the waves, workspace reviews and gate runs that ended at or after it, by default all. */
+/** `from`: ISO; only the waves, workspace reviews and gate runs that ended at or after it and `messageRows` since it, by default all. */
 export async function figuresExport({ from }: { from?: string } = {}): Promise<FiguresExport> {
   const fromMs = periodStartMs("figures.export", from);
   const at = new Date().toISOString();
-  const [files, facts, workspaceReviews] = await Promise.all([listWaves({ scope: "all" }), readRunFacts("all"), workspaceReviewsSince(fromMs)]);
+  const [files, facts, workspaceReviews, messages] = await Promise.all([listWaves({ scope: "all" }), readRunFacts("all"), workspaceReviewsSince(fromMs), messageHistory()]);
   const finished = await Promise.all(wavesEndedSince(files, fromMs).map(async (file) => ({ fold: file.fold, wave: await insightWaveOf(file) })));
   const gates = facts.gates.filter((gate) => Date.parse(gate.endedAt) >= fromMs);
   const taskIds = new Map(files.flatMap(({ fold }) => fold.tasks.map((task) => [`${fold.id}/${task.key}`, task.id])));
@@ -64,6 +67,7 @@ export async function figuresExport({ from }: { from?: string } = {}): Promise<F
     reviews: finished.flatMap(({ fold }) => reviewRows(fold)),
     workspaceReviews: workspaceReviews.map(workspaceReviewRow),
     gates: gates.map((gate) => gateRow(gate, taskIds)),
+    messages: messageRows(messages, taskIds, fromMs),
   };
 }
 

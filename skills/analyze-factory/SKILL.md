@@ -19,7 +19,7 @@ These steps hold for a round, an evaluation of the area as a whole such as a wee
 
 ## Get the data
 
-The figures lie on this machine as Parquet, one row per finished wave, task, agent, review and gate run, kept for good (`perf/README.md`, "Factory records"). So do the prompts, patches and findings of reviews and the translations of them. Start at the root of a gigachad-bot checkout: bring them up to date, see what space they take, then what stands out.
+The figures lie on this machine as Parquet, one row per finished wave, task, agent, review, gate run and message, kept for good (`perf/README.md`, "Factory records"). So do the prompts, patches and findings of reviews and the translations of them. Start at the root of a gigachad-bot checkout: bring them up to date, see what space they take, then what stands out.
 
 ```bash
 uv run python -m perf.factory_export
@@ -34,7 +34,7 @@ factory insights | sed '/^By role:/,$d'     # totals and what stands out
 
 - A line `Skipped ...` names what this run left as it was, such as an action the installed factory release does not know. Those records then end at their `newest_at`. By hand it always skips `workspace_rounds` and `translations`, unless `GIGACHAD_DATABASE_URL` is set: the backend's hourly export stores them
 - `bytes_per_week` is null for a table that reaches back less than 4 weeks: the sum then leaves its growth out
-- Run each `python` block of the sections the same way: in that heredoc, after `from frames import *`. [frames.py](frames.py) gives `waves`, `tasks`, `agents`, `reviews` and `gates` with the `period` of their wave, and `periodMerged`, the merged tasks of that period. `allReviews` and `findings` are for [sections/reviews.md](sections/reviews.md)
+- Run each `python` block of the sections the same way: in that heredoc, after `from frames import *`. [frames.py](frames.py) gives `waves`, `tasks`, `agents`, `reviews`, `gates` and `messages` with the `period` of their wave, and `periodMerged`, the merged tasks of that period. `allReviews` and `findings` are for [sections/reviews.md](sections/reviews.md)
 - The columns are declared in `perf/factory_records.py` and `perf/review_records.py`, their meaning in `packages/agent-factory/src/answers.ts`
 - The records also grow in git, which `sizes` does not see: every state of the code a review judged is kept by a ref. Run this in each repository the factory reviews. It prints the number of kept states, then what git holds for them alone, compressed:
 
@@ -62,6 +62,7 @@ factory insights | sed '/^By role:/,$d'     # totals and what stands out
 | Orchestrators: share, wake-ups, relays | [sections/orchestration.md](sections/orchestration.md) |
 | How specifications are cut: size, chains, parallelism | [sections/planning.md](sections/planning.md) |
 | Where wall time goes, queues, gates | [sections/waiting.md](sections/waiting.md) |
+| Whether agents' messages arrive and get answers, what direct messages between coders and reviewers go with | [sections/messages.md](sections/messages.md) |
 
 "Why did the cost per merged task rise?" starts in `cost.md`, which names the section to go on with.
 

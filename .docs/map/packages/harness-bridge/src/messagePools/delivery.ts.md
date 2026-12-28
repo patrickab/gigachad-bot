@@ -48,12 +48,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createDelivery`](#interface-createDelivery) | function | ×1 | ×1 |  | `packages/harness-bridge/src/messagePools/delivery.ts:25-263` |
-| [`Delivery`](#interface-Delivery) | interface | ×0 | ×0 |  | `packages/harness-bridge/src/messagePools/delivery.ts:10-23` |
+| [`createDelivery`](#interface-createDelivery) | function | ×1 | ×1 |  | `packages/harness-bridge/src/messagePools/delivery.ts:28-289` |
+| [`Delivery`](#interface-Delivery) | interface | ×0 | ×0 |  | `packages/harness-bridge/src/messagePools/delivery.ts:12-26` |
 
 <a id="interface-createDelivery"></a>
 
-**`createDelivery`** · `packages/harness-bridge/src/messagePools/delivery.ts:25-263` · function · ×1 files · ×1 uses
+**`createDelivery`** · `packages/harness-bridge/src/messagePools/delivery.ts:28-289` · function · ×1 files · ×1 uses
 
 ```ts
 export function createDelivery(options: {
@@ -67,7 +67,7 @@ export function createDelivery(options: {
 
 <a id="interface-Delivery"></a>
 
-**`Delivery`** · `packages/harness-bridge/src/messagePools/delivery.ts:10-23` · interface · ×0 files · ×0 uses
+**`Delivery`** · `packages/harness-bridge/src/messagePools/delivery.ts:12-26` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface Delivery extends SessionDelivery

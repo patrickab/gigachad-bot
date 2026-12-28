@@ -6,22 +6,22 @@ import { join } from "node:path";
 import { AGENT_ROLES, type ContextRole, ROLES, roleTools, threadServerTools, visibleTools } from "./agent-roles.ts";
 import { AGENT_TOOLS, isToolOfRole } from "../actions/agent-tools.ts";
 import { compose } from "./context-launcher.ts";
-import { MESSAGE_TOOL_NAME } from "./message-host.ts";
+import { MESSAGE_TOOL_NAME } from "./session-figures.ts";
 import { restoreEnv } from "../base/base-test-kit.ts";
 
 const READING_TOOLS = ["symbol_search", "module_report", "read_symbol", "read_enclosing", "project_report"];
 const HIDDEN_TOOLS = ["pi_lens_activate_tools", "agent_browser_web_search"];
 const TODAYS_TOOLS: Record<string, string[]> = {
-  reviewer: ["read", "grep", "find", "ls", "bash", "read_diff", "app", "browser", "report_finding", "notify_supervisor", "submit_verdict"],
+  reviewer: ["read", "grep", "find", "ls", "bash", "read_diff", "app", "browser", "report_finding", "notify_supervisor", "intercom", "submit_verdict"],
   scout: ["read", "grep", "find", "ls", "bash", "git", "map_read", "map_write", "report_finding", "submit_report"],
-  orchestrator: ["read", "grep", "find", "ls", "bash", "factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done", "rule_on_findings", "wave_changelog"],
-  architect: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "contract_write", "report_finding", "architect_done"],
-  planner: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "factory_message", "planner_done"],
+  orchestrator: ["read", "grep", "find", "ls", "bash", "factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "intercom", "app", "browser", "orchestration_done", "rule_on_findings", "wave_changelog"],
+  architect: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "contract_write", "report_finding", "intercom", "architect_done"],
+  planner: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "intercom", "planner_done"],
   committer: ["read", "grep", "find", "ls", "commit_message"],
   explainer: ["read", "grep", "find", "ls", "bash", "git", "map_read", "submit_report"],
 };
 const EDITING_ROLES = ["coder", "documenter"];
-const EDITING_FACTORY_TOOLS = ["factory", "report_finding", "map_read", "map_write", "factory_message", "app", "browser", "coder_done", "commit_message"];
+const EDITING_FACTORY_TOOLS = ["factory", "report_finding", "map_read", "map_write", "intercom", "app", "browser", "coder_done", "commit_message"];
 const OTHER_ROLES_FACTORY_TOOLS = ["submit_verdict", "orchestration_done", "rule_on_findings", "wave_changelog", "git", "read_diff", "contract_write"];
 const PI_TOOLS = ["read", "grep", "find", "ls", "bash", "edit", "write", "hashline_edit", "codemode", "tool_search", "lens_diagnostics", "agent_browser", ...READING_TOOLS];
 const NEVER_FOR_READERS = ["edit", "write", "hashline_edit", "codemode", "tool_search", "lens_diagnostics", ...HIDDEN_TOOLS, "agent_browser"];
@@ -95,9 +95,9 @@ test("every role but the committer, the explainer and the planner is granted rep
   expect(rolesWith("feedback")).toEqual([]);
 });
 
-test("coder, documenter, orchestrator, planner and supervisor are granted factory_message, no role ask_supervisor", () => {
+test("every role that decides or changes something is granted intercom, no role ask_supervisor", () => {
   const rolesWith = (tool: string) => [...AGENT_ROLES, "supervisor" as const].filter((role) => roleTools(role).factoryTools.includes(tool));
-  expect(rolesWith(MESSAGE_TOOL_NAME)).toEqual(["coder", "documenter", "orchestrator", "planner", "supervisor"]);
+  expect(rolesWith(MESSAGE_TOOL_NAME)).toEqual(["coder", "documenter", "reviewer", "orchestrator", "architect", "planner", "supervisor"]);
   expect(rolesWith("ask_supervisor")).toEqual([]);
 });
 

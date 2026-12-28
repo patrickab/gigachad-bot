@@ -61,6 +61,7 @@ Facts:
 - [`packages/agent-factory/src/actions/thread-supervisors.ts`](../actions/thread-supervisors.ts.md)
 - [`packages/agent-factory/src/agents/message-client.ts`](message-client.ts.md)
 - [`packages/agent-factory/src/agents/message-host.ts`](message-host.ts.md)
+- [`packages/agent-factory/src/agents/session-figures.ts`](session-figures.ts.md)
 - [`packages/agent-factory/src/agents/tool-server.ts`](tool-server.ts.md)
 - [`packages/agent-factory/src/base/engine.ts`](../base/engine.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)

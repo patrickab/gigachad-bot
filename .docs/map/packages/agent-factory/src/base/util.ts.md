@@ -143,6 +143,7 @@ Facts:
 - [`packages/agent-factory/src/plan/planner-runner.ts`](../plan/planner-runner.ts.md)
 - [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/plan/report-finding.ts`](../plan/report-finding.ts.md)
+- [`packages/agent-factory/src/plan/run-kinds.ts`](../plan/run-kinds.ts.md)
 - [`packages/agent-factory/src/pool/agent-usage.ts`](../pool/agent-usage.ts.md)
 - [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
 - [`packages/agent-factory/src/pool/borrowed-folder.ts`](../pool/borrowed-folder.ts.md)
@@ -256,8 +257,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×123 | ×420 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:41-50` |
-| [`errorText`](#interface-errorText) | function | ×94 | ×220 |  | `packages/agent-factory/src/base/util.ts:62-64` |
+| [`FactoryError`](#interface-FactoryError) | class | ×124 | ×421 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:41-50` |
+| [`errorText`](#interface-errorText) | function | ×94 | ×221 |  | `packages/agent-factory/src/base/util.ts:62-64` |
 | [`short`](#interface-short) | function | ×47 | ×206 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:149-151` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×42 | ×80 |  | `packages/agent-factory/src/base/util.ts:16` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×36 | ×48 |  | `packages/agent-factory/src/base/util.ts:16` |
@@ -296,7 +297,7 @@ Facts:
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:41-50` · class · ×123 files · ×420 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:41-50` · class · ×124 files · ×421 uses
 
 ```ts
 export class FactoryError extends Error
@@ -306,7 +307,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:62-64` · function · ×94 files · ×220 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:62-64` · function · ×94 files · ×221 uses
 
 ```ts
 export function errorText(error: unknown): string

@@ -102,6 +102,7 @@ UNION ALL SELECT 'vault_roots', count(*) FROM vault_roots;
 
 ## 4. Back up or seed an empty database
 
+- Production is backed up every Monday by `gigachad-bot-backup.timer` (`scripts/backup-production-database.sh`) into `~/backups/gigachad`, which keeps the newest three. They lie on the database's own disk and hold the stored API keys. A failed run shows in `systemctl --user --failed`.
 - A dump/restore is a one-time copy, not replication. Source and destination diverge afterward.
 - Back up the destination before replacing any existing deployment. Stop application writers during a cutover and keep them stopped until verification finishes.
 - Restore only into an empty destination database. Do not use these commands to merge databases or overwrite newer user data.
