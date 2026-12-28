@@ -505,6 +505,18 @@ def test_a_change_of_the_explorers_zoom_checks_the_frontend_that_compiles_agains
     assert "frontend" in checked.split()
 
 
+@pytest.mark.parametrize(
+    ("path", "projects"),
+    [("src/c4/wire.ts", "frontend c4"), ("src/c4/layout.ts", "frontend c4"), ("src/c4/workspace.ts", "c4")],
+)
+def test_a_change_of_the_diagram_service_checks_the_frontend_only_for_files_it_compiles_against(
+    selected_steps, path, projects
+) -> None:
+    steps = selected_steps(path, "--changed", "types")
+
+    assert f"checked: {projects}" in steps["types"].splitlines()
+
+
 FULL_RUN_STEPS = set(STEPS.split("|")) - {"desktop"}
 
 
