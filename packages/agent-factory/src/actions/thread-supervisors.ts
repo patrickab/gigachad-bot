@@ -17,10 +17,8 @@
  *     cannot always tell that it is open. Nor does one get a record while a live process delivers any message to it: a
  *     message queued behind a running tool call keeps the later ones waiting unclaimed (`isBeingDeliveredTo`)
  *   - For an orchestrator: a waking message pokes its wave, whose runner fetches it; a plain one is read in its running turn, else in its next.
- *     A live runner of an older release fetches none: it is handed all of them (`wave/older-messages.ts`), then poked
  *   - For a coder: its live runner is signalled, a task at rest that a message takes up gets a runner
  *     (`wave/coder-delivery.ts`)
- *   - Each look first posts what an older release stored by plan name (`notify/older-plan-messages.ts`)
  *   - `arrived` is only a hint. The look at the start and every `MESSAGE_LOOK_INTERVAL_MS` finds the same messages in
  *     the pools
  * - A look sends its notices synchronously one after another: they are collected and delivered once in a microtask,
@@ -41,10 +39,9 @@ import { deliveryRecordsDir, dropDeliveryRecord, ensureDeliveryRecord, readDeliv
 import { primaryCheckout } from "../base/git.ts";
 import { procAlive } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
-import { takeOverOlderPlanMessages } from "../notify/older-plan-messages.ts";
+import { errorText } from "../base/util.ts";
 import { isBeingDeliveredTo, markMessageFor, sessionOfPost, waitingPosts } from "../notify/supervisor-inbox.ts";
 import { deliverToCoderPost } from "../wave/coder-delivery.ts";
-import { handOverToOlderRunner } from "../wave/older-messages.ts";
 import { pokeWave } from "../wave/wave-store.ts";
 import { startNotifier, type Notifier, type NotifierOptions } from "./notifier.ts";
 
@@ -91,11 +88,17 @@ function wakeLine(briefs: readonly string[]): string {
   return line.slice(0, MAX_WAKE_LINE_CHARS - ending.length) + ending;
 }
 
-/** The primary checkout of `workspace`; undefined outside a repository. */
-async function repositoryOf(workspace: string): Promise<string | undefined> {
+/** What git says of a folder that neither is a repository nor lies in one. */
+const OUTSIDE_REPOSITORY = "not a git repository (or any";
+
+/** The primary checkout of `workspace`; undefined outside a repository, and after another failure, which `onError` is told. */
+async function repositoryOf(workspace: string, onError: (error: unknown) => void): Promise<string | undefined> {
   try {
     return (await primaryCheckout(runCommand, workspace)).primary;
-  } catch {
+  } catch (error) {
+    const reason = errorText(error);
+    const isOutside = reason.includes(OUTSIDE_REPOSITORY);
+    if (!isOutside) onError(new Error(`the repository of ${workspace} is unknown, its plans' waves without a declaring session give no notice: ${reason}`, { cause: error }));
     return undefined;
   }
 }
@@ -187,7 +190,7 @@ export function startThreadSupervisors({ wake, onError }: ThreadSupervisorsOptio
     const binding = await readSupervisorBinding(session);
     if (binding === null) return null;
     const send = collected((context) => wake(session, context));
-    return { origin: session, repo: await repositoryOf(binding.workspace), send, isTaskSession: () => false, onError, lastTurnAt: null };
+    return { origin: session, repo: await repositoryOf(binding.workspace, onError), send, isTaskSession: () => false, onError, lastTurnAt: null };
   };
   return serveSessionFiles(supervisorBindingsDir(), optionsFor, onError);
 }
@@ -208,14 +211,12 @@ export function startMessageReactions({ onError, graceMs = MESSAGE_GRACE_MS }: M
       if (isUnserved) await ensureDeliveryRecord(session);
     }
     if (post.role === "orchestrator") {
-      const isHandedOver = await handOverToOlderRunner(post.wave);
-      const isWoken = isHandedOver || (await pendingMessages(address)).some(({ message }) => isWakingOrchestrator(message));
+      const isWoken = (await pendingMessages(address)).some(({ message }) => isWakingOrchestrator(message));
       if (isWoken) await pokeWave(post.wave);
     }
-    if (post.role === "coder") await deliverToCoderPost(address, post, onError);
+    if (post.role === "coder") await deliverToCoderPost(address, post);
   };
   const look = async () => {
-    await takeOverOlderPlanMessages(onError);
     for (const waiting of await waitingPosts()) await serve(waiting).catch(onError);
   };
   const scheduleLook = () => {
@@ -230,11 +231,8 @@ export function startMessageReactions({ onError, graceMs = MESSAGE_GRACE_MS }: M
       const session = await sessionOfPost(post);
       if (session !== null) await markMessageFor(session);
     }
-    if (post?.role === "orchestrator") {
-      const isHandedOver = await handOverToOlderRunner(post.wave);
-      if (isHandedOver || isWakingOrchestrator(message)) await pokeWave(post.wave);
-    }
-    if (post?.role === "coder") await deliverToCoderPost(message.to as PostAddress, post, onError);
+    if (post?.role === "orchestrator" && isWakingOrchestrator(message)) await pokeWave(post.wave);
+    if (post?.role === "coder") await deliverToCoderPost(message.to as PostAddress, post);
   };
 
   const repeat = setInterval(scheduleLook, MESSAGE_LOOK_INTERVAL_MS);

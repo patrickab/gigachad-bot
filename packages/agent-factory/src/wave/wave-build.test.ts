@@ -110,7 +110,7 @@ describe("relayReason", () => {
   const minutesAgo = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
   const handoff = (key: string, minutes = 1) => ({ key, title: key, handoff: "h", hasOpenPoints: true, at: minutesAgo(minutes) });
   const closedHandoff = (key: string, minutes = 1) => ({ ...handoff(key, minutes), hasOpenPoints: false });
-  const NOTHING: UntoldItems = { messages: [], contractChanges: [], handoffs: [], syncMessages: [], stuckTests: [], isEmpty: true };
+  const NOTHING: UntoldItems = { contractChanges: [], handoffs: [], syncMessages: [], stuckTests: [], isEmpty: true };
   const untold = (items: Partial<UntoldItems>): UntoldItems => ({ ...NOTHING, isEmpty: false, ...items });
   const syncMessage = (hasConflict: boolean) => ({ at: minutesAgo(50), message: "s", hasConflict });
   const conflictSync = untold({ syncMessages: [syncMessage(true)] });
@@ -130,7 +130,6 @@ describe("relayReason", () => {
     ["the last handoff c waits for, its review still running", untold({ handoffs: [handoff("a"), handoff("b")] }), { a: "reviewing", b: "reviewing" }, [], HANDED_OFF],
     ["the same with a's handoff told before", untold({ handoffs: [handoff("b")] }), { a: "done", b: "reviewing" }, ["a"], HANDED_OFF],
     ["a held handoff at its limit", untold({ handoffs: [handoff("a", 10)] }), { a: "reviewing", b: "running" }, [], { reason: "handoff_overdue", because: "a handoff has waited for you long enough" }],
-    ["the supervisor's message", untold({ messages: [{ at: minutesAgo(0), text: "m", question: null }] }), { a: "running", b: "running" }, [], { reason: "supervisor_message", because: "the supervisor wrote to you" }],
     ["a contract change", untold({ contractChanges: [contract] }), { a: "running", b: "running" }, [], { reason: "contract_changed", because: "a contract the wave lists changed" }],
     ["a slow test repeated without a pass", untold({ stuckTests: [stuckTest] }), { a: "running", b: "running" }, [], { reason: "test_stuck", because: "a coder runs the same slow test again and again without a pass" }],
   ];
@@ -466,8 +465,8 @@ describe("a coder's messages to its orchestrator", () => {
   useCoderPools();
 
   const coderToOrchestrator = (key: string) => ({ pool: poolName({ kind: "coder", wave: WAVE(), key }), from: postAddress({ role: "coder", wave: WAVE(), key }), to: ORCHESTRATOR() });
-  /** The coder of `key` rests on the question `text`, as its runner leaves it; without `message` it was asked before the pools. */
-  function restOnQuestion(key: string, text: string, message?: MessageId): void {
+  /** The coder of `key` rests on the question `text`, as its runner leaves it. */
+  function restOnQuestion(key: string, text: string, message: MessageId): void {
     const asked = { type: "custom", customType: "factory-question", timestamp: "2026-01-01T00:00:00.000Z", data: { text, message } };
     appendFileSync(sessionPath(key), `${JSON.stringify(asked)}\n`);
     setState(key, "waiting_answer");
@@ -523,16 +522,6 @@ describe("a coder's messages to its orchestrator", () => {
     await turnsSettled(2);
     expect(turnPrompts()[1]).toContain("THE-ANSWER");
     expect([await launchedTurns(), await notedTasks()]).toEqual([["relaying", "relaying"], [taskId(1)]]);
-  }, 40_000);
-
-  test("an open question from before the pools is posted once, from its coder", async () => {
-    await orchestratedWave();
-    restOnQuestion("a", "WHICH-TABLE");
-    await turnsSettled(1);
-    await lookTwice();
-    const questions = await messageClient.openQuestions(ORCHESTRATOR());
-    expect(questions).toMatchObject([{ ...coderToOrchestrator("a"), text: "WHICH-TABLE", default: null }]);
-    expect([await launchedTurns(), await notedTasks()]).toEqual([["relaying"], [taskId(1)]]);
   }, 40_000);
 
   test("a plain message wakes nobody while a coder works, and gets a turn before the wave's final review", async () => {

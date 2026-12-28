@@ -278,7 +278,7 @@ test("a message that started a run but has not reached the coder starts no other
   const { pool, post, partner } = (await coderSeat(record))!;
   const { id, text } = await postMessage({ kind: "message", pool, from: partner, to: post, text: "go on" });
   writeSession(record, [TASK_ENTRY, { type: "custom", customType: "factory-message", timestamp: "2026-01-01T00:00:00.500Z", data: { text, message: id } }, stateEntry("blocked")]);
-  await deliverToCoderPost(post, { role: "coder", task: record.id }, console.error);
+  await deliverToCoderPost(post, { role: "coder", task: record.id });
   expect(startRunner).not.toHaveBeenCalled();
   expect(await waitingAt(post)).toEqual([["go on", undefined]]);
 });

@@ -232,7 +232,7 @@ export const WAKE_REASONS = [
   // relay turn
   "pool_message", // a message came for it
   "coder_message", // a coder's message waits and no coder is at work
-  "supervisor_message", // a message in the wave's log
+  "supervisor_message", // only in records from before the message pools: a message in the wave's log
   "question_answered",
   "contract_changed",
   "test_stuck",

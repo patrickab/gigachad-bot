@@ -27,7 +27,7 @@
  * - A coder's question (contract coder-build, "The orchestrator") is a pool message that wakes the orchestrator, which
  *   answers it with `reply`; the factory sends no answer. A look without a turn due notes each one a turn was given and
  *   left open to the supervisor, once, but not while a question the orchestrator asked since is open
- *   (`questionsLeftOpen`). One asked before the pools is posted into them first
+ *   (`questionsLeftOpen`)
  * The runner entry hands down the index of the waves around this one (views/ lies above wave).
  */
 import type { PendingMessage } from "../agents/message-host.ts";
@@ -43,7 +43,7 @@ import { cancelledConflictDetail, ProtectedConflictError } from "./wave-fixes.ts
 import { dueReviews, handOverVerdicts } from "./review-each.ts";
 import type { Standstill, WakeReason, WaveReason, WaveStage } from "../answers.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
-import { awaitedCoderQuestions, awaitsOrchestratorAnswer, type CoderQuestion, hasRestingQuestion, openOrchestratorQuestion, postOlderQuestions, questionsLeftOpen, untoldAnswerCount, wakesOrchestrator } from "./wave-questions.ts";
+import { awaitedCoderQuestions, awaitsOrchestratorAnswer, type CoderQuestion, hasRestingQuestion, openOrchestratorQuestion, questionsLeftOpen, untoldAnswerCount, wakesOrchestrator } from "./wave-questions.ts";
 import { awaitsRuling, awaitsStandstillTurn, gateProofWaitDetail, givenTaskCount, isPlanComplete, isRoundsBlock, orchestratedGoal, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFinalReview, type WaveFold, type WaveTaskReview } from "./wave-record.ts";
 import { findingsToRuleOn, standingFindings } from "./finding-rulings.ts";
 import { appendWaveEvents, readWave, listWaves, noteToSupervisor } from "./wave-store.ts";
@@ -165,7 +165,6 @@ async function lookInbox(id: string, questions: readonly CoderQuestion[]): Promi
   // turn is due before the coder's question behind it counts as left open.
   const { fold, events } = await readWave(id);
   try {
-    await reachPools(() => postOlderQuestions(fold, questions, events));
     const messages = await waitingPoolMessages(id, events);
     const leftOpen = await reachPools(() => questionsLeftOpen(id, questions, events));
     if (fold.detail?.endsWith(POOL_WAIT_DETAIL)) await changeDetail(id, withoutPoolWait);
@@ -436,8 +435,8 @@ function wakingHandoffs(events: readonly WaveEvent[], { handoffs }: UntoldItems)
 /**
  * Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the
  * whole session's context, and one that decides nothing is wasted.
- * - An answer to a question without a pool message, a message in the log or another wave's contract change wakes it at
- *   once: coders at work may build on what it changes
+ * - An answer to a question without a pool message or another wave's contract change wakes it at once: coders at work
+ *   may build on what it changes
  * - So does a slow test a coder repeats without a pass: the coder goes on spending time until someone steps in
  * - Handoffs that need no decision (`wakingHandoffs`) and syncs without a predicted conflict (contract sync-notices) wake
  *   it neither now nor later: they go with the next turn, at a standstill the one told of it (`relayTurn`)
@@ -448,8 +447,8 @@ function wakingHandoffs(events: readonly WaveEvent[], { handoffs }: UntoldItems)
  * - Such a handoff waits `HANDOFF_HOLD_MS` at most, a sync as long as it takes
  */
 export function relayReason(fold: WaveFold, states: TaskStates, events: readonly WaveEvent[], untold: UntoldItems, now = Date.now()): WakeUp | null {
-  const loggedWord = loggedWordReason(events, untold);
-  if (loggedWord !== null) return loggedWord;
+  const answer = answerReason(events);
+  if (answer !== null) return answer;
   if (untold.isEmpty) return null;
   if (untold.contractChanges.length > 0) return { reason: "contract_changed", because: "a contract the wave lists changed" };
   if (untold.stuckTests.length > 0) return { reason: "test_stuck", because: "a coder runs the same slow test again and again without a pass" };
@@ -468,9 +467,8 @@ export function relayReason(fold: WaveFold, states: TaskStates, events: readonly
   return isOverdue ? { reason: "handoff_overdue", because: "a handoff has waited for you long enough" } : null;
 }
 
-/** The reason to wake the orchestrator for what somebody told it through the wave's log, null without any. */
-function loggedWordReason(events: readonly WaveEvent[], { messages }: UntoldItems): WakeUp | null {
-  if (messages.length > 0) return { reason: "supervisor_message", because: "the supervisor wrote to you" };
+/** The reason to wake the orchestrator for an answer the wave's log alone tells of, null without any. */
+function answerReason(events: readonly WaveEvent[]): WakeUp | null {
   return untoldAnswerCount(events) > 0 ? { reason: "question_answered", because: "your question was answered" } : null;
 }
 
@@ -504,7 +502,7 @@ async function relayTurn(fold: WaveFold, states: TaskStates, views: ReadonlyMap<
   const untold = await untoldItems(fold, events);
   const standstill = judgeStandstill(fold, states, views, events);
   const isStandstillUntold = standstill !== null && awaitsStandstillTurn(events, true, standstill);
-  const logReason = isBuilding ? relayReason(fold, states, events, untold) : loggedWordReason(events, untold);
+  const logReason = isBuilding ? relayReason(fold, states, events, untold) : answerReason(events);
   const wakeUp = inboxReason(fold, states, events, inbox, standstill !== null) ?? (isStandstillUntold ? STANDSTILL_WAKE_UP : logReason);
   if (wakeUp === null) return null;
   const tasks = fold.tasks.map((task) => ({ key: task.key, title: task.title, state: waveTaskState(task, states) }));

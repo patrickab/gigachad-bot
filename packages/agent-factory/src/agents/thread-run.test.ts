@@ -25,7 +25,7 @@ import { writeStore } from "../base/store-test-kit.ts";
 import { ORCHESTRATOR_NOTICE_TOKENS } from "../task/output-limits.ts";
 import { CONTRACT_DIR, waveContractName } from "../wave/contracts.ts";
 import { orchestratorHome, relayChanges, type TurnDeps } from "../wave/orchestrator.ts";
-import { appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
+import { createWave, readWave } from "../wave/wave-store.ts";
 import { factoryHome } from "../base/home.ts";
 import { ownFactoryRoot } from "../base/release-roots.ts";
 import { stopProcesses } from "../base/spawn.ts";
@@ -334,10 +334,7 @@ async function runOrchestratorTurns() {
   };
   const closing = (summary: string) =>
     callServerTool("factory", "orchestration_done", { summary, plan_complete: false, decisions: [{ key: "corrected", decision: "CORRECTED-DECISION", reason: "R" }] });
-  const relay = async (prompt: string) => {
-    await appendWaveEvent(id, { kind: "message", text: prompt });
-    return relayChanges(await wave(), [], { reason: "supervisor_message", because: "a message" }, deps);
-  };
+  const relay = async (prompt: string) => relayChanges(await wave(), [], { reason: "pool_message", because: prompt }, deps);
   const corrected = fakePiPrompt(
     toolCall({ name: "bash", input: { command: `true ${SPEND_MARKER}` }, output: "" }),
     toolCall({ name: "bash", input: { command: "true" }, output: "" }),

@@ -31,7 +31,7 @@ import { short } from "../base/util.ts";
 import type { WaveView } from "../answers.ts";
 import { stuckTestKey, type StuckTest } from "../pool/test-streaks.ts";
 import { isOrchestratorQuestionOpenAt, openOrchestratorQuestionIndex } from "../wave/wave-questions.ts";
-import { awaitsRuling, awaitsWaveRuling, isRoundsBlock, milestoneEnded, passedOnNoteIndex, tagPrefix, untoldContractChanges, untoldMessages, waveFinal, waveTasksMerged, type WaveEvent, type WaveFile } from "../wave/wave-record.ts";
+import { awaitsRuling, awaitsWaveRuling, isRoundsBlock, milestoneEnded, passedOnNoteIndex, tagPrefix, untoldContractChanges, waveFinal, waveTasksMerged, type WaveEvent, type WaveFile } from "../wave/wave-record.ts";
 
 /**
  * `brief` is what the agent reads (the message's `content`): at most three lines, a question whole. `text` the whole
@@ -250,26 +250,17 @@ function contractNotices({ view, events }: NoticeWave, origin: string): Notice[]
 }
 
 /**
- * The messages and contract changes no orchestrator turn will read: its wave's tasks are merged (reviewing, merging). A final wave is left out: old logs hold untold events of waves long merged.
+ * The contract changes no orchestrator turn will read: its wave's tasks are merged (reviewing, merging). A final wave is left out: old logs hold untold events of waves long merged.
  */
-function unreadNotices({ view, events }: NoticeWave, origin: string): Notice[] {
+function unreadContractNotices({ view, events }: NoticeWave, origin: string): Notice[] {
   if (!waveTasksMerged(view.stage) || waveFinal(view.stage)) return [];
   const log = events as readonly WaveEvent[];
-  const messageIndices = log.flatMap((event, index) => (event.kind === "message" ? [index] : []));
-  const untold = untoldMessages(log);
-  const title = `message to the orchestrator of wave ${view.tag}, which takes no turn while the wave is ${view.stage}`;
-  const messages = untold.map(({ text }, position) => {
-    const index = messageIndices[messageIndices.length - untold.length + position];
-    const message = { ...notice(`wave:${view.id}:message:${index}`, origin, title, () => card("wave", "attention", title, { tag: view.tag, id: short(view.id), text }), { withText: true }), startsTurn: true as const };
-    return stamped(message, view.plan, log[index].at);
-  });
   const done = view.tasks.filter((task) => task.state === "done").map((task) => task.key);
-  const contracts = untoldContractChanges(log, view.id).flatMap((event) => {
+  return untoldContractChanges(log, view.id).flatMap((event) => {
     if (onlyAdds(event.changes)) return [];
     const { name, changes } = event;
     return [stamped(lineNotice(`wave:${view.id}:contract:${log.indexOf(event)}`, origin, `contract ${name} changed`, () => contractCard(view, name, changes, done)), view.plan, event.at)];
   });
-  return [...messages, ...contracts];
 }
 
 /** The key of the notice of the wave's `note` event at `index`. */
@@ -424,7 +415,7 @@ export function pendingNotices(
     const notice = waveNotice(wave, origin, interruptedTasks, wakesForMilestone ? milestone : [], changed);
     // A rejection or failed suites of an orchestrated wave go to its orchestrator first (`wave-runner.ts`).
     const awaitsOrchestrator = awaitsWaveRuling(view.stage, orchestratedWaves.has(view.id), wave.events as readonly WaveEvent[]);
-    notices.push(...(orchestratedWaves.has(view.id) ? unreadNotices(wave, origin) : contractNotices(wave, origin)), ...reviewerNotices(wave, origin, openTaskIds, landedPlans, changed));
+    notices.push(...(orchestratedWaves.has(view.id) ? unreadContractNotices(wave, origin) : contractNotices(wave, origin)), ...reviewerNotices(wave, origin, openTaskIds, landedPlans, changed));
     const held = standstillTasks(wave, tasks);
     for (const task of held) standstillTaskIds.add(task.id);
     const covers = held.flatMap((task) => taskNotice(task, origin)?.key ?? []);

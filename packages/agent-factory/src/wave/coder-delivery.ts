@@ -8,8 +8,6 @@
  * - A user's Pi that works the task holds its lock and fetches as a runner does: it is signalled, and none is started
  * - A task whose wave has left building is started for nothing but the answer to its question, as `tasks.message` is
  *   refused (`refusal`)
- * - A runner of an older release fetches none: it is handed them (`older-coders.ts`), which takes until it has read
- *   them. The tool server does not wait for that: its look would serve no other post meanwhile
  * - Whatever is missed here, a message stored as the runner left included, the tool server's repeated look finds
  *   (`actions/thread-supervisors.ts`), which calls the same function
  * Works with `coder-seat.ts` (pool and addresses) and `agents/message-client.ts`; never call it from a kind of pool.
@@ -21,13 +19,12 @@ import type { PendingMessage } from "../agents/message-host.ts";
 import { parsePost, poolName, postAddress, type PostRef } from "../agents/messages.ts";
 import { unlockFile } from "../base/lock.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
-import { errorText, FactoryError, isBusy, short } from "../base/util.ts";
+import { errorText, FactoryError, isBusy, short, unlessRemoved } from "../base/util.ts";
 import { takesUp } from "../task/coder-messages.ts";
 import { liveRunners, RUNNER_START_WAIT_MS, sendCommand } from "../task/launch.ts";
 import { rebuild, type Snapshot } from "../task/state.ts";
 import { isHeldByPi, lockTask, readStoredTask, signalTaskChanged, taskLockPath, type TaskRecord } from "../task/tasks.ts";
 import { coderSeat, type CoderSeat } from "./coder-seat.ts";
-import { handOverToOlderCoder, hasOlderRunner } from "./older-coders.ts";
 import { readWave } from "./wave-store.ts";
 import { taskView } from "./wave-views.ts";
 
@@ -45,7 +42,6 @@ type CoderPost = Extract<PostRef, { role: "coder" }>;
  */
 export async function sayToTask(record: TaskRecord, text: string, speaker: Speaker, env: RunnerEnv | undefined): Promise<void> {
   const { post } = await sayToStartedCoder(record, text, speaker);
-  if (await hasOlderRunner(record)) return handOver(record, post, env);
   const deadline = Date.now() + RUNNER_START_WAIT_MS;
   while (!(await wakeCoder(record, post, env)) && Date.now() < deadline) await Bun.sleep(LOCK_POLL_MS);
 }
@@ -89,43 +85,24 @@ async function questionToAnswer(record: TaskRecord, seat: CoderSeat): Promise<Me
 const readSnapshot = async ({ sessionDir, sessionId }: TaskRecord): Promise<Snapshot | undefined> => rebuild(await sessionEntries(await sessionFile({ dir: sessionDir, id: sessionId })));
 
 /** The tasks this process hands messages to beside `deliverToCoderPost`: a runner that reads nothing collects no second one. */
-const handoversUnderWay = new Set<string>();
-
-/**
- * Has the task of the coder at `address` take what waits there. A task without a record gets it at its start. A handover
- * to a runner of an older release goes on after the call, its failure told to `onHandoverError`.
- */
-export async function deliverToCoderPost(address: PostAddress, post: CoderPost, onHandoverError: (error: unknown) => void): Promise<void> {
+/** Has the task of the coder at `address` take what waits there. A task without a record gets it at its start. */
+export async function deliverToCoderPost(address: PostAddress, post: CoderPost): Promise<void> {
   const record = await taskOfPost(post);
   if (record === null) {
     // The pools send back what waits for a dropped or deleted task only once somebody asks for it.
     await pendingMessages(address);
     return;
   }
-  if (!(await hasOlderRunner(record))) return void (await wakeCoder(record, address, undefined));
-
-  if (handoversUnderWay.has(record.id)) return;
-  handoversUnderWay.add(record.id);
-  void handOver(record, address, undefined)
-    .catch(onHandoverError)
-    .finally(() => handoversUnderWay.delete(record.id));
+  await wakeCoder(record, address, undefined);
 }
 
 /** null: the task has not started, or it or its wave was removed. */
 async function taskOfPost(post: CoderPost): Promise<TaskRecord | null> {
   if ("task" in post) return readStoredTask(post.task);
-  try {
-    const { fold } = await readWave(post.wave);
-    const task = fold.tasks.find(({ key }) => key === post.key);
-    return task === undefined ? null : await readStoredTask(task.id);
-  } catch (error) {
-    if (error instanceof FactoryError && error.code === "not_found") return null;
-    throw error;
-  }
+  const wave = await unlessRemoved(readWave(post.wave));
+  const task = wave?.fold.tasks.find(({ key }) => key === post.key);
+  return task === undefined ? null : readStoredTask(task.id);
 }
-
-const handOver = (record: TaskRecord, post: PostAddress, env: RunnerEnv | undefined): Promise<void> =>
-  handOverToOlderCoder(record, post, (waiting) => startingMessage(record, waiting), env);
 
 /**
  * Has the task take what waits at `post`: its live runner, or the Pi that works it, is signalled, a task at rest is

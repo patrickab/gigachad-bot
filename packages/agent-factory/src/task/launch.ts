@@ -3,9 +3,8 @@
  * - `launchTask`: the task's branch, its start command, the `TaskRecord`, the detached runner, the wait until it wrote its
  *   first state. A failing or aborted step undoes the earlier ones, through git only; the error names what stays
  * - `sendCommand` and `messageTask` reach the session through a new runner that takes over the task lock, or through
- *   the inbox of a live one. `messageTask` carries the factory's own words, and to runners of an older release every
- *   message (`wave/older-coders.ts`); what agents, supervisors and the owner say waits in the coder's pool
- *   (`wave/coder-delivery.ts`)
+ *   the inbox of a live one. `messageTask` carries the factory's own words; what agents, supervisors and the owner say
+ *   waits in the coder's pool (`wave/coder-delivery.ts`)
  * - A task's runner starts from `taskFactoryRoot`, whichever release this process runs; a start that fails names that
  *   root and with it the release's commit (`runnerStartFailure`, also for a wave's runner)
  * - A runner's log is appended to across runs: `startLoggedRunner` heads each start's output with a line of its own, so a

@@ -10,7 +10,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { WakeContext } from "harness-bridge/tools";
 import { pendingMessages } from "../agents/message-client.ts";
-import { postAddress } from "../agents/messages.ts";
 import { caseSerial, caseTests, restoreEnv, until } from "../base/base-test-kit.ts";
 import { TASK_ENTRY } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
@@ -148,17 +147,38 @@ async function messageReactions(): Promise<{ errors: unknown[] }> {
 
 const caseRepo = () => join(scratch, `repo-${caseSerial()}`);
 
-test("a message an older release stored is taken over by the reactions' look", async () => {
-  const repo = caseRepo();
-  await orchestratedWave(repo, "thread-a");
-  const data = { id: crypto.randomUUID(), from: { kind: "supervisor", session: "session-x", plan: null }, to: { kind: "planner" }, text: "an old wish" };
-  mkdirSync(join(factoryHome(), "messages"), { recursive: true });
-  writeFileSync(join(factoryHome(), "messages", `${encodeURIComponent(repo)}.jsonl`), `${JSON.stringify({ seq: 1, at: new Date().toISOString(), by: "factory", op: "event", data })}\n`);
+test("messages that wait in the pools before anybody serves their supervisor are delivered once, in their order", async () => {
+  closePools = await openTestPools();
+  const { supervisor, tellSupervisor } = await orchestratedWave(caseRepo(), "thread-a");
+  const stored = [await tellSupervisor("first"), await tellSupervisor("second")];
+  await closePools();
 
-  await messageReactions();
+  const { errors } = await messageReactions();
+  bind("thread-a");
+  const wakes = recordedWakes();
+  await until(async () => wakes.length > 0 && (await pendingMessages(supervisor)).length === 0);
+  // A later one shows that the looks after the delivery sent nothing again.
+  stored.push(await tellSupervisor("third"));
+  await until(() => wakes.length >= stored.length);
 
-  const planner = postAddress({ role: "planner", repo });
-  await until(async () => (await pendingMessages(planner)).some(({ message }) => message.text === "an old wish"));
+  expect(wakes.map(({ key }) => key)).toEqual(stored.map(({ id }) => `message:${id}`));
+  expect(errors).toEqual([]);
+});
+
+test("a bound thread whose repository cannot be read is reported and still gets its own notices; one outside a repository is not", async () => {
+  const errors: unknown[] = [];
+  const wakes: string[] = [];
+  const delivery = startThreadSupervisors({ wake: async (session) => void wakes.push(session), onError: (error) => errors.push(error) });
+  stops.push(() => delivery.stop());
+  const missing = join(scratch, "no-such-folder");
+  await blockedTaskOf(1, "thread-a");
+  await blockedTaskOf(2, "thread-b");
+  bind("thread-a", { workspace: missing });
+  bind("thread-b");
+  await until(() => wakes.length === 2);
+
+  expect(wakes.toSorted()).toEqual(["thread-a", "thread-b"]);
+  expect(errors.map(String)).toEqual([expect.stringContaining(missing)]);
 });
 
 test("a message to a private pool's supervisor wakes the bound thread once; one whose wake failed comes again before a later one", async () => {
@@ -415,8 +435,8 @@ test("a session whose work has all ended is no longer served", async () => {
 });
 
 /** The wakes of a delivery started here, which refuses none. */
-function recordedWakes(): WakeContext[] {
-  const wakes: WakeContext[] = [];
+function recordedWakes(): KeyedWake[] {
+  const wakes: KeyedWake[] = [];
   const delivery = startThreadSupervisors({ wake: async (_session, context) => void wakes.push(context), onError: console.error });
   stops.push(() => delivery.stop());
   return wakes;
