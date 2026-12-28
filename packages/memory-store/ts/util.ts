@@ -1,4 +1,4 @@
-/** Shared helpers of the library: the one error class, tolerant JSON-lines parsing and atomic file writes. */
+/** Shared helpers of the library: the one error class, value and error checks, tolerant JSON-lines parsing and atomic file writes. */
 import { chmod, mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 
@@ -29,7 +29,15 @@ export function ifMissing<T, M>(promise: Promise<T>, missing: M): Promise<T | M>
   });
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
+const MISSING_FILE_CODES = new Set(["ENOENT", "EISDIR", "ENOTDIR"]);
+
+/** Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule). */
+export function isMissingFileError(error: unknown): boolean {
+  return MISSING_FILE_CODES.has((error as NodeJS.ErrnoException | null | undefined)?.code ?? "");
+}
+
+/** Whether `value` is an object that is neither null nor an array. */
+export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 

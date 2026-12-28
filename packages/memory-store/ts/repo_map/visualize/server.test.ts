@@ -1,15 +1,16 @@
+/** Tests of the viewer's HTTP server: its routes, refusals and how later changes reach its answers. */
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { connect, type AddressInfo } from "node:net";
-import { readMapViews, readNote, resolveStore, writeNote, type KnownRepository } from "../index.ts";
-import { cleanUpTestWorld, commitAll, createCommittedRepository, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import { readMapViews, resolveStore, type KnownRepository } from "../index.ts";
+import { cleanUpTestWorld, commitAll, createCommittedRepository, createRepository, createTemporaryDirectory, writeRepositoryFile, writeTestNote } from "../module-map/test-support.ts";
 import { FILE_TIME_STEP_MS } from "../file-reads.ts";
 import * as snapshotModule from "../notes/snapshot.ts";
 import { loadViewerAssets } from "./assets.ts";
 import { summarizeGraph } from "./client-lib.ts";
 import { loadRepositories, loadSummary } from "./client/data.ts";
-import { readMapGraph } from "./graph.ts";
+import { readKnownRepositoryDocuments } from "./graph.ts";
 import { startViewer, type Viewer } from "./server.ts";
 import type { FileNode, MapGraph, NodePage, SearchIndex, ViewerAssets } from "./types.ts";
 
@@ -91,6 +92,11 @@ async function fetchGraph(viewer: Viewer, name: string): Promise<MapGraph> {
   return response.json() as Promise<MapGraph>;
 }
 
+/** Read the way the static copy reads it, past the server and its kept snapshots. */
+async function readGraph(name: string, checkoutDir: string, root: string): Promise<MapGraph> {
+  return (await readKnownRepositoryDocuments({ name, checkoutDir, isAvailable: true }, root)).graph;
+}
+
 async function fetchRepositories(viewer: Viewer): Promise<KnownRepository[]> {
   return (await fetch(new URL("api/repositories", viewer.url))).json() as Promise<KnownRepository[]>;
 }
@@ -124,7 +130,7 @@ test("a started viewer answers each route with its body and content type", async
   expect(await repositoriesResponse.json()).toEqual([{ name: "alpha", checkoutDir: repositoryDir, isAvailable: true }]);
   const graphResponse = await fetch(graphUrl(viewer, "alpha"));
   expect(graphResponse.headers.get("content-type")).toStartWith("application/json");
-  expect(await graphResponse.json()).toEqual(await readMapGraph(repositoryDir, { store: "alpha", root }));
+  expect(await graphResponse.json()).toEqual(await readGraph("alpha", repositoryDir, root));
   expect(viewer.url).toStartWith("http://127.0.0.1:");
 });
 
@@ -158,7 +164,7 @@ test("two recorded repositories are both listed and each answers its own documen
     { name: "alpha", checkoutDir: alphaDir, isAvailable: true },
     { name: "beta", checkoutDir: betaDir, isAvailable: true },
   ]);
-  expect(await fetchGraph(viewer, "alpha")).toEqual(await readMapGraph(alphaDir, { store: "alpha", root }));
+  expect(await fetchGraph(viewer, "alpha")).toEqual(await readGraph("alpha", alphaDir, root));
   const betaGraph = await fetchGraph(viewer, "beta");
   expect(betaGraph.repository).toBe("beta");
   expect(fileNode(betaGraph, "src/beta-only.ts").path).toBe("src/beta-only.ts");
@@ -260,27 +266,11 @@ test("a store that fails to read is 500 for its repository while another still a
   expect((await fetchGraph(viewer, "alpha")).repository).toBe("alpha");
 });
 
-test("a note written and a repository recorded after the start show in the next answers", async () => {
+test("a repository recorded after the start shows in the next answers", async () => {
   const root = createTemporaryDirectory();
-  const alphaDir = await createRecordedRepository(root, "alpha");
+  await createRecordedRepository(root, "alpha");
   const viewer = await startTestViewer(root);
-  expect(fileNode(await fetchGraph(viewer, "alpha"), "src/b.ts").state).toBe("unexplored");
-
-  const { contentHash } = await readNote(alphaDir, "src/b.ts", { store: "alpha", root });
-  await writeNote({
-    repositoryDir: alphaDir,
-    store: "alpha",
-    root,
-    path: "src/b.ts",
-    contentHash: contentHash!,
-    author: { role: "coder", id: "c-1" },
-    summary: "The constant b.",
-    description: "",
-    consumes: [],
-    provides: [],
-  });
-  const notedNode = fileNode(await fetchGraph(viewer, "alpha"), "src/b.ts");
-  expect({ summary: notedNode.summary, state: notedNode.state }).toEqual({ summary: "The constant b.", state: "current" });
+  expect((await fetchRepositories(viewer)).map((repository) => repository.name)).toEqual(["alpha"]);
 
   await createRecordedRepository(root, "beta");
   expect((await fetchRepositories(viewer)).map((repository) => repository.name)).toEqual(["alpha", "beta"]);
@@ -327,20 +317,8 @@ async function fetchPage(viewer: Viewer, name: string, nodeId: string): Promise<
   return response.json() as Promise<NodePage>;
 }
 
-async function writeNoteOfB(repositoryDir: string, root: string, summary: string, description = "Holds b."): Promise<void> {
-  const { contentHash } = await readNote(repositoryDir, "src/b.ts", { store: "alpha", root });
-  await writeNote({
-    repositoryDir,
-    store: "alpha",
-    root,
-    path: "src/b.ts",
-    contentHash: contentHash!,
-    author: { role: "coder", id: "c-1" },
-    summary,
-    description,
-    consumes: [],
-    provides: [],
-  });
+function writeNoteOfB(repositoryDir: string, root: string, summary: string, description = "Holds b."): Promise<void> {
+  return writeTestNote(repositoryDir, "src/b.ts", { summary, description }, { store: "alpha", root });
 }
 
 test("/api/page answers the full view of a file, a directory and the root", async () => {

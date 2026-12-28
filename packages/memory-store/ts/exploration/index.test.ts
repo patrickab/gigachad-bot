@@ -3,8 +3,8 @@ import { mkdir, mkdtemp, readdir, readFile, rm, symlink, utimes, writeFile } fro
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  addFindings, explorationTool, isCleanUpRunning, listExplorations, findingProposal, isJudgementDue, readFindings, renderReport, reopenFindings, reportFinding, resolveFindings,
-  applyExplainerReport, canHoldExplorations, requestedCleanUp, startExploration, type Evidence, type ExplorationRole, type FindingOutcome, type FindingProposal, type Resolution,
+  addFindings, answerFinder, isCleanUpRunning, listExplorations, findingProposal, isJudgementDue, readFindings, renderReport, reopenFindings, reportFinding, resolveFindings,
+  applyExplainerReport, canHoldExplorations, requestedCleanUp, startExploration, type Evidence, type FinderRequest, type FindingOutcome, type FindingProposal, type Resolution,
 } from "./index.ts";
 import { FINDING_RECORD, type Finding } from "./records.ts";
 
@@ -25,14 +25,9 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-async function call(role: ExplorationRole, params: Record<string, unknown>): Promise<{ text: string; isError: boolean }> {
-  const tool = await explorationTool(EXPLORATION, role, { root });
-  const answer = await tool.execute("call", { record: "finding", ...params });
-  return { text: answer.content[0]!.text, isError: answer.isError === true };
-}
-
-const add = (fields: Record<string, unknown> = {}) => call("finder", { op: "add", data: { ...PROPOSAL, ...fields } });
-const shownInFull = async (id: string) => (await call("finder", { op: "list", id })).text;
+const request = (finderRequest: FinderRequest) => answerFinder(EXPLORATION, finderRequest, { root });
+const add = (fields: Record<string, unknown> = {}) => request({ op: "add", data: { ...PROPOSAL, ...fields } });
+const shownInFull = async (id: string) => (await request({ op: "list", id })).text;
 
 const findingsFile = () => readFile(join(root, EXPLORATION, "findings.jsonl"), "utf8");
 
@@ -77,13 +72,14 @@ const refusedAdds: [string, Record<string, unknown>][] = [
 test.each(refusedAdds)("an add is refused naming %s: %p", async (field, fields) => {
   await add();
   const data = Object.fromEntries(Object.entries({ ...PROPOSAL, ...fields }).filter(([, value]) => value !== undefined));
-  await expectRefused(() => call("finder", { op: "add", data }), field);
+  await expectRefused(() => request({ op: "add", data }), field);
 });
 
 const HELD_IMPORT = { id: "finding-1", imported_from: "feedback-1" } as Finding;
 
 test.each<[string, Record<string, unknown>]>([
   ["sightings", { sightings: [{ session: "coder-1", chat: "", task: "", date: "yesterday" }] }],
+  ["explain_failures", { explain_failures: [{ date: "2026-01-01T00:00:00.000Z", reason: " " }] }],
   ["commit", { commit: "HEAD" }],
   ["imported_from", { imported_from: HELD_IMPORT.imported_from }],
 ])("the record refuses a wrong %s", (field, fields) => {
@@ -97,11 +93,6 @@ test.each<[string, Evidence, Evidence]>([
   ["a file path written otherwise", { file: " ./a.ts ", line: 1 }, { file: "a.ts", line: 1 }],
 ])("a proposal takes %s", (_, given, kept) => {
   expect(findingProposal({ ...PROPOSAL, evidence: [given] }).evidence).toEqual([kept]);
-});
-
-test("a finder's tool cannot edit", async () => {
-  await add();
-  await expectRefused(() => call("finder", { op: "edit", id: "finding-1", based_on_seq: 1, data: { impact: "medium" } }), "edit");
 });
 
 const proposalOf = (fields: Partial<FindingProposal> = {}): FindingProposal => findingProposal({ ...PROPOSAL, ...fields });
@@ -138,7 +129,7 @@ test("the same proposals added twice leave one finding each", async () => {
   expect(await readFindings(EXPLORATION, { root })).toHaveLength(5);
 });
 
-test("a structure finding keeps its boundary, from a finder's tool and from a report", async () => {
+test("a structure finding keeps its boundary, from a finder's add and from a report", async () => {
   const structure = { category: "structure", boundary: ["src/store", "src/routes"] };
   expect((await add(structure)).isError).toBe(false);
   await addAll([proposalOf({ ...structure, ...atLine(43) })]);
@@ -167,7 +158,7 @@ const resolve = (id: string, resolution: Record<string, unknown> = {}) =>
   resolveFindings(EXPLORATION, [id], { ...RESOLUTION, ...resolution } as Resolution, "supervisor", { root });
 const reopen = (id: string) => reopenFindings(EXPLORATION, [id], "supervisor", { root });
 const listedIds = async (data: Record<string, unknown> = {}) =>
-  (await call("finder", { op: "list", data })).text.match(/^finding-\d+/gm) ?? [];
+  (await request({ op: "list", data })).text.match(/^finding-\d+/gm) ?? [];
 const dueIds = async () => {
   const findings = await readFindings(EXPLORATION, { root });
   return findings.filter((finding) => isJudgementDue(finding, findings)).map(({ id }) => id);
@@ -304,7 +295,7 @@ test("duplicates of a resolved finding, also through a chain, are neither listed
   expect(await listedIds({ all: true })).toEqual(["finding-1", "finding-2", "finding-3"]);
   expect(await shownInFull("finding-2")).toContain("finding-2");
   expect(await dueIds()).toEqual([]);
-  expect((await call("finder", { op: "list" })).text).toContain("bug: 0 unresolved, 3 resolved");
+  expect((await request({ op: "list" })).text).toContain("bug: 0 unresolved, 3 resolved");
   await expect(reopen("finding-2")).rejects.toMatchObject({ code: "refused", message: expect.stringContaining("finding-3") });
 
   await reopen("finding-3");
@@ -318,7 +309,7 @@ test("list narrows by impact, category, area and status", async () => {
   await add({ impact: "critical", category: "security", area: "login" });
   await explain(realOutcome("finding-2"));
   for (const filter of [{ impact: "critical" }, { category: "security" }, { area: "login" }, { status: "confirmed" }]) {
-    const { text } = await call("finder", { op: "list", data: filter });
+    const { text } = await request({ op: "list", data: filter });
     expect(text).toMatch(/^finding-2 .*\| places: src\/store\.ts:42$/m);
     expect(text).not.toContain("finding-1");
   }
@@ -350,7 +341,7 @@ test("only a repository name such as .os can hold no explorations, and it has no
 });
 
 test("a path without an exploration is not_found and stays absent", async () => {
-  await expect(explorationTool("absent", "finder", { root })).rejects.toMatchObject({ code: "not_found" });
+  await expect(answerFinder("absent", { op: "list" }, { root })).rejects.toMatchObject({ code: "not_found" });
   await expect(renderReport("absent", { root })).rejects.toMatchObject({ code: "not_found" });
   await expect(readFindings("absent", { root })).rejects.toMatchObject({ code: "not_found" });
   expect(await readdir(root)).not.toContain("absent");

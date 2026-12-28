@@ -5,6 +5,8 @@
  * - A specifier ending in `.`, `..` or `/` names a directory, so only its index file
  */
 import { posix } from "node:path";
+import { isRecord } from "../../../plugin-kit.ts";
+import { directoriesAbove } from "../../paths.ts";
 import { commentDocumentation } from "./comments.ts";
 import type { ImportResolution, LanguageUnit, UnitQueries } from "./unit.ts";
 
@@ -159,13 +161,13 @@ function queriesOf(dialect: Dialect): UnitQueries {
 }
 
 function configPaths(importingPath: string, files: ReadonlySet<string>): string[] {
-  for (let directory = posix.dirname(importingPath); ; directory = posix.dirname(directory)) {
+  for (const directory of directoriesAbove(importingPath).reverse()) {
     for (const name of CONFIG_FILE_NAMES) {
       const configPath = directory === "." ? name : `${directory}/${name}`;
       if (files.has(configPath)) return [configPath];
     }
-    if (directory === ".") return [];
   }
+  return [];
 }
 
 interface PathAlias {
@@ -192,10 +194,6 @@ function parseAliases(configPath: string, configContent: string): PathAlias[] {
     aliases.push({ pattern, targets: targetPaths });
   }
   return aliases;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** The targets of the alias matching `specifier`: an exact pattern first, else the wildcard with the longest prefix. */

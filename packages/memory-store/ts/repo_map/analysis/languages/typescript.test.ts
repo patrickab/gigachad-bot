@@ -1,8 +1,9 @@
+/** Tests what the analysis tells of TypeScript and JavaScript files: imports and where they resolve, definitions and name uses. */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { analyseFiles, configPathsFor, type Definition, type FileAnalysis } from "../index.ts";
+import { configPathsFor, type Definition } from "../index.ts";
+import { analyse, definitionIn, edgesOf, NO_CONFIGS, usesOf } from "./test-support.ts";
 
-const NO_CONFIGS = new Map<string, string>();
 const ALL_UNITS = ["src/a.ts", "src/a.tsx", "src/a.js", "src/a.jsx"];
 const TYPESCRIPT_UNITS = ["src/a.ts", "src/a.tsx"];
 
@@ -10,36 +11,8 @@ function fixture(name: string): string {
   return readFileSync(new URL(`./fixtures/typescript/${name}`, import.meta.url), "utf8");
 }
 
-async function analyse(path: string, content: string, files: string[] = [], configs = NO_CONFIGS): Promise<FileAnalysis> {
-  const context = { files: new Set([path, ...files]), configs, storeDirectory: null };
-  const analyses = await analyseFiles([{ path, content }], context);
-  return analyses.get(path)!;
-}
-
-async function edgesOf(path: string, content: string, files: string[], configs = NO_CONFIGS): Promise<string[]> {
-  const analysis = await analyse(path, content, files, configs);
-  return [...new Set(analysis.imports.flatMap((record) => record.resolved))].sort();
-}
-
-async function usesOf(path: string, content: string, files: string[]) {
-  const analysis = await analyse(path, content, files);
-  const usesByPath = new Map<string, { path: string; names: string[]; wholeModule: boolean }>();
-  for (const record of analysis.imports) {
-    for (const resolvedPath of record.resolved) {
-      const use = usesByPath.get(resolvedPath) ?? { path: resolvedPath, names: [], wholeModule: false };
-      use.names = [...new Set([...use.names, ...record.names.map(({ name }) => name)])].sort();
-      use.wholeModule ||= record.wholeModule;
-      usesByPath.set(resolvedPath, use);
-    }
-  }
-  return [...usesByPath.values()].sort((a, b) => a.path.localeCompare(b.path));
-}
-
-async function definitionOf(path: string, content: string, name: string): Promise<Pick<Definition, "kind" | "signature" | "documentation"> & { line: number | null }> {
-  const analysis = await analyse(path, content);
-  const definition = analysis.definitions.find((candidate) => candidate.name === name);
-  if (definition === undefined) return { kind: "unknown", line: null, signature: "", documentation: "" };
-  return { kind: definition.kind, line: definition.startLine, signature: definition.signature, documentation: definition.documentation };
+async function definitionOf(path: string, content: string, name: string): Promise<ReturnType<typeof definitionIn>> {
+  return definitionIn(await analyse(path, content), name);
 }
 
 describe("valid forms older grammars or the current one report as errors", () => {
@@ -172,35 +145,35 @@ describe("the result", () => {
 });
 
 describe("import uses", () => {
-  const cases: [string, string, string[], boolean, string[]][] = [
-    ["named, single quotes", `import { one, two } from './b';`, ["one", "two"], false, ALL_UNITS],
-    ["aliased names give the exported name", `import { one as uno, default as main } from "./b";`, ["default", "one"], false, ALL_UNITS],
-    ["default", `import thing from "./b";`, ["default"], false, ALL_UNITS],
-    ["default plus named", `import thing, { one } from "./b";`, ["default", "one"], false, ALL_UNITS],
-    ["import type", `import type { B } from "./b";`, ["B"], false, TYPESCRIPT_UNITS],
-    ["import type default", `import type B from "./b";`, ["default"], false, TYPESCRIPT_UNITS],
-    ["inline type", `import { type B, type C as D, other } from "./b";`, ["B", "C", "other"], false, TYPESCRIPT_UNITS],
-    ["re-export", `export { one, two as deux } from "./b";`, ["one", "two"], false, ALL_UNITS],
-    ["export type", `export type { B } from "./b";`, ["B"], false, TYPESCRIPT_UNITS],
-    ["several lines", `import {\n  one,\n  two as zwei,\n} from\n  "./b";`, ["one", "two"], false, ALL_UNITS],
-    ["namespace", `import * as b from "./b";`, [], true, ALL_UNITS],
-    ["default beside a namespace", `import thing, * as b from "./b";`, ["default"], true, ALL_UNITS],
-    ["re-export all", `export * from "./b";`, [], true, ALL_UNITS],
-    ["re-export all as a namespace", `export * as b from "./b";`, [], true, ALL_UNITS],
-    ["side effect", `import "./b";`, [], true, ALL_UNITS],
-    ["dynamic import", `const b = await import( "./b" );`, [], true, ALL_UNITS],
-    ["require", `const b = require("./b");`, [], true, ALL_UNITS],
-    ["destructured require", `const { one } = require("./b");`, [], true, ALL_UNITS],
+  const cases: [string, string, string[], string[]][] = [
+    ["named, single quotes", `import { one, two } from './b';`, ["one", "two"], ALL_UNITS],
+    ["aliased names give the exported name", `import { one as uno, default as main } from "./b";`, ["default", "one"], ALL_UNITS],
+    ["default", `import thing from "./b";`, ["default"], ALL_UNITS],
+    ["default plus named", `import thing, { one } from "./b";`, ["default", "one"], ALL_UNITS],
+    ["import type", `import type { B } from "./b";`, ["B"], TYPESCRIPT_UNITS],
+    ["import type default", `import type B from "./b";`, ["default"], TYPESCRIPT_UNITS],
+    ["inline type", `import { type B, type C as D, other } from "./b";`, ["B", "C", "other"], TYPESCRIPT_UNITS],
+    ["re-export", `export { one, two as deux } from "./b";`, ["one", "two"], ALL_UNITS],
+    ["export type", `export type { B } from "./b";`, ["B"], TYPESCRIPT_UNITS],
+    ["several lines", `import {\n  one,\n  two as zwei,\n} from\n  "./b";`, ["one", "two"], ALL_UNITS],
+    ["namespace", `import * as b from "./b";`, [], ALL_UNITS],
+    ["default beside a namespace", `import thing, * as b from "./b";`, ["default"], ALL_UNITS],
+    ["re-export all", `export * from "./b";`, [], ALL_UNITS],
+    ["re-export all as a namespace", `export * as b from "./b";`, [], ALL_UNITS],
+    ["side effect", `import "./b";`, [], ALL_UNITS],
+    ["dynamic import", `const b = await import( "./b" );`, [], ALL_UNITS],
+    ["require", `const b = require("./b");`, [], ALL_UNITS],
+    ["destructured require", `const { one } = require("./b");`, [], ALL_UNITS],
   ];
-  test.each(cases)("%s", async (_form, content, names, wholeModule, paths) => {
-    for (const path of paths) expect(await usesOf(path, content, ["src/b.ts"])).toEqual([{ path: "src/b.ts", names, wholeModule }]);
+  test.each(cases)("%s", async (_form, content, names, paths) => {
+    for (const path of paths) expect(await usesOf(path, content, ["src/b.ts"])).toEqual([{ path: "src/b.ts", names }]);
   });
 
   test("several statements reaching one file merge into one use with sorted names", async () => {
     const content = `import { zeta } from "./b";\nimport { alpha, zeta as z } from "./b.js";\nimport "./b";\nimport { c } from "./c";`;
     expect(await usesOf("src/a.ts", content, ["src/b.ts", "src/c.ts"])).toEqual([
-      { path: "src/b.ts", names: ["alpha", "zeta"], wholeModule: true },
-      { path: "src/c.ts", names: ["c"], wholeModule: false },
+      { path: "src/b.ts", names: ["alpha", "zeta"] },
+      { path: "src/c.ts", names: ["c"] },
     ]);
   });
 });

@@ -5,6 +5,7 @@
  * - Imports resolve within the crate of the nearest Cargo.toml; other crates stay unresolved
  */
 import { posix } from "node:path";
+import { directoriesAbove } from "../../paths.ts";
 import { commentDocumentation } from "./comments.ts";
 import type { ImportResolution, LanguageUnit } from "./unit.ts";
 
@@ -147,11 +148,10 @@ function moduleBinding(specifier: string): string {
 }
 
 function crateFile(importingPath: string, files: ReadonlySet<string>): string | null {
-  for (let directory = posix.dirname(importingPath); ; directory = posix.dirname(directory)) {
-    const candidate = posix.join(directory, CRATE_FILE_NAME);
-    if (files.has(candidate)) return candidate;
-    if (directory === ".") return null;
-  }
+  const candidates = directoriesAbove(importingPath)
+    .reverse()
+    .map((directory) => posix.join(directory, CRATE_FILE_NAME));
+  return candidates.find((candidate) => files.has(candidate)) ?? null;
 }
 
 function moduleDirectoryOf(path: string): string {

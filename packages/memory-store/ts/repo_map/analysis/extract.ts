@@ -69,10 +69,10 @@ export async function extract(content: string, unit: LanguageUnit): Promise<Extr
   const tree = parseWithUnit(language, content, unit);
   if (tree === null) return FAILED_EXTRACTION;
   try {
-    const queries = unit.queries ?? {};
+    const { queries } = unit;
     const comments = runQuery(language, tree, queries.comments, (matches) => matches.map((match) => requiredCapture(match, "comment")));
     const documentationOf = (startRow: number, documentationNode: Node | undefined): string =>
-      documentationNode === undefined ? documentationAbove(startRow, comments, content, unit) : (unit.documentation?.([documentationNode.text]) ?? "");
+      documentationNode === undefined ? documentationAbove(startRow, comments, content, unit) : unit.documentation([documentationNode.text]);
     const rawDefinitions = runQuery(language, tree, queries.definitions, (matches) =>
       matches.map((match) => definitionOf(match, content, documentationOf)),
     );
@@ -158,8 +158,7 @@ function importsOf(matches: QueryMatch[], unit: LanguageUnit): ExtractedImport[]
     const statement = requiredCapture(match, "import");
     let extracted = importsByStatement.get(statement.id);
     if (extracted === undefined) {
-      const sourceText = importSourceText(match, unit);
-      const specifier = unit.specifierOf?.(sourceText) ?? sourceText;
+      const specifier = importSourceText(match, unit);
       const isTypeOnly = statement.children.some((child) => child?.type === "type");
       extracted = { specifier, line: lineOf(statement), names: [], binding: null, handsOn: false, isTypeOnly, handedOn: [] };
       importsByStatement.set(statement.id, extracted);
@@ -313,7 +312,6 @@ function ancestors(node: Node): Node[] {
 }
 
 function documentationAbove(startRow: number, comments: readonly Node[], content: string, unit: LanguageUnit): string {
-  if (unit.documentation === undefined) return "";
   const lineStartingComments = comments.filter((comment) => isFirstOnItsLine(comment, content));
   const commentTexts: string[] = [];
   for (let row = startRow - 1; ; ) {

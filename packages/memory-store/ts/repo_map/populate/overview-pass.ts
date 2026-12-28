@@ -6,11 +6,11 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { readDirectories } from "../index.ts";
 import type { DirectoryView } from "../index.ts";
+import { parentDirectoryOf, ROOT_DIRECTORY } from "../paths.ts";
 import {
   depthOf,
   estimatedTokens,
   groupDirectories,
-  parentOf,
   readDirectoryViewTexts,
   type SizedDirectory,
 } from "../scouting/directory-views.ts";
@@ -19,7 +19,6 @@ import { writeParts } from "../scouting/pack.ts";
 import { runScoutJobs, type ScoutPass } from "../scouting/scout-rounds.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 
-const ROOT_DIRECTORY = "";
 const ROOT_WRITES_ENTRY = ".";
 
 export interface OverviewPassOptions {
@@ -59,7 +58,7 @@ export function needsOverview(directory: DirectoryView): boolean {
 function ancestorsOf(directoryPath: string): string[] {
   const ancestors: string[] = [];
   for (let current = directoryPath; current !== ROOT_DIRECTORY; ) {
-    current = parentOf(current);
+    current = parentDirectoryOf(current);
     ancestors.push(current);
   }
   return ancestors;

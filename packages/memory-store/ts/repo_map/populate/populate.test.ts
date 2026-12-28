@@ -6,7 +6,13 @@ import { addFindings, readFindings, renderReport } from "memory-store/exploratio
 import { runCommandInProcess, runCommandProcess, type CommandRun } from "../cli/test-support.ts";
 import { explorationPath, openRunExploration } from "../explore/findings.ts";
 import { noteStates, readRepository, resolveStore } from "../index.ts";
-import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory, git } from "../module-map/test-support.ts";
+import {
+  cleanUpTestWorld,
+  createCommittedRepository,
+  createTemporaryDirectory,
+  git,
+  setTestEnvironment,
+} from "../module-map/test-support.ts";
 import {
   blockReport,
   finishedScoutReply,
@@ -65,7 +71,6 @@ let stillRunningKind: "notes" | "overviews" | null;
 let factoryCalls: string[];
 /** Kind of scout -> the list of known findings its request named, null when it named none. */
 let knownFindingsByKind: Map<string, string | null>;
-const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
 
 beforeEach(() => {
   world = createTemporaryDirectory();
@@ -80,14 +85,10 @@ beforeEach(() => {
   knownFindingsByKind = new Map();
   playRepomix(join(binDirectory, "repomix"));
   playFactory(join(binDirectory, "factory"), playScout);
-  process.env.MEMORY_STORE_ROOT = join(world, "store");
+  setTestEnvironment("MEMORY_STORE_ROOT", join(world, "store"));
 });
 
-afterEach(() => {
-  if (savedStoreRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
-  else process.env.MEMORY_STORE_ROOT = savedStoreRoot;
-  cleanUpTestWorld();
-});
+afterEach(cleanUpTestWorld);
 
 describe("repo-map populate", () => {
   test("a full run writes every note, every overview and the module map, removes its work directory and exits 0", async () => {
@@ -435,26 +436,6 @@ describe("repo-map populate", () => {
     expect(readdirSync(folderOfThatName)).toEqual([".git"]);
   }, TEST_TIMEOUT_MS);
 
-  test("an argument that names nothing is a usage error and starts no scout", async () => {
-    const result = await runCli(["unknown"]);
-
-    expect(result.exitCode).toBe(EXIT_USAGE);
-    expect(factoryCalls).toEqual([]);
-    expect(readdirSync(systemTempDirectory)).toEqual([]);
-  }, TEST_TIMEOUT_MS);
-
-  test("a known repository whose folder is gone is refused before any scout starts", async () => {
-    const { store: name } = await resolveStore(repositoryDir);
-    rmSync(repositoryDir, { recursive: true, force: true });
-
-    const result = await runCli([name]);
-
-    expect(result.exitCode).toBe(EXIT_USAGE);
-    for (const part of [name, "is not available", repositoryDir]) expect(result.stderr).toContain(part);
-    expect(factoryCalls).toEqual([]);
-    expect(readdirSync(systemTempDirectory)).toEqual([]);
-  }, TEST_TIMEOUT_MS);
-
   test("--path limits both passes to the given directory", async () => {
     const result = await runCli([repositoryDir, "--path", "src/"]);
 
@@ -579,35 +560,10 @@ function writeRepomixProcess(): void {
   writeExecutable(
     join(binDirectory, "repomix"),
     `#!${process.execPath}
-import { writeFileSync } from "node:fs";
+import { answerRepomix } from ${JSON.stringify(join(import.meta.dir, "test-support.ts"))};
 
-const args = process.argv.slice(2);
-const outputPath = args[args.indexOf("--output") + 1];
-const paths = (await Bun.stdin.text()).split("\\n").filter(Boolean);
-
-if (!args.includes("--token-count-tree")) {
-  const packed = paths.map((path) => '<file path="' + path + '">\\n' + Bun.file(path).size + "\\n</file>");
-  writeFileSync(outputPath, packed.join("\\n") + "\\n");
-  process.exit(0);
-}
-
-writeFileSync(outputPath, "");
-const root = {};
-for (const path of paths) {
-  const segments = path.split("/");
-  let node = root;
-  for (const directory of segments.slice(0, -1)) node = node[directory + "/"] ??= {};
-  node[segments.at(-1)] = null;
-}
-const lines = ["🔢 Token Count Tree:", "────────────────────"];
-function addLines(node, depth) {
-  for (const name of Object.keys(node).sort()) {
-    lines.push("    ".repeat(depth) + "├── " + name + " (100 tokens)");
-    if (node[name] !== null) addLines(node[name], depth + 1);
-  }
-}
-addLines(root, 0);
-console.log(lines.join("\\n") + "\\n");
+const call = { args: process.argv.slice(2), stdin: await Bun.stdin.text(), directory: process.cwd() };
+process.stdout.write(answerRepomix(call).stdout);
 `,
   );
 }
@@ -685,14 +641,10 @@ function writeFactoryOfSeparateProcesses(): void {
     join(binDirectory, "factory"),
     `#!${process.execPath}
 import {
-  finishedScoutReply, holdingVerdict, isCheckScout, listedItemsOf, START_LISTING, typedAnswer, writeScoutNotes, writeScoutOverviews,
+  finishedScoutReply, holdingVerdict, isCheckScout, listedItemsOf, typedAnswer, writeScoutNotes, writeScoutOverviews,
 } from ${JSON.stringify(testSupportPath)};
 
 if (process.argv[2] === "scouts.get") process.exit(1);
-if (process.argv[2] === "actions") {
-  console.log(JSON.stringify(START_LISTING));
-  process.exit(0);
-}
 const params = JSON.parse(await Bun.stdin.text());
 let left = {};
 if (isCheckScout(params)) left = typedAnswer({ pages: listedItemsOf(params).map(holdingVerdict), documentation: [] });

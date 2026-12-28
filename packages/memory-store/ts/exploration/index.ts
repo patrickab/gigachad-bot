@@ -5,8 +5,8 @@
 import { readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
 import {
-  createMemoryStore, insideRoot, isMemoryStore, Log, MemoryStoreError, resolveRoot, Role, schema, splitPath,
-  type Action, type Change, type LogView, type RecordTool, type StoreOptions,
+  createMemoryStore, ifMissing, insideRoot, isMemoryStore, isRecord, Log, MemoryStoreError, resolveRoot, schema, splitPath,
+  type Action, type Change, type LogView, type StoreOptions,
 } from "../plugin-kit.ts";
 import {
   currentFinding, EXPLORATION_RECORD, FINDING_RECORD, isJudgementDue, isResolved, isResolvedAsGone, isSeenBy, objectAt, OPEN_RESOLUTION, placesLine,
@@ -39,7 +39,6 @@ export {
   type FindingSection, type FindingsPanel, type PanelRequest, type PanelSection,
 } from "./panel.ts";
 
-export type ExplorationRole = "finder";
 /** What a caller says to resolve findings; the date of the marking is set here. */
 export interface Resolution {
   resolution: NonNullable<Finding["resolution"]>;
@@ -54,13 +53,6 @@ const PROPOSAL_FIELDS: typeof FINDING_FIELDS = Object.keys(PROPOSED_FIELDS).map(
 const NON_PROPOSAL_FIELDS = FINDING_FIELDS.filter((field) => !PROPOSAL_FIELDS.includes(field));
 const UNPROPOSED = Object.fromEntries(NON_PROPOSAL_FIELDS.map((field) => [field.name, field.initial]));
 
-const EXPLORATION_SCHEMAS = {
-  reader: schema({
-    fields: Object.values(EXPLORATION_RECORD.fields).filter((field) => field !== EXPLORATION_RECORD.fields.clean_up_requested_on),
-    ops: ["list"],
-    writable: {},
-  }),
-};
 const FINDING_SCHEMAS = {
   finder: schema({
     fields: FINDING_FIELDS,
@@ -108,7 +100,7 @@ async function explorationFolder(path: string, options: StoreOptions): Promise<s
 }
 
 function openExplorationLog(folder: string): ExplorationLog {
-  return new Log(EXPLORATION_RECORD, join(folder, "exploration.jsonl"), EXPLORATION_SCHEMAS);
+  return new Log(EXPLORATION_RECORD, join(folder, "exploration.jsonl"), {});
 }
 
 /** Throws `not_found` when no exploration was started at `path`. */
@@ -122,12 +114,8 @@ async function openExploration(path: string, options: StoreOptions): Promise<Sta
 
 /** When `file` was last written, null when there is none. */
 async function changedAt(file: string): Promise<number | null> {
-  try {
-    return (await stat(file)).mtimeMs;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw error;
-  }
+  const stats = await ifMissing(stat(file), null);
+  return stats && stats.mtimeMs;
 }
 
 /** `sessions` narrows to the findings these agent sessions or chats recorded or saw again. */
@@ -147,10 +135,7 @@ export async function listExplorations(repository: string, { sessions, ...option
   if (!(await canHoldExplorations(repository, options))) return [];
   const parent = `${repository}/explorations`;
   const folder = await explorationFolder(parent, options);
-  const entries = await readdir(folder, { withFileTypes: true }).catch((error: NodeJS.ErrnoException) => {
-    if (error.code === "ENOENT") return [];
-    throw error;
-  });
+  const entries = await ifMissing(readdir(folder, { withFileTypes: true }), []);
   const names = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
   const dated = await Promise.all(names.map(async (name) => {
     const started = await changedAt(join(folder, name, "exploration.jsonl"));
@@ -182,16 +167,21 @@ export async function startExploration(exploration: string, start: unknown, opti
   }, "start");
 }
 
-/** The tool `exploration` through which an agent of `role` works on a started exploration. */
-export async function explorationTool(exploration: string, role: ExplorationRole, options: StoreOptions = {}): Promise<RecordTool> {
-  const { explorationLog, findingLog } = await openExploration(exploration, options);
-  return new Role(role, [[explorationLog, "reader"], [findingLog, role]]).tool("exploration");
+/** `list` shows the finding `id` in full, or without one an index of those matching `data`. */
+export type FinderRequest = { op: "add"; data: Record<string, unknown> } | { op: "list"; id?: string; data?: Record<string, unknown> };
+
+/** The text a finder gets for its request; a refused one is answered too. Throws `not_found` for an unknown exploration. */
+export async function answerFinder(exploration: string, request: FinderRequest, options: StoreOptions = {}): Promise<{ text: string; isError: boolean }> {
+  const { findingLog } = await openExploration(exploration, options);
+  const id = request.op === "list" ? request.id : undefined;
+  // The log reads `id` and `reason` beside the fields: one inside `data` must not count as such.
+  const answer = await findingLog.answer("finder", request.op, { ...request.data, id, reason: undefined }, "finder");
+  return { text: answer.content.map((part) => part.text).join("\n"), isError: answer.isError === true };
 }
 
 /** `data` checked, with defaults for a missing `area` or `boundary`; throws `invalid` naming the wrong field. */
 export function findingProposal(data: unknown): FindingProposal {
-  const isObject = typeof data === "object" && data !== null && !Array.isArray(data);
-  if (!isObject) throw new MemoryStoreError("invalid", `a finding must be an object of fields, got ${JSON.stringify(data)}`);
+  if (!isRecord(data)) throw new MemoryStoreError("invalid", `a finding must be an object of fields, got ${JSON.stringify(data)}`);
   const unknownField = Object.keys(data).find((name) => !PROPOSAL_FIELDS.some((field) => field.name === name));
   if (unknownField !== undefined) throw new MemoryStoreError("invalid", `field ${unknownField} is not part of a proposed finding`);
 
