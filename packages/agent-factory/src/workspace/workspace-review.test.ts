@@ -143,6 +143,25 @@ test(
   REVIEW_TEST_TIMEOUT_MS,
 );
 
+test(
+  "an ended review answers as `reviewedTree` the tree of the worktree at the call, a file no commit holds included",
+  async () => {
+    const verdict = Promise.withResolvers<void>();
+    useStandInReviewer(verdict.promise);
+    const workspace = await workspaceWithOpenWork();
+    await callAction("workspaces.review", { id: workspace.id });
+    writeFileSync(join(workspace.path!, "new.txt"), "changed after the call\n");
+    verdict.resolve();
+
+    const { review } = await reviewEnded(workspace);
+
+    const tree = review?.state === "done" ? review.reviewedTree : undefined;
+    expect(git(workspace.path!, "cat-file", "-t", tree!)).toBe("tree");
+    expect(git(workspace.path!, "show", `${tree}:new.txt`)).toBe("new");
+  },
+  REVIEW_TEST_TIMEOUT_MS,
+);
+
 const BRIEF = "Keep the typed name after a failed login.\n\nNo retry limit is deliberate.";
 
 test.each([
@@ -159,7 +178,7 @@ test.each([
     const ended = await reviewEnded(workspace);
 
     expect(started.review).toStrictEqual({ state: "running", ...kept });
-    expect(ended.review).toStrictEqual({ state: "done", verdict: "approve", findings: [], typedFindings: [], failure: null, ...kept });
+    expect(ended.review).toStrictEqual({ state: "done", verdict: "approve", findings: [], typedFindings: [], failure: null, reviewedTree: expect.any(String), ...kept });
     expect(reviews[0]!.prompt.includes(BRIEF)).toBe("brief" in kept);
   },
   REVIEW_TEST_TIMEOUT_MS,
@@ -197,7 +216,8 @@ test(
     const view = await reviewed(workspace);
 
     const reason = "the reviewer ended without a valid verdict";
-    expect(view.review).toStrictEqual({ state: "done", verdict: "changes", findings: [`the review failed: ${reason}; review again`], typedFindings: [], failure: reason });
+    const findings = [`the review failed: ${reason}; review again`];
+    expect(view.review).toStrictEqual({ state: "done", verdict: "changes", findings, typedFindings: [], failure: reason, reviewedTree: expect.any(String) });
   },
   REVIEW_TEST_TIMEOUT_MS,
 );

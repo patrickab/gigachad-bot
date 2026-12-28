@@ -88,6 +88,8 @@ class WorkspaceReviewDone(AnswerModel):
     failure: str | None = None
     # The user's intent as the outside agent wrote it for this review; absent when it gave none.
     brief: str | None = None
+    # The git tree the review judged, open work included; absent for a review an older release recorded.
+    reviewed_tree: str | None = None
 
 
 class WorkspaceFixTask(AnswerModel):
@@ -266,3 +268,19 @@ class ListedDecision(AnswerModel):
 
 class ListedDecisions(AnswerModel):
     decisions: list[ListedDecision]
+
+
+class TranslatedFinding(AnswerModel):
+    # The id of the finding this translates, copied exactly as the request gives it
+    finding: str
+    # What is wrong, in plain language for the user
+    problem: str
+    # What the problem means for the user, one consequence per entry
+    implications: list[str]
+
+
+class FindingTranslation(AnswerModel):
+    # The whole review in one short sentence
+    summary: str
+    # One entry for each finding of the review
+    translations: list[TranslatedFinding]
