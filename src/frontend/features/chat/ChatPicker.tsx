@@ -107,12 +107,12 @@ function ChatPickerPanel({ onOpenChat, onClose }: { onOpenChat: OpenChat; onClos
   // The recent chats' previews are read ahead, so hovering shows them at once
   useEffect(() => (chats ? prefetchChatPreviews([...chats].sort(newestFirst)) : undefined), [chats])
   const loading = words.length > 0 ? search.hits === null : chats === null
+  const rowState = chats === null || loading ? "loading" : search.error ? "failed" : "complete"
 
   return <FloatingPicker<Entry>
     label="Chats"
     kind="chats"
-    isLoading={chats === null || loading}
-    hasSearchFailed={!!search.error}
+    rowState={rowState}
     onClose={onClose}
     groups={groups}
     itemKey={entryKey}

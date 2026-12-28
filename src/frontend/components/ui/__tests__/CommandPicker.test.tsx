@@ -2,13 +2,13 @@ import type { ReactNode } from "react"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 import { CommandPicker, pickerLayout } from "@/components/ui/CommandPicker"
+import { listenForReaderScroll } from "@/lib/readerScroll"
 
 const GROUPS = [
   { key: "fruit", label: "Fruit", items: ["Apple", "Pear"] },
   { key: "vegetables", label: "Vegetables", items: ["Leek"] },
 ]
 
-/** The picker over `GROUPS`, opened by a click, with `onPick` succeeding by default and an optional preview window. */
 function renderPicker({ onPick = vi.fn(() => true), renderPreview }: {
   onPick?: (item: string) => boolean
   renderPreview?: (item: string) => ReactNode
@@ -147,19 +147,20 @@ describe("CommandPicker", () => {
     expect(card()).toBeNull()
   })
 
-  it("passes a wheel over the window to its scrolling content, which sees the wheel itself", () => {
+  it("passes a wheel over the window to its scrolling content, which learns that the reader scrolls", () => {
     renderPicker({ renderPreview: () => <div data-testid="scroller" style={{ overflowY: "auto" }}>Long preview</div> })
     const scroller = screen.getByTestId("scroller")
     Object.defineProperty(scroller, "scrollHeight", { value: 500 })
     Object.defineProperty(scroller, "clientHeight", { value: 100 })
     const scrollBy = vi.fn()
     scroller.scrollBy = scrollBy
-    const seen = vi.fn()
-    scroller.addEventListener("wheel", (event) => seen(event.deltaY))
+    const onReaderScroll = vi.fn()
+    listenForReaderScroll(scroller, onReaderScroll)
 
     fireEvent.wheel(document.body, { deltaY: -120, clientX: window.innerWidth / 2, clientY: window.innerHeight / 2 })
 
-    expect(seen).toHaveBeenCalledWith(-120)
+    expect(onReaderScroll).toHaveBeenCalledOnce()
+    expect(onReaderScroll).toHaveBeenCalledBefore(scrollBy)
     expect(scrollBy).toHaveBeenCalledWith({ top: -120, left: 0 })
   })
 

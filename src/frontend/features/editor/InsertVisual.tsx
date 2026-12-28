@@ -67,7 +67,7 @@ export function InsertVisual({ projectSlug, onPlot, onDiagram, onError }: Insert
     disabled={isInserting}
     label="Saved plots and diagrams"
     kind="visuals"
-    isLoading={listedInProject === undefined || listedGlobal === undefined}
+    rowState={listedInProject === undefined || listedGlobal === undefined ? "loading" : "complete"}
     groups={groups}
     itemKey={({ path }) => path}
     searchPlaceholder="Search saved plots…"

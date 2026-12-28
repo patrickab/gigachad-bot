@@ -287,12 +287,13 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   // A failed list without rows takes the list's place, else it would look empty
   const isListMissing = listError !== null && listed.length === 0
   const error = actionError || search.error || (isListMissing ? "" : listError)
+  const isLoading = isListLoading || (isSearching && search.hits === null)
+  const rowState = isLoading ? "loading" : search.error ? "failed" : "complete"
 
   return <>{dialog}<FloatingPicker<Entry>
     label="Agents"
     kind="sessions"
-    isLoading={isListLoading || (isSearching && search.hits === null)}
-    hasSearchFailed={!!search.error}
+    rowState={rowState}
     onClose={close}
     groups={groups}
     itemKey={entryKey}

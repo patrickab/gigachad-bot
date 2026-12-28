@@ -7,7 +7,7 @@ import { loadFileViewerText } from "@/lib/client"
 import { RawFileView } from "./RawFileView"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { PlotElement } from "@/components/content/PlotElement"
-import { FloatingPicker, useReportPreview } from "@/components/ui/CommandPicker"
+import { FloatingPicker, useReportPreview, type PickerRowState } from "@/components/ui/CommandPicker"
 import { fileContentOf } from "@/lib/domain/fileContent"
 import { fuzzyPathScore, rankByScore } from "@/lib/fuzzy"
 import { baseName, dirName, extOf, kindOf, type FileKind } from "@/lib/paths"
@@ -97,8 +97,7 @@ interface FileViewerProps {
   nameOf?: (path: string) => string
   /** Name under which the picker is recorded. */
   kind?: "files" | "documents"
-  /** `files` are still being listed. */
-  isLoading?: boolean
+  rowState?: PickerRowState
 }
 
 /** File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in the picker's window. */
@@ -113,7 +112,7 @@ export function FileViewer({
   onArrowLeft,
   nameOf = baseName,
   kind = "files",
-  isLoading,
+  rowState,
 }: FileViewerProps) {
   const [query, setQuery] = useState("")
   const [cache] = useState(() => new Map<string, string>())
@@ -151,7 +150,7 @@ export function FileViewer({
   return <FloatingPicker<Row>
     label={placeholder}
     kind={kind}
-    isLoading={isLoading}
+    rowState={rowState}
     groups={[{ key: "rows", items: rows }]}
     itemKey={(row) => `${row.type}:${row.path}`}
     searchPlaceholder={placeholder}

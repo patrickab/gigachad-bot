@@ -1,4 +1,3 @@
-// What opening a picker records (`@/lib/perf`): its rows and its first preview, once each.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { StrictMode, useEffect, useState } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
@@ -128,8 +127,7 @@ function FailingSearchPicker() {
     onPick={() => true}
     query={query}
     onQueryChange={setQuery}
-    isLoading={query !== "" && !hasFailed}
-    hasSearchFailed={hasFailed}
+    rowState={hasFailed ? "failed" : query !== "" ? "loading" : "complete"}
   />
 }
 
@@ -141,6 +139,58 @@ it("records no results for a search that failed", async () => {
   fireEvent.change(screen.getByRole("combobox"), { target: { value: "al" } })
   await wait(2 * LOAD_MS)
   expect(newRecords()).toEqual([])
+})
+
+it.each([
+  { rowState: "complete", recorded: [] },
+  { rowState: "unknown", recorded: ["picker_tabs.shown"] },
+] as const)("records an opening whose first rows come after a $rowState empty list as $recorded", async ({ rowState, recorded }) => {
+  const picker = (rows: string[]) => <CommandPicker<string>
+    kind="tabs"
+    triggerLabel="Open"
+    triggerContent="Open"
+    label="Tabs"
+    searchPlaceholder="Search"
+    groups={[{ key: "rows", items: rows }]}
+    itemKey={(row) => row}
+    renderItem={(row) => row}
+    onPick={() => true}
+    rowState={rowState}
+  />
+  const { rerender } = render(picker([]))
+  toggle()
+  await wait(LOAD_MS)
+  rerender(picker(["alpha"]))
+  await wait(LOAD_MS)
+  expect(newRecords()).toEqual(recorded)
+})
+
+it("records the results of a search once they are complete", async () => {
+  const picker = (query: string, rowState: "loading" | "complete") => <CommandPicker<string>
+    kind="chats"
+    triggerLabel="Open"
+    triggerContent="Open"
+    label="Chats"
+    searchPlaceholder="Search"
+    groups={[{ key: "rows", items: ["alpha"] }]}
+    itemKey={(row) => row}
+    renderItem={(row) => row}
+    onPick={() => true}
+    query={query}
+    onQueryChange={() => {}}
+    rowState={rowState}
+  />
+  const { rerender } = render(picker("", "complete"))
+  toggle()
+  await wait(LOAD_MS)
+  newRecords()
+  fireEvent.change(screen.getByRole("combobox"), { target: { value: "al" } })
+  rerender(picker("al", "loading"))
+  await wait(LOAD_MS)
+  expect(newRecords()).toEqual([])
+  rerender(picker("al", "complete"))
+  await wait(LOAD_MS)
+  expect(newRecords()).toEqual(["search_chats.results"])
 })
 
 it("records nothing for a picker closed before its rows", async () => {

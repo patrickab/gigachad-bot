@@ -16,6 +16,7 @@ import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { registerFoldingColumn, REVEAL_EVENT } from "@/lib/findInPage"
+import { listenForReaderScroll } from "@/lib/readerScroll"
 import { isModKey, isTerminalKeyEvent } from "@/lib/utils"
 import { ConversationTurnCard } from "./ConversationTurnCard"
 import { TurnRail } from "./TurnRail"
@@ -298,7 +299,11 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
       scroller.scrollBy({ top: event.deltaY, left: event.deltaX })
     }
     parent.addEventListener("wheel", forward, { passive: true })
-    return () => parent.removeEventListener("wheel", forward)
+    const stopListening = listenForReaderScroll(scroller, interact)
+    return () => {
+      parent.removeEventListener("wheel", forward)
+      stopListening()
+    }
   }, [])
 
   useEffect(() => {

@@ -1,7 +1,5 @@
-// Sends the buffered records to the backend (contract browser-records).
-// - About every 30 s while there are some, once the page is idle and no interaction runs: sending must not slow what is measured
-// - At once when the page gets hidden, which can be its end; that also drops the running interactions
-// - A failed sending is dropped: records are worth no retry, and none may disturb the page
+// Sends the buffered records to the backend: now and then while the page is idle, and at once when it gets hidden.
+// A failed sending is dropped.
 import { sendPageRecords, type PageRecord } from "@/lib/client"
 import { cancelAllInteractions, isInteractionRunning } from "./interactions"
 import { hasRecords, listenForRecords, takeRecords } from "./records"
@@ -14,7 +12,6 @@ const MAX_KEEPALIVE_BYTES = 60 * 1024
 
 let isSendingPlanned = false
 
-/** Send records from now on. */
 export function startSending(): void {
   listenForRecords(planSending)
   document.addEventListener("visibilitychange", () => {
@@ -30,8 +27,9 @@ function planSending(): void {
   setTimeout(() => whenIdle(sendIfQuiet), SEND_INTERVAL_MS)
 }
 
-/** Safari has no idle callback: there the timer alone has to do. */
+/** Run `callback` once the page is idle, or at once where the browser cannot tell. */
 export function whenIdle(callback: () => void): void {
+  // Safari has no idle callback
   if (typeof requestIdleCallback === "function") requestIdleCallback(callback)
   else callback()
 }
@@ -39,6 +37,7 @@ export function whenIdle(callback: () => void): void {
 function sendIfQuiet(): void {
   isSendingPlanned = false
   if (!hasRecords()) return
+  // Sending must not slow what is measured
   if (isInteractionRunning()) planSending()
   else sendBuffered()
 }
@@ -74,6 +73,6 @@ async function sendBatch(records: PageRecord[], keepalive: boolean): Promise<voi
   try {
     await sendPageRecords(records, isAgentBrowser(), { keepalive })
   } catch {
-    // Dropped on purpose, see the header
+    // Records are worth no retry, and none may disturb the page
   }
 }
