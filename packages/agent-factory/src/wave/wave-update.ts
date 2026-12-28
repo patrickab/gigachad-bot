@@ -13,14 +13,14 @@
  *   step (`withGoalsKept`): plan/ lies above wave
  */
 import { isRejecting } from "agent-definitions/contracts";
-import { findTaskOrPending, isPending, namedTaskId, type TaskName } from "./wave-task-steps.ts";
+import { findTaskOrPending, isPending, namedTaskId, wakeWave, type TaskName } from "./wave-task-steps.ts";
 import { resolveAfter } from "./wave-queue.ts";
 import { refuseNamedUpstreams, specificationIds, type WavePlanSteps } from "./wave-declare.ts";
 import { lookWave, taskView, waveTaskViews } from "./wave-views.ts";
 import { requireModels } from "../base/models.ts";
 import type { Tier, WaveStage, WaveView } from "../answers.ts";
 import { resolveSettings, roleModel } from "../base/settings.ts";
-import { readTask, writeTask } from "../task/tasks.ts";
+import { readStoredTask, readTask, writeTask } from "../task/tasks.ts";
 import { requireConventionalTitle } from "../task/commitmsg.ts";
 import { FactoryError, nonEmpty, short, unlessRemoved } from "../base/util.ts";
 import { checkTaskBody, taskMarkdown, testFiles, type StructuredBody, type TextBody } from "../task/task-shape.ts";
@@ -28,7 +28,7 @@ import { changesNote, contractChanges, withContractsLock } from "./contracts.ts"
 import { messageTask as deliverMessage, type RunnerEnv } from "../task/launch.ts";
 import type { TaskRecord } from "../task/tasks.ts";
 import { waveClosed, waveFinal, type FoldedTask, type NewWaveEvent, type WaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
-import { liveWaveRunners, pokeWave, appendWaveEvents, listWaves, readWave, findWave } from "./wave-store.ts";
+import { liveWaveRunners, appendWaveEvents, listWaves, readWave, findWave } from "./wave-store.ts";
 import { checkFileOverlaps, checkTaskGraph, isOpenTask, requireFileList, startsTasks } from "./wave-tasks.ts";
 
 /**
@@ -176,8 +176,8 @@ export async function updateTask(update: TaskUpdate, env?: RunnerEnv): Promise<T
     if (review !== undefined && review !== (task.review ?? false)) event.review = review;
     return Object.keys(event).length > 2 ? event : null;
   });
-  // A new `after` may let it start now; a failed poke is left to the next one.
-  if (appended !== null) await pokeWave(waveId, env).catch(() => undefined);
+  // A new `after` may let it start now.
+  if (appended !== null) await wakeWave(waveId, env);
   return { wave: (await lookWave(waveId)).view, key, changed: appended !== null, told: false, ...(changedRequest === undefined ? {} : { request: changedRequest }) };
 }
 
@@ -297,15 +297,16 @@ export async function updateWave(update: WaveUpdate, env: RunnerEnv | undefined,
   });
   const givesGoals = plan !== null && specifications !== undefined && specifications.length > 0;
   const appended = givesGoals ? await planSteps.withGoalsKept("waves.update", plan, specifications, append) : await append();
-  // A wave that rested has no runner: the poke starts the orchestrator's turn or the queued wave; a failed poke is left to the next one.
-  if (poke) await pokeWave(id, env).catch(() => undefined);
+  // A wave that rested has no runner: the poke starts the orchestrator's turn or the queued wave.
+  if (poke) await wakeWave(id, env);
   return { wave: (await lookWave(id)).view, changed: appended !== null };
 }
 
-/** Whether the task started, has a record, or is being launched by a live runner; read under the wave's log lock. */
+/** Whether the task started, has a record, or is being launched by a live runner; read under the wave's log lock. Throws for a record it cannot read. */
 async function isTaskStarted(waveId: string, task: FoldedTask): Promise<boolean> {
-  const recorded = await readTask(task.id).then(() => true, () => false);
-  return task.started || recorded || (task.launching === true && (await liveWaveRunners(waveId)).length > 0);
+  if (task.started) return true;
+  const isRecorded = (await readStoredTask(task.id)) !== null;
+  return isRecorded || (task.launching === true && (await liveWaveRunners(waveId)).length > 0);
 }
 
 /** The keys of the wave's tasks that started, are being launched or have a record; read under its log lock. */

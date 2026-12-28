@@ -20,6 +20,8 @@
  *   suite, which runs only while the branch's tip is still the reviewed commit
  * - A wave with its closing minors task passes `reviewing` with its target brought in and `merge_gates` only: no second closing
  *   task, and a final review only when a task no reviewer judged came after the last approval (a conflict or fix task)
+ * - A merge first looks for a landing a dead runner already made. When that look fails the wave blocks (`infra`): going
+ *   on would bring the landed target into the branch and land it a second time
  * - What follows a landing (`followWaveLanding`) is the runner's next step after the `merge` event, never part of the merge
  * - Its suite and merge gates are recorded as `landing` gate facts; a landing records one `landing` span from right before
  *   the target's move, after every gate, to the merged result (contract run-facts); a landing found done on resume none
@@ -424,11 +426,13 @@ export async function merge(fold: WaveFold, upstreams: readonly WaveUpstream[], 
     return choice("merged", null, null, [...gate, { kind: "merge", ...merge }, ...(await pointsEvents(fold, recordPoints))]);
   };
   // A runner that died after the target moved: the landing is finished, never made twice.
-  const done = await findLanding(fold).catch((error: unknown) => {
-    log(id, `looking for a landing failed: ${errorText(error)}`);
-    return null;
-  });
-  if (done !== null) return landed(done, []);
+  let earlierLanding: Landed | null;
+  try {
+    earlierLanding = await findLanding(fold);
+  } catch (error) {
+    return choice("blocked", "infra", `looking for an earlier landing on ${fold.target}: ${oneLine(errorText(error))}; waves.retry`);
+  }
+  if (earlierLanding !== null) return landed(earlierLanding, []);
   const hold = await upstreamHold(fold, upstreams);
   if (hold !== null) return hold;
   const mergeLanding: MergeLanding = { ref: waveCommitsRef(fold), message: (subjects) => landingMessage(fold, subjects) };

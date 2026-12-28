@@ -14,6 +14,7 @@ import { lookPiSlots } from "../pool/pi-slots.ts";
 import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "./wave-store.ts";
 import { REVIEWER_FIX_CAP } from "./wave-fixes.ts";
 import { runWave } from "./wave-runner.ts";
+import { waveCommitsRef } from "./wave-review.ts";
 import { addGoal, approveBranch, BRANCH, TAG, caseDir, commit, eachWave, expectLandedAsOne, getWave, goalWave, REVIEWER, sessionPath, setBuilt, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
 import { handOverEntry } from "../task/core-test-kit.ts";
 import { listTasks, writeTask } from "../task/tasks.ts";
@@ -848,6 +849,32 @@ test("a wave is held until its upstream in another plan merged there; without th
   const diff = readDiffText(noted<{ diff: string }>("reviewed")[0]!.diff);
   expect(diff).toContain(`${otherPlan}-w1.txt`);
 }, 60_000);
+
+test("a merge whose earlier landing cannot be looked up does not land a second time and says why; the retry finds that landing", async () => {
+  const repo = await waveRepo();
+  await approveBranch(repo);
+  for (const stage of ["reviewing", "merging"] as const) await appendWaveEvent(WAVE(), { kind: "stage", stage, reason: null });
+  // What a runner leaves that died right after the target moved.
+  const ref = waveCommitsRef({ id: WAVE(), tag: TAG });
+  git(repo, "update-ref", ref, BRANCH);
+  git(repo, "merge", "--quiet", "--no-ff", "-m", "feat: Wave one", BRANCH);
+  const landed = git(repo, "rev-parse", "main");
+  const refPath = join(repo, ".git", ref);
+  const waveTip = readFileSync(refPath, "utf8");
+  writeFileSync(refPath, `${"d".repeat(40)}\n`);
+
+  await runWave(WAVE());
+
+  const blocked = await getWave();
+  expect([blocked.stage, blocked.reason, blocked.detail]).toEqual(["blocked", "infra", expect.stringContaining("earlier landing")]);
+  expect(git(repo, "rev-parse", "main")).toBe(landed);
+
+  writeFileSync(refPath, waveTip);
+  await callAction("waves.retry", { id: WAVE() });
+  await until(async () => (await getWave()).stage === "merged", 20_000);
+  expect(git(repo, "rev-parse", "main")).toBe(landed);
+  expectLandedAsOne(repo, "init");
+}, 30_000);
 
 describe("the merge takes the review folder as it is (invariant 2)", () => {
   test("a merge gate that rewrites a tracked file blocks it as dirty: the gated tree is not the one that would merge", async () => {

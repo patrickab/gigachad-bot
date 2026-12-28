@@ -1,12 +1,14 @@
 /**
  * `waves.cancel` (`wave-cancel.ts`) on a plan's wave: the plan stage the woken runner runs, and what becomes of the waves
- * linked to it, over real git repos.
+ * linked to it, over real git repos; what of its scouts a cancel leaves over.
  */
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { existsSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { PlanState, WaveStage, WaveView } from "../answers.ts";
+import { readScout, scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
 import { callAction } from "../core.ts";
+import { short } from "../base/util.ts";
 import { createPlanStore, isPlanLanded } from "../plan/plan-store.ts";
 import { git, until } from "../base/base-test-kit.ts";
 import { approvedPlanStore, useCoreFixture } from "../task/core-test-kit.ts";
@@ -46,6 +48,29 @@ test("a cancelled upstream leaves the waves linked to it their work and tells th
   await until(async () => (await stageOf(queued)) === "building" && holds("p-queued") && holds("p-running"), 30_000);
   for (const id of [queued, running]) expect(await notesOf(id)).toHaveLength(1);
 }, 60_000);
+
+test("cancelling a wave names a scout that could not be stopped; the wave and its other scout are cancelled", async () => {
+  const repo = await registeredRepo();
+  await createPlanStore(repo, "p", repo, undefined);
+  const wave = await goalWave(repo, "p", "w1", [await addGoal(repo, "p")]);
+  const scoutOfWave = async () => {
+    const id = crypto.randomUUID();
+    const dir = scoutDir({ kind: "wave", id: wave }, id);
+    await writeScoutDeclaration(dir, { id, role: "scout", answerContract: null, caller: { kind: "wave", id: wave }, repo, cwd: repo, concern: "how a works", params: {}, mapStore: "app", plan: null, commit: "abc", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt: new Date().toISOString() });
+    return { id, dir };
+  };
+  const [stuck, other] = [await scoutOfWave(), await scoutOfWave()];
+  // Its record can be read but no longer written.
+  chmodSync(join(stuck.dir, "scout.jsonl"), 0o444);
+  chmodSync(stuck.dir, 0o555);
+  try {
+    await expect(callAction("waves.cancel", { id: wave })).rejects.toThrow(`scout ${short(stuck.id)}`);
+  } finally {
+    chmodSync(stuck.dir, 0o755);
+  }
+  expect((await readWave(wave)).fold.stage).toBe("cancelled");
+  expect((await readScout(other.dir)).fold.state).toBe("cancelled");
+});
 
 describe("waves.cancel of a plan's last open wave", () => {
   async function planWave(plan: PlanState, name: string, stage: WaveStage, specifications: string[]): Promise<string> {

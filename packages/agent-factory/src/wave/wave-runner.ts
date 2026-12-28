@@ -31,7 +31,7 @@ import { completeRequestedCancels } from "./wave-task-steps.ts";
 import { noteLostUpstreams, pokeLinkedWaves, startQueuedWave } from "./wave-queue.ts";
 import { reportIgnoredKeysTo } from "../base/config.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
-import { errorText, FactoryError, fileStamp, isBusy } from "../base/util.ts";
+import { errorText, FactoryError, fileStamp, isBusy, unlessRemoved } from "../base/util.ts";
 import { findingsToRuleOn, pendingRejection, standingFindings } from "./finding-rulings.ts";
 import { awaitsWaveRuling, waveRests, waveFinal, type WaveFile, type WaveFinalReview, type WaveFold } from "./wave-record.ts";
 import { PoolsUnreachableError } from "./orchestrator.ts";
@@ -82,6 +82,7 @@ async function whileAt<T>(id: string, stage: WaveStage, act: () => Promise<T>): 
   const ended = Promise.withResolvers<void>();
   const watch = (async () => {
     let lastRead: { stamp: string | null; at: number } | null = null;
+    let lastFailure: string | null = null;
     while (!done) {
       // The end of `act` ends the wait: a step never lasts until the next look.
       await Promise.race([ended.promise, Bun.sleep(STAGE_POLL_MS)]);
@@ -90,12 +91,17 @@ async function whileAt<T>(id: string, stage: WaveStage, act: () => Promise<T>): 
       const stamp = fileStamp(waveChangedPath(id));
       const isReadCurrent = lastRead !== null && lastRead.stamp === stamp && Date.now() - lastRead.at < STAGE_REREAD_MS;
       if (isReadCurrent) continue;
-      const now = await readWave(id).then(
-        (file) => file.fold.stage,
-        (error: unknown) => (isNotFound(error) ? "removed" : null),
-      );
-      // A failed read tells nothing: the next look reads again.
-      if (now === null) continue;
+      let now: WaveStage | "removed";
+      try {
+        now = (await unlessRemoved(readWave(id)))?.fold.stage ?? "removed";
+      } catch (error) {
+        // A failed read tells nothing: the next look reads again, a lasting failure is logged once.
+        const failure = errorText(error);
+        if (failure !== lastFailure) log(id, `looking whether the wave left ${stage}: ${failure}`);
+        lastFailure = failure;
+        continue;
+      }
+      lastFailure = null;
       lastRead = { stamp, at: Date.now() };
       if (now !== stage) {
         log(id, `the wave left ${stage} (${now}): stopping the running step`);
