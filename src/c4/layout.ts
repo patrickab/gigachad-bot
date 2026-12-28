@@ -1,8 +1,5 @@
-// Saved positions, stored the LikeC4 way: one `.likec4/<viewId>.likec4.snap`
-// per view, holding the whole laid-out view as JSON5 (what LikeC4's own editor
-// writes when a view is arranged by hand). Internally a snapshot is reduced to
-// pins: a rect per node and a bend per connection, merged back over LikeC4's
-// auto-layout so the saved nodes stay put and nodes added since go beside them.
+// Saved positions of diagram views, read from and written as LikeC4's snapshot files. They are
+// merged over LikeC4's auto-layout, so saved nodes stay put and nodes added since go beside them.
 import type { DiagramEdge, DiagramNode, LayoutedElementView } from '@likec4/core/types'
 import JSON5 from 'json5'
 
@@ -58,7 +55,6 @@ export const snapshotView = (path: string): string | null =>
 
 export const edgeKey = (source: string, target: string) => `${source}->${target}`
 
-/** The inverse of `edgeKey`. */
 export const splitEdgeKey = (key: string): [string, string] => {
   const [source = '', target = ''] = key.split('->')
   return [source, target]
@@ -66,7 +62,7 @@ export const splitEdgeKey = (key: string): [string, string] => {
 
 const centre = (rect: NodeRect) => ({ x: rect.x + rect.width / 2, y: rect.y + rect.height / 2 })
 
-/** Midpoint of the centre line and its unit normal; a bend moves the curve along that normal. */
+// A bend moves a connection's curve along the normal of the line between the node centres.
 function chord(source: NodeRect, target: NodeRect) {
   const a = centre(source)
   const b = centre(target)
@@ -74,14 +70,11 @@ function chord(source: NodeRect, target: NodeRect) {
   return { a, b, mid: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, normal: { x: -(b.y - a.y) / length, y: (b.x - a.x) / length } }
 }
 
-/** The point `t` of the way from `from` to `to`. */
 const lerp = (from: { x: number, y: number }, to: { x: number, y: number }, t: number) => ({ x: from.x + t * (to.x - from.x), y: from.y + t * (to.y - from.y) })
 
-/** Strips LikeC4's `drifts` field. */
 const withoutDrifts = <T extends { drifts?: unknown }>({ drifts: _drifts, ...rest }: T): Omit<T, 'drifts'> => rest
 
-/** Where the ray from the rect's centre towards `toward` leaves the rect. */
-function border(rect: NodeRect, toward: { x: number, y: number }) {
+function borderPoint(rect: NodeRect, toward: { x: number, y: number }) {
   const c = centre(rect)
   const dx = toward.x - c.x
   const dy = toward.y - c.y
@@ -147,8 +140,8 @@ function edgePath(edge: DiagramEdge, source: NodeRect, target: NodeRect, bend: n
   const { a, b, mid, normal } = chord(source, target)
   // The quadratic control sits twice as far out as the point the curve passes through.
   const control = bend ? { x: mid.x + normal.x * bend * 2, y: mid.y + normal.y * bend * 2 } : mid
-  const start = border(source, bend ? control : b)
-  const end = border(target, bend ? control : a)
+  const start = borderPoint(source, bend ? control : b)
+  const end = borderPoint(target, bend ? control : a)
   const c1 = lerp(start, control, 2 / 3)
   const c2 = lerp(end, control, 2 / 3)
   // Cubic Bezier at t = 0.5, where the label sits.
@@ -168,80 +161,93 @@ export const COMPOUND_TITLE = 64
 /** Between the arranged part of a view and elements added to it since. */
 const BLOCK_GAP = 120
 
-/**
- * LikeC4's auto-layout with `pins` applied, step by step:
- * - a pinned node takes its pin, and a pinned bend reshapes its connection;
- * - an unpinned descendant moves by as much as its parent did, keeping its place inside it;
- * - unpinned top-level groups, i.e. elements added since the view was arranged, move as
- *   one block beside the arranged graph;
- * - a compound grows to contain its children and never shrinks.
- * A pin wins over the inherited and block moves; only the growth can still widen a
- * pinned compound. A connection without a bend between two unmoved nodes keeps LikeC4's route.
- */
-export function pinView(view: LayoutedElementView, pins: ViewPins | undefined): LayoutedElementView {
-  if (!pins) return view
-  const place = (node: DiagramNode, rect: NodeRect): DiagramNode =>
-    ({ ...node, ...rect, labelBBox: { ...node.labelBBox, x: node.labelBBox.x + rect.x - node.x, y: node.labelBBox.y + rect.y - node.y } })
-  // LikeC4's placement, before any pin.
-  const laid = new Map<string, DiagramNode>(view.nodes.map((node) => [node.id, node]))
-  const byId = new Map(view.nodes.map((node): [string, DiagramNode] => {
+type PlacedNodes = Map<string, DiagramNode>
+
+/** Moves a node together with its label. */
+const place = (node: DiagramNode, rect: NodeRect): DiagramNode =>
+  ({ ...node, ...rect, labelBBox: { ...node.labelBBox, x: node.labelBBox.x + rect.x - node.x, y: node.labelBBox.y + rect.y - node.y } })
+
+function placeAtPins(nodes: readonly DiagramNode[], pins: ViewPins): PlacedNodes {
+  return new Map(nodes.map((node) => {
     const rest = withoutDrifts(node)
     const pin = pins.nodes[node.id]
     return [node.id, pin ? place(rest, { x: pin.x, y: pin.y, width: pin.width ?? node.width, height: pin.height ?? node.height }) : rest]
   }))
-  // An unpinned child keeps its place inside its parent: it moves by as much as
-  // the parent did. Parents go first, so a move passes down the whole subtree.
-  for (const node of [...view.nodes].sort((a, b) => a.level - b.level)) {
-    const parent = node.parent ? byId.get(node.parent) : undefined
+}
+
+function moveUnpinnedWithParents(placed: PlacedNodes, laidOut: readonly DiagramNode[], pins: ViewPins) {
+  const laidOutById = new Map<string, DiagramNode>(laidOut.map((node) => [node.id, node]))
+  // Parents go first, so a move passes down the whole subtree.
+  for (const node of [...laidOut].sort((a, b) => a.level - b.level)) {
+    const parent = node.parent ? placed.get(node.parent) : undefined
     if (pins.nodes[node.id] || !parent) continue
-    const from = laid.get(parent.id)!
+    const from = laidOutById.get(parent.id)!
     if (parent.x === from.x && parent.y === from.y) continue
-    const current = byId.get(node.id)!
-    byId.set(node.id, place(current, { x: current.x + parent.x - from.x, y: current.y + parent.y - from.y, width: current.width, height: current.height }))
+    const current = placed.get(node.id)!
+    placed.set(node.id, place(current, { x: current.x + parent.x - from.x, y: current.y + parent.y - from.y, width: current.width, height: current.height }))
   }
-  // LikeC4 lays out the whole view, so its spots for elements added since the
-  // view was arranged collide with the pinned ones. Those top-level newcomers
-  // keep their arrangement among themselves and move, as one block, to the right.
-  const root = (node: DiagramNode): DiagramNode => (node.parent && byId.has(node.parent) ? root(byId.get(node.parent)!) : node)
-  const block = view.nodes.filter((node) => !pins.nodes[node.id] && !pins.nodes[root(node).id])
-  const settled = view.nodes.filter((node) => pins.nodes[node.id]).map((node) => byId.get(node.id)!)
-  if (block.length > 0 && settled.length > 0) {
-    const dx = Math.max(...settled.map((node) => node.x + node.width)) + BLOCK_GAP - Math.min(...block.map((node) => node.x))
-    const dy = Math.min(...settled.map((node) => node.y)) - Math.min(...block.map((node) => node.y))
-    for (const node of block) byId.set(node.id, place(byId.get(node.id)!, { x: node.x + dx, y: node.y + dy, width: node.width, height: node.height }))
-  }
-  // A compound always encloses its children, as in LikeC4: a pin saved before a
-  // child arrived (or a child pinned elsewhere) only ever grows it, innermost first.
-  for (const node of [...view.nodes].sort((a, b) => b.level - a.level)) {
-    const children = node.children.map((id) => byId.get(id)).filter((child) => child !== undefined)
+}
+
+// LikeC4 lays out the whole view, so its spots for elements added since the view was
+// arranged collide with the pinned ones: those move as one block to the right.
+function moveAdditionsBesidePinned(placed: PlacedNodes, laidOut: readonly DiagramNode[], pins: ViewPins) {
+  const root = (node: DiagramNode): DiagramNode => (node.parent && placed.has(node.parent) ? root(placed.get(node.parent)!) : node)
+  const additions = laidOut.filter((node) => !pins.nodes[node.id] && !pins.nodes[root(node).id])
+  const pinned = laidOut.filter((node) => pins.nodes[node.id]).map((node) => placed.get(node.id)!)
+  if (additions.length === 0 || pinned.length === 0) return
+  const dx = Math.max(...pinned.map((node) => node.x + node.width)) + BLOCK_GAP - Math.min(...additions.map((node) => node.x))
+  const dy = Math.min(...pinned.map((node) => node.y)) - Math.min(...additions.map((node) => node.y))
+  for (const node of additions) placed.set(node.id, place(placed.get(node.id)!, { x: node.x + dx, y: node.y + dy, width: node.width, height: node.height }))
+}
+
+// As in LikeC4, a compound encloses its children; it grows for that, even when pinned, and never shrinks.
+function growCompounds(placed: PlacedNodes, laidOut: readonly DiagramNode[]) {
+  // Innermost first, so an outer compound encloses the grown inner one.
+  for (const node of [...laidOut].sort((a, b) => b.level - a.level)) {
+    const children = node.children.map((id) => placed.get(id)).filter((child) => child !== undefined)
     if (children.length === 0) continue
-    const current = byId.get(node.id)!
+    const current = placed.get(node.id)!
     const x = Math.min(current.x, ...children.map((child) => child.x - COMPOUND_PADDING))
     const y = Math.min(current.y, ...children.map((child) => child.y - COMPOUND_TITLE))
     const right = Math.max(current.x + current.width, ...children.map((child) => child.x + child.width + COMPOUND_PADDING))
     const bottom = Math.max(current.y + current.height, ...children.map((child) => child.y + child.height + COMPOUND_PADDING))
-    byId.set(node.id, place(current, { x, y, width: right - x, height: bottom - y }))
+    placed.set(node.id, place(current, { x, y, width: right - x, height: bottom - y }))
   }
-  const unmoved = (id: string) => {
-    const before = laid.get(id)!
-    const after = byId.get(id)!
+}
+
+/** A connection without a bend between two unmoved nodes keeps LikeC4's route. */
+function routeEdges(view: LayoutedElementView, placed: PlacedNodes, pins: ViewPins) {
+  const laidOutById = new Map<string, DiagramNode>(view.nodes.map((node) => [node.id, node]))
+  const isUnmoved = (id: string) => {
+    const before = laidOutById.get(id)!
+    const after = placed.get(id)!
     return after.x === before.x && after.y === before.y && after.width === before.width && after.height === before.height
   }
-  const edges = view.edges.map((edge) => {
+  return view.edges.map((edge) => {
     const bend = pins.edges[edgeKey(edge.source, edge.target)]
-    if (!bend && unmoved(edge.source) && unmoved(edge.target)) {
-      return withoutDrifts(edge)
-    }
-    return edgePath(edge, byId.get(edge.source)!, byId.get(edge.target)!, bend)
+    if (!bend && isUnmoved(edge.source) && isUnmoved(edge.target)) return withoutDrifts(edge)
+    return edgePath(edge, placed.get(edge.source)!, placed.get(edge.target)!, bend)
   })
-  const nodes = view.nodes.map((node) => byId.get(node.id)!)
+}
+
+function boundsAround(nodes: readonly NodeRect[]): NodeRect {
   const xs = nodes.flatMap((node) => [node.x, node.x + node.width])
   const ys = nodes.flatMap((node) => [node.y, node.y + node.height])
-  const bounds = nodes.length === 0 ? view.bounds : {
-    x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys),
-  }
+  return { x: Math.min(...xs), y: Math.min(...ys), width: Math.max(...xs) - Math.min(...xs), height: Math.max(...ys) - Math.min(...ys) }
+}
+
+/** LikeC4's auto-layout of `view` with its saved positions applied. */
+export function pinView(view: LayoutedElementView, pins: ViewPins | undefined): LayoutedElementView {
+  if (!pins) return view
+  const placed = placeAtPins(view.nodes, pins)
+  moveUnpinnedWithParents(placed, view.nodes, pins)
+  moveAdditionsBesidePinned(placed, view.nodes, pins)
+  growCompounds(placed, view.nodes)
+  const nodes = view.nodes.map((node) => placed.get(node.id)!)
+  const edges = routeEdges(view, placed, pins)
+  const bounds = nodes.length === 0 ? view.bounds : boundsAround(nodes)
   return { ...withoutDrifts(view), _layout: 'manual', nodes, edges, bounds }
 }
 
-/** The snapshot file text, formatted as LikeC4 writes it. */
+// Formatted as LikeC4 writes its snapshot files.
 export const snapshotText = (view: LayoutedElementView) => `${JSON5.stringify(view, { space: 2, quote: "'" })}\n`

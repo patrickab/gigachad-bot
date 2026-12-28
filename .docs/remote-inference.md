@@ -12,7 +12,7 @@
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Ollama inference endpoint |
 | `BRAVE_API_KEY` | unset | One of the web search's providers in genai-host, a credential in `~/.secrets` |
 | `GIGACHAD_CORS_ORIGINS` | `*` in development | Exact allowed browser origins. Production rejects `*` and empty lists. |
-| `GIGACHAD_BASE_DIR` | `~/Nextcloud/linux` | PDF/MinerU mirror root, expanded to `REMOTE_ROOT` by `src/config.py`. PostgreSQL remains authoritative for histories, uploads, and prompts. |
+| `GIGACHAD_BASE_DIR` | `~/Nextcloud/linux` | PDF/MinerU mirror root, expanded to `DATA_ROOT` by `src/config.py`. PostgreSQL remains authoritative for histories, uploads, and prompts. |
 
 - Override `GIGACHAD_BASE_DIR` only for development, never production artifacts.
 - Retain the shared default Documents mirror in production.

@@ -1,13 +1,4 @@
-"""Answer what the user felt: `uv run python -m perf.report --browser`, in about 60 lines.
-
-- Consumes the records the web page measures (areas `browser.*`) and the backend's `http.request`, through `perf/report.py`,
-  whose selection, comparison and formats it uses
-- Provides the report as text, and to the default report the table of the longest waits
-- The split of a wait compares no clock of a browser with one of the server. It uses durations the browser measured, and
-  intervals of server records among each other: all of them come from the clock of this one machine
-- Work that wakes a thread's agent process (`commands` calls, the start steps of the Pi service) also runs behind an answer,
-  under the trace of the interaction, without anyone waiting for it. It takes a share only when it lies within a request
-"""
+"""Answer what the user felt: `uv run python -m perf.report --browser` shows the web page's waits, traffic, smoothness and memory."""
 
 from collections import Counter
 from collections.abc import Callable, Sequence
@@ -20,7 +11,7 @@ from typing import NamedTuple
 import polars as pl
 
 from perf import store
-from perf.report import (
+from perf.report_parts import (
     INTERACTION_AREA,
     SAMPLE_SCHEMA,
     Baseline,
@@ -126,7 +117,7 @@ def interaction_table(
 ) -> str:
     """Render the interactions with the worst p95 and the shares of their time per part.
 
-    `figures`: what `perf.report.compare` gives for the interactions among `records`.
+    `figures`: what `perf.report_parts.compare` gives for the interactions among `records`.
     """
     ranked_figures = rank_by_p95(figures)
     shown_figures = ranked_figures.head(row_limit)
@@ -165,6 +156,7 @@ def split_interactions(interactions: pl.LazyFrame, server_records: pl.LazyFrame)
 
 def split_wait(ms: float, request_ms: float | None, server_records: Sequence[ServerRecord]) -> WaitSplit:
     """Split a wait of `ms`, of which requests were under way for `request_ms` (None: the browser did not tell)."""
+    # No clock of the browser is compared with one of the server: only its durations, and server records among each other.
     request_budget = math.inf if request_ms is None else min(request_ms, ms)
     slices = _until_paint(_slices(_spans(server_records)), ms, request_budget)
     requests_on_server = sum(piece.ms for piece in slices if piece.is_in_request)
@@ -192,7 +184,9 @@ def count_traffic(records: pl.LazyFrame) -> pl.DataFrame:
     traffic_records = records.filter(pl.col("area").is_in([HTTP_AREA, SOCKET_AREA]))
     minute = pl.col("at").dt.truncate("1m").alias("minute")
     cause = _text("cause").fill_null("unmarked")
-    counts = traffic_records.group_by("area", "name", minute, cause).agg(pl.col("count").sum().alias("events"), pl.col("bytes").sum())
+    counts = traffic_records.group_by("area", "name", minute, cause).agg(
+        pl.col("count").sum().alias("events"), store.sum_or_null("bytes")
+    )
     return counts.collect()
 
 
@@ -216,6 +210,7 @@ def _part_of(record: ServerRecord) -> str:
 
 
 def _wakes_process(record: ServerRecord) -> bool:
+    # Such work also runs behind an answer, under the interaction's trace, without anyone waiting for it.
     is_commands_call = record.area in ENGINE_CALL_AREAS and record.name == "commands"
     is_process_start_step = record.area == "session" and record.name in PROCESS_START_STEPS
     return is_commands_call or is_process_start_step
@@ -280,14 +275,11 @@ def _slices(spans: Sequence[_Span]) -> list[_Slice]:
 
 
 def _until_paint(slices: Sequence[_Slice], ms: float, request_budget: float) -> list[_Slice]:
-    """Cut off what the server did after the paint.
-
-    The paint came at the latest `ms` after the server began, and at the latest when the server had spent on requests
-    all the time the browser saw requests under way before the paint.
-    """
+    """Cut off what the server did after the paint."""
     kept: list[_Slice] = []
     if not slices:
         return kept
+    # The paint came at the latest `ms` after the server began, or once requests had used up their whole budget.
     latest_paint = slices[0].start + ms
     for piece in slices:
         kept_ms = min(piece.ms, latest_paint - piece.start)
@@ -312,7 +304,7 @@ def _cut_latest_outside_requests(slices: Sequence[_Slice], excess_ms: float) -> 
 
 def _part_shares(splits: pl.DataFrame) -> pl.DataFrame:
     """Reduce the splits to each part's share of an interaction's whole time, null where the part is unknown."""
-    shares = [pl.when(pl.col(part).count() > 0).then(pl.col(part).sum() / pl.col("ms").sum()).alias(part) for part in PARTS]
+    shares = [(store.sum_or_null(part) / pl.col("ms").sum()).alias(part) for part in PARTS]
     return splits.group_by("name").agg(shares)
 
 
@@ -358,18 +350,19 @@ def _traffic_section(traffic: pl.DataFrame, page_minutes: pl.Series) -> list[str
 
 def _traffic_table(title: str, traffic: pl.DataFrame, minute_count: int, ranked_by: str, row_limit: int) -> str:
     events_by_cause = [pl.col("events").filter(pl.col("cause") == cause).sum().alias(cause) for cause in CAUSES]
-    minutes = traffic.group_by("name", "minute").agg(pl.col("events", "bytes").sum(), *events_by_cause)
+    minutes = traffic.group_by("name", "minute").agg(pl.col("events").sum(), store.sum_or_null("bytes"), *events_by_cause)
     routes = minutes.group_by("name").agg(
-        pl.col("events", "bytes", *CAUSES).sum(),
+        pl.col("events", *CAUSES).sum(),
+        store.sum_or_null("bytes"),
         pl.col("events").max().alias("busiest_minute"),
     )
-    ranked_routes = routes.sort(ranked_by, "name", descending=[True, False])
+    ranked_routes = routes.sort(ranked_by, "name", descending=[True, False], nulls_last=True)
     shown_routes = ranked_routes.head(row_limit)
     columns: dict[str, Callable[[dict], str]] = {
         "count": lambda row: format_count(row["events"]),
         **{cause: lambda row, cause=cause: f"{row[cause] / minute_count:,.2f}" for cause in CAUSES},
         "busiest minute": lambda row: format_count(row["busiest_minute"]),
-        "bytes a minute": lambda row: format_bytes(row["bytes"] / minute_count),
+        "bytes a minute": lambda row: format_bytes(None if row["bytes"] is None else row["bytes"] / minute_count),
         "bytes": lambda row: format_bytes(row["bytes"]),
     }
     return _render(f"{title} ({shown_of(shown_routes, ranked_routes)})", shown_routes, columns)
@@ -380,7 +373,7 @@ def _smoothness_section(records: pl.LazyFrame) -> list[str]:
     long_frames = records.filter(pl.col("area") == "browser.long_frame").with_columns(
         _text("surface"), _text("script"), _text("function"), _number("blocking_ms")
     )
-    figures = long_frames.group_by("surface").agg(*_time_figures(), pl.col("blocking_ms").sum())
+    figures = long_frames.group_by("surface").agg(*_time_figures(), store.sum_or_null("blocking_ms"))
     surfaces = figures.join(_dropped_shares(records), on="surface", how="full", coalesce=True).collect()
     if surfaces.is_empty():
         return []

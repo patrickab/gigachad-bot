@@ -1,11 +1,6 @@
 /**
- * `/files`: pick a file the current branch changed through `edit` or `write`, then open it.
- *
- * - The list comes from the session branch (`ctx.sessionManager.getBranch()`), so it follows resume, fork and `/tree` with no state of its own
- * - RPC (gigachad-bot's Pi tab): a custom message `open-file` with details `{path}` (absolute); as a `pi.custom/open-file` item of a
- *   thread's transcript, the thread view opens it in the tab's file panel when it arrives live. Like every
- *   custom message it is stored in the session and reaches the model's context, so its text says what the user opened
- * - TUI: hands the terminal to `$VISUAL`/`$EDITOR` (Pi's Ctrl+G order, `nano` last) and resumes
+ * `/files`: pick a file the current session branch changed through `edit` or `write`, then open it.
+ * A terminal opens it in `$VISUAL`, `$EDITOR` or `nano`; other modes send the custom message `open-file` with its `path`.
  */
 import { spawnSync } from "node:child_process";
 import { statSync } from "node:fs";
@@ -13,7 +8,6 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 import type { ExtensionAPI, ExtensionCommandContext, SessionEntry } from "@earendil-works/pi-coding-agent";
 
-/** The custom message gigachad-bot's thread view turns into opening `details.path` (`features/pi/openFile.tsx`). */
 const OPEN_FILE_MESSAGE_TYPE = "open-file";
 
 function isFile(path: string): boolean {
@@ -24,7 +18,7 @@ function isFile(path: string): boolean {
   }
 }
 
-/** Absolute paths of existing files that successful `edit`/`write` calls on `branch` touched, most recent last. */
+/** Absolute paths of the existing files that successful `edit`/`write` calls changed, most recently changed first. */
 function changedFiles(branch: readonly SessionEntry[], cwd: string): string[] {
   const callPaths = new Map<string, string>();
   const paths = new Set<string>();
@@ -43,10 +37,9 @@ function changedFiles(branch: readonly SessionEntry[], cwd: string): string[] {
       paths.add(absolute);
     }
   }
-  return [...paths].filter(isFile);
+  return [...paths].filter(isFile).reverse();
 }
 
-/** `path` relative to `cwd` (`./src/app.ts`) or home (`~/notes.md`) when inside them. */
 function displayPath(path: string, cwd: string): string {
   const repo = resolve(cwd);
   const home = homedir();
@@ -55,7 +48,6 @@ function displayPath(path: string, cwd: string): string {
   return path;
 }
 
-/** Run the user's editor on `path` with the terminal handed over, resolving to its exit code. */
 function editInTerminal(ctx: ExtensionCommandContext, path: string): Promise<number | null> {
   const editor = process.env.VISUAL || process.env.EDITOR || "nano";
   return ctx.ui.custom<number | null>((tui, _theme, _keybindings, done) => {
@@ -74,7 +66,7 @@ export default function filesExtension(pi: ExtensionAPI): void {
     description: "Open a file this session branch changed",
     handler: async (_args, ctx) => {
       if (!ctx.hasUI) return;
-      const files = changedFiles(ctx.sessionManager.getBranch(), ctx.cwd).reverse();
+      const files = changedFiles(ctx.sessionManager.getBranch(), ctx.cwd);
       if (files.length === 0) {
         ctx.ui.notify("No files changed in this session branch", "info");
         return;
@@ -84,6 +76,7 @@ export default function filesExtension(pi: ExtensionAPI): void {
       const path = selected === undefined ? undefined : files[labels.indexOf(selected)];
       if (!path) return;
       if (ctx.mode !== "tui") {
+        // Stored in the session and read by the model like any custom message, so the text says what happened
         pi.sendMessage({ customType: OPEN_FILE_MESSAGE_TYPE, content: `The user opened ${path}`, display: true, details: { path } });
         return;
       }

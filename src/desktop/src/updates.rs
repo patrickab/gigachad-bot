@@ -1,13 +1,5 @@
-//! The two app commands through which the frontend updates the app from the rolling GitHub release.
-//!
-//! - The one endpoint is `plugins.updater.endpoints`, a manifest per system: tauri.conf.json names Linux's, the
-//!   `tauri.<system>.conf.json` files the others'
-//! - Only an AppImage, the Windows installer's app and the APK update themselves: the `.deb` and the raw binary always see "no update"
-//! - Linux and Windows: the updater plugin verifies the download against `plugins.updater.pubkey` before it replaces the app;
-//!   any failure leaves the running version untouched
-//! - Android: the plugin does not exist there. `AppPlugin.kt` downloads the APK, and Android itself refuses one signed with
-//!   another key
-//! - Every failure is logged on stderr and returned to the frontend as a message string
+//! The app commands through which the frontend updates the app from the rolling GitHub release.
+//! Only an AppImage, the Windows installer's app and the APK update themselves; other builds see no update.
 
 use serde::Serialize;
 use tauri::AppHandle;

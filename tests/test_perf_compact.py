@@ -1,5 +1,3 @@
-"""Compacting raw performance records into Parquet days and limiting the kept detail (`perf/compact.py`)."""
-
 from datetime import UTC, date, datetime, timedelta
 import json
 from pathlib import Path

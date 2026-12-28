@@ -1,4 +1,4 @@
-// One planner per operation: what source edits and position changes it makes.
+// Turns each diagram operation into the source edits and position changes it makes.
 import type { PlanContext } from './context.ts'
 import { OperationError, type Op, type Operation, type OperationName, type Plan } from './operation.ts'
 import { patchPins } from './pins.ts'
@@ -36,10 +36,9 @@ const planners: { [K in OperationName]: Planner<K> } = {
   layout,
 }
 
+export const isOperationName = (name: unknown): name is OperationName => typeof name === 'string' && Object.hasOwn(planners, name)
+
 export async function plan(c: PlanContext, op: Operation): Promise<Plan> {
-  // Requests are unchecked JSON, so `op.op` may name no planner at all.
-  const name: unknown = op.op
-  if (typeof name !== 'string' || !Object.hasOwn(planners, name)) throw new OperationError(`Unknown operation: ${name}`)
   // TypeScript cannot correlate `op` with `planners[op.op]`; the mapped type guarantees they match.
   return (planners[op.op] as Planner<OperationName>)(c, op)
 }
