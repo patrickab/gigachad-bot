@@ -68,6 +68,18 @@ test("brainstorm.call writes as the user and brainstorm.get answers every log in
   expect(await call(repo, "idea_purge", { id: scratch?.id })).toBeNull();
 });
 
+test("brainstorm.call refuses a plan choice other than yes or no and takes every other field as before", async () => {
+  const repo = makeRepo();
+  const brainstorm = await openBrainstorm(repo);
+  for (const field of ["architect", "approved", "parked"]) {
+    await expectError(call(repo, "plan_add", { plan_name: "p", approved: "no", [field]: "maybe" }), "invalid");
+  }
+  expect(await brainstorm.logs.plan.state()).toEqual([]);
+
+  const plan = await call(repo, "plan_add", { plan_name: "p", approved: "no", architect: "yes", priority: 2 });
+  expect(plan).toMatchObject({ plan_name: "p", architect: "yes", priority: 2 });
+});
+
 test("brainstorm.get with foldEnded keeps the long texts, and brainstorm.details leaves out an unknown plan", async () => {
   const repo = makeRepo();
   await openBrainstorm(repo);

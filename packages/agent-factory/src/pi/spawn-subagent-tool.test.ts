@@ -22,7 +22,7 @@ import { scoutDirOf, scoutDirs, type ScoutView } from "../agents/scouts.ts";
 import { createScoutTracker, scoutEnded } from "../actions/spawn-subagent-tool.ts";
 import { registerSpawnSubagentTool } from "./spawn-subagent-tool.ts";
 import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
-import { fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
+import { callServerTool, fakePiPrompt } from "../../../harness-bridge/test/support/fakePi.ts";
 import * as cliCalls from "../actions/factory-call.ts";
 
 const TEST_TIMEOUT_MS = 120_000;
@@ -109,7 +109,7 @@ describe("a supervisor's scouts", () => {
     agents.isolated();
     useFakePiModels(ctx.cwd);
     const tracker = createScoutTracker({ isCoder: () => false });
-    const task = fakePiPrompt(reply(JSON.stringify({ report: REPORT })));
+    const task = fakePiPrompt(callServerTool("factory", "submit_report", { report: REPORT }));
     const { result } = await tracker.call({ type: "scout", task, params: { writes: ["map/a/b"], wait: true } }, undefined, ctx);
     expect(result).toMatchObject({ timedOut: false, scout: { state: "done" } });
     expect((await readDelivered()).has(scoutNoticeKey(result.scout.id))).toBe(true);

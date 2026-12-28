@@ -3,18 +3,32 @@
  * the receiver of a contract can check. A thread is listed and checked with the contract version it was started with;
  * an accepted call is stored with its session (`agents/hand-over.ts`) and does nothing else.
  */
-import { AGENT_CONTRACTS, ORCHESTRATION_DONE, PLANNER_DONE, type AgentContract } from "agent-definitions/contracts";
+import {
+  AGENT_CONTRACTS,
+  ARCHITECT_DONE,
+  ORCHESTRATION_DONE,
+  PLANNER_DONE,
+  SUBMIT_REPORT,
+  SUBMIT_VERDICT,
+  type AgentContract,
+} from "agent-definitions/contracts";
 import { takeHandOver, type HandOverCheck } from "../agents/hand-over.ts";
+import { checkSubmitReport } from "../agents/scouts.ts";
 import { readThreadRecord, threadContract } from "../agents/tool-server.ts";
 import { FactoryError } from "../base/util.ts";
+import { checkArchitectDone } from "../plan/architecture-result.ts";
 import { checkPlannerDone } from "../plan/planner.ts";
+import { checkSubmitVerdict } from "../task/reviewer.ts";
 import { checkOrchestrationDone } from "../wave/orchestration-closing.ts";
 import type { AgentTool } from "./agent-tools.ts";
 
 /** The checks of the receivers no schema can express, by contract name; a contract without one has none. */
 export const HAND_OVER_CHECKS: ReadonlyMap<string, HandOverCheck<unknown>> = new Map([
-  [PLANNER_DONE.name, checkPlannerDone],
+  [ARCHITECT_DONE.name, checkArchitectDone],
   [ORCHESTRATION_DONE.name, checkOrchestrationDone],
+  [PLANNER_DONE.name, checkPlannerDone],
+  [SUBMIT_REPORT.name, checkSubmitReport],
+  [SUBMIT_VERDICT.name, checkSubmitVerdict],
 ]);
 
 function handOverTool(contract: AgentContract<unknown>): AgentTool {

@@ -25,7 +25,7 @@ import { signalRunner } from "../base/spawn.ts";
 import { writeTask } from "../task/tasks.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
-import { busyUntilAborted, callServerTool, fakePiPrompt, reply, toolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import { busyUntilAborted, callServerTool, fakePiPrompt, toolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 
 // Registered before the fixture's hooks, so it runs while the case's agent dir is still set: every scout of the case ends.
 afterEach(async () => {
@@ -53,7 +53,7 @@ function runScoutsAsThreads(repo: string): void {
 /** A concern whose thread scout writes the overviews of `directories`, then reports. */
 function writingConcern(...directories: string[]): string {
   const writes = directories.map((directory) => callServerTool("factory", "map_write", { directory, summary: `OVERVIEW ${directory}`, description: `OVERVIEW ${directory}` }));
-  return fakePiPrompt(writes.join(""), reply(JSON.stringify({ report: "RESULT\nwritten" })));
+  return fakePiPrompt(writes.join(""), callServerTool("factory", "submit_report", { report: "RESULT\nwritten" }));
 }
 
 /** A concern whose thread scout makes one tool call and stays in its turn until it is cancelled. */

@@ -20,7 +20,7 @@ import { runWave } from "./wave-runner.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { BRANCH, caseDir, commit, declaration, expectLandedAsOne, getWave, holding, keepTaskRunners, waveHeldSlots, setState, taskId, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveRepo, seedAgentRecord } from "./wave-test-kit.ts";
 import { TIERS, type WaveView } from "../answers.ts";
-import { busyUntilAborted, fakePiPrompt, reply, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import { busyUntilAborted, callServerTool, fakePiPrompt, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { NO_USAGE } from "../base/util.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
@@ -200,7 +200,7 @@ describe("a runner stopped from outside", () => {
     const wave = await getWave();
     expect([wave.stage, wave.reason, wave.interrupted, wave.reviews, wave.actions.includes("waves.retry")]).toEqual(["reviewing", null, true, [], true]);
     expect(await waveHeldSlots()).toEqual([]);
-    await askReviewer(reply(JSON.stringify({ findings: [] })));
+    await askReviewer(callServerTool("factory", "submit_verdict", { findings: [] }));
     expect(await runWave(WAVE())).toBe(0);
     expect((await getWave()).stage).toBe("merged");
     expectLandedAsOne(repo, "init");
