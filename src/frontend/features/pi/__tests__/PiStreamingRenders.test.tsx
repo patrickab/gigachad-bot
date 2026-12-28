@@ -37,7 +37,7 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   useSettings: () => stable.settings,
   useNeovimSetting: () => stable.neovim,
 }))
-vi.mock("@/features/editor/FilePanel", () => ({ usePanelView: () => ({ isShown: false, open: () => {}, close: () => {}, toggle: () => {} }), useFreePanelFront: () => () => {}, useOpenFile: () => () => {}, useRevealPanelTab: () => () => {}, usePanelTabShown: () => false, PanelLauncher: () => null }))
+vi.mock("@/features/editor/FilePanel", () => ({ usePanelView: () => ({ isShown: false, open: () => {}, close: () => {}, toggle: () => {} }), useOpenFile: () => () => {}, useRevealPanelTab: () => () => {}, usePanelTabShown: () => false, PanelLauncher: () => null }))
 
 vi.mock("@/features/settings/ModelDropdown", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/settings/ModelDropdown")>()

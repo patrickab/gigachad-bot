@@ -40,7 +40,7 @@ const store = vi.hoisted(() => ({
   refresh: vi.fn(async () => {}),
 }))
 
-vi.mock("@/features/editor/FilePanel", () => ({ useFreePanelFront: () => () => {} }))
+vi.mock("@/features/editor/FilePanel", () => ({ useBarePanel: () => [true, () => {}] }))
 vi.mock("@/lib/client/api", () => api)
 vi.mock("@/features/factory/useFactoryTasks", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/features/factory/useFactoryTasks")>(),

@@ -16,7 +16,7 @@ import { cancelInteraction, startInteraction } from "@/lib/perf"
 import type { SelectedPassage } from "@/components/content/passages/Passages"
 import type { FactoryTaskAction, FactoryTaskCommand, FactoryTaskDetail } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
-import { useFreePanelFront } from "@/features/editor/FilePanel"
+import { useBarePanel } from "@/features/editor/FilePanel"
 import { ThreadAsk } from "@/features/pi/ThreadAsk"
 import { AgentPanel } from "./AgentPanel"
 import { PreviewPane } from "./PreviewPane"
@@ -85,8 +85,7 @@ export function TaskView({ repo, taskId, onBack }: {
     cancelInteraction("open_diff")
     onBack()
   }
-  const [panelOpen, setPanelOpen] = useState(true)
-  const freePanelFront = useFreePanelFront()
+  const [panelOpen, setPanelOpen] = useBarePanel(true)
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const { run, pending, error: commandError } = useAsyncAction(async (command: FactoryTaskCommand) => {
     try {
@@ -136,7 +135,7 @@ export function TaskView({ repo, taskId, onBack }: {
             onChange={showPane}
             tabs={{ label: "Task view", idPrefix: "task-tab", panelId: "task-pane" }}
           />
-          {!panelOpen && <PanelToggleButton open={false} onClick={() => { freePanelFront(); setPanelOpen(true) }} openLabel="Open agent" closeLabel="Close agent" />}
+          {!panelOpen && <PanelToggleButton open={false} onClick={() => setPanelOpen(true)} openLabel="Open agent" closeLabel="Close agent" />}
         </div>
         <ErrorText className="px-3 py-1">{commandError || review.sendError || tasksError || diff.error || detailError}</ErrorText>
         <div id="task-pane" role="tabpanel" aria-labelledby={`task-tab-${pane}`} className="min-h-0 flex-1">

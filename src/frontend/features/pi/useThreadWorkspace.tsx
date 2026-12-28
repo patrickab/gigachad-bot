@@ -1,11 +1,4 @@
-// A thread's workspace in the Pi tab (contract thread-workspaces): its controls in the composer row and its `Diff` pinned tab.
-// - `controls` (./ThreadWorkspaceControls) go into the composer's leading row after the repo label, `panel` into `ThreadView`'s
-//   `aside`; both read the thread's shared workspace state and show nothing without a workspace
-// - The key `d` opens the `Diff` tab and reads the workspace's diff again (`readThreadWorkspaceDiff`: its worktree, uncommitted changes
-//   included, against where its branch left the target or, chosen, the commit it started on); closing the tab, shutting the sidebar on its
-//   changed files or the workspace ending drops it
-// - Closed by the key, the tab or the left sidebar, the file panel stands as before (`usePanelView`)
-// - Review comments on the diff go to the thread as one message: steering a running turn, else as a new prompt
+// A thread's workspace in the agent tab: its controls for the composer row and the `Diff` tab of the file panel, where a review of the changes goes to the agent.
 "use client"
 
 import { GitCompare, RefreshCw } from "lucide-react"
@@ -23,8 +16,6 @@ import { cancelInteraction, startInteraction } from "@/lib/perf"
 import type { DiffStart } from "@/lib/domain/files"
 import { ThreadWorkspaceControls } from "./ThreadWorkspaceControls"
 
-/** The file panel's pinned tab after the preview (3). */
-const DIFF_TAB_ORDER = 4
 const DIFF_TAB_ID = "workspace-diff"
 
 export interface ThreadWorkspace {
@@ -58,7 +49,7 @@ function WorkspaceDiffTab({ threadId, revision, onRefresh, onClose }: { threadId
   const workspace = state?.workspace
   if (!workspace || workspace.state === "landed" || workspace.state === "released") return null
   return (
-    <PinnedPanel id={DIFF_TAB_ID} label="Diff" icon={GitCompare} order={DIFF_TAB_ORDER} onClose={onClose} revealKey={String(revision)}>
+    <PinnedPanel id={DIFF_TAB_ID} label="Diff" icon={GitCompare} place="result" onClose={onClose} revealKey={String(revision)}>
       <div className="flex min-h-0 flex-1 flex-col">
         <div className="flex shrink-0 items-center gap-2 px-3 py-1.5 text-xs text-ink-muted">
           <span className="min-w-0 truncate">{workspace.branch} → {workspace.target}</span>
@@ -81,7 +72,7 @@ function WorkspaceDiffTab({ threadId, revision, onRefresh, onClose }: { threadId
 }
 
 export function useThreadWorkspace(threadId: string): ThreadWorkspace {
-  // The Diff tab's read count, null while the tab is closed; each opening reads again
+  // Null while the tab is closed; each new number reads the diff again
   const [diffRevision, setDiffRevision] = useState<number | null>(null)
   const readDiff = useCallback(() => setDiffRevision((revision) => (revision ?? 0) + 1), [])
   const dropDiff = useCallback(() => {

@@ -11,7 +11,6 @@ import { owedLeads } from "@/lib/workbenchLead"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import type { PiCatalogProps } from "@/features/pi/PiTopBar"
 import { DocumentChat, SessionMenu } from "./DocumentChat"
-import { useFreePanelFront } from "@/features/editor/FilePanel"
 import { openChatOn, useDocumentChat, type DocumentChat as DocumentChatState } from "@/hooks/useDocumentChat"
 
 export interface WorkbenchChatProps {
@@ -45,9 +44,7 @@ export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { c
   const chat = useDocumentChat(key, lead, { sessionId: chatSessionId, onSessionChange: onChatSessionChange }, drawerOpen)
   const [insertion, setInsertion] = useState<PiInsertion | null>(null)
   const insertionCount = useRef(0)
-  const freePanelFront = useFreePanelFront()
   const quote = (text: string) => {
-    freePanelFront()
     onDrawerOpenChange(true)
     setInsertion({ id: ++insertionCount.current, text })
   }
@@ -55,7 +52,6 @@ export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { c
   const { outgoing, submit } = useOutgoing({
     isOpen: drawerOpen,
     open: () => {
-      freePanelFront()
       onDrawerOpenChange(true)
       if (failure !== null) chat.retry()
     },

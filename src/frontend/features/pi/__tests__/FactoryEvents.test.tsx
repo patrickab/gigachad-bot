@@ -121,7 +121,7 @@ describe("factory events in a Pi tab", () => {
   })
 
   it("Alt+V leaves a terminal's keys alone", () => {
-    const { container } = render(<>{inTab(transcript)}<div data-terminal tabIndex={0} data-testid="term" /></>)
+    const { container } = render(<>{inTab(transcript)}<div data-owns-keys tabIndex={0} data-testid="term" /></>)
     act(() => { fireEvent.keyDown(screen.getByTestId("term"), { key: "v", code: "KeyV", altKey: true }) })
     expect(container.querySelectorAll("[data-agent-text]")).toHaveLength(0)
   })

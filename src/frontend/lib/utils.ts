@@ -20,9 +20,9 @@ export function contextTone(tokens: number | null): string {
   return tokens <= 400_000 ? "font-semibold" : "font-semibold text-warning"
 }
 
-/** True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. */
-export function isTerminalKeyEvent(event: Event): boolean {
-  return event.target instanceof Element && event.target.closest("[data-terminal]") !== null
+/** True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the agent's browser. */
+export function isKeyOwnedByTarget(event: Event): boolean {
+  return event.target instanceof Element && event.target.closest("[data-owns-keys]") !== null
 }
 
 /** Message of an `Error`, else the string form of `error`. */

@@ -149,7 +149,7 @@ function ShellTerminalSlot({ terminal, failure, onRestart }: { terminal: Termina
   const slotRef = useTerminalSlot(terminal)
 
   return (
-    <div ref={slotRef} data-terminal className="relative min-h-0 flex-1 overflow-hidden">
+    <div ref={slotRef} data-owns-keys className="relative min-h-0 flex-1 overflow-hidden">
       {failure && (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-paper text-xs text-ink-faint">
           <span>{failure}</span>

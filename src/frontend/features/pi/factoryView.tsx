@@ -10,7 +10,7 @@ import { IconButton } from "@/components/ui/IconButton"
 import { callFactory, refreshShownFactoryReads } from "@/lib/client"
 import type { FactoryWaveMessage } from "@/lib/domain/factory"
 import { useEventListener } from "@/hooks/useEventListener"
-import { isAltOnly, isTerminalKeyEvent, describeError } from "@/lib/utils"
+import { isAltOnly, isKeyOwnedByTarget, describeError } from "@/lib/utils"
 import { FactoryCard } from "./FactoryCard"
 import { orchestratorQuestionWave, type FactoryCard as Card } from "./factoryCard"
 
@@ -80,7 +80,7 @@ export function useIsAgentTextShown(tabId: string | null, active: boolean): bool
   const current = state.tabId === tabId ? state : { tabId, isShown: readAgentTextShown(tabId) }
   if (current !== state) setState(current)
   useEventListener("window", "keydown", (event) => {
-    if (!isAltOnly(event) || (event.code !== "KeyV" && event.key.toLowerCase() !== "v") || isTerminalKeyEvent(event)) return
+    if (!isAltOnly(event) || (event.code !== "KeyV" && event.key.toLowerCase() !== "v") || isKeyOwnedByTarget(event)) return
     event.preventDefault()
     const isShown = !current.isShown
     storeAgentTextShown(tabId, isShown)

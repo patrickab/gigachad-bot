@@ -27,8 +27,10 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
 }))
 vi.stubGlobal("WebSocket", class { static OPEN = 1; readyState = 0; send() {} close() {} })
 
+const FILE_START_MS = Date.now()
+
 function thread(threadId: string, ageMs: number, archived = false): ThreadSummary {
-  const at = new Date(Date.now() - ageMs).toISOString()
+  const at = new Date(FILE_START_MS - ageMs).toISOString()
   return {
     threadId, title: threadId, cwd: "/git/proj", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
     createdAt: at, updatedAt: at, status: "idle", archived, pinned: false, isReadOnly: false, parentThreadId: null, imported: null,

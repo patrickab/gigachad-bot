@@ -3,6 +3,7 @@
 
 import { useState } from "react"
 import { ExternalLink, Square } from "lucide-react"
+import { AppPreviewFrame } from "@/components/content/AppPreviewFrame"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { usePolling } from "@/hooks/usePolling"
@@ -49,7 +50,7 @@ export function PreviewPane({ taskId }: { taskId: string }) {
   if (preview === undefined) return <Centered>Loading preview</Centered>
   if (preview === null || preview.state === "stopped") return <Centered>{startButton}<ErrorText>{error}</ErrorText></Centered>
   if (preview.state === "starting") return <Centered><span role="status">Starting the preview</span><ErrorText>{error}</ErrorText></Centered>
-  if (preview.state === "failed" || preview.url === null) {
+  if (preview.state === "failed" || !preview.url) {
     return (
       <Centered>
         <pre aria-label="Preview error" className="max-h-64 max-w-full overflow-auto whitespace-pre-wrap break-words text-left font-mono text-[11px] text-danger scrollbar-thin">{preview.error ?? "The preview failed to start"}</pre>
@@ -71,14 +72,7 @@ export function PreviewPane({ taskId }: { taskId: string }) {
         </a>
       </div>
       <ErrorText className="px-3 py-1">{error}</ErrorText>
-      <iframe
-        key={preview.url}
-        title="Task preview"
-        src={preview.url}
-        sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox allow-downloads"
-        allow="fullscreen"
-        className="min-h-0 w-full flex-1 border-0 bg-paper"
-      />
+      <AppPreviewFrame key={preview.url} title="Task preview" src={preview.url} />
     </div>
   )
 }

@@ -163,7 +163,7 @@ export function NeovimEditor({ terminal, status, onRestart, className }: {
   const slotRef = useTerminalSlot(terminal, FIT_SETTLE_MS)
 
   return (
-    <div ref={slotRef} data-terminal className={cn("relative min-h-0 flex-1 overflow-hidden bg-page px-2 pt-1", className)}>
+    <div ref={slotRef} data-owns-keys className={cn("relative min-h-0 flex-1 overflow-hidden bg-page px-2 pt-1", className)}>
       {status.state === "stopped" && <NeovimStopped message={status.message} action="Restart Neovim" onAction={onRestart} />}
     </div>
   )

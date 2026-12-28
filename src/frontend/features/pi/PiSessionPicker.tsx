@@ -22,7 +22,7 @@ import { useEventListener } from "@/hooks/useEventListener"
 import { useNowMs } from "@/hooks/useNowMs"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { shortPath } from "@/lib/paths"
-import { cn, errorMessage, isModKey, isTerminalKeyEvent } from "@/lib/utils"
+import { cn, errorMessage, isModKey, isKeyOwnedByTarget } from "@/lib/utils"
 import { focusThreadSearchHit, type ThreadSearchHit } from "./searchFocus"
 import { ThreadTranscript } from "./ThreadTranscript"
 import { PiStatusDot } from "./usePiSidebar"
@@ -211,7 +211,7 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   const tabActive = useTabActive()
   // The open panel handles the key itself, for its highlighted row; in another picker or a modal it means nothing
   useEventListener("window", "keydown", (event) => {
-    if (!isPinKey(event) || isTerminalKeyEvent(event) || (event.target instanceof Element && event.target.closest('[data-floating-picker], [aria-modal="true"]'))) return
+    if (!isPinKey(event) || isKeyOwnedByTarget(event) || (event.target instanceof Element && event.target.closest('[data-floating-picker], [aria-modal="true"]'))) return
     const front = rowsByKey.get(piThreadOf(tab) ?? "")
     if (!front) return
     event.preventDefault()

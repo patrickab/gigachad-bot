@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { installClickHints } from "@gigachad/chat-ui/hints"
 import { composerEditor, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import type { FactoryTask } from "@/lib/domain/factory"
@@ -22,7 +22,7 @@ vi.mock("@/features/factory/useFactoryTasks", () => ({
 }))
 vi.mock("@/features/factory/TaskSession", () => ({ TaskSession: () => <div data-testid="task-session" /> }))
 vi.mock("@/features/editor/FilePanel", () => ({
-  useFreePanelFront: () => () => {},
+  useBarePanel: (isOpenFromStart: boolean) => useState(isOpenFromStart),
   FilePanel: ({ label, children }: { label: string; children: ReactNode }) => <section aria-label={label}>{children}</section>,
 }))
 

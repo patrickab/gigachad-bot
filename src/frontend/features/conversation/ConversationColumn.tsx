@@ -12,7 +12,7 @@ import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { registerFoldingColumn, REVEAL_EVENT } from "@/lib/findInPage"
-import { isModKey, isTerminalKeyEvent } from "@/lib/utils"
+import { isModKey, isKeyOwnedByTarget } from "@/lib/utils"
 import { ConversationTurnCard } from "./ConversationTurnCard"
 import { TurnRail } from "./TurnRail"
 import { WideModeToggle } from "./WideModeToggle"
@@ -493,7 +493,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   const isOwnKeyTarget = useIsOwnKeyTarget()
   // Capture phase so these shortcuts win over editor and input handlers
   useEventListener("window", "keydown", (event) => {
-    if (isTerminalKeyEvent(event) || claimedKeys.has(event) || !isOwnKeyTarget(event.target)) return
+    if (isKeyOwnedByTarget(event) || claimedKeys.has(event) || !isOwnKeyTarget(event.target)) return
     const own = scrollRef.current?.parentElement
     const surface = columnSurfaceOf(event.target)
     if (!own || (surface ? surface !== own : isTextField(event.target))) return

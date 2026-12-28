@@ -14,7 +14,7 @@ import { ThemeToggle } from "@/features/settings/ThemeToggle"
 import { ShareButton } from "@/features/sharing/ShareButton"
 import { LazyDocumentEditor } from "@/features/editor/LazyDocumentEditor"
 import { LazyDiffViewer } from "@/features/editor/diff/LazyDiffViewer"
-import { CHAT_PANEL_WIDTH_PX, FilePanelToggle, useFreePanelFront } from "@/features/editor/FilePanel"
+import { CHAT_PANEL_WIDTH_PX, FilePanelToggle, useBarePanel } from "@/features/editor/FilePanel"
 import { LazyPdfAssistant } from "@/features/editor/pdf/LazyPdfAssistant"
 import { LazyAnnotatedPdfViewer } from "@/features/editor/pdf/LazyAnnotatedPdfViewer"
 import { CanvasCaptureContext } from "@/features/editor/canvas/LazyCanvas"
@@ -170,16 +170,15 @@ export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runs
 
 export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort, chat, chatBody, launcher, launchHarness }: WorkspaceSurfaceProps) {
   const { tab, isActive, setModeLabel, updateConfig, hideItem, dropItem, setWorkspaceItem } = useTab()
-  const [pdfChatOpen, setPdfChatOpen] = useState(false)
+  const [pdfChatOpen, setPdfChatOpen] = useBarePanel(false)
   const [barFit, setBarFit] = useState<TopBarFit>(NO_TOP_BAR_FIT)
   // The workbench's Pi chats need host access, other logins keep the PDF's local assistant
   const hostAccess = useHostAccess()
   // A document opened from an agent's chat has that one beside it already: just opening it attaches nothing
-  const [workbenchDrawerOpen, setWorkbenchDrawerOpen] = useState(() => !tab.workspaceItem?.fromThread || tab.workspaceItem.chat !== undefined)
+  const [workbenchDrawerOpen, setWorkbenchDrawerOpen] = useBarePanel(!tab.workspaceItem?.fromThread || tab.workspaceItem.chat !== undefined)
   const { config, projectSlug } = tab
   const launchPicking = useHarnessModelPicking(launchHarness?.controls, launchHarness?.choice ?? undefined, modelProps.models)
   const piSlots = { thinking: useTopBarSlot("reasoning"), model: useTopBarSlot("model"), usage: useTopBarSlot("usage") }
-  const freePanelFront = useFreePanelFront()
   const filePanelToggle = <TopBarTransparent><FilePanelToggle /></TopBarTransparent>
   const closeFile = <TopBarTransparent>
     <ThemeToggle />
@@ -187,7 +186,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
       <X className="h-4 w-4" />
     </button>
   </TopBarTransparent>
-  const openChat = (open: () => void) => <TopBarTransparent><PanelToggleButton open={false} onClick={() => { freePanelFront(); open() }} openLabel="Open chat" closeLabel="Close chat" /></TopBarTransparent>
+  const openChat = (open: () => void) => <TopBarTransparent><PanelToggleButton open={false} onClick={open} openLabel="Open chat" closeLabel="Close chat" /></TopBarTransparent>
   const conversationBar = ({ reasoning, model, usage, actions }: { reasoning: ReactNode; model: ReactNode; usage: ReactNode; actions?: ReactNode }) => ({
     left: <>
       {reasoning}
@@ -215,15 +214,14 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     </>,
   }
   const workbenchChatProps = { drawerOpen: workbenchDrawerOpen, onDrawerOpenChange: setWorkbenchDrawerOpen, modelProps }
-  const [canvasChatOpen, setCanvasChatOpen] = useState(false)
+  const [canvasChatOpen, setCanvasChatOpen] = useBarePanel(false)
   const [canvasInsertion, setCanvasInsertion] = useState<PiInsertion | null>(null)
   const [architectureEdgeStyle, setArchitectureEdgeStyle] = useState<EdgeStyle>("elbow")
   const captureCount = useRef(0)
   const attachCapture = useCallback((png: File) => {
-    freePanelFront()
     setCanvasChatOpen(true)
     setCanvasInsertion({ id: ++captureCount.current, text: "", files: [png] })
-  }, [freePanelFront])
+  }, [setCanvasChatOpen])
   const shown = itemForPlatform(shownItem(tab))
   // The document of the tab's workbench in a window or panel: the tab shows its chat like an agent's
   const isWorkbench = shown?.kind === "workbench"

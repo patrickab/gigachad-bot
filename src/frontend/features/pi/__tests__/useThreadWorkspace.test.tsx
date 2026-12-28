@@ -1,7 +1,4 @@
-// Tests of a thread's workspace Diff tab (useThreadWorkspace) with the API, the file panel and the diff view faked:
-// opening and Reload read the diff again, review comments go to the thread (`steer` while it runs, else `prompt`) and are then
-// cleared, and the tab hides once the workspace ended. Also the poll (`watchThreadWorkspace`): fast while a follow-up is pending, and
-// none for a thread in an app tab behind another one, which is read at once when its tab comes to the front.
+// Tests of a thread's workspace Diff tab, with the API, the file panel and the diff view faked, and of how the workspace is polled.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
@@ -12,12 +9,12 @@ import { threadWorkspaceResource, watchThreadWorkspace } from "@/lib/client"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 
 const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), readThreadWorkspaceDiff: vi.fn(), sendToThread: vi.fn() }))
-const fakes = vi.hoisted(() => ({ freePanelFront: vi.fn(), running: false }))
+const fakes = vi.hoisted(() => ({ onOpen: vi.fn(), running: false }))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
 vi.mock("@/features/editor/FilePanel", () => ({
   usePanelView: (_id: string, show: () => void, unmount: () => void) => {
-    const open = () => { fakes.freePanelFront(); show() }
+    const open = () => { fakes.onOpen(); show() }
     return { isShown: false, open, close: unmount, toggle: open }
   },
   usePanelTabShown: () => false,
@@ -73,9 +70,9 @@ async function openDiffTab(workspace: ThreadWorkspace, notes: ReviewNote[] = [])
   api.readThreadWorkspaceDiff.mockResolvedValue({ base: "abc", diff: "", files: [] })
   render(<Harness threadId={threadId} />)
   expect(screen.queryByRole("region", { name: "Diff" })).toBeNull()
-  fakes.freePanelFront.mockClear()
+  fakes.onOpen.mockClear()
   fireEvent.click(screen.getByRole("button", { name: "Diff" }))
-  expect(fakes.freePanelFront).toHaveBeenCalledOnce()
+  expect(fakes.onOpen).toHaveBeenCalledOnce()
   await screen.findByRole("region", { name: "Diff" })
   return threadId
 }

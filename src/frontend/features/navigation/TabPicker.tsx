@@ -20,7 +20,7 @@ import { TabStripContext, tabLocation, type TabStripValue } from "./tabs"
 const GENERAL = "general"
 
 /** What takes a pressed Space itself. */
-const SPACE_CONTROLS = "button, a[href], summary, select, [role='button'], [role='checkbox'], [role='switch'], [role='option'], [role='menuitem'], [role='tab'], [data-terminal]"
+const SPACE_CONTROLS = "button, a[href], summary, select, [role='button'], [role='checkbox'], [role='switch'], [role='option'], [role='menuitem'], [role='tab'], [data-owns-keys]"
 
 interface TabEntry {
   tab: Tab

@@ -21,7 +21,7 @@ import { normalizeMessageAttachments } from "@/features/chat/attachments"
 import { liveReferencePaths } from "@/features/conversation/attachments"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { pairMessages } from "@/lib/domain/pairs"
-import { describeError, isTerminalKeyEvent } from "@/lib/utils"
+import { describeError, isKeyOwnedByTarget } from "@/lib/utils"
 import { useBusyCount } from "@/hooks/useBusyCount"
 import { useStore } from "@/hooks/useStore"
 import { useEventListener } from "@/hooks/useEventListener"
@@ -112,7 +112,7 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
 
   // Capture phase so the shortcuts win over handlers inside focused editors.
   useEventListener("window", "keydown", (e) => {
-    if (isTerminalKeyEvent(e)) return
+    if (isKeyOwnedByTarget(e)) return
     if (e.altKey && e.key === "s") {
       e.preventDefault()
       if (historyLoading) return

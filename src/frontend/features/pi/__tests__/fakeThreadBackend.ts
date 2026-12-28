@@ -156,6 +156,7 @@ function threadRoute(thread: FakeThread, rest: string, method: string, body: unk
     case "/items": return json({ items: thread.items })
     case "/checkpoints": return json([])
     case "/ui-parts": return json({ parts: [] })
+    case "/side-questions": return json([])
     case "/commands": return json([])
     case "/secrets": return json({ requests: [] })
     case "/usage": return thread.usage ? json(thread.usage) : json({ detail: "no usage" }, 404)

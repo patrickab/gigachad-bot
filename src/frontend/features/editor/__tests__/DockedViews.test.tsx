@@ -1,8 +1,7 @@
-import { useState } from "react"
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import { ListChecks } from "lucide-react"
-import { FilePanel, FilePanelProvider, FilePanelSlot, FilePanelToggle, PinnedPanel, useOpenFile, usePanelTabShown, useFreePanelFront } from "@/features/editor/FilePanel"
+import { FilePanel, FilePanelProvider, FilePanelSlot, FilePanelToggle, PinnedPanel, useBarePanel, useOpenFile, usePanelTabShown } from "@/features/editor/FilePanel"
 import { frontTab, useIsContentShown } from "@/components/ui/snap-view/content"
 import { openSnapView } from "@/components/ui/snap-view/defineSnapView"
 import { dockView, floatView, openViews, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
@@ -29,14 +28,13 @@ const press = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 
 /** A tab with a chat drawer like a workbench's, its reopen button in the top bar. */
 function Tab({ chat = false, pinned = false }: { chat?: boolean; pinned?: boolean }) {
-  const [isChatOpen, setChatOpen] = useState(chat)
-  const freeFront = useFreePanelFront()
+  const [isChatOpen, setChatOpen] = useBarePanel(chat)
   const openFile = useOpenFile()
   const isPinnedShown = usePanelTabShown("tasks")
   return <>
     {isChatOpen ? <FilePanel label="Chat" bare actions={<span>model</span>} onClose={() => setChatOpen(false)}>chat body</FilePanel>
-      : <button onClick={() => { freeFront(); setChatOpen(true) }}>Open chat</button>}
-    {pinned && <PinnedPanel id="tasks" label="Tasks" icon={ListChecks} order={1}>{isPinnedShown ? "tasks load" : "tasks rest"}</PinnedPanel>}
+      : <button onClick={() => setChatOpen(true)}>Open chat</button>}
+    {pinned && <PinnedPanel id="tasks" label="Tasks" icon={ListChecks} place="preview">{isPinnedShown ? "tasks load" : "tasks rest"}</PinnedPanel>}
     <button onClick={() => openFile("/repo/plot.png")}>open file</button>
     <FilePanelToggle />
   </>
@@ -99,7 +97,7 @@ it("keeps the front when the chat opens by itself after a reload", () => {
 })
 
 it("keeps the front when a panel opens by itself, e.g. a preview the agent starts, until it is closed or put away", () => {
-  const view = (revealKey: string | null) => <FilePanelProvider><SnapContentLayer /><DockedViews /><FilePanelSlot />{revealKey && <PinnedPanel id="preview" label="Preview" icon={ListChecks} order={1} revealKey={revealKey}>the app</PinnedPanel>}</FilePanelProvider>
+  const view = (revealKey: string | null) => <FilePanelProvider><SnapContentLayer /><DockedViews /><FilePanelSlot />{revealKey && <PinnedPanel id="preview" label="Preview" icon={ListChecks} place="preview" revealKey={revealKey}>the app</PinnedPanel>}</FilePanelProvider>
   const { rerender } = render(view(null))
   dock()
   rerender(view("1"))
@@ -117,7 +115,7 @@ it("keeps the front when a panel opens by itself, e.g. a preview the agent start
 })
 
 it("a press in the drawing keeps it in front, also where it only showed for lack of anything else", () => {
-  const view = (isRunning: boolean) => <FilePanelProvider><SnapContentLayer /><DockedViews /><FilePanelSlot /><FilePanelToggle />{isRunning && <PinnedPanel id="preview" label="Preview" icon={ListChecks} order={1} revealKey="1">the app</PinnedPanel>}</FilePanelProvider>
+  const view = (isRunning: boolean) => <FilePanelProvider><SnapContentLayer /><DockedViews /><FilePanelSlot /><FilePanelToggle />{isRunning && <PinnedPanel id="preview" label="Preview" icon={ListChecks} place="preview" revealKey="1">the app</PinnedPanel>}</FilePanelProvider>
   const { rerender } = render(view(false))
   dock()
   press("Close file panel")
