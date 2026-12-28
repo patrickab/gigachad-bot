@@ -189,6 +189,13 @@ describe("the plan's list", () => {
     expect((await settledPoints())[0]).toEqual([point.id, "open", null]);
   });
 
+  test("the further lines of a point's text stay within its item of the minors task's request", async () => {
+    const next = await storeWave("p/next", "2025-01-01T00:00:01.000Z");
+    await recordWavePoints({ ...view, minors: [{ ...findings[0], text: "claim\n\nFix: one line" }] }, []);
+    const added = (await readWave(next)).events.flatMap((event) => (event.kind === "tasks" ? event.tasks : []));
+    expect(added).toMatchObject([{ request: expect.stringContaining("claim\n\n  Fix: one line (wave ") }]);
+  });
+
   test("the closing task takes up the points a carried task of the same wave did not answer, not those it answered", async () => {
     await recordWavePoints(view, []);
     await appendWaveEvent(id, { kind: "stage", stage: "merged", reason: null });

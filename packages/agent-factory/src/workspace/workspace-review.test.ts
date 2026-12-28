@@ -14,6 +14,8 @@ import { registerRepo } from "../base/home.ts";
 import { git, noted, until } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import * as reviewer from "../task/reviewer.ts";
+import { workspaceCard } from "../views/cards.ts";
+import { workspace } from "../views/view-fixtures.ts";
 import { callServerTool, fakePiPrompt, streamedText } from "../../../harness-bridge/test/support/fakePi.ts";
 import { useInProcessRunners } from "./runner-test-kit.ts";
 import { reviewJob } from "./workspace-review.ts";
@@ -221,6 +223,14 @@ test(
   },
   REVIEW_TEST_TIMEOUT_MS,
 );
+
+test("the card of a failed review shows its reason, not the finding line that repeats it", () => {
+  const review = { state: "done" as const, verdict: "changes" as const, findings: ["the review failed: no verdict; review again"], typedFindings: [], failure: "no verdict", reviewedTree: "tree" };
+
+  const { rows = [] } = workspaceCard(workspace({ review }), "workspace");
+
+  expect(rows.filter(({ label }) => label === "review" || label === "finding")).toMatchObject([{ label: "review", text: "failed: no verdict" }]);
+});
 
 test(
   "a failed reviewer run ends done with verdict changes and one finding saying so",
