@@ -413,7 +413,7 @@ for (const grant of grants) await grant.bind(session.id);
 - `agentDirCopies`: replaced by `agentDirFiles`, the files read from `piAgentDir()` at the call
   - A directory gives every regular file under it, keyed by its path relative to the agent dir
   - A missing path is skipped; any other read failure rejects `invalid_input`
-  - A copy that overlaps an `agentDirEntries` link rejects `invalid_input`, also one that only thread deviations or the merge of two layers bring together: `resolvePlace` checks before any file is copied
+  - A copy that overlaps an `agentDirEntries` link is refused before any file is copied: by `resolvePlace` when one layer (thread deviations too) holds both; when only the merge of two layers brings them together, `resolvePlace` passes and `completedDefinition` or `copiedAgentDirFiles` rejects `invalid_input`
 - Left to the caller: tool server grants, and a version that covers the copied files (`copiedAgentDirFiles(extras)` answers them; the config version does not)
 
 ### Config version
