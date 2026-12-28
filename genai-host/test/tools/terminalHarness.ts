@@ -1,11 +1,4 @@
-/**
- * Test support for the `terminal` tool (src/tools/process.ts): a tool server over it with fake `ToolDeps`, its own tmux
- * socket and state directory, reached through MCP. Used by the terminal test files.
- * - Every test file using it runs `afterEach(cleanUpTerminals)`: it kills the tmux server and removes the directories,
- *   so no process outlives a test
- * - A test of what the watcher does with a run, not of a real process, gives the run as recorded on disk (`recordRun`):
- *   the files an earlier genai-host left, without tmux, a runner or waiting. They mirror process.ts's "State per run"
- */
+/** Test support for the `terminal` tool: a tool server over it with fake dependencies, its own tmux socket and state folder, and runs recorded on disk without a process. */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
@@ -17,7 +10,7 @@ import { fakeToolDeps, startToolServer, TEST_ROLE, TEST_SESSION, type FakeToolDe
 export const POLL_INTERVAL_MS = 100;
 const WAIT_TIMEOUT_MS = 10_000;
 const WAIT_STEP_MS = 50;
-/** Dates a recorded run without an exit so far ahead that it counts as starting, never as lost, however slow the test. */
+/** Dates a recorded run ahead: it counts as starting, never as lost, however slow the test. */
 const NEVER_LOST_MS = 3_600_000;
 
 export type TerminalHarness = {
@@ -34,11 +27,11 @@ export type RecordedRun = { name: string; exit?: string; output?: string; isRepo
 
 const cleanups: (() => Promise<void>)[] = [];
 
+/** Ends what `onCleanUp` registered; every test file using this one runs it after each test. */
 export async function cleanUpTerminals(): Promise<void> {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
 }
 
-/** Registers `cleanup` to run at the next `cleanUpTerminals`. */
 export function onCleanUp(cleanup: () => Promise<void>): void {
   cleanups.push(cleanup);
 }

@@ -1,42 +1,6 @@
-// The `terminal` tool of gigachad's MCP tool server (contract gigachad-tool-server): long-running and interactive
-// processes in tmux windows the user can attach to, owned by the calling session, which is woken when one exits or
-// prints a line matching `notify`. Ported from terminal Pi's `agent_terminal` (agent-proc), with its own runner.
-// - Two halves in this one file: the tool and its watcher run in genai-host; the runner runs inside each tmux window
-//   (this file executed with RUNNER_FLAG) and outlives genai-host, so a process keeps running across restarts
-// - The runner is the only reader of a process's output: tmux `pipe-pane` feeds it through a FIFO, it masks every
-//   injected secret value (marker `[secret <VAR>]`) before a byte reaches the log on disk. Secret values reach the
-//   runner over a one-shot owner-only Unix socket, never through argv, files or tmux's environment
-// - The shell behind `pipe-pane` must never wait on the FIFO for a runner that is gone (`pipePaneToFifo`): it would
-//   stay behind for good
-// - State per run under `<stateDirectory>/<session key>/` (default `$GIGACHAD_TOOLS_STATE_DIR/terminal`): `<name>.json` (record), `.log` (masked), `.exit` (code,
-//   `stopped` or `lost`), `.reported` (the exit was reported). Completion is the `.exit` file, never quiet output
-// - An exit is reported once: `.reported` is written before the report, so a restarted genai-host does not repeat it; a
-//   `stop` marks its run reported, its exit is in the stop's result. The watcher reads only runs whose exit is not
-//   settled (recorded and reported): it loads every run once at start and drops each when it settles, `start` adds
-//   its own, visited from the next pass on; without such a run a pass reads no file and starts no process. The user
-//   gets a notice (`deps.notifyError`) only for a failed exit, nothing for success or a stop
-// - An exit's report (contract engine-choice, "A background process that ended"): first a UI-only `processExit` part
-//   with the masked last output lines for people, then `deps.injectContext` with `react: true` for the agent, whose
-//   text never holds output; an engine rejecting it `unsupported`, `not_found` or `conflict` (a terminal Pi holds the
-//   session) gets the wake line instead.
-//   `notify` matches stay wakes. Neither carries log output
-// - A deleted session's runs end with it (`endSession`): its processes, also those that ignore the hangup, its folder and
-//   what the watcher holds; nothing more is reported for it. A process counts as long as it is in a window's kernel
-//   session or has an ancestor there: a daemon that detached itself from both may serve others and lives on
-// - The tmux server runs outside a session's read-only mount (contract reading-session): for a session that only reads
-//   its workspace, every op that could write through a process is refused (`OPERATIONS_REFUSED_WHILE_READING`)
-// - Where a session's processes run is known here only: the backend asks for it (`runningTerminal`) to attach the user's
-//   floating terminal, and `start`'s answer names the same tmux server and session
-// - A process gets `MEMORY_STORE_SESSION`, the calling session, so a finding recorded by a search run here names it
-// - A process's environment is genai-host's child allowlist (childEnv.ts) plus that and its own secrets: the tmux server
-//   is started with that allowlist and the runner filters again, so no genai-host token or provider key reaches it
-// - genai-host additionally masks the values it holds in memory (lost on restart) in everything it sends, which also
-//   catches a value that escape sequences split in the raw log
-// - Each session's status line `agent-proc` (`<n> running`, null once none runs) goes out through `deps.status` only when
-//   the watcher sees its count change; the counts reported live in memory, so a restarted genai-host reports every session
-//   with runs again, clearing a line a dead tmux server left behind
-// - A pass watches the sessions side by side, so a slow report holds up no other session's in that pass (the next pass
-//   still waits for it); one session's runs are handled in turn, its status line last
+// The `terminal` tool: long-running and interactive processes in tmux windows the user can attach to. The session that
+// started one is told when it exits or prints a line matching `notify`; processes keep running across restarts of
+// genai-host. Run with RUNNER_FLAG, this file is the program inside such a window.
 import { execFile, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { closeSync, createReadStream, createWriteStream, openSync } from "node:fs";
@@ -49,7 +13,7 @@ import { promisify } from "node:util";
 import { EngineError, type InjectedContext, type Json, type SessionId } from "harness-bridge";
 import type { Tool, ToolContext } from "harness-bridge/tools";
 import { stateDir } from "../auth";
-import { readIfPresent } from "../json";
+import { readIfPresent, writeAtomically } from "../json";
 import { canUseUserScope, childEnv, inUserScope } from "./childEnv";
 import type { ToolDeps, ToolFactory } from "./deps";
 
@@ -67,15 +31,15 @@ export type ProcessToolsOptions = {
 
 export type ProcessTools = {
   tools: Tool[];
-  /** One pass of the watcher: report exits and `notify` matches; a pass already running is joined. */
+  /** Looks for exits and `notify` matches now, or joins the look under way; resolves once the found ones were reported or postponed. */
   poll(): Promise<void>;
-  /** End every process of a deleted session, remove its folder and report nothing more for it; rejects when a process survives. */
+  /** Ends every process of a deleted session and reports nothing more for it; rejects when a process survives. */
   endSession(session: SessionId): Promise<void>;
   /** Stops the watcher; processes keep running. */
   close(): void;
 };
 
-/** The tool server's state (`terminal/`, `tool-server.json`): one per genai-host, so production sets its own. */
+/** Where the tool server keeps its state: a folder per genai-host. */
 export const toolsStateDir = process.env.GIGACHAD_TOOLS_STATE_DIR || stateDir;
 
 const DEFAULT_OPTIONS: ProcessToolsOptions = {
@@ -86,11 +50,9 @@ const DEFAULT_OPTIONS: ProcessToolsOptions = {
 };
 
 const TOOL_NAME = "terminal";
-/** The status line key PiComposer's inline "running" control reads. */
 const STATUS_KEY = "agent-proc";
 const RUNNER_FLAG = "--gigachad-terminal-runner";
 const WINDOW_PREFIX = "agent-";
-/** Starts every session's folder and tmux session name. */
 const SESSION_FOLDER_PREFIX = "gc-";
 const NAME_PATTERN = /^[A-Za-z0-9_.-]{1,64}$/;
 const VARIABLE_PATTERN = /^[A-Z_][A-Z0-9_]*$/;
@@ -102,23 +64,25 @@ const TAIL_LINES = 20;
 const MAX_WAKE_CHARS = 500;
 const STOP_GRACE_MS = 3_000;
 const STOP_CHECK_MS = 100;
-/** How long a killed process may take to be gone. */
+/** Longest wait before the agent is tried again; each failure in a row doubles it. */
+const MAX_RETRY_DELAY_MS = 60_000;
 const KILL_TIMEOUT_MS = 2_000;
 const LOST_GRACE_MS = 5_000;
 const SECRET_HANDOFF_TIMEOUT_MS = 10_000;
 const PIPE_FLUSH_MS = 300;
 const OUTPUT_DRAIN_TIMEOUT_MS = 2_000;
-/** What `echo` writes first into the FIFO: the shell behind `pipe-pane` has its write end. */
+/** The first output in the FIFO: the shell behind `pipe-pane` has its write end. */
 const SHELL_CONNECTED_MARK = "\n";
 
 const execFileAsync = promisify(execFile);
 
-/** The `terminal` tool with the production state directory and tmux socket. */
 export const processTools: ToolFactory = (deps) => registerProcessTools(deps, DEFAULT_OPTIONS);
 
 /** The `terminal` tool over `options`; its processes end with their session and, without a user scope to outlive it, with genai-host. */
 export function registerProcessTools(deps: ToolDeps, options: ProcessToolsOptions, hasUserScope = canUseUserScope()): Tool[] {
-  const { tools, endSession, close } = createProcessTools(deps, options);
+  const started = Promise.withResolvers<void>();
+  deps.lifecycle.onStarted(async () => started.resolve());
+  const { tools, endSession, close } = createProcessTools(deps, options, started.promise);
   deps.lifecycle.onSessionDeleted(endSession);
   deps.lifecycle.onClose(async () => {
     close();
@@ -127,7 +91,7 @@ export function registerProcessTools(deps: ToolDeps, options: ProcessToolsOption
   return tools;
 }
 
-/** End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. */
+/** Ends the tmux server at `tmuxSocketPath`, if one runs, with every process in it. */
 export async function endTerminals(tmuxSocketPath = DEFAULT_OPTIONS.tmuxSocketPath): Promise<void> {
   await execFileAsync("tmux", ["-S", tmuxSocketPath, "kill-server"], { env: childEnv([]) }).catch(() => undefined);
 }
@@ -159,11 +123,25 @@ type RunRecord = {
   startedAt: number;
 };
 
-type RunPaths = { record: string; log: string; exit: string; reported: string; socket: string; fifo: string };
+type RunPaths = {
+  record: string;
+  /** Output with every secret masked. */
+  log: string;
+  /** The exit code, `stopped` or `lost`; there once the run ended. */
+  exit: string;
+  /** Empty; there once the agent knows of the exit. */
+  reported: string;
+  /** How many bytes of the log were looked through for `notify`. */
+  notifyOffset: string;
+  socket: string;
+  fifo: string;
+};
 
 type RunState = { isRunning: true } | { isRunning: false; exit: string };
 
-type NotifyWatch = { pattern: RegExp; source: string; logOffset: number };
+type EndedRun = { record: RunRecord; exit: string };
+
+type Retry = { delayMs: number; dueAt: number };
 
 type Replacement = { value: string; marker: string };
 
@@ -195,17 +173,19 @@ const DESCRIPTION = [
   "stop servers and watchers once no longer needed.",
 ].join(" ");
 
-/** The `terminal` tool over `options`, and its watcher, already running. */
-export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions): ProcessTools {
+/** The `terminal` tool over `options`; exits and `notify` matches are reported from `canReport` on. */
+export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions, canReport: Promise<void> = Promise.resolve()): ProcessTools {
   const secretsByRun = new Map<string, Record<string, string>>();
-  const notifyWatches = new Map<string, NotifyWatch>();
   const reportedRunningCounts = new Map<SessionId, number>();
-  /** Runs by run key whose exit is not settled yet: the only ones a pass reads. */
+  /** Runs by run key that still run or whose exit the agent does not know yet: the only ones a pass reads. */
   const openRuns = new Map<string, RunRecord>();
   /** Every session with a run, so one with only finished runs gets its null status line too. */
   const sessionsWithRuns = new Set<SessionId>();
-  /** Deleted sessions: the watcher skips them, and an op still under way for one is cleaned up after. */
   const endedSessions = new Set<SessionId>();
+  const runsWithExitShown = new WeakSet<RunRecord>();
+  const retries = new WeakMap<RunRecord, Retry>();
+  /** The exit reports to each session's agent under way. */
+  const agentReports = new Map<SessionId, Promise<void>>();
   let runningPoll: Promise<void> | undefined;
 
   const tmux = async (args: string[]): Promise<string> => {
@@ -215,6 +195,9 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
   const sessionDirectory = (session: SessionId) => join(options.stateDirectory, tmuxSessionOf(session));
   const runKey = (session: SessionId, name: string) => `${tmuxSessionOf(session)}/${name}`;
   const maskFor = (session: SessionId, name: string) => (text: string) => maskText(text, replacementsOf(secretsByRun.get(runKey(session, name)) ?? {}));
+
+  /** Whether `record` is still the run of its name, in a session that exists. */
+  const isOpen = (record: RunRecord) => openRuns.get(runKey(record.session, record.name)) === record && !endedSessions.has(record.session);
 
   /** Window ids by `<tmux session>/<window name>` of every live window on the socket. */
   async function liveWindows(): Promise<Map<string, string>> {
@@ -245,7 +228,6 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     sessionsWithRuns.add(record.session);
   }
 
-  /** Watch every run on disk; the first pass drops those an earlier genai-host settled. */
   async function watchRecordedRuns(): Promise<void> {
     const entries = await readdir(options.stateDirectory).catch(() => [] as string[]);
     const sessionFolders = entries.filter((entry) => entry.startsWith(SESSION_FOLDER_PREFIX));
@@ -296,7 +278,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     await mkdir(dirname(options.tmuxSocketPath), { recursive: true, mode: 0o700 });
     const newSession = ["tmux", "-S", options.tmuxSocketPath, "new-session", "-d", "-s", tmuxSession, "-n", `${WINDOW_PREFIX}${name}`, "-c", cwd, ...runner];
     const command = options.isolateFromService ? inUserScope(newSession) : newSession;
-    // The tmux server and every shell in it get the child allowlist, never genai-host's tokens and provider keys
+    // The tmux server hands its environment to every shell: never genai-host's tokens and provider keys
     await execFileAsync(command[0], command.slice(1), { env: childEnv([]) });
   }
 
@@ -304,7 +286,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     const name = requireName(input);
     const command = requireString(input, "command");
     const notify = optionalString(input, "notify");
-    const notifyPattern = notify === undefined ? undefined : compilePattern(notify, "notify");
+    if (notify !== undefined) compilePattern(notify, "notify");
     const cwd = await workingDirectory(context.session, optionalString(input, "cwd"));
     const windows = await liveWindows();
     if (windows.has(`${tmuxSessionOf(context.session)}/${WINDOW_PREFIX}${name}`)) {
@@ -320,12 +302,11 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     await mkdir(directory, { recursive: true, mode: 0o700 });
     // A pass meanwhile must not take the name's earlier run, its files removed, for lost
     openRuns.delete(key);
-    await Promise.all([paths.exit, paths.reported, paths.log].map((path) => rm(path, { force: true })));
+    await Promise.all([paths.exit, paths.reported, paths.notifyOffset, paths.log].map((path) => rm(path, { force: true })));
     await writeFile(paths.log, "", { mode: 0o600 });
+    if (notify !== undefined) await writeAtomically(paths.notifyOffset, "0");
     await writeFile(paths.record, JSON.stringify(record), { mode: 0o600 });
     secretsByRun.set(key, secrets);
-    notifyWatches.delete(key);
-    if (notifyPattern !== undefined) notifyWatches.set(key, { pattern: notifyPattern, source: notify!, logOffset: 0 });
     watchRun(record);
 
     await handOffSecrets(paths.socket, secrets, () => openWindow(context.session, name, cwd));
@@ -378,9 +359,9 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     const name = requireName(input);
     const paths = runPaths(sessionDirectory(context.session), name);
     if ((await readIfPresent(paths.record)) === undefined) throw new Error(`no run agent-${name} in this session`);
-    // A stop is asked for: its exit arrives in this result, not as a wake
+    // The exit arrives in this result: written before it happens, so no pass reports it too
     await writeFile(paths.reported, "");
-    notifyWatches.delete(runKey(context.session, name));
+    await rm(paths.notifyOffset, { force: true });
     const windowId = (await liveWindows()).get(`${tmuxSessionOf(context.session)}/${WINDOW_PREFIX}${name}`);
     if (windowId !== undefined) {
       await tmux(["send-keys", "-t", windowId, "C-c"]).catch(() => "");
@@ -405,34 +386,22 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     return rows.join("\n") || "no processes";
   }
 
-  async function reportExit(record: RunRecord, paths: RunPaths, exit: string): Promise<void> {
-    const key = runKey(record.session, record.name);
-    await writeFile(paths.reported, "");
-    if (endedSessions.has(record.session)) return;
-    notifyWatches.delete(key);
-    // Only a `stop` writes `stopped`; its exit is in the stop's result, so nobody is told again
-    if (exit !== "stopped") {
-      const mask = maskFor(record.session, record.name);
-      if (exit !== "0") {
-        const notice = mask(`${record.name} ${describeExit(exit)}`);
-        await deps.notifyError(record.session, notice).catch(logFailure(`notice for agent-${record.name}`));
-      }
-      await publishExitOutput(record, paths, exit, mask);
-      await injectExit(record, exit, mask);
+  /** Shows the user a failed exit's notice and the masked last output lines of every exit. */
+  async function showExitToUser({ record, exit }: EndedRun, paths: RunPaths): Promise<void> {
+    const mask = maskFor(record.session, record.name);
+    if (exit !== "0") {
+      const notice = mask(`${record.name} ${describeExit(exit)}`);
+      await deps.notifyError(record.session, notice).catch(logFailure(`notice for agent-${record.name}`));
     }
-    secretsByRun.delete(key);
-  }
-
-  /** The `processExit` part: the masked last lines of output, for people only. */
-  async function publishExitOutput(record: RunRecord, paths: RunPaths, exit: string, mask: (text: string) => string): Promise<void> {
     const lastLines = plainLines((await readIfPresent(paths.log)) ?? "").slice(-TAIL_LINES).join("\n");
     const content = { type: "processExit", process: processName(record), exit, output: capToLastChars(mask(lastLines)) };
     const part = { session: record.session, role: record.role, tool: TOOL_NAME, at: new Date().toISOString(), content };
     await deps.publishUiPart(part).catch(logFailure(`exit output of agent-${record.name}`));
   }
 
-  /** Asks the agent to react to the exit; an engine that cannot take injected context gets the wake line. */
-  async function injectExit(record: RunRecord, exit: string, mask: (text: string) => string): Promise<void> {
+  /** Asks the agent to react to the exit; a session that takes no injected context gets the wake line. */
+  async function tellAgentOfExit({ record, exit }: EndedRun): Promise<void> {
+    const mask = maskFor(record.session, record.name);
     const name = processName(record);
     const how = describeExit(exit);
     const context: InjectedContext = {
@@ -441,41 +410,87 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
       outcome: exit === "0" ? "success" : "error",
       source: { kind: "process", name },
       react: true,
+      key: `terminal-exit:${record.name}:${record.startedAt}`,
     };
     try {
       await deps.injectContext(record.session, context);
     } catch (error) {
-      if (!isSessionClosedToInjection(error)) {
-        logFailure(`exit report of ${name}`)(error);
-        return;
-      }
+      if (!isSessionClosedToInjection(error)) throw error;
       const line = mask(`${name} ${how}. Read its output with terminal logs (grep, lines).`);
-      await deps.wake(record.session, toWakeLine(line)).catch(logFailure(`wake for ${name}`));
+      await deps.wake(record.session, toWakeLine(line));
     }
+  }
+
+  /** Whether `send` is done with: it reached the agent, or was refused for good. Otherwise `record` waits for its next try. */
+  async function reachAgent(record: RunRecord, what: string, send: () => Promise<void>): Promise<boolean> {
+    try {
+      await send();
+    } catch (error) {
+      logFailure(what)(error);
+      if (isWorthRepeating(error)) {
+        const previousDelayMs = retries.get(record)?.delayMs;
+        const delayMs = previousDelayMs === undefined ? options.pollIntervalMs : Math.min(2 * previousDelayMs, MAX_RETRY_DELAY_MS);
+        retries.set(record, { delayMs, dueAt: Date.now() + delayMs });
+        return false;
+      }
+    }
+    retries.delete(record);
+    return true;
+  }
+
+  function isWaitingForRetry(record: RunRecord): boolean {
+    const retry = retries.get(record);
+    return retry !== undefined && Date.now() < retry.dueAt;
+  }
+
+  function settleRun(record: RunRecord): void {
+    const key = runKey(record.session, record.name);
+    openRuns.delete(key);
+    secretsByRun.delete(key);
+  }
+
+  async function reportExitToAgent(run: EndedRun): Promise<void> {
+    const { record } = run;
+    const { reported } = runPaths(sessionDirectory(record.session), record.name);
+    // The reports before this one may have taken long: the run may be stopped or replaced by now
+    const isReported = (await readIfPresent(reported)) !== undefined;
+    if (isReported || !isOpen(record)) return;
+    const isDone = await reachAgent(record, `exit report of ${processName(record)}`, () => tellAgentOfExit(run));
+    if (!isDone || !isOpen(record)) return;
+    await writeFile(reported, "");
+    if (isOpen(record)) settleRun(record);
+  }
+
+  /** Reports `runs` one after another in the background: a busy agent takes a report only between its tool calls. */
+  function reportExitsToAgent(session: SessionId, runs: EndedRun[]): void {
+    if (runs.length === 0 || agentReports.has(session)) return;
+    const reportInTurn = async () => {
+      for (const run of runs) await reportExitToAgent(run).catch(logFailure(`recording the exit report of ${processName(run.record)}`));
+    };
+    agentReports.set(session, reportInTurn().finally(() => agentReports.delete(session)));
   }
 
   async function checkNotify(record: RunRecord, paths: RunPaths): Promise<void> {
-    const key = runKey(record.session, record.name);
-    let watch = notifyWatches.get(key);
-    if (watch === undefined && record.notify !== null) {
-      // A run of an earlier genai-host: watch from now on, its earlier lines were seen by that genai-host
-      const logOffset = (await stat(paths.log)).size;
-      watch = { pattern: compilePattern(record.notify, "notify"), source: record.notify, logOffset };
-      notifyWatches.set(key, watch);
+    if (record.notify === null || isWaitingForRetry(record)) return;
+    const storedOffset = await readIfPresent(paths.notifyOffset);
+    // Without a stored offset it is unknown which lines the agent was told of: watched from the log's end
+    const offset = storedOffset === undefined ? (await stat(paths.log)).size : Number(storedOffset);
+    const newOutput = await readFrom(paths.log, offset);
+    const completeOutput = newOutput.subarray(0, newOutput.lastIndexOf(0x0a) + 1);
+    if (completeOutput.length === 0 && storedOffset !== undefined) return;
+
+    const pattern = compilePattern(record.notify, "notify");
+    const matchCount = plainLines(completeOutput.toString("utf8")).filter((line) => pattern.test(line)).length;
+    if (!isOpen(record)) return;
+    if (matchCount > 0) {
+      const line = `agent-${record.name} printed ${matchCount} line(s) matching /${record.notify}/ and is still running. Read them with terminal logs (grep).`;
+      const wakeLine = toWakeLine(maskFor(record.session, record.name)(line));
+      const isDone = await reachAgent(record, `notify wake for agent-${record.name}`, () => deps.wake(record.session, wakeLine));
+      if (!isDone || !isOpen(record)) return;
     }
-    if (watch === undefined) return;
-    const newOutput = await readFrom(paths.log, watch.logOffset);
-    const lastLineEnd = newOutput.lastIndexOf(0x0a);
-    if (lastLineEnd < 0) return;
-    watch.logOffset += lastLineEnd + 1;
-    const completeLines = plainLines(newOutput.subarray(0, lastLineEnd + 1).toString("utf8"));
-    const matchCount = completeLines.filter((line) => watch.pattern.test(line)).length;
-    if (matchCount === 0 || endedSessions.has(record.session)) return;
-    const line = `agent-${record.name} printed ${matchCount} line(s) matching /${watch.source}/ and is still running. Read them with terminal logs (grep).`;
-    await deps.wake(record.session, toWakeLine(maskFor(record.session, record.name)(line))).catch(logFailure(`notify wake for agent-${record.name}`));
+    await writeAtomically(paths.notifyOffset, String(offset + completeOutput.length));
   }
 
-  /** Set the session's `agent-proc` line if its count differs from the one last reported. */
   function reportRunningCount(session: SessionId, count: number): void {
     if (endedSessions.has(session) || reportedRunningCounts.get(session) === count) return;
     try {
@@ -488,6 +503,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
   }
 
   async function pollOnce(): Promise<void> {
+    await canReport;
     await recordedRunsWatched;
     // Taken before the windows: a run started during the pass has no window in them and would count as lost
     const runsOfPass = [...openRuns];
@@ -496,13 +512,12 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     await Promise.all([...sessionsWithRuns].map((session) => watchSession(session, runsBySession.get(session) ?? [], windows)));
   }
 
-  /** One session's part of a pass. */
   async function watchSession(session: SessionId, runs: [string, RunRecord][], windows: Map<string, string>): Promise<void> {
     let runningCount = 0;
-    for (const [key, record] of runs) {
-      // A `start` during the pass took over the name and its files
-      const isReplaced = openRuns.get(key) !== record;
-      if (isReplaced || endedSessions.has(record.session)) continue;
+    const endedRuns: EndedRun[] = [];
+    for (const [, record] of runs) {
+      // A `start` during the pass may have taken over the name and its files
+      if (!isOpen(record)) continue;
       const paths = runPaths(sessionDirectory(record.session), record.name);
       try {
         const state = await runState(record, paths, windows);
@@ -512,26 +527,38 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
           continue;
         }
         const isReported = (await readIfPresent(paths.reported)) !== undefined;
-        if (!isReported) await reportExit(record, paths, state.exit);
-        // A `start` during the report may have put a new run under the same name
-        const isSameRun = openRuns.get(key) === record;
-        if (isSameRun) openRuns.delete(key);
+        if (!isOpen(record)) continue;
+        if (isReported) {
+          settleRun(record);
+          continue;
+        }
+        const endedRun = { record, exit: state.exit };
+        if (!runsWithExitShown.has(record)) {
+          runsWithExitShown.add(record);
+          await showExitToUser(endedRun, paths);
+        }
+        if (!isWaitingForRetry(record)) endedRuns.push(endedRun);
       } catch (error) {
         console.error(`terminal: watching agent-${record.name} of ${record.session} failed: ${errorMessage(error)}`);
       }
     }
+    reportExitsToAgent(session, endedRuns);
     reportRunningCount(session, runningCount);
   }
 
   const recordedRunsWatched = watchRecordedRuns();
 
-  const poll = (): Promise<void> => {
+  const watchRuns = (): Promise<void> => {
     runningPoll ??= pollOnce().finally(() => {
       runningPoll = undefined;
     });
     return runningPoll;
   };
-  const timer = setInterval(() => void poll(), options.pollIntervalMs);
+  const poll = async (): Promise<void> => {
+    await watchRuns();
+    await Promise.all(agentReports.values());
+  };
+  const timer = setInterval(() => void watchRuns(), options.pollIntervalMs);
 
   async function endSession(session: SessionId): Promise<void> {
     endedSessions.add(session);
@@ -539,13 +566,13 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
       await endWindows(tmuxSessionOf(session));
     } finally {
       // A pass under way may still write into the folder and mask with the secrets
-      await poll();
+      await watchRuns();
       forgetSession(session);
       await rm(sessionDirectory(session), { recursive: true, force: true });
     }
   }
 
-  /** End every process in the windows of `tmuxSession`: by hangup, and by SIGKILL those still there after the grace. */
+  /** Ends every process in the windows of `tmuxSession`: by hangup, then by SIGKILL. */
   async function endWindows(tmuxSession: string): Promise<void> {
     const paneProcessIds = await tmux(["list-panes", "-s", "-t", `=${tmuxSession}:`, "-F", "#{pane_pid}"]).catch(() => "");
     // Taken before the hangup: a child whose parent it ends can no longer be found
@@ -560,7 +587,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
 
   function forgetSession(session: SessionId): void {
     const runKeyPrefix = runKey(session, "");
-    for (const runs of [openRuns, secretsByRun, notifyWatches]) {
+    for (const runs of [openRuns, secretsByRun]) {
       const sessionKeys = [...runs.keys()].filter((key) => key.startsWith(runKeyPrefix));
       sessionKeys.forEach((key) => runs.delete(key));
     }
@@ -590,7 +617,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
         // The session was deleted meanwhile: a `start` may have left a process and files behind its cleanup
         if (endedSessions.has(context.session)) await endSession(context.session).catch(logFailure(`cleanup of deleted ${context.session}`));
       });
-      if (input.op === "start" || input.op === "stop") void poll();
+      if (input.op === "start" || input.op === "stop") void watchRuns();
       return { text };
     },
   };
@@ -607,6 +634,7 @@ function runPaths(directory: string, name: string): RunPaths {
     log: `${base}.log`,
     exit: `${base}.exit`,
     reported: `${base}.reported`,
+    notifyOffset: `${base}.notify-offset`,
     socket: `${base}.sock`,
     fifo: `${base}.fifo`,
   };
@@ -646,17 +674,19 @@ function compilePattern(source: string, key: string): RegExp {
   }
 }
 
-/** The name the tool's `list` shows: its tmux window's. */
 function processName(record: RunRecord): string {
   return `${WINDOW_PREFIX}${record.name}`;
 }
 
-/**
- * The engine cannot inject into this session: its harness lacks it, it is no engine session, or (`conflict`) a Pi
- * outside the engine holds it, a terminal Pi whose wake extension still hears the wake line.
- */
+/** Whether the session takes no injected context, while a wake line may still reach it. */
 function isSessionClosedToInjection(error: unknown): boolean {
+  // `conflict`: a terminal Pi holds the session, whose extension hears the wake line
   return error instanceof EngineError && (error.code === "unsupported" || error.code === "not_found" || error.code === "conflict");
+}
+
+/** Whether the engine is away or too old for the call, both of which pass. */
+function isWorthRepeating(error: unknown): boolean {
+  return error instanceof EngineError && (error.code === "unavailable" || error.code === "outdated");
 }
 
 function describeExit(exit: string): string {
@@ -689,7 +719,7 @@ function plainLines(raw: string): string[] {
   return lines;
 }
 
-/** Each value, and each line of a multi-line value, replaced by a marker naming its variable; longest first. */
+/** A marker naming the variable for each value and each line of a multi-line value, longest first. */
 function replacementsOf(secrets: Record<string, string>): Replacement[] {
   const replacements = Object.entries(secrets).flatMap(([variable, value]) => {
     const marker = `[secret ${variable}]`;
@@ -795,9 +825,7 @@ async function handOffSecrets(socketPath: string, secrets: Record<string, string
   }
 }
 
-// --- The runner: this file executed inside a process's tmux window ---
-
-/** Runs the recorded command with its secrets, writes its masked output to the log and its exit code once it ends. */
+/** Runs the recorded command in its tmux window, writing its masked output and, once it ends, its exit code to the run's files. */
 async function runInWindow(directory: string, name: string): Promise<void> {
   const paths = runPaths(directory, name);
   const record = JSON.parse(await readFile(paths.record, "utf8")) as RunRecord;
@@ -827,26 +855,22 @@ async function receiveSecrets(socketPath: string): Promise<Record<string, string
   });
 }
 
-/**
- * Sends the pane's output to a new FIFO; done before the command starts, so none of its output is missed.
- * - The shell opens the FIFO read-write first, which never waits, and with that its write end; its `cat` holds the
- *   write end only, so it ends with the pane, or on a write once the runner is gone
- * - Answers a read-write descriptor that keeps the FIFO open until the shell, by writing one newline, shows it has its
- *   write end: without it that newline finds no reader, or the reader an early end
- */
+/** Sends the pane's output from now on to a new FIFO; answers a descriptor to close once SHELL_CONNECTED_MARK was read. */
 async function pipePaneToFifo(fifo: string, pane: string): Promise<number> {
   await rm(fifo, { force: true });
   const fifoCreated = spawnSync("mkfifo", ["-m", "600", fifo]);
   if (fifoCreated.status !== 0) throw new Error(`mkfifo failed: ${fifoCreated.stderr}`);
+  // Held open for the shell's first write: without it that finds no reader, or the reader an early end
   const heldFifo = openSync(fifo, "r+");
   const quotedFifo = shellQuote(fifo);
+  // Opened read-write first, which never waits; `cat` holds the write end only, so no shell outlives the runner
   const copyToFifo = `exec 3<>${quotedFifo} >>${quotedFifo} 3>&-; echo; exec cat`;
   const piped = spawnSync("tmux", ["pipe-pane", "-t", pane, copyToFifo]);
   if (piped.status !== 0) throw new Error(`tmux pipe-pane failed: ${piped.stderr}`);
   return heldFifo;
 }
 
-/** Streams the FIFO, without the shell's first newline, into the log, masked; resolves once the pipe closed and all is written. */
+/** Copies the FIFO's output into the log, masked; resolves once the pipe closed and all is written. */
 async function writeMaskedLog(paths: RunPaths, heldFifo: number, replacements: Replacement[]): Promise<void> {
   // A value split across two chunks is caught by holding back the last (longest value - 1) characters
   const holdBackChars = Math.max(0, ...replacements.map(({ value }) => value.length - 1));
