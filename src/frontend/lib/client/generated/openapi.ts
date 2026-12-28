@@ -5419,8 +5419,6 @@ export interface components {
             dismissed: number;
             /** Notreal */
             notReal: number;
-            /** Open */
-            open: number;
         };
         /** ChatHistoriesResponse */
         ChatHistoriesResponse: {
@@ -6214,8 +6212,6 @@ export interface components {
             gain: ("high" | "medium" | "small") | null;
             /** Complexity */
             complexity: ("high" | "medium" | "small") | null;
-            /** Statusreason */
-            statusReason: string;
             /**
              * Explanationstate
              * @enum {string}
@@ -6228,18 +6224,12 @@ export interface components {
             expectedGain: string;
             /** Addedcomplexity */
             addedComplexity: string;
-            /** Session */
-            session: string;
-            /** Chat */
-            chat: string;
             /** Task */
             task: string;
-            /** Wave */
-            wave: string;
             /** Plan */
             plan: string;
             /** Sightings */
-            sightings: components["schemas"]["FindingSighting"][];
+            sightings: number;
             /** Isoutdated */
             isOutdated: boolean;
         };
@@ -6303,17 +6293,6 @@ export interface components {
             refs: components["schemas"]["FindingRef"][];
             /** Findings */
             findings: components["schemas"]["FindingHead"][] | null;
-        };
-        /** FindingSighting */
-        FindingSighting: {
-            /** Session */
-            session: string;
-            /** Chat */
-            chat: string;
-            /** Task */
-            task: string;
-            /** Date */
-            date: string;
         };
         /** FindingsPanel */
         FindingsPanel: {

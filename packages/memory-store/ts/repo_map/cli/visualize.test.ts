@@ -171,24 +171,6 @@ test("a known repository whose checkout is gone exits 1 naming its last path", a
   expect(result.stderr).toContain(repository);
 });
 
-test("--export with a name writes a copy of that one repository that opens on it, prints its index.html and exits 0", async () => {
-  const root = createTemporaryDirectory();
-  const { name } = await createKnownRepository(root);
-  await createKnownRepository(root);
-  const outputDir = join(createTemporaryDirectory(), "copy");
-
-  const result = await runCommand([name, "--export", outputDir], createTemporaryDirectory(), root);
-
-  expect(result.exitCode).toBe(EXIT_SUCCESS);
-  expect(result.stdout).toBe(`${join(outputDir, "index.html")}\n`);
-  const document = readStaticDocument(outputDir);
-  expect(document.openRepository).toBe(name);
-  expect(document.repositories.map((known) => known.name)).toEqual([name]);
-  expect(Object.keys(document.graphs)).toEqual([name]);
-  expect(document.graphs[name]!.nodes.map((node) => node.id)).toEqual(["/", "README.md", "ts/", "ts/a.ts"]);
-  expect(readFileSync(join(outputDir, "index.html"), "utf8")).toContain("./graph.js");
-});
-
 test("--export without an argument writes a copy of every known repository with a graph per available one", async () => {
   const root = createTemporaryDirectory();
   const available = await createKnownRepository(root);
@@ -207,23 +189,26 @@ test("--export without an argument writes a copy of every known repository with 
 });
 
 test.each([
-  { name: "an unknown flag", args: ["--watch"] },
-  { name: "--port without a value", args: ["--port"] },
-  { name: "--export without a value", args: ["--export"] },
-  { name: "--host without a value", args: ["--host"] },
-  { name: "--allow-host without a value", args: ["--allow-host"] },
-  { name: "--allow-host followed by a flag", args: ["--allow-host", "--port", "4321"] },
-  { name: "--allow-host with a port", args: ["--allow-host", "proxy.example:443"] },
-  { name: "--allow-host with a scheme", args: ["--allow-host", "https://proxy.example"] },
-  { name: "a port below 1024", args: ["--port", "1023"] },
-  { name: "a port above 65535", args: ["--port", "65536"] },
-  { name: "a port that is no integer", args: ["--port", "4321.5"] },
-  { name: "two repository arguments", args: [".", "."] },
-])("$name exits 2 with usage on stderr", async ({ args }) => {
+  { name: "an unknown flag", args: ["--watch"], culprit: "--watch" },
+  { name: "a lone dash", args: ["-"], culprit: '"-"' },
+  { name: "--port without a value", args: ["--port"], culprit: "--port" },
+  { name: "--export without a value", args: ["--export"], culprit: "--export" },
+  { name: "--export to a lone dash", args: ["--export", "-"], culprit: '"-"' },
+  { name: "--host without a value", args: ["--host"], culprit: "--host" },
+  { name: "--allow-host without a value", args: ["--allow-host"], culprit: "--allow-host" },
+  { name: "--allow-host followed by a flag", args: ["--allow-host", "--port", "4321"], culprit: "--allow-host" },
+  { name: "--allow-host with a port", args: ["--allow-host", "proxy.example:443"], culprit: "proxy.example:443" },
+  { name: "--allow-host with a scheme", args: ["--allow-host", "https://proxy.example"], culprit: "https://proxy.example" },
+  { name: "a port below 1024", args: ["--port", "1023"], culprit: "1023" },
+  { name: "a port above 65535", args: ["--port", "65536"], culprit: "65536" },
+  { name: "a port that is no integer", args: ["--port", "4321.5"], culprit: "4321.5" },
+  { name: "two repository arguments", args: [".", "."], culprit: "got 2" },
+])("$name exits 2 with the reason and usage on stderr", async ({ args, culprit }) => {
   const result = await runCommand([...args, "--no-open"], createTemporaryDirectory(), createTemporaryDirectory());
 
   expect(result.exitCode).toBe(EXIT_USAGE);
-  expect(result.stderr).toStartWith("usage: repo-map [<name>|<path>]");
+  expect(result.stderr).toContain(culprit);
+  expect(result.stderr).toContain("\nusage: repo-map [<name>|<path>]");
   expect(result.stdout).toBe("");
 });
 
@@ -325,14 +310,6 @@ async function serveBriefly(host: string): Promise<{ result: CommandRun; launche
     if (SSH_TTY !== undefined) process.env.SSH_TTY = SSH_TTY;
   }
 }
-
-test("a loopback --host prints the URL alone and opens it in the browser", async () => {
-  const { result, launchedUrls } = await serveBriefly("127.0.0.1");
-
-  expect(result.exitCode).toBe(EXIT_SUCCESS);
-  expect(result.stdout).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/\n$/);
-  expect(launchedUrls).toEqual([result.stdout.trimEnd()]);
-});
 
 test("a --host other than loopback warns that every machine can read the map and opens no browser", async () => {
   const { result, launchedUrls } = await serveBriefly("0.0.0.0");

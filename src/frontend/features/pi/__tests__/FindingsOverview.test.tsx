@@ -25,10 +25,10 @@ function head(number: string, title: string, fields: Partial<FindingHead> = {}):
 }
 
 function details(finding: FindingHead, fields: Partial<FindingDetails> = {}): FindingDetails {
-  const { exploration, id, number, category, impact, title, gain, complexity, explanationState, isOutdated } = finding
+  const { exploration, id, number, category, impact, title, gain, complexity, explanationState, isOutdated, sightings } = finding
   return {
-    exploration, id, number, category, impact, title, gain, complexity, explanationState, isOutdated, problem: "", evidence: [], statusReason: "",
-    explanation: null, proposedChange: "", expectedGain: "", addedComplexity: "", session: "", chat: "", task: "", wave: "", plan: "", sightings: [], ...fields,
+    exploration, id, number, category, impact, title, gain, complexity, explanationState, isOutdated, sightings, problem: "", evidence: [],
+    explanation: null, proposedChange: "", expectedGain: "", addedComplexity: "", task: "", plan: "", ...fields,
   }
 }
 
@@ -183,7 +183,7 @@ it("ranks an exploration's findings by gain and asks for the exploration picked"
 })
 
 it("lists per category what became of its findings once opened", async () => {
-  client.readFindingsPanel.mockResolvedValue(panelOf({ categories: [{ category: "naming", reported: 9, fixed: 1, dismissed: 6, notReal: 2, open: 0 }] }))
+  client.readFindingsPanel.mockResolvedValue(panelOf({ categories: [{ category: "naming", reported: 9, fixed: 1, dismissed: 6, notReal: 2 }] }))
   renderView()
   fireEvent.click(await screen.findByRole("button", { name: "Track record" }))
   expect(screen.getByRole("row", { name: "naming 9 1 6 2" })).toBeInTheDocument()
@@ -201,7 +201,7 @@ it("reads nothing while it cannot be seen", () => {
 })
 
 it("shows a finding's page with its evidence, which opens in the thread's panel", async () => {
-  client.readFindingDetails.mockResolvedValue([details(head("1", "Lock leaks"), {
+  client.readFindingDetails.mockResolvedValue([details(head("1", "Lock leaks", { sightings: 3 }), {
     problem: "The lock stays.", task: "task-9", plan: "plan-4", evidence: [{ file: "src/lock.ts", line: 12 }, { command: "shop unlock", input: "key 7", output: "still locked" }],
   })])
   frontThread.set({ threadId: "thread-1", repo: "/git/shop", insert: vi.fn(), openFile })
@@ -211,6 +211,7 @@ it("shows a finding's page with its evidence, which opens in the thread's panel"
   expect(screen.getByRole("region", { name: "Input" })).toHaveTextContent("key 7")
   expect(screen.getByRole("region", { name: "Output" })).toHaveTextContent("still locked")
   expect(screen.getByText("plan-4 / task-9")).toBeInTheDocument()
+  expect(screen.getByText(/seen 3 times/)).toBeInTheDocument()
   await vi.waitFor(() => {
     fireEvent.click(screen.getByRole("button", { name: "src/lock.ts:12" }))
     expect(openFile).toHaveBeenLastCalledWith("/git/shop/src/lock.ts", 12)

@@ -3,18 +3,22 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
 import { readFindings, type FindingProposal } from "memory-store/exploration";
-import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import {
+  cleanUpTestWorld,
+  createCommittedRepository,
+  createTemporaryDirectory,
+  setTestEnvironment,
+  writeRepositoryFile,
+  writeTestNote,
+  writeTestOverview,
+} from "../module-map/test-support.ts";
 import { FINDING_RULES, openRunExploration } from "../explore/findings.ts";
-import { headCommit } from "../git.ts";
-import { readNote } from "../notes/read.ts";
-import { readDirectories } from "../notes/snapshot.ts";
-import { writeNote } from "../notes/write.ts";
-import { writeOverview } from "../pages/page.ts";
 import {
   blockReport,
   finishedScoutReply,
   holdingVerdict,
   listedItemsOf,
+  openScoutReply,
   playFactory,
   playRepomix,
   typedAnswer,
@@ -29,7 +33,6 @@ import type { CheckPassOptions } from "./types.ts";
 
 const TEST_TIMEOUT_MS = 60_000;
 const LARGE_TARGET_TOKENS = 1_000_000;
-const AUTHOR = { role: "coder", id: "writer" };
 const NOTED_FILE = "a/x.ts";
 const REPOSITORY_FILES = Object.fromEntries([NOTED_FILE, "a/b/y.ts", "c/z.ts"].map((path) => [path, `export const value = "${path}";\n`]));
 const OPEN_SCOUT = "open-scout";
@@ -77,8 +80,6 @@ interface StartedScout {
   deliveredText: string;
 }
 
-const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
-const savedPath = process.env.PATH;
 let repositoryDir: string;
 let store: ResolvedStore;
 let world: string;
@@ -87,9 +88,9 @@ let startedScouts: StartedScout[];
 
 beforeEach(async () => {
   world = createTemporaryDirectory();
-  process.env.MEMORY_STORE_ROOT = createTemporaryDirectory();
-  process.env.PATH = [world, savedPath].join(delimiter);
-  playFactory(join(world, "factory"), checkByPlan, answerOpenScout);
+  setTestEnvironment("MEMORY_STORE_ROOT", createTemporaryDirectory());
+  setTestEnvironment("PATH", [world, process.env.PATH].join(delimiter));
+  playFactory(join(world, "factory"), checkByPlan, (scoutId) => openScoutReply(scoutPlan.openReports, scoutId));
   playRepomix(join(world, "repomix"));
   scoutPlan = {};
   startedScouts = [];
@@ -98,16 +99,11 @@ beforeEach(async () => {
   store = await resolveStore(repositoryDir);
 });
 
-afterEach(() => {
-  process.env.PATH = savedPath;
-  if (savedStoreRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
-  else process.env.MEMORY_STORE_ROOT = savedStoreRoot;
-  cleanUpTestWorld();
-});
+afterEach(cleanUpTestWorld);
 
 describe("checkNotes", () => {
   test("a corrected page is stored with its error and checked again only after its source changed", async () => {
-    await writeTestNote(NOTED_FILE, "Wrong text.");
+    await writeTestNote(repositoryDir, NOTED_FILE, { summary: "Wrong text." });
     scoutPlan = { first: { [NOTED_FILE]: { newSummary: "Right text.", verdict: { verdict: "corrected", errors: [ERROR], absolutes: [] } } } };
 
     const outcome = await checkNotes(options());
@@ -140,7 +136,7 @@ describe("checkNotes", () => {
     ["the source changed meanwhile", "Text.", { newSource: "export const value = 3;\n", verdict: holds }, "source changed", 1],
   ];
   test.each(refusedCases)("refused: %s", async (_case, summary, act, reason, scoutCount) => {
-    await writeTestNote(NOTED_FILE, summary);
+    await writeTestNote(repositoryDir, NOTED_FILE, { summary });
     scoutPlan = { first: { [NOTED_FILE]: act }, retry: { [NOTED_FILE]: act } };
 
     const outcome = await checkNotes(options());
@@ -155,12 +151,12 @@ describe("checkNotes", () => {
   }, TEST_TIMEOUT_MS);
 
   test("a compound such as read-only is no absolute", async () => {
-    await writeTestNote(NOTED_FILE, "A read-only view.");
+    await writeTestNote(repositoryDir, NOTED_FILE, { summary: "A read-only view." });
     expect(await checkNotes(options())).toMatchObject({ groups: [{ checked: [NOTED_FILE] }] });
   }, TEST_TIMEOUT_MS);
 
   test("a correction of a first scout with an unusable report is named by the retry, which is shown the earlier text", async () => {
-    await writeTestNote(NOTED_FILE, "Wrong text.");
+    await writeTestNote(repositoryDir, NOTED_FILE, { summary: "Wrong text." });
     scoutPlan = {
       first: { [NOTED_FILE]: { newSummary: "Right text." } },
       firstReport: "All is well.",
@@ -177,7 +173,7 @@ describe("checkNotes", () => {
   }, TEST_TIMEOUT_MS);
 
   test("wrong documentation both scouts of a job met is listed once, another claim of the same line kept", async () => {
-    await writeTestNote(NOTED_FILE, "Text.");
+    await writeTestNote(repositoryDir, NOTED_FILE);
     const claims = ["Never fails.", "Runs once."];
     const documentation = claims.map((claim) => ({ ...EVIDENCE, claim, correction: "", kind: "absolute", evidence: [EVIDENCE] }));
     scoutPlan = { first: { [NOTED_FILE]: { verdict: null } }, documentation };
@@ -189,9 +185,9 @@ describe("checkNotes", () => {
   }, TEST_TIMEOUT_MS);
 
   test("a scout an aborted run left open is collected, not started anew", async () => {
-    await writeTestNote(NOTED_FILE, "Wrong text.");
+    await writeTestNote(repositoryDir, NOTED_FILE, { summary: "Wrong text." });
     await leaveScoutOpen();
-    await writeTestNote(NOTED_FILE, "Right text.");
+    await writeTestNote(repositoryDir, NOTED_FILE, { summary: "Right text." });
     scoutPlan = { openReports: { [OPEN_SCOUT]: reportOf([{ path: NOTED_FILE, ...corrected }]) } };
 
     const outcome = await checkNotes(options());
@@ -202,7 +198,7 @@ describe("checkNotes", () => {
   }, TEST_TIMEOUT_MS);
 
   test("a page of an open scout without a usable report gets a new scout and is told in that group alone", async () => {
-    await writeTestNote(NOTED_FILE, "Text.");
+    await writeTestNote(repositoryDir, NOTED_FILE);
     await leaveScoutOpen();
     scoutPlan = { openReports: { [OPEN_SCOUT]: "nothing" } };
 
@@ -212,7 +208,7 @@ describe("checkNotes", () => {
   }, TEST_TIMEOUT_MS);
 
   test("a start joined to a scout the log already holds is judged and not recorded a second time", async () => {
-    await writeTestNote(NOTED_FILE, "Text.");
+    await writeTestNote(repositoryDir, NOTED_FILE);
     await leaveScoutOpen();
     scoutPlan = { openReports: { [OPEN_SCOUT]: "nothing" }, joinedScout: OPEN_SCOUT };
 
@@ -224,7 +220,7 @@ describe("checkNotes", () => {
   }, TEST_TIMEOUT_MS);
 
   test("a page whose open scout may still run gets no second scout, and the scout stays open", async () => {
-    await writeTestNote(NOTED_FILE, "Text.");
+    await writeTestNote(repositoryDir, NOTED_FILE);
     await leaveScoutOpen();
 
     const outcome = await checkNotes(options());
@@ -235,8 +231,8 @@ describe("checkNotes", () => {
   }, TEST_TIMEOUT_MS);
 
   test("pages limits the check to exactly those files; one without a note is uncheckable", async () => {
-    await writeTestNote(NOTED_FILE, "Text.");
-    await writeTestNote("c/z.ts", "Text.");
+    await writeTestNote(repositoryDir, NOTED_FILE);
+    await writeTestNote(repositoryDir, "c/z.ts");
 
     const outcome = await checkNotes(options({ pages: [NOTED_FILE, "a/b/y.ts", "c"] }));
 
@@ -250,14 +246,14 @@ describe("an exploring check", () => {
 
   beforeEach(async () => {
     exploration = await openRunExploration(store, "first");
-    await writeTestNote(NOTED_FILE, "Text.");
+    await writeTestNote(repositoryDir, NOTED_FILE);
   });
 
   const findingTitles = async (): Promise<string[]> =>
     (await readFindings(exploration, { root: store.root })).map(({ title }) => title);
 
   test("findings are stored also when a page of the same report is refused", async () => {
-    await writeTestNote("c/z.ts", "Text.");
+    await writeTestNote(repositoryDir, "c/z.ts");
     const noVerdict = { [NOTED_FILE]: { verdict: null } };
     scoutPlan = { first: noVerdict, retry: noVerdict, findings: { first: [FINDING], retry: [FINDING, { ...FINDING, title: "Another" }] } };
 
@@ -306,7 +302,7 @@ describe("an exploring check", () => {
   }, TEST_TIMEOUT_MS);
 
   test("only with an exploration the task asks for findings, of notes and of overviews", async () => {
-    await writeTestOverview("a", "Text.");
+    await writeTestOverview(repositoryDir, "a");
     scoutPlan = { findings: { first: [] } };
 
     await checkNotes(options({ exploration }));
@@ -323,7 +319,7 @@ describe("an exploring check", () => {
 
 describe("checkOverviews", () => {
   beforeEach(async () => {
-    for (const directory of ["a/b", "a", "c", ""]) await writeTestOverview(directory, "Wrong text.");
+    for (const directory of ["a/b", "a", "c", ""]) await writeTestOverview(repositoryDir, directory);
   });
 
   test("the deepest directories are checked first, and a parent's scout sees the corrected child", async () => {
@@ -359,19 +355,6 @@ function options(overrides: Partial<CheckPassOptions> = {}): CheckPassOptions {
   };
 }
 
-async function writeTestNote(path: string, summary: string): Promise<void> {
-  const { contentHash } = await readNote(repositoryDir, path);
-  await writeNote({ repositoryDir, path, contentHash: contentHash!, author: AUTHOR, summary, description: "", consumes: [], provides: [] });
-}
-
-async function writeTestOverview(directory: string, summary: string): Promise<void> {
-  const { directories } = await readDirectories(repositoryDir, { store: store.store, commit: await headCommit(repositoryDir) });
-  const overview = directories.find((candidate) => candidate.path === directory)?.overview;
-  const base = overview?.version ?? null;
-  const result = await writeOverview({ repositoryDir, store: store.store, directory, base, author: AUTHOR, parts: { summary } });
-  expect(result.ok).toBe(true);
-}
-
 async function leaveScoutOpen(scoutId = OPEN_SCOUT, exploration: string | null = null): Promise<void> {
   const states = await readPageStates(repositoryDir, "note");
   await recordStartedCheck(store, { scoutId, pages: [states.get(NOTED_FILE)!], exploration });
@@ -394,7 +377,7 @@ async function checkByPlan({ params }: FactoryCall): Promise<FactoryReply> {
   for (const page of pages) {
     const act = (isRetry ? scoutPlan.retry : scoutPlan.first)?.[page] ?? {};
     if (act.newSummary !== undefined) {
-      if (writes === undefined) await writeTestNote(page, act.newSummary);
+      if (writes === undefined) await writeTestNote(repositoryDir, page, { summary: act.newSummary });
       else await writeScoutOverview(repo, page === "." ? "" : page, act.newSummary);
     }
     if (act.newSource !== undefined) writeFileSync(join(repo, page), act.newSource);
@@ -406,10 +389,4 @@ async function checkByPlan({ params }: FactoryCall): Promise<FactoryReply> {
   const { firstReport } = scoutPlan;
   const left = isRetry || firstReport === undefined ? answered : { report: firstReport };
   return finishedScoutReply({ id: scoutPlan.joinedScout ?? crypto.randomUUID(), ...left });
-}
-
-async function answerOpenScout(scoutId: string): Promise<FactoryReply> {
-  const report = scoutPlan.openReports?.[scoutId];
-  if (report === undefined) throw new Error(`scout ${scoutId} is not known`);
-  return finishedScoutReply({ id: scoutId, report });
 }

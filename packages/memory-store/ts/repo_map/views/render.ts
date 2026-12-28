@@ -7,6 +7,7 @@ import { type TreeNode, renderTree } from "../../plugin-kit.ts";
 import { renderNote, stateMarker } from "../notes/render.ts";
 import type { FileInterface } from "../notes/types.ts";
 import { changeRowLine } from "../pages/page.ts";
+import { ROOT_DIRECTORY } from "../paths.ts";
 import type { DirectoryPath, Overview, StaleReason } from "../types.ts";
 import type {
   DirectoryFull,
@@ -21,7 +22,6 @@ import type {
 
 const SEPARATOR = " — ";
 const ROOT_TITLE = "(repository root)";
-const ROOT_DIRECTORY = "";
 
 const DIRECTORY_MARKERS: Record<DirectoryState, string> = {
   unexplored: "?",

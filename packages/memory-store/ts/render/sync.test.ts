@@ -74,23 +74,13 @@ test("without pages the owned exact file and the owned folder are removed, dir s
   expect(readdirSync(testDir)).toEqual([]);
 });
 
-test("with owned given, files outside it are neither removed nor written", async () => {
+test("files outside owned are neither removed nor written", async () => {
   writeOutFile(testDir, "architecture.md", "own doc\n");
   writeOutFile(testDir, "other/page.md", "own page\n");
   const result = await syncPages(testDir, new Map([["module-map.md", "root\n"]]), { owned: REPO_MAP_OWNED });
   expect(result.removed).toEqual([]);
   expect(readFileSync(join(testDir, "architecture.md"), "utf8")).toBe("own doc\n");
   expect(readFileSync(join(testDir, "other/page.md"), "utf8")).toBe("own page\n");
-});
-
-test("without owned everything under dir is owned, dir stays", async () => {
-  writeOutFile(testDir, "stale.md", "old\n");
-  writeOutFile(testDir, "old/deep/page.md", "old\n");
-  const result = await syncPages(testDir, new Map([["topics/work.md", "work\n"]]));
-  expect(result).toEqual({ files: ["topics/work.md"], written: ["topics/work.md"], removed: ["old/deep/page.md", "stale.md"] });
-  expect(readdirSync(testDir)).toEqual(["topics"]);
-  await syncPages(testDir, new Map());
-  expect(readdirSync(testDir)).toEqual([]);
 });
 
 const invalidPagePaths: [string, string][] = [

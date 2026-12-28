@@ -2,6 +2,7 @@
  * Reads the header comment at the top of a file, whole or as the one line the map shows for a file without a note. A file
  * without such a comment, or of a language whose comments are not known, has none.
  */
+import { dedentedLines, textWithoutOuterBlankLines } from "../analysis/languages/comments.ts";
 import { fileBytesAt } from "../git.ts";
 
 /** The bytes of a file a header is looked for in; a header block that goes on beyond them counts as none. */
@@ -9,10 +10,8 @@ export const HEADER_READ_BYTES = 16_384;
 /** The longest line the map shows, also the limit of a summary. */
 export const MAX_LINE_CHARS = 120;
 const ELLIPSIS = "…";
-const MISSING_FILE_CODES = new Set(["ENOENT", "EISDIR", "ENOTDIR"]);
 // A `/* */` block line's leading star; the whitespace after it is indentation and stays.
 const LEADING_STAR = /^\s*\*(?!\/)/;
-const LEADING_WHITESPACE = /^\s*/;
 const LIST_ITEM = /^(?:[-*]|\d+\.) /;
 
 interface BlockMarks {
@@ -109,16 +108,6 @@ export function paragraphLine(text: string): string {
   return shortened(paragraph.join(" "));
 }
 
-/** `lines` without their common indentation and without outer blank lines. */
-function dedented(lines: readonly string[]): string[] {
-  const textLines = lines.filter((line) => line.trim() !== "");
-  const indentations = textLines.map((line) => LEADING_WHITESPACE.exec(line)?.[0].length ?? 0);
-  const commonIndentation = Math.min(...indentations);
-  const firstTextIndex = lines.findIndex((line) => line.trim() !== "");
-  const lastTextIndex = lines.findLastIndex((line) => line.trim() !== "");
-  return lines.slice(firstTextIndex, lastTextIndex + 1).map((line) => line.slice(commonIndentation));
-}
-
 /** The whole text of the comment at the top of the file: its lines without comment markers, outer blank lines dropped. */
 export function headerComment(filePath: string, content: string): string | undefined {
   const syntax = commentSyntaxOf(filePath);
@@ -127,7 +116,7 @@ export function headerComment(filePath: string, content: string): string | undef
   const commentLines = blockCommentLines(top, syntax.blocks) ?? lineCommentLines(top, syntax.lineMarker) ?? [];
   const textLines = commentLines.map((line) => line.trimEnd());
   const isEmpty = textLines.every((line) => line === "");
-  return isEmpty ? undefined : dedented(textLines).join("\n");
+  return isEmpty ? undefined : textWithoutOuterBlankLines(dedentedLines(textLines));
 }
 
 /** The first paragraph of the file's header comment as one line. */
@@ -139,11 +128,6 @@ export function headerLine(filePath: string, content: string): string | undefine
 /** The text a header is taken from. */
 export function fileHead(bytes: Uint8Array): string {
   return new TextDecoder().decode(bytes.subarray(0, HEADER_READ_BYTES));
-}
-
-/** Whether `error` says a file is missing on disk or is no regular file (a directory, a submodule). */
-export function isMissingFileError(error: unknown): boolean {
-  return MISSING_FILE_CODES.has((error as NodeJS.ErrnoException).code ?? "");
 }
 
 function canHaveHeader(path: string): boolean {

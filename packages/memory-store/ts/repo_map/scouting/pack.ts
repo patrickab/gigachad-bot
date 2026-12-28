@@ -5,6 +5,7 @@
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { readNotes } from "../notes/read.ts";
+import { runRepomix } from "./measure.ts";
 import type { GroupPack } from "./types.ts";
 
 // An agent's Read call holds at most 2,000 lines or 50 KB
@@ -53,7 +54,7 @@ export async function writeGroupPack(repositoryDir: string, paths: readonly stri
   const partPaths = await writeParts(directory, "part", header + pack);
   await rm(join(directory, PACK_FILE_NAME));
   const entryCandidates = fileReads.filter((fileRead) => fileRead.hasNoImporters).map((fileRead) => fileRead.path);
-  return { directory, partPaths, entryCandidates };
+  return { partPaths, entryCandidates };
 }
 
 interface PackedFileRead {
@@ -80,13 +81,8 @@ function contentHashHeader(fileReads: readonly PackedFileRead[]): string {
 }
 
 async function runRepomixPack(repositoryDir: string, paths: readonly string[], outputPath: string): Promise<string> {
-  // --output keeps Repomix from writing into the repository; no --compress, the scout must see whole source
-  const repomix = Bun.spawn(
-    ["repomix", "--stdin", "--style", "xml", "--no-file-summary", "--no-directory-structure", "--output", outputPath],
-    // env: the current process.env, so a PATH changed at run time is the one that finds `repomix`
-    { cwd: repositoryDir, env: process.env, stdin: new Blob([paths.join("\n") + "\n"]), stdout: "ignore", stderr: "pipe" },
-  );
-  const [exitCode, stderr] = await Promise.all([repomix.exited, new Response(repomix.stderr).text()]);
-  if (exitCode !== 0) throw new Error(`repomix exited with ${exitCode} while packing: ${stderr.trim()}`);
+  // No --compress: the scout must see whole source
+  const options = ["--style", "xml", "--no-file-summary", "--no-directory-structure"];
+  await runRepomix(repositoryDir, paths, options, outputPath, "packing");
   return readFile(outputPath, "utf8");
 }

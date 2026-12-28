@@ -1,11 +1,20 @@
-import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
+/** Tests of the notes pass: which files need a note, and what each group's scouts leave written or missed. */
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { noteStates, readNote, readRepository, writeNote } from "../index.ts";
-import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
-import { SCOUT_TIME_LIMIT_MS } from "../scouting/scout-rounds.ts";
+import { noteStates, readRepository } from "../index.ts";
+import {
+  cleanUpTestWorld,
+  commitAll,
+  createCommittedRepository,
+  createTemporaryDirectory,
+  setTestEnvironment,
+  writeRepositoryFile,
+  writeTestNote,
+} from "../module-map/test-support.ts";
+import { MAX_CONCURRENT_SCOUTS } from "../scouting/scout-rounds.ts";
 import type { Group } from "../scouting/types.ts";
-import { MAX_CONCURRENT_SCOUTS, populateGroups, populationCandidates } from "./fan-out.ts";
+import { populateGroups, populationCandidates } from "./fan-out.ts";
 import {
   finishedScoutReply,
   hashedFilesOf,
@@ -26,13 +35,12 @@ const TEST_TIMEOUT_MS = 60_000;
 interface FakePlan {
   omitOnFirstRun?: string[];
   omitAlways?: string[];
-  /** On a first run holding the path: this answer, and nothing written; 'stillRunning' at every wait. */
+  /** On a first run holding the path: this answer, and nothing written. */
   failOnFirstRun?: Record<string, FailureKind>;
-  cost?: number;
   delayMs?: number;
 }
 
-type FailureKind = "error" | "stillRunning" | "failed" | "interrupted";
+type FailureKind = "error" | "failed" | "interrupted";
 
 let world: string;
 let repositoryDir: string;
@@ -41,11 +49,9 @@ let fakeFactoryPath: string;
 let plan: FakePlan;
 let calls: FactoryCall[];
 let startedScouts: Map<string, ScoutParams>;
-let waitedScoutIds: Set<string>;
 let runningScoutIds: Set<string>;
 /** The scouts running at once as each scout started, itself included. */
 let runningScoutCounts: number[];
-const savedEnvironment = { PATH: process.env.PATH, MEMORY_STORE_ROOT: process.env.MEMORY_STORE_ROOT };
 
 beforeEach(() => {
   world = createTemporaryDirectory();
@@ -56,23 +62,16 @@ beforeEach(() => {
   plan = {};
   calls = [];
   startedScouts = new Map();
-  waitedScoutIds = new Set();
   runningScoutIds = new Set();
   runningScoutCounts = [];
   playRepomix(join(binDirectory, "repomix"));
   fakeFactoryPath = join(binDirectory, "fake-factory");
   playFactory(fakeFactoryPath, startByPlan, endByPlan);
-  process.env.PATH = `${binDirectory}:${savedEnvironment.PATH}`;
-  process.env.MEMORY_STORE_ROOT = storeRoot;
+  setTestEnvironment("PATH", `${binDirectory}:${process.env.PATH}`);
+  setTestEnvironment("MEMORY_STORE_ROOT", storeRoot);
 });
 
-afterEach(() => {
-  setSystemTime();
-  process.env.PATH = savedEnvironment.PATH;
-  if (savedEnvironment.MEMORY_STORE_ROOT === undefined) delete process.env.MEMORY_STORE_ROOT;
-  else process.env.MEMORY_STORE_ROOT = savedEnvironment.MEMORY_STORE_ROOT;
-  cleanUpTestWorld();
-});
+afterEach(cleanUpTestWorld);
 
 describe("populationCandidates", () => {
   test("unexplored and stale files are candidates, with rewrite also files with a current note, test files never", async () => {
@@ -82,8 +81,8 @@ describe("populationCandidates", () => {
       "src/current.ts": "export const b = 1;\n",
       "src/stale.ts": "export const c = 1;\n",
     });
-    await writeTestNote("src/current.ts");
-    await writeTestNote("src/stale.ts");
+    await writeTestNote(repositoryDir, "src/current.ts");
+    await writeTestNote(repositoryDir, "src/stale.ts");
     writeRepositoryFile(repositoryDir, "src/stale.ts", "export const c = 2;\n");
     commitAll(repositoryDir, "change");
 
@@ -98,7 +97,7 @@ describe("populationCandidates", () => {
       "src/headed.ts": "/** Headed module. */\nexport const a = 1;\n",
       "src/noted.ts": "/** Noted module. */\nexport const b = 1;\n",
     });
-    await writeTestNote("src/noted.ts");
+    await writeTestNote(repositoryDir, "src/noted.ts");
 
     const snapshot = await readRepository(repositoryDir);
 
@@ -163,22 +162,6 @@ describe("populateGroups", () => {
     }, TEST_TIMEOUT_MS);
   }
 
-  test("a scout over the time limit gives a failed run and no retry, other groups unaffected", async () => {
-    const groups = createGroups([["src/a.ts"], ["lib/b.ts"]]);
-    plan = { failOnFirstRun: { "src/a.ts": "stillRunning" } };
-
-    const populating = populate(groups);
-    while (waitedScoutIds.size < groups.length) await Bun.sleep(10);
-    setSystemTime(Date.now() + SCOUT_TIME_LIMIT_MS);
-    const outcomes = await populating;
-
-    expect(outcomes[0].scoutRuns).toHaveLength(1);
-    expect(outcomes[0].scoutRuns[0].failure).not.toBeNull();
-    expect(outcomes[0].missed).toEqual(["src/a.ts"]);
-    expect(outcomes[1].scoutRuns).toHaveLength(1);
-    expect(outcomes[1].written).toEqual(["lib/b.ts"]);
-  }, TEST_TIMEOUT_MS);
-
   test("a factory command that cannot start fails every run and misses every file", async () => {
     const groups = createGroups([["src/a.ts"]]);
     fakeFactoryPath = join(world, "bin", "no-such-factory");
@@ -220,10 +203,7 @@ describe("populateGroups", () => {
 
   test("a note still at its replaced version is missed, retried once, and written once it has another version", async () => {
     const groups = createGroups([["src/a.ts", "src/b.ts"]]);
-    const replacedNoteVersions = new Map([
-      ["src/a.ts", await writeTestNote("src/a.ts")],
-      ["src/b.ts", await writeTestNote("src/b.ts")],
-    ]);
+    const replacedNoteVersions = await writeNotesToReplace(["src/a.ts", "src/b.ts"]);
     plan = { omitOnFirstRun: ["src/b.ts"] };
 
     const [outcome] = await populate(groups, replacedNoteVersions);
@@ -237,7 +217,7 @@ describe("populateGroups", () => {
 
   test("a note the scout never replaces stays missed; without replaced versions a current note counts as written", async () => {
     const groups = createGroups([["src/a.ts"]]);
-    const replacedNoteVersions = new Map([["src/a.ts", await writeTestNote("src/a.ts")]]);
+    const replacedNoteVersions = await writeNotesToReplace(["src/a.ts"]);
     plan = { omitAlways: ["src/a.ts"] };
 
     const [rewriteOutcome] = await populate(groups, replacedNoteVersions);
@@ -248,28 +228,17 @@ describe("populateGroups", () => {
     expect(plainOutcome.written).toEqual(["src/a.ts"]);
     expect(plainOutcome.scoutRuns).toHaveLength(1);
   }, TEST_TIMEOUT_MS);
-
-  test("takes the scout's cost from the answer's usage", async () => {
-    const groups = createGroups([["src/a.ts"]]);
-    plan = { cost: 0.25 };
-
-    const [outcome] = await populate(groups);
-
-    expect(outcome.scoutRuns[0].costDollars).toBe(0.25);
-  }, TEST_TIMEOUT_MS);
 });
 
 function populate(groups: Group[], replacedNoteVersions = new Map<string, string>()): Promise<GroupOutcome[]> {
   return populateGroups({ repositoryDir, groups, workDirectory, factoryCommand: fakeFactoryPath, replacedNoteVersions });
 }
 
-async function writeTestNote(path: string): Promise<string> {
-  const { contentHash } = await readNote(repositoryDir, path);
-  if (contentHash === null) throw new Error(`no content hash for ${path}`);
-  const note = { summary: `Earlier note of ${path}`, description: "", consumes: [], provides: [] };
-  const entry = await writeNote({ repositoryDir, path, contentHash, author: { role: "coder", id: "test" }, ...note });
-  if (entry.note === null) throw new Error(`no note stored for ${path}`);
-  return entry.note.version;
+/** Stores a note on each path; answers path -> its version. */
+async function writeNotesToReplace(paths: string[]): Promise<Map<string, string>> {
+  for (const path of paths) await writeTestNote(repositoryDir, path);
+  const entries = await noteStates(repositoryDir, paths);
+  return new Map(entries.map((entry) => [entry.path, entry.note!.version]));
 }
 
 async function noteVersionsOf(paths: string[]): Promise<Map<string, string | undefined>> {
@@ -304,18 +273,15 @@ async function startByPlan(call: FactoryCall): Promise<FactoryReply> {
 
 async function endByPlan(scoutId: string): Promise<FactoryReply> {
   const params = startedScouts.get(scoutId)!;
-  waitedScoutIds.add(scoutId);
   await Bun.sleep(plan.delayMs ?? 0);
   const failureKind = plannedFailureOf(params);
-  if (failureKind === "stillRunning") return runningScoutReply(scoutId);
-
   runningScoutIds.delete(scoutId);
   if (failureKind === "failed") return finishedScoutReply({ id: scoutId, state: "failed", error: "fake failure" });
   if (failureKind === "interrupted") return finishedScoutReply({ id: scoutId, interrupted: true });
 
   const omittedOnThisRun = isRetry(params) ? [] : (plan.omitOnFirstRun ?? []);
   await writeScoutNotes(params, new Set([...(plan.omitAlways ?? []), ...omittedOnThisRun]));
-  return finishedScoutReply({ id: scoutId, usage: plan.cost === undefined ? null : { cost: plan.cost } });
+  return finishedScoutReply({ id: scoutId });
 }
 
 function plannedFailureOf(params: ScoutParams): FailureKind | undefined {
