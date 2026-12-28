@@ -15,7 +15,7 @@ import type { HandOverId } from "../agents/hand-over.ts";
 import type { DecisionAsk, GateData, MergeData, MinorFinding, NoteData, QuestionData, ReviewData, ReviewStatus, RoundData, RoundTrigger, State, StateData, TaskData, TestSelection, Timeout, WorkCause } from "../answers.ts";
 import type { CommandResult } from "../base/run.ts";
 import { shellWord } from "../base/util.ts";
-import { answeredFinding, findingText, readFindings, type RecordedFinding } from "./findings.ts";
+import { answeredFinding, readFindings, rejectingText, type RecordedFinding } from "./findings.ts";
 
 /** `factoryTurn`: resting, but the next step is the factory's (a watcher does not count it as rest). */
 const STATES: Record<State, { rests: boolean; factoryTurn?: true; final?: true }> = {
@@ -447,12 +447,7 @@ export const ANSWER_FINDINGS_ORDER = "check each finding, then answer it in the 
  * the reviewer kept open (`earlier`) says why.
  */
 export function reviewFeedback(round: number, findings: readonly Finding[], earlier: readonly EarlierFinding[] = []): string {
-  const openReasons = new Map(earlier.filter(({ is_settled }) => !is_settled).map(({ finding, reason }) => [finding, reason]));
-  const texts = findings.filter(({ severity }) => isRejecting(severity)).map((finding) => {
-    const reason = openReasons.get(finding.id);
-    return reason === undefined ? findingText(finding) : `${findingText(finding)}\n  Still open: ${reason.replace(/\n/g, "\n  ")}`;
-  });
-  return `Round ${round}: ${ANSWER_FINDINGS_ORDER}; then stop.\n${texts.join("\n")}`;
+  return `Round ${round}: ${ANSWER_FINDINGS_ORDER}; then stop.\n${rejectingText(findings, earlier)}`;
 }
 
 /** The payload of `/factory start <json>`, which `launchTask` wrote from resolved settings. Throws on a wrong one. */

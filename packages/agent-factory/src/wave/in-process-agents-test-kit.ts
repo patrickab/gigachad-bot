@@ -5,7 +5,8 @@
  *   records and the handoff stay the factory's own
  * - Plays a reviewer (it approves unless a verdict knob says otherwise, through the real `submit_verdict` tool) and an orchestrator (below), and notes for `noted` (of `rpc`: `set_model` and `set_thinking_level`, once per thread), and these of its knobs: `FAKE_REVIEW_GATE`,
  *   `FAKE_ORCHESTRATION`, `FAKE_ORCHESTRATOR_REPLY`, `FAKE_PI_EXIT`, `FAKE_RATE_LIMIT`, `FAKE_VERDICT_<key>`, `FAKE_REPORT_<key>`,
- *   `FAKE_REVIEW_WRITE` (its `reviewed` note holds the `diff` and `base` too). It refuses every other role but the
+ *   `FAKE_REVIEW_WRITE` (its `reviewed` note holds the `diff` and `base` too). Its verdicts settle every earlier finding
+ *   but `keep`, which finds nothing new and leaves them open. It refuses every other role but the
  *   architect and the planner
  * - Plays its architect too, noting `architecting`: with `$FAKE_ARCHITECT` it writes the contracts through the real
  *   effect of `contract_write`, applies its `changes` with `graph.apply` as its thread's record names it, and hands over
@@ -46,13 +47,14 @@ import { writePlanContract } from "./contracts.ts";
 import { closeEngine } from "../base/engine.ts";
 import * as settings from "../base/settings.ts";
 import { commitSettings, fakePiEngine, noted, type FakePiEngine } from "../base/base-test-kit.ts";
-import { stopAllRunners, stopToolServer } from "../task/core-test-kit.ts";
+import { playedSettlements, stopAllRunners, stopToolServer } from "../task/core-test-kit.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 
 const GATE_POLL_MS = 10;
 const USAGE = { inputTokens: 100, outputTokens: 10, cacheReadTokens: 5, cacheWriteTokens: 1, costUsd: 0.5 };
 const VERDICT_FINDINGS: Record<string, Json[]> = {
   approve: [],
+  keep: [],
   reject: [
     { file: "x.txt", line: 1, severity: "high", claim: "x is wrong", failing_scenario: "reading x fails", fix: "correct x" },
     { file: "x.txt", line: null, severity: "medium", claim: "style", fix: "restyle x" },
@@ -261,12 +263,13 @@ async function play(thread: SessionId, record: toolServer.ThreadRecord, prompt: 
 
   if (values.FAKE_REVIEW_WRITE !== undefined) writeFileSync(resolve(workspace, values.FAKE_REVIEW_WRITE), "edited by the reviewer\n");
   // Read before this review is noted: the note counts it.
-  const findings = role === "reviewer" ? playedFindings(key, values) : [];
+  const verdict = role === "reviewer" ? playedVerdict(key, values) : "approve";
   const diff = values.FACTORY_REVIEW_DIFF === undefined ? null : readFileSync(values.FACTORY_REVIEW_DIFF, "utf8");
   note("reviewed", { key, prompt, role, diff, base: values[AGENT_VALUE.base] });
   if (role === "orchestrator") return handOverAsOrchestrator(thread, workspace, prompt, values, outputSchema);
   const report = values[`FAKE_REPORT_${key}`];
-  await callHandOverTool("submit_verdict", thread, workspace, { findings, ...(report === undefined ? {} : { report }) });
+  const earlier = playedSettlements(prompt, verdict !== "keep");
+  await callHandOverTool("submit_verdict", thread, workspace, { findings: VERDICT_FINDINGS[verdict]!, earlier, ...(report === undefined ? {} : { report }) });
   return { result: { status: "completed", usage: USAGE }, text: "done" };
 }
 
@@ -312,14 +315,13 @@ export async function callHandOverTool(name: string, thread: SessionId, workspac
   return await tool.execute(params as Record<string, unknown>, { cwd: workspace, sessionId: thread, signal: new AbortController().signal });
 }
 
-/** The findings of the next verdict in `$FAKE_VERDICT_<key>`, the last one repeating. */
-function playedFindings(key: string, values: Values): Json[] {
+/** The next verdict in `$FAKE_VERDICT_<key>`, the last one repeating. */
+function playedVerdict(key: string, values: Values): string {
   const verdicts = (values[`FAKE_VERDICT_${key}`] ?? "approve").split(" ");
   const reviewedCount = noted<{ key: string }>("reviewed").filter((call) => call.key === key).length;
   const verdict = verdicts[Math.min(reviewedCount, verdicts.length - 1)]!;
-  const findings = VERDICT_FINDINGS[verdict];
-  if (findings === undefined) throw new Error(`an agent in the test process does not play the verdict ${verdict}`);
-  return findings;
+  if (!(verdict in VERDICT_FINDINGS)) throw new Error(`an agent in the test process does not play the verdict ${verdict}`);
+  return verdict;
 }
 
 /** Commits to `repo` that every tier is the model of the engine `isolated` gives. */

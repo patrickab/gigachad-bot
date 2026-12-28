@@ -7,6 +7,7 @@ import { createHash } from "node:crypto";
 import { ANSWER_VERSIONS, type FiguresAgentRow, type FiguresExport, type FiguresFlow, type FiguresGateRow, type FiguresReviewRow, type FiguresTaskRow, type FiguresWaveRow, type SeverityCount, type State, type TaskTime, type WaveFlow, type WaveTableRow } from "../answers.ts";
 import { ownFactoryRoot, releaseOfPath } from "../base/release-roots.ts";
 import { readRunFacts, type GateFact, type LaunchFact, type RunFacts } from "../base/run-facts.ts";
+import { newFindings } from "../task/findings.ts";
 import type { EndedFold, JudgedReview } from "../wave/wave-record.ts";
 import { listWaves } from "../wave/wave-store.ts";
 import { measuresOf } from "./insights-comparison.ts";
@@ -115,9 +116,10 @@ function reviewRows({ id: wave, taskReviews, reviews }: EndedFold): FiguresRevie
   return [...taskReviews.map((review) => reviewRow(wave, review.taskId, review)), ...reviews.map((review) => reviewRow(wave, null, review))];
 }
 
-function reviewRow(wave: string, task: string | null, { at, round, scope, verdict, status, sessionId, agent, findings, usage, wallMs }: JudgedReview): FiguresReviewRow {
+function reviewRow(wave: string, task: string | null, review: JudgedReview): FiguresReviewRow {
+  const { at, round, scope, verdict, status, sessionId, agent, usage, wallMs } = review;
   const { tier, model, thinking } = agent;
-  return { id: factId([wave, task, at, round]), wave, task, at, round, scope: scope ?? null, verdict, status, session: sessionId, tier, model, thinking, findings: severityCounts(findings), usage, wallMs };
+  return { id: factId([wave, task, at, round]), wave, task, at, round, scope: scope ?? null, verdict, status, session: sessionId, tier, model, thinking, findings: severityCounts(newFindings(review)), usage, wallMs };
 }
 
 /** One entry per severity that occurs. */

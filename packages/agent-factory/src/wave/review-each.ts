@@ -12,8 +12,11 @@
  * - One reviewer session per task (session id = the task's id, in the wave's reviews dir; the fit pass's id is the
  *   wave's). All of them are the one agent `reviewer:<wave id>`
  * - Each review is a fresh thread (revoked after its run), so no earlier diff stays in its context: the prompt carries
- *   earlier verdicts and findings as text (`earlierVerdictLines`) and the contracts in full, and the thread hands
+ *   earlier verdicts and findings as text (`earlierReviewLines`) and the contracts in full, and the thread hands
  *   over its verdict with a tool (`VERDICT_ENDING`)
+ * - A review is given the rejecting findings of the last verdict on the same subject with the answers of whoever fixed
+ *   them, a final one the answers of all the wave's done tasks, and settles each by its id. What it was told and what
+ *   it said is recorded with it (`settlementRecord`), and whoever fixes reads why a finding stays open
  * - A review the runner's stop cut short records nothing
  * - A review that failed is recorded but judged nothing (`judgedReviews`): the next one reads the change since the last
  *   verdict, the whole change without one, and no later prompt names the failed one
@@ -45,12 +48,12 @@ import { waveTaskViews } from "./wave-views.ts";
 import { changeId, git, taskBase, treeDiff, type TaskDiff } from "../base/git.ts";
 import { liveRunners, messageTask, type RunnerEnv } from "../task/launch.ts";
 import { composedPrompt, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
-import { findingText, rejectingText } from "../task/findings.ts";
+import { earlierFindingsSection, findingText, newFindings, rejectingText } from "../task/findings.ts";
 import { gatesSection, runReviewer, VERDICT_ENDING, type ReviewerRun } from "../task/reviewer.ts";
 import type { Exec } from "../base/run.ts";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { recordRunFact } from "../base/run-facts.ts";
-import type { Finding } from "agent-definitions/contracts";
+import { isRejecting, type EarlierFinding, type Finding, type FindingAnswer, type FindingToSettle } from "agent-definitions/contracts";
 import type { ReviewScope, UiCheck } from "../answers.ts";
 import { ANSWER_FINDINGS_ORDER, approvedFrom, type RecordedReview, type Task, followUpMessages } from "../task/state.ts";
 import type { GateData, ReviewStatus, StateData } from "../answers.ts";
@@ -119,19 +122,38 @@ export function judgedReviews<Review extends { verdict: string }>(reviews: reado
   return reviews.filter((review) => review.verdict !== "failed");
 }
 
-type EarlierVerdict = { label: string; verdict: string; findings: readonly Finding[] };
+type EarlierVerdict = { label: string; verdict: string; findings: readonly Finding[]; earlier?: readonly EarlierFinding[] };
 
 /**
- * A fresh reviewer thread's view of earlier reviews, as text: each one's verdict and findings, never a diff (a
- * reviewer's context holds no diff of an earlier round).
+ * A fresh reviewer thread's view of earlier reviews, as text: each one's verdict and what it found, never a diff (a
+ * reviewer's context holds no diff of an earlier round), then the findings `toSettle`. Each finding stands there once.
  */
-function earlierVerdictLines(reviews: readonly EarlierVerdict[]): string[] {
+function earlierReviewLines(reviews: readonly EarlierVerdict[], toSettle: readonly FindingToSettle[]): string[] {
   if (reviews.length === 0) return [];
-  return ["", "## Your earlier verdicts", "", ...reviews.flatMap(({ label, verdict, findings }) => [
-    `### ${label}: ${verdict}`,
-    ...findings.map(findingText),
+  const idsToSettle = new Set(toSettle.map(({ finding }) => finding.id));
+  const verdictLines = reviews.flatMap((review) => [
+    `### ${review.label}: ${review.verdict}`,
+    ...newFindings(review).filter(({ id }) => !idsToSettle.has(id)).map(findingText),
     "",
-  ])];
+  ]);
+  return ["", "## Your earlier verdicts", "", ...verdictLines, ...earlierFindingsSection(toSettle), ""];
+}
+
+/** The rejecting findings the last judged review left open; none after an approval or without a review. */
+function openFindings(lastJudged: { findings: readonly Finding[] } | undefined): Finding[] {
+  return (lastJudged?.findings ?? []).filter(({ severity }) => isRejecting(severity));
+}
+
+function withAnswers(findings: readonly Finding[], answers: readonly FindingAnswer[]): FindingToSettle[] {
+  return findings.map((finding) => {
+    const given = answers.find((answer) => answer.finding === finding.id);
+    return { finding, answer: given?.answer ?? null, reason: given?.reason ?? null, ruling: null };
+  });
+}
+
+/** What a review's event records of the earlier findings it was given (`JudgedReview`). */
+export function settlementRecord({ answers, earlier }: Pick<WaveReviewerRun, "answers" | "earlier">): Pick<WaveFinalReview, "answers" | "earlier"> {
+  return answers === undefined ? {} : { answers, earlier };
 }
 
 /** The fit pass's earlier verdicts: each started task's last one, then those of the wave's earlier fit rounds. */
@@ -145,7 +167,11 @@ function fitHistory(fold: WaveFold): EarlierVerdict[] {
 }
 
 /** A run of one of the wave reviewer's sessions with its verdict, which follows from its findings (`approvedFrom`). */
-export type WaveReviewerRun = ReviewerRun & { verdict: "approved" | "rejected" | "failed" };
+export type WaveReviewerRun = ReviewerRun & {
+  verdict: "approved" | "rejected" | "failed";
+  /** The answers to the earlier findings its reviewer was told; absent when it was given no finding. */
+  answers?: FindingAnswer[];
+};
 
 /** A final review's preview: the commit's declaration, the paths that make it due, this review's browser session and screenshot directory. */
 type ReviewPreviewInput = Pick<WavePreviewRequest, "declaration" | "changed" | "waveId" | "session" | "screenshots">;
@@ -153,10 +179,10 @@ type ReviewPreviewInput = Pick<WavePreviewRequest, "declaration" | "changed" | "
 /**
  * Runs the reviewer in the session of `taskId` (the task under review, its change from `base` on; null: the wave's fit
  * pass, in the session of the wave's id), in a reading folder at `commit`, on the prompt `prompt` builds for
- * that folder, with `diff` behind `read_diff`. `preview` runs around the final review (`withWavePreview`). Null when cut
+ * that folder, with `diff` behind `read_diff` and the findings `earlier` to settle. `preview` runs around the final review (`withWavePreview`). Null when cut
  * short.
  */
-async function runWaveReviewer(fold: WaveFold, prompt: (folder: string, preview: PreviewState | null) => Promise<ComposedPrompt>, review: { diff: TaskDiff; changed: readonly string[]; diffName: string; commit: string; base: string }, taskId: string | null, deps: ReviewEachDeps, preview?: ReviewPreviewInput): Promise<(WaveReviewerRun & { preview: PreviewState | null }) | null> {
+async function runWaveReviewer(fold: WaveFold, prompt: (folder: string, preview: PreviewState | null) => Promise<ComposedPrompt>, review: { diff: TaskDiff; changed: readonly string[]; earlier: readonly FindingToSettle[]; diffName: string; commit: string; base: string }, taskId: string | null, deps: ReviewEachDeps, preview?: ReviewPreviewInput): Promise<(WaveReviewerRun & { preview: PreviewState | null }) | null> {
   const dir = waveReviewsDir(fold.id);
   const sessionId = taskId ?? fold.id;
   // The wave's base: the same role prompt at every review of the session.
@@ -168,20 +194,22 @@ async function runWaveReviewer(fold: WaveFold, prompt: (folder: string, preview:
   const settings = resolveSettings([fold.overrides]);
   const tier = roleTier(settings, "reviewer");
   const agent = { tier, model: settings.models[tier], thinking: null };
-  const { diff, changed, diffName, base } = review;
+  const { diff, changed, earlier, diffName, base } = review;
   const reviewed = { repo: fold.repo, commit: review.commit, dependencies: waveSlotDependencies(fold) };
   const slotRequest = { ...reviewed, owner: { kind: "wave" as const, id: fold.id }, child: false, session: { dir, id: sessionId }, cancelled: deps.cancelled };
   const reviewIn = async (slot: PiSlot, folder: string, previewState: PreviewState | null) => {
     const composed = await prompt(folder, previewState);
     const previewValues = previewState?.isReady ? previewState.values : {};
-    const run = await runReviewer({ slot, dir, sessionId, agentRole: "reviewer", handle: `reviewer:${fold.id}`, caller: { kind: "wave", id: fold.id }, agent, rolePrompt: prompts.reviewer, prompt: composed.text, promptParts: composed.parts, diff, changed, earlier: [], diffName, base, values: { ...values, ...previewValues }, cancelled: deps.cancelled, log: deps.log });
+    const run = await runReviewer({ slot, dir, sessionId, agentRole: "reviewer", handle: `reviewer:${fold.id}`, caller: { kind: "wave", id: fold.id }, agent, rolePrompt: prompts.reviewer, prompt: composed.text, promptParts: composed.parts, diff, changed, earlier, diffName, base, values: { ...values, ...previewValues }, cancelled: deps.cancelled, log: deps.log });
     return { ...run, preview: previewState };
   };
   const run = await withRoleSlot(slotRequest, (slot, folder) =>
     preview === undefined ? reviewIn(slot, folder, null) : withWavePreview({ ...preview, ...reviewed }, deps, (previewState) => reviewIn(slot, folder, previewState)),
   );
   if (run === null || run.status === "aborted") return null;
-  return { ...run, verdict: run.status !== "ok" ? "failed" : approvedFrom(run.status, run.findings) ? "approved" : "rejected" };
+  const answers = earlier.flatMap(({ finding, answer, reason }) => (answer === null || reason === null ? [] : [{ finding: finding.id, answer, reason }]));
+  const verdict = run.status !== "ok" ? "failed" : approvedFrom(run.status, run.findings) ? "approved" : "rejected";
+  return { ...run, verdict, ...(earlier.length === 0 ? {} : { answers }) };
 }
 
 /**
@@ -195,10 +223,10 @@ async function reviewerPrompt(role: "reviewer" | "reviewer-fit", fold: WaveFold,
   return composedPrompt(context);
 }
 
-/** What the task's coder reported last: its hand-over in force as text, else its last message; "" without one. */
-async function coderHandoff(record: TaskRecord): Promise<string> {
-  const { handoff, lastMessage } = await sessionSummary({ dir: record.sessionDir, id: record.sessionId });
-  return handoff ?? lastMessage ?? "";
+/** What the task's coder reported: `handoff` its hand-over in force as text, else its last message, "" without one; its last answer per finding. */
+async function coderReport(record: TaskRecord): Promise<{ handoff: string; findingAnswers: FindingAnswer[] }> {
+  const { handoff, lastMessage, findingAnswers } = await sessionSummary({ dir: record.sessionDir, id: record.sessionId });
+  return { handoff: handoff ?? lastMessage ?? "", findingAnswers };
 }
 
 /** The task's session entries and its change: `tree` of its branch's `commit`, on `base`. */
@@ -238,12 +266,13 @@ async function reviewTask(fold: WaveFold, key: string, record: TaskRecord, round
   const changed = since === null ? diff.paths : (await git(exec, fold.repo, ["diff", "--name-only", base, tree])).split("\n").filter((path) => path !== "");
   const contracts = await contractsSection(fold);
   const followUps = followUpMessages(entries);
-  const handoff = await coderHandoff(record);
+  const { handoff, findingAnswers } = await coderReport(record);
   // The gates of the task's last gated round: the state under review passed them.
   const gates = entries.filter((entry) => entry.customType === "factory-gate").map((entry) => entry.data!);
   const lastGates = gates.filter((gate) => gate.round === gates.at(-1)?.round);
   const text = (lines: string[]): string => lines.join("\n").trim();
-  const earlier = ["This review starts afresh: judge this task from read_diff and its files.", ...earlierVerdictLines(reviews.map((review) => ({ label: `Round ${review.round}`, ...review })))];
+  const toSettle = withAnswers(openFindings(previous), findingAnswers);
+  const history = reviews.map((review) => ({ label: `Round ${review.round}`, ...review }));
   const prompt = async (folder: string) => reviewerPrompt("reviewer", fold, folder, changed, {
     contracts: text(contracts.lines),
     request: taskMarkdown(spec),
@@ -254,15 +283,16 @@ async function reviewTask(fold: WaveFold, key: string, record: TaskRecord, round
     instruction: text([
       `Review task ${key} "${spec.title}", round ${round}, of the wave "${fold.title}" (it merges into ${fold.branch}).`,
       `Its worktree is ${folder}: read its files there by absolute path. read_diff shows ${since === null ? "its whole change against its base" : `what changed since the tree you judged in its round ${since.round}`}; it is the only diff you get.`,
-      ...earlier,
+      "This review starts afresh: judge this task from read_diff and its files.",
+      ...earlierReviewLines(history, toSettle),
       `Only critical and high findings send the task back to its coder; medium ones are kept and never start a round. Finish with ${VERDICT_ENDING}.`,
     ]),
   });
   deps.log(`review of task ${key}, round ${round}`);
-  const run = await runWaveReviewer(fold, prompt, { diff, changed, diffName: `${key}-round-${round}`, commit, base }, record.id, deps);
+  const run = await runWaveReviewer(fold, prompt, { diff, changed, earlier: toSettle, diffName: `${key}-round-${round}`, commit, base }, record.id, deps);
   if (run === null) return null;
   const { sessionId, agent, verdict, status, findings, usage, wallMs, error } = run;
-  return { kind: "task_review", key, taskId: record.id, round, scope, tree, base, change, contracts: contracts.hash, sessionId, agent, verdict, status, findings, usage, wallMs, ...(error === undefined ? {} : { error }) };
+  return { kind: "task_review", key, taskId: record.id, round, scope, tree, base, change, contracts: contracts.hash, sessionId, agent, verdict, status, findings, ...settlementRecord(run), usage, wallMs, ...(error === undefined ? {} : { error }) };
 }
 
 /** The UI checks of `tasks`: each `ui` test, named with its task key and file. */
@@ -281,6 +311,28 @@ function reportInstruction(format: string | null): string[] {
 
 /** A final review's run: `uiChecks` are the ones its `review` event records (absent: no UI review ran). */
 export type FinalReviewRun = Omit<WaveReviewerRun, "uiChecks"> & { uiChecks: UiCheck[] | undefined };
+
+/**
+ * The answers of the wave's `tasks` to `findings`. One that several of them answered gets the answer of the task added
+ * last, `left_open` only when none answered otherwise, its reason naming what each of them answered.
+ */
+async function waveAnswers(findings: readonly Finding[], tasks: WaveFold["tasks"], records: ReadonlyMap<string, TaskRecord>): Promise<FindingAnswer[]> {
+  if (findings.length === 0) return [];
+  const answersOf = async ({ key, id }: WaveFold["tasks"][number]) => {
+    const record = records.get(id);
+    if (record === undefined) return [];
+    const { findingAnswers } = await coderReport(record);
+    return findingAnswers.map((given) => ({ ...given, task: key }));
+  };
+  const answers = (await Promise.all(tasks.map(answersOf))).flat();
+  return findings.flatMap(({ id }) => {
+    const given = answers.filter(({ finding }) => finding === id);
+    const deciding = given.findLast(({ answer }) => answer !== "left_open") ?? given.at(-1);
+    if (deciding === undefined) return [];
+    const reason = given.length === 1 ? deciding.reason : given.map((each) => `task ${each.task}: ${each.answer}: ${each.reason}`).join("\n");
+    return [{ finding: id, answer: deciding.answer, reason }];
+  });
+}
 
 /** The wave's last final review, which approved `commit`, and the wave's own change since that commit. */
 export type SinceApproval = { approval: WaveFinalReview & { commit: string }; diff: TaskDiff };
@@ -331,17 +383,19 @@ export async function reviewFit(fold: WaveFold, input: FinalReviewInput, deps: R
   const done = fold.tasks.filter((task) => states.get(task.key) === "done");
   const uiChecks = waveUiChecks(done);
   const isEveryTaskReviewed = done.every((task) => task.review);
-  const history = earlierVerdictLines(fitHistory(fold));
-  const earlier = history.length === 0 ? [] : ["The last verdicts on the tasks that had a review of their own and the earlier wave review rounds follow.", ...history];
   const scope = fitScopeLines(fold, since, isEveryTaskReviewed);
   const records = await tasksWithIds(done.map((task) => task.id));
+  const open = openFindings(judgedReviews(fold.reviews).at(-1));
+  const toSettle = withAnswers(open, await waveAnswers(open, done, records));
+  const history = earlierReviewLines(fitHistory(fold), toSettle);
+  const earlier = history.length === 0 ? [] : ["The last verdicts on the tasks that had a review of their own and the earlier wave review rounds follow.", ...history];
   const taskSection = async (task: WaveFold["tasks"][number]): Promise<string> => {
     const heading = `### ${task.key}: ${task.title}`;
     const isApproved = since !== null && !isDoneSince(fold, task.key, since.approval);
     if (isApproved) return `${heading} (approved)`;
     if (task.review) return `${heading} (reviewed)`;
     const record = records.get(task.id);
-    const handoff = record === undefined ? "" : await coderHandoff(record);
+    const handoff = record === undefined ? "" : (await coderReport(record)).handoff;
     const handoffLines = handoff === "" ? [] : [`#### The coder's handoff of ${task.key} (its claims: check them against the diff)`, handoff];
     return [`${heading} (not reviewed)`, taskMarkdown(task), ...handoffLines].join("\n\n");
   };
@@ -367,16 +421,16 @@ export async function reviewFit(fold: WaveFold, input: FinalReviewInput, deps: R
   const reviewName = `wave-round-${input.round}`;
   const { config } = await loadTaskFiles(deps.exec, fold.repo, input.commit);
   const preview = { declaration: config.review_preview, changed: shownDiff.paths, waveId: fold.id, session: `review-${fold.id}-${input.round}`, screenshots: join(waveReviewsDir(fold.id), "screenshots", reviewName) };
-  const run = await runWaveReviewer(fold, prompt, { diff: shownDiff, changed: input.diff.paths, diffName: reviewName, commit: input.commit, base: input.diff.base }, null, deps, preview);
+  const run = await runWaveReviewer(fold, prompt, { diff: shownDiff, changed: input.diff.paths, earlier: toSettle, diffName: reviewName, commit: input.commit, base: input.diff.base }, null, deps, preview);
   if (run === null) return null;
   return { ...run, uiChecks: recordedUiChecks(run.preview, uiChecks, run.uiChecks) };
 }
 
-/** The `fix:` task of a fit pass's rejecting findings, each whole. */
-export function fitFix(round: number, findings: readonly Finding[]): { title: string; request: string } {
+/** The `fix:` task of a fit pass's rejecting findings, each whole and, when carried over, with why it is still open. */
+export function fitFix({ round, findings, earlier }: Pick<WaveFinalReview, "round" | "findings" | "earlier">): { title: string; request: string } {
   return {
     title: `fix: findings of the wave's review round ${round}`,
-    request: ["The wave's final review found:", "", rejectingText(findings), "", `On the wave's central branch, ${ANSWER_FINDINGS_ORDER}. The wave is reviewed again afterwards.`].join("\n"),
+    request: ["The wave's final review found:", "", rejectingText(findings, earlier), "", `On the wave's central branch, ${ANSWER_FINDINGS_ORDER}. The wave is reviewed again afterwards.`].join("\n"),
   };
 }
 
@@ -388,6 +442,7 @@ export function reviewedCommand(review: WaveTaskReview | WaveTaskPass): string {
     status: review.status as ReviewStatus,
     approved: review.verdict === "approved",
     findings: review.findings,
+    earlier: review.earlier,
     uiChecks: review.uiChecks,
     error: review.error,
     model: review.agent.model,

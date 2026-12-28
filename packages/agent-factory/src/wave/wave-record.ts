@@ -9,7 +9,7 @@
  * - A `gate` event stores the `GateStep`s of its run as `gates.ts` gives them; the fold maps them to `WaveGate`
  * - A change of `applyWaveEvent` or `WaveFold` raises `WAVE_FOLD.version` in `wave-store.ts`
  */
-import type { Finding } from "agent-definitions/contracts";
+import type { EarlierFinding, Finding, FindingAnswer } from "agent-definitions/contracts";
 import { entryText, type Landing } from "memory-store/changelog";
 import { type AgentLaunch, type DecisionAsk, type PointsSummary, type Standstill, type StandstillCause, type State, type TaskRole, type ThinkingLevel, type Tier, type Timeout, type WaveDeclaration, type WaveGate, type WaveMerge, type WaveReason, type WaveReview, type WaveStage, type WaveUpdate } from "../answers.ts";
 import { RULES, type CentralBranch, type SyncConflict } from "../central-worktree/central.ts";
@@ -95,8 +95,12 @@ export function milestoneEnded(stages: readonly WaveStage[]): boolean {
 /** The level of a wave whose declaration names none. */
 export const DEFAULT_THINKING: ThinkingLevel = "medium";
 
-/** A review as the fold holds it. */
-export type JudgedReview = Omit<WaveReview, "findings"> & { findings: Finding[] };
+/**
+ * A review as the fold holds it. `findings`: all open after it, those carried over from the review before included.
+ * `answers`: how whoever fixes answered the earlier findings it was given; `earlier`: what the reviewer said of them.
+ * Both absent when it was given none and in an event of an older release.
+ */
+export type JudgedReview = Omit<WaveReview, "findings"> & { findings: Finding[]; answers?: FindingAnswer[]; earlier?: EarlierFinding[] };
 /** A `Review` as its event holds it: its findings in the form of the release that wrote it. */
 type RecordedJudgement<Review extends JudgedReview> = Omit<Review, "findings"> & { findings: readonly RecordedFinding[] };
 /**

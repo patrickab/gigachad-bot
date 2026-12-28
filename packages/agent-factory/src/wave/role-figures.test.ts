@@ -1,5 +1,6 @@
 /** The role figures of a wave's table (`role-figures.ts`) over a test wave with real git. */
 import { expect } from "bun:test";
+import type { EarlierFinding } from "agent-definitions/contracts";
 import type { AnsweredFinding, Severity } from "../answers.ts";
 import { git } from "../base/base-test-kit.ts";
 import type { WaveOrchestrator } from "./orchestrator-session.ts";
@@ -14,8 +15,8 @@ const usage = { input: 10, output: 5, cacheRead: 3, cacheWrite: 2, cost: 0 };
 const agent = { tier: "small" as const, model: "test/reviewer", thinking: null };
 const finding = (file: string, severity: Severity): AnsweredFinding => ({ file, line: null, severity, text: `fix ${file}` });
 
-function taskReview(key: string, at: string, verdict: "approved" | "rejected", tree: string, findings: AnsweredFinding[]): NewWaveEvent {
-  return { kind: "task_review", at, key, taskId: `id-${key}`, round: 1, sessionId: null, agent, verdict, status: verdict, findings, usage, wallMs: 1, tree, base: tree, change: "c", contracts: null };
+function taskReview(key: string, at: string, verdict: "approved" | "rejected", tree: string, findings: AnsweredFinding[], earlier?: EarlierFinding[]): NewWaveEvent {
+  return { kind: "task_review", at, key, taskId: `id-${key}`, round: 1, sessionId: null, agent, verdict, status: verdict, findings, earlier, usage, wallMs: 1, tree, base: tree, change: "c", contracts: null };
 }
 
 type Turn = WaveOrchestrator["turns"][number];
@@ -46,6 +47,20 @@ test("a rejected review's finding led to a change only when the next review's tr
   expect(figures.findings).toEqual({ critical: 1, high: 2, medium: 1 });
   expect(figures.reviews).toEqual({ approved: 1, rejected: 2, failed: 0 });
   expect(figures.tokensPerReview).toBe(20);
+});
+
+test("a finding carried over into the next rejection counts only in the review that found it", async () => {
+  const repo = await waveRepo();
+  const treeWithA = git(repo, "rev-parse", `${BRANCH}~2^{tree}`);
+  const treeWithB = git(repo, "rev-parse", `${BRANCH}~1^{tree}`);
+  const open = { ...finding("b.txt", "high"), id: "f1", claim: "b is wrong", failing_scenario: null, fix: null };
+  const keptOpen = { finding: "f1", is_settled: false, reason: "still wrong" };
+  await appendWaveEvents(WAVE(), [
+    taskReview("a", "2026-01-01T00:01:00.000Z", "rejected", treeWithA, [open]),
+    taskReview("a", "2026-01-01T00:02:00.000Z", "rejected", treeWithB, [open], [keptOpen]),
+  ]);
+  const { findings, changeFindings } = await reviewerFigures(repo, (await readWave(WAVE())).fold);
+  expect([findings.high, changeFindings]).toEqual([1, { total: 1, ledToChange: 1 }]);
 });
 
 test("the orchestrator's cut tasks, their longest chain and its relay turns split by plan-changing calls", async () => {

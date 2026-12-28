@@ -5,7 +5,7 @@
  * - A test of what the wave does before or after its landing lands nothing (`standInLanding`)
  */
 import { afterEach, describe, expect, spyOn } from "bun:test";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import * as messageClient from "../agents/message-client.ts";
@@ -14,7 +14,8 @@ import { lookPiSlots } from "../pool/pi-slots.ts";
 import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "./wave-store.ts";
 import { REVIEWER_FIX_CAP } from "./wave-fixes.ts";
 import { runWave } from "./wave-runner.ts";
-import { addGoal, approveBranch, BRANCH, TAG, caseDir, commit, eachWave, expectLandedAsOne, getWave, goalWave, REVIEWER, setBuilt, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
+import { addGoal, approveBranch, BRANCH, TAG, caseDir, commit, eachWave, expectLandedAsOne, getWave, goalWave, REVIEWER, sessionPath, setBuilt, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
+import { handOverEntry } from "../task/core-test-kit.ts";
 import { listTasks, writeTask } from "../task/tasks.ts";
 import { sessionThreads } from "../agents/agent-runs.ts";
 import { announceSession } from "../workspace/workspace-turns.ts";
@@ -307,6 +308,29 @@ describe("the wave runner", () => {
     const { events, fold } = await readWave(WAVE());
     const recorded = events.flatMap((event) => (event.kind === "review" ? [event.scope] : []));
     expect([recorded, fold.reviews.map((review) => review.scope)]).toEqual([["whole"], ["whole"]]);
+  }, 30_000);
+
+  test("the final review after a rejected one gets the answers of every task to its finding and records them with its settlement", async () => {
+    standInLanding();
+    const repo = await waveRepo();
+    const [open] = REJECTED.findings!;
+    await appendWaveEvent(WAVE(), { kind: "review", round: 1, commit: git(repo, "rev-parse", BRANCH), sessionId: null, agent: REVIEWER, verdict: "rejected", status: "ok", findings: [open!], usage: NO_USAGE, wallMs: 0 });
+    const answers = { a: { answer: "fixed", reason: "x is right" }, b: { answer: "left_open", reason: "not mine" } } as const;
+    for (const key of ["a", "b"] as const) {
+      const handOver = handOverEntry({ findings: [{ finding: open!.id, ...answers[key] }] });
+      appendFileSync(sessionPath(key), `${JSON.stringify(handOver)}\n`);
+    }
+    waveCommit(repo, "x.txt", "right\n", "fix: x");
+
+    await runWave(WAVE());
+
+    const { events } = await readWave(WAVE());
+    const last = events.findLast((event) => event.kind === "review");
+    expect(last).toMatchObject({
+      verdict: "approved",
+      answers: [{ finding: open!.id, answer: "fixed", reason: "task a: fixed: x is right\ntask b: left_open: not mine" }],
+      earlier: [{ finding: open!.id, is_settled: true }],
+    });
   }, 30_000);
 
   describe("the scope of a second final review", () => {

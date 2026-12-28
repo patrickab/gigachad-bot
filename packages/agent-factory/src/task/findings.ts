@@ -3,7 +3,7 @@
  * writes them as text for agents, those a reviewer has to settle included, and as published answers. Pure: no I/O.
  */
 import { createHash } from "node:crypto";
-import { isRejecting, readSeverity, type Finding, type FindingToSettle, type Severity } from "agent-definitions/contracts";
+import { isRejecting, readSeverity, type EarlierFinding, type Finding, type FindingToSettle, type Severity } from "agent-definitions/contracts";
 import type { AnsweredFinding } from "../answers.ts";
 import type { HandOverId } from "../agents/hand-over.ts";
 
@@ -105,9 +105,19 @@ export function earlierFindingsSection(earlier: readonly FindingToSettle[]): str
   return [...(toSettle.length === 0 ? [] : toSettleLines), ...(waived.length === 0 ? [] : waivedLines)];
 }
 
-/** The findings that reject, each whole. */
-export function rejectingText(findings: readonly Finding[]): string {
-  return findings.filter(({ severity }) => isRejecting(severity)).map(findingText).join("\n");
+/** The findings that reject, each whole; one the reviewer kept open (`earlier`) says why. */
+export function rejectingText(findings: readonly Finding[], earlier: readonly EarlierFinding[] = []): string {
+  const openReasons = new Map(earlier.filter(({ is_settled }) => !is_settled).map(({ finding, reason }) => [finding, reason]));
+  const texts = findings.filter(({ severity }) => isRejecting(severity)).map((finding) => {
+    const openReason = openReasons.get(finding.id);
+    return openReason === undefined ? findingText(finding) : findingText(finding) + indentedInItem(`\nStill open: ${openReason}`);
+  });
+  return texts.join("\n");
+}
+
+/** What a review found itself: its findings without those carried over, which its `earlier` names. */
+export function newFindings({ findings, earlier = [] }: { findings: readonly Finding[]; earlier?: readonly EarlierFinding[] }): Finding[] {
+  return findings.filter(({ id }) => !earlier.some(({ finding }) => finding === id));
 }
 
 export function answeredFinding(finding: Finding): AnsweredFinding {

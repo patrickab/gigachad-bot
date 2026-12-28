@@ -42,7 +42,7 @@ import type { WaveUpstream } from "./wave-links.ts";
 import { centralWithSources } from "./wave-queue.ts";
 import { conflictLabel, mergeSources } from "./wave-sync.ts";
 import { isWaveMerge } from "./wave-proof-gate.ts";
-import { contractsSection, fitFix, judgedReviews, reviewFit, type SinceApproval } from "./review-each.ts";
+import { contractsSection, fitFix, judgedReviews, reviewFit, settlementRecord, type SinceApproval } from "./review-each.ts";
 import { CONFLICT_TASKS } from "../task/state.ts";
 import { errorText, ifMissing, NO_USAGE, oneLine } from "../base/util.ts";
 import { recordRunFact } from "../base/run-facts.ts";
@@ -256,7 +256,7 @@ export async function review(fold: WaveFold, upstreams: readonly WaveUpstream[],
         if (fit === null) return null;
         const { sessionId, agent, verdict, status, findings, uiChecks, report, usage, wallMs } = fit;
         const scope = since === null ? "whole" : "since_approval";
-        const event: FinalReviewEvent = { kind: "review", round, scope, commit: tip, contracts: contracts.hashWithoutDecisions, sessionId, agent, verdict, status, findings, ...(uiChecks === undefined ? {} : { uiChecks }), ...(report === undefined ? {} : { report }), usage, wallMs };
+        const event: FinalReviewEvent = { kind: "review", round, scope, commit: tip, contracts: contracts.hashWithoutDecisions, sessionId, agent, verdict, status, findings, ...settlementRecord(fit), ...(uiChecks === undefined ? {} : { uiChecks }), ...(report === undefined ? {} : { report }), usage, wallMs };
         if (verdict === "failed") {
           const why = fit.edited.length > 0 ? `the reviewer changed its worktree (${fit.edited.join(", ")}), its verdict is void` : `the reviewer gave no verdict (${fit.error === undefined ? status : oneLine(fit.error)})`;
           return choice("blocked", "review_failed", why, [event]);
@@ -329,7 +329,7 @@ async function suite(fold: WaveFold, tip: string, config: FactoryConfig, closing
  */
 function rejectedFit(now: WaveFold, round: number, event: FinalReviewEvent): StageChoice {
   const found = `the final review found ${rejecting(event.findings)}`;
-  const fix = reviewerFixEvents(now, fitFix(round, event.findings));
+  const fix = reviewerFixEvents(now, fitFix(event));
   if (fix === null) return { to: "blocked", reason: "rejected", detail: `${found}; the wave's ${REVIEWER_FIX_CAP} fix tasks are used up`, events: [event] };
   return { to: "building", reason: null, detail: `${found}: task ${fix.key} fixes it`, events: [event, ...fix.events] };
 }

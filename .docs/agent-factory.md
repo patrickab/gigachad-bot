@@ -464,6 +464,9 @@ What a task's merge does with the queue:
   on): it runs in a reviewer run of its own (own reading folder, own session), at the same time as the other ones; only the cap on reading folders queues them. Every
   review is a fresh thread, a later round's too: it gets the earlier verdicts as text. It also gets the coder's handoff,
   as claims to check against the diff.
+- **Earlier findings**: a review is given the rejecting findings its last verdict left open, with the coder's answers (a final
+  review: those of all done tasks), and says of each by its id whether it is settled. One that is not keeps its id, rejects
+  again, and whoever fixes it reads why. The wave's log holds the answers and the settlements with the review.
 - **Per wave (final review)**: on the wave's own change (not what the target and upstream waves brought in, but how it
   resolved them), in a reading folder of its own at the commit with the target merged in; the
   wave holds no pi-slot meanwhile and takes one again for the `merge_gates` after the approval, which run only while its
