@@ -1,6 +1,4 @@
-// Pointer input of the canvas's drawing layer, by the ink rules of `canvasInk`: strokes, erasing and the drag of a rubber band.
-// - Strokes and erases capture their pointer, so their release arrives here wherever it happens
-// - Release, cancel and lost capture share one handler, which runs twice for one release
+// Pointer input of the canvas's drawing layer: pen strokes, erasing and the drag of a rubber band.
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
@@ -10,10 +8,10 @@ import type { InkSettings } from "@/features/editor/canvas/ink/InkTools"
 import { ERASER_RADIUS_PX, appendPointerSamples, finishStroke, newStroke, pointerInkRole, pointerSample, strokesAfterErase } from "@/features/editor/canvas/ink/canvasInk"
 import type { Band, RubberBand } from "@/features/editor/canvas/selection/useRubberBand"
 
-const STRAIGHTEN_HOLD_MS = 500 // hold the pen still mid-stroke to snap it into a straight line
-const STRAIGHTEN_MOVE_TOLERANCE = 5 // px of client movement that resets the "holding still" timer
+const STRAIGHTEN_HOLD_MS = 500
+const STRAIGHTEN_MOVE_TOLERANCE = 5 // screen px within which the pen counts as held still
 
-/** The ink gesture in flight. Pointer capture can still deliver a late event from another device, so only the pointer that began a gesture may extend or finish it. */
+// Pointer capture can still deliver a late event from another device, so only the pointer that began a gesture may extend or finish it
 type Gesture = { kind: "draw" | "erase"; pointerId: number } | null
 
 type ClientPoint = { clientX: number; clientY: number }
@@ -34,19 +32,13 @@ interface InkSurfaceOptions {
   endGesture: () => void
   ink: InkSettings
   rubberBand: RubberBand
-  /** Space held: the press pans instead of inking. */
+  /** While Space is held a press pans instead of inking. */
   spaceDown: { readonly current: boolean }
   clearSelection: () => void
-  /** A released band, with the canvas point it ended at. */
   onBandFinished: (band: Band, end: [number, number]) => void
 }
 
-/**
- * Pointer handling of the canvas's drawing layer: pen strokes, the eraser and rubber bands.
- *
- * - The in-progress stroke lives in a ref and renders imperatively through `livePathRef`, so a pointermove never re-renders the editor
- * - Holding the pen still mid-stroke snaps the stroke into a straight line from its start
- */
+/** The stroke being drawn is written to `livePathRef` without rendering. Holding the pen still straightens it. */
 export function useInkSurface({
   screenToCanvas, scaleRef, liveRef, applyChange, commit, snapshotOnce, endGesture,
   ink, rubberBand, spaceDown, clearSelection, onBandFinished,
@@ -55,7 +47,6 @@ export function useInkSurface({
   const { tool, isBanding, startBand, extendBand, finishBand } = rubberBand
 
   const [gesture, setGesture] = useState<Gesture>(null)
-  // The ref is the synchronous truth for the pointer handlers; the state drives rendering.
   const gestureRef = useRef<Gesture>(null)
   const writeGesture = useCallback((next: Gesture) => {
     gestureRef.current = next
@@ -69,8 +60,6 @@ export function useInkSurface({
     livePathRef.current?.setAttribute("d", pts.length >= 2 ? inkOutlinePath(pts, inkWidth, highlighting) : "")
   }, [inkWidth, highlighting])
 
-  // Straighten-on-hold: pausing mid-stroke for STRAIGHTEN_HOLD_MS snaps the in-progress
-  // freehand stroke to a straight line from its start to the hold point.
   const straightenTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const straightenAnchor = useRef<ClientPoint | null>(null)
   const straightened = useRef(false)
@@ -113,9 +102,8 @@ export function useInkSurface({
       startBand(tool, screenToCanvas(e.clientX, e.clientY))
       return
     }
-    // drawing/erasing directly on the canvas counts as "outside" the selection
     clearSelection()
-    // The mouse inks only with a selected tool, otherwise its drag falls through to the container and pans.
+    // Without an ink role the press falls through to the container, which pans
     const role = pointerInkRole(e, inkTool)
     if (!role) return
     // The pen's eraser end (button 5) erases without claiming the press.
@@ -163,7 +151,7 @@ export function useInkSurface({
     }
   }, [isBanding, extendBand, screenToCanvas, finishErase, liveRef, scaleRef, snapshotOnce, applyChange, redrawLive, armStraighten])
 
-  // Also bound to pointercancel and lostpointercapture.
+  // Also for pointercancel and lostpointercapture, so it runs twice for one release
   const onPointerUp = useCallback((e: ReactPointerEvent<HTMLElement>) => {
     cancelStraighten()
     if (e.pointerType === "touch") return

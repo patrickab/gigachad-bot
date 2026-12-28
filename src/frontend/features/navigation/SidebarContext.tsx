@@ -1,3 +1,4 @@
+// Whether the app's sidebar is collapsed and how wide it is, remembered on this device. Closed by default.
 "use client"
 
 import { createContext, useCallback, useMemo, type ReactNode } from "react"
@@ -9,17 +10,14 @@ import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings
 interface SidebarContextValue {
   collapsed: boolean
   toggleCollapsed: () => void
-  /** Open width in px, dragged on its inner edge. */
+  /** Open width in px. */
   width: number
   setWidth: (width: number) => void
 }
 
 const SidebarContext = createContext<SidebarContextValue | null>(null)
 
-/**
- * Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device.
- * While a view has taken the sidebar over, open or shut is that view's and nothing of it is remembered.
- */
+/** While a view has taken the sidebar over, collapsing concerns that view and is not remembered. */
 export function SidebarProvider({ children }: { children: ReactNode }) {
   const [ownCollapsed, setOwnCollapsed] = useDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed)
   const [width, setWidth] = useDeviceSetting(DEVICE_SETTINGS.sidebarWidth)

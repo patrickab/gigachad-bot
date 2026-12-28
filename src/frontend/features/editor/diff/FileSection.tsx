@@ -1,7 +1,4 @@
-// One file of a diff, unified or split, with its review comments under their lines; built into ./DiffSurface.
-// - Memoized: callers pass primitives or stable references, or every poll renders the large line lists again
-// - The `data-*` attributes of a code cell are what ./diffSelection turns a text selection into a comment with
-// - A unified section is skipped off screen: a changed header, list padding or line height goes into `offScreenStyle` too
+// One file of a diff, unified or split, with its review comments under their lines.
 import { Fragment, memo, useMemo, type CSSProperties } from "react"
 import { toSplitRows, type PatchLine } from "@/lib/diff"
 import { cn } from "@/lib/utils"
@@ -26,24 +23,29 @@ const SIGN: Partial<Record<PatchLine["kind"], string>> = { added: "+", removed: 
 
 const NUMBER_CLASS = "w-12 shrink-0 select-none pr-2 text-right tabular-nums text-ink-faint"
 
-/** Lines fade out below the stuck header instead of being cut; at rest the fade covers only the line list's `pt-4`. */
+// Lines fade out below the stuck header instead of being cut; at rest the fade covers only the line list's top padding
 const HEADER_FADE_CLASS = "after:pointer-events-none after:absolute after:inset-x-0 after:top-full after:h-4 after:bg-linear-to-b after:from-[var(--surface-elevated)] after:to-transparent"
 
-/** The unified section's parts: the header, the line list's `pt-4 pb-2` and one `leading-5` line. */
-const HEADER_HEIGHT_PX = 32
-const LIST_PADDING_PX = 24
-const LINE_HEIGHT_PX = 20
+// Heights of a section's parts, in rem as the text they hold
+const HEADER_HEIGHT_REM = 2
+const LIST_TOP_PADDING_REM = 1
+const LIST_BOTTOM_PADDING_REM = 0.5
+const LINE_HEIGHT_REM = 1.25
 
-/**
- * Let the browser skip style, layout and paint of an off-screen section, reserving its exact height.
- * Only where the height is known. Split lines wrap, and WebKit then jumps when the guess is wrong
- * (bugs.webkit.org 335846). Review notes are as tall as their text.
- * No `auto` size: the last drawn height would outlive lines that changed off screen.
- */
+const HEADER_STYLE: CSSProperties = { height: `${HEADER_HEIGHT_REM}rem` }
+const LINE_LIST_STYLE: CSSProperties = {
+  paddingTop: `${LIST_TOP_PADDING_REM}rem`,
+  paddingBottom: `${LIST_BOTTOM_PADDING_REM}rem`,
+  lineHeight: `${LINE_HEIGHT_REM}rem`,
+}
+
+/** Lets the browser skip an off-screen section, reserving its exact height; undefined where the height is unknown. */
+// Split lines wrap, and WebKit then jumps on a wrong guess (bugs.webkit.org 335846). No `auto` size: the last drawn
+// height would outlive lines that changed off screen
 export function offScreenStyle({ lineCount, split, hasNotes }: { lineCount: number | null; split: boolean; hasNotes: boolean }): CSSProperties | undefined {
   if (lineCount === null || split || hasNotes) return undefined
-  const height = HEADER_HEIGHT_PX + LIST_PADDING_PX + lineCount * LINE_HEIGHT_PX
-  return { contentVisibility: "auto", containIntrinsicBlockSize: `${height}px` }
+  const height = HEADER_HEIGHT_REM + LIST_TOP_PADDING_REM + LIST_BOTTOM_PADDING_REM + lineCount * LINE_HEIGHT_REM
+  return { contentVisibility: "auto", containIntrinsicBlockSize: `${height}rem` }
 }
 
 function LineNumbers({ numbers }: { numbers: (number | null)[] }) {
@@ -64,7 +66,7 @@ function placeNotes(notes: ReviewNote[], draft: Draft | null, lines: PatchLine[]
 
 type PatchViewProps = { path: string; lines: PatchLine[]; split: boolean; placed: PlacedNotes; draft: Draft | null; actions: ReviewActions }
 
-/** Memoized: a patch keeps its `lines` array until its file changes, so polls and scrolling skip the large line lists. */
+// Memoized: a patch keeps its `lines` array until its file changes, so polls and scrolling skip the large line lists
 const PatchView = memo(function PatchView({ path, lines, split, placed, draft, actions }: PatchViewProps) {
   const rows = useMemo(() => split ? toSplitRows(lines) : null, [split, lines])
   const annotations = (index: number | null, className: string) => index !== null && <Annotations
@@ -83,7 +85,7 @@ const PatchView = memo(function PatchView({ path, lines, split, placed, draft, a
         <span data-diff-code data-path={path} data-index={index} data-side={side} data-column={side} className="min-w-0 whitespace-pre-wrap break-all pr-4">{line.text}</span>
       </div>
     }
-    return <div className="pb-2 pt-4 font-mono text-xs leading-5">
+    return <div className="font-mono text-xs" style={LINE_LIST_STYLE}>
       {rows.map((row, position) => "full" in row
         ? <div key={position} className={cn("pl-16", LINE_CLASS[lines[row.full]!.kind])}>{lines[row.full]!.text}</div>
         : <Fragment key={position}>
@@ -94,7 +96,7 @@ const PatchView = memo(function PatchView({ path, lines, split, placed, draft, a
     </div>
   }
 
-  return <div className="w-max min-w-full pb-2 pt-4 font-mono text-xs leading-5">
+  return <div className="w-max min-w-full font-mono text-xs" style={LINE_LIST_STYLE}>
     {lines.map((line, index) => {
       const side: ReviewSide = line.kind === "removed" ? "old" : "new"
       return <Fragment key={index}>
@@ -109,7 +111,7 @@ const PatchView = memo(function PatchView({ path, lines, split, placed, draft, a
   </div>
 })
 
-/** One file of the diff, props are primitives or stable references so unchanged files skip re-rendering. */
+// Pass primitives or stable references, else every poll renders the large line lists again
 export const FileSection = memo(function FileSection({ path, added, removed, patch, isTooLarge = false, editable, opening, openingThis, onEdit, register, split, notes, draft, actions, onResizeStart }: {
   path: string; added: number | null; removed: number | null; patch: FilePatch | undefined; isTooLarge?: boolean
   editable: boolean; opening: boolean; openingThis: boolean
@@ -121,8 +123,8 @@ export const FileSection = memo(function FileSection({ path, added, removed, pat
   const placed = useMemo(() => placeNotes(notes, draft, lines ?? []), [notes, draft, lines])
   const style = offScreenStyle({ lineCount: lines?.length ?? null, split, hasNotes: notes.length > 0 || draft !== null })
   return <section aria-label={`Diff for ${path}`} ref={(element) => register(path, element)} style={style} className="relative min-h-24 shrink-0 rounded-xl border border-divider/50 bg-surface-elevated shadow-[var(--shadow-lg)] [overflow:clip] last:min-h-full">
-    {/* The card's own fill, solid in glass mode too, and square: rounded corners would show the code passing behind them. The section's clip rounds it at rest */}
-    <h3 className={cn("sticky left-0 top-0 z-10 flex items-center gap-2 bg-[var(--surface-elevated)] px-3 py-2 font-mono text-xs text-ink-muted", HEADER_FADE_CLASS)}>
+    {/* Solid fill and square corners: code passing behind would show through. The section's clip rounds it at rest */}
+    <h3 className={cn("sticky left-0 top-0 z-10 flex items-center gap-2 bg-[var(--surface-elevated)] px-3 py-2 font-mono text-xs text-ink-muted", HEADER_FADE_CLASS)} style={HEADER_STYLE}>
       <span className="min-w-0 flex-1 truncate">{path}</span>
       {added !== null && removed !== null && <span aria-label={`Line changes in ${path}`} className="flex shrink-0 gap-2 tabular-nums">
         <LineCountLabel counts={{ added, removed }} />

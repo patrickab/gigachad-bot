@@ -1,8 +1,5 @@
-// What an agent thread waits on the user for, answerable at phone width: its open extension dialog (select, confirm,
-// input) and its open secret requests.
-// - The dialog comes from the transcript (`transcript.dialog`); a secret request is gigachad's, read through `useThreadSecrets`
-// - Answers keep the desktop's shapes: `{ value }`, `{ confirmed }`, `{ cancelled: true }`
-// - A secret's value is never shown back and its input is cleared once the answer is sent
+// What an agent thread waits on the user for, answerable at phone width: its open dialog (select, confirm, input) and its
+// secret requests. A secret's value is never shown back.
 "use client"
 
 import { useState, type FormEvent, type ReactNode } from "react"
@@ -140,7 +137,6 @@ function SecretCard({ request, onAnswer, onDecline }: {
   )
 }
 
-/** The thread's open dialog and secret requests as cards; nothing while none is open. */
 export function ThreadRequests({ threadId }: { threadId: string }) {
   const dialog = useThreadSelector(threadId, selectDialog)
   const actions = useThreadActions(threadId)

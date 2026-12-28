@@ -1,5 +1,4 @@
-// Adapts a chat tool call record to Pi's tool row (call, run and stage timeline), built once per record.
-// - Streaming replaces a changed record and keeps the others, so the derived run is cached per record object
+// Turns a chat's tool call record into what Pi's tool row reads: call, run and stage timeline.
 "use client"
 
 import type { ReactNode } from "react"
@@ -8,18 +7,16 @@ import type { ToolCall, ToolRun } from "@/features/conversation/tools/types"
 import type { ToolCallRecord } from "@/lib/domain/types"
 import { useNowMs } from "@/hooks/useNowMs"
 
-/** The chat's tool call as Pi's row reads it: the call, its run (the full record in `run.result.details`) and its stage timeline. */
+/** `run.result.details` holds the full record. */
 export interface ChatToolRun {
   call: ToolCall
   run: ToolRun
   stages: ReactNode
 }
 
-// Streaming replaces a record whose call changed and keeps the others (`lib/client/http/streaming.ts`), so the record's
-// identity covers its status: a streamed frame builds no new run for a settled call.
+// Streaming replaces a record whose call changed and keeps the others, so a settled call keeps its run
 const adapted = new WeakMap<ToolCallRecord, ChatToolRun>()
 
-/** `record` as a Pi tool call and run, built once per record. */
 export function chatToolRun(record: ToolCallRecord): ChatToolRun {
   let built = adapted.get(record)
   if (!built) {
@@ -41,13 +38,12 @@ export function chatToolRun(record: ToolCallRecord): ChatToolRun {
 
 type Stage = NonNullable<ToolCallRecord["stages"]>[number]
 
-/** Elapsed time of a stage. A running stage ticks locally from `started_at` (epoch seconds), never below the server-reported duration. */
+/** A running stage ticks from `started_at` (epoch seconds), never below the server-reported duration. */
 function stageDuration(stage: Stage, now: number): string {
   const seconds = stage.status === "running" ? Math.max(stage.duration, now / 1_000 - stage.started_at) : stage.duration
   return `${seconds.toFixed(1)}s`
 }
 
-/** A call's stages with their durations; a running stage's timer ticks. */
 function ChatToolStages({ stages }: { stages: Stage[] }) {
   // Re-render at 10 Hz only while a stage runs so its timer ticks.
   const now = useNowMs(100, stages.some((stage) => stage.status === "running"))

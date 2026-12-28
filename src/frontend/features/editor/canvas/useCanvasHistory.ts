@@ -1,12 +1,10 @@
-// Undo and redo of one canvas or annotated PDF: every local document write passes through here.
-// - What other clients change while a gesture is open moves into the gesture's baseline, so its undo step holds local edits only
-// - Works on the diffs of `@/lib/domain/canvasDocument`
+// Undo and redo of one canvas or annotated PDF, one step per local gesture.
 "use client"
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import { historyChanges, restoreHistory, type CanvasDocument } from "@/lib/domain/canvasDocument"
 
-const HISTORY_LIMIT = 50 // undo depth
+const HISTORY_LIMIT = 50
 
 interface CanvasHistoryEntry {
   before: CanvasDocument
@@ -14,7 +12,7 @@ interface CanvasHistoryEntry {
 }
 
 /**
- * The gesture's start document with everything that changed from `written`, its latest write, to `live`.
+ * `start` with everything that changed from `written`, the gesture's latest write, to `live`.
  * An entity the gesture also edits takes over only the changed fields, so its own edit stays undoable.
  */
 function withOutsideChanges(start: CanvasDocument, written: CanvasDocument, live: CanvasDocument): CanvasDocument {
@@ -30,13 +28,10 @@ function withOutsideChanges(start: CanvasDocument, written: CanvasDocument, live
 }
 
 /**
- * Undo/redo for one canvas, one entry per local gesture: the doc before it and its latest write.
- * Travelling diffs the two and replays only that delta against the live document, so remote
- * entities (and later remote edits) stay intact — and a drag costs nothing extra per pointermove.
- * `undo` and `redo` return whether they travelled.
+ * Every local write of the document goes through here. Undo and redo replay only the gesture's own changes,
+ * so what others changed stays, and return whether there was a step to take.
  */
 export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocument) => void) {
-  // latest doc/onChange for long-lived window listeners and for history
   const liveRef = useRef({ doc, onChange })
   useLayoutEffect(() => { liveRef.current = { doc, onChange } })
 
@@ -44,25 +39,21 @@ export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocu
   const [redoStack, setRedoStack] = useState<CanvasHistoryEntry[]>([])
   const gestureRef = useRef<CanvasHistoryEntry | null>(null)
 
-  // Opens a gesture. `before` must be read here, not inside a setState updater — updaters
-  // run during the next render, by which point liveRef already holds the post-change doc.
+  // `before` is read here, not in a setState updater: those run when liveRef already holds the changed document
   const snapshot = useCallback(() => {
     gestureRef.current = { before: liveRef.current.doc, after: null }
     setRedoStack([])
   }, [])
 
-  // For writes that continue a gesture which a paste or an undo may have ended meanwhile, like typing.
+  /** For a write that continues a gesture which may have ended meanwhile, like typing. */
   const snapshotUnlessOpen = useCallback(() => {
     if (!gestureRef.current) snapshot()
   }, [snapshot])
 
-  // Writing through this keeps `liveRef` in step within the same tick: two mutations can
-  // land back to back before React re-renders (a cross-canvas stroke drop removes here
-  // and adds there), and the second must not read the pre-first document.
+  // `liveRef` follows at once: a second write can land before React renders, like a stroke dropped on another canvas
   const applyChange = useCallback((next: CanvasDocument) => {
     const gesture = gestureRef.current
     if (gesture) {
-      // the gesture's first write puts it on the stack; later writes only move its end
       if (!gesture.after) setUndoStack((stack) => [...stack, gesture].slice(-HISTORY_LIMIT))
       else if (liveRef.current.doc !== gesture.after) gesture.before = withOutsideChanges(gesture.before, gesture.after, liveRef.current.doc)
       gesture.after = next
@@ -71,7 +62,7 @@ export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocu
     liveRef.current.onChange(next)
   }, [])
 
-  // A write no local gesture made, like following a renamed file: it enters no undo step.
+  /** For a write no gesture made, like following a renamed file: it enters no undo step. */
   const applyOutsideChange = useCallback((next: CanvasDocument) => {
     const gesture = gestureRef.current
     // A written gesture takes it over at its next write, one still unwritten has to do so now
@@ -80,16 +71,14 @@ export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocu
     liveRef.current.onChange(next)
   }, [])
 
-  // Discrete (non-drag) mutation: snapshot, then apply.
+  /** A write that is an undo step of its own. */
   const commit = useCallback((next: CanvasDocument) => {
     snapshot()
     applyChange(next)
     gestureRef.current = null
   }, [snapshot, applyChange])
 
-  // A drag fires onChange on every pointermove, so it must snapshot only once — and
-  // only on the move that actually changes something, so a click that moves nothing
-  // (or an eraser pass over empty space) leaves no dead undo step. Reset by `endGesture`.
+  // For drags, called only by moves that change something: a click or an eraser over empty space leaves no dead step
   const gestureSnapped = useRef(false)
   const snapshotOnce = useCallback(() => {
     if (gestureSnapped.current) return
@@ -97,13 +86,11 @@ export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocu
     snapshot()
   }, [snapshot])
 
-  /** Close the open gesture; the next write starts a new undo step. */
   const endGesture = useCallback(() => {
     gestureRef.current = null
     gestureSnapped.current = false
   }, [])
 
-  // Returns whether anything was travelled, so callers can react (e.g. drop a selection the restore may have invalidated).
   const travel = useCallback((direction: "undo" | "redo"): boolean => {
     const stack = direction === "undo" ? undoStack : redoStack
     const entry = stack[stack.length - 1]

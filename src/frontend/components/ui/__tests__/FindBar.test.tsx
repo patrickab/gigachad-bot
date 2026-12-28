@@ -207,7 +207,7 @@ describe("FindBar", () => {
   })
 
   it("leaves the key to a terminal", () => {
-    render(<div><div data-terminal><textarea aria-label="shell" /></div><FindBar /></div>)
+    render(<div><div data-owns-keys><textarea aria-label="shell" /></div><FindBar /></div>)
     expect(pressFind(screen.getByLabelText("shell"))).toBe(true)
     expect(screen.queryByRole("search")).toBeNull()
   })

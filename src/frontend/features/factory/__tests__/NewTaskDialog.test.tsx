@@ -1,4 +1,3 @@
-// Tests of the new-task dialog with the factory calls stubbed: when Start is offered, and exactly what it sends.
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { fireEvent, render, waitFor } from "@testing-library/react"
 import type { FactoryResolvedSettings, FactoryTaskStart } from "@/lib/domain/factory"
@@ -24,7 +23,6 @@ const api = vi.hoisted(() => ({
   }),
 }))
 
-/** The factory models list as the core holds it. */
 const MODELS = ["anthropic/claude-sonnet-5-5", "anthropic/claude-opus-5-5"]
 
 vi.mock("@/lib/client/api", () => api)

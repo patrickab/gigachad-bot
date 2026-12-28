@@ -1,5 +1,4 @@
-// Draws one slide of a deck for `PresentationWindow` and `PresenterView`, with the live applets and videos
-// that `slideEmbeds` finds in the PDF's links. The play badge's colours are fixed, a slide follows no theme.
+// Draws one slide of a deck, with the live applets and videos the PDF links to.
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -14,12 +13,16 @@ import "@/components/content/pdf/pdf.css"
 /** 4:3, the aspect of a slide whose size is unknown or failed to load. */
 export const FALLBACK_ASPECT = 3 / 4
 
-/** A box on the slide as the CSS position of an absolutely placed overlay. */
 function overlayStyle({ left, top, width, height }: SlideBox) {
   return { left: `${100 * left}%`, top: `${100 * top}%`, width: `${100 * width}%`, height: `${100 * height}%` }
 }
 
-/** Page `pageNumber` scaled to fit the box and centered in it, in the PDF's true colours (no dark-theme inversion). The last drawn page stays up until the next one has rendered, so changing slides never flashes. With `pdf`, every link of the deck whose address carries `embed=1` is loaded up front in a live frame, which covers the link and takes the keyboard while its slide shows. Consecutive pages that link the same address (a slide's overlays) share one frame, which learns from `deck-shown` which of them shows as its `step`. With `videoSrc`, every link of the deck that names a video file plays over its still as its slide shows, without player controls: a click pauses or resumes it, a play badge marks it while it does not play, and the clip ending or the slide being left shows the still again. `videosMuted` plays them without sound, so only one window of a talk speaks. */
+/**
+ * A page fitted into its box, in the PDF's true colours. The last drawn page stays up until the next has rendered.
+ *
+ * - With `pdf`, links carrying `embed=1` show as live frames, which get the keyboard and a `deck-shown` message
+ * - With `videoSrc`, linked video files play over their stills, a click pauses or resumes them
+ */
 export function SlideView({ pageNumber, aspects, pdf, videoSrc, videosMuted = false }: { pageNumber: number; aspects: number[]; pdf?: PdfDocument; videoSrc?: VideoSource; videosMuted?: boolean }) {
   const boxRef = useRef<HTMLDivElement>(null)
   const { width, height } = useElementSize(boxRef)
@@ -98,10 +101,10 @@ export function SlideView({ pageNumber, aspects, pdf, videoSrc, videosMuted = fa
   </div>
 }
 
-/** Where a slide video is: its still before the first play and after the end, its frames while it plays or pauses. */
+/** `still` shows the slide's picture under the video: before the first play and after the end. */
 type ClipState = "still" | "playing" | "paused"
 
-/** A slide's video over its still, without player controls: it plays as it mounts, a click pauses or resumes it, a play badge marks it while it does not play. */
+/** Plays as it mounts. */
 function SlideVideo({ src, box, muted }: { src: string; box: SlideBox; muted: boolean }) {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [clipState, setClipState] = useState<ClipState>("still")
@@ -149,6 +152,7 @@ function SlideVideo({ src, box, muted }: { src: string; box: SlideBox; muted: bo
       onEnded={showStill}
       className={cn("absolute inset-0 h-full w-full object-contain", clipState === "still" && "invisible")}
     />
+    {/* Fixed colours: a slide follows no theme */}
     {clipState !== "playing" && <span aria-hidden className="relative rounded-full bg-[#000]/60 p-3 text-[#fff]">
       <Play className="size-6 fill-current" />
     </span>}

@@ -2,7 +2,6 @@
 // re-render: counted on stubs of each piece.
 // - Trap: every backend read a tab makes on mount is stubbed in the `@/lib/client/api` mock. One left out reaches a running
 //   dev backend, and its answer re-renders every tab in the middle of a count
-// - Works with AppShell, TabManager, TabContent and the sidebar
 // - Trap: the thread socket is stubbed for the same reason: the sidebar shows the connection state, so each open and drop of a
 //   real one commits it once more
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
@@ -136,6 +135,7 @@ vi.mock("@/hooks/useResource", async (importOriginal) => {
     useResource: () => undefined,
     useResourceState: (label: string | null, resource: Resource<unknown>) => useResourceState(label, resource, resource === historiesResource),
     useResourceFamily: () => ({}),
+    useResourceFamilyState: () => ({ values: {}, errors: {} }),
   }
 })
 const settings = { tabDefaults: DEFAULT_TAB_CONFIG, ocrModel: "" }
@@ -291,18 +291,13 @@ describe("chrome mounts, tab switch and chat save renders", () => {
     expect(strip.current!.activeTabId).toBe("b")
   })
 
-  // Before the app's chrome every piece mounted 3 times, the sidebar until it joined the chrome.
-  // The Save As dialog stays one per tab: it keeps that tab's typed name, and renders nothing while closed
+  // The Save As dialog stays one per tab: it keeps that tab's typed name
   it("mounts the sidebar and pickers once, the surface and Save As dialog once per opened tab", () => {
     expect(Object.fromEntries(mounts)).toEqual({
       Sidebar: 1, TabPicker: 1, ChatPicker: 1, PiSessionPicker: 1, SaveAsModal: 3, WorkspaceSurface: 3,
     })
   })
 
-  // Before the split branch contexts and the memoized TabContent: a switch rendered { a: 2, b: 2, c: 1 }, a save { a: 1, b: 1, c: 1 }
-  // The one sidebar renders once for the tab in front. While the tab in front pushed its chat into the branch context,
-  // a switch changed that context once ({ sidebar: 2, branches: 1 }), twice when a question was revealed. While a failed
-  // quiet read retried by turning off for one commit, the real sidebar committed 3 times per switch
   it("a switch renders the two tabs it swaps, nothing else", async () => {
     expect(await count(nextTabKey)).toEqual({ a: 1, b: 1, c: 0, sidebar: 1, branches: 0 })
   })

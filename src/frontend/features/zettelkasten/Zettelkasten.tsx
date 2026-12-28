@@ -1,5 +1,4 @@
 // The user's zettelkasten as an overview: every folder with its notes as cards and a search, or a graph of the notes' links.
-// A card opens its note beside it (`Note.tsx`).
 "use client"
 
 import { useState, type ReactNode } from "react"
@@ -19,7 +18,6 @@ const SEARCH_DELAY_MS = 200
 
 const linksLabel = (links: number) => links === 1 ? "1 link" : `${links} links`
 
-/** The folders with the notes that match `query`; `onOpen` shows a note, `shownNote` is the one on screen. */
 export function Zettelkasten({ isShown, query, onQuery, shownNote, onOpen }: {
   isShown: boolean
   query: string
@@ -61,7 +59,6 @@ export function Zettelkasten({ isShown, query, onQuery, shownNote, onOpen }: {
   )
 }
 
-/** A folder's name and count over its notes; unsorted notes have no folder to rename or delete. */
 function FolderSection({ folder: { name, notes }, library, children }: { folder: NoteFolder; library: ZettelkastenLibrary; children: ReactNode }) {
   const [isRenaming, setIsRenaming] = useState(false)
   if (isRenaming) {

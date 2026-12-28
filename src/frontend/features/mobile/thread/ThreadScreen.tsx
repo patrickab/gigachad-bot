@@ -1,13 +1,5 @@
-// One agent thread on the phone (`/m/thread`): its chat, the changes of its worktree and the factory work it supervises as
-// views of one screen. The title switches to another recent session, the menu names its agent and holds the session's
-// actions and its files.
-// - The chat stays mounted under the other views, so its place and draft survive looking at the changes
-// - Changes and Factory show only for a session that has them
-// - Widgets, files and the app preview it shows open above it (`shown.tsx`)
-// - Seeing the thread clears its unread mark
-// - In the performance records it is the surface `session`, sized by its loaded items; opening the Changes view starts `open_diff`
-// - The agent's name is the summary's, so it stays when the agent was deleted; the configuration read then says why.
-//   An issue that a sign-in settles offers it beside its text
+// One agent thread on the phone (`/m/thread`): its chat and, for a session that has them, the changes of its worktree and
+// the factory work it supervises. The title switches sessions, the menu names the agent and holds the session's actions.
 "use client"
 
 import { useRouter } from "next/navigation"
@@ -15,12 +7,12 @@ import { useEffect, useState } from "react"
 import { Bot, Folder, MoreHorizontal, Plus } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
-import { SignInControl } from "@/features/sign-in/SignInControl"
+import { SignInButton } from "@/features/sign-in/SignInControl"
 import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { useThreadConfiguration, useThreadSelector } from "@/features/threads/useThread"
 import { useNowMs } from "@/hooks/useNowMs"
-import { markThreadRead, type LiveThreadState } from "@/lib/client"
+import { ApiError, markThreadRead, type LiveThreadState } from "@/lib/client"
 import { isTurnInProgress, threadAgentName } from "@/lib/domain/threads"
 import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { abbreviatePath, baseName, shortPath } from "@/lib/paths"
@@ -49,7 +41,7 @@ const selectHasOwnAgent = (state: LiveThreadState) => !!state.summary?.agent
 const selectIsRunning = (state: LiveThreadState) => isTurnInProgress(state.thread.transcript.status)
 const selectItemCount = (state: LiveThreadState) => state.isLoaded ? state.thread.transcript.items.length : undefined
 
-/** Draws nothing: apart from the screen so that a new item re-renders only this. */
+// Apart from the screen, so that a new item re-renders only this
 function SessionSurface({ threadId }: { threadId: string }) {
   const count = useThreadSelector(threadId, selectItemCount)
   useShownSurface("session", { count, isReady: count !== undefined })
@@ -124,21 +116,21 @@ export function ThreadScreen({ threadId }: { threadId: string }) {
   )
 }
 
-/** The agent the session runs with and what does not work with it now, read whenever the sheet opens. */
 function SessionAgent({ threadId }: { threadId: string }) {
   const name = useThreadSelector(threadId, selectAgentName)
   const hasOwnAgent = useThreadSelector(threadId, selectHasOwnAgent)
   const { configuration, error, readAgain } = useThreadConfiguration(name === null ? null : threadId)
   if (name === null) return null
+  // An older thread without an agent has no configuration record, which is no failure to show
+  const isMissingRecord = !hasOwnAgent && error instanceof ApiError && error.status === 404
   return (
     <div className="flex min-h-12 items-center gap-3 px-3 py-2">
       <Bot className="h-5 w-5 shrink-0 text-ink-subtle" aria-hidden="true" />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm text-ink"><span className="sr-only">Agent: </span>{name}</p>
         {configuration?.issues.map((issue) => <IssueLine key={issue.text} text={issue.text}
-          action={issue.kind === "sign_in" && <SignInControl login={issue.login} compact onChanged={readAgain} />} />)}
-        {/* Without an agent a failed read says nothing about one: an older thread has no record to read */}
-        <ErrorText>{hasOwnAgent && error ? describeError(error) : null}</ErrorText>
+          action={issue.kind === "sign_in" && <SignInButton login={issue.login} onChanged={readAgain} />} />)}
+        <ErrorText>{error && !isMissingRecord ? describeError(error) : null}</ErrorText>
       </div>
     </div>
   )

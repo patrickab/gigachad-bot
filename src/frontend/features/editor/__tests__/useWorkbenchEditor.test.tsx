@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import type { NeovimDocument, NeovimStatus } from "@/features/editor/NeovimEditor"
-import type { NeovimCommand } from "@/features/editor/neovimProtocol"
+import type { NeovimCommand, NeovimEventHandlers } from "@/features/editor/neovimProtocol"
 import { announceFileMove, type ChangeEvent } from "@/lib/client"
 
 const api = vi.hoisted(() => ({
@@ -26,13 +26,32 @@ vi.mock("@/hooks/useFollowFiles", () => ({
   },
 }))
 
+vi.mock("@xterm/xterm/css/xterm.css", () => ({}))
+vi.mock("@xterm/xterm", () => ({
+  Terminal: class {
+    rows = 24
+    cols = 80
+    loadAddon() {}
+    onData() {}
+    onBinary() {}
+    onResize() {}
+    attachCustomKeyEventHandler() {}
+    dispose() {}
+  },
+}))
+vi.mock("@xterm/addon-fit", () => ({ FitAddon: class {} }))
+vi.mock("@xterm/addon-webgl", () => ({ WebglAddon: class {} }))
+
 /** What the hook handed `useNeovimTerminal` on its latest render. */
 interface Session {
   document: NeovimDocument | null
   save: (text: string, path: string, base: string) => Promise<string>
   quit: (restart: () => void) => void
+  events: NeovimEventHandlers
 }
 const editor = vi.hoisted(() => ({
+  /** Runs the real session over `FakeSocket` instead of the fakes in `ops`. */
+  isReal: false,
   session: null as Session | null,
   status: { state: "running" } as NeovimStatus,
   ops: {
@@ -43,10 +62,10 @@ const editor = vi.hoisted(() => ({
     renameFile: vi.fn<(from: string, to: string) => boolean>(() => true),
   },
 }))
-vi.mock("@/features/editor/NeovimEditor", () => ({
-  useNeovimTerminal: (document: Session["document"], save: Session["save"], quit: Session["quit"]) => {
-    editor.session = { document, save, quit }
-    // Each command goes to its own fake, so a test names the command it expects
+vi.mock("@/features/editor/NeovimEditor", async (importActual) => {
+  const { useNeovimTerminal } = await importActual<typeof import("@/features/editor/NeovimEditor")>()
+  const useFakeNeovimTerminal: typeof useNeovimTerminal = (document, save, quit, options) => {
+    editor.session = { document, save, quit, events: options?.on ?? {} }
     const { ops } = editor
     const send = (command: NeovimCommand) => {
       switch (command.type) {
@@ -57,10 +76,37 @@ vi.mock("@/features/editor/NeovimEditor", () => ({
       }
     }
     return { unsaved: new Map(), saveUnsaved: ops.saveUnsaved, terminal: null, status: editor.status, restart: ops.restart, send }
-  },
-}))
+  }
+  return { useNeovimTerminal: (...args: Parameters<typeof useNeovimTerminal>) => (editor.isReal ? useNeovimTerminal : useFakeNeovimTerminal)(...args) }
+})
 
 import { useWorkbenchEditor } from "../useWorkbenchEditor"
+
+class FakeSocket {
+  static readonly CONNECTING = 0
+  static readonly OPEN = 1
+  static readonly CLOSED = 3
+  static instances: FakeSocket[] = []
+  readyState = FakeSocket.CONNECTING
+  frames: Record<string, unknown>[] = []
+  onopen: (() => void) | null = null
+
+  constructor() { FakeSocket.instances.push(this) }
+
+  send(data: string) { this.frames.push(JSON.parse(data)) }
+  close() { this.readyState = FakeSocket.CLOSED }
+
+  open() {
+    this.readyState = FakeSocket.OPEN
+    this.onopen?.()
+  }
+}
+
+/** The socket of the `count`th session, once it connects. */
+const socketOf = (count: number) => waitFor(() => {
+  expect(FakeSocket.instances).toHaveLength(count)
+  return FakeSocket.instances[count - 1]
+})
 
 const MAIN = "/home/me/thesis/main.tex"
 const CHAPTER = "/home/me/thesis/chapters/intro.tex"
@@ -175,14 +221,84 @@ describe("useWorkbenchEditor", () => {
     await act(() => vi.advanceTimersByTimeAsync(2000))
     expect(api.loadFileViewerText).not.toHaveBeenCalled()
 
-    // The restarted session takes a few tries to open
     editor.status = { state: "running" }
-    act(() => result.current.restart())
-    await act(() => vi.advanceTimersByTimeAsync(2000))
     editor.ops.openFile.mockReturnValue(true)
+    act(() => result.current.restart())
     await act(() => vi.advanceTimersByTimeAsync(2000))
     expect(api.loadFileViewerText).toHaveBeenCalledExactlyOnceWith(CHAPTER)
     expect(result.current.shownText).toBe(textOf(CHAPTER))
+  })
+
+  it("keeps a file open in Neovim, whose text may be unsaved, when a jump to its line fails", async () => {
+    const { result, session, props } = await openEditor()
+    act(() => session().events.open_failed?.({ type: "open_failed", path: MAIN, message: "Neovim did not answer" }))
+    expect(props.onNotice).toHaveBeenLastCalledWith("Neovim did not answer")
+    expect(session().document).not.toBeNull()
+    await result.current.saveAll()
+    expect(editor.ops.saveUnsaved.mock.calls.map(([path]) => path)).toEqual([MAIN])
+  })
+
+  describe("while the session is starting", () => {
+    beforeEach(() => {
+      editor.isReal = true
+      FakeSocket.instances = []
+      vi.stubGlobal("WebSocket", FakeSocket)
+      vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
+    })
+    afterEach(() => {
+      cleanup()
+      editor.isReal = false
+      vi.unstubAllGlobals()
+    })
+
+    /** An editor whose session connects, after a line of `MAIN` and then `CHAPTER` were asked for. */
+    async function openWhileStarting() {
+      const view = await openEditor()
+      act(() => view.result.current.reveal(MAIN, 3))
+      view.rerender({ path: CHAPTER })
+      await waitFor(() => expect(view.synced().has(CHAPTER)).toBe(true))
+      return view
+    }
+
+    it("opens files and takes renames once the session is ready, once and in order", async () => {
+      const { rerender } = await openWhileStarting()
+      act(() => announceFileMove({ from: CHAPTER, to: RENAMED }))
+      rerender({ path: RENAMED })
+      const socket = await socketOf(1)
+      expect(socket.frames).toEqual([])
+
+      act(() => socket.open())
+      expect(socket.frames[0]).toMatchObject({ type: "open", path: MAIN, content: textOf(MAIN) })
+      expect(socket.frames.slice(1)).toEqual([
+        { type: "open_file", path: MAIN, line: 3 },
+        { type: "open_file", path: CHAPTER },
+        { type: "renamed", from: CHAPTER, path: RENAMED },
+      ])
+    })
+
+    it("shows a line asked for before the first file is read", async () => {
+      const reading = Promise.withResolvers<string>()
+      api.loadFileViewerText.mockReturnValue(reading.promise)
+      const { result } = renderHook(() => useWorkbenchEditor({ path: MAIN, enabled: true, ...callbacks() }))
+      act(() => result.current.reveal(MAIN, 7))
+      await act(async () => reading.resolve("text"))
+
+      const socket = await socketOf(1)
+      act(() => socket.open())
+      expect(socket.frames.slice(1)).toEqual([{ type: "open_file", path: MAIN, line: 7 }])
+    })
+
+    it("sends nothing that waited for a closed session to the next one", async () => {
+      const { result } = await openWhileStarting()
+      const closed = await socketOf(1)
+      act(() => result.current.restart())
+      const next = await socketOf(2)
+
+      act(() => next.open())
+      // The file in front, without the line asked for before
+      expect(next.frames.map(({ type, path }) => ({ type, path }))).toEqual([{ type: "open", path: MAIN }, { type: "open_file", path: CHAPTER }])
+      expect(closed.frames).toEqual([])
+    })
   })
 
   it("saves each file under the path Neovim names, one write at a time", async () => {

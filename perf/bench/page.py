@@ -342,7 +342,7 @@ def run_desktop(page: Page, sample: Sample) -> None:
     show_in_sidebar(page, sample.name)
     page.click('nav[aria-label="Workspace"] button', OPENED_FILE)
     # The file's editor, or Neovim where the user chose it
-    page.wait_until(f"{_visible('main textarea')}?.value || {_visible('main [data-terminal]')}")
+    page.wait_until(f"{_visible('main textarea')}?.value || {_visible('main [data-owns-keys]')}")
     open_new_tab(page)
     page.click_label(f"More actions for {sample.name}")
     page.click_label(f"Open diff for {sample.name}")

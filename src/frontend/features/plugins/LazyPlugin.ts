@@ -1,4 +1,4 @@
-// The plugin tab's entry point for the app shell, loaded on first render so no plugin code is in the start page's bundle.
+// Loads the plugin tab on first render, so no plugin code is in the start page's bundle.
 "use client"
 
 import dynamic from "next/dynamic"

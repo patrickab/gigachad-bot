@@ -1,7 +1,5 @@
-// The store's tab of Pi packages: npm packages with the `pi-package` keyword (what pi.dev/packages lists), with the commands to try and install one.
-// - Asks the public npm registry straight from the browser, which it allows (CORS `*`): search and each package's `latest`
-// - Installed marks come from Pi's user settings (`GET /api/pi/packages`) and are optional: a failed or slow read is ignored
-// - Installs nothing itself, the user runs the copied command
+// The store's tab of Pi packages: npm packages with the `pi-package` keyword, with the commands to try and install one.
+// It installs nothing itself; the installed marks are left out when they cannot be read in time.
 "use client"
 
 import { useEffect, useState } from "react"
@@ -13,6 +11,7 @@ import { describeError } from "@/lib/utils"
 import { defineStoreTab, type StoreEntry, type StorePage, type StoreRequest } from "./defineStoreTab"
 import { compactNumber, CopyRow, StoreChips, StoreDetail, StoreSection } from "./StoreDetail"
 
+// Asked straight from the browser, which the registry's CORS allows
 const REGISTRY = "https://registry.npmjs.org"
 const PAGE_SIZE = 50
 const INSTALLED_MARKS_TIMEOUT_MS = 2000
@@ -26,10 +25,8 @@ interface PiPackage extends StoreEntry {
   repositoryUrl: string | null
 }
 
-/** The `pi` manifest of a package's `package.json`: the resources it brings. */
 type PiManifest = Partial<Record<typeof RESOURCE_KINDS[number], string[]>>
 
-/** One hit of npm's `/-/v1/search`, the fields used here. */
 interface SearchHit {
   downloads?: { monthly?: number }
   package: {
@@ -67,7 +64,6 @@ async function fetchInstalledNames(signal: AbortSignal): Promise<Set<string>> {
   return new Set(installed.flatMap(({ npm }) => npm ? [npm] : []))
 }
 
-/** The cursor is npm's offset of the next page. */
 async function searchPiPackages({ query, cursor, signal }: StoreRequest): Promise<StorePage<PiPackage>> {
   const offset = Number(cursor ?? 0)
   const parameters = new URLSearchParams({ text: `keywords:pi-package ${query}`.trim(), size: String(PAGE_SIZE), from: String(offset) })
@@ -95,7 +91,7 @@ async function fetchManifest(name: string, signal: AbortSignal): Promise<PiManif
   return pi ?? {}
 }
 
-/** A repository URL as npm writes it (`git+https://….git`, `git://`, `git@host:owner/repo`) as the page a browser opens. */
+/** The browser page of a repository URL as npm writes it: `git+https://….git`, `git://`, `git@host:owner/repo`. */
 export function webUrl(repository: string): string {
   return repository
     .replace(/^git\+/, "")
@@ -108,7 +104,6 @@ function repositoryLabel(url: string): string {
   return /^https?:\/\/(www\.)?github\.com\//.test(url) ? "GitHub" : "Repository"
 }
 
-/** The manifest of `name`, the request cancelled once the view moves on. */
 function useManifest(name: string): { manifest?: PiManifest; error: unknown } {
   const [answer, setAnswer] = useState<{ name: string; manifest?: PiManifest; error: unknown } | null>(null)
   useEffect(() => {

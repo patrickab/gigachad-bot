@@ -1,7 +1,4 @@
-// The phone's canvas channel list (`/m/canvases`): the global canvases, then each project's, grouped by project.
-// - A document is a canvas when its path ends in `.canvas`; every other document stays out of the list
-// - Reads the shared document lists of `@/lib/client` and keeps them current through `watchDocumentLists` while shown
-// - Archived projects are left out, as in the desktop sidebar; a project without canvases shows no group
+// The phone's list of canvases: the global ones, then each project's. Archived projects are left out, as on the desktop.
 "use client"
 
 import { useEffect } from "react"
@@ -21,13 +18,11 @@ export function isCanvasPath(path: string): boolean {
   return path.endsWith(CANVAS_EXTENSION)
 }
 
-/** A canvas's name as listed: its display name without the `.canvas` extension. */
 export function canvasName(nameOrPath: string): string {
   const fileName = nameOrPath.split("/").pop() ?? nameOrPath
   return fileName.endsWith(CANVAS_EXTENSION) ? fileName.slice(0, -CANVAS_EXTENSION.length) : fileName
 }
 
-/** Every global and project canvas, grouped by project. */
 export function CanvasList() {
   const projects = useResourceOnMount(projectsResource)
   const activeProjects = projects.value?.filter((project) => !project.archived) ?? []

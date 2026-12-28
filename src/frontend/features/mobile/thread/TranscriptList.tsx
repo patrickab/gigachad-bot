@@ -1,13 +1,6 @@
-// The phone's scrolling transcript of one agent thread, smooth on thousands of items without a virtualization library.
-// - At the bottom renders only the newest `PAGE_SIZE` items; nearing the top of them adds a page and keeps the reader's place.
-//   "Show earlier" does the same by hand, e.g. when grouped steps leave nothing to scroll
-// - Rows skip layout and paint off screen (`content-visibility: auto`) and are memoized per item, so a streamed delta
-//   re-renders the streaming row only
-// - Consecutive tool calls and thoughts are one row (`StepGroup`): the phone shows what was said, the steps open on tap
-// - Follows the bottom while the reader is there; scrolled up, the first shown item is held, so new items neither remove
-//   what is being read nor move it. Back at the bottom only the newest page is shown again
-// - The thread opens with its newest items; the rest arrives in the background, at once when the reader scrolls up, and changes nothing they see
-// - Reads the transcript through `useThreadSelector`: it is the only part of the conversation that re-renders per delta
+// The phone's scrolling transcript of one agent thread, smooth on thousands of items.
+// - Shows the newest items and adds earlier ones as the reader nears the top, or by "Show earlier"
+// - Follows the bottom while the reader is there; scrolled up, what is being read stays put
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react"
@@ -20,9 +13,9 @@ import { StepGroup, TranscriptItemView, TranscriptThreadContext } from "./transc
 import { transcriptRows } from "./transcriptRows"
 
 const PAGE_SIZE = 200
-/** Show the earlier page while the reader is still this far below the top, so scrolling up continues into it. */
+// Ahead of the top, so that scrolling up continues into the earlier page
 const SHOW_EARLIER_ROOT_MARGIN = "800px 0px 0px 0px"
-/** How close to the bottom (px) still counts as reading the newest item. */
+/** How close to the bottom still counts as reading the newest item. */
 const BOTTOM_SLACK_PX = 48
 const ROW_CLASS = "[contain-intrinsic-size:auto_64px] [content-visibility:auto]"
 
@@ -55,7 +48,6 @@ interface TranscriptItemsProps {
   onLoadEarlier?: () => void
 }
 
-/** The scrolling items themselves, also for a transcript that is only read (a factory agent's session). */
 export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: TranscriptItemsProps) {
   /** Index of the first shown item once the reader scrolled up or asked for earlier ones, null while the newest page is followed. */
   const [heldFirstShown, setHeldFirstShown] = useState<number | null>(null)
@@ -64,8 +56,8 @@ export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: 
   const listRef = useRef<HTMLOListElement>(null)
   const isFollowingRef = useRef(true)
   const earlierRef = useRef<HTMLButtonElement>(null)
-  /** Distance from the content's end to the view's top before a page was put in front, to keep the reader's place: unlike the
-   *  height added, it stays right when the browser's scroll anchoring moved the view already. */
+  // Measured from the content's end: unlike the height added, it stays right when the browser's scroll anchoring already
+  // moved the view
   const placeBeforePrependRef = useRef<number | null>(null)
 
   const newestPageStart = Math.max(0, items.length - PAGE_SIZE)

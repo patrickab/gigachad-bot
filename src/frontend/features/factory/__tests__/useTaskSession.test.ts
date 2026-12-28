@@ -1,6 +1,3 @@
-// Tests of an agent's session transcript with the session read and the notice socket faked: when it is read, and when the
-// transcript object changes.
-// - The pause on a hidden page is tested in useTaskTimeline.test.ts: both hooks read through `useFactoryNotices`
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, renderHook } from "@testing-library/react"
 import { RUNNING_FALLBACK_MS } from "@/hooks/useFactoryNotices"
@@ -21,7 +18,7 @@ const read = (count: number, complete = true): LegacySessionItems => ({
 
 const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
-/** A notice that arrives when no read rests any more. */
+/** A notice after the rest that follows a read. */
 async function notify(topics: FactoryTopic[] = ["session:s1"]) {
   await advance(NOTICE_REST_MS)
   act(() => sendNotice(topics))
@@ -92,6 +89,28 @@ describe("useTaskSession", () => {
     await advance(0)
     expect(api.fetchLegacySessionItems.mock.calls).toEqual([["s1"]])
     expect(hook.result.current.transcript?.items).toHaveLength(1)
+  })
+
+  it("shows nothing of the former session once the id changes, not even its read still under way", async () => {
+    const hook = await mountSession()
+    let answerFormer: (items: LegacySessionItems) => void = () => {}
+    let answerNew: (items: LegacySessionItems) => void = () => {}
+    api.fetchLegacySessionItems.mockImplementation((id) => new Promise((resolve) => {
+      if (id === "s1") answerFormer = resolve
+      else answerNew = resolve
+    }))
+    await notify()
+    expect(hook.result.current.transcript?.items).toHaveLength(1)
+
+    hook.rerender({ sessionId: "s2" })
+    expect(hook.result.current).toEqual({ transcript: null, error: "" })
+    answerFormer(read(3))
+    await advance(0)
+    expect(hook.result.current.transcript).toBeNull()
+
+    answerNew(read(2))
+    await advance(0)
+    expect(hook.result.current.transcript?.items).toHaveLength(2)
   })
 
   it("reads nothing while its pane is not shown, and once when it shows again", async () => {

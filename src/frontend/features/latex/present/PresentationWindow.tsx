@@ -1,5 +1,4 @@
-// One window of a talk: loads the deck's PDF, turns keys into slide changes (`useSlidePosition`) and shows
-// `SlideView` (audience) or `PresenterView`. The audience's black is fixed, a projected slide follows no theme.
+// One window of a talk, the audience's or the presenter's: loads the deck's PDF and turns keys into slide changes.
 "use client"
 
 import { useMemo, useState } from "react"
@@ -16,7 +15,7 @@ import { FALLBACK_ASPECT, SlideView } from "./SlideView"
 import { useAudienceWindow } from "./useAudienceWindow"
 import { useSlidePosition } from "./useSlidePosition"
 
-/** Fullscreen needs a user gesture, so this only runs from a key or click handler. */
+// Browsers allow fullscreen only from a user gesture
 function enterFullscreen() {
   if (!document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {})
 }
@@ -27,7 +26,7 @@ function exitFullscreen() {
 
 type Deck = { pdf: PdfDocument; aspects: number[] }
 
-/** One presentation window: `audience` shows the slide alone on black, `presenter` adds the next slide, notes and a timer. The slide follows every window on `channel`. */
+/** The slide follows every window on `channel`. */
 export function PresentationWindow({ pdfUrl, role, channel }: PresentParams) {
   const [deck, setDeck] = useState<Deck | null>(null)
   const [timerResets, setTimerResets] = useState(0)
@@ -84,6 +83,7 @@ export function PresentationWindow({ pdfUrl, role, channel }: PresentParams) {
     onLoadSuccess={load}
     loading={<LoadingPlaceholder size="fill" />}
     error={<div className="flex h-full items-center justify-center text-sm text-ink-faint">Could not load the PDF</div>}
+    // A projected slide follows no theme
     className={cn("h-dvh", role === "audience" ? "bg-[#000]" : "bg-paper text-ink")}
   >
     {deck && (role === "audience"

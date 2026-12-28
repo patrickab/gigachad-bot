@@ -1,10 +1,9 @@
-// Saving the unsaved text of an open document editor before the document moves to another place, where a new editor reads the stored text.
-// - `TextDocumentEditor` registers itself; whoever takes a document out of its tab or window calls `saveOpenDocument` first
+// Saves the unsaved text of open document editors. Call `saveOpenDocument` before taking a document out of its tab or window: the editor there reads the stored text.
 import { useEffect, useEffectEvent } from "react"
 
 const editors = new Map<string, Set<() => Promise<boolean>>>()
 
-/** Let `saveOpenDocument(path)` run `save`, which answers false when the text was not stored. The editor tells the user why. */
+/** Let `saveOpenDocument(path)` run `save`, which answers false when the text was not stored and tells the user why. */
 export function useSavesOnMove(path: string, save: () => Promise<boolean>) {
   const saveNow = useEffectEvent(save)
   useEffect(() => {

@@ -5,7 +5,7 @@ const UNIFIED = { lineCount: 239, split: false, hasNotes: false }
 
 describe("offScreenStyle", () => {
   it("skips a unified section off screen and reserves header, list padding and line heights", () => {
-    expect(offScreenStyle(UNIFIED)).toEqual({ contentVisibility: "auto", containIntrinsicBlockSize: "4836px" })
+    expect(offScreenStyle(UNIFIED)).toEqual({ contentVisibility: "auto", containIntrinsicBlockSize: "302.25rem" })
   })
 
   it.each([

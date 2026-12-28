@@ -1,6 +1,4 @@
-// The workbench's document as a view that floats and snaps (`components/ui/snap-view`), while its chat fills the tab.
-// - The tab renders the document wherever it shows (`OwnSnapContent`), so Neovim, its unsaved text and a running build go on
-// - A framed document shows one pane; its bar switches between Neovim and the rendered file. The split is the tab's alone
+// The workbench's document as a view that floats and snaps, while its chat fills the tab.
 "use client"
 
 import { useId } from "react"
@@ -22,13 +20,12 @@ export const workbenchView = defineSnapView({
   tabItem: ({ path, projectSlug }) => fileItem(path, projectSlug, true),
 })
 
-/** Where a workbench's document shows: `isFramed` once it left the tab, also while it is put away. */
 export interface WorkbenchSnap {
   id: string
+  /** True once the document left the tab, also while it is put away. */
   isFramed: boolean
 }
 
-/** Where the document of the enclosing tab's workbench shows. */
 export function useWorkbenchSnap(): WorkbenchSnap {
   const loose = useId()
   const id = ownedViewId(workbenchView.kind, useTabId() ?? loose)

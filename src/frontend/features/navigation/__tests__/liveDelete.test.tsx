@@ -68,11 +68,10 @@ const emit = (key: string, operation: ChangeEvent["operation"]) => act(() => {
   for (const listener of fixtures.listeners) listener({ seq: 1, resource_kind: "document", resource_key: key, version: null, operation, device_id: "other" })
 })
 
-/** One tab showing `item`, in the shape the sidebar opens it. */
 const tabShowing = (item: WorkspaceItem) =>
   ({ ...nextTab(), ...showingItem(item) })
 
-/** The app's one sidebar beside a tab manager's tabs under the real undo provider, with tabs of the paper project open and the note's tab frontmost. */
+/** The sidebar and tab manager with tabs of the paper project open, the note's in front. */
 async function renderWorkspace(openTabs = true) {
   const manager = createRef<TabManagerHandle>()
   const view = render(
@@ -84,7 +83,7 @@ async function renderWorkspace(openTabs = true) {
       </>}>{null}</TabManager>
     </UndoDeleteProvider>,
   )
-  // The tree can suspend on its first render (a lazy module that loads slowly under load): wait for it to mount.
+  // A lazy module can suspend the tree's first render
   await waitFor(() => expect(manager.current).not.toBeNull())
   const initial = manager.current!.getTabs()[0]
   const workbench = tabShowing({ kind: "workbench", path: `${FOLDER}/paper.tex`, projectSlug: "proj", texFolder: FOLDER })
@@ -98,10 +97,8 @@ async function renderWorkspace(openTabs = true) {
 }
 
 const shownPaths = (manager: RefObject<TabManagerHandle | null>) => manager.current!.getTabs().map((tab) => tab.workspaceItem?.path ?? null)
-/** The project's rows in the sidebar. */
 const sidebar = (view: RenderResult) => within(view.getByLabelText("Proj contents"))
 
-/** The app shell's one subscription that keeps the shared lists current. */
 let stopWatching = () => {}
 let stopFollowingMoves = () => {}
 
@@ -138,7 +135,7 @@ describe("deleting a folder entry", () => {
     expect(api.removeDocument).not.toHaveBeenCalled()
     expect(manager.current!.getTabs()).toHaveLength(4)
 
-    // After a tab switch the sidebar keeps the row hidden while the delete is still undoable and hears no change event of this device's commit.
+    // This device gets no change event for its own delete
     act(() => manager.current!.switchToTab(initial.id))
     expect(sidebar(view).queryByRole("button", { name: "paper" })).not.toBeInTheDocument()
     expect(await sidebar(view).findByRole("button", { name: "notes.md" })).toBeInTheDocument()
@@ -271,7 +268,6 @@ describe("a tab switch in the app's one sidebar", () => {
     fireEvent.click(await sidebar(view).findByRole("button", { name: "paper" }))
     const row = await sidebar(view).findByRole("button", { name: "paper.tex" })
 
-    // The workbench tab shows the file: the row switches there
     row.focus()
     fireEvent.click(row)
     expect(view.container.querySelector(".workspace-tab:not([aria-hidden='true'])")).not.toBe(view.container.querySelector(".workspace-tab"))

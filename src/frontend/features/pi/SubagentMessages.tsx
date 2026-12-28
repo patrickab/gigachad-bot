@@ -1,5 +1,5 @@
-// Renderers of the subagent extension's custom messages (`intercom_message`, `subagent-notify`) as folded cards.
-// Registers itself on import with ./renderers.
+// The cards of messages the pi-subagents and pi-intercom extensions put into a transcript: a child or peer session wrote, or a
+// background run settled. One line, unfolding to the text. Importing this module registers them.
 "use client"
 
 import { ChevronRight } from "lucide-react"
@@ -11,11 +11,6 @@ import type { CustomMessage } from "./types"
 
 const str = (value: unknown): string | undefined => typeof value === "string" && value ? value : undefined
 
-/**
- * Cards for the messages the user's pi-subagents and pi-intercom extensions inject into the transcript:
- * `intercom_message` (a child or peer session writes to this one) and `subagent-notify` (a background run settled).
- * A quiet one-line summary, the full text folds open on demand. Both read their `details` leniently.
- */
 function Card({ source, summary, body }: { source: string; summary: string; body: string }) {
   const folds = body.trim() !== "" && body.trim() !== summary.trim()
   const head: ReactNode = (
@@ -41,7 +36,7 @@ function Card({ source, summary, body }: { source: string; summary: string; body
   )
 }
 
-/** The message text without the `**From …**` header and delivery metadata `pi-intercom` prepends to it. */
+/** The sender and the text without the `**From …**` header pi-intercom puts before it. */
 function intercomBody(message: CustomMessage): { source: string; body: string } | null {
   const details = isRecord(message.details) ? message.details : undefined
   const from = details && isRecord(details.from) ? details.from : undefined

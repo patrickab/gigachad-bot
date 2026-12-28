@@ -1,11 +1,12 @@
-// The Changes view of a phone thread: the state of its workspace, its steps to the target, the actions the factory accepts now (the desktop's rules,
-// `features/threads/threadWorkspace`), its preview and its diff with review comments, which go to the thread's agent.
+// The Changes view of a phone thread: its workspace's state, steps and actions, the preview, and the diff with review
+// comments, which go to the thread's agent.
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
 import { GitBranch, Eye, RefreshCw } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
+import { useReviewNotes } from "@/features/editor/diff/review"
 import { useBranchDiff, useBranchReview } from "@/features/editor/diff/useBranchDiff"
 import { ACTION_LABELS, ACTION_REQUESTS, offeredActions, useThreadWorkspaceState, workspaceStatus } from "@/features/threads/threadWorkspace"
 import { WorkspaceSteps } from "@/features/threads/WorkspaceSteps"
@@ -68,10 +69,10 @@ function WorkspaceCard({ threadId, workspace, isRunning, onRefresh, onPreview }:
 
 function WorkspaceChanges({ threadId, workspace, onPreview, isRunning }: { threadId: string; workspace: ThreadWorkspace; onPreview: (() => void) | null; isRunning: boolean }) {
   const [reads, setReads] = useState(0)
-  // A turn that ended changed the files
   const readDiff = useCallback(() => readThreadWorkspaceDiff(threadId), [threadId])
+  // `isRunning` reads again once a turn ended, as it changed the files
   const { files, error } = useBranchDiff(readDiff, `${reads}|${isRunning}|${workspace.state}`, true)
-  const review = useBranchReview(`workspace-diff:${threadId}`, files, {
+  const review = useBranchReview(useReviewNotes(`workspace-diff:${threadId}`), files, {
     canSend: true,
     send: (text) => sendToThread(threadId, text, [], isRunning ? "steer" : "prompt"),
   })

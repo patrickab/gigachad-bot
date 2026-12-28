@@ -1,12 +1,5 @@
-// The phone composer (contract mobile-ui): one card with a growing text field over its controls: attach, the caller's pickers,
-// dictation, Stop while a run streams, and Send. Where the session allows sending into a run, the user picks steer (into
-// the running turn) or follow-up (after it).
-// - Send is a button, never Enter: the phone keyboard's Enter writes a new line
-// - The draft lives in `drafts.ts`, which also carries the send: the field empties at once and stays editable, and a rejection
-//   of `onSend` puts the message back in front of what was typed since, with the reason
-// - What `onInterrupt` hands back (held follow-ups) goes in front of the draft
-// - A send into an idle conversation is recorded as `send` where `sendRecord` is given; the view that paints it marks its steps
-// - Dictation shows only where the browser gives a page the microphone (a secure address)
+// The phone's message composer: a growing text field with attach, dictation, Stop and Send, and steer or follow-up while a
+// run goes on. Send is a button only, as the phone keyboard's Enter writes a new line; a rejected send returns to the field.
 "use client"
 
 import { useCallback, useRef, useState, type FormEvent, type ReactNode, type SetStateAction } from "react"
@@ -29,30 +22,25 @@ const QUEUE_MODES: { mode: QueueMode; label: string }[] = [
 
 export interface MobileComposerProps {
   isRunning: boolean
-  /** Nothing can be sent or stopped yet, e.g. before the session is read. */
   disabled?: boolean
   /** Rejects to put the message back into the draft; the rejection's message is shown. */
   onSend: (text: string, mode: ComposerSendMode, files: readonly File[]) => Promise<void>
-  /** Stops the run; resolves what to put back into the draft. Absent: the composer has nothing to stop. */
+  /** Stops the run; resolves what to put back into the draft. */
   onInterrupt?: () => Promise<DraftMessage>
-  /** While running, offer steer or follow-up; absent, sending waits until the run ends. */
+  /** While running, offer steer or follow-up; else sending waits until the run ends. */
   canSendWhileRunning?: boolean
-  /** Shown above the field, e.g. the messages waiting; it may add to the draft. */
+  /** Shown above the field, e.g. the messages waiting. */
   above?: (addToDraft: (added: DraftMessage) => void) => ReactNode
-  /** Why the oldest queued message did not go out, with a button that takes them all back into the draft. */
+  /** Why the oldest queued message did not go out; offers to take all of them back into the draft. */
   waiting?: string | null
-  /** While a queued message is being sent, none can be taken back. */
   isSendingQueued?: boolean
-  /** Controls of the action row, e.g. a model picker. */
   controls?: ReactNode
   /** The file types to attach, as an input's `accept`; absent, the composer takes no files. */
   accept?: string
-  /** Names the conversation's draft in `drafts.ts`. */
   draftKey: string
   /** Records a send as `send`; `key` names the conversation that will paint it. Absent where no view paints one. */
   sendRecord?: { key?: string }
   placeholder?: string
-  /** The field's height in lines while it is empty. */
   minRows?: number
 }
 

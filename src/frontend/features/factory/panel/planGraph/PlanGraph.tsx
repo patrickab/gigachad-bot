@@ -1,6 +1,4 @@
-// The plan graph of the factory overview: the drawing surface, whose cards open as pages (`onOpen`).
-// - What is open and the camera belong to the surface, which also brings a newly selected card into view
-// - Loaded only through ./LazyPlanGraph.ts; fills its parent's box
+// The plan graph of the factory overview: plans with their waves and tasks, whose cards open as pages.
 "use client"
 
 import { useCallback, useLayoutEffect, useRef, type ReactElement } from "react"
@@ -18,18 +16,17 @@ interface PlanGraphProps {
   factsById: ReadonlyMap<string, NodeFacts>
   /** Must stay the same object while its content does: a new one lays the graph out again. */
   shownPlanIds: ReadonlySet<string>
-  /** The node whose page is open, null without one. */
   selectedId: string | null
   onOpen: (node: WorkNode) => void
   /** A press beside the cards. */
   onClear?: () => void
-  /** The ended plans whose waves and agents `work` and `graphNodes` lack; null when they hold all. */
+  /** null when `work` holds all ended plans. */
   unloadedPlans?: UnloadedPlans | null
   /** The plan the graph is about, which starts with its waves in sight; null for a graph of many. */
   focusPlanId?: string | null
 }
 
-/** The plans of `shownPlanIds` with their waves and tasks. */
+/** Fills its parent's box. */
 export function PlanGraph({
   work, factsById, shownPlanIds, selectedId, onOpen, onClear, unloadedPlans = null, focusPlanId,
 }: PlanGraphProps): ReactElement {

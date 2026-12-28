@@ -1,19 +1,17 @@
-// The model a tab's chat starts with: the user's most recently used one (`last_model`). Never hardcode a fallback name here.
-// - One the catalog does not serve leaves the chat without a model, so the user picks one instead of getting a failed answer
-// - A tab's own model that is gone counts as none: the tab may have kept it from an earlier visit
-// - An Ollama that does not answer lists no models: a tab's local model then stays, so its chat never moves to a cloud model
+// The model a tab's chat starts with: the user's last used one, none when the catalog does not serve it.
+// Never fall back to a hardcoded model.
 import { useEffect } from "react"
 import { useTab } from "@/contexts/TabContext"
 import type { ModelsResponse } from "@/lib/domain/types"
 import { gatewayModelId, servedModel } from "@/lib/models"
 import { useUserSetting } from "@/lib/settings/userSettings"
 
-/** Whether `model` is a local one while the catalog lists none at all: Ollama may just be down. */
+// Ollama may just be down: the tab's local model stays, so its chat never moves to a cloud model
 function isUnreachable(catalog: ModelsResponse | null, model: string): boolean {
   return catalog?.ollama.length === 0 && gatewayModelId(model).startsWith("ollama/")
 }
 
-/** Seed the enclosing tab's blank or gone model; `catalog` is null while it loads. A served model picked in the tab stays. */
+/** Seed the enclosing tab's blank or gone model; `catalog` is null while it loads. */
 export function useSeedModel(catalog: ModelsResponse | null): void {
   const { tab: { config: { selectedModel } }, updateConfig } = useTab()
   const [lastModel] = useUserSetting("last_model")

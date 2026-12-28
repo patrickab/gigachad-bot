@@ -1,6 +1,5 @@
-// The phone's model picker of an agent thread: the harness catalog's models in the model sheet, grouped by harness.
-// - Only available harnesses with models are offered; a current model the catalog does not list still shows, unpickable
-// - A pick keeps the thinking level where the new model offers it (`modelRefFor`, shared with the desktop)
+// The phone's model picker of an agent thread: the available models grouped by harness. A pick keeps the thinking level
+// where the new model offers it.
 "use client"
 
 import { usePreviewModels } from "@/hooks/usePreviewModels"

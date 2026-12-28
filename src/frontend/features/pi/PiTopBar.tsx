@@ -1,13 +1,5 @@
-// A Pi tab's top bar and composer readouts: model and thinking controls, context use, session cost and cache share,
-// and the composer's repo label, which opens the
-// repo's `.docs` wiki view (./RepoWiki) when it has one.
-// - Active agents: the count is `stats.subActive`, the factory's active agent rows (`header.activeAgents`) the view counted; with an agent
-//   window host (`useAgentWindow`) the count opens one `AgentLine` per row, each opening that agent's window
-// - The side panel's bar (`PiPanelBar`) shows a Pi session's header or an agent thread's (./ThreadView), the latter with its harness choice
-// - A Pi tab on an agent thread shows its harness choice before the thinking level, and its cost and cached share from the
-//   thread's usage (`ThreadComposerUsage`, `useThreadUsage` of features/threads); a harness without cost shows the cached share only.
-//   A Pi tab adds its factory agents' cost in brackets (`subCost`), a docked thread does not
-// - Context readout: a breakdown (any harness with `contextUsage`) opens `ContextUsagePopover`; without one it is the total alone
+// The controls and readouts of an agent session: its bar (harness, thinking level, model, running factory agents, context use)
+// in a Pi tab or a side panel, and the composer's cost, cached share and repo label.
 "use client"
 
 import { ArrowLeft, Check, LoaderCircle, Plus } from "lucide-react"
@@ -34,15 +26,12 @@ import { useAgentWindow, type OpenAgentWindow } from "@/features/factory/panel/a
 import { RepoWikiPanel, useRepoDocsFolder } from "./RepoWiki"
 import { useThreadUsage } from "@/features/threads/threadUsage"
 
-/** What the top bar's readout reads of a session: its working agents and the current context window use (F3). */
 export interface PiUsageStats {
-  /** Factory agents of the session working now, added by the view. */
-  subActive?: number
   /** Absent without a model, `tokens`/`percent` null right after a compaction until the next reply. */
   contextUsage?: { tokens: number | null; contextWindow: number; percent: number | null }
 }
 
-/** The session's model and thinking level as a header shows and changes them, with every model Pi offers it (`get_available_models`). */
+/** The session's model and thinking level as a header shows and changes them, with every model the harness offers. */
 export interface PiModelControls {
   model: PiModel | null
   models: PiModel[]
@@ -56,7 +45,6 @@ export interface PiModelControls {
 /** The app's model dropdown as chats get it: the user's catalog, its saves, Manage models and default models. */
 export type PiCatalogProps = Omit<ComponentProps<typeof ModelDropdown>, "selectedModel" | "onSelect" | "pickModels">
 
-/** What a Pi tab's top bar or a side panel's bar shows: a Pi session's header or an agent thread's, which adds its harness choice. */
 export interface PiPanelHeader {
   tone: StatusTone
   sessionName?: string
@@ -65,32 +53,18 @@ export interface PiPanelHeader {
   harnessChoice?: HarnessChoice
 }
 
-/**
- * The session's thinking level: the model's ladder as a labelled pill, `◐ high`, so it reads like the harness and model pills beside it.
- * Nothing for a model without reasoning (`["off"]`).
- */
+/** The model's thinking levels as a labelled pill; nothing for a model without reasoning (`["off"]`). */
 export function PiThinkingSelector({ controls }: { controls: PiModelControls }) {
   const levels = controls.thinkingLevel && controls.thinkingLevels.length > 1 ? controls.thinkingLevels : []
   return <ReasoningSelector levels={levels} reasoningEffort={controls.thinkingLevel ?? ""} onReasoningChange={controls.onThinking} placement="below" />
 }
 
-/**
- * The pick list for a session's harness, as one tab.
- *
- * Pi is the special harness: it bundles many providers behind one catalog, so its sessions offer the catalog's Pi picks, per provider. Every
- * other harness (Claude, Codex) is a proprietary one provider, its models the whole list whatever the catalog holds: `label` names it.
- */
 /** Pi bundles many providers under its id; any other harness (Claude, Codex) names only its own models. */
 function bundlesProviders(harness: string, controls: PiModelControls): boolean {
   return controls.models.some((model) => model.provider !== harness)
 }
 
-
-/**
- * What the pick list offers: Pi's catalog picks per provider, or a proprietary harness's kept models as one tab named after it.
- *
- * Nothing kept yet (`picks` null) offers every model the harness has, so a fresh harness never opens empty.
- */
+/** Pi's catalog picks per provider, or a proprietary harness's kept models as one tab, all of them while none are kept (`picks` null). */
 function offeringCatalog(catalog: ModelsResponse, harness: string, label: string, controls: PiModelControls, picks: string[] | null): ModelsResponse {
   const offered = catalogOffering(catalog, new Set(controls.models.map(piGatewayId)))
   if (bundlesProviders(harness, controls)) return offered
@@ -98,7 +72,6 @@ function offeringCatalog(catalog: ModelsResponse, harness: string, label: string
   return { ...offered, providers: [{ provider_id: harness, label, models: picks ? all.filter((id) => picks.includes(id)) : all }] }
 }
 
-/** Manage models for a proprietary harness: every model it has, each kept in or left out of the pick list. */
 function HarnessModelSettings({ label, models, picks, onPicks, back }: { label: string; models: string[]; picks: string[] | null; onPicks: (picks: string[]) => void; back: () => void }) {
   const kept = picks ?? models
   const toggle = (id: string) => onPicks(kept.includes(id) ? kept.filter((item) => item !== id) : [...kept, id])
@@ -120,17 +93,10 @@ function HarnessModelSettings({ label, models, picks, onPicks, back }: { label: 
   </>
 }
 
-/**
- * The session's model: the app's dropdown over the user's catalog (`modelProps`), as a chat's.
- *
- * Pi sessions offer the catalog's Pi picks and open Manage models like a chat's. A proprietary harness offers the models kept for it in the
- * browser, and its Manage models lists every model the harness has to keep or drop.
- * Nothing until the harness names its models.
- */
+/** The app's model dropdown for a harness session; nothing until the harness names its models. */
 export function PiModelDropdown({ controls, modelProps, harnessChoice }: {
   controls: PiModelControls
   modelProps: PiCatalogProps
-  /** The session's harness, switchable in Manage models: Pi's bundles providers, any other's models are its own. */
   harnessChoice?: HarnessChoice
 }) {
   const picking = useHarnessModelPicking(controls, harnessChoice, modelProps.models)
@@ -139,15 +105,13 @@ export function PiModelDropdown({ controls, modelProps, harnessChoice }: {
 }
 
 /**
- * What a model dropdown picks from and selects for a harness session (`controls`): its pick list, selection and, for a proprietary
- * harness, its own Manage models. Null without controls, and without models unless the harness can still be switched away.
- *
- * A hook, not a component, so a bar that swaps between a chat's model and a harness's keeps one dropdown, open across the switch.
+ * The model dropdown's pick list, selection and, for a proprietary harness, its own Manage models.
+ * Null without controls, and without models unless the harness can still be switched.
  */
+// A hook, so a bar that swaps between a chat's and a harness's model keeps one dropdown open across the switch
 export function useHarnessModelPicking(controls: PiModelControls | null | undefined, harnessChoice: HarnessChoice | undefined, catalog: ModelsResponse | null) {
   const harnessId = harnessChoice?.harness ?? controls?.models[0]?.provider ?? ""
   const label = harnessChoice?.harnesses.find(({ id }) => id === harnessId)?.label ?? harnessId
-  // The models the user keeps per proprietary harness: the per-user `harness_models` setting.
   const [harnessModels] = useUserSetting("harness_models")
   if (!controls || (controls.models.length === 0 && !harnessChoice)) return null
   const ids = harnessModels[harnessId] ?? null
@@ -175,8 +139,7 @@ function formatDollars(amount: MaybeKnown): string {
   return formatKnown(amount, (known) => `${known >= WHOLE_DOLLAR_FROM ? Math.round(known) : known.toFixed(2)}$`)
 }
 
-/** `521$ (486$)` or `0.16$ (0.40$)`: the main agent's cost, then its factory tasks' in brackets, left out when they cost
- * nothing to the cent; whole dollars from 10$. An unknown `subCost` shows as the unknown mark: `0.16$ (?)`. */
+/** `0.16$ (0.40$)`: the main agent's cost, then its factory tasks' unless they round to nothing; `(?)` when unknown. */
 export function formatSessionCost(cost: number, subCost: number | null): string {
   const isSubCostShown = subCost === null || subCost >= 0.005
   return isSubCostShown ? `${formatDollars(cost)} (${formatDollars(subCost)})` : formatDollars(cost)
@@ -188,7 +151,6 @@ function formatCached(rate: number | null) {
   return rate === null ? null : `${Math.round(rate * 100)}% cached`
 }
 
-/** The active agents count as a button opening one row per agent; a row opens that agent's window. */
 function ActiveAgentsPopover({ agents, count, openAgentWindow }: { agents: readonly FactoryAgentRow[]; count: ReactNode; openAgentWindow: OpenAgentWindow }) {
   const popover = usePillPopover()
   const openAgent = (handle: string) => {
@@ -223,23 +185,20 @@ function ActiveAgentsPopover({ agents, count, openAgentWindow }: { agents: reado
 }
 
 /**
- * The top bar's readout as one line, `⟳2 · 62.8k (6%)`: running factory agents (only while some run), context tokens and use (F3)
- * toned by `contextTone`. Cost and cached share are in `ThreadComposerUsage`. Nothing before Pi reports them.
- * With `context` the context part opens its breakdown (`ContextUsagePopover`). With `activeAgents` and an agent window host the count
- * opens the agents' rows.
+ * `⟳2 · 62.8k (6%)`: the running factory agents and the context use; nothing while there is neither.
+ * The context opens its breakdown with `context`, the agent count its rows inside an agent window host.
  */
 export function PiUsage({ stats, context, harnessSessionId, activeAgents }: {
   stats: PiUsageStats | null
   context?: ContextBreakdown | null
-  /** Shown in the breakdown. */
   harnessSessionId?: string | null
   activeAgents?: readonly FactoryAgentRow[]
 }) {
   const compact = useTopBarFit()?.right ?? false
   const openAgentWindow = useAgentWindow()
-  if (!stats) return null
-  const usage = stats.contextUsage
-  const active = stats.subActive ?? 0
+  const usage = stats?.contextUsage
+  const active = activeAgents?.length ?? 0
+  if (!stats && active === 0) return null
   const tokens = usage ? (usage.tokens === null ? "?" : compactTokens(usage.tokens)) : null
   const percent = usage ? (usage.percent === null ? "?" : `${Math.round(usage.percent)}%`) : null
   const contextLabel = usage && `context ${tokens} tokens, ${percent} of ${compactTokens(usage.contextWindow)}`
@@ -252,7 +211,7 @@ export function PiUsage({ stats, context, harnessSessionId, activeAgents }: {
   const activeCount = <span className="flex items-center gap-1"><LoaderCircle size={11} aria-hidden="true" className="animate-spin text-working" />{active}</span>
   return (
     <span aria-label={label} className="flex shrink-0 items-center whitespace-nowrap px-3 text-xs tabular-nums text-ink-muted">
-      {active > 0 && <>{openAgentWindow && activeAgents?.length
+      {active > 0 && <>{openAgentWindow && activeAgents
         ? <ActiveAgentsPopover agents={activeAgents} count={activeCount} openAgentWindow={openAgentWindow} />
         : activeCount}{usage && <Dot />}</>}
       {usage && (context
@@ -262,10 +221,7 @@ export function PiUsage({ stats, context, harnessSessionId, activeAgents }: {
   )
 }
 
-/**
- * An agent thread's cost and cached share before the composer's dictation button; nothing until its usage is read.
- * `subCost` (its factory agents') shows in brackets, none while it is null or absent.
- */
+/** An agent thread's cost and cached share, with `subCost` (its factory agents') in brackets; nothing until its usage is read. */
 export function ThreadComposerUsage({ threadId, subCost = null }: { threadId: string; subCost?: number | null }) {
   const { usage, cacheHitRate } = useThreadUsage(threadId)
   if (!usage) return null
@@ -281,22 +237,14 @@ export function ThreadComposerUsage({ threadId, subCost = null }: { threadId: st
   )
 }
 
-/**
- * The tab top bar's places a Pi tab fills: one pill each for the harness, the thinking level and the model, then where a chat's bar has
- * its reasoning selector, model dropdown and context readout.
- */
+/** The places of a tab's top bar that a Pi tab fills. */
 export interface PiTopBarSlots {
-  /** The thread's harness; the harness selector renders only where it has one. */
   thinking: HTMLElement | null
   model: HTMLElement | null
   usage: HTMLElement | null
 }
 
-/**
- * A Pi tab's controls in the tab's top bar, one pill per control: harness, thinking, model, then the context readout at the right.
- *
- * They show the running session's or thread's (`header`), or before it runs `controls` and `harnessChoice`, what a new one starts on.
- */
+/** A Pi tab's controls in the top bar: the running thread's (`header`), or before it runs `controls` and `harnessChoice`. */
 export function PiTopBar({ slots, header, controls, harnessChoice, modelProps }: {
   slots: PiTopBarSlots
   header: PiPanelHeader | null
@@ -315,12 +263,7 @@ export function PiTopBar({ slots, header, controls, harnessChoice, modelProps }:
   </>
 }
 
-/** The session's live dot and folder at the composer's left, where an empty chat shows the project it starts a session in. */
-/**
- * The mount a composer runs in, after its state: a `tone` dot, or `mark` (e.g. the session's live dot) when given.
- *
- * - A repo with a `.docs` folder makes its name a button that opens the docs' wiki view (./RepoWiki) in the file panel
- */
+/** The folder a composer works in, after `mark` or a `tone` dot; its name opens the wiki of a `.docs` folder. */
 export function PiRepoLabel({ repo, tone, mark }: { repo: string; tone?: StatusTone; mark?: ReactNode }) {
   const docsFolder = useRepoDocsFolder(repo)
   const [isWikiOpen, setIsWikiOpen] = useState(false)
@@ -339,10 +282,7 @@ export function PiRepoLabel({ repo, tone, mark }: { repo: string; tone?: StatusT
   )
 }
 
-/**
- * The header of a session or thread in a side panel (a workbench chat), one pill per control like a Pi tab's top bar: live dot, harness
- * (a thread's, when it has a choice), thinking, model, then the context readout and `actions`.
- */
+/** The controls of a thread in a side panel, like a Pi tab's top bar, with a live dot and `actions`. */
 export function PiPanelBar({ header, modelProps, actions }: { header: PiPanelHeader | null; modelProps: PiCatalogProps; actions?: ReactNode }) {
   const shown = header?.controls
   return (

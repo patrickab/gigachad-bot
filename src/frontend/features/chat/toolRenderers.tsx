@@ -1,5 +1,4 @@
-// Renders a tool call's card in a chat message, choosing the renderer by the family `toolPayload` returns.
-// - Never reads tool names itself: that stays in `lib/toolCalls.ts`
+// Draws a tool call of a chat message: its row and, by the call's family, what shows under it.
 "use client"
 
 import { CodeBlock } from "@gigachad/chat-ui"
@@ -21,7 +20,6 @@ import { SandboxOutputElement } from "./messages/SandboxOutputElement"
 import { chatToolRun } from "./toolRun"
 import "@gigachad/chat-ui/code.css"
 
-/** A text-button toggle that reveals `children` below it. */
 function Disclosure({ label, children }: { label: string; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   return <>
@@ -38,7 +36,6 @@ function Disclosure({ label, children }: { label: string; children: ReactNode })
   </>
 }
 
-/** A plot whose figure is a stored file, read when the card is drawn. */
 function StoredPlot({ assetPath, name }: { assetPath: string; name?: string }) {
   const { value: figure, error } = useLoaded(assetPath, fetchPlotFigure)
   if (figure) return <PlotElement figure={figure} name={name} />
@@ -46,12 +43,11 @@ function StoredPlot({ assetPath, name }: { assetPath: string; name?: string }) {
   return <div className="flex h-64 items-center justify-center text-xs text-ink-faint">Loading plot…</div>
 }
 
-/** The call's script, highlighted in the shell's theme. */
 function ScriptBlock({ script }: { script: string }) {
   return <CodeBlock codeString={script} language="python" theme={useThemeName()} />
 }
 
-/** What a plot's call shows: its draft as an image or its figure, the script, and the error of a failed one. Nothing for other tools. */
+/** Nothing for calls that are no plot. */
 export function PlotCallBody({ record }: { record: ToolCallRecord }) {
   const shown = toolPayload(record)
   if (shown.family !== "plot") return null
@@ -76,7 +72,6 @@ export function PlotCallBody({ record }: { record: ToolCallRecord }) {
   )
 }
 
-/** What a family shows under its row, visible without opening it; null when there is nothing (yet). */
 function chatToolBody(record: ToolCallRecord): ReactNode {
   const shown = toolPayload(record)
   switch (shown.family) {
@@ -124,7 +119,7 @@ function chatToolBody(record: ToolCallRecord): ReactNode {
   }
 }
 
-/** One chat tool call as Pi's tool row, through the registered renderers, then the family's result under it. Re-renders only when its record is replaced. */
+/** Re-renders only when its record is replaced. */
 export const ChatToolCall = memo(function ChatToolCall({ record }: { record: ToolCallRecord }) {
   const { call, run, stages } = chatToolRun(record)
   const body = chatToolBody(record)

@@ -8,6 +8,9 @@ import { isPlainObject } from "../values";
 const FOLD_RECORD_TYPE = "context-fold";
 const PRUNE_RECORD_TYPE = "context-prune-summary";
 const FOLD_ID_INFIX = "#fold-";
+const PRUNE_TAGS = /<\/?context-prune-summary>/g;
+const PRUNE_RANGE_HEADER = /^\s*\[pruned [^\]]*\]\s*\n?/;
+const PRUNE_REFS_FOOTER = /\n-{3,}\n\*\*Summarized tool refs\*\*[\s\S]*$/;
 
 /** A fold or prune record; its items take `header`. */
 export type ContextEditRecord = {
@@ -64,13 +67,13 @@ export function contextEditItems(
   precedingItems: readonly TranscriptItem[],
   earlierFoldRecords: readonly ContextEditRecord[],
 ): TranscriptItem[] | undefined {
-  const summary = contentText(record.content);
-  if (summary === undefined || !isPlainObject(record.details)) return undefined;
+  const content = contentText(record.content);
+  if (content === undefined || !isPlainObject(record.details)) return undefined;
   if (record.customType === PRUNE_RECORD_TYPE) {
     const callIds = prunedCallIdsOf(record.details);
     if (callIds === undefined) return undefined;
-    const freed = prunedFreedTokens(callIds, summary, precedingItems);
-    return [{ ...record.header, type: "context_pruned", callIds, summary, ...freed }];
+    const freed = prunedFreedTokens(callIds, content, precedingItems);
+    return [{ ...record.header, type: "context_pruned", callIds, summary: pruneSummaryText(content), ...freed }];
   }
   return foldItems(record, record.details, precedingItems, earlierFoldRecords);
 }
@@ -151,9 +154,15 @@ function foldFreedTokens(fold: Fold): FreedTokens {
   return estimatedFreedTokens(fold.beforeChars - fold.afterChars);
 }
 
+/** The summary without pi-context-prune's tag, range header and refs footer. */
+function pruneSummaryText(content: string): string {
+  const untagged = content.replace(PRUNE_TAGS, "").trim();
+  return untagged.replace(PRUNE_RANGE_HEADER, "").replace(PRUNE_REFS_FOOTER, "").trim();
+}
+
 function prunedFreedTokens(
   callIds: readonly string[],
-  summary: string,
+  keptContent: string,
   precedingItems: readonly TranscriptItem[],
 ): FreedTokens {
   let prunedCharacters = 0;
@@ -162,7 +171,7 @@ function prunedFreedTokens(
     if (result?.type !== "tool_result") return { freedTokens: null };
     prunedCharacters += result.output.length;
   }
-  return estimatedFreedTokens(prunedCharacters - summary.length);
+  return estimatedFreedTokens(prunedCharacters - keptContent.length);
 }
 
 function estimatedFreedTokens(freedCharacters: number): FreedTokens {

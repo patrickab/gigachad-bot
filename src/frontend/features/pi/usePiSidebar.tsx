@@ -1,8 +1,4 @@
-// The Pi sessions shown in the workspace sidebar: each repository's Sessions folder with its rows, pins and deletes, plus the
-// status dots the session picker, inbox and tab picker share.
-// - Rows are threads (`features/threads/threadSessions`), without the archived ones; their checkouts follow
-//   `features/threads/sessionCheckouts`
-// - Deleting a thread also forgets its composer draft and chips, so they do not stay in `localStorage`
+// The agent sessions of the workspace sidebar, a Sessions folder per directory, and the session status dots.
 "use client"
 
 import { useMemo, useState } from "react"
@@ -26,7 +22,6 @@ import { PATH_COLLATOR, isInside, trimSlash } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 
 const PROGRESS_CLOCK_MS = 1_000
-/** Session rows a Sessions folder shows before "Show more". */
 const SESSION_LIMIT = 5
 
 export interface PiWorkspaceGroup {
@@ -52,23 +47,21 @@ function MarkDot({ mark, isSupervisor = false, share }: { mark: SessionStatusMar
   return mark ? <StatusDot label={isSupervisor ? `Supervisor, ${mark.label}` : mark.label} tone={mark.tone} hollow={mark.hollow} large={isSupervisor} share={share} /> : null
 }
 
-/** The dot of `status` (`sessionStatusMark`), turning cold on screen when its cache does; larger for a session that started a factory wave. `progress` of its merge shows as an arc around it. */
+/** Turns cold on screen when the session's cache does; `progress` of its merge shows as an arc around it. */
 export function PiStatusDot({ status, isSupervisor, progress = null }: { status: SessionStatus; isSupervisor?: boolean; progress?: GateProgress | null }) {
   const now = useNowMs(PROGRESS_CLOCK_MS, progress !== null)
   return <MarkDot isSupervisor={isSupervisor} share={progress ? overallShare(progress, now) : 0} mark={sessionStatusMark(status, useNowUntil([status.cachedUntil]))} />
 }
 
-/** Whether thread `threadId` changed since the user last read it; false for null. */
 export function usePiThreadUnread(threadId: string | null): boolean {
   return useThreadSessionStatus(threadId).unread
 }
 
-/** The most pressing dot of `statuses` (`sessionGroupMark`), e.g. on a Sessions section. */
+/** The most pressing dot of `statuses`. */
 export function PiSessionsDot({ statuses }: { statuses: readonly SessionStatus[] }) {
   return <MarkDot mark={sessionGroupMark(statuses, useNowUntil(statuses.map((status) => status.cachedUntil)))} />
 }
 
-/** Row end of a session: worktree branch, pin, state dot. */
 function SessionMeta({ worktree, pinned, status, isSupervisor }: { worktree: string | null; pinned: boolean; status: SessionStatus; isSupervisor: boolean | undefined }) {
   return <span className="flex items-center gap-1.5 text-ink-faint">
     {worktree && <span className="max-w-20 truncate">{worktree}</span>}
@@ -78,12 +71,8 @@ function SessionMeta({ worktree, pinned, status, isSupervisor }: { worktree: str
 }
 
 /**
- * Sidebar rows for Pi coding sessions. Workbench `document` chats stay with their file (G5).
- *
- * - Each mount and each checkout outside the mounts gets a Sessions folder, worktree sessions sit under their main checkout
- * - Forks nest under their parent, a row shows its worktree, pin and running/waiting/unread dot
- * - A row opens its thread (a file's row imports it first), or switches to the tab already showing it; `+` starts a thread in a new tab
- * - Sessions pin from their row's menu and delete with its trash button; the caller renders `dialog`, which asks before unmerged work goes out of view
+ * Sidebar rows for agent sessions: worktree sessions under their main checkout, forks under their parent.
+ * The caller renders `dialog`, which asks before unmerged work is deleted.
  */
 export function usePiSidebar({ onOpen, workspaceActions }: {
   onOpen?: (item: WorkspaceItem, inNewTab?: boolean) => void
@@ -93,18 +82,16 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
   const { tab } = useTab()
   const { rows: listed } = useSessionRows()
   const repositories = usePiRepositories()
-  /** Rows deleted before the list reads again. */
+  // Hidden before the list reads again
   const [deleted, setDeleted] = useState<ReadonlySet<string>>(() => new Set())
   const [error, setError] = useState("")
   const { confirmRemoval, dialog } = useUnmergedConfirmation()
   const shownThreadId = itemOf(tab, "pi")?.pi?.threadId ?? null
   const rows = listed.filter((row) => !row.thread.archived && !deleted.has(row.key))
   const statuses = useSessionStatuses(listed)
-  /** Each row's checkout, resolved once per list. */
   const checkouts = useMemo(() => new Map(listed.map((row) => [row.key, piSessionRepository(row, repositories)])), [listed, repositories])
   const repositoryOf = (row: SessionRow) => checkouts.get(row.key)
 
-  /** Hide the row at once, bring it back when the user keeps its unmerged work or the delete fails. */
   const remove = async (row: SessionRow) => {
     const showAgain = () => setDeleted((current) => new Set([...current].filter((key) => key !== row.key)))
     setError("")
@@ -112,6 +99,7 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
     try {
       if (!await confirmRemoval(row.key, row.title, "delete")) return showAgain()
       const thread = await deleteSessionRow(row)
+      // Else the draft stays in `localStorage` for good
       forgetComposerDraft(piDraftKey(thread.threadId))
     } catch (cause) {
       showAgain()
@@ -151,7 +139,6 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
     }
   }
 
-  /** The "Sessions" folder of a directory row, from `directoryRows` or every row belonging to `directory`. */
   const directoryCode = (directory: string, name: string, projectSlug: string | null, directoryRows: readonly SessionRow[] = rows.filter((row) => isSessionInside(row, repositoryOf(row), directory))): FileTreeItem<string> => ({
     id: `${directory}/:code`,
     label: "Sessions",
@@ -163,10 +150,8 @@ export function usePiSidebar({ onOpen, workspaceActions }: {
     children: sessionForest(directoryRows).map((node) => sessionItem(node, projectSlug)),
   })
 
-  /** Extra icon actions of a directory row. */
   const directoryActions = (directory: string, name: string) => workspaceActions?.(directory, name, setError) ?? []
 
-  /** Every checkout outside all `mounts` holding sessions, with them. */
   const unmountedWorkspaces = (mounts: readonly string[]) => unmountedPiWorkspaces(rows, repositoryOf, mounts)
 
   return { error, dialog, directoryCode, directoryActions, unmountedWorkspaces }

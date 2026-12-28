@@ -4,14 +4,14 @@ import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import { isInside } from "@/lib/paths"
 import { piSessionRepository } from "@/features/threads/sessionCheckouts"
-import { resetResources, sessionRows, type SessionRow } from "@/lib/client"
+import { resetResources, sessionRows, type PiRepository, type SessionRow } from "@/lib/client"
 import { unmountedPiWorkspaces, usePiSidebar } from "../usePiSidebar"
 
 vi.mock("@/contexts/TabContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/TabContext")>(),
   useTab: () => ({ tab: { workspaceItem: null } }),
 }))
-const backend = vi.hoisted(() => ({ threads: [] as ThreadSummary[], repositories: [] as { name: string; path: string }[] }))
+const backend = vi.hoisted(() => ({ threads: [] as ThreadSummary[], repositories: [] as PiRepository[] }))
 vi.mock("@/lib/paths", async (importOriginal) => {
   const paths = await importOriginal<typeof import("@/lib/paths")>()
   return { ...paths, isInside: vi.fn(paths.isInside) }
@@ -30,7 +30,7 @@ afterEach(() => {
   backend.repositories = []
 })
 
-const repositories = [{ name: "proj", path: "/git/proj" }, { name: "proj-two", path: "/git/proj-two" }, { name: "tool", path: "/git/tool" }]
+const repositories = ["proj", "proj-two", "tool"].map((name) => ({ name, path: `/git/${name}`, worktrees_path: `/git/worktrees/${name}` }))
 
 function thread(threadId: string, cwd: string, extra: Partial<ThreadSummary> = {}): ThreadSummary {
   return {

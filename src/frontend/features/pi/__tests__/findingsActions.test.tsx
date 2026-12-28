@@ -14,7 +14,7 @@ import { frontThread } from "../frontThread"
 
 const client = vi.hoisted(() => ({
   readFindingsPanel: vi.fn(), readFindingDetails: vi.fn(), dismissFindings: vi.fn(), reopenFindings: vi.fn(), startFindingsCleanUp: vi.fn(),
-  fetchPiRepositories: vi.fn(async () => [{ name: "shop", path: "/git/shop" }]),
+  fetchPiRepositories: vi.fn(async () => [{ name: "shop", path: "/git/shop", worktrees_path: "/git/worktrees/shop" }]),
 }))
 vi.mock("@/lib/client", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client")>(), ...client }))
 

@@ -40,32 +40,26 @@ function useIsNarrow(element: HTMLElement | null): boolean {
   return isNarrow
 }
 
-// An architecture window owns only its canvas-local frame, connection style, and
-// the file it is on; the model lives in the project's LikeC4 workspace (every
-// `.c4` file). The tree on its left moves between systems, modules, and saved
-// views; the diagram is the view the file opens in (a module opens its system's,
-// with the module selected), or the file itself as text. It is rendered at real
-// layout size: CSS scaling would desynchronise React Flow's handles from the pointer.
+/** Shows the view the file opens in, for a module its system's with the module selected. Never scale it by CSS: React Flow's handles would miss the pointer. */
 export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "elbow", onEdgeStyleChange, onNavigate }: {
   path: string
   maximized: boolean
   /** Zoom of the drawing canvas around the window; without meaning while `maximized`. */
   hostScale: number
-  /** How connections are drawn: a window preference, LikeC4 has no such setting. */
   edgeStyle?: EdgeStyle
   onEdgeStyleChange: (style: EdgeStyle) => void
-  /** Points the window at another `graph/<slug>/<file>`; an empty file means "the first system". */
+  /** Gets another `graph/<slug>/<file>`; an empty file means the first system. */
   onNavigate: (path: string) => void
 }) {
   const slug = architectureSlug(path)
   const file = architectureSource(path)
   const [frame, setFrame] = useState<HTMLDivElement | null>(null)
   const isNarrow = useIsNarrow(frame)
-  // The user's own choice; without one, the tree is open beside a diagram, and where there is nothing to draw yet.
+  // Null until the user opens or closes the tree
   const [treeChoice, setTreeChoice] = useState<boolean | null>(null)
   const [mode, setMode] = useState<"diagram" | "text">("diagram")
   const [detailsShown, setDetailsShown] = useState(true)
-  // With the tab's drawing and view slots the window renders its controls into the top bar; otherwise, and where the bar has no room for them all, they sit inside the window.
+  // Without the top bar's slots, or without room for them all there, the controls sit inside the window
   const drawingSlot = useTopBarSlot("drawing")
   const viewSlot = useTopBarSlot("view")
   const inTopBar = !isNarrow && drawingSlot !== null && viewSlot !== null
@@ -75,17 +69,15 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
   const open = useCallback((next: string) => onNavigate(`graph/${slug}/${next}`), [onNavigate, slug])
   const openFromTree = (next: string) => {
     open(next)
-    // Over the diagram, the tree makes way for the file just picked.
+    // Lying over the diagram, the tree makes way for the file just picked
     if (isNarrow && next) setTreeChoice(null)
   }
-  // A new window, or one whose file was just deleted, opens the first system.
   useEffect(() => {
     if (file || !workspace) return
     const first = defaultArchitectureEntry(workspace.model.tree)
     if (first) open(first.path)
   }, [file, workspace, open])
   const { removeFromView, offeredElements, answer } = useRemoveFromViewOffer({ run, view, workspace })
-  // LikeC4's own complaints about the source, e.g. an unresolved reference; it counts lines from zero.
   const diagnostics = workspace?.model.errors ?? []
   const unreadableLayouts = workspace?.model.unreadableLayouts ?? []
   const notice = (text: string, action?: ReactNode) => (
@@ -100,7 +92,6 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
   else if (!entry) body = notice(`${file} no longer exists.`)
   else if (mode === "text") body = (
     <div className="relative min-h-0 flex-1">
-      {/* The save answers with the whole workspace, which replaces the shown one; a refused save rejects with the reason. */}
       <TextDocumentEditor key={file} path={`graph/${slug}/${file}`} slug={slug} onClose={() => setMode("diagram")}
         persistOverride={(content, base) => mutate(() => writeArchitectureSource(slug, file, content, base)).then(() => undefined)} />
     </div>
@@ -109,7 +100,7 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
     <ArchitectureButton label="Add a view of this file" raised onClick={() => run([{ op: "addFileView" }])} />
   ))
   else {
-    // A landscape view shows what it names; a scoped one shows its system's surroundings.
+    // A saved view shows what it names, a scoped one its system's surroundings
     const landscape = view.editable && view.scope === null
     const toolbar = !view.editable
       ? <span className="min-w-0 truncate text-xs text-ink-subtle">Read-only: this view uses filters or styles, edit it as text</span>
@@ -118,7 +109,6 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
           {SEPARATOR}
           <ArchitectureViewPicker iconOnly={isNarrow} elements={workspace.model.elements} shown={view.nodes} onInclude={(elements, descendants) => run([{ op: "includeInView", view: view.id, elements, descendants }])} />
         </>}
-        {/* Hands every position back to LikeC4: arrows decide the ranks, the rest lines up. */}
         {view.manual && (
           <ArchitectureButton icon={LayoutGrid} label="Auto layout" iconOnly={isNarrow}
             onClick={() => run([{ op: "layout", view: view.id, nodes: Object.fromEntries(view.nodes.map((node) => [node.id, null])), edges: Object.fromEntries(view.edges.map((edge) => [edge.id, null])) }])} />
@@ -143,7 +133,7 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
       buttonClass="rounded px-2 py-0.5 text-xs transition-colors pointer-coarse:min-h-11 pointer-coarse:px-3" />
   )
   return (
-    // The surface's own slot scope: the window's mounting points inside the top-bar slots or its own bar, so its controls keep a fixed order.
+    // Slots of its own, so that the controls keep a fixed order
     <TopBarSlotProvider>
       {/* Its own font: a drawing canvas around the window sets the handwriting one */}
       <div ref={setFrame} className="flex h-full flex-col font-sans">
@@ -170,7 +160,7 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
               <span className="min-w-0 flex-1 truncate">{file}</span>
               {modeToggle}
             </div>
-            {/* The diagram's tools sit here rather than above the diagram, so the tree lying over it leaves them free. */}
+            {/* Not above the diagram, where the tree lying over it would cover them */}
             <div className="flex items-center gap-1">
               <TopBarSlot name="drawing">{(ref) => <div ref={ref} className="flex min-h-8 min-w-0 items-center gap-1 empty:hidden" />}</TopBarSlot>
               <TopBarSlot name="view">{(ref) => <div ref={ref} className="ml-auto flex shrink-0 items-center empty:hidden" />}</TopBarSlot>

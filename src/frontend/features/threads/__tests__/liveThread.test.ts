@@ -1,6 +1,3 @@
-// A thread's checkpoints against a fake backend: `turn.ended` re-reads checkpoints,
-// `removeTurn` re-reads the thread before it resolves and changes nothing in a dry run; items are read once the
-// subscription stands. A shown view has the rest of a long transcript loaded.
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { Checkpoint, EngineEvent, ThreadSummary, TranscriptItem, TurnId } from "@/lib/domain/threads"
@@ -72,10 +69,10 @@ function summary(threadId: string): ThreadSummary {
   }
 }
 
-/** The backend's persisted thread state. */
 const persisted = new Map<string, { items: TranscriptItem[]; checkpoints: Checkpoint[]; earlier?: { before: string; toolNames: string[] } }>()
-/** The threads whose items were requested, and what each such answer waits for. */
+/** The threads whose items were requested. */
 const itemReads: string[] = []
+/** What each answer with items waits for. */
 let itemsAnswer = Promise.resolve()
 
 function jsonResponse(body: unknown, status = 200): Response {

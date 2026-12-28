@@ -1,17 +1,5 @@
-// The phone's transcript building blocks (contract mobile-ui): messages as markdown, folded reasoning, one-line tool calls
-// that open their input and output on tap, and the rendering of one agent-thread item.
-// - Shape-neutral parts (`UserMessage`, `AssistantMessage`, `ReasoningBlock`, `ToolCallRow`) take plain values, so the chat
-//   session view renders its own messages with them; only `TranscriptItemView` knows the thread's `ThreadItem`
-// - Desktop renderer registrations (`features/threads/renderers`) are not consulted: their renderers live in desktop features
-// - An injected context (e.g. an ended background process) is one fold row worded as on the desktop (`injectedContextLabel`),
-//   opening to the process's output or the injected text; an ended process without a paired output part does not open
-// - The factory's notices are the exception: worded by `factoryNoticesLabel`, opening to each notice's title, facts and text;
-//   a merged wave's summary stands below the row without a tap
-// - A tool call's nested calls (contract codemode-calls) list inside its one row, below its output, indented by depth as on the desktop; a codemode call shows
-//   its script as its input
-// - A run of tool calls and thoughts is one row (`StepGroup`): how many, how many failed, and the step under way
-// - Images a tool call returned never hide: they stand below its row, or below the closed or open row of its steps
-// - Touch targets are at least 44 px (`min-h-11`); every fold opens on tap, nothing waits on hover
+// The phone's transcript parts: messages as markdown, and reasoning, tool calls and injected context as rows that open on
+// tap. Images a tool call returned always show.
 "use client"
 
 import Link from "next/link"
@@ -32,7 +20,7 @@ import { threadHref } from "../routes"
 import { ShownCard } from "./shown"
 import { harnessText, type StepItem } from "./transcriptRows"
 
-/** Argument keys that name what a tool call works on, in order of preference, for its one-line preview. */
+/** In order of preference. */
 const PREVIEW_KEYS = ["command", "path", "file_path", "filePath", "pattern", "query", "url", "description"]
 
 const PRE_CLASS = "max-h-72 overflow-auto whitespace-pre-wrap break-words rounded-md bg-hover px-2 py-1.5 font-mono text-xs text-ink-subtle"
@@ -51,7 +39,6 @@ function ImageStrip({ images }: { images: readonly ThreadImage[] }) {
   )
 }
 
-/** The user's message: a right-aligned bubble with its markdown, attached images and context labels. */
 export function UserMessage({ text, images = [], contextLabels = [] }: { text: string; images?: readonly ThreadImage[]; contextLabels?: readonly string[] }) {
   return (
     <div className="ml-8 flex flex-col items-end gap-1.5">
@@ -70,7 +57,6 @@ export function UserMessage({ text, images = [], contextLabels = [] }: { text: s
   )
 }
 
-/** The agent's reply as markdown; `streaming` while it is still being written. */
 export function AssistantMessage({ text, streaming = false }: { text: string; streaming?: boolean }) {
   return (
     <div className="min-w-0 text-sm">
@@ -79,7 +65,6 @@ export function AssistantMessage({ text, streaming = false }: { text: string; st
   )
 }
 
-/** A fold row: the whole row toggles `children` below it. */
 function FoldRow({ label, detail, tone = "quiet", icon, children }: {
   label: string
   detail?: string
@@ -109,7 +94,6 @@ function FoldRow({ label, detail, tone = "quiet", icon, children }: {
   )
 }
 
-/** Reasoning, folded to one "Thinking" row. */
 export function ReasoningBlock({ text }: { text: string }) {
   return (
     <FoldRow label="Thinking">
@@ -120,21 +104,20 @@ export function ReasoningBlock({ text }: { text: string }) {
 
 export interface ToolCallRowProps {
   name: string
-  /** The call's arguments, shown pretty-printed when opened; their most telling value previews the row. */
   input: Json
   /** Absent until the tool answered. */
   output?: string
-  /** Set when `output` is shortened: the whole one is read once the row opens. */
+  /** Set when `output` is shortened. */
   shortened?: ShortenedOutput
   isError?: boolean
   /** No answer yet and the turn still runs. */
   isRunning?: boolean
   images?: readonly ThreadImage[]
-  /** The calls the tool made while it ran, in start order. */
+  /** In start order. */
   nestedCalls?: readonly NestedToolCall[]
 }
 
-/** What a tool call's arguments are about, in one line: its command or path, else its first text argument. */
+/** One line of what a tool call works on: its command or path, else its first text argument. */
 export function argumentPreview(input: Json): string {
   if (typeof input === "string") return input
   if (!isRecord(input)) return ""
@@ -151,7 +134,6 @@ const NESTED_CALL_LABELS: Record<NestedCallState, string> = { succeeded: "succee
 
 const NESTED_CALL_INDENT_PX = 12
 
-/** The calls a tool made, indented by depth: each one's tool, how it ended, its arguments when kept and a failure's error text. */
 function NestedCallList({ calls }: { calls: readonly NestedToolCall[] }) {
   const depths = nestedCallDepths(calls)
   return (
@@ -176,7 +158,6 @@ function NestedCallList({ calls }: { calls: readonly NestedToolCall[] }) {
   )
 }
 
-/** One tool call as a single row; a tap opens its input (a codemode call's script), output and the calls it made. */
 export function ToolCallRow({ name, input, output, shortened, isError = false, isRunning = false, images = [], nestedCalls = [] }: ToolCallRowProps) {
   const icon = isRunning ? <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" aria-label="Running" /> : null
   const script = codemodeScriptOf(name, input)
@@ -198,17 +179,15 @@ export function ToolCallRow({ name, input, output, shortened, isError = false, i
 
 type UiPartItem = Extract<ThreadItem, { kind: "uiPart" }>
 
-/** A displayed Pi `custom/*` message as markdown; every other harness item stays out of the phone transcript. */
 function HarnessItemView({ item }: { item: Extract<ThreadItem, { kind: "harness" }> }) {
   const text = harnessText(item)
   if (!text) return null
   return <div className="text-sm text-ink-muted"><LaTeXMarkdown content={text} compact /></div>
 }
 
-/** The thread whose items are drawn: a plot's figure is read from it. */
+/** The id of the thread whose items are drawn, to read a plot's figure from. */
 export const TranscriptThreadContext = createContext<string | null>(null)
 
-/** A UI-only part: a `!` shell run as its command and output, a plot as its figure, any other part as its content's text. */
 function UiPartView({ part }: { part: UiPartItem }) {
   const threadId = use(TranscriptThreadContext)
   const { content } = part
@@ -233,7 +212,6 @@ function UiPartView({ part }: { part: UiPartItem }) {
   return <pre className={PRE_CLASS}>{text}</pre>
 }
 
-/** An injected context as one row: an ended process opens to its output (not without one), any other injection to its text. */
 function InjectedContextView({ item }: { item: Extract<ThreadItem, { kind: "contextInjected" }> }) {
   const notices = factoryNoticesOf(item)
   if (notices) {
@@ -269,7 +247,6 @@ function InjectedContextView({ item }: { item: Extract<ThreadItem, { kind: "cont
 
 export const NOTICE_TONE = { info: "text-ink-subtle", warning: "text-ink-muted", error: "text-danger" } as const
 
-/** One thread item at phone width; `isThreadRunning` marks a tool call without answer as running. */
 export const TranscriptItemView = memo(function TranscriptItemView({ item, isStreaming = false, isThreadRunning = false, hidesImages = false }: {
   item: ThreadItem
   isStreaming?: boolean
@@ -326,11 +303,10 @@ function hasSameSteps(left: StepGroupProps, right: StepGroupProps): boolean {
 interface StepGroupProps {
   steps: readonly StepItem[]
   isThreadRunning: boolean
-  /** The run still adds to these steps: the newest one is named. */
+  /** The running turn still adds to these steps. */
   isLatest: boolean
 }
 
-/** Consecutive tool calls and thoughts as one row; a single one shows as itself. */
 export const StepGroup = memo(function StepGroup({ steps, isThreadRunning, isLatest }: StepGroupProps) {
   if (steps.length === 1) return <TranscriptItemView item={steps[0]} isThreadRunning={isThreadRunning} />
   const calls = steps.filter((step) => step.kind === "toolCall")

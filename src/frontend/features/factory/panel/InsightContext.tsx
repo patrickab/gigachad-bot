@@ -1,10 +1,5 @@
-// The analytics page's context views (contract insights-metrics-ui): whether a role's context can be cache-optimised.
-// - Per role: median uncached input, cache read and output tokens with the cache share; launch context composition;
-//   tool-result input shares; then the orchestration overhead as figures
-// - Every figure is the `insights` answer's `context`, `toolInput` and `overhead`; the one computation is summing the tools
-//   beyond the named ones into an "other" segment, which the UI contract allows
-// - A null figure reads NOT_RECORDED, so does a role's tool-input total (the answer gives none); an unknown part shows its raw name
-// - Bars come from ./InsightCharts; WaveAnalytics places this view in its own section
+// The analytics page's context views: each role's tokens, launch context and tool results, then the orchestration overhead.
+// A null figure reads "not recorded".
 "use client"
 
 import type { ReactNode } from "react"
@@ -14,8 +9,7 @@ import {
 import { formatRecorded, formatShare, NOT_RECORDED, presentEntries, StackedBarChart, type StackedRow, type StackedSegment } from "./InsightCharts"
 import { formatDuration, formatTokens } from "@/lib/domain/factory"
 
-/** Tools named in a role's tool input bar; the rest are summed into one "other" segment. */
-const NAMED_TOOLS = 3
+const TOOLS_WITH_OWN_SEGMENT = 3
 /** Not a tool name, so a tool called "other" keeps its own segment. */
 const OTHER_TOOLS_KEY = "(other tools)"
 const LAUNCH_PART_LABELS: Record<ContextPartKind, string> = {
@@ -80,13 +74,14 @@ function launchRow([role, { launch }]: [AgentType, RoleContext]): StackedRow {
 }
 
 function toolInputRow([role, tools]: [AgentType, ToolInputShare[]]): StackedRow {
-  const namedTools = tools.slice(0, NAMED_TOOLS)
-  const otherTools = tools.slice(NAMED_TOOLS)
+  const namedTools = tools.slice(0, TOOLS_WITH_OWN_SEGMENT)
+  const otherTools = tools.slice(TOOLS_WITH_OWN_SEGMENT)
   const segments: StackedSegment[] = namedTools.map((tool) => ({ key: tool.tool, label: tool.tool, value: tool.share }))
   if (otherTools.length > 0) {
     const otherShare = otherTools.reduce((sum, tool) => sum + tool.share, 0)
     segments.push({ key: OTHER_TOOLS_KEY, label: "other", value: otherShare })
   }
+  // The answer gives no tool-input total per role
   return { key: role, label: role, segments, figure: NOT_RECORDED }
 }
 

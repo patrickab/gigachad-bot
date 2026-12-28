@@ -1,9 +1,8 @@
-// The search hit bar at a thread transcript's top edge: the shown hit's position, previous, next and clear.
-// - The thread view's search (`useThreadSearch` in `searchFocus`) renders it as its header
+// The search hit bar at a thread transcript's top edge.
 import { ChevronDown, ChevronUp, X } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
 
-/** Position of the shown hit (`index`, zero-based, null when it is none of them) among `count`, with previous, next and clear. */
+/** `index` is the shown hit, zero-based, null when none of the `count` hits is shown. */
 export function SearchHitsBar({ index, count, onStep, onClear }: { index: number | null; count: number; onStep: (delta: 1 | -1) => void; onClear: () => void }) {
   return (
     <div className="sticky top-2 z-10 flex h-0 justify-end pr-3">

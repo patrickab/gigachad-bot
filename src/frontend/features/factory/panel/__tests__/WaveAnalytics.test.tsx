@@ -1,6 +1,4 @@
-// The factory's analytics page over the release's `insights` sample and the answers captured from a running factory: scopes,
-// problem lines, outlier clicks, unknown figures and the placement of the context, runtime, blocker and specification views;
-// and the columns, sorting and cell texts of a wave's agents table.
+// Tests of the factory's analytics page and of its agents table's columns, sorting and cell texts.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
@@ -18,7 +16,6 @@ import { nextWaveSort, roleSumCellText, sortedWaveRows, waveCellText, waveColumn
 const SAMPLE_ALL: Insights = { ...ANSWER_SAMPLES.insights, summary: undefined }
 const WAVE_ID = "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
 const SCOUT_OUTLIER = "scout:3f2a91c0-4"
-/** The sample narrowed to one wave the way the factory answers it: lanes instead of trend and specifications. */
 const SAMPLE_WAVE: Insights = {
   ...SAMPLE_ALL,
   scope: { kind: "wave", wave: WAVE_ID, tag: "factory/w1", plan: "agent-factory/waves" },
@@ -28,7 +25,6 @@ const SAMPLE_WAVE: Insights = {
   specifications: null,
 }
 const OTHER_WAVE = { wave: "other-wave", tag: "plan/other", figure: "$9.00" }
-/** The sample with something to say about the recent waves; `SAMPLE_ALL` without a summary is an older release's answer. */
 const SAMPLE_SUMMARY: Insights = {
   ...SAMPLE_ALL,
   summary: {

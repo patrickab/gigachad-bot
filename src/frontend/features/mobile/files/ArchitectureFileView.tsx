@@ -1,9 +1,5 @@
-// The phone's read-only view of an architecture window (`graph/<slug>/<source>.c4`): the view the source opens in, drawn
-// as positioned boxes and connections from `readArchitecture`'s view nodes and edges, with one-finger pan, pinch zoom
-// and a fit button.
-// - No LikeC4 editor: the desktop's diagram surface is built for editing with a mouse, this one only shows
-// - A source the tree does not list, or an empty one, falls back like the desktop window: the first system's view
-// - Reads the workspace once; another device's later change shows after reopening
+// The phone's read-only architecture diagram of one source file, panned with one finger and zoomed with two. It reads the
+// workspace once; the desktop's editor needs a mouse, so it is not used here.
 "use client"
 
 import { useId, useRef, useState, type PointerEvent, type RefObject } from "react"
@@ -27,7 +23,6 @@ function viewForSource(workspace: ArchitectureWorkspace, source: string): Archit
   return views.find((view) => view.id === entry?.view) ?? null
 }
 
-/** An architecture window's saved view, read-only, at full size. */
 export function ArchitectureFileView({ path }: { path: string }) {
   const { value: workspace, error } = useLoaded(architectureSlug(path), readArchitecture)
   useFilePainted(!!workspace, !!error)
@@ -42,7 +37,6 @@ function Notice({ text }: { text: string }) {
   return <p role="alert" className="px-4 py-6 text-center text-sm text-ink-faint">{text}</p>
 }
 
-/** The view's boxes and connections under a camera that one finger pans and two fingers zoom. */
 function ArchitectureDiagram({ view }: { view: ArchitectureView }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const size = useElementSize(hostRef)
@@ -110,7 +104,6 @@ function ArchitectureDiagram({ view }: { view: ArchitectureView }) {
   )
 }
 
-/** A frame (compound) with its title at the top, or a box with its title, kind and description. */
 function NodeBox({ node }: { node: ArchitectureViewNode }) {
   const { x, y, width, height } = node
   if (node.compound) {
@@ -152,7 +145,6 @@ function EdgeLabel({ text, at }: { text: string; at: Point }) {
 
 interface GestureStart { camera: Camera; centre: Point; distance: number }
 
-/** Pointer handlers moving `camera`: one pointer pans, two pinch-zoom about their centre and pan with it. */
 function useTouchCamera(hostRef: RefObject<HTMLDivElement | null>, camera: Camera, setCamera: (camera: Camera) => void) {
   const pointers = useRef(new Map<number, Point>())
   const start = useRef<GestureStart | null>(null)
@@ -161,7 +153,6 @@ function useTouchCamera(hostRef: RefObject<HTMLDivElement | null>, camera: Camer
     const rect = hostRef.current?.getBoundingClientRect()
     return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) }
   }
-  // The centre and spread of the pointers down now; a new pointer count restarts the gesture from the current camera
   const measure = () => {
     const points = [...pointers.current.values()]
     const centre = { x: points.reduce((sum, point) => sum + point.x, 0) / points.length, y: points.reduce((sum, point) => sum + point.y, 0) / points.length }
@@ -169,6 +160,7 @@ function useTouchCamera(hostRef: RefObject<HTMLDivElement | null>, camera: Camer
     const distance = first && second ? Math.hypot(first.x - second.x, first.y - second.y) : 0
     return { centre, distance }
   }
+  // A new pointer count restarts the gesture from the current camera
   const restart = () => {
     start.current = pointers.current.size === 0 ? null : { camera, ...measure() }
   }

@@ -15,7 +15,6 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
 const LISTING = { enabled: true, files: [{ path: "/mnt/notes.md" }] }
 const addAttachment = vi.fn()
 
-/** The picker of a chat that has messages, with the notice it tells. */
 async function renderPicker() {
   // A fresh module: it keeps the last listing for every tab
   vi.resetModules()

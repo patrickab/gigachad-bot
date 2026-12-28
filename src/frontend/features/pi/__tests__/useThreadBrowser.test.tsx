@@ -33,7 +33,7 @@ function Harness({ hasOtherTab }: { hasOtherTab: boolean }) {
   return (
     <>
       {browser}
-      {hasOtherTab && <PinnedPanel id="other" label="Other" icon={Globe} order={9}>Other content</PinnedPanel>}
+      {hasOtherTab && <PinnedPanel id="other" label="Other" icon={Globe} place="view">Other content</PinnedPanel>}
     </>
   )
 }

@@ -1,0 +1,29 @@
+{
+  "cellMarkers": [
+    { "line": "# %%", "startsCell": true },
+    { "line": "# %% ", "startsCell": true },
+    { "line": "# %%\t[markdown]", "startsCell": true },
+    { "line": "# %% [markdown] Notes", "startsCell": true },
+    { "line": "# %% carriage return\r", "startsCell": true },
+    { "line": "# %%time", "startsCell": false },
+    { "line": "# %%%", "startsCell": false },
+    { "line": "# %%\u00a0no-break space", "startsCell": false },
+    { "line": "#%%", "startsCell": false },
+    { "line": "#  %%", "startsCell": false },
+    { "line": " # %%", "startsCell": false },
+    { "line": "x = 1  # %%", "startsCell": false },
+    { "line": "# %", "startsCell": false }
+  ],
+  "extensions": [
+    { "extension": ".py", "isAccepted": true },
+    { "extension": ".R", "isAccepted": true },
+    { "extension": ".12345678", "isAccepted": true },
+    { "extension": ".123456789", "isAccepted": false },
+    { "extension": ".c++", "isAccepted": false },
+    { "extension": ".p y", "isAccepted": false },
+    { "extension": ".tar.gz", "isAccepted": false },
+    { "extension": ".", "isAccepted": false },
+    { "extension": "py", "isAccepted": false },
+    { "extension": "", "isAccepted": false }
+  ]
+}

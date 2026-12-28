@@ -71,7 +71,7 @@ export async function saveChatHistory(filename: string, messages: Message[] = []
   return dataOf(apiClient.PUT("/api/chat-histories/{filename}", { params: { path: { filename } }, pathSerializer: historyFilePath, body }))
 }
 
-export async function moveHistoryItem(filename: string, targetDir: string): Promise<{ status: string; new_path: string }> {
+export async function moveHistoryItem(filename: string, targetDir: string): Promise<Schemas["MovedChat"]> {
   return dataOf(apiClient.POST("/api/chat-histories/move", { body: { filename, target_dir: targetDir } }))
 }
 

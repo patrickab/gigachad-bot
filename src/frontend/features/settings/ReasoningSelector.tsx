@@ -1,21 +1,18 @@
 // The reasoning effort selector, the levels each model accepts and the level used when it lacks the stored one.
-// The fallback follows the model gateway's clamp of `medium`, so the level shown is the level the model runs at.
 "use client"
 
 import { useResource } from "@/hooks/useResource"
 import { reasoningLevelsResource } from "@/lib/client"
 import { PopoverSelector } from "@/components/ui/PopoverSelector"
 
-/** Levels tried when a model lacks the stored one: `medium`, then upwards, then downwards. */
+/** Tried in this order when a model lacks the stored level. */
 const FALLBACK_LEVELS = ["medium", "high", "xhigh", "max", "low", "minimal"]
 
 interface ReasoningSelectorProps {
-  /** Levels from `useReasoningLevels`, undefined while loading. */
+  /** Undefined while loading. */
   levels: string[] | undefined
-  /** Effective effort from `effectiveReasoningEffort`. */
   reasoningEffort: string
   onReasoningChange: (v: string) => void
-  /** Side of the trigger the menu opens on. */
   placement?: "above" | "below"
 }
 
@@ -23,21 +20,20 @@ function levelLabel(level: string): string {
   return level === "none" ? "off" : level
 }
 
-/** Pie glyph filling with the effort level, slashed circle for off. */
 function ReasoningGlyph({ level }: { level: string }) {
   return <span className="reasoning-glyph" data-level={levelLabel(level)} aria-hidden="true" />
 }
 
-/** Reasoning levels `model` accepts, `[]` when it can't reason, undefined while loading. */
+/** `[]` when `model` can't reason, undefined while loading. */
 export function useReasoningLevels(model: string): string[] | undefined {
   return useResource("Reasoning levels", reasoningLevelsResource(model), Boolean(model))
 }
 
-/** Effort actually used for the model, derived so the stored choice survives model switches.
+/** The effort the model runs at; the stored choice stays as it is for the next model.
  *
- *  - Model can't reason -> `none`, stored effort untouched for the next reasoning model
+ *  - Model can't reason -> `none`
  *  - Level the model lacks -> `medium` if offered, else the next higher offered level, else the next lower one
- *  - Levels still loading -> stored effort, the backend drops unsupported params
+ *  - Levels still loading -> stored effort
  */
 export function effectiveReasoningEffort(levels: string[] | undefined, storedEffort: string): string {
   if (levels === undefined) return storedEffort
