@@ -1,7 +1,7 @@
 // Dictation: records the microphone and turns the speech into text, with a live preview.
 "use client"
 
-import { useCallback, useEffect, useRef, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { transcribeDictation } from "@/lib/client"
 
 // The backend's transcriber reads 16 kHz mono WAV only
@@ -174,15 +174,15 @@ export function useSpeechInput(text: string, setText: (text: string) => void) {
     }
   }, [])
 
-  const show = useCallback((recording: Recording) => {
+  function show(recording: Recording) {
     setPreview({
       settled: [...recording.segments, ...recording.settled].filter(Boolean).join(" "),
       tentative: recording.tentative.join(" "),
     })
-  }, [])
+  }
 
   /** The preview stands in as the segment's text until, and unless, its own transcription answers. */
-  const closeSegment = useCallback((recording: Recording, blocks: Float32Array[]) => {
+  function closeSegment(recording: Recording, blocks: Float32Array[]) {
     const index = recording.segments.push([...recording.settled, ...recording.tentative].join(" ")) - 1
     recording.openId++
     recording.settled = []
@@ -193,9 +193,9 @@ export function useSpeechInput(text: string, setText: (text: string) => void) {
       .catch(() => { recording.failed = true })
       .finally(() => { if (recordingRef.current === recording) show(recording) }))
     show(recording)
-  }, [show])
+  }
 
-  const stop = useCallback(async () => {
+  async function stop() {
     const recording = recordingRef.current
     if (!recording) return
     recordingRef.current = null
@@ -213,9 +213,9 @@ export function useSpeechInput(text: string, setText: (text: string) => void) {
     if (recording.failed) alert("Dictation failed for part of the recording: its preview text was kept.")
     setIsTranscribing(false)
     setPreview({ settled: "", tentative: "" })
-  }, [closeSegment, setText])
+  }
 
-  const start = useCallback(async () => {
+  async function start() {
     if (!navigator.mediaDevices?.getUserMedia) { alert("Voice input needs a secure context with microphone access."); return }
     let stream: MediaStream
     try {
@@ -267,14 +267,14 @@ export function useSpeechInput(text: string, setText: (text: string) => void) {
     recordingRef.current = recording
     setPreview({ settled: "", tentative: "" })
     setIsListening(true)
-  }, [closeSegment, show])
+  }
 
-  const toggleListening = useCallback(async () => {
+  async function toggleListening() {
     if (recordingRef.current) { await stop(); return }
     if (isTranscribing || isStartingRef.current) return
     isStartingRef.current = true
     try { await start() } finally { isStartingRef.current = false }
-  }, [isTranscribing, start, stop])
+  }
 
   return { isListening, isTranscribing, preview, toggleListening }
 }
