@@ -1,5 +1,4 @@
-// Shiki theme of the code blocks: TextMate scopes on the color scheme's syntax roles (`--nb-syn-*`), the ones Neovim and the notebook use.
-// The colors are CSS variables (`scheme.css`, live from `/api/theme.css`), so this one theme serves dark and light.
+// Shiki theme of the code blocks: TextMate scopes on the syntax roles `--nb-syn-*`, CSS variables that serve dark and light.
 import type { ThemeRegistration } from "shiki/core"
 
 export const SCHEME_THEME = "scheme"

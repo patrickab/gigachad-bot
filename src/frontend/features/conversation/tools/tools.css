@@ -261,11 +261,6 @@
   background: var(--paper);
   font-size: 12px;
 }
-/* The global `pre` card (radius, shadow): the panel is the card */
-.pi-activity-row .pi-tool-call-details pre {
-  border-radius: 0;
-  box-shadow: none;
-}
 .pi-tool-call-command {
   display: flex;
   align-items: center;

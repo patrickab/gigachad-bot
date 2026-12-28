@@ -1,20 +1,9 @@
 /**
- * Keyboard click hints, like Vimium's `f`: label every visible clickable, typing a label activates it.
+ * Keyboard click hints, like Vimium's `f`: label every visible clickable, typing a label clicks it or focuses a text field.
  *
- * - `f` opens, except in text entry and inside `[data-terminal]` (an element that owns every key)
- * - Esc, a pointer press, the wheel, resize or leaving the window closes
- * - Programmatic scrolls (a streaming chat following its answer) keep the labels open
- * - Backspace drops the last typed letter, keys matching no label are swallowed
- * - Text fields, selects and editables get focus, everything else a click
- * - Styles: `hints.css`, which reads the host's role tokens and falls back to system colors
- * - Standalone: `hints.ts` and `hints.css` import nothing, copy both into any web app. Needs the Popover API and
- *   `checkVisibility` (Chrome 114, Firefox 125, Safari 17.4)
- *
- * @example React, once at the app root
- * useEffect(() => installClickHints(), [])
- *
- * @example Plain JS
- * const stop = installClickHints()
+ * - `f` opens, except in text entry and inside `[data-terminal]`
+ * - Esc, a pointer press, the wheel, resize or leaving the window closes, Backspace drops the last typed letter
+ * - Needs `hints.css`
  */
 
 /** Home row first, then the easiest reaches. */
@@ -47,7 +36,7 @@ interface HintSession {
 }
 
 /**
- * Prefix-free labels for `count` targets, as short as the alphabet allows.
+ * Labels for `count` targets, as short as the alphabet allows. None is the start of another.
  *
  * >>> hintLabels(3, "ab")
  * ["b", "aa", "ab"]
@@ -103,16 +92,16 @@ function visibleTargets(): Target[] {
   })
 }
 
-/** Focus a text entry, click anything else: focusing a button from a keystroke would leave a lasting focus-visible ring. */
 function activateElement(target: HTMLElement) {
   if (isTextEntry(target)) target.focus({ preventScroll: true })
+  // Not focused: after a keystroke the focus ring would stay
   else target.click()
 }
 
-/** One hidden badge per target in a top-layer popover, above every dialog. */
 function showBadgeLayer(targets: Target[]) {
   const container = document.createElement("div")
   container.className = "gc-hints"
+  // The top layer, above every dialog
   container.popover = "manual"
   const badges = targets.map(({ rect }) => {
     const badge = document.createElement("span")
@@ -138,7 +127,7 @@ function renderBadge(badge: HTMLElement, label: string | null, typed: string) {
   badge.replaceChildren(typedPart, label.slice(typed.length))
 }
 
-/** Label this document's visible clickables, null when there are none. `onClose` runs once they are gone. */
+/** Null when nothing clickable is visible. */
 function openHints(onClose: () => void): HintSession | null {
   const targets = visibleTargets()
   const labels = hintLabels(targets.length)
@@ -172,6 +161,7 @@ function openHints(onClose: () => void): HintSession | null {
 
   render()
   window.addEventListener("pointerdown", close, true)
+  // Not `scroll`: a chat that follows its streaming answer scrolls by itself
   window.addEventListener("wheel", close, { capture: true, passive: true })
   window.addEventListener("resize", close)
   window.addEventListener("blur", close)

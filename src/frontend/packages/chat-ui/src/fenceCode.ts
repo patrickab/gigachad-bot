@@ -1,7 +1,5 @@
-// Markdown code fences for the package's diagram blocks and the app's copy and quote code.
-// - The fence must be longer than any backtick run in the code, or the block ends early
+// Puts code into a Markdown fence that no backticks in the code can end early.
 
-/** Fence `code` with a backtick run longer than any run inside it. */
 export function fenceCode(language: string, code: string): string {
   const longestRun = Math.max(2, ...(code.match(/`+/g) ?? []).map((run) => run.length))
   const fence = "`".repeat(longestRun + 1)

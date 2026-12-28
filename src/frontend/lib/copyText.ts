@@ -1,2 +1,2 @@
-// Copying text to the clipboard from any page, for the app. It lives in chat-ui, which must not import the app.
+// Copies text to the clipboard, also on pages served over plain http.
 export { copyText } from "@gigachad/chat-ui/copyText"
