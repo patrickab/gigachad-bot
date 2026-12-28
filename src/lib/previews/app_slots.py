@@ -1,48 +1,12 @@
-"""App slots: a pool of warm, running applications whose code is switched to whichever worktree claims one.
+"""Keeps a pool of warm, running apps and switches one to the code of whichever worktree claims it.
 
-- An app is an entry of `preview.apps` in the claiming worktree's `factory.yaml`: a description for agents and the names
-  of the `preview` section's processes it runs. Slots are pooled per repository and app
-- A slot is a detached git worktree at a fixed path with fixed ports. The path never changes, because a dev server's
-  build state is tied to it: a switch checks out the claimant's commit there and hot reload rebuilds what differs
-- The claimant's code is a commit of its files as they are (`lib.foundation.git.snapshot_tree`: uncommitted and new ones included,
-  nested repositories left out): its branch, index and files stay untouched
-- What a switch does beyond the checkout is declared, never derived: `sync` runs a package manager when its lockfile
-  changed, a process restarts when a `restart_on` path changed or its command line or environment did. A process without
-  `keeps_running` also restarts for every new claimant, whose data is fresh
-- `release` resets the data (processes, database, data directory) and so prepares the next claim, which then waits for none of
-  it. A slot whose claimant died is reset by the claim that takes it over
-- A claim returns once every process answers and, with `version`, the app itself serves the switched commit: the
-  version file is written after the checkout, so a watcher that serves it has seen the checkout too. An app that never
-  serves it is started cold once
-- A claim and a refresh answer the links to sample content that an `on_claim` step left in `links.json` of the data
-  directory: a list of `{name, path}`, each path appended to the app's URL. No file, no links
-- A failed switch keeps the claim: the claimant fixes its code and refreshes, or releases. What it left undone (packages,
-  fresh data, `on_claim`) is on record and made up by the next switch
-- A holder's name is good for one claim. `release` marks it released for good (`_released_mark`), which ends a claim or
-  refresh of it that still runs, wherever that is; one busy with an install is freed by `maintain` afterwards
-- Locks: one lock file per slot for work on it, the runtime's `shared_lock` for choosing a slot and taking ports. Whoever
-  needs both takes the slot's first; nothing slow runs under the second
-- A claim that needs a cold start next to an app in use waits while memory or CPU is short (`_shortage`), then fails
-  with the reason. The first app of a pool always starts
-- `maintain` runs on a schedule (`lib.previews.preview_cleanup`): an unused app is frozen, compressed into swap once memory gets
-  short, and ended after its `idle_stop_s`, or already after `IDLE_SECONDS` while the machine is scarce of CPU or memory
-  (`_is_scarce`). An ended app keeps ports, checkout and database for a quick start, until it is unused for
-  `REMOVE_SECONDS`, or for `IDLE_SECONDS` while few preview ports are left. Apps in use are never touched
-- A slot `maintain` removes is marked not built first, under both locks: no claim picks it from then on, and its slow
-  removal holds its own lock alone. Its state goes last, so its name and ports stay taken until nothing of it is left
-- What an app takes to start and which free memory counts as short are the `app...Mb` entries of `lib.foundation.machine_settings`,
-  read once per claim and `maintain` run, before anything is touched: a refused machine file changes nothing
-- A slot's processes run in a systemd slice of their own: it is what gets frozen, and they outlive the service that
-  started them. Without a systemd user manager they run as plain children and are never frozen
-- State key `slot-<app>-<repository hash>-<number>` in `lib.previews.preview_runtime`'s state root; ports, database, processes and
-  readiness are that module's
-- Everything blocks on subprocesses, the database and HTTP. `factory/preview.sh app ...` runs `_main` for the factory
+A claimant calls `claim`, `refresh` and `release`; `maintain` freezes, ends and removes the apps nobody uses.
+`factory/preview.sh app` runs this module as a command.
 """
 
 import argparse
 from collections.abc import Iterator
-from contextlib import contextmanager, suppress
-import fcntl
+from contextlib import AbstractContextManager, contextmanager, suppress
 from fnmatch import fnmatchcase
 import hashlib
 import http.client
@@ -58,6 +22,7 @@ import urllib.error
 
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
+from lib.foundation.file_lock import path_lock, try_path_lock
 from lib.foundation.git import GitError, main_checkout, snapshot_tree
 from lib.foundation.machine_settings import MachineFileError, MachineSettings, MachineSettingsUnavailable, machine_settings
 from lib.previews.preview_runtime import (
@@ -103,7 +68,7 @@ POLL_SECONDS = 0.05
 # Steady server errors on the version URL for this long are the claimant's code, e.g. a page that does not compile.
 BROKEN_SECONDS = 5.0
 KILL_WAIT_SECONDS = 5.0
-# Share of the last 10 s in which some process waited for a CPU, in percent. Load 21 on 20 cores gave 13.
+# Share of the last 10 s in which some process waited for a CPU.
 CPU_WAIT_PERCENT = 60.0
 SHORTAGE_WAIT_SECONDS = 120.0
 SHORTAGE_POLL_SECONDS = 2.0
@@ -111,7 +76,7 @@ SHORTAGE_POLL_SECONDS = 2.0
 IDLE_SECONDS = 300
 # Unused this long, an ended app is removed.
 REMOVE_SECONDS = 6 * 3600
-# With fewer free ports ended apps are removed early. A preview of this repository takes 6.
+# With fewer free ports ended apps are removed early.
 PORT_RESERVE = 20
 # A claim nobody used for this long is taken back.
 CLAIM_EXPIRY_SECONDS = 1800
@@ -124,13 +89,12 @@ SLICE_PARENT = "appslots"
 class SlotState(PreviewState):
     """What `state.json` keeps of a slot.
 
-    - `commit` is what its checkout holds, `launches` a hash per running process of the command and environment it got
-    - `holder` names the claimant, None when free; a claim whose `holder_pid` no longer runs counts as free
-    - `is_new_claim`: no switch for this holder got through its data, packages and `on_claim` yet
-    - `unsynced_files` changed since the packages were last synced: a failed sync is repeated
-    - `is_clean`: the database and data directory are fresh and no process has used them
-    - `is_built`: checkout and packages are there; `is_starting`: its claim waits for a cold start
-    - `is_frozen`, `is_compressed`: what `maintain` did to it since its last use
+    - `launches`: a hash per running process of its command and environment
+    - `is_new_claim`: data, packages and `on_claim` are not ready for the holder yet
+    - `unsynced_files` changed since the packages were last synced
+    - `is_clean`: no process has used the database and data directory yet
+    - `is_built`: checkout and packages are there
+    - `is_starting`: its claim waits for a cold start
     """
 
     app: str
@@ -163,7 +127,7 @@ class AppLink(BaseModel):
 
 
 class Claimed(BaseModel):
-    """A slot serving its claimant's code: `url` is what the claimant opens, `links` lead to its sample content."""
+    """A slot serving its claimant's code; `links` lead to the app's sample content."""
 
     slot: str
     app: str
@@ -234,7 +198,7 @@ def refresh(app: str, holder: str, worktree: Path) -> Claimed:
 
 
 def release(holder: str, app: str | None = None) -> list[str]:
-    """Free the slots of *holder*, of *app* only when given; the slots freed. Nothing to free is fine.
+    """Free the slots of *holder*, of *app* only when given; the slots freed.
 
     Without *app* the holder is done for good: a claim of it that still runs gives up.
     """
@@ -270,7 +234,7 @@ def visit(app: str, holder: str, worktree: Path) -> str:
 
 
 def maintain() -> dict[str, str]:
-    """Bring every slot nobody uses to the stage its idle time and the free memory ask for; what was done, per slot.
+    """Freeze, compress, end or remove the slots nobody uses, by idle time and free memory; what was done, per slot.
 
     A slot someone works on is left for the next run.
     """
@@ -291,6 +255,7 @@ def maintain() -> dict[str, str]:
                 _free(state)
                 done[state.task_id] = "released"
             elif not state.is_built or (not state.processes and _is_removal_due(idle_seconds)):
+                # No claim picks it from now on, so the slow removal needs no `shared_lock`.
                 state.is_built = False
                 write_state(state)
                 is_to_be_removed = True
@@ -313,7 +278,7 @@ def maintain() -> dict[str, str]:
 
 
 def _remove_unbuilt(key: str) -> None:
-    """Remove the slot *key* unless another worker did and a claim took its name since."""
+    """Remove the slot *key* unless a claim took its name since."""
     with _slot_lock(key):
         state = _read(key)
         if state is not None and state.holder is None and not state.is_built:
@@ -321,13 +286,11 @@ def _remove_unbuilt(key: str) -> None:
 
 
 def _is_removal_due(idle_seconds: float) -> bool:
-    """Whether an ended app unused for *idle_seconds* is to give up its ports, checkout and database."""
     return idle_seconds > REMOVE_SECONDS or (idle_seconds > IDLE_SECONDS and _are_ports_scarce())
 
 
 def _are_ports_scarce() -> bool:
-    """Whether fewer than `PORT_RESERVE` preview ports are free. Allocating only finds ports, a written state takes them."""
-    try:
+    try:  # allocating only finds ports, a written state takes them
         allocate_ports([f"reserve{number}" for number in range(PORT_RESERVE)])
     except PreviewError:
         return True
@@ -348,7 +311,7 @@ def _end_unused(count: int) -> None:
 def _compress(key: str) -> bool:
     """Move the memory of the frozen, unused slot *key* to swap; whether it all went.
 
-    In small steps, each under the slot's lock alone: a claim waits for one step, then finds the rest untouched.
+    A claim that comes meanwhile waits for one small step only.
     """
     while True:
         with _slot_lock(key):
@@ -369,7 +332,7 @@ def _compress(key: str) -> bool:
 
 
 def remove(key: str) -> None:
-    """End the slot *key* whoever holds it: processes, database, checkout and state."""
+    """Remove the slot *key* with all it has, whoever holds it."""
     with _slot_lock(key):
         state = _read(key)
         if state is not None:
@@ -430,7 +393,7 @@ def _serve_locked(state: SlotState, commit: str, config: PreviewConfig, started_
 
 
 def _links(state: SlotState, url: str) -> list[AppLink]:
-    """The links the app's setup left in its data directory, joined to *url*."""
+    """The links an `on_claim` step left in the data directory's `links.json`, joined to *url*."""
     file = Path(state.data_dir) / "links.json"
     if not file.exists():
         return []
@@ -442,9 +405,9 @@ def _links(state: SlotState, url: str) -> list[AppLink]:
 
 
 def _switch(state: SlotState, commit: str, config: PreviewConfig, app: AppConfig) -> tuple[list[str], bool]:
-    """Check *commit* out under the running processes, sync packages, restart what has to.
+    """Check *commit* out under the running processes, sync packages and restart what has to.
 
-    The processes started, and whether packages were synced.
+    Returns the processes started and whether packages were synced.
     """
     checkout = _checkout(state)
     changed = _changed_files(checkout, state.commit, commit)
@@ -476,7 +439,7 @@ def _switch(state: SlotState, commit: str, config: PreviewConfig, app: AppConfig
         _end(state, {process.name for process in processes if _matches(installed, process.restart_on)})
     state.is_new_claim, state.unsynced_files = False, []
     write_state(state)
-    if app.version is not None:
+    if app.version is not None:  # after the checkout: a watcher that serves this file has seen the checkout too
         file = checkout / app.version.file
         file.parent.mkdir(parents=True, exist_ok=True)
         file.write_text(app.version.content.replace("{commit}", commit))
@@ -484,7 +447,7 @@ def _switch(state: SlotState, commit: str, config: PreviewConfig, app: AppConfig
 
 
 def _start_missing(state: SlotState, config: PreviewConfig) -> list[str]:
-    """Start every process of *config* that does not run, in its order; their names."""
+    """Start every process of *config* that does not run; their names."""
     values = placeholder_values(state, _paths(state))
     environment = process_environment(config, values)
     launches = _launches(state, config)
@@ -512,8 +475,7 @@ def _start_missing(state: SlotState, config: PreviewConfig) -> list[str]:
 def _wait_until_serving(state: SlotState, config: PreviewConfig, app: AppConfig, is_cold: bool, is_synced: bool = False) -> bool:
     """Whether the app serves its commit in time; False asks for a cold start.
 
-    `PreviewError` when the claim is released meanwhile, a process ends or does not answer in time, or the version URL
-    keeps answering with server errors. After a package sync such errors may be the running process's own, which a cold start ends.
+    `PreviewError` when the claim is released, a process ends or stays silent, or the version URL keeps failing.
     """
     timeout_seconds = config.ready_timeout_s if is_cold else SWITCH_TIMEOUT_SECONDS
     deadline = time.monotonic() + timeout_seconds
@@ -534,7 +496,7 @@ def _wait_until_serving(state: SlotState, config: PreviewConfig, app: AppConfig,
         now = time.monotonic()
         broken_since = (broken_since or now) if status >= 500 else None
         if broken_since is not None and now - broken_since > BROKEN_SECONDS:
-            if is_synced and not is_cold:
+            if is_synced and not is_cold:  # the running process may still hold the packages of before
                 return False
             raise PreviewError(f"The app answers with an error{_logs(state, _version_processes(state, app))}")
         if now > deadline:
@@ -546,13 +508,12 @@ def _wait_until_serving(state: SlotState, config: PreviewConfig, app: AppConfig,
 
 
 def _version_processes(state: SlotState, app: AppConfig) -> list[ProcessState]:
-    """The processes that answer the app's version URL, by the ports it names."""
     url = app.version.url if app.version else ""
     return [process for process in state.processes if f"{{port.{process.name}}}" in url]
 
 
 def _answer(url: str) -> tuple[int, str]:
-    """Status and start of the body *url* answers with, status 0 without an answer."""
+    """Status and start of the body of *url*, status 0 without an answer."""
     try:
         with DIRECT_OPENER.open(url, timeout=10) as response:
             return response.status, response.read(200).decode(errors="replace").strip()
@@ -563,7 +524,7 @@ def _answer(url: str) -> tuple[int, str]:
 
 
 def _choose(repo: str, app: str, commit: str, config: PreviewConfig) -> SlotState | None:
-    """The free slot that reaches *commit* cheapest: a running one, then without package changes, then the fewest files."""
+    """The free slot that reaches *commit* cheapest."""
     rules = [pattern for rule in config.apps[app].sync for pattern in rule.when]
 
     def cost(state: SlotState) -> tuple[bool, bool, int]:
@@ -575,7 +536,6 @@ def _choose(repo: str, app: str, commit: str, config: PreviewConfig) -> SlotStat
 
 
 def _machine_settings() -> MachineSettings:
-    """This machine's settings, a failure to read them as the `PreviewError` a claimant is told."""
     try:
         return machine_settings()
     except (MachineFileError, MachineSettingsUnavailable) as exc:
@@ -583,10 +543,7 @@ def _machine_settings() -> MachineSettings:
 
 
 def _shortage(repo: str, app: str, settings: MachineSettings) -> str | None:
-    """Why no app may start cold now, None when one may: always while no other of its pool is in use.
-
-    A further app needs its start memory and the reserve available, those starting already counted.
-    """
+    """Why no app may start cold now, None when one may: always while no app of its pool is in use."""
     holders = [str(state.holder) for state in _pool(repo, app) if _is_held(state)]
     if not holders:
         return None
@@ -601,7 +558,7 @@ def _shortage(repo: str, app: str, settings: MachineSettings) -> str | None:
 
 
 def _new_slot(repo: str, app: str, commit: str, config: PreviewConfig) -> SlotState:
-    """The record of a further slot, its ports taken; `_build` makes the rest. Hold `shared_lock`."""
+    """Record a further slot, which takes its ports but builds nothing yet. Hold `shared_lock`."""
     prefix = f"{KEY_PREFIX}{app}-{hashlib.sha1(repo.encode()).hexdigest()[:8]}-"
     taken = {state.task_id for state in _pool(repo, app)}
     key = next(key for number in range(1, 1000) if (key := f"{prefix}{number}") not in taken)
@@ -613,7 +570,7 @@ def _new_slot(repo: str, app: str, commit: str, config: PreviewConfig) -> SlotSt
 
 
 def _build(state: SlotState, commit: str, config: PreviewConfig) -> None:
-    """Checkout, packages and data of a new slot. A failure removes it; what cannot go now, `maintain` removes."""
+    """Make checkout, packages and data of a new slot. A failure removes the slot."""
     try:
         _git(Path(state.repo), "worktree", "prune")
         _git(Path(state.repo), "worktree", "add", "--detach", "--quiet", str(_checkout(state)), commit)
@@ -623,7 +580,7 @@ def _build(state: SlotState, commit: str, config: PreviewConfig) -> None:
     except Exception:
         with shared_lock():
             _free(state)
-        with suppress(PreviewError):
+        with suppress(PreviewError):  # what cannot go now, `maintain` removes
             _remove(state)
         raise
     state.is_built = True
@@ -636,7 +593,7 @@ def _run(commands: list[list[str]], state: SlotState, config: PreviewConfig, val
 
 
 def _reset_data(state: SlotState) -> None:
-    """End what uses the slot's data, then make database and data directory anew."""
+    """Give the slot an empty database and data directory, ending the processes that use the old ones."""
     _end(state, {process.name for process in state.processes if process.name not in _kept_names(state)})
     if state.database is not None:
         create_empty_database(state.database)
@@ -646,7 +603,7 @@ def _reset_data(state: SlotState) -> None:
 
 
 def _kept_names(state: SlotState) -> set[str]:
-    """The processes that serve every claimant, by the slot's own `factory.yaml`; none when it cannot be read."""
+    """The processes that serve one claimant after the other; none when the slot's `factory.yaml` cannot be read."""
     try:
         config = _app_config(_checkout(state), state.app)
     except PreviewError:
@@ -677,13 +634,13 @@ def _end(state: SlotState, names: set[str]) -> None:
 
 
 def _remove(state: SlotState) -> None:
-    """Remove all the slot has. Hold its lock alone: the slow part must not keep other previews waiting."""
+    """Remove all the slot has. Hold its lock, but not `shared_lock`: this is slow."""
     _end(state, {process.name for process in state.processes})
     if state.database is not None:
         drop_database(state.database)
     shutil.rmtree(_checkout(state), ignore_errors=True)
     shutil.rmtree(state.data_dir, ignore_errors=True)
-    with shared_lock():
+    with shared_lock():  # last: until here the state keeps the slot's name and ports taken
         shutil.rmtree(preview_directory(state.task_id), ignore_errors=True)
     _git(Path(state.repo), "worktree", "prune")
     if _manager_environment():  # an emptied slice stays loaded
@@ -694,7 +651,7 @@ def _remove(state: SlotState) -> None:
 
 
 def _slice(state: SlotState) -> str:
-    """The slot's systemd slice; a `-` in a slice name would mean a level of its own."""
+    # A `-` in a slice name means a level of its own.
     return f"{SLICE_PARENT}-{state.task_id.replace('-', '_')}.slice"
 
 
@@ -713,14 +670,15 @@ def _manager_environment() -> dict[str, str]:
 
 
 def _in_slice(state: SlotState, argv: list[str]) -> list[str]:
-    """*argv* started in the slot's slice. `--scope` becomes the command itself, so its pid is the recorded one."""
+    """*argv* started in the slot's systemd slice, unchanged without a user manager."""
     if not _manager_environment():
         return argv
+    # `--scope` becomes the command itself, so its pid is the recorded one.
     return ["systemd-run", "--user", "--scope", "--quiet", "--collect", f"--slice={_slice(state)}", "--", *argv]
 
 
 def _set_frozen(state: SlotState, is_frozen: bool) -> bool:
-    """Freeze or thaw the slot's processes; whether it has a cgroup to do that with."""
+    """Freeze or thaw the slot's processes; False without a cgroup to do that with."""
     try:
         (_cgroup(state) / "cgroup.freeze").write_text("1" if is_frozen else "0")
     except OSError:
@@ -729,13 +687,12 @@ def _set_frozen(state: SlotState, is_frozen: bool) -> bool:
 
 
 def _thaw(state: SlotState) -> None:
-    """Whatever the state says: a start in a slice left frozen would hang."""
-    _set_frozen(state, False)
+    _set_frozen(state, False)  # whatever the state says: a start in a slice left frozen would hang
     state.is_frozen = state.is_compressed = False
 
 
 def _app_config(worktree: Path, app: str) -> PreviewConfig:
-    """*worktree*'s `preview` section reduced to the processes of *app*. The others' ports stay, `env` may name them."""
+    """*worktree*'s `preview` section reduced to the processes of *app*, the others' ports kept for `env`."""
     try:
         config = read_preview_config(worktree)
     except PreviewNotConfigured as exc:
@@ -757,7 +714,7 @@ def _app_config(worktree: Path, app: str) -> PreviewConfig:
 
 
 def _launches(state: SlotState, config: PreviewConfig) -> dict[str, str]:
-    """Per process a hash of what it is started with. Ports a changed section added are taken for the slot first."""
+    """A hash per process of what it is started with. Takes the ports a changed section added."""
     processes = preview_processes(config, with_review_gate=True)
     names = [process.name for process in processes] + config.extra_ports
     missing = [name for name in names if name not in state.ports]
@@ -795,7 +752,7 @@ def _changed_files(checkout: Path, old: str, new: str) -> set[str]:
 
 
 def _matches(files: set[str], patterns: list[str] | None) -> bool:
-    """Whether a file matches a pattern, `*` spanning directories. No patterns declared (None): any file does."""
+    """Whether a file matches a pattern, `*` spanning directories. Without declared patterns any file does."""
     if patterns is None:
         return bool(files)
     return any(fnmatchcase(file, pattern) for file in files for pattern in patterns)
@@ -813,7 +770,7 @@ def _held(repo: str, app: str, holder: str) -> str | None:
 
 
 def _released_mark(holder: str) -> Path:
-    """The file that says *holder* released its claim, kept for `RELEASED_MARK_SECONDS`."""
+    """The file that says *holder* is done for good."""
     return state_root() / f"released-{hashlib.sha1(holder.encode()).hexdigest()}"
 
 
@@ -889,22 +846,23 @@ def _read(key: str) -> SlotState | None:
         return None
 
 
-@contextmanager
-def _slot_lock(key: str) -> Iterator[None]:
-    """Hold slot *key* for a switch, a reset or its end. The file lies beside the slot, whose directory may go."""
-    with (state_root() / f"{key}.lock").open("w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        yield
+def _slot_lock_path(key: str) -> Path:
+    return state_root() / f"{key}.lock"  # beside the slot, whose directory may go
+
+
+def _slot_lock(key: str) -> AbstractContextManager[None]:
+    """Hold slot *key*. Whoever needs `shared_lock` too takes this one first."""
+    return path_lock(_slot_lock_path(key))
 
 
 @contextmanager
 def _free_slot(key: str) -> Iterator[SlotState | None]:
-    """Hold slot *key* and `shared_lock` while nobody has it, a released holder included, so no claim picks it meanwhile;
-    None when someone does or works on it."""
-    with (state_root() / f"{key}.lock").open("w") as lock:
-        try:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
+    """Hold slot *key* and `shared_lock`, so that no claim picks it meanwhile.
+
+    None when someone has the slot or works on it. A holder that released it for good does not count.
+    """
+    with try_path_lock(_slot_lock_path(key)) as is_locked:
+        if not is_locked:
             yield None
             return
         with shared_lock():
@@ -914,7 +872,7 @@ def _free_slot(key: str) -> Iterator[SlotState | None]:
 
 
 def _git(directory: Path, *arguments: str, environment: dict[str, str] | None = None) -> str:
-    """git's output in *directory*, no repository hook run. `PreviewError` with git's message when it fails."""
+    """git's output in *directory*, with the repository's hooks off."""
     completed = subprocess.run(
         ["git", "-c", "core.hooksPath=/dev/null", *arguments], cwd=directory, env={**os.environ, **(environment or {})},
         stdin=subprocess.DEVNULL, capture_output=True, text=True, check=False,

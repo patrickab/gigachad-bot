@@ -1,15 +1,3 @@
-"""A factory task's preview starts from its workspace's `factory.yaml`, reads `ready` or `failed`, and stops clean.
-
-- The task's code is a branch of a throwaway git repository whose checkout stays on `main`, the
-  preview process a small file server or a shell line
-- State goes to a scratch `XDG_STATE_HOME`, ports come from a few free ones instead of 8100-8199, and whatever a test
-  leaves running is stopped after it
-- The database tests need the test database (`POSTGRES_TEST_DATABASE_URL`), without one they skip; the routes find
-  the task on a fake `lib.factory_client.factory_cli.factory_call`'s `tasks.get`
-- The owner's plans a preview is fed with are a small store in the test's folder, the real factory a script that records
-  its calls
-"""
-
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
@@ -55,7 +43,7 @@ SERVED = {"processes": [WEB], "url": "http://127.0.0.1:{port.web}/app?x=1"}
 
 @pytest.fixture(autouse=True)
 def previews(tmp_path, monkeypatch) -> Path:
-    """The scratch state root. Previews take ports from four free ones, and none outlives the test."""
+    """The scratch state root; no preview outlives the test."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", free_ports(4))
     root = tmp_path / "state" / "gigachad-bot" / "factory-previews"
@@ -68,7 +56,7 @@ def previews(tmp_path, monkeypatch) -> Path:
 def _task(
     tmp_path: Path, preview: dict[str, Any] | None, task_id: str = "task0001", review_preview: dict[str, Any] | None = None,
 ) -> FactoryTaskRef:
-    """A task whose branch has a committed `factory.yaml` with *preview*; no worktree holds the branch, the checkout is on `main`."""
+    """A task whose branch has a committed `factory.yaml` with *preview*, while the checkout is on `main`."""
     checkout = (tmp_path / f"repo-{task_id}").resolve()
     git(tmp_path, "init", "-q", "-b", "main", str(checkout))
     git(checkout, "commit", "-q", "--allow-empty", "-m", "base")
@@ -140,7 +128,7 @@ def test_a_preview_starts_in_the_workspace_becomes_ready_behind_the_gate_and_sto
 
 @pytest.fixture
 def machine_file(tmp_path, monkeypatch) -> Iterator[Path]:
-    """This machine's own file, not yet written, with nothing read from an earlier one and no gate URL configured."""
+    """This machine's own file, not yet written. No gate URL is configured or remembered."""
     path = tmp_path / "machine.yaml"
     monkeypatch.setenv("GIGACHAD_MACHINE_FILE", str(path))
     monkeypatch.delenv("GIGACHAD_PREVIEW_URL", raising=False)
@@ -321,8 +309,26 @@ def test_an_unreadable_state_of_another_task_does_not_block_a_start(tmp_path, pr
     (previews / "broken01" / "state.json").write_text('{"written by": "an older build"}')
 
     assert start_preview(_task(tmp_path, SERVED)).state == "starting"
-    # `stop_preview` still refuses a state it cannot read: the fixture's teardown must not meet it.
+    # The fixture's teardown would need the database server to remove it, which this test does without.
     shutil.rmtree(previews / "broken01")
+
+
+@pytest.mark.parametrize(
+    "content", [b"{", b"\xff", b'{"written by": "an older build"}'], ids=["unparsable", "undecodable", "other shape"],
+)
+def test_stopping_a_preview_whose_state_cannot_be_read_removes_it_with_its_database(
+    previews, monkeypatch, database_url, content,
+):
+    monkeypatch.setenv("GIGACHAD_PREVIEW_DATABASE_URL", database_url)
+    key = f"broken{uuid4().hex[:8]}"
+    (previews / key).mkdir(parents=True)
+    (previews / key / "state.json").write_bytes(content)
+    preview_runtime.create_empty_database(preview_runtime.database_name(key))
+
+    stop_preview(key)
+
+    assert not (previews / key).exists()
+    assert preview_runtime.database_keys(key) == set()
 
 
 def test_a_port_something_else_listens_on_is_skipped(tmp_path):
@@ -467,7 +473,7 @@ PLAIN_ID = "0d1e2f3a-4d5e-4f60-8a7b-9c0d1e2f3a4b"
 
 @pytest.fixture
 def tasks(tmp_path, monkeypatch) -> dict[str, FactoryTaskRef]:
-    """The core's tasks behind a fake `factory_call`'s `tasks.get` (by id prefix, like the core)."""
+    """The tasks a fake factory knows, found by id prefix like in the real one."""
     known: dict[str, FactoryTaskRef] = {}
 
     async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> dict[str, Any]:
@@ -619,17 +625,14 @@ GATE = {"name": "gate", "argv": file_server("{port.gate}"), "ready_url": "http:/
 def _reviewed_task(
     tmp_path: Path, preview: dict[str, Any], review_preview: dict[str, Any] | None = None, task_id: str = REVIEW_TASK_ID,
 ) -> FactoryTaskRef:
-    """A task whose *preview* has a review gate, its branch checked out as the factory runs a review preview."""
+    """A task whose *preview* has a review gate and whose branch is checked out."""
     task = _task(tmp_path, {**preview, "review_gate": GATE}, task_id, review_preview)
     git(task.repo, "switch", "-q", "task")
     return task
 
 
 def _review(command: str, task: FactoryTaskRef, monkeypatch, capsys) -> tuple[int, str, str]:
-    """Exit code, stdout and stderr of `python -m lib.previews.factory_preview <command>`, run like factory/preview.sh does.
-
-    Polls faster than the script.
-    """
+    """Exit code, stdout and stderr of `python -m lib.previews.factory_preview <command>`."""
     monkeypatch.setattr(factory_preview, "REVIEW_POLL_SECONDS", 0.05)
     monkeypatch.chdir(task.repo)
     monkeypatch.setenv("FACTORY_TASK_ID", task.id)
@@ -655,8 +658,11 @@ def test_a_review_start_blocks_until_every_process_answers_and_prints_the_url_on
     ("line", "review_preview", "error"),
     [
         ("echo broken >&2; exit 3", None, "The preview process web is not running:\nbroken"),
-        # The factory's 16 s leave the start 1 s before it keeps `REVIEW_TEARDOWN_SECONDS` for its teardown.
-        ("echo compiling; exec sleep 30", {"ready_timeout_s": 16}, "The preview was not ready after 1 s: web"),
+        (
+            "echo compiling; exec sleep 30",
+            {"ready_timeout_s": factory_preview.REVIEW_TEARDOWN_SECONDS + 1},
+            "The preview was not ready after 1 s: web",
+        ),
     ],
 )
 def test_a_failed_or_timed_out_review_start_leaves_nothing(tmp_path, previews, monkeypatch, capsys, line, review_preview, error):
@@ -711,7 +717,6 @@ print(json.dumps(catalogue if sys.argv[1] == "actions" else {"answered": sys.arg
 
 
 def _write_log(file: Path, *data: dict[str, Any]) -> None:
-    """A factory log whose every line adds or records one of *data*."""
     file.parent.mkdir(parents=True, exist_ok=True)
     lines = [{"seq": seq, "op": "add", "id": f"{file.stem}-{seq}", "data": entry} for seq, entry in enumerate(data, start=1)]
     file.write_text("".join(f"{json.dumps(line)}\n" for line in lines))
