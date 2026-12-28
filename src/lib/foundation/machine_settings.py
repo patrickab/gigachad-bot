@@ -1,10 +1,4 @@
-"""This machine's settings for Python code: the values of `packages/machine-settings`, asked through its shell reader.
-
-- Runs `scripts/machine-settings.sh --json` of its own checkout, which needs `bun` on PATH: no entry's default, rule or
-  file format is known here, only the entries' names and types
-- Every call reads anew, so a changed machine file acts at once. It blocks on a subprocess: not for use under a lock
-- An entry added to the package's `entries.ts` needs its attribute here
-"""
+"""This machine's settings (`packages/machine-settings`) for Python code. Needs `bun` on PATH."""
 
 from dataclasses import dataclass
 import json
@@ -17,16 +11,16 @@ REFUSED_EXIT_CODE = 2
 
 
 class MachineFileError(ValueError):
-    """The machine file is refused; the message names the file and, if one is at fault, the entry."""
+    """The machine file is refused, the message names the file and the entry at fault, if there is one."""
 
 
 class MachineSettingsUnavailable(RuntimeError):
-    """The reader itself failed, e.g. without `bun` on PATH: nothing is known about the machine file."""
+    """The settings could not be read, e.g. without `bun` on PATH. Nothing is known about the machine file."""
 
 
 @dataclass(frozen=True)
 class MachineSettings:
-    """The effective value of every entry; `packages/machine-settings/README.md` says what each means."""
+    """The effective value of every entry. `packages/machine-settings/README.md` says what each means."""
 
     name: str
     tailnet: str | None
@@ -44,7 +38,7 @@ class MachineSettings:
 
 
 def machine_settings() -> MachineSettings:
-    """Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavailable` when the reader fails."""
+    """Read the settings anew, waiting for a subprocess. Raises `MachineFileError` or `MachineSettingsUnavailable`."""
     answer = subprocess.run([READER, "--json"], capture_output=True, text=True, check=False)
     reason = answer.stderr.strip()
     if answer.returncode == REFUSED_EXIT_CODE:

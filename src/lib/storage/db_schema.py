@@ -29,7 +29,7 @@ class SchemaStep:
 
 
 def steps() -> list[SchemaStep]:
-    """Load the ordered schema steps shipped with the application."""
+    """The schema steps shipped with the app, in the order they apply."""
     result: list[SchemaStep] = []
     for path in sorted(SCHEMA_DIRECTORY.glob("[0-9][0-9][0-9][0-9]_*.sql")):
         sql = path.read_text()
@@ -38,7 +38,7 @@ def steps() -> list[SchemaStep]:
 
 
 def database_url(explicit_url: str | None = None) -> str:
-    """Return an explicit URL or the required runtime configuration value."""
+    """*explicit_url*, else that of the environment. RuntimeError without either."""
     if explicit_url:
         return explicit_url
     try:
@@ -48,10 +48,9 @@ def database_url(explicit_url: str | None = None) -> str:
 
 
 def _prepare(connection: psycopg.Connection) -> None:
-    # Transaction-scoped lock serializes concurrent upgraders and releases on commit.
+    # Several workers upgrade at once when they start: the lock holds until the commit.
     connection.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (LOCK_KEY,))
-    # Restoring a dump taken before the rename brings back ``schema_migrations``.
-    # Renaming it keeps that history instead of replaying steps against populated tables.
+    # An older dump holds the history under this name: without it every step would run again on filled tables.
     connection.execute(f"ALTER TABLE IF EXISTS schema_migrations RENAME TO {APPLIED_TABLE}")
     connection.execute(
         f"""
@@ -69,7 +68,7 @@ def _applied(connection: psycopg.Connection) -> dict[str, str]:
 
 
 def status(url: str) -> list[tuple[SchemaStep, bool]]:
-    """Return every shipped step and whether the database has applied it."""
+    """Every shipped step and whether the database has applied it. RuntimeError when an applied one was edited."""
     with psycopg.connect(url) as connection, connection.transaction():
         _prepare(connection)
         applied = _applied(connection)
@@ -83,7 +82,7 @@ def status(url: str) -> list[tuple[SchemaStep, bool]]:
 
 
 def upgrade(url: str) -> list[str]:
-    """Apply each unapplied step in a single transaction."""
+    """Apply all pending steps or none, return their names. RuntimeError when an applied one was edited."""
     with psycopg.connect(url) as connection, connection.transaction():
         _prepare(connection)
         applied = _applied(connection)

@@ -5812,7 +5812,7 @@ export interface components {
         };
         /**
          * CustomTheme
-         * @description The user's own colors; the frontend derives every color from these (`src/frontend/lib/theme/customTheme.ts`).
+         * @description The user's own colors, from which the frontend derives all others.
          */
         CustomTheme: {
             /** Hue */

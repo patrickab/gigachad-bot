@@ -1,7 +1,4 @@
-"""The machine file reads the same in Python, in the shell and in TypeScript: same values and sources, or same refusal.
-
-The shell and TypeScript readers run as real processes. Python offers no sources, so there only the values are compared.
-"""
+"""The machine file reads the same in Python, in the shell and in TypeScript: same values and sources, or same refusal."""
 
 from dataclasses import astuple, dataclass
 import json
@@ -39,7 +36,7 @@ FULL_FILE = {
 
 @dataclass
 class Reading:
-    """What a reader's process answered: every entry's value and source, or the message of its refusal."""
+    """What a reader answered: every entry's value and source, or the message of its refusal."""
 
     entries: dict[str, dict[str, Any]] | None
     refusal: str | None
@@ -84,7 +81,7 @@ def test_every_reader_gives_the_same_values_and_sources(machine_file, text, entr
     assert shell == typescript
     from_file = {name: entry["value"] for name, entry in shell.entries.items() if entry["source"] == "file"}
     assert from_file == entries_of_the_file
-    # `MachineSettings` declares its attributes in the order of the entries.
+    # Python offers no sources, and its attributes stand in the order of the entries.
     assert astuple(machine_settings()) == tuple(entry["value"] for entry in shell.entries.values())
 
 

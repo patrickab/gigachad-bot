@@ -1,4 +1,4 @@
-"""The document and asset stores in memory (package storage)."""
+"""The document and asset stores in memory."""
 
 from collections.abc import Iterable
 from dataclasses import dataclass
@@ -11,7 +11,7 @@ from lib.storage.data_store import ABSENT, Entry, Revision, StorageConflictError
 
 
 class MemoryDataStore:
-    """Document store over a dict: revisions are content hashes and enforced, listing ignores depth."""
+    """Document store in memory. It enforces revisions, lists every depth and keeps no meta."""
 
     def __init__(self) -> None:
         self._documents: dict[str, bytes] = {}
@@ -105,7 +105,7 @@ class StoredAsset:
 
 
 class MemoryAssetStore:
-    """Asset store over a dict keyed by logical path, recording every key it is asked to read."""
+    """Asset store in memory. `read_keys` holds every key it was asked to read."""
 
     def __init__(self) -> None:
         self.assets: dict[str, StoredAsset] = {}
@@ -132,7 +132,7 @@ class MemoryAssetStore:
         self.assets.pop(key, None)
 
     def mirror(self, asset: StoredAsset, root: Path) -> None:
-        """Nextcloud mirroring is out of scope for in-memory tests."""
+        """Write nothing."""
 
 
 class MirroringAssets(MemoryAssetStore):

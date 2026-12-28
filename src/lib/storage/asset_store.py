@@ -1,10 +1,4 @@
-"""PostgreSQL storage for binary application state (uploads, PDFs, drawings).
-
-Assets are the counterpart to ``PostgresDataStore``'s text documents: opaque
-bytes the app owns, addressed by a logical path and replicated to devices
-through the ``changes`` log. Like the document store, an instance is
-permanently scoped to one authenticated user: no operation takes a user id.
-"""
+"""Stores the app's binary content (uploads, PDFs, drawings) in PostgreSQL, addressed by a logical path."""
 
 from __future__ import annotations
 
@@ -28,7 +22,7 @@ ASSET_KINDS = ("upload", "pdf", "mineru_markdown", "mineru_image", "drawing", "s
 
 _COLUMNS = "id, kind, logical_path, mime, sha256, size_bytes, version"
 
-# Top-level path segment each mirrorable kind must live under on disk.
+# The top folder of each kind that may be mirrored to disk.
 _MIRROR_ROOTS = {
     "pdf": PDFS,
     "mineru_markdown": MINERU,
@@ -49,12 +43,12 @@ class Asset:
 
 
 class AssetStore:
-    """A binary asset store permanently scoped to one authenticated user."""
+    """One user's binary assets."""
 
     def __init__(self, scope: UserScope) -> None:
         self._scope = scope
 
-    # Row layout is ``_COLUMNS`` order, optionally followed by ``content``.
+    # *row* holds `_COLUMNS` in their order.
     @staticmethod
     def _asset(row: TupleRow, content: bytes | None = None) -> Asset:
         return Asset(
@@ -69,7 +63,7 @@ class AssetStore:
         )
 
     def write(self, kind: str, logical_path: str, content: bytes, *, mime: str | None = None) -> Asset:
-        """Upsert by path. Overwriting bumps ``version``, and the replicated change carries it."""
+        """Store *content* at *logical_path*, as the next version when something is there."""
         if kind not in ASSET_KINDS:
             raise ValueError(f"Unknown asset kind: {kind}")
         logical_path = validate_key(logical_path)
@@ -120,7 +114,7 @@ class AssetStore:
         return self._fetch("id", asset_id, str(asset_id))
 
     def stat(self, logical_path: str) -> Asset | None:
-        """The asset at *logical_path* without its content (size, hash and version only), or None when it is not stored."""
+        """The asset at *logical_path* without its content, None when it is not stored."""
         logical_path = validate_key(logical_path)
         with self._scope.connection() as connection:
             row = connection.execute(
@@ -130,7 +124,7 @@ class AssetStore:
         return None if row is None else self._asset(row)
 
     def read_range(self, logical_path: str, start: int, length: int) -> bytes:
-        """Up to *length* bytes from offset *start*, sliced in the database: uncompressed TOAST fetches only the chunks it covers."""
+        """Up to *length* bytes from offset *start*, without loading the rest."""
         logical_path = validate_key(logical_path)
         with self._scope.connection() as connection:
             row = connection.execute(
@@ -143,12 +137,11 @@ class AssetStore:
         return bytes(row[0])
 
     def list(self, prefix: str = "", *, kind: str | None = None) -> list[Asset]:
-        """Assets under *prefix* (directory semantics) without content, ordered by path."""
+        """The asset at *prefix* and those in it as a directory, without content, ordered by path."""
         prefix = validate_key(prefix, allow_empty=True)
         clauses = [f"SELECT {_COLUMNS} FROM assets WHERE user_id = %s"]
         params: list[object] = [self._scope.user_id]
         if prefix:
-            # Directory semantics: "notes" matches "notes" and "notes/a.md", never "notes-old/a.md".
             clauses.append("AND (logical_path = %s OR logical_path LIKE %s ESCAPE '\\')")
             params += [prefix, like_prefix(prefix)]
         if kind is not None:
@@ -170,11 +163,9 @@ class AssetStore:
                 self._scope.record(connection, kind="asset", key=logical_path, operation="delete")
 
     def mirror(self, asset: Asset, root: Path) -> Path:
-        """Atomically write an allowed PDF or MinerU asset beneath *root*.
+        """Write a PDF or MinerU asset beneath *root* and return its path. ValueError for any other kind.
 
-        Other application state remains database-only. Never call this inside a
-        database transaction: it reads missing content back through its own
-        connection and then blocks on disk I/O.
+        Not for use inside a database transaction: it takes a connection of its own and waits for the disk.
         """
         mirror_root = _MIRROR_ROOTS.get(asset.kind)
         if mirror_root is None or not asset.logical_path.startswith(f"{mirror_root}/"):
