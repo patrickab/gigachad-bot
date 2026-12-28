@@ -130,14 +130,7 @@ afterEach(async () => {
 });
 
 async function callBrowser(input: { [key: string]: Json }): Promise<ToolResult> {
-  const context: ToolContext = {
-    session: TEST_SESSION,
-    role: "coding",
-    signal: new AbortController().signal,
-    wake: async () => {},
-    status: () => {},
-    notice: () => {},
-  };
+  const context: ToolContext = { session: TEST_SESSION, role: "coding", signal: new AbortController().signal };
   return browserTool.call(input, context);
 }
 
