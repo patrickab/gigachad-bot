@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { git, noted, until } from "../base/base-test-kit.ts";
 import { pokeWave, wavePokePath, appendWaveEvent, appendWaveEvents, createWave, noteToSupervisor, readWave } from "./wave-store.ts";
+import * as waveStore from "./wave-store.ts";
 import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { runWave } from "./wave-runner.ts";
 import { choice } from "./wave-process.ts";
@@ -934,6 +935,20 @@ describe("a wave that stands still", () => {
       }, 30_000);
     }
   }
+
+  test("with the wave's kept fold missing as it is recorded: the runner ends, the standstill recorded once", async () => {
+    await builtWave(true);
+    block("b", "gates");
+    const append = waveStore.appendWaveEvents;
+    spyOn(waveStore, "appendWaveEvents").mockImplementation((id, events) => {
+      rmSync(join(waveStore.waveDir(id), "wave.fold"), { force: true });
+      return append(id, events);
+    });
+    // Bounded: a runner that waits for its own lock never ends.
+    const exitCode = await Promise.race([runWave(WAVE()), Bun.sleep(20_000)]);
+    expect(exitCode).toBe(0);
+    expect(await recordedCauses()).toEqual(["task_blocked"]);
+  }, 30_000);
 
   test("again after its task ran once more: another turn, another record", async () => {
     await builtWave(true);

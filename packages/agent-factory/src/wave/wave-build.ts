@@ -132,9 +132,9 @@ function judgeStandstill(fold: WaveFold, states: TaskStates, views: ReadonlyMap<
 
 /** Records on the building wave why it stands still, once per standstill; null: it goes on, so a cause recorded before no longer holds. */
 async function recordStandstill(id: string, standstill: StandstillJudgement | null): Promise<void> {
-  await appendWaveEvents(id, async ({ stage }) => {
+  await appendWaveEvents(id, async ({ stage }, readEvents) => {
     if (stage !== "building") return null;
-    const { events } = await readWave(id);
+    const events = await readEvents();
     const inForce = events.findLast((event) => event.kind === "stage");
     const recordedCause = inForce?.standstill;
     if (standstill === null) return recordedCause === undefined ? null : [{ kind: "stage", stage: "building", reason: null }];
