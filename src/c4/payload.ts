@@ -1,7 +1,7 @@
 // Turns a parsed workspace into the plain JSON the backend and the diagram editor read.
 import type { LayoutedElementView } from '@likec4/core/types'
 import { parentOf, nameOf, topLevelOf } from './fqn.ts'
-import { edgeKey, pinView, snapshotPath, snapshotText, type Pins, type Snapshots, type ViewPins } from './layout.ts'
+import { edgeKey, pinView, snapshotPath, snapshotText, snapshotView, type SavedLayouts, type Snapshots, type UnreadableLayout, type ViewPins } from './layout.ts'
 import type { Workspace, WorkspaceError } from './workspace.ts'
 
 interface ElementPayload {
@@ -48,7 +48,7 @@ interface ViewPayload {
   scope: string | null
   /** Only views made of element includes and excludes map drawing gestures onto the source unambiguously. */
   editable: boolean
-  /** Whether positions are saved; otherwise LikeC4 lays the view out afresh. */
+  /** Whether readable positions are saved; otherwise LikeC4 lays the view out afresh. */
   manual: boolean
   nodes: NodePayload[]
   edges: EdgePayload[]
@@ -72,6 +72,8 @@ interface TreeEntry {
 
 export interface ModelPayload {
   errors: WorkspaceError[]
+  /** Kept apart from `errors`, which refuse a hand edit of the sources. */
+  unreadableLayouts: UnreadableLayout[]
   kinds: string[]
   elements: ElementPayload[]
   views: ViewPayload[]
@@ -80,7 +82,7 @@ export interface ModelPayload {
 
 interface Rendered {
   model: ModelPayload
-  /** A snapshot file for every pinned view that still exists. */
+  /** Every snapshot file the workspace should hold. */
   snapshots: Snapshots
 }
 
@@ -133,7 +135,18 @@ function tree(ws: Workspace, views: ViewPayload[]): TreeEntry[] {
   })
 }
 
-export async function renderModel(ws: Workspace, pins: Pins): Promise<Rendered> {
+/** The stored layout files to keep. One goes only when its view is gone from a model without errors: an error may hide the view. */
+async function keptFiles(ws: Workspace, files: Snapshots): Promise<Snapshots> {
+  const model = await ws.model()
+  const isKept = (path: string) => {
+    const view = snapshotView(path)
+    return view !== null && (ws.errors.length > 0 || ws.viewNode(view) !== undefined || model.findView(view) !== null)
+  }
+  return Object.fromEntries(Object.entries(files).filter(([path]) => isKept(path)))
+}
+
+/** Layout files are written anew for every pinned view drawn and kept unchanged for the others. */
+export async function renderModel(ws: Workspace, { files, pins, unreadable }: SavedLayouts): Promise<Rendered> {
   const layouted = await ws.layoutedModel()
   const kinds = Object.keys(layouted.specification.elements).sort()
   const elements: ElementPayload[] = [...layouted.elements()].map((element) => {
@@ -149,7 +162,7 @@ export async function renderModel(ws: Workspace, pins: Pins): Promise<Rendered> 
     }
   })
   const views: ViewPayload[] = []
-  const snapshots: Snapshots = {}
+  const snapshots = await keptFiles(ws, files)
   for (const view of layouted.views()) {
     const diagram = view.$view
     if (diagram._type !== 'element') continue
@@ -159,5 +172,6 @@ export async function renderModel(ws: Workspace, pins: Pins): Promise<Rendered> 
     views.push(viewPayload(pinned, title, node ? ws.documentPath(node) : null, ws.isEditable(view.id), pins[view.id]))
     if (pins[view.id]) snapshots[snapshotPath(view.id)] = snapshotText(pinned)
   }
-  return { model: { errors: ws.errors, kinds, elements, views, tree: tree(ws, views) }, snapshots }
+  const unreadableLayouts = unreadable.filter((layout) => layout.file in snapshots)
+  return { model: { errors: ws.errors, unreadableLayouts, kinds, elements, views, tree: tree(ws, views) }, snapshots }
 }

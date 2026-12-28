@@ -52,6 +52,8 @@ pool.
 - A merged branch or a target that moved on the way starts over at 2, up to `MERGE_ATTEMPTS`; then the result is
   `branch_moved` or `target_moved`.
 - Only a `landed` result moved the target. A rejection from the `landed` callback comes after the move.
+  - Exception: a failed move whose checkout cannot be put back; its `output` names the checkout, the commit and where
+    the uncommitted changes are.
 - `skipsQueue` runs the steps at once, without a turn; only a merge without checks may.
 
 ## Batches

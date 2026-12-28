@@ -1,12 +1,19 @@
 // Turns each diagram operation into the source edits and position changes it makes.
 import type { PlanContext } from './context.ts'
-import type { Op, Operation, OperationName, Plan } from './operation.ts'
+import { OperationError, type Op, type Operation, type OperationName, type Plan } from './operation.ts'
 import { patchPins } from './pins.ts'
 import { deleteElements, pruneDangling } from './plan-delete.ts'
 import { addElement, addRelation, setDescription, setKind, setLabel, setTitle } from './plan-elements.ts'
 import { addFileView, createModule, createSystem, createView } from './plan-files.ts'
 import { reparent } from './plan-move.ts'
 import { includeInView, removeFromView } from './plan-views.ts'
+
+/** Positions are saved, not written into source. */
+function layout(c: PlanContext, op: Op<'layout'>): Plan {
+  const unreadable = c.unreadableLayout(op.view)
+  if (unreadable) throw new OperationError(`Cannot save positions: ${unreadable.file} cannot be read (${unreadable.reason}). Repair or delete that file first.`)
+  return { edits: [], repin: (pins) => patchPins(pins, op) }
+}
 
 type Planner<K extends OperationName> = (c: PlanContext, op: Op<K>) => Plan | Promise<Plan>
 
@@ -26,8 +33,7 @@ const planners: { [K in OperationName]: Planner<K> } = {
   reparent,
   includeInView,
   removeFromView,
-  // Positions are saved, not written into source.
-  layout: (_c, op) => ({ edits: [], repin: (pins) => patchPins(pins, op) }),
+  layout,
 }
 
 export const isOperationName = (name: unknown): name is OperationName => typeof name === 'string' && Object.hasOwn(planners, name)

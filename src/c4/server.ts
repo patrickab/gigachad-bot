@@ -5,7 +5,7 @@ import { realpathSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { fileURLToPath } from 'node:url'
-import { readPins, type Snapshots } from './layout.ts'
+import { readLayouts, type Snapshots } from './layout.ts'
 import { applyOperations } from './ops/apply.ts'
 import { OperationError, type Operation } from './ops/operation.ts'
 import { isOperationName } from './ops/plan.ts'
@@ -78,7 +78,7 @@ async function renderAnswer(raw: Buffer): Promise<string> {
   const body = parseJson(raw)
   const workspace = await Workspace.open(sourcesOf(body))
   try {
-    return JSON.stringify(await renderModel(workspace, readPins(snapshotsOf(body))))
+    return JSON.stringify(await renderModel(workspace, readLayouts(snapshotsOf(body))))
   } finally {
     await workspace.dispose()
   }
@@ -114,7 +114,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
     const operations = operationsOf(body)
     const home = body.home ?? null
     if (home !== null && typeof home !== 'string') throw new OperationError('home must be a source file path')
-    return send(response, 200, await applyOperations(sourcesOf(body), readPins(snapshotsOf(body)), operations, home))
+    return send(response, 200, await applyOperations(sourcesOf(body), readLayouts(snapshotsOf(body)), operations, home))
   }
   return send(response, 404, { error: 'Not found' })
 }

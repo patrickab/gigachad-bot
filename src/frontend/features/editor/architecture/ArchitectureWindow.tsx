@@ -87,6 +87,7 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
   const { removeFromView, offeredElements, answer } = useRemoveFromViewOffer({ run, view, workspace })
   // LikeC4's own complaints about the source, e.g. an unresolved reference; it counts lines from zero.
   const diagnostics = workspace?.model.errors ?? []
+  const unreadableLayouts = workspace?.model.unreadableLayouts ?? []
   const notice = (text: string, action?: ReactNode) => (
     <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 px-4 text-center text-sm text-ink-subtle">
       <p>{text}</p>
@@ -179,10 +180,11 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
         <div className="relative flex min-h-0 flex-1">
           {workspace && <ArchitectureTree slug={slug} workspace={workspace} current={file} onOpen={openFromTree} mutate={mutate} open={treeOpen} overlay={isNarrow} />}
           <div className="flex min-w-0 flex-1 flex-col">
-            {(error || diagnostics.length > 0) && (
+            {(error || diagnostics.length > 0 || unreadableLayouts.length > 0) && (
               <div className="max-h-24 shrink-0 space-y-1 overflow-y-auto px-3 py-2 text-xs text-danger">
                 <ErrorText>{error}</ErrorText>
                 {diagnostics.map((diagnostic, index) => <p key={index}>{diagnostic.file}:{diagnostic.line + 1}: {diagnostic.message}</p>)}
+                {unreadableLayouts.map(({ file, reason }) => <p key={file}>{file}: saved layout cannot be read: {reason}</p>)}
               </div>
             )}
             {body}

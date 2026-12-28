@@ -292,6 +292,37 @@ async def test_send_modes_map_to_deliveries_and_answer_the_started_turn(monkeypa
     }
 
 
+@pytest.mark.parametrize("is_repeat", [False, True])
+async def test_a_keyed_send_passes_its_key_and_tells_a_repeat(monkeypatch, is_repeat):
+    fake = _fake(monkeypatch, {"sendOnce": {"turn": "turn-1", "isRepeat": is_repeat}})
+
+    sent = await engine.send_once(THREAD_ID, "hello", [engine.ImageRef(mime_type="image/png", data=b"\x89PNG")], "key-1")
+
+    assert sent == engine.SentOnce(turn="turn-1", is_repeat=is_repeat)
+    image = {"type": "image", "mimeType": "image/png", "data": base64.b64encode(b"\x89PNG").decode()}
+    keyed_input = {"message": [{"type": "text", "text": "hello"}, image], "key": "key-1"}
+    assert fake.args_of("sendOnce") == [[THREAD_ID, keyed_input]]
+
+
+@pytest.mark.parametrize("turn", ["turn-1", None])
+async def test_the_turn_of_a_key_is_none_while_the_thread_holds_no_message_with_it(monkeypatch, turn):
+    fake = _fake(monkeypatch, {"sentTurn": turn})
+
+    assert await engine.sent_turn(THREAD_ID, "key-1") == turn
+    assert fake.args_of("sentTurn") == [[THREAD_ID, "key-1"]]
+
+
+async def test_an_engine_without_keyed_sends_is_outdated_and_gets_no_send_without_the_key(monkeypatch):
+    outdated = (503, {"error": {"code": "outdated", "message": "no such operation"}})
+    fake = _fake(monkeypatch, {"sendOnce": outdated, "sentTurn": outdated})
+
+    with pytest.raises(engine.EngineOutdated):
+        await engine.send_once(THREAD_ID, "hello", [], "key-1")
+    with pytest.raises(engine.EngineOutdated):
+        await engine.sent_turn(THREAD_ID, "key-1")
+    assert [method for method, _ in fake.calls] == ["sendOnce", "sentTurn"]
+
+
 @pytest.mark.parametrize("trailing_turn", ["crashed-turn", ""], ids=["of-an-older-turn", "raised-while-idle"])
 @pytest.mark.parametrize("trailing_type", ["notice", "status"])
 async def test_the_latest_turn_is_the_conversations_not_a_trailing_notices(monkeypatch, trailing_type, trailing_turn):

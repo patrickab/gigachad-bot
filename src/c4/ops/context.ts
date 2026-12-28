@@ -3,6 +3,7 @@
 import { GrammarUtils, type AstNode, type CstNode } from 'langium'
 import { modelBlockOf, type ElementNode, type RelationNode } from '../ast.ts'
 import { nameOf, parentOf } from '../fqn.ts'
+import type { UnreadableLayout } from '../layout.ts'
 import type { Workspace } from '../workspace.ts'
 import { OperationError } from './operation.ts'
 import { appendBlockAtEof, indentAt, indented, INDENT_UNIT, insertAt, lineStart, wholeLines, type TextEdit } from './text.ts'
@@ -20,10 +21,17 @@ export class PlanContext {
   readonly ws: Workspace
   /** The window's file, where new top-level elements go; null when the request names none. */
   private readonly home: string | null
+  private readonly unreadableLayouts: UnreadableLayout[]
 
-  constructor(ws: Workspace, home: string | null) {
+  constructor(ws: Workspace, home: string | null, unreadableLayouts: UnreadableLayout[]) {
     this.ws = ws
     this.home = home
+    this.unreadableLayouts = unreadableLayouts
+  }
+
+  /** The view's layout file when it cannot be read: positions saved for the view would replace it. */
+  unreadableLayout(view: string): UnreadableLayout | undefined {
+    return this.unreadableLayouts.find((layout) => layout.view === view)
   }
 
   homeFile(): string {

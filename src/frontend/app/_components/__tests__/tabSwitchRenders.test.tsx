@@ -16,7 +16,7 @@ import { TabStripContext, type TabStripValue } from "@/features/navigation/tabs"
 import type { Resource } from "@/lib/client"
 import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
 
-const { renders, mounts, openSurfaces, chatBodies, branching, strip, saved, branchMeta, promptLists } = vi.hoisted(() => ({
+const { renders, mounts, openSurfaces, chatBodies, repositories, branching, strip, saved, branchMeta, promptLists } = vi.hoisted(() => ({
   /** Renders by piece; the surface's by tab id. */
   renders: new Map<string, number>(),
   /** Instances mounted now, by piece. */
@@ -24,7 +24,8 @@ const { renders, mounts, openSurfaces, chatBodies, branching, strip, saved, bran
   /** Ids of the tabs whose surface is mounted now, in mount order: a remounted one moves to the end. */
   openSurfaces: new Set<string>(),
   /** The chat each tab hands its surface, by tab id. */
-  chatBodies: new Map<string, React.ReactElement<{ onBranch?: (qaIndex: number) => Promise<void> }>>(),
+  chatBodies: new Map<string, React.ReactElement<{ onBranch?: (qaIndex: number) => Promise<void>; composerNotice?: string }>>(),
+  repositories: vi.fn<() => Promise<unknown[]>>(async () => []),
   branching: vi.fn(async () => ({ status: "ok", child_file: "child.json", chat_id: "child" })),
   /** What the tab picker gets from the tab manager. */
   strip: { current: null as TabStripValue | null },
@@ -124,7 +125,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchPromptRaw: async () => ({ content: "old" }),
   fetchThreads: () => answerRead([]),
   fetchHarnesses: () => answerRead([]),
-  fetchPiRepositories: () => answerRead([]),
+  fetchPiRepositories: async () => answerRead(await repositories()),
 }))
 // Only the chat histories load, which a save reads again.
 vi.mock("@/hooks/useResource", async (importOriginal) => {
@@ -244,6 +245,18 @@ describe("restored tabs", () => {
     expect(readStorageOrMemory(draftKey)).toBe("unsent")
     writeStorageOrMemory(draftKey, null)
   })
+})
+
+it("a draft handed over from another host lands in a new chat that says why it is not in its project", async () => {
+  repositories.mockRejectedValueOnce(new Error("disk unplugged"))
+  window.history.replaceState(null, "", "/#handoff=1&repo=frogs&text=Count%20them")
+  render(<AppShell />)
+  await flush()
+
+  const tabId = strip.current!.activeTabId
+  expect(readStorageOrMemory(`gigachad:draft:${newChatDraftKey(tabId)}`)).toBe("Count them")
+  expect(chatBodies.get(tabId)!.props.composerNotice).toMatch(/frogs.*disk unplugged/)
+  cleanup()
 })
 
 describe("chrome mounts, tab switch and chat save renders", () => {

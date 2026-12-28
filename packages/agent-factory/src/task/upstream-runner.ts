@@ -7,12 +7,15 @@ import { closeEngine } from "../base/engine.ts";
 import { runCommand } from "../base/run.ts";
 import { errorText } from "../base/util.ts";
 import { targetMoved } from "../central-worktree/central.ts";
+import { workspaceLandingGates } from "./gates.ts";
 import { bringUpstreamIn, gatesOnMerge } from "./upstream.ts";
 
 const [repo = "", branch = ""] = process.argv.slice(2);
 try {
   const { config } = await loadTaskFiles(runCommand, repo, `refs/heads/${branch}`);
-  const { tip, isMoved, problem } = await bringUpstreamIn(repo, branch, config, gatesOnMerge(repo, config));
+  // Nothing is pushed here: a later push checks the merge with the gates of its own landing.
+  const check = gatesOnMerge(repo, config, { kind: "change", list: workspaceLandingGates(config), ownTests: false, roundGates: [] });
+  const { tip, isMoved, problem } = await bringUpstreamIn(repo, branch, config, check);
   if (isMoved) await targetMoved(repo, branch);
   if (problem !== null) throw new Error(problem);
   console.log(tip);

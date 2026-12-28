@@ -32,6 +32,7 @@ import rename from "./rename";
 import resourceUsage from "./resourceUsage";
 import runUsage from "./runUsage";
 import search from "./search";
+import sendOnce from "./sendOnce";
 import type { ServiceApi, ServiceModule } from "./server";
 import sessionDeletion from "./sessionDeletion";
 import setAgent from "./setAgent";
@@ -58,6 +59,7 @@ export type OperationGroup = OperationDeclaration & {
 
 const OPERATION_GROUPS: Readonly<Record<keyof typeof OPERATIONS, OperationGroup>> = {
   turnControl,
+  sendOnce,
   liveProgress,
   dialogs,
   commands,
