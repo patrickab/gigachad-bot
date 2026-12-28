@@ -63,7 +63,7 @@ _SHORT_WAVE_ID_LENGTH = 8
 _SHORT_WAVE_ID = re.compile(r"[0-9a-f-]{8}")
 # An entry missing here and in `_HOME_ENTRY_TOPICS` wakes every view on each change.
 _UNFOLLOWED_HOME_ENTRIES = (
-    "agent-threads", "agents", "agents.yaml", "app-claims", "architects", "cache", "core-budget", "deps",
+    "agents", "agents.yaml", "app-claims", "architects", "cache", "core-budget", "deps",
     "engine-sessions", "explainers", "gate-progress", "gates-slots", "handoffs", "homes", "landings", "locks", "message-claims.jsonl",
     "message-marks", "messages", "models.yaml", "notified.jsonl", "notified.state.json", "pi-slots", "planner",
     "preview-slots", "proofs", "reading-folders", "releases", "repos", "run-facts", "scouts", "sessions",

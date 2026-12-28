@@ -431,9 +431,9 @@ def take_over(pool: ConnectionPool, incoming: dict[str, NewerLogin]) -> None:
             _store(pool, incoming)
         except ProfileUnavailable as error:
             _claude_waits_until = time.monotonic() + CLAUDE_RETRY_SECONDS
-            _note("naming a Claude login", type(error).__name__)
+            _failures.failed("naming a Claude login", type(error).__name__)
         else:
-            _note("naming a Claude login", None)
+            _failures.succeeded("naming a Claude login")
             return
     # All of Claude's logins wait together: a switch taken over in part could drop one
     _store(pool, {name: change for name, change in incoming.items() if not _is_claude(name)})
@@ -556,18 +556,8 @@ def _ending_soon() -> list[str]:
     return [name for name in PROVIDERS if isinstance(login := shared_login(logins.get(name)), OAuthLogin) and login.expires < limit]
 
 
-_last_failures: dict[str, str] = {}
-"""The kind of error by host or provider whose last attempt failed."""
-
-
-def _note(subject: str, failure: str | None) -> None:
-    """Log a failure once. Only its kind: an error's text could quote an answer."""
-    if failure is not None and _last_failures.get(subject) != failure:
-        log.warning("The logins: %s failed with %s", subject, failure)
-    if failure is None:
-        _last_failures.pop(subject, None)
-    else:
-        _last_failures[subject] = failure
+# Only the kind of an error: its text could quote an answer
+_failures = background.FailureLog(log, "The logins: %s failed with %s")
 
 
 async def _ask(client: httpx.AsyncClient, pool: ConnectionPool, address: str, held: dict[str, HeldLogin]) -> bool:
@@ -581,12 +571,12 @@ async def _ask(client: httpx.AsyncClient, pool: ConnectionPool, address: str, he
         answer.raise_for_status()
         newer = _NEWER.validate_json(answer.content)
     except httpx.HTTPStatusError as error:
-        _note(address, f"status {error.response.status_code}")
+        _failures.failed(address, f"status {error.response.status_code}")
         return False
     except (httpx.HTTPError, ValidationError) as error:
-        _note(address, type(error).__name__)
+        _failures.failed(address, type(error).__name__)
         return False
-    _note(address, None)
+    _failures.succeeded(address)
     if newer:
         await asyncio.to_thread(take_over, pool, newer)
     return True
@@ -598,9 +588,9 @@ async def _renew(pool: ConnectionPool) -> bool:
     for name in await asyncio.to_thread(_ending_soon):
         try:
             await genai_host.renew_login(name, _RENEW_BEFORE)
-            _note(f"renewing {name}", None)
+            _failures.succeeded(f"renewing {name}")
         except Exception as error:
-            _note(f"renewing {name}", type(error).__name__)
+            _failures.failed(f"renewing {name}", type(error).__name__)
             is_done = False
     await asyncio.to_thread(holdings, pool)
     return is_done
@@ -641,9 +631,9 @@ class _Sync:
         except LoginsUnreadable:
             pass  # Pi is writing the file
         except Exception as error:
-            _note("the sync", type(error).__name__)
+            _failures.failed("the sync", type(error).__name__)
         else:
-            _note("the sync", None)
+            _failures.succeeded("the sync")
 
     async def _look(self) -> None:
         """Take over what the other hosts have newer, then renew what ends soon if that is this host's part."""

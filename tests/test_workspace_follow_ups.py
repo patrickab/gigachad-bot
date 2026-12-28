@@ -222,9 +222,6 @@ class FakeEngine:
             is_read_only=thread_id in self.reading,
         )
 
-    async def require_move(self, thread_id: str) -> None:
-        pass
-
     async def move_thread(self, thread_id: str, folder: Path, *, read_only: bool = False) -> engine.ThreadSummary:
         self.reading = self.reading | {thread_id} if read_only else self.reading - {thread_id}
         return await self.get_thread(thread_id)
@@ -294,7 +291,6 @@ def fake_engine(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
     for name in (
         "get_thread",
-        "require_move",
         "move_thread",
         "inject",
         "add_context",
@@ -399,19 +395,22 @@ def _land_without_a_free_slot(factory: FakeFactory) -> None:
     factory.open_refusal = FactoryCallError("busy", "no free pi-slot")
 
 
-STORED_REVIEW = {
+STORED_WAKE_CHOICE = {"wake_notes": "Then the table.", "wakes_in_new_worktree": True}
+STORED_REVIEW = STORED_WAKE_CHOICE | {
     "kind": "review",
-    "attempt": 2,
+    "review_number": 2,
     "step": "reviewing",
-    "turn": None,
-    "skips_gates": False,
     "is_merge_called_off": False,
-    "after_merge": "Then the table.",
-    "new_worktree": True,
 }
-STORED_MERGE = STORED_REVIEW | {"kind": "fix", "attempt": None, "step": "waiting", "turn": TURN}
-STORED_WAKE = STORED_REVIEW | {"kind": "continue", "attempt": None, "step": "landed"}
-STORED_REQUEST = {"task": "Build the chart.", "step": "waiting", "attempt": None}
+STORED_MERGE = STORED_WAKE_CHOICE | {
+    "kind": "fix",
+    "fix_attempt": None,
+    "step": "waiting",
+    "turn": TURN,
+    "skips_gates": False,
+}
+STORED_WAKE = STORED_WAKE_CHOICE | {"kind": "continue", "used_tries": None, "step": "landed"}
+STORED_REQUEST = {"task": "Build the chart.", "step": "waiting", "used_tries": None}
 
 
 @pytest.mark.parametrize(
@@ -421,16 +420,20 @@ STORED_REQUEST = {"task": "Build the chart.", "step": "waiting", "attempt": None
         pytest.param("follow_up", STORED_REVIEW, _approve_review, STORED_MERGE, id="approved-review"),
         pytest.param(
             "follow_up",
-            STORED_MERGE | {"attempt": 1, "step": "landing", "turn": USER_TURN, "skips_gates": True},
+            STORED_MERGE | {"fix_attempt": 1, "step": "landing", "turn": USER_TURN, "skips_gates": True},
             _fail_landing,
-            STORED_MERGE | {"attempt": 2, "skips_gates": True},
+            STORED_MERGE | {"fix_attempt": 2, "skips_gates": True},
             id="merge",
         ),
         pytest.param(
-            "follow_up", STORED_WAKE | {"attempt": 3}, _land_without_a_free_slot, STORED_WAKE | {"attempt": 4}, id="wake"
+            "follow_up", STORED_WAKE | {"used_tries": 3}, _land_without_a_free_slot, STORED_WAKE | {"used_tries": 4}, id="wake"
         ),
         pytest.param(
-            "worktree_request", STORED_REQUEST, _land_without_a_free_slot, STORED_REQUEST | {"attempt": 1}, id="worktree-request"
+            "worktree_request",
+            STORED_REQUEST,
+            _land_without_a_free_slot,
+            STORED_REQUEST | {"used_tries": 1},
+            id="worktree-request",
         ),
     ],
 )
@@ -446,7 +449,7 @@ def test_a_stored_follow_up_is_read_advanced_and_written_back_in_the_same_form(
 
 
 def test_a_landed_merge_is_stored_as_the_wake_of_its_agent(client, pool, factory, fake_engine):
-    _store_raw(pool, "follow_up", STORED_MERGE | {"attempt": 1, "step": "landing", "skips_gates": True})
+    _store_raw(pool, "follow_up", STORED_MERGE | {"fix_attempt": 1, "step": "landing", "skips_gates": True})
     factory.view_of(f"ws-{THREAD}").update(state="landed", path=None)
 
     _workspace(client)

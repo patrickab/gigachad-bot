@@ -71,15 +71,15 @@ export async function moveHistoryItem(filename: string, targetDir: string): Prom
   return dataOf(apiClient.POST("/api/chat-histories/move", { body: { filename, target_dir: targetDir } }))
 }
 
-export async function createBranch(parentFile: string, branchMessageIdx: number): Promise<{ status: string; child_file: string; chat_id: string }> {
+export async function createBranch(parentFile: string, branchMessageIdx: number): Promise<Schemas["CreatedBranch"]> {
   return dataOf(apiClient.POST("/api/chat-histories/branch", { body: { parent_file: parentFile, branch_message_idx: branchMessageIdx } }))
 }
 
-export async function mergeBranch(childFile: string): Promise<{ status: string }> {
-  return dataOf(apiClient.POST("/api/chat-histories/merge", { body: { child_file: childFile } }))
+export async function mergeBranch(childFile: string): Promise<void> {
+  await dataOf(apiClient.POST("/api/chat-histories/merge", { body: { child_file: childFile } }))
 }
 
-export async function cascadeDelete(filename: string): Promise<{ status: string; deleted: string[] }> {
+export async function cascadeDelete(filename: string): Promise<Schemas["CascadeDeleted"]> {
   // keepalive: a deletion committed while the page unloads still reaches the backend
   const path = { filename }
   return dataOf(apiClient.DELETE("/api/chat-histories/cascade/{filename}", { params: { path }, pathSerializer: historyFilePath, keepalive: true }))

@@ -174,13 +174,6 @@ def test_a_read_only_import_is_listed_and_fetched_from_its_file(fake, client, tm
     assert client.get(f"/api/threads/{READ_ONLY}/items").json() == {"items": [], "earlier": None}
 
 
-@pytest.mark.parametrize(("archived", "expected"), [("true", [READ_ONLY_ARCHIVED]), ("false", [READ_ONLY, CONTINUED])])
-def test_read_only_imports_honour_the_archived_filter(fake, client, archived, expected):
-    listed = client.get("/api/threads", params={"archived": archived}).json()
-
-    assert [summary["threadId"] for summary in listed] == expected
-
-
 def test_a_read_only_import_answers_409_on_send_without_reaching_the_engine(fake, client):
     response = client.post(f"/api/threads/{READ_ONLY}/send", json={"text": "hi", "mode": "prompt"})
 

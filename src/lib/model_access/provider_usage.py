@@ -8,12 +8,13 @@ import hashlib
 import json
 import threading
 import time
-from typing import Any
+from typing import Any, Literal, get_args
 
 import httpx
+from pydantic import AwareDatetime
 
 from config import pi_agent_dir
-from lib.foundation.upstream import tls_context
+from lib.foundation.upstream import AnswerModel, ContractModel, UpstreamContractError, tls_context, validate_answer
 from lib.model_access import genai_host
 
 _REQUEST_TIMEOUT_SECONDS = 30.0
@@ -22,7 +23,35 @@ _REDEEM_TIMEOUT_SECONDS = 90.0
 _STALE_REPORT_SECONDS = 60 * 60
 _USED_UP_PERCENT = 100
 _UNKNOWN_RESET = timedelta(hours=1)
-_WINDOW_ORDER = ("5h", "7d", "week", "month", "api")
+
+# The fields read of genai-host's `/usage`, named as in `packages/completion-bridge/src/contract.ts`.
+UsageWindow = Literal["5h", "7d", "week", "month", "api"]
+_WINDOW_ORDER = get_args(UsageWindow)
+
+
+class UsageLimit(ContractModel):
+    window: UsageWindow
+    label: str | None = None
+    used_percent: float
+    resets_at: AwareDatetime | None
+
+
+class UsageReset(AnswerModel):
+    id: str
+    kind: Literal["5h", "weekly", "model", "full"]
+    count: int
+    ends_at: str | None
+
+
+class UsageReport(ContractModel):
+    provider: str
+    limits: list[UsageLimit] | None = None
+    """None when the provider refused to tell its quota."""
+    resets: list[UsageReset] | None = None
+
+
+class UsageBody(ContractModel):
+    reports: list[UsageReport]
 
 
 @dataclass(frozen=True)
@@ -87,7 +116,7 @@ def _error_message(response: httpx.Response) -> str:
     return f"usage {response.status_code}: {message or response.text[:200]}"
 
 
-def _fetch(refresh: bool) -> object:
+def _fetch(refresh: bool) -> UsageBody:
     """The quotas of the logins `auth.json` holds now, up to a minute old unless *refresh*."""
     global _logins_reread
     logins = _logins_state()
@@ -101,7 +130,7 @@ def _fetch(refresh: bool) -> object:
         logins = logins_after
 
 
-def _request_usage(refresh: bool) -> object:
+def _request_usage(refresh: bool) -> UsageBody:
     try:
         response = httpx.get(
             f"{genai_host.base_url()}/usage",
@@ -115,9 +144,9 @@ def _request_usage(refresh: bool) -> object:
     if not response.is_success:
         raise UsageUnavailable(_error_message(response))
     try:
-        return response.json()
-    except ValueError as exc:
-        raise UsageUnavailable("genai-host usage returned invalid JSON") from exc
+        return validate_answer(UsageBody, response.content, label=genai_host.LABEL, path="/usage")
+    except UpstreamContractError as exc:
+        raise UsageUnavailable(str(exc)) from exc
 
 
 def used_up_until(provider: str, refresh: bool = False) -> datetime | None:
@@ -125,19 +154,16 @@ def used_up_until(provider: str, refresh: bool = False) -> datetime | None:
 
     Raises `UsageUnavailable`, also when the provider refused to tell its quota.
     """
-    payload = _fetch(refresh)
-    reports = payload.get("reports") if isinstance(payload, dict) else None
-    own_reports = [report for report in reports or [] if report.get("provider") == provider]
-    if any(not isinstance(report.get("limits"), list) for report in own_reports):
-        raise UsageUnavailable(f"{provider} did not tell its quota")
-    limits = [
-        limit
-        for report in own_reports
-        for limit in report["limits"]
-        if limit["usedPercent"] >= _USED_UP_PERCENT and not limit.get("label")
-    ]
+    usage = _fetch(refresh)
     now = datetime.now(UTC)
-    ends = [datetime.fromisoformat(limit["resetsAt"]) if limit["resetsAt"] else now + _UNKNOWN_RESET for limit in limits]
+    ends: list[datetime] = []
+    for report in usage.reports:
+        if report.provider != provider:
+            continue
+        if report.limits is None:
+            raise UsageUnavailable(f"{provider} did not tell its quota")
+        used_up = [limit for limit in report.limits if limit.used_percent >= _USED_UP_PERCENT and not limit.label]
+        ends += [limit.resets_at or now + _UNKNOWN_RESET for limit in used_up]
     return max((end for end in ends if end > now), default=None)
 
 
@@ -164,60 +190,36 @@ def redeem_reset(grant_id: str, request_id: str) -> str:
         raise UsageUnavailable("genai-host answered the reset unreadably") from exc
 
 
-def _resets(resets: object) -> list[dict[str, Any]]:
-    return [
-        {"id": reset["id"], "kind": reset["kind"], "count": reset["count"], "ends_at": reset.get("endsAt")}
-        for reset in (resets if isinstance(resets, list) else [])
-        if isinstance(reset, dict) and {"id", "kind", "count"} <= reset.keys()
-    ]
+def _minutes_until(resets_at: datetime | None, now: float) -> int | None:
+    return None if resets_at is None else max(0, round((resets_at.timestamp() - now) / 60))
 
 
-def _minutes_until(resets_at: object, now: float) -> int | None:
-    if not isinstance(resets_at, str):
-        return None
-    try:
-        return max(0, round((datetime.fromisoformat(resets_at).timestamp() - now) / 60))
-    except ValueError:
-        return None
-
-
-def _windows(limits: object, now: float) -> list[dict[str, Any]]:
+def _windows(limits: list[UsageLimit], now: float) -> list[dict[str, Any]]:
     """The worst limit per window, of which a provider may have several."""
-    worst: dict[str, tuple[float, object]] = {}
-    for limit in limits if isinstance(limits, list) else []:
-        if not isinstance(limit, dict):
-            continue
-        window_id, percent = limit.get("window"), limit.get("usedPercent")
-        if window_id not in _WINDOW_ORDER or not isinstance(percent, (int, float)):
-            continue
-        if window_id not in worst or percent > worst[window_id][0]:
-            worst[window_id] = (percent, limit.get("resetsAt"))
+    worst: dict[UsageWindow, UsageLimit] = {}
+    for limit in limits:
+        if limit.window not in worst or limit.used_percent > worst[limit.window].used_percent:
+            worst[limit.window] = limit
     return [
-        {"id": window_id, "percent": float(percent), "resets_in_minutes": _minutes_until(resets_at, now)}
-        for window_id, (percent, resets_at) in sorted(worst.items(), key=lambda item: _WINDOW_ORDER.index(item[0]))
+        {"id": limit.window, "percent": limit.used_percent, "resets_in_minutes": _minutes_until(limit.resets_at, now)}
+        for limit in sorted(worst.values(), key=lambda limit: _WINDOW_ORDER.index(limit.window))
     ]
 
 
-def parse_usage(payload: object, now: float) -> dict[str, Any]:
+def provider_reports(usage: UsageBody, now: float) -> list[dict[str, Any]]:
     """One report per configured provider: its worst limit per window, `unavailable` when its endpoint refused."""
-    if not isinstance(payload, dict) or not isinstance(payload.get("reports"), list):
-        raise UsageUnavailable("genai-host usage returned an invalid response")
     reports: list[dict[str, Any]] = []
-    for entry in payload["reports"]:
-        if not isinstance(entry, dict) or not isinstance(entry.get("provider"), str):
-            continue
-        if isinstance(entry.get("limits"), list):
-            windows = _windows(entry["limits"], now)
-            report = {"provider": entry["provider"], "account": None, "no_limits": not windows, "windows": windows}
-            if resets := _resets(entry.get("resets")):
-                report["resets"] = resets
-            reports.append(report)
-        else:
+    for entry in usage.reports:
+        if entry.limits is None:
             # Not `no_limits`: the frontend hides providers without limits, a refused one has to stay visible.
-            reports.append(
-                {"provider": entry["provider"], "account": None, "no_limits": False, "unavailable": True, "windows": []}
-            )
-    return {"generated_at": payload.get("fetchedAt"), "reports": reports}
+            reports.append({"provider": entry.provider, "no_limits": False, "unavailable": True, "windows": []})
+            continue
+        windows = _windows(entry.limits, now)
+        report = {"provider": entry.provider, "no_limits": not windows, "windows": windows}
+        if entry.resets:
+            report["resets"] = [reset.model_dump() for reset in entry.resets]
+        reports.append(report)
+    return reports
 
 
 def forget_report(provider: str) -> None:
@@ -236,7 +238,7 @@ def provider_usage(refresh: bool = False) -> dict[str, Any]:
         logins_before = _login_digests()
         now = time.monotonic()
         try:
-            usage = parse_usage(_fetch(refresh), time.time())
+            fetched = provider_reports(_fetch(refresh), time.time())
         except UsageUnavailable:
             current_logins = _login_digests()
             reports = [
@@ -244,10 +246,10 @@ def provider_usage(refresh: bool = False) -> dict[str, Any]:
             ]
             if not reports:
                 raise
-            return {"generated_at": None, "reports": reports}
+            return {"reports": reports}
         current_logins = _login_digests()
         reports = []
-        for report in usage["reports"]:
+        for report in fetched:
             provider = report["provider"]
             if report.get("unavailable"):
                 good = _last_good.get(provider)
@@ -266,4 +268,4 @@ def provider_usage(refresh: bool = False) -> dict[str, Any]:
         reported = {report["provider"] for report in reports}
         for provider in [provider for provider in _last_good if provider not in reported]:
             del _last_good[provider]
-        return {"generated_at": usage["generated_at"], "reports": reports}
+        return {"reports": reports}

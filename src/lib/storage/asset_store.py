@@ -94,24 +94,18 @@ class AssetStore:
             content=content,
         )
 
-    def _fetch(self, column: str, value: object, missing: str) -> Asset:
+    def read(self, logical_path: str) -> Asset:
+        logical_path = validate_key(logical_path)
         with self._scope.connection() as connection:
             # Binary results move bytea as raw bytes instead of hex text, half the size and no decoding.
             row = connection.execute(
-                f"SELECT {_COLUMNS}, content FROM assets WHERE user_id = %s AND {column} = %s",
-                (self._scope.user_id, value),
+                f"SELECT {_COLUMNS}, content FROM assets WHERE user_id = %s AND logical_path = %s",
+                (self._scope.user_id, logical_path),
                 binary=True,
             ).fetchone()
         if row is None:
-            raise StorageNotFoundError(missing)
+            raise StorageNotFoundError(logical_path)
         return self._asset(row, bytes(row[7]))
-
-    def read(self, logical_path: str) -> Asset:
-        logical_path = validate_key(logical_path)
-        return self._fetch("logical_path", logical_path, logical_path)
-
-    def read_by_id(self, asset_id: UUID) -> Asset:
-        return self._fetch("id", asset_id, str(asset_id))
 
     def stat(self, logical_path: str) -> Asset | None:
         """The asset at *logical_path* without its content, None when it is not stored."""
@@ -163,15 +157,17 @@ class AssetStore:
                 self._scope.record(connection, kind="asset", key=logical_path, operation="delete")
 
     def mirror(self, asset: Asset, root: Path) -> Path:
-        """Write a PDF or MinerU asset beneath *root* and return its path. ValueError for any other kind.
+        """Write a PDF or MinerU asset beneath *root* and return its path.
 
-        Not for use inside a database transaction: it takes a connection of its own and waits for the disk.
+        ValueError for any other kind, and for an asset without its content.
+        Not for use inside a database transaction: it waits for the disk.
         """
         mirror_root = _MIRROR_ROOTS.get(asset.kind)
         if mirror_root is None or not asset.logical_path.startswith(f"{mirror_root}/"):
             raise ValueError("Only PDF and MinerU assets may be mirrored to disk")
-        content = asset.content if asset.content is not None else self.read_by_id(asset.id).content
+        if asset.content is None:
+            raise ValueError(f"Asset {asset.logical_path} has no content to mirror, read it first")
         path = root.joinpath(*validate_key(asset.logical_path).split("/"))
         path.parent.mkdir(parents=True, exist_ok=True)
-        write_atomically(path, content, mode=0o600)
+        write_atomically(path, asset.content, mode=0o600)
         return path

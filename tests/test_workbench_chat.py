@@ -19,7 +19,6 @@ from backend.routes.deps import (
     get_document_store,
     get_file_roots,
     get_thread_configs,
-    get_thread_imports,
     get_thread_owners,
 )
 import config
@@ -27,11 +26,9 @@ from lib.content import attachment_materialize, extract_queue, workbench_links
 from lib.content.workbench_links import ThreadLinks
 from lib.foundation.git import run_git
 from lib.host_files import latex_templates
-from lib.model_access import pi_session_files
 from lib.storage.storage_namespace import WORKBENCH_CHATS
 from lib.threads import engine, user_threads, workbench_chats
 from lib.threads.thread_configs import Deviations, ThreadConfig, ThreadIdentity
-from lib.threads.thread_imports import ImportedThread
 from lib.threads.thread_owners import ThreadNotOwned
 from tests.support.file_roots import mounted_roots
 from tests.support.routes import request_identity, route_client
@@ -207,20 +204,9 @@ class FakeConfigs:
         return {thread_id: self.records[thread_id] for thread_id in thread_ids if thread_id in self.records}
 
 
-class FakeImports:
-    """Imported threads by original session id, and the thread configs the routes get with them."""
-
-    def __init__(self) -> None:
-        self.records: dict[str, ImportedThread] = {}
-        self.configs = FakeConfigs()
-
-    def of_originals(self, session_ids) -> list[tuple[str, ImportedThread]]:
-        return [(session_id, self.records[session_id]) for session_id in session_ids if session_id in self.records]
-
-
 @pytest.fixture
-def imports():
-    return FakeImports()
+def configs():
+    return FakeConfigs()
 
 
 @pytest.fixture
@@ -233,21 +219,20 @@ def assets():
     return MirroringAssets()
 
 
-def _overrides(root, vault, docs, assets, owners, imports, *, has_host_access=True):
+def _overrides(root, vault, docs, assets, owners, configs, *, has_host_access=True):
     return {
         get_request_identity: request_identity(has_host_access),
         get_file_roots: mounted_roots(vault, root),
         get_document_store: docs,
         get_asset_store: assets,
         get_thread_owners: owners,
-        get_thread_imports: imports,
-        get_thread_configs: imports.configs,
+        get_thread_configs: configs,
     }
 
 
 @pytest.fixture
-def client(root, vault, docs, assets, documents, owners, imports):
-    return route_client(workbench_route.router, overrides=_overrides(root, vault, docs, assets, owners, imports))
+def client(root, vault, docs, assets, documents, owners, configs):
+    return route_client(workbench_route.router, overrides=_overrides(root, vault, docs, assets, owners, configs))
 
 
 def _markdown(root):
@@ -266,7 +251,7 @@ def _seeded(docs, links):
 
 
 def test_a_markdown_chat_starts_a_role_thread_in_its_kind_directory_registered_before_it_is_linked(
-    client, fake, owners, root, docs, imports
+    client, fake, owners, root, docs, configs
 ):
     file = _markdown(root)
     linked_at_register = []
@@ -280,7 +265,7 @@ def test_a_markdown_chat_starts_a_role_thread_in_its_kind_directory_registered_b
     assert (opened["kind"], opened["cwd"], opened["pdf_text"], opened["templates"]) == ("markdown", str(root / "markdown"), None, None)
     assert fake.created == [(str(root / "markdown"), Deviations(), "workbench-markdown")]
     assert owners.owned_ids == ["t1"] and linked_at_register == [False]
-    assert imports.configs.records == {"t1": ThreadConfig(role="workbench-markdown", deviations=Deviations())}
+    assert configs.records == {"t1": ThreadConfig(role="workbench-markdown", deviations=Deviations())}
     assert _stored(docs, WORKBENCH_CHATS) == {str(file): {"active": "t1", "sessions": ["t1"]}}
 
 
@@ -359,7 +344,7 @@ def test_engine_down_answers_503_without_touching_the_link(client, fake, owners,
     assert _stored(docs, WORKBENCH_CHATS) == link
 
 
-def test_the_model_chooses_a_new_threads_model_but_a_resumed_one_keeps_its_own(client, fake, root, imports):
+def test_the_model_chooses_a_new_threads_model_but_a_resumed_one_keeps_its_own(client, fake, root, configs):
     file = _markdown(root)
     model = {"harness": "claudeCode", "model": "claude-haiku-4-5", "thinking": "low"}
 
@@ -369,7 +354,7 @@ def test_the_model_chooses_a_new_threads_model_but_a_resumed_one_keeps_its_own(c
 
     chosen = Deviations(harness="claudeCode", model="claude-haiku-4-5", thinking="low")
     assert [created[1] for created in fake.created] == [chosen, chosen]
-    assert [config.deviations for config in imports.configs.records.values()] == [chosen, chosen]
+    assert [config.deviations for config in configs.records.values()] == [chosen, chosen]
 
 
 def test_chats_lists_only_owned_unarchived_threads_the_engine_still_has(client, fake, owners, root, docs):
@@ -550,11 +535,11 @@ class ReplacedWhileRead(MirroringAssets):
 
 @pytest.mark.parametrize("at_read", [1, 2], ids=["after-the-sync", "before-the-copy"])
 def test_a_pdf_replaced_while_its_chat_opens_leaves_no_old_text(
-    root, vault, docs, documents, owners, imports, fake, at_read, monkeypatch
+    root, vault, docs, documents, owners, configs, fake, at_read, monkeypatch
 ):
     monkeypatch.setattr(extract_queue, "enqueue", lambda pdf: None)
     assets = ReplacedWhileRead(at_read)
-    client = route_client(workbench_route.router, overrides=_overrides(root, vault, docs, assets, owners, imports))
+    client = route_client(workbench_route.router, overrides=_overrides(root, vault, docs, assets, owners, configs))
     pdf = vault / "paper.pdf"
     pdf.write_bytes(b"%PDF-1")
 
@@ -574,68 +559,28 @@ def test_a_thread_told_the_new_path_stops_owing_it(client, root, docs):
     assert told == {"session_id": "t1", "session_ids": ["t1"], "moved": []}
 
 
-def test_a_file_chat_lists_owned_and_imported_threads_without_searching_session_folders(
-    client, fake, owners, imports, root, docs, monkeypatch
-):
+def test_a_linked_id_of_no_registered_thread_is_not_listed_and_replaced_when_active(client, fake, owners, root, docs):
     file = _markdown(root)
-    searched = []
-    monkeypatch.setattr(pi_session_files, "find_session_file", lambda session_id, roots: searched.append(session_id))
-    imports.records["pi-old"] = ImportedThread("imported-old", "pi", Path("/sessions/2026_pi-old.jsonl"), True, None)
-    for thread_id in ("mine", "imported-old"):
-        owners.register(thread_id)
-        fake.add(thread_id)
-    _seeded(docs, {str(file): {"active": "mine", "sessions": ["mine", "pi-old", "pi-unknown"]}})
-
-    listed = client.get("/api/workbench/chats", params={"path": str(file)}).json()
-
-    assert [thread["threadId"] for thread in listed["threads"]] == ["mine", "imported-old"]
-    assert listed["link"]["session_ids"] == ["mine", "imported-old", "pi-unknown"]
-    assert searched == []
-
-
-def test_a_linked_pi_session_with_a_recorded_import_opens_as_its_imported_thread(client, fake, owners, imports, root, docs):
-    file = _markdown(root)
-    imports.records["pi-old"] = ImportedThread("imported-old", "pi", Path("/sessions/2026_pi-old.jsonl"), True, None)
-    owners.register("imported-old")
-    fake.add("imported-old")
-    _seeded(docs, {str(file): {"active": "pi-old", "sessions": ["pi-old"], "moved": ["pi-old"]}})
+    _seeded(docs, {str(file): {"active": "unregistered", "sessions": ["unregistered"]}})
 
     listed = client.get("/api/workbench/chats", params={"path": str(file)}).json()
     opened = client.post("/api/workbench/chat", json={"path": str(file)}).json()
 
-    assert [thread["threadId"] for thread in listed["threads"]] == ["imported-old"]
-    assert listed["link"] == {"session_id": "imported-old", "session_ids": ["imported-old"], "moved": ["imported-old"]}
-    assert opened["thread"]["threadId"] == "imported-old" and fake.created == []
-    assert _stored(docs, WORKBENCH_CHATS) == {
-        str(file): {"active": "imported-old", "sessions": ["imported-old"], "moved": ["imported-old"]},
-    }
-    assert fake.other_calls == []
-
-
-def test_a_linked_pi_session_without_a_recorded_import_is_not_listed_and_replaced_when_active(
-    client, fake, owners, root, docs
-):
-    file = _markdown(root)
-    _seeded(docs, {str(file): {"active": "pi-unrecorded", "sessions": ["pi-unrecorded"]}})
-
-    listed = client.get("/api/workbench/chats", params={"path": str(file)}).json()
-    opened = client.post("/api/workbench/chat", json={"path": str(file)}).json()
-
-    assert listed["threads"] == [] and listed["link"]["session_ids"] == ["pi-unrecorded"]
+    assert listed["threads"] == [] and listed["link"]["session_ids"] == ["unregistered"]
     assert opened["link"] == {"session_id": "t1", "session_ids": ["t1"], "moved": []}
     assert owners.owned_ids == ["t1"]
     assert fake.other_calls == []
 
 
-def test_logins_without_host_access_cannot_open_chats(root, vault, docs, owners, imports, fake):
-    overrides = _overrides(root, vault, docs, MemoryAssetStore(), owners, imports, has_host_access=False)
+def test_logins_without_host_access_cannot_open_chats(root, vault, docs, owners, configs, fake):
+    overrides = _overrides(root, vault, docs, MemoryAssetStore(), owners, configs, has_host_access=False)
     client = route_client(workbench_route.router, overrides=overrides)
     assert client.post("/api/workbench/chat", json={"path": str(_markdown(root))}).status_code == 403
     assert fake.created == []
 
 
 def _async_client(root, vault, docs, owners):
-    overrides = _overrides(root, vault, docs, MirroringAssets(), owners, FakeImports())
+    overrides = _overrides(root, vault, docs, MirroringAssets(), owners, FakeConfigs())
     app = route_client(workbench_route.router, overrides=overrides).app
     return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
 
@@ -688,11 +633,11 @@ def _imported_by_another_worker(module: ModuleType, monkeypatch) -> ModuleType:
 
 async def test_opens_of_one_file_in_two_workers_start_one_thread(root, vault, documents, owners, fake, monkeypatch):
     docs = SimultaneousWritersDocs()
-    imports = FakeImports()
+    configs = FakeConfigs()
     file = _markdown(root)
     workers = (workbench_chats, _imported_by_another_worker(workbench_chats, monkeypatch))
     chats = [
-        worker.DocumentChats(docs, mounted_roots(vault, root), MirroringAssets(), owners, imports, imports.configs)
+        worker.DocumentChats(docs, mounted_roots(vault, root), MirroringAssets(), owners, configs)
         for worker in workers
     ]
 

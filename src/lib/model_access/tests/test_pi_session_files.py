@@ -1,3 +1,5 @@
+"""Tests of finding and reading the session files of Pi and OMP."""
+
 import base64
 import json
 import os
@@ -315,7 +317,7 @@ def test_an_appended_line_shows_in_the_next_read_and_a_caller_cannot_change_it(t
     assert [item["itemId"] for item in items] == ["u1", "a9"]
 
 
-def test_listing_is_newest_first_with_archived_state(tmp_path):
+def test_listing_is_newest_first_across_the_live_and_archived_sessions(tmp_path):
     live_root, archive_root = tmp_path / "sessions", tmp_path / "sessions-archive"
     older = _write(archive_root / "-repo" / "older.jsonl", [{**PI_ENTRIES[0], "id": "older"}])
     newer = _write(live_root / "-repo" / "newer.jsonl", PI_ENTRIES)
@@ -324,7 +326,6 @@ def test_listing_is_newest_first_with_archived_state(tmp_path):
     listings = pi_session_files.list_sessions([live_root, archive_root])
 
     assert [listing.path for listing in listings] == [newer, older]
-    assert [listing.is_archived for listing in listings] == [False, True]
 
 
 def test_listing_leaves_out_the_subagent_runs_inside_a_session_folder(tmp_path):

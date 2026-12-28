@@ -1,3 +1,5 @@
+"""The Claude accounts Pi uses: switching, renewing and removing logins, and leaving a used-up account."""
+
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
@@ -608,16 +610,17 @@ class Quota:
         self.setup = setup
         self.ends: dict[str, datetime] = {}
         self.label: str | None = None
-        self.cached: dict | None = None
+        self.cached: provider_usage.UsageBody | None = None
         self.is_refused = False
 
-    def fetch(self, refresh: bool) -> dict:
+    def fetch(self, refresh: bool) -> provider_usage.UsageBody:
         if self.is_refused:
-            return {"reports": [{"provider": "anthropic", "error": {"message": "rate limited", "status": 429}}]}
+            return provider_usage.UsageBody.model_validate({"reports": [{"provider": "anthropic"}]})
         if refresh or self.cached is None:
             end = self.ends.get(self.setup.read()["anthropic"].removeprefix("access-"))
             limit = {"window": "7d", "usedPercent": 100 if end else 40, "resetsAt": end.isoformat() if end else None}
-            self.cached = {"reports": [{"provider": "anthropic", "limits": [limit | ({"label": self.label} if self.label else {})]}]}
+            report = {"provider": "anthropic", "limits": [limit | {"label": self.label}]}
+            self.cached = provider_usage.UsageBody.model_validate({"reports": [report]})
         return self.cached
 
 

@@ -4,6 +4,7 @@ import pytest
 
 from lib.content.chat_store import ChatStore, ParentDiverged
 from lib.content.project_store import ProjectStore
+from lib.content.references import Released
 from lib.storage.postgres_data_store import PostgresDataStore
 from tests.support.database import clean_database_fixture, data_store_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
 
@@ -115,7 +116,7 @@ def test_meta_says_a_parent_diverged_exactly_when_the_merge_is_refused_for_it(ch
     has_parent_diverged = chat_store.get_branch_meta()[child]["has_parent_diverged"]
 
     try:
-        chat_store.merge(child)
+        chat_store.merge(child, released=Released())
         is_refused = False
     except ParentDiverged:
         is_refused = True

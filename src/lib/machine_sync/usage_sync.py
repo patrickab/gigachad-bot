@@ -100,8 +100,7 @@ def store_changes(pool: ConnectionPool, host: str, position: tuple[UUID | None, 
     return True
 
 
-_last_failures: dict[str, str] = {}
-"""The error message by host whose last pull failed."""
+_failures = background.FailureLog(log, "The usage of %s was not read: %s")
 
 
 async def _pull(client: httpx.AsyncClient, pool: ConnectionPool, host: str) -> None:
@@ -119,12 +118,9 @@ async def _pull(client: httpx.AsyncClient, pool: ConnectionPool, host: str) -> N
             if is_level or not await asyncio.to_thread(store_changes, pool, host, position, changes) or changes.is_last:
                 break
     except (httpx.HTTPError, ValidationError) as error:
-        message = f"{type(error).__name__}: {error}"
-        if _last_failures.get(host) != message:
-            log.warning("The usage of %s was not read: %s", host, message)
-        _last_failures[host] = message
+        _failures.failed(host, f"{type(error).__name__}: {error}")
         return
-    _last_failures.pop(host, None)
+    _failures.succeeded(host)
 
 
 async def _pull_all(client: httpx.AsyncClient, pool: ConnectionPool) -> None:

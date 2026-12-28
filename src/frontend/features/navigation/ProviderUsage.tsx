@@ -28,7 +28,7 @@ const REFRESH_INTERVAL_MS = 5 * 60_000
 const HIGH_USAGE_PERCENT = 100
 
 /** Shown while Pi has no Claude login, so the owner can still choose or add an account. */
-const NO_CLAUDE_LOGIN: ProviderUsageReport = { provider: "anthropic", account: null, no_limits: true, windows: [] }
+const NO_CLAUDE_LOGIN: ProviderUsageReport = { provider: "anthropic", no_limits: true, windows: [] }
 
 const isHigh = (percent: number) => percent >= HIGH_USAGE_PERCENT
 
@@ -171,9 +171,8 @@ export function ProviderUsage() {
     {dashboard && <FloatingWindow label="Usage dashboard" onClose={() => setDashboard(false)}>
       <LazyUsageDashboard />
     </FloatingWindow>}
-    {open && <div className="max-h-48 space-y-1.5 overflow-y-auto">{(reports ?? []).map((report, index) => {
-      const key = `${report.provider}:${report.account ?? index}`
-      return hostAccess && report.provider === "anthropic" ? <ClaudeRow key={key} report={report} /> : <AccountRow key={key} report={report} />
-    })}</div>}
+    {open && <div className="max-h-48 space-y-1.5 overflow-y-auto">{(reports ?? []).map((report) => hostAccess && report.provider === "anthropic"
+      ? <ClaudeRow key={report.provider} report={report} />
+      : <AccountRow key={report.provider} report={report} />)}</div>}
   </section>
 }

@@ -9,15 +9,12 @@ import json
 from typing import Any
 
 from lib.content.chat_store import ChatStore
-from lib.content.sandbox_store import SandboxStore
 from lib.foundation.file_lock import async_file_lock
 from lib.storage.asset_store import AssetStore
 from lib.storage.data_store import DataStore, StorageNotFoundError
-from lib.storage.storage_namespace import DEFAULT_SANDBOX_SCOPE, sandbox_asset
+from lib.storage.storage_namespace import sandbox_asset
 
 PLOTLY_MEDIA_TYPE = "application/vnd.plotly.v1+json"
-# Older chats have records of runs in these scopes, which nothing writes any more.
-_SCOPES = (DEFAULT_SANDBOX_SCOPE, "workspace_agent", "sandbox_plot")
 # Keeps every backend worker from storing a file while another deletes the unused ones.
 FILES_LOCK = "sandbox-files"
 
@@ -46,18 +43,8 @@ class SandboxFiles:
             await asyncio.to_thread(store)
         return key
 
-    async def delete_chat_state(self, *, chat_id: str) -> None:
-        """Delete the chat's sandbox records and the files that nothing else uses."""
-        chat_id = chat_id.strip()
-        if not chat_id:
-            raise ValueError("chat_id must not be empty")
-        for scope in _SCOPES:
-            async with async_file_lock(FILES_LOCK):
-                shas = await asyncio.to_thread(SandboxStore(self._data_store, scope=scope).delete_chat_state, chat_id)
-                await asyncio.to_thread(self._delete_unused, shas)
-
     async def delete_unused_assets(self, shas: set[str]) -> None:
-        """Delete the files among *shas*, their SHA-256, that no sandbox record names and no stored chat shows."""
+        """Delete the files among *shas*, their SHA-256, that no stored chat shows."""
         async with async_file_lock(FILES_LOCK):
             await asyncio.to_thread(self._delete_unused, shas)
 
@@ -75,4 +62,4 @@ class SandboxFiles:
             if meta is None:
                 return set()
             shown.update(meta["sandbox_assets"])
-        return shas - shown - SandboxStore(self._data_store).referenced_shas()
+        return shas - shown

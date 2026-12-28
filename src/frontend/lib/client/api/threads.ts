@@ -12,20 +12,8 @@ import { getApiBase } from "../setup"
 import { toQuery } from "../urls"
 import { apiClient, dataOf } from "../http/request"
 
-export interface ThreadListFilter {
-  cwd?: string
-  archived?: boolean
-  /** Only these threads; one the list does not show is left out of the answer. */
-  threadIds?: readonly ThreadId[]
-}
-
-/** A new thread; `role` names a role file, absent for a plain coding thread. */
+/** A new coding thread. */
 export type NewThread = components["schemas"]["NewThreadBody"]
-
-/** `archived: false` filters nothing, like an absent one. */
-function listQuery(filter: ThreadListFilter): { archived?: boolean; cwd?: string; threadId?: string[] } {
-  return { archived: filter.archived || undefined, cwd: filter.cwd, threadId: filter.threadIds && [...filter.threadIds] }
-}
 
 function threadPath(threadId: ThreadId, rest = ""): string {
   return `/threads/${encodeURIComponent(threadId)}${rest}`
@@ -62,8 +50,9 @@ export function fetchThreadBranches(cwd: string, signal?: AbortSignal): Promise<
   return dataOf(apiClient.GET("/api/threads/branches", { params: { query: { cwd } }, signal }))
 }
 
-export function fetchThreads(filter: ThreadListFilter = {}, signal?: AbortSignal): Promise<ThreadSummary[]> {
-  return dataOf(apiClient.GET("/api/threads", { params: { query: listQuery(filter) }, signal }))
+/** Every listed thread, or only `threadIds`; one the list does not show is left out of the answer. */
+export function fetchThreads(threadIds?: ThreadId[], signal?: AbortSignal): Promise<ThreadSummary[]> {
+  return dataOf(apiClient.GET("/api/threads", { params: { query: { threadId: threadIds } }, signal }))
 }
 
 export function postThread(thread: NewThread): Promise<ThreadSummary> {
@@ -215,19 +204,17 @@ export function fetchThreadCheckpoints(threadId: ThreadId, signal?: AbortSignal)
 }
 
 export interface RemoveTurnOptions {
-  /** Only answer which turns would go; changes nothing. */
-  dryRun?: boolean
   /** Restore the workspace files to before `turn` too (default true). */
   restoreFiles?: boolean
 }
 
 /**
  * Remove `turn` and every later turn; answers them, oldest first. Rejects with ApiError 409 while a turn runs.
- * No event announces the removed items: read the items again after a real run.
+ * No event announces the removed items: read the items again afterwards.
  */
-export async function removeThreadTurn(threadId: ThreadId, turn: TurnId, { dryRun = false, restoreFiles = true }: RemoveTurnOptions = {}): Promise<TurnId[]> {
+export async function removeThreadTurn(threadId: ThreadId, turn: TurnId, { restoreFiles = true }: RemoveTurnOptions = {}): Promise<TurnId[]> {
   const path = { thread_id: threadId }
-  const body = { turn, dryRun, restoreFiles }
+  const body = { turn, restoreFiles }
   const { droppedTurns } = await dataOf(apiClient.POST("/api/threads/{thread_id}/remove-turn", { params: { path }, body }))
   return droppedTurns
 }

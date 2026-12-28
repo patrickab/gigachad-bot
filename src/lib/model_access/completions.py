@@ -1,4 +1,4 @@
-"""Chat completions through genai-host's gateway, streamed or whole, and the messages and images to send with them.
+"""Streamed chat completions through genai-host's gateway, and the messages and images to send with them.
 
 Closing or cancelling a stream stops the model. Read a stream inside `aclosing`: leaving a bare `async for` early keeps it
 running.
@@ -41,15 +41,8 @@ class ModelNotServed(RuntimeError):
 
 
 @lru_cache(maxsize=1)
-def _client(base_url: str, api_key: str) -> openai.OpenAI:
-    import openai  # slow, so it loads on the first model call, not when the server starts
-
-    return openai.OpenAI(base_url=base_url, api_key=api_key)
-
-
-@lru_cache(maxsize=1)
 def _async_client(base_url: str, api_key: str) -> openai.AsyncOpenAI:
-    import openai
+    import openai  # slow, so it loads on the first model call, not when the server starts
 
     return openai.AsyncOpenAI(base_url=base_url, api_key=api_key)
 
@@ -119,19 +112,6 @@ async def stream_text(model: str, messages: list[dict[str, Any]], **kwargs: obje
                 yield delta.content
     if in_reasoning:
         yield "\n</thought>"
-
-
-def text(model: str, messages: list[dict[str, Any]], **kwargs: object) -> str:
-    """The answer to one completion. Blocks until the model is done."""
-    client = _client(genai_host.gateway_url(), genai_host.token())
-    with _gateway_errors(model):
-        request: dict[str, Any] = {"messages": messages, **kwargs}
-        model_id = gateway_model_id(model)
-        with perf.model_wait("model.completion", model_id):
-            completion = client.chat.completions.create(
-                model=model_id, extra_headers=genai_host.trace_headers(), **request
-            )
-    return completion.choices[0].message.content or ""
 
 
 def _image_url(img: ImageInput) -> str:

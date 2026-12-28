@@ -456,7 +456,7 @@ def _first_line(text: str) -> str | None:
 def _factory_entry(decision: ListedDecision, origin: str) -> DecidedEntry:
     """A decision of the factory's `decisions.list` as an entry, without its overrule.
 
-    decision : dict[str, Any]
+    decision : ListedDecision
         `{at, onBehalf: {what, alternative}}` -> recorded by the supervisor for the owner
         `{at, card}` -> a notice the supervisor settled, told by the card's title and first line of text
     """

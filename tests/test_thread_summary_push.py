@@ -9,7 +9,7 @@ import httpx
 import pytest
 from starlette.requests import HTTPConnection
 
-from backend import thread_feed
+from backend import sync, thread_feed
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads
 from lib.model_access import genai_host
@@ -207,7 +207,7 @@ def test_a_list_read_on_the_watchs_reconnect_answers_the_state_after_the_drop(
     fake = FakeEngine({"getSession": SESSION, "pendingDialogs": []})
     monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(fake.handle))
     monkeypatch.setattr(engine, "DIRECTORY_RETRY_SECONDS", 0)
-    monkeypatch.setattr(thread_feed, "CHANGES_LISTEN_RETRY_SECONDS", 0)
+    monkeypatch.setattr(sync, "RETRY_SECONDS", 0)
     alice = _owner(pool, THREAD_ID)
 
     list_threads = engine.list_threads

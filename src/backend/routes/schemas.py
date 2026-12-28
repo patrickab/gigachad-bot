@@ -11,18 +11,6 @@ from lib.content.document_library import document_meta
 from lib.host_files.file_walk import build_tree
 
 
-class StatusResponse(BaseModel):
-    """An acknowledgement, always `{"status": "ok"}`."""
-
-    status: str
-
-
-class OkResponse(BaseModel):
-    """An acknowledgement, always `{"ok": true}`."""
-
-    ok: bool
-
-
 class ChatSnapshot(BaseModel):
     """A chat as the client saves it, whether into the history or into a project tab.
 
@@ -70,7 +58,7 @@ class RootFileWrite(FileContent):
     base: str | None = None
 
 
-class RootFileWritten(OkResponse):
+class RootFileWritten(BaseModel):
     """`content` is the text the file holds now, null when that is the text the save sent."""
 
     content: str | None = None
