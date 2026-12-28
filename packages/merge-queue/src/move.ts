@@ -16,7 +16,8 @@ const MOVE_TARGET_SCRIPT = join(import.meta.dirname, "move-target.sh");
 const REPLACE_HEAD_SCRIPT = `
 git update-ref -m "factory: render" HEAD "$2" "$1" || exit
 git read-tree -m -u "$1" "$2" && exit
-git update-ref HEAD "$1" "$2"
+git update-ref HEAD "$1" "$2" ||
+  echo "checkout $PWD: HEAD could not be put back from $2 to $1. Its uncommitted changes are still in its files, none are stashed." >&2
 exit 1`;
 
 export interface BranchMove extends Commands {

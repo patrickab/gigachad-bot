@@ -1,6 +1,7 @@
 /**
  * Declaring a wave (`declareWave`) and adding its tasks (`addWaveTasks`), with the checks of their params.
- * - `declareWave` declares a wave in full or not at all: a step that fails leaves no branch, no record, no task
+ * - `declareWave` declares a wave in full or not at all: a step that fails leaves no branch, no record, no task. What
+ *   the undo cannot remove is named in the thrown error
  * - A plan's wave that gets a gate proof starts on its central branch synced with the plan's target
  * - A wave with upstreams waits in the queue (`wave-queue.ts`): one with `after`, or one whose goals link to other goals
  *   (`wave-links.ts`; its record says `isQueued` and stores no upstreams). Any other starts at once on a base proof
@@ -29,7 +30,7 @@ import { loadSettings } from "../base/config.ts";
 import { registeredRepos } from "../base/home.ts";
 import { resolveSettings, roleModel, coderModels } from "../base/settings.ts";
 import { requireConventionalTitle } from "../task/commitmsg.ts";
-import { FactoryError, isRecord, nonEmpty, oneLine, short } from "../base/util.ts";
+import { attemptUndo, FactoryError, ifMissing, isRecord, nonEmpty, oneLine, short, withLeftovers } from "../base/util.ts";
 import { waveCentral, waveClosed, type NewWaveEvent, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvent, appendWaveEvents, createWave, findWave, listWaves, readWave, removeWave, planNameOf, pokeWaveRunner, stopWaveRunners, storeDependencies, waveDir, waveRecords } from "./wave-store.ts";
 import { checkTaskGraph, isOpenTask, unreachableKeys, validateTaskSpecs, checkFileOverlaps, type TaskStates } from "./wave-tasks.ts";
@@ -217,7 +218,7 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
     createdAt: new Date().toISOString(),
     overrides,
   };
-  // Declared in full or not at all: a step that fails leaves no branch, no record (and no task a runner started).
+  // Declared in full or not at all: a step that fails undoes the branch, the record and any task a runner started.
   await forkCentral({ ...waveCentral(declaration), base }, async () => {
     try {
       if (isServingGoals) await planSteps.withGoalsKept("waves.start", params.plan as string, specifications, () => createWave(declaration));
@@ -226,8 +227,7 @@ export async function declareWave(params: WaveInput, { cwd, env, origin }: Decla
       if (specs.length > 0) await appendWaveEvent(declaration.id, { kind: "tasks", tasks: specs });
       await pokeWaveRunner(declaration.id, env);
     } catch (error) {
-      await undoWaveStart(declaration.id).catch(() => undefined);
-      throw error;
+      throw withLeftovers(error, await undoWaveStart(declaration.id));
     }
   });
   await recordWaveFact(declaration);
@@ -292,10 +292,18 @@ async function recordWaveFact({ id, plan, repo, base, createdAt }: WaveDeclarati
   await recordRunFact({ fact: "wave", at: createdAt, wave: id, plan, repo, base, factoryYaml: factoryYamlHash });
 }
 
-/** Undoes a `waves.start` that failed midway: its runner, any task it started, its home and its record. */
-async function undoWaveStart(id: string): Promise<void> {
-  await stopWaveRunners(id).catch(() => undefined);
-  for (const record of await waveRecords(id)) await deleteTask(record).catch(() => undefined);
-  await rm(await realpath(waveDir(id)), { recursive: true, force: true }).catch(() => undefined);
-  await removeWave(id);
+/** Undoes a `waves.start` that failed midway (its runner, tasks, home and record); resolves with what it left over. */
+async function undoWaveStart(id: string): Promise<string[]> {
+  const leftovers: string[] = [];
+  await attemptUndo(leftovers, `the runner of wave ${id}`, () => stopWaveRunners(id));
+  await attemptUndo(leftovers, `the tasks of wave ${id}`, async () => {
+    for (const record of await waveRecords(id)) await attemptUndo(leftovers, `task ${record.id}`, () => deleteTask(record));
+  });
+  await attemptUndo(leftovers, `the folder of wave ${id}`, async () => {
+    // Null when the start failed before the wave had a folder.
+    const home = await ifMissing(realpath(waveDir(id)), null);
+    if (home !== null) await rm(home, { recursive: true, force: true });
+  });
+  await attemptUndo(leftovers, `the record of wave ${id}`, () => removeWave(id));
+  return leftovers;
 }
