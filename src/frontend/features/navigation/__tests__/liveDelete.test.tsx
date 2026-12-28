@@ -71,7 +71,6 @@ const emit = (key: string, operation: ChangeEvent["operation"]) => act(() => {
 const tabShowing = (item: WorkspaceItem) =>
   ({ ...nextTab(), ...showingItem(item) })
 
-/** The sidebar and tab manager with tabs of the paper project open, the note's in front. */
 const IDLE_PROPS: ComponentProps<typeof SidebarFrame> = {
   onProjectSelect: () => {}, onProjectRenamed: () => {}, onNewChat: () => {}, onItemOpen: () => {},
   renderSettings: () => null, workbench: false, activeQaIndex: null,
@@ -80,6 +79,7 @@ const IDLE_PROPS: ComponentProps<typeof SidebarFrame> = {
 /** The sidebar with idle props for those a test leaves out. */
 const Sidebar = (props: Partial<ComponentProps<typeof SidebarFrame>>) => <SidebarFrame {...IDLE_PROPS} {...props} />
 
+/** The sidebar and tab manager with tabs of the paper project open, the note's in front. */
 async function renderWorkspace(openTabs = true) {
   const manager = createRef<TabManagerHandle>()
   const view = render(
