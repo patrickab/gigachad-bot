@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - The current document, a replace function, a sync status and a manual retry
-- Edits not yet sent when the canvas closes are still sent in order; network errors and 408, 429 or 5xx answers are retried up to the attempt limit
+- Edits not yet sent when the canvas closes are still sent in order while the page stays; network errors and 408, 429 or 5xx answers are retried, up to the attempt limit while the canvas is open and without limit once closed
 - On a resync, a reload of the snapshot with unsent edits kept on top
 
 Invariants:
@@ -27,11 +27,12 @@ State:
 - One session object per endpoint in a ref: server document, revision, pending and in-flight changes, retry count
 
 Facts:
-- Edits queued at closing are lost when the page goes away, when the retries run out or when the server refuses the batch; nobody is told
+- Edits still queued when the page goes away, or refused by the server with another error, are lost; a closed canvas has nobody to tell
 - The viewport is kept locally and never sent
 - Resending is safe while the server's log holds the mutation id (30 days)
 - Pending changes are compacted to the latest per entity, and an upsert carries the whole entity
 - An edit made before the snapshot has loaded is ignored
+- The canvas stream in `lib/client` drops replayed batches and reconnects by itself, and the hook relies on both
 
 ## Directory
 

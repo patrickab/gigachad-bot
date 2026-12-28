@@ -2,20 +2,21 @@
 
 Generated copy of the agent factory's answer types: the shape of the published factory answers the frontend reads.
 
-The agent factory (runs coding agents in the background, checks and merges their work) publishes the shapes of its answers in one dependency-free file. This copy lets the frontend type tasks, waves (groups of tasks merged together), plans, brainstorms, insights, releases, workspaces and map views, and check a task title, without depending on the factory package.
+The agent factory (runs coding agents in the background, checks and merges their work) publishes the shapes of its answers as type files that depend on nothing else. This copy lets the frontend type tasks, waves (groups of tasks merged together), plans, brainstorms, insights, releases, workspaces, scouts and map views, and check a task title, without depending on the factory package.
 
 Consumes:
 - packages/agent-factory/src/answers.ts of the same checkout, copied whole below a header line naming it
+- The generated-answers.ts copy beside it, which holds the types made from the factory's answer schemas, among them the workspace answers
 
 Provides:
-- Types of the answers of waves.list, brainstorm.get, brainstorm.details, plans.get, insights, workspaces.get, workspaces.list, workspaces.sync, map.agentView, tasks.list, tasks.get, tasks.timeline, release.status, release.promote, figures.export and the resolved settings
+- Types of the answers of waves.list, brainstorm.get, brainstorm.details, plans.get, insights, workspaces.get, workspaces.list, workspaces.sync, map.agentView, tasks.list, tasks.get, tasks.timeline, scouts.get, release.status, release.promote and the resolved settings
 - The pattern a task or wave title must match
 - The current version number of each versioned answer; the frontend's parser compares an answer's version with its own table instead, KNOWN_ANSWER_VERSIONS in lib/domain/factoryAnswers.ts
 - Some closed value lists (task actions, model tiers, roles, gate kinds and the like) as runtime constants beside their types; task states and wave stages are types without a constant
 
 Invariants:
 - scripts/sync-factory-answers.sh overwrites the whole file: change the package's source, not this copy
-- Imports nothing, so a client type-checks it without Bun, node or Pi types
+- Imports only the generated-answers.ts copy, so a client type-checks it without Bun, node or Pi types
 - A break of brainstorm.get raises waves.list too, which nests it
 
 Facts:
@@ -23,7 +24,7 @@ Facts:
 - An installed factory release can be older or newer than these types
 - An answer without a version counts as version 1
 - The workspaces.get answer carries no version field although it is listed as versioned; workspaces.list carries the version of workspaces.get
-- The map.agentView answer has no version entry
+- The map.agentView and scouts.get answers have no version entry
 - A wave's stage is the one stored stage, while stages lists every stage active now
 - The time parts of a wave can exceed its total because parallel tasks sum; the runtime parts in insights partition the wall time exactly
 
@@ -38,7 +39,6 @@ Facts:
 - [`src/frontend/features/factory/panel/AgentLine.tsx`](../../features/factory/panel/AgentLine.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryDocs.tsx`](../../features/factory/panel/FactoryDocs.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](../../features/factory/panel/FactoryItemPage.tsx.md)
-- [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../../features/factory/panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/factory/panel/InsightBlockers.tsx`](../../features/factory/panel/InsightBlockers.tsx.md)
 - [`src/frontend/features/factory/panel/InsightContext.tsx`](../../features/factory/panel/InsightContext.tsx.md)
 - [`src/frontend/features/factory/panel/InsightRuntime.tsx`](../../features/factory/panel/InsightRuntime.tsx.md)
@@ -76,8 +76,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AgentType`](#interface-AgentType) | type | ×10 | ×24 |  | `src/frontend/lib/factory-answers/answers.ts:715` |
-| [`WorkGraph`](#interface-WorkGraph) | type | ×10 | ×16 |  | `src/frontend/lib/factory-answers/answers.ts:711` |
-| [`WorkNode`](#interface-WorkNode) | type | ×7 | ×48 |  | `src/frontend/lib/factory-answers/answers.ts:690-710` |
+| [`WorkGraph`](#interface-WorkGraph) | type | ×10 | ×17 |  | `src/frontend/lib/factory-answers/answers.ts:711` |
+| [`WorkNode`](#interface-WorkNode) | type | ×6 | ×48 |  | `src/frontend/lib/factory-answers/answers.ts:690-710` |
 | [`BrainstormSettledPlan`](#interface-BrainstormSettledPlan) | type | ×5 | ×6 | An ended plan as its closed row shows it. | `src/frontend/lib/factory-answers/answers.ts:1312-1323` |
 | [`Tier`](#interface-Tier) | type | ×4 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:196` |
 | [`AgentRow`](#interface-AgentRow) | interface | ×3 | ×7 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:1270-1286` |
@@ -316,7 +316,7 @@ export type AgentType
 
 <a id="interface-WorkGraph"></a>
 
-**`WorkGraph`** · `src/frontend/lib/factory-answers/answers.ts:711` · type · ×10 files · ×16 uses
+**`WorkGraph`** · `src/frontend/lib/factory-answers/answers.ts:711` · type · ×10 files · ×17 uses
 
 ```ts
 export type WorkGraph
@@ -324,7 +324,7 @@ export type WorkGraph
 
 <a id="interface-WorkNode"></a>
 
-**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:690-710` · type · ×7 files · ×48 uses
+**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:690-710` · type · ×6 files · ×48 uses
 
 ```ts
 export type WorkNode

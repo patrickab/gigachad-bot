@@ -44,6 +44,8 @@ Facts:
 - [`src/frontend/features/editor/OCRPanel.tsx`](../../features/editor/OCRPanel.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureTree.tsx`](../../features/editor/architecture/ArchitectureTree.tsx.md)
 - [`src/frontend/features/factory/FactoryBoard.tsx`](../../features/factory/FactoryBoard.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryGraphPage.tsx`](../../features/factory/panel/FactoryGraphPage.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](../../features/factory/panel/FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../../features/factory/panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/mobile/PhoneOffer.tsx`](../../features/mobile/PhoneOffer.tsx.md)
 - [`src/frontend/features/navigation/ProviderUsage.tsx`](../../features/navigation/ProviderUsage.tsx.md)
@@ -57,15 +59,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DEVICE_SETTINGS`](#interface-DEVICE_SETTINGS) | constant | ×16 | ×28 |  | `src/frontend/lib/settings/deviceSettings.ts:64-99` |
-| [`useDeviceSetting`](#interface-useDeviceSetting) | function | ×10 | ×14 | One device setting's value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:117-121` |
+| [`DEVICE_SETTINGS`](#interface-DEVICE_SETTINGS) | constant | ×18 | ×29 |  | `src/frontend/lib/settings/deviceSettings.ts:64-99` |
+| [`useDeviceSetting`](#interface-useDeviceSetting) | function | ×12 | ×15 | One device setting's value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:117-121` |
 | [`readDeviceSetting`](#interface-readDeviceSetting) | function | ×4 | ×5 | One device setting's value now, for event handlers that must not act on a rendered value that went stale. | `src/frontend/lib/settings/deviceSettings.ts:107-109` |
 | [`writeDeviceSetting`](#interface-writeDeviceSetting) | function | ×1 | ×2 | Set one device setting from outside a component. | `src/frontend/lib/settings/deviceSettings.ts:112-114` |
 | [`DeviceSetting`](#interface-DeviceSetting) | interface | ×0 | ×0 | A setting read through `useDeviceSetting`: stored as a string under `key`, `fallback` while unset or unreadable. | `src/frontend/lib/settings/deviceSettings.ts:13-19` |
 
 <a id="interface-DEVICE_SETTINGS"></a>
 
-**`DEVICE_SETTINGS`** · `src/frontend/lib/settings/deviceSettings.ts:64-99` · constant · ×16 files · ×28 uses
+**`DEVICE_SETTINGS`** · `src/frontend/lib/settings/deviceSettings.ts:64-99` · constant · ×18 files · ×29 uses
 
 ```ts
 export const DEVICE_SETTINGS
@@ -73,7 +75,7 @@ export const DEVICE_SETTINGS
 
 <a id="interface-useDeviceSetting"></a>
 
-**`useDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:117-121` · function · ×10 files · ×14 uses
+**`useDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:117-121` · function · ×12 files · ×15 uses
 
 ```ts
 export function useDeviceSetting<T>(setting: DeviceSetting<T>): [T, (value: T) => void]

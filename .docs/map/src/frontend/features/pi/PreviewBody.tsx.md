@@ -6,13 +6,12 @@ The desktop's preview tab and whole-window view and the phone's full-screen view
 
 Consumes:
 - The workspace preview answer (state, url, error) and the caller's start action
+- The preview gate's copy page of `src/backend/preview_gate.py`: its path `COPY_PATH` and the message types must match on both sides
 
 Provides:
 - An iframe of the preview URL once ready, reloaded by remounting when the caller's reload round changes
 - Start buttons and the error log for stopped and failed previews
-
-Facts:
-- The frame's sandbox lets popups escape it, else the browser blocks pages with a Cross-Origin-Opener-Policy in the opened tab
+- A preview opened as a copy loads through that page, and without it after a timeout
 
 ## Directory
 

@@ -21,14 +21,14 @@ Provides:
 Invariants:
 - Pure: no process, socket or clock
 - Live and stored paths must feed the same messages in the same order, since item ids count a turn's messages
-- The record type names must equal those repeated in the Pi extension
+- The record types come from `piExtension.ts`, their only home
 
 State:
 - The conversation fed so far, in memory
 - The last displayed custom message before the first turn, held to open that turn with
 
 Facts:
-- The catalogue reads a turn's last state by its own rules (`catalogue.ts`), so a change of turn-end rules has to be made in both
+- How a turn ended is decided by `turnEnd.ts`, shared with `catalogue.ts`: a change of the rule belongs there
 - The live path must record a model request itself once Pi stored the message, since only the entry holds when it ended
 - A request whose token counts are all zero has null usage and costs: that is Pi's placeholder until the provider reports
 - A custom message gives no item when it is hidden (`display` false) or is a fold, prune or injected-context record that does not resolve; inside a turn it still counts for the ids of later items
@@ -50,6 +50,7 @@ Facts:
 - A successful nested call's result has empty output, because Pi's record does not keep it
 - An abort after a step-stop record reads `completed`; a turn with a schema then reads `output_missing` unless a prune note followed its answer; any other abort reads `interrupted`; a turn with a turn-interrupted record reads `interrupted` whatever its last answer
 - The aborted answer Pi writes after a step-stop record counts nowhere: no item, position, model request or usage, live and from the file
+- The parent of a nested call comes from its id alone: Pi promises `<parent id>/<n>` in its `docs/extensions.md`
 
 ## Directory
 

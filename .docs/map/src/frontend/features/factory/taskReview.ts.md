@@ -6,7 +6,7 @@ Connects the editor's branch diff and commenting to the factory, and is where bo
 
 Consumes:
 - The backend's diff of the task
-- The editor's `useBranchDiff` and `useBranchReview`, which load the diff and hold notes, drafts and delivery
+- The editor's `useReviewNotes` for the stored comments, and `useBranchDiff` and `useBranchReview`, which load the diff and hold drafts and delivery
 - Factory command `tasks.message`
 - The caller's `refresh` of the task list
 
@@ -22,10 +22,9 @@ Invariants:
 - A comment counts as pending once saved; an open draft alone does not keep the diff read
 
 State:
-- Comments are stored by the review session in the browser's `localStorage` under `diff-review:factory-task:<taskId>`
+- Comments are stored by the editor's review notes in the browser's `localStorage` under `diff-review:factory-task:<taskId>`
 
 Facts:
-- The diff read needs to know of comments and the review needs the diff, so the pending flag is set in state during render
 - While a re-read is in flight, the files read before stay and sending uses them
 - After a failed read sending stays off until a later read succeeds
 - Besides being sent or removed by the user, comments are discarded when the task finishes while it is shown; a task opened already finished keeps them

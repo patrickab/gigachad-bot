@@ -1,6 +1,6 @@
 # `src/frontend/features/ambient/AmbientBackdrop.tsx`
 
-Draws the animated night ocean behind the desktop UI, or in the dark theme a plain grain when animation is turned off.
+Draws the animated night ocean behind the desktop UI, or in the dark theme a plain grain where it is not animated.
 
 One fixed canvas under everything, visible wherever the shell paints no surface of its own. The scene follows the composer of an empty conversation, and without one on screen moves to the active tab's main area. The sea itself comes from the `deepfocus-ambient` library; this file supplies colors and position, decides when the sea stands still, and recovers from lost graphics contexts.
 
@@ -11,7 +11,7 @@ Consumes:
 - The library's per-frame `still` flag: it pauses the video and redraws only when size, place or colors change
 
 Provides:
-- The app's backdrop; the ocean's canvas, not the grain's, is also registered as the shared ambient canvas
+- The app's backdrop; the ocean's canvas, not the grain's, is shared through `lib/ambientCanvas` with windows that show the same picture, also after a lost graphics context replaces it
 
 Invariants:
 - A newly baked video needs a new file name
@@ -22,9 +22,11 @@ Invariants:
 - Only reduced motion makes the scene jump to a moved anchor; a sea paused for lack of focus still glides there
 
 Facts:
+- A preview and an agent's browser never get the animated sea, only the still grain (nothing in the light theme)
+- The video is the output of `deepfocus-ambient`'s `npm run render`, scaled to 900 lines with SVT-AV1 preset 2, CRF 50
 - The library draws a still sea with its clock at zero: by day clouds and gusts jump when the sea stops and when it goes on, and without the video the waves do too
 - While the sea stands still and nothing needs a redraw, the library's animation frame loop keeps running and calls the frame function on every display frame
-- The active tab registers a fallback anchor while its content is mounted (not after a render error), so every drawn frame then reads the layout; the comment in the frame function about frames without an anchor does not apply
+- The active tab registers a fallback anchor while its content is mounted (not after a render error), so every drawn frame then reads the layout
 - A graphics context that stays lost for three seconds is replaced by a fresh canvas; a refused context is retried with growing waits up to a minute
 - Reduced motion gets a still picture
 - The light theme draws nothing when animation is off

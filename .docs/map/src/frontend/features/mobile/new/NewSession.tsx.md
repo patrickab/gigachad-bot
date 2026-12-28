@@ -1,12 +1,19 @@
 # `src/frontend/features/mobile/new/NewSession.tsx`
 
-The phone screen that starts a new agent session, chat or factory task and sends its first message.
+The phone screen that starts a new agent session, chat or factory task and sends its first message
 
 Consumes:
-- The thread API, agent, branch and default model reads
+- The thread API, agents, folders, branches, default model and model catalogue reads
+- A text or project handed over by the address or another host
 
 Provides:
 - For a session: thread creation followed by the first message, reusing a created thread when only the send failed
+- For a chat: a saved chat whose first message its screen sends
+- For a factory task: the task launched with its images
+
+Invariants:
+- An agent session is sent a model only when it is the user's pick or last model and neither project nor agent sets its own; the backend's default is shown but not sent
+- The factory task title is checked against the commit subject rule before an image is uploaded
 
 Facts:
 - The thread is created under the trace of `new_session`; `handOutTrace` then gives the first message that of `send`

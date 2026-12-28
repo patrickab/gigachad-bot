@@ -25,7 +25,7 @@ State:
 - A card's own flip and a sent answer are component state and are gone after a reload
 
 Facts:
-- Alt+V is ignored when the key event comes from a terminal
+- Alt+V is ignored when the key event comes from an element that takes every key, such as a terminal or the agent's browser
 - A card's flip is relative to the tab's switch, so switching the tab also changes a flipped card
 - It imports the card view and the card model from two files whose names differ only in case
 

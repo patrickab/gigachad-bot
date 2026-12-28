@@ -1,6 +1,15 @@
 # `packages/memory-store/ts/repo_map/scouting/directory-views.ts`
 
-What a scout that writes or checks overviews is shown of a directory: its view text, the text's estimated tokens and…
+Prepares what a scout that writes or checks overviews is shown of each directory, and groups directories by size.
+
+Consumes:
+- The repository snapshot and map views
+
+Provides:
+- One text per directory, with its estimated size, and groups up to a token target
+
+Facts:
+- Token figures are an estimate (characters / 4), not a tokenizer count
 
 ## Directory
 

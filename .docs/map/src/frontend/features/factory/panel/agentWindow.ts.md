@@ -1,6 +1,15 @@
 # `src/frontend/features/factory/panel/agentWindow.ts`
 
-Opens an agent's page by its factory handle (`coder:<taskId>`, `orchestrator:<waveId>`, ...).
+The context through which any view below the app shell opens a factory agent's page
+
+Consumes:
+- An opener provided by the app shell; without one there is nowhere to open an agent
+
+Provides:
+- The hook that returns the opener, or null, and the snap view kind of an agent's page
+
+Facts:
+- It lies in `panel/` because both the Pi tab and the factory's views open agents, and the lint boundary lets `features/pi` import only `factory/panel`, not the rest of `features/factory`
 
 ## Directory
 
@@ -11,6 +20,7 @@ Opens an agent's page by its factory handle (`coder:<taskId>`, `orchestrator:<wa
 - [`src/frontend/app/_components/AppShell.tsx`](../../../app/_components/AppShell.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryGraphPage.tsx`](FactoryGraphPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
 - [`src/frontend/features/factory/panel/InsightBlockers.tsx`](InsightBlockers.tsx.md)
@@ -27,14 +37,14 @@ Opens an agent's page by its factory handle (`coder:<taskId>`, `orchestrator:<wa
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useAgentWindow`](#interface-useAgentWindow) | function | ×8 | ×9 |  | `src/frontend/features/factory/panel/agentWindow.ts:15-17` |
+| [`useAgentWindow`](#interface-useAgentWindow) | function | ×9 | ×10 |  | `src/frontend/features/factory/panel/agentWindow.ts:15-17` |
 | [`OpenAgentWindow`](#interface-OpenAgentWindow) | type | ×4 | ×13 |  | `src/frontend/features/factory/panel/agentWindow.ts:11` |
 | [`AGENT_VIEW`](#interface-AGENT_VIEW) | constant | ×2 | ×3 | Names the kind of an agent's page, for who asks which agent is on screen. | `src/frontend/features/factory/panel/agentWindow.ts:9` |
 | [`AgentWindowContext`](#interface-AgentWindowContext) | constant | ×2 | ×4 |  | `src/frontend/features/factory/panel/agentWindow.ts:13` |
 
 <a id="interface-useAgentWindow"></a>
 
-**`useAgentWindow`** · `src/frontend/features/factory/panel/agentWindow.ts:15-17` · function · ×8 files · ×9 uses
+**`useAgentWindow`** · `src/frontend/features/factory/panel/agentWindow.ts:15-17` · function · ×9 files · ×10 uses
 
 ```ts
 export function useAgentWindow(): OpenAgentWindow | null
