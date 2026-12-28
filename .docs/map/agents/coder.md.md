@@ -9,7 +9,7 @@ Provides:
 - The agent's description, tools and general prompt; the factory adds its protocol and factory tools
 
 Facts:
-- The format of the coder's final report (handoff, open points) is not here but in the factory's protocol
+- The definition asks for one report once the work is finished, handed over the way the agent is told, else as its last message; the factory's fields for it stand in `agents/contracts/coder-done.ts`
 
 ## Directory
 
