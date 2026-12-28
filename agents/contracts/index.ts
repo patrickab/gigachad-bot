@@ -25,9 +25,9 @@ export { WAVE_CHANGELOG, type WaveChangelog } from "./wave-changelog.ts";
 export const AGENT_CONTRACTS: { readonly [name: string]: AgentContract<unknown> } = {
   [ARCHITECT_DONE.name]: ARCHITECT_DONE,
   [PLANNER_DONE.name]: PLANNER_DONE,
+  [ORCHESTRATION_DONE.name]: ORCHESTRATION_DONE,
   [SUBMIT_REPORT.name]: SUBMIT_REPORT,
   [SUBMIT_VERDICT.name]: SUBMIT_VERDICT,
-  [ORCHESTRATION_DONE.name]: ORCHESTRATION_DONE,
   [WAVE_CHANGELOG.name]: WAVE_CHANGELOG,
 };
 
