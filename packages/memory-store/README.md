@@ -215,10 +215,10 @@ memory-store [--root <dir>] exploration report <exploration> [--all]
 - `start`, `add` and `explain` take one JSON object from `--data`, else stdin; a quoted heredoc keeps backticks and quotes intact
 - `add` and `list` act as the finder
 - `brief` and `explain` run an explainer without the factory: `brief` prints the agent's request, which asks for a JSON block, `explain` stores that block. Several can run at once on different findings
-- The factory's explainers (its queue and `repo-map populate`) hand their outcomes over as a typed value of the contract `finding_outcomes`; `populate` asks an older factory for the JSON block instead
   - `--commit` is HEAD of the repository's checkout when the agent started; `--clean-up` only checks whether findings still hold
   - Without ids `brief` takes the findings not checked yet, with `--clean-up` all open ones the user has not reopened
   - `explain` exits 1 when a finding named got no usable outcome; the other outcomes are stored
+- The factory's explainers (its queue and `repo-map populate`) hand their outcomes over as a typed value of the contract `finding_outcomes`; `populate` asks an older factory for the JSON block instead
 - Exit codes as in [CLI](#cli)
 
 ```bash
