@@ -137,7 +137,7 @@ export async function rejectionCode(promise: Promise<unknown>): Promise<string> 
   return error.code;
 }
 
-/** The file name the threads store gives a thread or image. */
+/** The file name the threads store gives a thread's transcript. */
 export const hashed = (name: string) => createHash("sha256").update(name).digest("hex");
 
 /** Writes a file of the threads store. */
