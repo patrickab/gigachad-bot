@@ -69,8 +69,8 @@ def _compact_day(day: date) -> None:
 
     records = scan_records(day, day).sort("area", "name", "at").collect()
     broken_line_count = count_broken_lines(day, day)
-    _write_parquet(records, day_records_path(day))
-    _write_parquet(summarize(records.lazy()).collect(), day_summary_path(day))
+    write_parquet(records, day_records_path(day))
+    write_parquet(summarize(records.lazy()).collect(), day_summary_path(day))
 
     # Deleted last: a run after a crash repeats the day without doubling a record.
     for raw_path in raw_paths:
@@ -80,8 +80,8 @@ def _compact_day(day: date) -> None:
     print(f"{day}: compacted {records.height} records, skipped {broken_line_count} broken lines")
 
 
-def _write_parquet(frame: pl.DataFrame, path: Path) -> None:
-    """Replace `path` in one step, only once the new file on disk holds all rows."""
+def write_parquet(frame: pl.DataFrame, path: Path) -> None:
+    """Put `frame` at `path` in one step, once what reached the disk holds all its rows."""
     path.parent.mkdir(parents=True, exist_ok=True)
     partial_path = path.with_name(f"{path.name}.partial")
     with partial_path.open("wb") as file:

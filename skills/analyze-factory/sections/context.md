@@ -3,14 +3,21 @@
 Every turn sends the whole context again, so cost is about context size times turns. Cache reads are cheap each and still the largest token count.
 
 **Look at**
+```python
+# Launch context per role, all time: launches, characters per launch and the percent of each part
+launched = agents.filter(pl.col("launches") > 0)
+chars = launched.explode("launchChars").group_by("role", part=field("launchChars.part")).agg(chars=field("launchChars.chars").sum())
+shares = chars.with_columns(percent=pl.col("chars") / pl.col("chars").sum().over("role") * 100).sort("part").pivot("part", index="role", values="percent")
+per_launch = launched.group_by("role").agg(pl.col("launches").sum(), chars_per_launch=field("launchChars").list.eval(pl.element().struct.field("chars")).list.sum().sum() / pl.col("launches").sum())
+print(per_launch.join(shares, on="role").sort("role"))
+# Per role and period: agents, cache share in percent, median peak context, cache writes per turn
+print(agents.drop_nulls(["period", "figures"]).group_by("role", "period").agg(
+    pl.len(), cache_share=field("figures.input.cacheRead").sum() / field("figures.input.total").sum() * 100,
+    peak_context=field("figures.peakContext").median(),
+    writes_per_turn=field("figures.input.cacheWrite").sum() / field("figures.turns").sum(),
+).sort("role", "period"))
+```
 ```bash
-# Launch context per role, all time: launches, characters per launch and what they consist of
-jq -r '.context | to_entries[] | select(.value.launch) | .value.launch as $l
-  | [.key, $l.launches, (($l.chars | add) / $l.launches | round), ($l.share | map_values(. * 100 | round) | tojson)] | @tsv' insights.json
-# Per role and period: agents, cache share, median peak context, cache writes per turn
-jq -r 'map(select(.figures)) | group_by([.role, .period])[]
-  | [.[0].role, .[0].period, length, ((map(.figures.input.cacheRead) | add) / (map(.figures.input.total) | add) * 100 | round),
-     (map(.figures.peakContext) | sort | .[length / 2 | floor]), ((map(.figures.input.cacheWrite) | add) / ([(map(.figures.turns) | add), 1] | max) | round)] | @tsv' agents.json
 # What a role gets of the map at launch
 factory map.agentView '{"repo":"'$HOME'/git/gigachad-bot","role":"coder"}' --json | jq -c '{alwaysTokens, onDemandTokens, always: [.parts[] | select(.kind == "always") | {name, tokens}]}'
 # Expired caches and their extra cost: name a plan of the period you look at
@@ -24,7 +31,7 @@ factory plans.report '{"plan":"gigachad-bot/factory-lean"}' --json | jq -c '{cos
 
 **Misleads**
 - `uncached` in the text is nearly 0 and leaves out **cache writes**, which cost more than plain input. Use the cache writes of the second command
-- `context` in the insights covers all time, also launches before a prompt changed. For now, read a new wave: `factory insights '{"wave":"<tag>"}'`
+- The launch context covers all time, also launches before a prompt changed. For now, filter `agents` by `startedAt`
 - `onDemandTokens` of the map view is every directory together. No agent loads that
 - The launch figures are characters, the map view's are tokens (characters / 4)
 

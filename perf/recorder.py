@@ -226,12 +226,17 @@ _recorder: _Recorder | None = None
 _current_action: ContextVar[Action | None] = ContextVar("perf_action", default=None)
 
 
+def state_dir() -> Path:
+    """The app's state folder on this machine, as `config.state_dir` answers it."""
+    state_home = os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state"
+    return Path(state_home) / "gigachad-bot"
+
+
 def data_dir() -> Path:
     """The folder all instances of this machine record into."""
     if configured := os.environ.get(DIRECTORY_VARIABLE):
         return Path(configured)
-    state_home = os.environ.get("XDG_STATE_HOME") or Path.home() / ".local" / "state"
-    return Path(state_home) / "gigachad-bot" / "perf"
+    return state_dir() / "perf"
 
 
 def start_recording(process: str, instance: Instance | None = None, checkout: Path | None = None) -> None:
