@@ -1,4 +1,6 @@
-/** Minutes until a limit resets or a reset expires, as the two largest units. */
+// Shows how long it takes until a usage limit resets.
+
+/** `minutes` in their two largest units, e.g. `2d 5h`. */
 export function formatReset(minutes: number): string {
   if (minutes < 60) return `${minutes}m`
   const hours = Math.floor(minutes / 60)

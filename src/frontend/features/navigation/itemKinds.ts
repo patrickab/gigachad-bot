@@ -1,6 +1,5 @@
-// What the workspace knows about each kind of tab item, in one table: whether it holds a file, what counts as work in it, and
-// how the tab strip and pickers name it. A new kind is one entry here, its surface in TabContext's `SURFACE_OF`, and its body in WorkspaceSurface.
-// - Pure: no components, so the tab logic (`tabs.ts`) and its tests load none
+// What the workspace knows about each kind of tab item: whether it holds a file, what counts as work in it, and how it is named.
+// Imports no components, so the pure tab logic loads none.
 import type { WorkspaceItem } from "@/contexts/TabContext"
 import { parseFactoryPath } from "@/features/factory/items"
 import { workbenchKindOf } from "@/lib/domain/workbench"
@@ -9,8 +8,8 @@ import { baseName } from "@/lib/paths"
 /** The display name project `slug` gives its file `path`, if any. */
 export type ShownName = (slug: string | null, path: string) => string | undefined
 
-/** What an item is named by: `title` is its tab's title, null without one. */
 interface NameContext {
+  /** The tab's title. */
   title: string | null
   shownName: ShownName
 }
@@ -18,15 +17,14 @@ interface NameContext {
 export interface ItemKind {
   /** The item's `path` is a file the tab holds: opening it again switches to the tab, renaming moves it and deleting closes it. */
   holdsFile: boolean
-  /** The input that marks the tab as worked in, for the tab picker's order; null when the surface marks it itself or never. */
+  /** The input that counts as work in the tab; null when its view marks the work itself or never. */
   activity: "keystroke" | "edit" | null
   /** Category and name in the tab strip and pickers. */
   location: (item: WorkspaceItem, context: NameContext) => { category: string; file: string }
-  /** Description for screen readers, known without the item's surface: a restored tab mounts it only when first shown. */
+  /** Description for screen readers. */
   label: (item: WorkspaceItem, context: NameContext) => string
 }
 
-/** The name a canvas or document item shows: its project's display name, else its file name. */
 const itemName = (item: WorkspaceItem, { shownName }: NameContext) => shownName(item.projectSlug, item.path) ?? baseName(item.path)
 const piName = (item: WorkspaceItem, { title }: NameContext) => title ?? (item.pi ? baseName(item.pi.repo) : "Pi")
 const viewName = (item: WorkspaceItem) => item.viewName ?? item.viewTitle ?? baseName(item.path)

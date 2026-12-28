@@ -1,7 +1,5 @@
-// The Code section's data: the file mounts' tree, worktrees, git status and archive state, and each workspace's Pi sessions
-// (threads, `usePiSidebar`), plus the checkouts holding sessions outside every mount.
-// - Works with SidebarBody (the section's rows), useWorktrees and the shared mount tree resource
-// - `useCodeMounts` runs only while the sidebar shows; `useActivationReads`, for the always mounted Sidebar, also while it is collapsed
+// The sidebar's data about code folders: the mounted ones with their files, worktrees, git state and agent sessions, and the
+// checkouts that are not mounted.
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -26,19 +24,18 @@ import { useArchivedDirectories } from "./useArchivedDirectories"
 import { useGitStatus } from "./useGitStatus"
 import { useWorktrees } from "./useWorktrees"
 
-/** The tree before its first read. */
 const NO_TREE: FileTreeNode[] = []
 
-/** Read again what changes without an event, and every failed read of the data layer, whenever another tab comes to the front. */
+/** Read again what changes without an event, and every failed read, whenever another tab comes to the front. */
 export function useActivationReads(tabId: string) {
   useEffect(() => {
     revalidateOnActivation()
   }, [tabId])
 }
 
-/** Run `add`, then read the tree again; the file picker's availability may change with it. */
-export async function mountThen(add: () => Promise<unknown>) {
-  await add()
+/** Run `change`, which adds or removes a mount, then read again what depends on the mounts. */
+export async function changeMounts(change: () => Promise<unknown>) {
+  await change()
   await refreshRootTree()
   fileRootsEnabledResource.invalidate()
 }
@@ -49,13 +46,12 @@ interface CodeMountsOptions {
   onItemOpen?: (item: WorkspaceItem, inNewTab?: boolean) => void
 }
 
-/** File mounts of the Code section: their tree, worktrees, Pi sessions and archive state. Every tab shares the tree and worktrees. */
 export function useCodeMounts({ expandedFolders, onItemOpen }: CodeMountsOptions) {
   const hostAccess = useHostAccess()
   const tabId = useTabId()
   const { schedule } = useUndoDelete()
   const { archived, setArchived } = useArchivedDirectories()
-  // The tree read for other worktrees or open folders replaces the shown one once it arrives, so neither empties the section.
+  // The tree of other worktrees or open folders replaces the shown one only once it arrives, so the section never empties
   const [shownTree, setShownTree] = useState<FileTreeNode[]>()
   const rootTreeData = shownTree ?? NO_TREE
   const mounts = rootTreeData.map(mountOf)
@@ -84,7 +80,7 @@ export function useCodeMounts({ expandedFolders, onItemOpen }: CodeMountsOptions
   const loadedTree = useResource("Sidebar file mounts", rootTree)
   if (loadedTree !== undefined && loadedTree !== shownTree) setShownTree(loadedTree)
 
-  // The tree of the folders open before would show again as it was then: forget it, so going back to them reads the disk
+  // Forget the tree of the folders open before: going back to them must read the disk again
   const readTree = useRef(rootTree)
   useEffect(() => {
     if (readTree.current === rootTree) return
@@ -92,13 +88,11 @@ export function useCodeMounts({ expandedFolders, onItemOpen }: CodeMountsOptions
     readTree.current = rootTree
   }, [rootTree])
 
-  // A tab coming to the front, opening the sidebar and showing other worktrees read the trees and worktrees again: nothing
-  // announces changes in a mount without git, of ignored files or to a worktree that is not shown.
+  // Nothing announces changes in a mount without git, of ignored files or to a worktree that is not shown
   useEffect(() => {
     revalidateMounts()
   }, [tabId, shownWorktrees])
 
-  // Every other change on disk is announced: a new or deleted file, a commit, a branch switch.
   const shownRoots = rootTreeData.map((node) => node.path)
   const mountByRootKey = JSON.stringify(rootTreeData.map((node) => [node.path, mountOf(node)]))
   const isPageVisible = usePageVisible()
@@ -108,14 +102,17 @@ export function useCodeMounts({ expandedFolders, onItemOpen }: CodeMountsOptions
     return watchCheckouts([...mountByRoot.keys()], (root) => revalidateCheckout(mountByRoot.get(root) ?? root, root))
   }, [isPageVisible, mountByRootKey])
 
-  const removeMount = (mount: string, name: string) => schedule(`root:${mount}`, name, () => mountThen(() => removeFileRoot(mount)))
+  const removeMount = (mount: string, name: string) => schedule(`root:${mount}`, name, () => changeMounts(() => removeFileRoot(mount)))
 
   const gitOf = useGitStatus(shownRoots, true)
 
   const unmounted = sessions.unmountedWorkspaces(mounts)
-  // Neither mounted nor holding a session: reachable only by mounting
-  const unused = repositories.filter((repository) => !mounts.some((mount) => isInside(repository.path, mount)) && !unmounted.some((workspace) => workspace.path === trimSlash(repository.path)))
-  const mountRepository = (path: string) => mountThen(() => addFileRoot(path))
+  const unused = repositories.filter(({ path }) => {
+    const isMounted = mounts.some((mount) => isInside(path, mount))
+    const holdsSession = unmounted.some((workspace) => workspace.path === trimSlash(path))
+    return !isMounted && !holdsSession
+  })
+  const mountRepository = (path: string) => changeMounts(() => addFileRoot(path))
 
   return {
     hostAccess, sessions, rootTreeData, mounts, unmounted, unused, mountRepository, folder: worktrees.folder,

@@ -1,8 +1,4 @@
-// The tab picker (Space): every open tab most recently active first (`useMarkTabActivity`), drawn like the agent session picker (`PiSessionPicker`): title, elapsed time and directory, a project
-// filter (Tab / Shift+Tab), switch, close and new-tab actions and a preview of the highlighted tab.
-// - A Pi tab is titled and placed by its thread (`useSessionRows`): the title, the checkout it ran in as its project, its directory
-// - A Pi tab's row carries its thread's unread mark (`usePiThreadUnread`)
-// - Works with TabManager through `TabStripContext` (tabs.ts)
+// The tab picker, opened by Space: lists the open tabs, most recently active first, to preview, switch to, close or add one.
 "use client"
 
 import { useContext, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react"
@@ -23,49 +19,54 @@ import { TabStripContext, tabLocation, type TabStripValue } from "./tabs"
 
 const GENERAL = "general"
 
-/** Controls a pressed Space acts on itself: buttons, links, checkboxes and the like. */
+/** What takes a pressed Space itself. */
 const SPACE_CONTROLS = "button, a[href], summary, select, [role='button'], [role='checkbox'], [role='switch'], [role='option'], [role='menuitem'], [role='tab'], [data-terminal]"
 
-/** A row: the tab, its project, its title, the line under it and when it was last active (ms, null when unknown). */
-interface TabEntry { tab: Tab; project: string; category: string; title: string; detail: string; at: number | null }
+interface TabEntry {
+  tab: Tab
+  project: string
+  category: string
+  title: string
+  /** The line under the title. */
+  detail: string
+  /** When the tab was last active (ms since the epoch), null when unknown. */
+  activeAt: number | null
+}
 
 function Spinner() {
   return <span className="h-2.5 w-2.5 shrink-0 animate-spin rounded-full border border-ink-faint border-t-working" />
 }
 
-/** A dot after the title of a Pi tab whose thread changed since it was last viewed. */
 function UnreadMark({ threadId }: { threadId: string | null }) {
   const unread = usePiThreadUnread(threadId)
   return unread ? <span role="img" aria-label="Unread" className="h-1.5 w-1.5 shrink-0 self-center rounded-full bg-ink" /> : null
 }
 
-/** A bare Space pressed outside text fields and controls that take it, nothing else took it. */
+/** Whether a bare Space was pressed that nothing else takes. */
 function isPickerSpace(event: KeyboardEvent): boolean {
   const plain = !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && !event.isComposing && !event.defaultPrevented
   const target = event.target instanceof Element ? event.target : null
   return plain && event.code === "Space" && !isEditableTarget(target, { includeSelect: true }) && !target?.closest(SPACE_CONTROLS)
 }
 
-/** Delete at the search's end, or Alt+W: close the highlighted tab and keep picking. */
 function isCloseTabKey(event: ReactKeyboardEvent<HTMLInputElement>): boolean {
   return isRemoveRowKey(event) || (event.key === "w" && isAltOnly(event))
 }
 
 /**
- * Open state of the tab picker: a tapped Space opens it.
- *
- * - Opens on release, a press held through a pointer press is the canvas's pan, not a tap
- * - Listens only while its tab is frontmost, and closes when the tab goes to the background or, in the app's chrome, another comes to the front — unless the picker itself closed the front tab (`stayOpen`), it then stays open over the start page
+ * Open state of the tab picker: a tapped Space opens it while its tab is in front, another tab in front closes it.
+ * With `stayOpen` it outlives the next change of the tab in front, which then calls `clearStayOpen`.
  */
 function useSpaceToOpen(isActive: boolean, tabId: string, stayOpen: boolean, clearStayOpen: () => void) {
   const [open, setOpen] = useState(false)
   const armed = useRef(false)
   useEventListener("window", "keydown", (event) => {
     if (event.repeat || !isPickerSpace(event)) return
-    // No page scroll under the opening picker
+    // Space would scroll the page
     event.preventDefault()
     armed.current = true
   }, { active: isActive && !open })
+  // Space held while dragging pans the canvas, so only a release without a pointer press opens
   useEventListener("window", "pointerdown", () => { armed.current = false }, { active: isActive && !open })
   useEventListener("window", "keyup", (event) => {
     if (event.code !== "Space" || !armed.current) return
@@ -79,20 +80,20 @@ function useSpaceToOpen(isActive: boolean, tabId: string, stayOpen: boolean, cle
   return { open, close: () => setOpen(false) }
 }
 
-/** One list without headings, the most recently active tab first (`at` as of `order`); tabs without activity follow in project and file order. */
-function sortedByActivity(entries: TabEntry[], order: Map<string, number> | null): TabEntry[] {
-  const at = (entry: TabEntry) => order?.get(entry.tab.id) ?? entry.at ?? 0
-  return [...entries].sort((left, right) => at(right) - at(left)
+/** The most recently active tab first, by `activityByTab` where it knows the tab; tabs without activity follow by project and title. */
+function sortedByActivity(entries: TabEntry[], activityByTab: ReadonlyMap<string, number> | null): TabEntry[] {
+  const activeAt = (entry: TabEntry) => activityByTab?.get(entry.tab.id) ?? entry.activeAt ?? 0
+  return [...entries].sort((left, right) => activeAt(right) - activeAt(left)
     || Number(left.project === GENERAL) - Number(right.project === GENERAL)
     || PATH_COLLATOR.compare(left.project, right.project)
     || PATH_COLLATOR.compare(left.title, right.title)
     || left.tab.id.localeCompare(right.tab.id))
 }
 
-/** Fills the preview window, the tab `tabId` is scaled into it exactly as it looks frontmost (`TabManager`). */
+/** Fills the preview window with the live tab `tabId`, scaled down. */
 function TabPeekSlot({ tabId, peek }: { tabId: string; peek: TabStripValue["peek"] }) {
   const slotRef = useRef<HTMLDivElement>(null)
-  // The tab is drawn already, so the slot shows its content as it mounts
+  // Ready at once: the tab is already drawn
   useReportPreview(true)
   useLayoutEffect(() => {
     if (!slotRef.current) return
@@ -102,7 +103,7 @@ function TabPeekSlot({ tabId, peek }: { tabId: string; peek: TabStripValue["peek
   return <div ref={slotRef} className="h-full w-full" />
 }
 
-/** Picker over every open tab, opened by Space: most recently active first, the highlight starting on the tab in front, the highlighted background tab shown live in the preview window. Closing the front tab leaves the start page in its place and keeps the picker open. */
+/** Closing the tab in front keeps the picker open. */
 export function TabPicker() {
   const strip = useContext(TabStripContext)
   const { tab, isActive } = useTab()
@@ -121,22 +122,20 @@ export function TabPicker() {
     const item = itemOf(tab, "pi")
     const row = threads.get(piThreadOf(tab) ?? "")
     const cwd = row?.cwd ?? item?.pi?.repo
-    // An agent tab belongs to the checkout its thread ran in, other tabs to their project
-    // Activity: the last message, model turn or edit in this session; an agent's thread also counts its turns from before it
-    const at = Math.max(strip?.activityAt(tab.id) ?? 0, row ? Date.parse(row.updatedAt) : 0) || null
-    if (cwd) return { tab, category, project: piSessionRepository({ cwd }, repositories)?.name ?? shortPath(cwd), title: row?.title ?? file, detail: shortPath(piSessionFolder({ cwd }, repositories)), at }
+    const threadActiveAt = row ? Date.parse(row.updatedAt) : 0
+    const activeAt = Math.max(strip?.activityAt(tab.id) ?? 0, threadActiveAt) || null
+    // An agent's tab belongs to the checkout its thread ran in
+    if (cwd) return { tab, category, project: piSessionRepository({ cwd }, repositories)?.name ?? shortPath(cwd), title: row?.title ?? file, detail: shortPath(piSessionFolder({ cwd }, repositories)), activeAt }
     const project = projectName(tab.projectSlug)
-    return { tab, category, project, title: file, detail: `${project} · ${category}`, at }
+    return { tab, category, project, title: file, detail: `${project} · ${category}`, activeAt }
   }
   const described = (strip?.tabs ?? []).map(describe)
-  // Activity as of opening: picking or closing rows while open never reorders the list
-  const [order, setOrder] = useState<Map<string, number> | null>(null)
+  // Held while open, so picking or closing rows never reorders the list
+  const [activityAtOpening, setActivityAtOpening] = useState<ReadonlyMap<string, number> | null>(null)
   if (strip && open) {
-    // The tab in front keeps its place by activity, the highlight starts on it (`initialKey`)
-    if (order === null) setOrder(new Map(described.map((entry) => [entry.tab.id, entry.at ?? 0])))
-  } else if (order !== null) setOrder(null)
-  const entries = sortedByActivity(described, order)
-  // Projects by last use: the list is newest first, so first appearance orders them
+    if (activityAtOpening === null) setActivityAtOpening(new Map(described.map((entry) => [entry.tab.id, entry.activeAt ?? 0])))
+  } else if (activityAtOpening !== null) setActivityAtOpening(null)
+  const entries = sortedByActivity(described, activityAtOpening)
   const filter = useProjectFilter([...new Set(entries.map((entry) => entry.project))])
   if (!strip || !open) return null
   const shown = entries.filter((entry) => filter.active === null || entry.project === filter.active)
@@ -154,7 +153,7 @@ export function TabPicker() {
       <Plus aria-hidden className="h-3.5 w-3.5" />
     </button>}
     renderItem={(entry) => <>
-      <SessionCard title={entry.title} mark={<UnreadMark threadId={piThreadOf(entry.tab)} />} at={entry.at || null} now={now}
+      <SessionCard title={entry.title} mark={<UnreadMark threadId={piThreadOf(entry.tab)} />} at={entry.activeAt} now={now}
         place={<>
           <span className="min-w-0 truncate">{entry.detail}</span>
           {entry.tab.id === strip.activeTabId && <span className="shrink-0">current</span>}
@@ -173,14 +172,13 @@ export function TabPicker() {
       if (filter.onKeyDown(event)) return true
       const opensTab = event.key === "t" && isAltOnly(event)
       if (!opensTab && !isCloseTabKey(event)) return false
-      // Handled here, so `TabManager`'s shortcut never switches away from the tab holding this picker
+      // The app's own shortcut for these keys would switch tabs
       event.preventDefault()
       event.stopPropagation()
       if (opensTab) {
         list.highlight(strip.add({ activate: false }))
         return true
       }
-      // The front tab can close too: the start page takes its place, the picker stays open to pick another tab or Esc
       if (!entry) return true
       const neighbour = neighbourKey(list, entry.tab.id)
       if (neighbour) list.highlight(neighbour)

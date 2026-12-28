@@ -5360,6 +5360,8 @@ export interface components {
             children: components["schemas"]["BranchChild"][];
             /** Qa Count */
             qa_count: number | null;
+            /** Has Parent Diverged */
+            has_parent_diverged: boolean;
         };
         /** BranchRequest */
         BranchRequest: {
@@ -7087,6 +7089,10 @@ export interface components {
             status: string;
             /** New Path */
             new_path: string;
+            /** New Paths */
+            new_paths: {
+                [key: string]: string;
+            };
         };
         /** NamedTokenCount */
         NamedTokenCount: {
