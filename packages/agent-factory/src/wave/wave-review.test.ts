@@ -483,7 +483,7 @@ describe("the closing minors task of a plan's last wave", () => {
     return store;
   }
 
-  test("with open minor points it builds again with one closing task whose coder runs as a thread, then passes reviewing with its gates only, merges and settles the points", async () => {
+  test("with open minor points it builds again with one closing task whose coder runs as a thread, then passes reviewing with its gates only and merges; a point it did not answer stays open", async () => {
     runners.isolated();
     agents.isolated();
     standInFinalReview();
@@ -494,7 +494,7 @@ describe("the closing minors task of a plan's last wave", () => {
     const stages = (await timeline()).filter((event) => event.kind === "stage").map((event) => event.stage);
     expect(stages).toEqual(["reviewing", "building", "reviewing", "merging", "merged"]);
     expect([wave.reviews.length, wave.minorsTasks]).toEqual([1, [{ key: `minors-${WAVE().slice(0, 8)}`, points: ["m1"], closing: true }]]);
-    expect((await planPoints(store)).map((point) => [point.id, point.state])).toEqual([["m1", "closed"]]);
+    expect((await planPoints(store)).map((point) => [point.id, point.state])).toEqual([["m1", "open"]]);
     const closingTask = (await listTasks()).find((record) => record.id === wave.tasks.at(-1)!.id)!;
     expect(await sessionThreads({ dir: closingTask.sessionDir, id: closingTask.sessionId })).toHaveLength(1);
   }, 60_000);
@@ -513,7 +513,7 @@ describe("the closing minors task of a plan's last wave", () => {
     await run;
     const { fold } = await readWave(WAVE());
     expect([fold.stage, fold.reviews.length, fold.minorsTasks.map((task) => task.points)]).toEqual(["merged", 1, [["m1"]]]);
-    expect((await planPoints(store)).map((point) => [point.id, point.state])).toEqual([["m1", "closed"]]);
+    expect((await planPoints(store)).map((point) => [point.id, point.state])).toEqual([["m1", "open"]]);
   }, 30_000);
 
   test("a task that passed unreviewed after the closing one gets the final review, once", async () => {
@@ -546,7 +546,7 @@ describe("the closing minors task of a plan's last wave", () => {
     const closingTask = fold.tasks.find((task) => task.key === `minors-${WAVE().slice(0, 8)}`);
     expect([fold.stage, fold.minorsTasks.map((task) => task.points)]).toEqual(["merged", [["m1", reviewMinor]]]);
     expect(JSON.stringify(closingTask)).toContain(`[${reviewMinor}]`);
-    expect((await planPoints(store)).find((point) => point.id === reviewMinor)?.state).toBe("closed");
+    expect((await planPoints(store)).find((point) => point.id === reviewMinor)?.state).toBe("open");
   }, 30_000);
 
   const mergingCases: [string, WaveStage, boolean][] = [

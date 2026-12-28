@@ -54,11 +54,15 @@ function contentText({ claim, failing_scenario, fix }: Finding): string {
   return [claim, ...scenarioPart, ...fixPart].join("\n\n");
 }
 
+/** Indents the further lines of `text`, so they stay within the Markdown list item it is written into. */
+export function indentedInItem(text: string): string {
+  return text.replace(/\n(?=[^\n])/g, "\n  ");
+}
+
 /** The whole finding as a Markdown list item with its id, for the agent that fixes it, rules on it or reviews again. */
 export function findingText(finding: Finding): string {
   const place = finding.line === null ? finding.file : `${finding.file}:${finding.line}`;
-  const content = contentText(finding).replace(/\n(?=[^\n])/g, "\n  ");
-  return `- [${finding.severity}] ${place} (finding ${finding.id}): ${content}`;
+  return `- [${finding.severity}] ${place} (finding ${finding.id}): ${indentedInItem(contentText(finding))}`;
 }
 
 /** The findings that reject, each whole. */

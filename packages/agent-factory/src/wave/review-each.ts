@@ -195,7 +195,7 @@ async function reviewerPrompt(role: "reviewer" | "reviewer-fit", fold: WaveFold,
   return composedPrompt(context);
 }
 
-/** What the task's coder reported last: its handoff, else its last message; "" without one. */
+/** What the task's coder reported last: its hand-over in force as text, else its last message; "" without one. */
 async function coderHandoff(record: TaskRecord): Promise<string> {
   const { handoff, lastMessage } = await sessionSummary({ dir: record.sessionDir, id: record.sessionId });
   return handoff ?? lastMessage ?? "";

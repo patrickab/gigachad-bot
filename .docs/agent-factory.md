@@ -488,8 +488,9 @@ What a task's merge does with the queue:
   task review starts no preview.
 - **Medium findings of a plan** are fixed by minors tasks (`fixMinors`, default on): at a wave's merge its open medium
   points go into the plan's next wave, and the plan's last wave gets a closing minors task after its final review
-  approved (reviewed on its own, as no final review follows it), then merges after its gates. A minors task names each
-  point it does not fix in its closing message, one line `left <point id>: <why>`. A second final review follows only for a task added since that no reviewer judged, e.g. a conflict's. Points still open at a plan's end stay on
+  approved (reviewed on its own, as no final review follows it), then merges after its gates. A minors task answers each
+  point by its id in `findings` of `coder_done`: only `fixed` closes one, `rejected` and `left_open` keep it open with
+  their reason, and one without an answer goes to the closing task once more. A second final review follows only for a task added since that no reviewer judged, e.g. a conflict's. Points still open at a plan's end stay on
   its list.
 - **Verdict**: `critical` and `high` findings reject; `medium` ones pass and are listed with the merged wave.
 - **After a rejection** the factory adds a fix task by itself, up to a cap; who rules then: [planning](../packages/agent-factory/.docs/planning.md#a-wave-from-start-to-merge).
@@ -761,7 +762,7 @@ thread-workspaces).
     agent turns; never edit that file by hand
   - A missing entry or a failed write never stops a merge. A commit made directly on the branch has no entry
   - Asked on the side: what the agent did not hand over, message or entry, its thread is asked for through harness-bridge's
-    `btw`, on cached input and without a trace in its conversation. The committer steps in after 30 idle minutes
+    `handoff`, on cached input and without a trace in its conversation. The committer steps in after 30 idle minutes
 - **What ends a workspace**: a successful Merge (landing), archiving or deleting the thread it was opened for (refused while
   a fork or side question works in it), or parking, which keeps its work on its branch
 - **Branch of a new session**: picked in the new session's composer, by default the one the main checkout is on; the

@@ -7,7 +7,7 @@
  * - The turn picked: a ruling on a blocked task, the orchestrating turn (stage `orchestrating`, not while it awaits the
  *   supervisor's answer or a conflict is open), a relay turn once a pool message wakes it (also during those two waits:
  *   its supervisor may ask back, the conflict's coder may ask) or what is untold needs a decision
- *   (`relayReason`; coders' handoffs: contracts coder-handoffs and handoff-open-points, branch syncs: contract sync-notices); none when
+ *   (`relayReason`; coders' handoffs: contract coder-hand-over, branch syncs: contract sync-notices); none when
  *   the recorded stage left the look's (a turn that ended during the look blocked the wave)
  * - A building wave that stands still (`standstillOf`) makes one relay turn due that is told why; once a turn was told, the
  *   runner records the cause and rests: the next step is the supervisor's
@@ -420,7 +420,7 @@ async function orchestratingSituation(fold: WaveFold): Promise<OrchestratingSitu
 const HANDOFF_HOLD_MS = 10 * 60_000;
 
 /**
- * The untold `handoffs` that wake the orchestrator (contract handoff-open-points): those that leave something open, and
+ * The untold `handoffs` that wake the orchestrator (contract coder-hand-over): those that leave something open, and
  * every one while its plan is not complete.
  */
 function wakingHandoffs(events: readonly WaveEvent[], { handoffs }: UntoldItems): UntoldItems["handoffs"] {

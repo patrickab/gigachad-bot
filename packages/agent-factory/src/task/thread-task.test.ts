@@ -7,7 +7,9 @@
  * gets the moved target, it is told to report and then to stop at its output limit, and its question ends the turn. A
  * message pending at such a stop gets a run of the task's own, and a runner lost during a turn is followed by one that
  * goes on in the same thread. A task cancelled during its run end stays cancelled. A coder whose engine service is too
- * old waits for a newer one, and a cancel ends that wait.
+ * old waits for a newer one, and a cancel ends that wait. What the coder hands over with `coder_done` stands once in the
+ * task's log, also after a stop and a lost runner; a round without it is asked for it once. Its commit message is asked
+ * outside its conversation, and in a turn with `commit_message` when that one is refused.
  *
  * What the messages of the coder's pool do to the task runs the runner's command and the pools in this process
  * (`useInProcessAgents`): there the test posts for the coder too, as the tool of its thread writes to the pools of a tool
@@ -16,16 +18,20 @@
 import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, watch, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Engine, SessionId } from "harness-bridge";
+import { CODER_DONE, COMMIT_MESSAGE, type CommitMessage } from "agent-definitions/contracts";
+import type { Engine, Json, SessionId } from "harness-bridge";
 import type { MessageId, PoolMessage } from "harness-bridge/message-pools";
 import { connectPi } from "harness-bridge/pi";
-import { callServerTool, fakePiNativeCommand, fakePiPrompt, outsideReply, readFileToolCall, reply, streamedText, toolCall, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import { callServerTool, failingTurn, fakePiNativeCommand, fakePiPrompt, outsideReply, readFileToolCall, reply, streamedText, toolCall, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
+import { readHandOver } from "../agents/hand-over.ts";
 import * as messageClient from "../agents/message-client.ts";
 import { sessionEntries, sessionFile, sessionThread } from "../agents/agent-runs.ts";
 import { agentSessionEntries, modelRequests, transcriptItems } from "../agents/thread-transcript.ts";
+import { threadRecordPath } from "../agents/tool-server.ts";
 import { TIERS, type StoredSettings } from "../answers.ts";
 import { connectEngine } from "../base/engine.ts";
+import { readRunFacts } from "../base/run-facts.ts";
 import { sessionFolder } from "../base/session-move.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { callAction, type TaskView } from "../core.ts";
@@ -36,12 +42,14 @@ import { readWave } from "../wave/wave-store.ts";
 import { commitSettings, fakePiEngine, git, until } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, ID_1, makeRepo, messagesTaken, recordOf, runnerEnded, stateEntry, stateOf, stopToolServer, TASK_ENTRY, useCoreFixture, writeRestingTask, writeSession } from "./core-test-kit.ts";
 import { registeredRepo, startWave } from "../actions/actions-test-kit.ts";
+import { HAND_OVER_ASK_TYPE } from "./coder-hand-over.ts";
 import { liveRunners, taskInboxPath } from "./launch.ts";
-import { OUTPUT_LIMIT_REASON, OUTPUT_REPORT_TYPE, OUTPUT_STOP_TYPE } from "./output-limits.ts";
+import { OUTPUT_LIMIT_REASON, OUTPUT_REPORT_TYPE, OUTPUT_STOP_TYPE, outputStopRefusal } from "./output-limits.ts";
 import { runTaskCommand } from "./runner.ts";
 import { lastFactoryState, readInboxOffset } from "./session-inbox.ts";
 import { followUpMessages, rebuild } from "./state.ts";
-import { listTasks, signalTaskChanged, taskChangedPath, tasksDir, type TaskRecord, writeTask } from "./tasks.ts";
+import { sessionSummary } from "./task-views.ts";
+import { listTasks, readTask, signalTaskChanged, taskChangedPath, tasksDir, type TaskRecord, writeTask } from "./tasks.ts";
 import { MESSAGES_COMMAND } from "./thread-task.ts";
 
 useCoreFixture();
@@ -55,6 +63,17 @@ const COMMIT_MESSAGE_ASK = "Write its commit message";
 
 /** The coder's question to its supervisor, which pauses its task. */
 const askSupervisor = callServerTool("factory", "factory_message", { action: "ask", to: "supervisor", message: "QUESTION?" });
+
+/** The coder's call of `coder_done`. */
+const coderDone = (report: { [key: string]: Json }) => callServerTool("factory", CODER_DONE.name, report);
+const REPORT = { done: "b.txt is there", open_points: [] };
+const HAND_OVER_TYPE = "factory-hand-over";
+
+/** The path and outcome of each hand-over the task's coder was to give. */
+async function handOverFacts({ sessionId }: TaskRecord): Promise<string[]> {
+  const { handOvers } = await readRunFacts("all");
+  return handOvers.filter(({ session }) => session === sessionId).map(({ path, outcome, refused }) => `${path} ${outcome}, ${refused} refused`);
+}
 
 /** `text` before and after the last `mark` in it. */
 function splitAtLast(text: string, mark: string): [before: string, after: string] {
@@ -93,7 +112,7 @@ async function settles(record: TaskRecord, state: string): Promise<void> {
 }
 
 test(
-  "with an engine the coder runs as a thread: its ask waits for the answer, the same thread runs it; a message sent while it is asked aside reaches it before the merge; all of it lands with the changelog entry it is asked for",
+  "with an engine the coder runs as a thread: its ask waits for the answer, the same thread runs it; a message sent while it is asked aside reaches it before the merge and drops the commit message given then; all of it lands with the message and changelog entry it gives after that",
   async () => {
     const pi = fakePiEngine(caseDir);
     try {
@@ -106,11 +125,13 @@ test(
       expect(thread).not.toBeNull();
 
       const heldBy = join(caseDir, "answer-released");
-      const asideAnswer = outsideReply("feat: add b\n\n- b is new\n\n## Changelog\n- ASIDE-ENTRY", { heldBy });
+      const droppedMessage: CommitMessage = { title: "feat: add only b", body: "- b is new", changelog: "- DROPPED-ENTRY" };
+      const message: CommitMessage = { title: "feat: add b and c", body: "- b and c are new", changelog: "- ASIDE-ENTRY" };
+      const asideAnswer = outsideReply(JSON.stringify(droppedMessage), { heldBy });
       await callAction("tasks.message", { id: record.id, text: fakePiPrompt(writeFileToolCall("b.txt", "b\n"), reply("added b"), asideAnswer) });
       await until(() => existsSync(`${heldBy}.asked`), STATE_WAIT_MS);
       expect(JSON.stringify(await agentSessionEntries(session))).not.toContain(COMMIT_MESSAGE_ASK);
-      await callAction("tasks.message", { id: record.id, text: fakePiPrompt(writeFileToolCall(".factory-scratch/probe.txt", "probe\n"), writeFileToolCall("c.txt", "c\n"), reply("added c")) });
+      await callAction("tasks.message", { id: record.id, text: fakePiPrompt(writeFileToolCall(".factory-scratch/probe.txt", "probe\n"), writeFileToolCall("c.txt", "c\n"), reply("added c"), outsideReply(JSON.stringify(message))) });
       writeFileSync(heldBy, "");
       await settles(record, "done");
 
@@ -118,6 +139,12 @@ test(
       expect(git(repo, "show", "main:c.txt")).toBe("c");
       expect(git(repo, "ls-tree", "-r", "--name-only", "main")).not.toContain(".factory-scratch");
       expect(git(repo, "show", "main:CHANGELOG.md")).toContain("- ASIDE-ENTRY");
+      const loggedMessages = await sessionEntries(await sessionFile(session), "factory-commit-message");
+      // The task was given a conventional title: it stays the commit's.
+      expect(loggedMessages.map(({ data }) => data)).toEqual([{ ...message, title: "feat: add b" }]);
+      expect(git(repo, "log", "-1", "--format=%B", "main")).toContain(message.body);
+      // The round's work, the ask the message joined, the ask after its change.
+      expect(await handOverFacts(record)).toEqual(["tool missing, 0 refused", "tool missing, 0 refused", "text accepted, 0 refused"]);
       // The ask the message joined is in the conversation; the one after its round was answered aside again.
       const [beforeLastReply, afterLastReply] = splitAtLast(JSON.stringify(await agentSessionEntries(session)), "added c");
       expect(beforeLastReply).toContain(COMMIT_MESSAGE_ASK);
@@ -280,6 +307,152 @@ test(
         expect(await engine.awaitTurn(lastTurn)).toMatchObject({ status: "completed" });
       });
       expect(existsSync(join(sessionFolder(session), "late.txt"))).toBe(false);
+    } finally {
+      await stopToolServer();
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+/** The task's log as what a hand-over concerns: each hand-over with its value, each ask, each state. */
+async function handOverCourse(record: TaskRecord): Promise<unknown[]> {
+  const log = await sessionEntries(await sessionFile({ dir: record.sessionDir, id: record.sessionId }));
+  return log.flatMap(({ customType, data }): unknown[] => {
+    const { round, value, state } = (data ?? {}) as { round?: number; value?: unknown; state?: string };
+    if (customType === HAND_OVER_TYPE) return [{ round, value }];
+    if (customType === HAND_OVER_ASK_TYPE) return ["asked"];
+    return customType === "factory-state" ? [state] : [];
+  });
+}
+
+test(
+  "a coder's accepted coder_done stands once in the log before the round's outcome, also when its run broke off right after it; a round without one is asked once and goes on, also one started without the tool, which is not asked",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    try {
+      const repo = await makeThreadRepo(pi, "task_gates: []\n");
+      const startTask = async (name: string, ...steps: string[]) => {
+        const request = fakePiPrompt(writeFileToolCall(`${name}.txt`, "x\n"), ...steps);
+        return recordOf((await callAction("tasks.start", { title: `feat: add ${name}`, request }, { cwd: repo })) as TaskView);
+      };
+      // It fits the schema: only the receiver's check refuses it.
+      const unknownFinding = { ...REPORT, findings: [{ finding: "never-given", answer: "fixed", reason: "r" }] };
+      const handingOver = await startTask("b", coderDone(unknownFinding), coderDone(REPORT), reply("handed over"));
+      await settles(handingOver, "done");
+      expect(await handOverCourse(handingOver)).toEqual(["running", { round: 1, value: REPORT }, "merging", "done"]);
+
+      const brokenOff = await startTask("e", coderDone(REPORT), failingTurn("provider down"));
+      await settles(brokenOff, "done");
+      expect(await handOverCourse(brokenOff)).toEqual(["running", { round: 1, value: REPORT }, "merging", "done"]);
+
+      const silent = await startTask("c", reply("added c"));
+      await settles(silent, "done");
+      expect(await handOverCourse(silent)).toEqual(["running", "asked", "merging", "done"]);
+
+      const older = await startTask("d", askSupervisor);
+      await settles(older, "waiting_answer");
+      const recordPath = threadRecordPath((await sessionThread({ dir: older.sessionDir, id: older.sessionId }))!);
+      const { contracts: _, ...olderRecord } = JSON.parse(readFileSync(recordPath, "utf8"));
+      writeFileSync(recordPath, JSON.stringify(olderRecord));
+      await callAction("tasks.message", { id: older.id, text: fakePiPrompt(reply("added d")) });
+      await settles(older, "done");
+      expect(await handOverCourse(older)).toEqual(["running", "waiting_answer", "running", "merging", "done"]);
+
+      const { handOvers } = await readRunFacts("all");
+      const factsOf = ({ sessionId }: TaskRecord) => handOvers.filter(({ session }) => session === sessionId).map(({ outcome, wasMissing, malformed, refused }) => ({ outcome, wasMissing, malformed, refused }));
+      expect([handingOver, silent, older].map(factsOf)).toEqual([
+        [{ outcome: "accepted", wasMissing: false, malformed: 0, refused: 1 }],
+        [{ outcome: "missing", wasMissing: true, malformed: 0, refused: 0 }],
+        [],
+      ]);
+    } finally {
+      await stopToolServer();
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "after the output stop any other call is refused and ends the turn; the coder is asked for coder_done, or calls it itself and may correct it",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    try {
+      const repo = await makeThreadRepo(pi, "task_gates: []\n", { outputStopTokens: 1 });
+      const stoppedReport = { ...REPORT, unfinished: { files: [], next_steps: ["write c.txt"] } };
+      const stoppedTask = async (...steps: string[]) => {
+        const request = fakePiPrompt(readFileToolCall("factory.yaml"), ...steps, reply("never"));
+        const record = await recordOf((await callAction("tasks.start", { title: "feat: add b", request }, { cwd: repo })) as TaskView);
+        await settles(record, "blocked");
+        expect(await lastFactoryState(record.sessionDir, record.sessionId)).toMatchObject({ reason: OUTPUT_LIMIT_REASON });
+        return record;
+      };
+      const correcting = await stoppedTask(coderDone(REPORT), coderDone(stoppedReport));
+      expect(await handOverCourse(correcting)).toEqual(["running", { round: 1, value: stoppedReport }, "blocked"]);
+
+      const writing = await stoppedTask(writeFileToolCall("late.txt", "late\n"));
+      const session = { dir: writing.sessionDir, id: writing.sessionId };
+      await withThread(pi, session, async (engine, thread) => {
+        expect(JSON.stringify(await transcriptItems(engine, thread))).toContain(outputStopRefusal(true));
+      });
+      expect(existsSync(join(sessionFolder(session), "late.txt"))).toBe(false);
+      expect(await handOverCourse(writing)).toEqual(["running", "asked", "blocked"]);
+    } finally {
+      await stopToolServer();
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a run that fails on what the coder is told after its accepted coder_done does not count as finished",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    try {
+      const repo = await makeThreadRepo(pi, "task_gates: []\n");
+      const heldBy = join(caseDir, "stream-released");
+      const lastAnswer = streamedText(["handed ", "over"], { pauseMs: 0, heldBy });
+      const request = fakePiPrompt(writeFileToolCall("b.txt", "the coder's\n"), coderDone(REPORT), lastAnswer);
+      const record = await recordOf((await callAction("tasks.start", { title: "feat: add b", request }, { cwd: repo })) as TaskView);
+      await until(() => existsSync(`${heldBy}.asked`), STATE_WAIT_MS);
+      // The run's end tells the coder of the conflict, and the note that goes with it breaks the provider.
+      await writeTask({ ...(await readTask(record.id)), contractNotes: [fakePiPrompt(failingTurn("provider down"))] });
+      writeFileSync(join(repo, "b.txt"), "main's\n");
+      git(repo, "add", "b.txt");
+      git(repo, "commit", "--quiet", "-m", "feat: main's b");
+      writeFileSync(heldBy, "");
+      await settles(record, "blocked");
+
+      expect(await lastFactoryState(record.sessionDir, record.sessionId)).toMatchObject({ round: 1, reason: "agent_error" });
+    } finally {
+      await stopToolServer();
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a coder_done accepted before the runner died is recorded by the next runner, once and in its round",
+  async () => {
+    const pi = fakePiEngine(caseDir);
+    try {
+      const repo = await makeThreadRepo(pi, "task_gates: []\n");
+      const pause = streamedText(["one ", "two"], { pauseMs: 0, heldBy: join(caseDir, "never-released") });
+      const request = fakePiPrompt(writeFileToolCall("b.txt", "b\n"), coderDone(REPORT), pause);
+      const record = await recordOf((await callAction("tasks.start", { title: "feat: add b", request }, { cwd: repo })) as TaskView);
+      const session = { dir: record.sessionDir, id: record.sessionId };
+      await until(async () => (await readHandOver(session, CODER_DONE)).kind === "accepted", STATE_WAIT_MS);
+      const [runner] = await liveRunners(record);
+      process.kill(runner!, "SIGKILL");
+      // Until reaped it still holds the task's lock.
+      await until(() => !existsSync(`/proc/${runner}`), STATE_WAIT_MS);
+
+      await callAction("tasks.retry", { id: record.id });
+      await settles(record, "done");
+      expect(await handOverCourse(record)).toEqual(["running", { round: 1, value: REPORT }, "blocked", "running", "asked", "merging", "done"]);
     } finally {
       await stopToolServer();
       await pi.stop();
@@ -544,8 +717,8 @@ describe("the messages of the coder's pool", () => {
   // After `isolated`, which points the client at the tool server: that one would start runners of its own.
   useInProcessPools();
 
-  /** A lone task whose thread coder starts with `request`; with `task_gates` its merge runs. */
-  async function coderTask(request: string, taskGates: string[][] = []) {
+  /** A lone task `title` whose thread coder starts with `request`; with `task_gates` its merge runs. */
+  async function coderTask(request: string, taskGates: string[][] = [], title = "feat: add b") {
     const repo = makeRepo();
     writeFileSync(join(repo, "factory.yaml"), Bun.YAML.stringify({ gates: [], task_gates: taskGates }));
     git(repo, "commit", "--quiet", "--all", "-m", "gates");
@@ -553,7 +726,7 @@ describe("the messages of the coder's pool", () => {
     git(repo, "branch", record.branch, "main");
     await writeTask(record);
     const settings = { branch: "main", maxRounds: 3, lane: "fast" };
-    const start = `/factory start ${JSON.stringify({ title: "feat: add b", request, settings, agents: { coder: { tier: "big", model: FAKE_PI_MODEL_ID, thinking: null } } })}`;
+    const start = `/factory start ${JSON.stringify({ title, request, settings, agents: { coder: { tier: "big", model: FAKE_PI_MODEL_ID, thinking: null } } })}`;
     return { record, start, seat: (await coderSeat(record))! };
   }
 
@@ -599,6 +772,46 @@ describe("the messages of the coder's pool", () => {
     expect(await stateOf(task.record)).toBe("waiting_answer");
     return { ...task, question: question! };
   }
+
+  test(
+    "what a coder handed over is its last message, not the short reply that ended its run",
+    async () => {
+      const { record, start } = await coderTask(fakePiPrompt(writeFileToolCall("b.txt", "b\n"), coderDone(REPORT), reply("SHORT-REPLY")));
+      await run(record, start);
+      expect(JSON.stringify(await agentSessionEntries(sessionOf(record)))).toContain("SHORT-REPLY");
+      const { handoff, lastMessage, hasOpenPoints } = await sessionSummary(sessionOf(record));
+      expect(handoff).toContain(REPORT.done);
+      expect([lastMessage, hasOpenPoints]).toEqual([handoff, false]);
+    },
+    ENGINE_TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "a task in plain words lands under the title its coder hands over in a turn once the message it gave aside was refused; its report stays the last message",
+    async () => {
+      const heldBy = join(caseDir, "answer-released");
+      const refusedAnswer = outsideReply(JSON.stringify({ title: "Still plain words", body: "" }), { heldBy });
+      const request = fakePiPrompt(writeFileToolCall("b.txt", "b\n"), coderDone(REPORT), reply("SHORT-REPLY"), refusedAnswer);
+      const { record, start } = await coderTask(request, [], "Add b");
+      const running = run(record, start);
+      await until(() => existsSync(`${heldBy}.asked`), STATE_WAIT_MS);
+      // The note goes with the coder's next turn, the one that asks for the message.
+      const message: CommitMessage = { title: "feat: add b by tool", body: "" };
+      const handsOverMessage = fakePiPrompt(callServerTool("factory", COMMIT_MESSAGE.name, message), reply("MESSAGE-REPLY"));
+      await writeTask({ ...(await readTask(record.id)), contractNotes: [handsOverMessage] });
+      writeFileSync(heldBy, "");
+      expect(await running).toBe(0);
+
+      expect([git(record.repo, "log", "-1", "--format=%s", "main"), (await readTask(record.id)).title]).toEqual([message.title, message.title]);
+      expect(await handOverFacts(record)).toEqual(["tool accepted, 0 refused", "tool accepted, 1 refused"]);
+      const conversation = JSON.stringify(await agentSessionEntries(sessionOf(record)));
+      for (const text of ["SHORT-REPLY", "MESSAGE-REPLY", "no conventional commit title"]) expect(conversation).toContain(text);
+      const { handoff, lastMessage } = await sessionSummary(sessionOf(record));
+      expect(handoff).toContain(REPORT.done);
+      expect(lastMessage).toBe(handoff);
+    },
+    ENGINE_TEST_TIMEOUT_MS,
+  );
 
   test(
     "a question without a default pauses the task with its message id before the next step; a plain message leaves it paused, the owner's answer resumes the same round with both and is named as the owner's",

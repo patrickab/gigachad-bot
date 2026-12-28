@@ -2,15 +2,16 @@
  * Factory task state, without Pi, git or I/O.
  *
  * - Provides the entry shapes the extension writes (`factory-task`, `-round`, `-gate`, `-review`, `-merge-intent`,
- *   `-merge`, `-state`, `-commit-message`, `-question`, `-message`)
+ *   `-merge`, `-state`, `-commit-message`, `-question`, `-message`, `-hand-over`)
  * - Provides the reducer that rebuilds a task from those entries (`rebuild`), the same one that tracks it live (`applyEntry`)
  * - Provides whether a task rests blocked on a lost engine (`isEngineBlock`) and the cause of any blocked one (`blockCause`)
  * - Provides the round budget, the `/factory start` payload check and the feedback texts the coder reads
  * - Feedback texts are as short as what the coder must act on (thread coders pay per token): the recorded entries
  *   keep the full detail, and a shortened text names where to find it
  */
+import { isRejecting, type CoderDone, type Finding } from "agent-definitions/contracts";
 import type { CommitMessage } from "./commitmsg.ts";
-import { isRejecting, type Finding } from "agent-definitions/contracts";
+import type { HandOverId } from "../agents/hand-over.ts";
 import type { DecisionAsk, GateData, MergeData, MinorFinding, NoteData, QuestionData, ReviewData, ReviewStatus, RoundData, RoundTrigger, State, StateData, TaskData, TestSelection, Timeout, WorkCause } from "../answers.ts";
 import type { CommandResult } from "../base/run.ts";
 import { shellWord } from "../base/util.ts";
@@ -193,6 +194,8 @@ export interface EntryData {
   "factory-merge": MergeData;
   "factory-state": StateData;
   "factory-commit-message": CommitMessage;
+  /** A hand-over of the coder, once per accepted id. */
+  "factory-hand-over": { id: HandOverId; round: number; value: CoderDone };
   "factory-question": QuestionData;
   "factory-timeout": Timeout;
   "factory-note": NoteData;
@@ -280,6 +283,8 @@ const REDUCERS: { [K in EntryType]: Reducer<K> } = {
   },
   "factory-commit-message": (snapshot, commitMessage) => snapshot && { ...snapshot, commitMessage },
   "factory-question": (snapshot, { text, ask, message }) => snapshot && { ...snapshot, question: text, ask, questionMessage: message },
+  // It changes nothing of the task's state: its readers take it from the entries.
+  "factory-hand-over": (snapshot) => snapshot,
   "factory-note": (snapshot, note) => snapshot && { ...snapshot, notes: [...(snapshot.notes ?? []), note] },
   // Its text is for `followUpMessages`, which reads the entries.
   "factory-message": (snapshot, { message }) =>

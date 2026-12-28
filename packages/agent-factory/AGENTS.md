@@ -155,9 +155,12 @@ a model or the network.
 - A new agent role is its definition `agents/<role>.md` at the repository's root (general prompt and built-in tools, nothing
   of the factory), its protocol text `protocol/<role>.md` (what the factory adds; no file when that is nothing), one row in
   `ROLES` (`src/agents/agent-roles.ts`) with its factory tools, and its tools module. Every role list derives from
-  that table, a thread's tool grant and limit too. A role's answer format is one TypeScript schema beside the code that
-  takes the answer, used as the thread's output schema; neither the definition nor the protocol text holds it. Every launch of an agent goes through `runTaskCommand` or `runRoleChildOnce`, which append its agent
-  record; a reader finds an agent's sessions from its records, never from a role's own paths
+  that table, a thread's tool grant and limit too. A role hands over by calling the tool of its contract, one file in
+  `agents/contracts/` that its factory tools name; neither the definition nor the protocol text holds the format. The
+  receiver's check, made with `checkOf` (`src/agents/hand-over.ts`), is named both in `HAND_OVER_CHECKS`
+  (`src/actions/hand-over-tool.ts`) and as `handOver.check` of the launch: else a text answer goes unchecked. Every
+  launch of an agent goes through `runTaskCommand` or `runRoleChildOnce`, which append its agent record; a reader finds
+  an agent's sessions from its records, never from a role's own paths
 - No module under `src/pi/` runs an action in process: it calls the core through `factoryCall` or the `factory`
   tool's child (`src/actions/factory-call.ts`)
 - No module outside `src/pi/` imports one of `src/pi/` or names a Pi package, types included

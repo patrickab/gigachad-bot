@@ -640,8 +640,8 @@ export function untoldSyncMessages(events: readonly WaveEvent[], syncs: readonly
 }
 
 /**
- * A wave task's handoff (contract coder-handoffs): null when its report holds none and it is not `done`, or it is cancelled or not started.
- * `hasOpenPoints`: it leaves something open (contract handoff-open-points).
+ * A wave task's handoff (contract coder-hand-over): null when its coder handed over nothing and it is not `done`, or it is cancelled or not started.
+ * `hasOpenPoints`: it leaves something open, as one without a hand-over does.
  */
 export type TaskHandoff = { key: string; title: string; handoff: string | null; hasOpenPoints: boolean; at: string };
 

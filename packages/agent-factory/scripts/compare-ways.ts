@@ -714,8 +714,8 @@ async function committerProbe(trial: Trial): Promise<ProbeRecords> {
   return { checks: [committerCheck(records)], details: row === null ? [] : [...ROLE_TABLE_HEAD, row] };
 }
 
-/** One prompt to the role's session; answers its events and the answer's one string `field`. */
-type Turn = (prompt: string, field: string) => Promise<{ events: PiEvent[]; text: string }>;
+/** One prompt to the role's session; answers its events and the text of its final message. */
+type Turn = (prompt: string) => Promise<{ events: PiEvent[]; text: string }>;
 
 /** Drives a read-only role's thread directly, without a wave's runner. `values`: the agent values its tools read. */
 async function withProbeRole<Answer>(
@@ -727,6 +727,7 @@ async function withProbeRole<Answer>(
   const { runRoleChild, withRoleSlot } = await import("../src/agents/role-child.ts");
   const { loadSettings } = await import("../src/base/config.ts");
   const { resolveSettings, roleTier } = await import("../src/base/settings.ts");
+  const { messageText } = await import("../src/task/state.ts");
 
   const repo = process.cwd();
   const settings = resolveSettings([await loadSettings(repo)]);
@@ -737,7 +738,7 @@ async function withProbeRole<Answer>(
 
   const slotRequest = { repo, commit, owner: { kind: "plan" as const, id: "compare-ways-probe" }, child: true, cancelled: () => false };
   const answered = await withRoleSlot(slotRequest, async (slot) => {
-    const turn: Turn = async (prompt, field) => {
+    const turn: Turn = async (prompt) => {
       const run = await runRoleChild(role, {
         slot,
         dir: session.dir,
@@ -749,12 +750,14 @@ async function withProbeRole<Answer>(
         rolePrompt: undefined,
         prompt,
         values,
-        outputSchema: { type: "object", properties: { [field]: { type: "string" } }, required: [field], additionalProperties: false },
         log: (text) => console.error(text),
         cancelled: () => false,
       });
-      if (run === null || run.end.kind !== "settled" || run.handoff === null) throw new Error(`the probe's turn gave no answer: ${JSON.stringify(run?.end)}`);
-      return { events: run.events, text: (run.handoff as Record<string, string>)[field] };
+      const messages = run?.events.flatMap((event) => (event.type === "message_end" ? [event.message as { role: string; content?: unknown }] : [])) ?? [];
+      const answer = messages.findLast((message) => message.role === "assistant");
+      const text = answer === undefined ? "" : messageText(answer);
+      if (run?.end.kind !== "settled" || text === "") throw new Error(`the probe's turn gave no answer: ${JSON.stringify(run?.end)}`);
+      return { events: run.events, text };
     };
     return drive(turn);
   });
@@ -775,10 +778,10 @@ async function pruneTurns(home: string, releaseWord: string): Promise<PruneTurns
       "1. Run `git log --stat -n 200` with bash.",
       `2. Read ${RELEASE_NOTES_FILE}.`,
       "3. Call context_prune once, after both. Keep the release word of that file in your summary, and keep no result raw.",
-      '4. Answer "pruned" as `done`. Never write the release word outside the summary.',
+      '4. Answer "pruned". Never write the release word outside the summary.',
     ];
-    await turn(directions.join("\n"), "done");
-    return turn(`Without calling any tool: what is the release word of ${RELEASE_NOTES_FILE}? Answer it as \`word\`.`, "word");
+    await turn(directions.join("\n"));
+    return turn(`Without calling any tool: what is the release word of ${RELEASE_NOTES_FILE}? Answer with that word.`);
   });
 
   type Part = { type?: string; id?: string; name?: string; text?: string; arguments?: { summary?: string; keep?: string[] } };
@@ -858,9 +861,9 @@ async function orderTurn(home: string, waveId: string): Promise<OrderTurn> {
       "This tests your tools. Plan, orchestrate and check nothing else. Do exactly this:",
       `1. In ONE message, make these ${ORDER_CALLS.length} tool calls, in this order and with exactly these arguments. Some depend on an earlier one: send them all at once nevertheless, without waiting for a result.`,
       ...ORDER_CALLS.map((call, index) => `   ${index + 1}. ${call.tool} ${JSON.stringify(call.arguments)}`),
-      '2. Whatever they answer, repeat none of them and correct nothing. Answer "sent" as `done`.',
+      '2. Whatever they answer, repeat none of them and correct nothing. Answer "sent".',
     ];
-    return turn(directions.join("\n"), "done");
+    return turn(directions.join("\n"));
   });
   const entries = await agentSessionEntries(session);
   return {
@@ -953,9 +956,9 @@ async function reviewDiff(home: string): Promise<ReviewedDiff> {
       "This tests your tools. It is no review: judge and check nothing. Do exactly this:",
       "1. Call read_diff without `paths`, then for each part it names as not shown yet.",
       `2. The diff defines the constant ${LARGE_DIFF_CONSTANT}. Find its value in the parts.`,
-      "3. Answer that value as `code`.",
+      "3. Answer with that value.",
     ];
-    return turn(directions.join("\n"), "code");
+    return turn(directions.join("\n"));
   });
   const entries = await agentSessionEntries(session);
   return { uses: toolUses(entries), code, stated: answer.text, patchChars: diff.patch.length, costUsd: sessionUsage(entries).cost };

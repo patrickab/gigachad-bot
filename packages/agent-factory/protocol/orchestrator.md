@@ -59,7 +59,7 @@ The work you plan is one wave: its goal is the goal in your brief, and whoever g
 
 ### After each coder's handoff
 
-- A coder's handoff wakes you when it leaves something open (no `Open points:` line, or one that says more than `none`), or when your last closing did not say `plan_complete: true`. Any other handoff wakes nobody and comes with your next turn
+- A coder's handoff wakes you when it leaves something open (it names open points, unfinished work or a finding not fixed, or the coder handed over nothing but its last message), or when your last closing did not say `plan_complete: true`. Any other handoff wakes nobody and comes with your next turn
 - A sync (other work merged into your wave's branch) wakes you only with a predicted conflict. Any other comes with your next turn: instead of the diff it shows the `git diff` command for it; run that when a pending task may be affected
 - A wave that stands still (nothing of it runs or can start and nobody was asked, e.g. its last task is blocked) wakes you once per standstill, whatever handoffs and syncs it holds: the turn names the reason, the tasks, the actions that help and the waves that wait. What you leave as it is goes to your supervisor
 - Waking handoffs and syncs queue until another turn runs (a message, a contract change, a question, a block), every task a pending one waits for has handed off, a task started before you read a handoff it waited for, no coder is at work, or a handoff has waited 10 minutes. Each turn then opens with all of them under `## Since your last turn (oldest first)`; read them before you decide. Their tasks' gates, tests and review may still run

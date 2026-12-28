@@ -133,7 +133,7 @@ describe("role children in reading folders", () => {
         return await running;
       });
       expect(git(repo, "rev-parse", "B")).toBe(merged);
-      expect(run).toMatchObject({ end: { kind: "settled" }, handoff: null, edited: ["edited.txt"] });
+      expect(run).toMatchObject({ end: { kind: "settled" }, edited: ["edited.txt"] });
     },
     HOST_TEST_TIMEOUT_MS,
   );
@@ -221,23 +221,33 @@ describe("role children in reading folders", () => {
   const reviewerRow: RoleRow = ROLES.reviewer;
   afterEach(() => delete reviewerRow.findingCategories);
 
-  /** A reviewer thread whose row of `ROLES` declares `categories`, which none of the factory's does. */
-  const startWithRoleCategories = async (categories: Record<string, string>) => {
-    reviewerRow.findingCategories = categories;
-    return startThread(await agentEngine(() => {}), {
-      roleFile: await loadThreadRole("reviewer"),
-      agentRole: "reviewer",
+  const startRoleThread = async (role: "reviewer" | "planner") =>
+    startThread(await agentEngine(() => {}), {
+      roleFile: await loadThreadRole(role),
+      agentRole: role,
       agent: REVIEWER,
       systemPrompt: "",
-      message: "review it",
-      title: "reviewer:w1",
+      message: "start",
+      title: `${role}:w1`,
       session: { dir: join(caseDir, "reviews"), id: "wave-session" },
-      record: { role: "reviewer", systemPrompt: "", values: {}, startedAt: Date.now(), workspace: repo },
+      record: { role, systemPrompt: "", values: {}, startedAt: Date.now(), workspace: repo },
       hooks: {},
       onEngineWait: () => {},
       cancelled: () => false,
     });
+
+  /** A reviewer thread whose row of `ROLES` declares `categories`, which none of the factory's does. */
+  const startWithRoleCategories = async (categories: Record<string, string>) => {
+    reviewerRow.findingCategories = categories;
+    return startRoleThread("reviewer");
   };
+
+  test("a started thread's record holds the contracts of its granted hand-over tools", async () => {
+    const run = await startRoleThread("planner");
+    const record = await readThreadRecord(run!.session.id);
+    await run!.handoff.catch(() => {});
+    expect(record?.contracts?.map(({ name }) => name)).toEqual([PLANNER_DONE.name]);
+  });
 
   test("the thread record holds the repository's categories with its role's", async () => {
     commitCategories();
@@ -254,7 +264,7 @@ describe("role children in reading folders", () => {
 
   test("a thread that cannot start is a failed run with the reason", async () => {
     const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("reviewer", roleLaunch(slot, { values: { FAKE_PI_EXIT: "1" } })));
-    expect(run).toMatchObject({ end: { kind: "failed", error: "the played agent exits at once" }, handoff: null, edited: [] });
+    expect(run).toMatchObject({ end: { kind: "failed", error: "the played agent exits at once" }, edited: [] });
   });
 
   test(
@@ -527,17 +537,6 @@ describe("role children in reading folders", () => {
     });
     expect(run).toMatchObject({ end: { kind: "settled" }, handOver: { kind: "missing" } });
     expect(isLeftThreadRunning).toBe(false);
-  });
-
-  test("a role that still answers by its output schema is recorded with its refused answers", async () => {
-    let refusalsLeft = 1;
-    const takeHandoff = () => {
-      if (refusalsLeft-- > 0) throw new FactoryError("invalid", "not yet");
-    };
-    const values = { FAKE_ORCHESTRATION: "planned" };
-    await withRoleSlot(slotRequest(), (slot) => runRoleChild("orchestrator", roleLaunch(slot, { agentRole: "orchestrator", values, outputSchema: { type: "object", properties: {} }, takeHandoff })));
-    const { handOvers } = await readRunFacts({ wave: "w1" });
-    expect(handOvers).toMatchObject([{ role: "orchestrator", path: "text", expect: "required", outcome: "accepted", ...NOT_COUNTED, refused: 1 }]);
   });
 
   test(

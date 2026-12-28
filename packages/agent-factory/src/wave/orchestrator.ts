@@ -26,7 +26,7 @@
  *   text, so it decides knowing all of it: the pool messages waiting for it (`waitingPoolMessages`), the supervisor's
  *   messages an earlier release left in the log (`untoldMessages`), the changes of the contracts its
  *   wave lists (`untoldContractChanges`, never its own writes), the whole reports of its coders who finished
- *   (`untoldTaskHandoffs`, contract coder-handoffs: once a report holds a labelled handoff, while its gates and review
+ *   (`untoldTaskHandoffs`, contract coder-hand-over: once the coder handed over, while its gates and review
  *   still run, else once the task is done; one too long for a turn is cut and kept whole in a file, `fittedReport`), its central branch's syncs (`untoldSyncMessages`, contract target-sync; a silent sync has none) and the tests a
  *   coder at work repeats slowly without a pass (`untoldStuckTests`, contract test-runs); a turn that ran to
  *   its end records all of them told in one `told` event, one cut short or failed gives them again. The pool messages are
@@ -38,7 +38,7 @@
  * - A ruling (`ruleOn`) is a turn on a task blocked after its rounds or on the wave's rejection or failed suites: it rules with its tools,
  *   then ends with `orchestration_done`, restating the closing's other fields as they stand after the ruling (the plan report reads the last one)
  * - Handoffs and syncs queue until another turn runs or a decision nears (`relayReason`, `wave-build.ts`; contract
- *   handoff-open-points: once the closing says `plan_complete`, a handoff that leaves nothing open brings no turn about by itself, also at
+ *   coder-hand-over: once the closing says `plan_complete`, a handoff that leaves nothing open brings no turn about by itself, also at
  *   the wave's end, so a wave may be reviewed with it untold). A turn on them gives the building wave a relay turn (`relayChanges`): it passes changes on to its coders and acts on handoffs and syncs (continue, or change what is pending); its closing is
  *   recorded as an `orchestrated` event, as a ruling's is
  * - A relay turn of a wave that stands still as it launches is told so (`standstillLines`), whatever woke it, and its `told`
@@ -289,15 +289,15 @@ async function startedTasks(fold: WaveFold): Promise<StartedTask[]> {
   return started.flat();
 }
 
-/** What the coder of a `done` task leaves: its last report with a handoff and, when it wrote on after it, its final message. */
+/** What the coder of a `done` task leaves: its hand-over and, when it wrote on after it or handed over nothing, its final message. */
 function finalReport({ handoff, lastMessage }: SessionSummary): string {
   if (lastMessage === null) return NO_HANDOFF;
   return handoff === null || handoff === lastMessage ? lastMessage : `${handoff}\n\n${lastMessage}`;
 }
 
 /**
- * The report of the task `key` as a turn is told it: one over `REPORT_MAX_CHARS` loses its middle (a handoff stands at
- * its end) and is stored whole in the orchestrator's directory, which its `read` tool reaches.
+ * The report of the task `key` as a turn is told it: one over `REPORT_MAX_CHARS` loses its middle (what a
+ * hand-over leaves open stands at its beginning) and is stored whole in the orchestrator's directory, which its `read` tool reaches.
  */
 async function fittedReport(waveId: string, key: string, report: string): Promise<string> {
   if (report.length <= REPORT_MAX_CHARS) return report;
@@ -317,8 +317,8 @@ function fittedHandoffs(waveId: string, handoffs: UntoldItems["handoffs"]): Prom
 }
 
 /**
- * The handoffs of the wave's started tasks no turn of its orchestrator was told yet (contract coder-handoffs); `events` its log.
- * A task not cancelled has one once a report of its coder holds one, whatever its state; a `done` task has `finalReport`.
+ * The handoffs of the wave's started tasks no turn of its orchestrator was told yet (contract coder-hand-over); `events` its log.
+ * A task not cancelled has one once its coder handed over, whatever its state; a `done` task has `finalReport`.
  */
 function untoldTaskHandoffs(tasks: readonly StartedTask[], events: readonly WaveEvent[]): ReturnType<typeof untoldHandoffs> {
   const handoffs = tasks.map(({ key, title, record, summary }) => {

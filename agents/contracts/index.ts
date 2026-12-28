@@ -5,6 +5,8 @@
 import type { Schema } from "harness-bridge/schema";
 import { ARCHITECT_DONE } from "./architect-done.ts";
 import { CODE_FINDINGS } from "./code-findings.ts";
+import { CODER_DONE } from "./coder-done.ts";
+import { COMMIT_MESSAGE } from "./commit-message.ts";
 import type { AgentContract } from "./contract.ts";
 import { FINDING_OUTCOMES } from "./finding-outcomes.ts";
 import { findingTranslation, translatedFinding } from "./finding-translation.ts";
@@ -19,6 +21,8 @@ import { WORKFLOW_LIST } from "./workflow-list.ts";
 
 export { ARCHITECT_DONE, type ArchitectDone } from "./architect-done.ts";
 export { CODE_FINDINGS, type CodeFindings } from "./code-findings.ts";
+export { CODER_DONE, type CoderDone } from "./coder-done.ts";
+export { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_MESSAGE, COMMIT_TITLE_MAX_CHARS, type CommitMessage } from "./commit-message.ts";
 export { checkWritten, readStored, type AgentContract } from "./contract.ts";
 export { CLOSING_OUTCOMES, FINDING_OUTCOMES, LEVELS, MAX_SOLUTIONS, OUTCOMES, type FindingOutcomes } from "./finding-outcomes.ts";
 export { FINDING_TRANSLATION, type FindingTranslation } from "./finding-translation.ts";
@@ -26,15 +30,16 @@ export { ORCHESTRATION_DONE, type OrchestrationDone } from "./orchestration-done
 export { ERROR_KINDS, PAGE_VERDICT_CHOICES, PAGE_VERDICTS, type PageVerdicts } from "./page-verdicts.ts";
 export { PLANNER_DONE, type PlannerDone } from "./planner-done.ts";
 export {
-  AUDIENCES,
   EXPLORATION_CATEGORIES,
   finding,
+  findingAnswer,
   IMPACTS,
   isRejecting,
   readSeverity,
   SEVERITIES,
   severity,
   type Finding,
+  type FindingAnswer,
   type Severity,
 } from "./shapes.ts";
 export { SUBMIT_REPORT, type SubmitReport } from "./submit-report.ts";
@@ -52,6 +57,8 @@ export const AGENT_CONTRACTS: { readonly [name: string]: AgentContract<unknown> 
   [FINDING_OUTCOMES.name]: FINDING_OUTCOMES,
   [PAGE_VERDICTS.name]: PAGE_VERDICTS,
   [PLANNER_DONE.name]: PLANNER_DONE,
+  [CODER_DONE.name]: CODER_DONE,
+  [COMMIT_MESSAGE.name]: COMMIT_MESSAGE,
   [ORCHESTRATION_DONE.name]: ORCHESTRATION_DONE,
   [SUBMIT_REPORT.name]: SUBMIT_REPORT,
   [SUBMIT_VERDICT.name]: SUBMIT_VERDICT,

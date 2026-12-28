@@ -18,7 +18,7 @@
  *   attaches its hooks
  */
 import { AGENT_CONTRACTS, type AgentContract } from "agent-definitions/contracts";
-import { EngineError, runRole, type Engine, type Role, type RoleRun, type RoleRunInput, type RunHooks, type SessionId } from "harness-bridge";
+import { EngineError, runRole, type Engine, type Role, type RoleRun, type RunHooks, type SessionId } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
 import { findingCategories, type FindingCategories } from "memory-store/report-finding";
 import type { AgentLaunch } from "../answers.ts";
@@ -104,7 +104,6 @@ export interface ThreadStart {
   /** The launch's version of the contract it hands over with, recorded in place of the general one of that name. */
   handOverContract?: AgentContract<unknown>;
   hooks: RunHooks;
-  onHandoffUsage?: RoleRunInput["onHandoffUsage"];
   /** Told once that the start waits for a newer engine service. */
   onEngineWait: (reason: string) => void;
   /** Ends that wait. */
@@ -154,7 +153,6 @@ async function tryStartThread(engine: Engine, start: ThreadStart, record: Thread
       toolServers: [tools.server],
       adaptAgent: await threadAgent(start.agentRole, start.systemPrompt),
       hooks: start.hooks,
-      onHandoffUsage: start.onHandoffUsage,
     });
   } catch (error) {
     await tools.revokeUnsettled();

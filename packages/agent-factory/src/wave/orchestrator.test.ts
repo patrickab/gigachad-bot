@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFi
 import { basename, dirname, join } from "node:path";
 import { ORCHESTRATOR_TURN_LOCK, orchestratorHome, relayChanges, ruleOn, runOrchestrator, untoldItems, writeChangelog, type OrchestratingSituation, type WaveTexts } from "./orchestrator.ts";
 import { caseTests, commitSettings, git, noted, playQuota } from "../base/base-test-kit.ts";
-import { caseDir, makeRepo, setMachine, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
+import { caseDir, handOverEntry, makeRepo, setMachine, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { writeStore } from "../base/store-test-kit.ts";
@@ -115,13 +115,15 @@ async function waveWithContractChanges() {
   return wave;
 }
 
-/** Adds to the wave `waveId` the started task `key`, resting `state`, its coder's report `report`; `later` entries follow in its session. */
-async function reportedTask(waveId: string, repo: string, key: string, report: string, state: State, later: object[] = []): Promise<void> {
+/** The coder's last message `text`. */
+const prose = (text: string, timestamp = "2026-01-01T00:00:30.000Z") => ({ type: "message", timestamp, message: { role: "assistant", content: [{ type: "text", text }], stopReason: "stop" } });
+
+/** Adds to the wave `waveId` the started task `key`, resting `state`, its coder's report the entry `reported`; `later` entries follow in its session. */
+async function reportedTask(waveId: string, repo: string, key: string, reported: object, state: State, later: object[] = []): Promise<void> {
   const id = crypto.randomUUID();
   const record = { id, repo, branch: `task-${key}`, title: `feat: ${key}`, sessionId: `session-${id}`, sessionDir: join(caseDir, "sessions"), createdAt: new Date().toISOString(), tag: "plan/w1", plan: null, wave: waveId, origin: null, start: "" };
   await writeTask(record);
   const rested = { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:01:00.000Z", data: { state, round: 1, reason: null } };
-  const reported = { type: "message", timestamp: "2026-01-01T00:00:30.000Z", message: { role: "assistant", content: [{ type: "text", text: report }], stopReason: "stop" } };
   writeSession(record, [TASK_ENTRY, reported, rested, ...later]);
   await appendWaveEvent(waveId, { kind: "tasks", tasks: [{ key, title: record.title, request: "r", after: [], id }] });
   await appendWaveEvent(waveId, { kind: "task", key, taskId: id, sessionId: record.sessionId });
@@ -137,7 +139,7 @@ const relayUntold = async () => {
   const { id, repo } = await waveWithContractChanges();
   await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
   await appendWaveEvent(id, { kind: "message", text: "RELAY-MESSAGE" });
-  await reportedTask(id, repo, "api-task", "Done.\n## Handoff\nHANDOFF-TEXT", "reviewing");
+  await reportedTask(id, repo, "api-task", handOverEntry({ done: "HANDOFF-TEXT" }), "reviewing");
   const { fold } = await readWave(id);
   const relayed = await relayChanges({ ...fold, plan: fold.plan as string }, [{ key: "api-task", title: "t", state: "reviewing" }], { reason: "supervisor_message", because: "REASON" }, deps);
   return { id, relayed };
@@ -161,7 +163,7 @@ test("relayChanges: a message, another wave's contract change and a reviewing ta
 
 test("a turn opens with everything untold, oldest first, before its own text", async () => {
   const { id, repo } = await orchestrateableWave("GOAL", []);
-  await reportedTask(id, repo, "api-task", "Done.\n## Handoff\nHANDOFF-TEXT", "reviewing");
+  await reportedTask(id, repo, "api-task", handOverEntry({ done: "HANDOFF-TEXT" }), "reviewing");
   await appendWaveSync(id, { at: "2026-01-01T00:00:10.000Z", commit: "c", message: "SYNC-TEXT" });
   await appendWaveEvent(id, { kind: "message", text: "MESSAGE-TEXT" });
   await relay(id, "WHY-WOKEN");
@@ -176,36 +178,48 @@ test("a handoff's limit runs from its first report, through every later round", 
   const reportedAt = Date.parse("2026-01-01T00:00:30.000Z");
   const at = (minutes: number) => new Date(reportedAt + minutes * 60_000).toISOString();
   const state = (minutes: number, name: State, round: number) => ({ type: "custom", customType: "factory-state", timestamp: at(minutes), data: { state: name, round, reason: null } });
-  const report = (minutes: number, text: string) => ({ type: "message", timestamp: at(minutes), message: { role: "assistant", content: [{ type: "text", text }], stopReason: "stop" } });
   // Rejected at 8, its round ended at 16, rejected again at 24: the coder is in its third round.
-  const rounds = [state(8, "running", 2), report(16, "Fixed.\nHandoff: NEW"), state(16, "reviewing", 2), state(24, "running", 3), { ...report(25, ""), message: { role: "user", content: "Fix it" } }];
-  await reportedTask(id, repo, "a", "Done.\nHandoff: OLD", "reviewing", rounds);
-  await reportedTask(id, repo, "b", "Working.", "running");
+  const rounds = [state(8, "running", 2), handOverEntry({ done: "NEW" }, at(16)), state(16, "reviewing", 2), state(24, "running", 3), { type: "message", timestamp: at(25), message: { role: "user", content: "Fix it" } }];
+  await reportedTask(id, repo, "a", handOverEntry({ done: "OLD" }), "reviewing", rounds);
+  await reportedTask(id, repo, "b", prose("Working."), "running");
   const { fold, events } = await readWave(id);
   const untold = await untoldItems(fold, events);
-  expect(untold.handoffs).toMatchObject([{ key: "a", handoff: "Fixed.\nHandoff: NEW", at: at(0) }]);
+  expect(untold.handoffs.map(({ key, handoff, at }) => [key, handoff.includes("NEW"), handoff.includes("OLD"), at])).toEqual([["a", true, false, at(0)]]);
   const states = new Map<string, State>([["a", "running"], ["b", "running"]]);
   const reasonAt = (minutes: number) => relayReason(fold, states, events, untold, reportedAt + minutes * 60_000);
   expect(reasonAt(9)).toBeNull();
   expect(reasonAt(10)).toMatchObject({ reason: "handoff_overdue", because: expect.stringContaining("long enough") });
 }, 30_000);
 
-test("a done task is told with its coder's whole final message, or as (no handoff) when it wrote nothing; a running one without a label and a cancelled one are not", async () => {
+test("a done task is told with its coder's hand-over, without one with its whole final message, or as (no handoff) when it wrote nothing; a running one in prose and a cancelled one are not", async () => {
   const { id, repo } = await orchestrateableWave("GOAL", []);
-  await reportedTask(id, repo, "unlabelled-task", "VERDICT\n\nMEASUREMENT", "done");
-  const message = { type: "message", timestamp: "2026-01-01T00:02:00.000Z", message: { role: "assistant", content: [{ type: "text", text: "FINAL-MESSAGE" }], stopReason: "stop" } };
-  await reportedTask(id, repo, "later-message-task", "CHECKS\nHandoff: LABELLED", "done", [message]);
-  await reportedTask(id, repo, "silent-task", "", "done");
-  await reportedTask(id, repo, "running-task", "Working.", "running");
-  await reportedTask(id, repo, "cancelled-task", "Stopped.\n## Handoff\nCANCELLED-HANDOFF", "cancelled");
+  await reportedTask(id, repo, "prose-task", prose("VERDICT\n\nHandoff: MEASUREMENT"), "done");
+  await reportedTask(id, repo, "later-message-task", handOverEntry({ done: "BUILT", open_points: ["UNDECIDED"], findings: [{ finding: "p1", answer: "rejected", reason: "NOT-VALID" }] }), "done", [prose("FINAL-MESSAGE", "2026-01-01T00:02:00.000Z")]);
+  await reportedTask(id, repo, "silent-task", prose(""), "done");
+  await reportedTask(id, repo, "running-task", prose("Working.\nHandoff: EARLY"), "running");
+  await reportedTask(id, repo, "cancelled-task", handOverEntry({ done: "CANCELLED-HANDOFF" }), "cancelled");
   await orchestrate(id, repo);
   const handoffSection = lastPrompt().slice(lastPrompt().indexOf(SINCE_HEADING));
-  expect(handoffSection).toContain("VERDICT\n\nMEASUREMENT");
-  expect(handoffSection).toContain("CHECKS\nHandoff: LABELLED\n\nFINAL-MESSAGE");
+  for (const text of ["VERDICT\n\nHandoff: MEASUREMENT", "BUILT", "UNDECIDED", "p1", "NOT-VALID", "FINAL-MESSAGE"]) expect(handoffSection).toContain(text);
   expect(handoffSection.split("(no handoff)")).toHaveLength(2);
   expect(handoffSection).not.toContain("Working.");
   expect(handoffSection).not.toContain("CANCELLED-HANDOFF");
-  expect((await toldEvents(id)).at(-1)?.handoffs).toEqual(["unlabelled-task", "later-message-task", "silent-task"]);
+  expect((await toldEvents(id)).at(-1)?.handoffs).toEqual(["prose-task", "later-message-task", "silent-task"]);
+}, 30_000);
+
+test("a hand-over too long for a turn is cut, yet keeps all it leaves open", async () => {
+  const { id, repo } = await orchestrateableWave("GOAL", []);
+  const long = "x".repeat(20_000);
+  const handOver = handOverEntry({
+    done: `${long}DONE-END${long}`,
+    open_points: ["UNDECIDED"],
+    findings: [{ finding: "p1", answer: "fixed", reason: long }, { finding: "p2", answer: "left_open", reason: "TOO-LARGE" }],
+    unfinished: { files: [{ path: "a.ts", state: "HALF-DONE" }], next_steps: ["NEXT-STEP"] },
+  });
+  await reportedTask(id, repo, "long-task", handOver, "done", [prose(long, "2026-01-01T00:02:00.000Z")]);
+  await orchestrate(id, repo);
+  for (const text of ["UNDECIDED", "TOO-LARGE", "HALF-DONE", "NEXT-STEP", "report-long-task.md"]) expect(lastPrompt()).toContain(text);
+  expect(lastPrompt()).not.toContain("DONE-END");
 }, 30_000);
 
 test("relayChanges: a failed turn answers false and tells nothing: the next turn is given the message, the contract change and the handoff again", async () => {
@@ -430,7 +444,7 @@ async function askedWave(id: string, answer: WaveChangelog | null) {
 test("the changelog question holds the reviews' reports beside the untold handoffs; its answer yields entry and summary", async () => {
   const review = (round: number, report?: string) => ({ kind: "review", round, sessionId: null, agent: null, verdict: "approved", status: "approved", findings: [], usage: null, wallMs: 1, ...(report === undefined ? {} : { report }) }) as unknown as NewWaveEvent;
   const { id, repo } = await orchestrateableWave("GOAL", [review(1, "REPORT-OF-ROUND-1"), review(2), review(3, "REPORT-OF-ROUND-3")]);
-  await reportedTask(id, repo, "api-task", "Done.\nHandoff\nHANDOFF-TEXT\nOpen points: none", "done");
+  await reportedTask(id, repo, "api-task", handOverEntry({ done: "HANDOFF-TEXT" }), "done");
   const { planned, asked } = await askedWave(id, { entry: "- ENTRY\n", summary: "\n# Story\n\nIt is faster.\n" });
   try {
     expect(await writeChangelog(planned, deps)).toEqual({ entry: "- ENTRY", summary: "# Story\n\nIt is faster." });
@@ -480,7 +494,7 @@ test("no missing summary starts a turn", async () => {
 
 test("the changelog question holds an untold handoff and leaves it untold; the turn that replaces it holds the handoff once", async () => {
   const { id, repo } = await orchestrateableWave("GOAL", []);
-  await reportedTask(id, repo, "api-task", "Done.\nHandoff\nHANDOFF-TEXT\nOpen points: none", "done");
+  await reportedTask(id, repo, "api-task", handOverEntry({ done: "HANDOFF-TEXT" }), "done");
   const { fold } = await readWave(id);
   const planned = { ...fold, plan: fold.plan as string };
   const asked = spyOn(threadTranscript, "askThreadFor").mockResolvedValue({ entry: "- ENTRY" });
@@ -726,7 +740,7 @@ test("a report too long for a turn is cut in its middle, and the orchestrator re
   const closing = { summary: "READ", plan_complete: false, decisions: [{ key: "d", decision: "d", reason: "r" }] };
   await appendWaveEvent(id, { kind: "message", text: fakePiPrompt(readFileToolCall(reportFile), callServerTool("factory", "orchestration_done", closing)) });
   const report = `BEGINNING ${"x".repeat(8_000)} MIDDLE ${"x".repeat(8_000)} END`;
-  await reportedTask(id, repo, "long-task", report, "done");
+  await reportedTask(id, repo, "long-task", prose(report), "done");
 
   await orchestrate(id, repo);
 

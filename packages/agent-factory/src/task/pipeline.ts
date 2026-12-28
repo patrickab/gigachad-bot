@@ -11,7 +11,7 @@
  * - A round without a change ends `done`, unless the repository's main checkout changed during the task: the coder's
  *   work may sit there, so the task ends `blocked`, naming the changed paths
  */
-import { COMMIT_MESSAGE_PROMPT, commitAnswerMessage, isConventionalTitle } from "./commitmsg.ts";
+import { COMMIT_MESSAGE_PROMPT, commitMessageFallback, isConventionalTitle, type CommitMessage } from "./commitmsg.ts";
 import { protectedPaths, type FactoryConfig } from "../base/config.ts";
 import { runGates, type GateRecord, type GateTree } from "./gates.ts";
 import type { TaskDiff } from "../base/git.ts";
@@ -68,12 +68,12 @@ export function commitAskDraft(round: number): CommitAskDraft {
 }
 
 /**
- * The entries after the coder answered the commit message ask of a round that passed into `passedInto`: the message
- * (the task title when the answer is not a valid one, or when the task was given a conventional one) and that state, or a message round when a user message is queued.
+ * The entries after the coder was asked for the commit message of a round that passed into `passedInto`: the message
+ * `given` (null: none was accepted, the task title is it; a conventional task title stays its title) and that state, or a message round when a user message is queued.
  */
-export function commitAnswerDrafts(snapshot: Snapshot, answer: string, passedInto: State, pendingMessages: boolean): RoundResult {
+export function commitAnswerDrafts(snapshot: Snapshot, given: CommitMessage | null, passedInto: State, pendingMessages: boolean): RoundResult {
   const { title } = snapshot.task;
-  const answered = commitAnswerMessage(answer, title);
+  const answered = given ?? commitMessageFallback(title);
   // A follow-up run on a merged task is a commit of its own: the task title named the first one.
   const keepsTitle = isConventionalTitle(title) && snapshot.mergedCommit === null;
   const message = keepsTitle ? { ...answered, title } : answered;

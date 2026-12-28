@@ -1,6 +1,6 @@
 /**
- * A session's summary (`task-views.ts`): the handoff of the coder's report (`summarize`, contract coder-handoffs),
- * whether it leaves something open (contract handoff-open-points), and when a new process answers it from its stored copy
+ * A session's summary (`task-views.ts`): the coder's hand-over in force, whether it leaves something open and its answers
+ * to findings (`summarize`, contract coder-hand-over), and when a new process answers it from its stored copy
  * (`sessionSummary`), a thread session's by its activity marker; since when a thread coder is silent (`taskLook`);
  * which tasks the default listing holds (`currentTasks`); a thread coder's timeline (`taskTimeline`).
  */
@@ -8,6 +8,7 @@ import { afterAll, expect, setSystemTime, test } from "bun:test";
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import type { FindingAnswer } from "agent-definitions/contracts";
 import type { HarnessId, ModelId, SessionId } from "harness-bridge";
 import { fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { recordSessionThread, sessionFile, sessionThread } from "../agents/agent-runs.ts";
@@ -15,7 +16,7 @@ import { threadActivityPath } from "../agents/thread-transcript.ts";
 import { closeEngine, connectEngine } from "../base/engine.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { fakePiEngine } from "../base/base-test-kit.ts";
-import { caseDir, fakeRecord, hangingThread, ID_1, ID_2, runnerHolding, stateEntry, TASK_ENTRY, useCoreFixture, writeSession } from "./core-test-kit.ts";
+import { caseDir, fakeRecord, handOverEntry, hangingThread, ID_1, ID_2, runnerHolding, stateEntry, TASK_ENTRY, useCoreFixture, writeSession } from "./core-test-kit.ts";
 import { currentTasks, sessionSummary, summarize, taskLook, tasksIn, taskTimeline } from "./task-views.ts";
 import type { TimelineEntry } from "../answers.ts";
 import { COMMIT_ASK_TYPE } from "./state.ts";
@@ -25,101 +26,108 @@ import type { State } from "../answers.ts";
 useCoreFixture();
 
 const assistant = (text: string) => ({ type: "message", timestamp: "t", message: { role: "assistant", content: [{ type: "text", text }], stopReason: "stop" } });
-const handoffOf = (...texts: string[]) => summarize(texts.map(assistant)).handoff;
+const summaryOf = (...entries: object[]) => summarize(entries as Record<string, unknown>[]);
+const question = { type: "custom", customType: "factory-question", timestamp: "t", data: { text: "Which?" } };
+const answered = (finding: string, answer: FindingAnswer["answer"], reason = "why") => ({ finding, answer, reason });
 
-test("a report with a labelled handoff is kept whole, one without is the last message only", () => {
-  const cases: [string[], string | null][] = [
-    [["Done.\n## Handoff\nB needs x.\nAnd y."], "Done.\n## Handoff\nB needs x.\nAnd y."],
-    [["Done.\n**Handoff:**\nB needs x."], "Done.\n**Handoff:**\nB needs x."],
-    [["Done.\n**Handoff**: B needs x."], "Done.\n**Handoff**: B needs x."],
-    [["Done.\nHandoff: B needs x."], "Done.\nHandoff: B needs x."],
-    [["Done.\nhandoff\nB needs x."], "Done.\nhandoff\nB needs x."],
-    [["Handoff: old\nmore\n### Handoff\nnew"], "Handoff: old\nmore\n### Handoff\nnew"],
-    [["Handoff: from the first report", "Second report.\nHandoff: from the second"], "Second report.\nHandoff: from the second"],
-    [["Handoff: from the report", "Thanks, nothing else."], "Handoff: from the report"],
-    [["Done, nothing to hand over."], null],
-    [["Done.\nHandoffs are none"], null],
-    [["Done.\nHANDOFF-NOTES follow"], null],
-    [["Done.\n**Handoff:**  \n  "], null],
-    [["Handoff: earlier", "Done.\nHandoff:"], null],
+test("the last hand-over is in force, before the coder's reply to its call, and takes the place of the last message", () => {
+  const first = handOverEntry({ done: "FIRST" });
+  const second = handOverEntry({ done: "SECOND" });
+  const cases: [string, object[], { inForce: string | null; last: string }][] = [
+    ["a reply after the accepted call", [assistant("Handed over."), first], { inForce: "FIRST", last: "FIRST" }],
+    ["a further hand-over", [first, assistant("Handed over again."), second], { inForce: "SECOND", last: "SECOND" }],
+    ["a message of a later run", [first, assistant("LATER")], { inForce: "FIRST", last: "LATER" }],
+    ["a question", [first, assistant("ASKED"), question], { inForce: null, last: "ASKED" }],
+    ["a hand-over after the answer", [first, question, assistant("ok"), second], { inForce: "SECOND", last: "SECOND" }],
   ];
-  for (const [texts, expected] of cases) {
-    expect([texts, handoffOf(...texts)]).toEqual([texts, expected]);
-    expect(summarize(texts.map(assistant)).lastMessage).toBe(texts.at(-1)!.trim());
+  for (const [name, entries, { inForce, last }] of cases) {
+    const { handoff, lastMessage } = summaryOf(...entries);
+    expect([name, handoff?.includes(inForce ?? "") ?? null, lastMessage?.includes(last)]).toEqual([name, inForce === null ? null : true, true]);
+    if (inForce === "SECOND") expect(handoff).not.toContain("FIRST");
   }
 });
 
-test("a handoff leaves nothing open only when every `Open points` line of the last one says none", () => {
-  const nothingOpen = [
-    "Open points: none",
-    "open points: None.",
-    "OPEN POINTS:NONE",
-    "- **Open points:** none",
-    "* **Open points**: *none*.",
-    "**Open points: none.**",
-    "1. Open points: none",
-    "### Open points: _None_",
-    "`Open points: none`",
-    "- `Open points: none`.",
-    "1. `Open points:` none",
-    "`Open points`: `none`",
-    "Open points: none\nMore text.\n- Open points: none",
+test("a hand-over leaves something open by an open point, unfinished work or a finding that is not fixed", () => {
+  const cases: [string, object[], boolean][] = [
+    ["no hand-over", [], true],
+    ["nothing open", [handOverEntry({ done: "Open points: many", deviations: [{ text: "d", reason: "r" }], not_verified: ["n"] })], false],
+    ["an open point", [handOverEntry({ open_points: ["the docs"] })], true],
+    ["unfinished work", [handOverEntry({ unfinished: { files: [], next_steps: [] } })], true],
+    ["fixed findings", [handOverEntry({ findings: [answered("p1", "fixed")] })], false],
+    ["a rejected finding", [handOverEntry({ findings: [answered("p1", "fixed"), answered("p2", "rejected")] })], true],
+    ["a finding left open", [handOverEntry({ findings: [answered("p1", "left_open")] })], true],
+    ["a finding an earlier hand-over rejected", [handOverEntry({ findings: [answered("p1", "rejected")] }), handOverEntry({})], true],
+    ["closed by the next hand-over", [handOverEntry({ open_points: ["the docs"] }), handOverEntry({})], false],
+    ["a question after it", [handOverEntry({}), question], true],
   ];
-  const open = [
-    "B needs x.",
-    "Open points:",
-    "Open points: **",
-    "Open points: none, except the docs",
-    "`Open points: none`, except the docs",
-    "`Open points:`",
-    "Open points: nonexistent",
-    "Open points: the docs\nOpen points: none",
-    "No open points: none",
-    "none",
-  ];
-  const cases: [string[], boolean][] = [
-    ...nothingOpen.map((line): [string[], boolean] => [[`Done.\nHandoff\nB is built.\n${line}`], false]),
-    ...open.map((line): [string[], boolean] => [[`Done.\nHandoff\n${line}`], true]),
-    [["Done.\nOpen points: none"], true],
-    [["Open points: none\nHandoff: B needs x."], true],
-    [["Handoff:"], true],
-    [["Handoff\nOpen points: the docs", "Handoff\nOpen points: none"], false],
-    [["Handoff\nOpen points: none", "Handoff\nOpen points: the docs"], true],
-    [["Handoff\nOpen points: none", "Thanks. Open points: the docs"], false],
-    [["Handoff\nOpen points: none", "Handoff:"], true],
-  ];
-  for (const [texts, expected] of cases) expect([texts, summarize(texts.map(assistant)).hasOpenPoints]).toEqual([texts, expected]);
+  for (const [name, entries, expected] of cases) expect([name, summaryOf(...entries).hasOpenPoints]).toEqual([name, expected]);
 });
 
-test("after an answered question only what the coder reports then counts", () => {
-  const question = { type: "custom", customType: "factory-question", timestamp: "t", data: { text: "Which?" } };
-  const waiting = [assistant("Halfway.\nHandoff: BEFORE"), question, stateEntry("waiting_answer"), assistant("I asked.\nHandoff: WAITING")];
-  const answered = [...waiting, stateEntry("running")];
-  const reportOf = (entries: object[]) => {
-    const { handoff, lastMessage } = summarize(entries as Record<string, unknown>[]);
-    return { handoff, lastMessage };
-  };
-  expect(reportOf(waiting).handoff).toBeNull();
-  expect(reportOf([...answered, assistant("FINAL")])).toEqual({ handoff: null, lastMessage: "FINAL" });
-  expect(reportOf([...answered, assistant("Handoff: FINAL")])).toEqual({ handoff: "Handoff: FINAL", lastMessage: "Handoff: FINAL" });
+test("prose is no hand-over however it is worded: its open points are unknown", () => {
+  for (const text of ["Done.\nHandoff\nB is built.\nOpen points: none", "Handoff: B needs x.", "Done.", '{"done": "x", "open_points": []}']) {
+    expect(summaryOf(assistant(text))).toMatchObject({ lastMessage: text, handoff: null, handoffAt: null, hasOpenPoints: true, findingAnswers: [] });
+  }
 });
 
-test("a handoff's time is its first report's, through later rounds; an emptied one starts anew", () => {
-  const at = (timestamp: string, text: string) => ({ ...assistant(text), timestamp });
-  const first = [at("t1", "Handoff: a"), at("t2", "Fixed.\nHandoff: b"), at("t3", "Fixed again.")];
-  const times = (entries: ReturnType<typeof at>[]) => [summarize(entries).handoff, summarize(entries).handoffAt];
-  expect(times(first)).toEqual(["Fixed.\nHandoff: b", "t1"]);
-  expect(times([...first, at("t4", "Handoff:")])).toEqual([null, null]);
-  expect(times([...first, at("t4", "Handoff:"), at("t5", "Handoff: c")])).toEqual(["Handoff: c", "t5"]);
+test("the last answer to a finding holds over all hand-overs, also past a question, and stands in the text", () => {
+  const { findingAnswers, handoff } = summaryOf(
+    handOverEntry({ findings: [answered("p1", "left_open", "OLD"), answered("p2", "rejected", "KEPT")] }),
+    question,
+    handOverEntry({ findings: [answered("p1", "fixed", "NEW")] }),
+  );
+  expect(findingAnswers).toEqual([answered("p1", "fixed", "NEW"), answered("p2", "rejected", "KEPT")]);
+  for (const reason of ["NEW", "KEPT"]) expect(handoff).toContain(reason);
+  expect(handoff).not.toContain("OLD");
 });
 
-test("the answer to the commit message ask is not the report", () => {
-  const entries = [
-    assistant("Done.\nHandoff: REPORT"),
-    { type: "custom_message", customType: COMMIT_ASK_TYPE, timestamp: "t" },
-    assistant("feat: add x\n\nHandoff: COMMIT"),
-  ];
-  expect(summarize(entries).handoff).toBe("Done.\nHandoff: REPORT");
+test("a hand-over's text holds every filled field", () => {
+  const { handoff } = summaryOf(
+    handOverEntry({
+      done: "DONE",
+      found: ["FOUND"],
+      answers: [{ question: "QUESTION", answer: "ANSWER" }],
+      deviations: [{ text: "DEVIATION", reason: "DEVIATION-REASON" }],
+      not_verified: ["UNVERIFIED"],
+      open_points: ["OPEN"],
+      findings: [answered("p1", "rejected", "FINDING-REASON")],
+      unfinished: { files: [{ path: "a.ts", state: "FILE-STATE" }], next_steps: ["NEXT-STEP"] },
+    }),
+  );
+  for (const part of ["DONE", "FOUND", "QUESTION", "ANSWER", "DEVIATION", "DEVIATION-REASON", "UNVERIFIED", "OPEN", "p1", "rejected", "FINDING-REASON", "a.ts", "FILE-STATE", "NEXT-STEP"]) expect(handoff).toContain(part);
+});
+
+test("a hand-over's time is the first one's since the last question, through later rounds", () => {
+  const first = [handOverEntry({}, "t1"), handOverEntry({}, "t2")];
+  expect(summaryOf(...first).handoffAt).toBe("t1");
+  expect(summaryOf(...first, question).handoffAt).toBeNull();
+  expect(summaryOf(...first, question, handOverEntry({}, "t3")).handoffAt).toBe("t3");
+});
+
+test("the answer to the commit message ask is not the last message", () => {
+  const { lastMessage } = summaryOf(assistant("REPORT"), { type: "custom_message", customType: COMMIT_ASK_TYPE, timestamp: "t" }, assistant("feat: add x"));
+  expect(lastMessage).toBe("REPORT");
+});
+
+test("the timeline shows a hand-over as the coder's words", async () => {
+  const record = fakeRecord(ID_1, caseDir);
+  writeSession(record, [TASK_ENTRY, handOverEntry({ done: "BUILT" })]);
+  const { entries } = await taskTimeline(record, 0);
+  expect(entries.at(-1)).toMatchObject({ kind: "coder", data: { text: expect.stringContaining("BUILT") } });
+});
+
+test("the timeline publishes a review's findings of both forms with text, id and claim", async () => {
+  const place = { file: "src/a.ts", line: 3, severity: "minor" };
+  const current = { ...place, id: "0a1b2c3d", claim: "NEW", failing_scenario: null, fix: "fix it" };
+  const older = { ...place, text: "OLD" };
+  const record = fakeRecord(ID_1, caseDir);
+  writeSession(record, [TASK_ENTRY, { type: "custom", customType: "factory-review", timestamp: "t", data: { round: 1, findings: [current, older] } }]);
+
+  const { entries } = await taskTimeline(record, 0);
+
+  expect(entries.at(-1)).toMatchObject({
+    kind: "review",
+    data: { findings: [{ id: "0a1b2c3d", claim: "NEW", text: "NEW\n\nFix: fix it" }, { id: expect.any(String), claim: "OLD", text: "OLD" }] },
+  });
 });
 
 test("a thread's activity is what it did or started on, not what the factory wrote into its log or its running turn", () => {
