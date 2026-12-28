@@ -2,7 +2,7 @@
  * The push and the hook job that follow a landing once a target branch fast-forwarded: a plan's landing, a wave's or
  * workspace's on the default branch and a lone task's merge, never a merge into a wave's or plan's central branch.
  * - Consumed by `publishLanding` (`central-worktree/land.ts`), the one caller of `pushLanded` and `startLandHook` on the landing
- *   path. Consumes `upstream.ts` to bring in what other hosts landed and `gates.ts` to check that merge
+ *   path. Consumes `upstream.ts` to bring in what other hosts landed and to check that merge
  * - `pushLanded`: the push of the landed commit to its target's upstream (unless `push: false`), at once, so its outcome is
  *   recorded. Never the branch by name: a commit made on it after the landing is unchecked
  * - `pushPlanCentral`: the same push of a plan's central branch at a merged commit to the remote of its target's upstream, so
@@ -25,7 +25,7 @@ import { jobsOf, runJob, startJob, type JobKind } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
-import { blockingGates } from "./gates.ts";
+import type { GateRequirement } from "./merge.ts";
 import { bringUpstreamIn, gatesOnMerge, upstreamOf, type Upstream } from "./upstream.ts";
 import { errorText, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
 
@@ -153,9 +153,9 @@ async function pushRefused(repo: string, remote: string, refspec: string): Promi
 
 /**
  * Pushes `commit`, landed on `branch`, to the branch's upstream; null with `push: false`. When other hosts landed
- * meanwhile, their commits come in and the merge of both is pushed once `gates` passed on it.
+ * meanwhile, their commits come in and the merge of both is pushed once `gates`, those of the landing itself, passed on it.
  */
-export async function pushLanded(repo: string, branch: string, commit: string, config: FactoryConfig, gates = blockingGates(config)): Promise<LandedPush | null> {
+export async function pushLanded(repo: string, branch: string, commit: string, config: FactoryConfig, gates: GateRequirement): Promise<LandedPush | null> {
   if (!config.push) return null;
   const upstream = await upstreamOf(repo, branch);
   if (upstream === null) return { line: "not pushed: no upstream", error: null, isTargetMoved: false };

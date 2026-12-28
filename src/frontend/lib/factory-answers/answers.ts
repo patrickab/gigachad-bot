@@ -297,7 +297,7 @@ export type DecisionAsk = { question: string; problem: string; implications: str
 
 export const TASK_ACTIONS = ["tasks.retry", "tasks.cancel", "tasks.remove", "tasks.message"] as const;
 export type TaskActionName = (typeof TASK_ACTIONS)[number];
-/** A task as every client sees it. `running`: a live runner holds the task. */
+/** A task as every client sees it. `running`: a live runner holds the task, or its launch is under way. */
 export interface TaskView {
   id: string;
   /** What its agent does: code or documentation. */
