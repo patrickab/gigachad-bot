@@ -81,7 +81,7 @@ def test_a_changed_module_runs_the_tests_that_import_it_or_read_the_sources(sele
     assert len(selected) < BROAD_SUITE_FILES
 
 
-@pytest.mark.parametrize("path", ["conftest.py", "pyproject.toml", "db/schema/0001_postgres_storage.sql"])
+@pytest.mark.parametrize("path", ["conftest.py", "pyproject.toml", "db/schema/0057_schema.sql"])
 def test_a_change_the_import_graph_cannot_judge_runs_every_python_test(selected_steps, path) -> None:
     python_step = selected_steps(path, "--affected")["python"]
 
