@@ -563,6 +563,32 @@ def test_a_change_to_the_machine_settings_runs_the_python_tests_that_read_them(r
     assert "./test/machineSettings.test.ts" in affected["packages"]
 
 
+TEST_RUN_FOLDER = "packages/machine-settings/src/test-run-folder.ts"
+
+
+def packages_with_a_test_run(packages_step: str) -> set[str]:
+    return set(re.findall(r"^-- (packages/\S+)\nbun test", packages_step, re.M))
+
+
+@pytest.mark.parametrize("mode", ["--changed", "--affected"])
+def test_a_change_of_the_common_bun_preload_runs_the_tests_of_every_folder_that_loads_it(selected_steps, mode) -> None:
+    configurations = REPOSITORY.glob("packages/*/bunfig.toml")
+    preload = Path(TEST_RUN_FOLDER).name
+    preloading_packages = {str(path.parent.relative_to(REPOSITORY)) for path in configurations if preload in path.read_text()}
+
+    steps = selected_steps(TEST_RUN_FOLDER, mode)
+
+    assert len(preloading_packages) > 1
+    assert preloading_packages <= packages_with_a_test_run(steps["packages"])
+    assert "bun test" in steps["genai-host"]
+
+
+def test_a_change_no_preload_loads_runs_the_tests_of_its_own_package(selected_steps) -> None:
+    steps = selected_steps("packages/machine-settings/src/reader.ts", "--changed")
+
+    assert packages_with_a_test_run(steps["packages"]) == {"packages/machine-settings"}
+
+
 @pytest.mark.parametrize("mode", ["--changed", "--affected"])
 def test_a_change_to_the_machine_settings_script_runs_every_python_and_package_test(selected_steps, mode) -> None:
     steps = selected_steps("scripts/machine-settings.sh", mode)

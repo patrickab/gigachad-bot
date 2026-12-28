@@ -4,12 +4,12 @@
  * what the wave's runner does with it runs that runner in the test process.
  */
 import { describe, expect, setSystemTime, spyOn } from "bun:test";
-import { existsSync, mkdirSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { waveCard } from "../views/cards.ts";
 import { callAction } from "../core.ts";
 import type { TaskView } from "../answers.ts";
-import { caseTests, expectError, git, until } from "../base/base-test-kit.ts";
+import { caseTests, expectError, failure, git, until } from "../base/base-test-kit.ts";
 import { approvedPlanStore, startPlanStore, caseDir, makeRepo, recordById, reviewGate, spec, TAG, taskOf, useCoreFixture, waveId, writeRestingTask } from "../task/core-test-kit.ts";
 import { getWave, registeredRepo, startWave } from "../actions/actions-test-kit.ts";
 import { listTasks, taskStart } from "../task/tasks.ts";
@@ -321,5 +321,28 @@ describe("waves", () => {
     // Nothing of it is in the way of the next declaration.
     const again = await startWave(repo, [spec("a")]);
     expect(again.branch).toBe("main-factory-w1");
+  });
+
+  test("a waves.start that fails midway and whose undo fails too answers the first error and names what is left", async () => {
+    const repo = await standInRepo();
+    const id = waveId(2, 8) as `${string}-${string}-${string}-${string}-${string}`;
+    // The poke fails on a directory where its marker goes; the undo cannot remove what that directory keeps.
+    const kept = join(wavePokePath(id), "kept");
+    mkdirSync(join(kept, "file"), { recursive: true });
+    chmodSync(kept, 0o500);
+    // git refuses to delete the wave's branch.
+    const hook = '#!/bin/sh\n[ "$1" = prepared ] || exit 0\nwhile read -r old new ref; do\n  case "$new $ref" in *[1-9a-f]*" "*) ;; *" refs/heads/main-factory-w1") exit 1 ;; esac\ndone\n';
+    writeFileSync(join(repo, ".git", "hooks", "reference-transaction"), hook, { mode: 0o755 });
+    const uuid = spyOn(crypto, "randomUUID").mockReturnValue(id);
+    try {
+      const { code, message } = await failure(startWave(repo, [spec("a")]));
+
+      expect(code).toBe("failed");
+      expect(message).toMatch(new RegExp(`^.*EISDIR.*left over: .*${id}.*left over: .*main-factory-w1`));
+      expect(await listWaves()).toEqual([]);
+    } finally {
+      uuid.mockRestore();
+      chmodSync(kept, 0o700);
+    }
   });
 });

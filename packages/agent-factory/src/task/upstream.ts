@@ -17,8 +17,9 @@ import { git, isAncestor, mergeCommit, nulList, primaryCheckout } from "../base/
 import { runCommand, timedOut } from "../base/run.ts";
 import { ifMissing, short, writeAtomic } from "../base/util.ts";
 import { withBorrowedFolder } from "../pool/borrowed-folder.ts";
-import { blockingGates, runGates } from "./gates.ts";
+import { runGates } from "./gates.ts";
 import { isAfterMergeOwed, needsAfterMerge, runAfterMerge } from "./after-merge.ts";
+import { requiredGates, type GateRequirement } from "./merge.ts";
 import { saveDeadTaskWork } from "./prepare-branch.ts";
 
 /** In the git common dir, the last merge whose gates failed: its files, the gates and what they said. */
@@ -51,12 +52,17 @@ export interface BroughtIn {
 /** Judges `commit`, the merge of a branch with its upstream's `theirs`: why the branch must not move to it, else null. */
 export type MergeCheck = (commit: string, theirs: string) => Promise<string | null>;
 
-/** The check that runs `gates` on the merge, in a borrowed folder; the merge they refused last is refused again without a run. */
-export function gatesOnMerge(repo: string, config: FactoryConfig, gates: string[][] = blockingGates(config)): MergeCheck {
+/**
+ * The check that runs the gates of `required` on the merge, in a borrowed folder: a change's measured against the upstream's
+ * side, a full suite without a base. The merge they refused last is refused again without a run.
+ */
+export function gatesOnMerge(repo: string, config: FactoryConfig, required: GateRequirement): MergeCheck {
+  const gates = requiredGates(required, config);
+  const isFullSuite = required.kind === "full-suite";
   return async (commit, theirs) => {
     if (gates.length === 0) return null;
     // By its files: the same merge made again is another commit.
-    const merge = JSON.stringify([await git(runCommand, repo, ["rev-parse", `${commit}^{tree}`]), gates]);
+    const merge = JSON.stringify([await git(runCommand, repo, ["rev-parse", `${commit}^{tree}`]), required.kind, gates]);
     const refusedFile = join((await primaryCheckout(runCommand, repo)).gitDir, REFUSED_MERGE);
     const refused = JSON.parse(await ifMissing(readFile(refusedFile, "utf8"), "null")) as { merge: string; reason: string } | null;
     if (refused?.merge === merge) return `${refused.reason}\n(not tested again until either side changes; delete ${refusedFile} to test it again)`;
@@ -64,10 +70,10 @@ export function gatesOnMerge(repo: string, config: FactoryConfig, gates: string[
     const { failing, verdict } = await withBorrowedFolder({ repo, commit, owner, saveDeadHolderWork: saveDeadTaskWork }, (root) =>
       runGates(gates, {
         root,
-        recordAs: { kind: "task", wave: null, plan: null, task: null },
+        recordAs: { kind: isFullSuite ? "landing" : "task", wave: null, plan: null, task: null },
         exec: runCommand,
         cleanup: runCommand,
-        base: async () => theirs,
+        ...(isFullSuite ? {} : { base: async () => theirs }),
         gatesQueue: config.gates,
         stop: () => false,
       }),

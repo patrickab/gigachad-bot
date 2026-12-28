@@ -898,21 +898,26 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 
 ## Affected tests
 
-`affectedTests(repositoryDir, { changedPaths?, base? }, options?)` and `repo-map affected-tests` answer which test files a set of changed paths can affect, or `all` with one reason. Selection only: repo-map runs no test and knows no runner.
+`affectedTests(repositoryDir, { changedPaths?, base? }, options?)` and `repo-map affected-tests` answer which test files a set of changed paths can affect, or `all` with one reason. Selection only: repo-map runs no test.
 
 - The changed set: `changedPaths` plus, with `base`, every path that differs between that commit and the working tree (added, changed, deleted, both paths of a rename) and the untracked files git does not ignore
 - The import graph: every tracked file minus submodules, rendered paths and the repository's own `.repomapignore` (the defaults do not apply: a test may reach code through a fixture or generated file), test files included (a test file is any file the module tree leaves out as one, helpers and data in a test folder too); its edges are the resolved imports of Source analysis, so a test may reach code through a test helper. Built for this answer only: test files stay out of the map
 - The rule: a test file is affected when it is changed itself or reaches a changed file through imports, at any depth; a file that parsed with errors counts as importing every changed file
   - A Python file also counts as importing the `__init__.py` files of its directory and those above, a Python test file the `conftest.py` files there too: both run without an import naming them
   - A test file of another language counts as importing the `vitest.setup.ts` of its directory and those above
+  - It also counts as importing the bun and vitest configurations (`bunfig.toml`, `vitest.config.*`, `vite.config.*`, `vitest.workspace.*`) there, and these the files they name for the test run (`preload`, `setupFiles`, `globalSetup`, `runner` and the like). A test that imports `bun:test` has no vitest configuration, one that imports `vitest` below a vitest configuration no `bunfig.toml`
+  - An import by the name of a package of the repository reaches the file its `exports` name, or every file of the package when they do not say
+- `bySetup` of the answer, also beside `all` and only when there are any: the tests whose configuration changed, loads a changed file or cannot be read. For a caller that runs such test folders in full
 - Documentation never affects a test: a path under `.docs/` or ending in `.md`, `.markdown` or `.txt`, except a test file and a `.txt` whose path holds `requirements` or `constraints`
 - The answer is `all` for the first changed path, in sorted order, that
   - is no file of the graph (untracked, removed, excluded by `.repomapignore`, a directory): configuration, manifests, lockfiles, data
   - has no content on disk (deleted)
   - is of a language whose tests are not selected: any but TypeScript, TSX, JavaScript, JSX and Python (Rust tests live inside the files they test)
   - is `__init__.py` or `conftest.py`, which Python and pytest load without an import naming them
+  - is a bun or vitest configuration
   - parsed with errors, so its imports may be lost
-- What it cannot see: imports built at run time, tests that reach code over HTTP, a database or a subprocess, an import the resolution maps to no file. A full run at merge or landing must stay
+- It is also `all` for any change while a test configuration names its files in a way only its execution tells (a variable, a spread) or names one that is not tracked
+- What it cannot see: a setup file given on the command line, imports built at run time, tests that reach code over HTTP, a database or a subprocess, an import the resolution maps to no file. A full run at merge or landing must stay
 
 ## Filling the map
 
