@@ -6,7 +6,7 @@ A landing waits at most for the quicker blocking checks; the complete ones (`mer
 
 Consumes:
 - `merge_gates` of the landed commit's factory configuration; without any there is no full run and the dependents are synced directly
-- The shared gate proof of a commit: a proof another caller already started is followed instead of starting a second one
+- The shared gate proof of a commit: a passed or running proof of the landed commit is followed instead of starting a second one, while a failed one is proven again
 
 Provides:
 - The `fullRun` part of the workspace record: running, passed, failed (with the failing step and repair task) or error
@@ -51,12 +51,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`landWithFullRun`](#interface-landWithFullRun) | function | ×2 | ×2 | Runs `land` for the `landing` workspace `id`, then the full run of what it landed, to its end. | `packages/agent-factory/src/workspace/workspace-full-run.ts:32-43` |
-| [`FIX_TASK_TAG`](#interface-FIX_TASK_TAG) | constant | ×0 | ×0 |  | `packages/agent-factory/src/workspace/workspace-full-run.ts:28` |
+| [`landWithFullRun`](#interface-landWithFullRun) | function | ×2 | ×2 | Runs `land` for the `landing` workspace `id`, then the full run of what it landed, to its end. | `packages/agent-factory/src/workspace/workspace-full-run.ts:33-44` |
+| [`FIX_TASK_TAG`](#interface-FIX_TASK_TAG) | constant | ×0 | ×0 |  | `packages/agent-factory/src/workspace/workspace-full-run.ts:29` |
 
 <a id="interface-landWithFullRun"></a>
 
-**`landWithFullRun`** · `packages/agent-factory/src/workspace/workspace-full-run.ts:32-43` · function · ×2 files · ×2 uses
+**`landWithFullRun`** · `packages/agent-factory/src/workspace/workspace-full-run.ts:33-44` · function · ×2 files · ×2 uses
 
 ```ts
 export async function landWithFullRun(id: string, land: () => Promise<void>, env: RunnerEnv): Promise<void>
@@ -66,7 +66,7 @@ Runs `land` for the `landing` workspace `id`, then the full run of what it lande
 
 <a id="interface-FIX_TASK_TAG"></a>
 
-**`FIX_TASK_TAG`** · `packages/agent-factory/src/workspace/workspace-full-run.ts:28` · constant · ×0 files · ×0 uses
+**`FIX_TASK_TAG`** · `packages/agent-factory/src/workspace/workspace-full-run.ts:29` · constant · ×0 files · ×0 uses
 
 ```ts
 export const FIX_TASK_TAG

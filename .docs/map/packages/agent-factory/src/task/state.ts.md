@@ -61,6 +61,7 @@ Facts:
 - [`packages/agent-factory/scripts/compare-ways.ts`](../../scripts/compare-ways.ts.md)
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
+- [`packages/agent-factory/src/central-worktree/central-test-kit.ts`](../central-worktree/central-test-kit.ts.md)
 - [`packages/agent-factory/src/central-worktree/land.ts`](../central-worktree/land.ts.md)
 - [`packages/agent-factory/src/central-worktree/proof.ts`](../central-worktree/proof.ts.md)
 - [`packages/agent-factory/src/central-worktree/sync.ts`](../central-worktree/sync.ts.md)
@@ -119,13 +120,13 @@ Facts:
 | [`rebuild`](#interface-rebuild) | function | ×9 | ×12 | The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries… | `packages/agent-factory/src/task/state.ts:314-322` |
 | [`isResting`](#interface-isResting) | constant | ×6 | ×13 |  | `packages/agent-factory/src/task/state.ts:30` |
 | [`Task`](#interface-Task) | interface | ×5 | ×10 |  | `packages/agent-factory/src/task/state.ts:78-81` |
+| [`INFRA_EXIT`](#interface-INFRA_EXIT) | constant | ×4 | ×5 | Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix. | `packages/agent-factory/src/task/state.ts:389` |
 | [`MergeIntentData`](#interface-MergeIntentData) | interface | ×4 | ×6 | Written right before the step of a merge that cannot be undone, so a session that dies during it can tell on resume… | `packages/agent-factory/src/task/state.ts:99-102` |
 | [`Spent`](#interface-Spent) | type | ×4 | ×5 | Wall time by key of the closed spans (ms); `since`: when the open span began. Computed while folding, never stored. A… | `packages/agent-factory/src/task/state.ts:108` |
 | [`COMMIT_ASK_TYPE`](#interface-COMMIT_ASK_TYPE) | constant | ×3 | ×5 | The `custom_message` that asks the coder for the commit message once the last round passed. | `packages/agent-factory/src/task/state.ts:183` |
 | [`CONFLICT_TASKS`](#interface-CONFLICT_TASKS) | constant | ×3 | ×4 | How many conflict rounds in a row a task gets, and conflict tasks (`conflict-&lt;n>`) a wave; the next conflict blocks it. | `packages/agent-factory/src/task/state.ts:386` |
 | [`Draft`](#interface-Draft) | type | ×3 | ×23 |  | `packages/agent-factory/src/task/state.ts:236` |
 | [`EntryType`](#interface-EntryType) | type | ×3 | ×4 |  | `packages/agent-factory/src/task/state.ts:210` |
-| [`INFRA_EXIT`](#interface-INFRA_EXIT) | constant | ×3 | ×4 | Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix. | `packages/agent-factory/src/task/state.ts:389` |
 | [`RecordedReview`](#interface-RecordedReview) | type | ×3 | ×4 | A review as a task's session holds it: its findings in the form of the release that wrote it. | `packages/agent-factory/src/task/state.ts:93` |
 | [`StartPayload`](#interface-StartPayload) | interface | ×3 | ×6 |  | `packages/agent-factory/src/task/state.ts:65-76` |
 | [`isEngineBlock`](#interface-isEngineBlock) | function | ×3 | ×3 |  | `packages/agent-factory/src/task/state.ts:38-40` |
@@ -213,6 +214,16 @@ export const isResting
 export interface Task extends StartPayload, TaskData
 ```
 
+<a id="interface-INFRA_EXIT"></a>
+
+**`INFRA_EXIT`** · `packages/agent-factory/src/task/state.ts:389` · constant · ×4 files · ×5 uses
+
+```ts
+export const INFRA_EXIT
+```
+
+Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix.
+
 <a id="interface-MergeIntentData"></a>
 
 **`MergeIntentData`** · `packages/agent-factory/src/task/state.ts:99-102` · interface · ×4 files · ×6 uses
@@ -270,16 +281,6 @@ export type Draft
 ```ts
 export type EntryType
 ```
-
-<a id="interface-INFRA_EXIT"></a>
-
-**`INFRA_EXIT`** · `packages/agent-factory/src/task/state.ts:389` · constant · ×3 files · ×4 uses
-
-```ts
-export const INFRA_EXIT
-```
-
-Exit code of a hook or gate whose environment is broken (missing packages, tools, services): not the coder's to fix.
 
 <a id="interface-RecordedReview"></a>
 

@@ -3,7 +3,7 @@
  * process was killed is finished, over real git repos.
  */
 import { describe, expect, test } from "bun:test";
-import { appendFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expectError, git, until } from "../base/base-test-kit.ts";
 import { approvedPlanStore, caseDir, recordById, stateEntry, useCoreFixture } from "../task/core-test-kit.ts";
@@ -17,7 +17,8 @@ import { callAction } from "../core.ts";
 import { PLAN_FIX_WAVES } from "./plan-landing.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
 import { planNameOf } from "../wave/wave-store.ts";
-import { proofsDir, proofView } from "../central-worktree/central.ts";
+import { proofsOfCommit } from "../central-worktree/central.ts";
+import { recordProof } from "../central-worktree/central-test-kit.ts";
 import { openBrainstorm } from "./brainstorm.ts";
 import { ownerNotesPath } from "./owner-notes.ts";
 import { readPlanState, runDir } from "./plan-state.ts";
@@ -325,7 +326,7 @@ describe("plans.finish on a landing stop", () => {
     expect(await fixWavesOf(plan)).toEqual([]);
   });
 
-  test("a tip whose proof failed declares the fix wave once the proof's runner pokes the plan, central unmoved, also after more than PLAN_FIX_WAVES for conflicts", async () => {
+  test("a tip whose proof failed starts the fix wave's task without a second proof once the proof's runner pokes the plan, central unmoved, also after more than PLAN_FIX_WAVES for conflicts", async () => {
     const repo = await registeredRepo();
     writeFileSync(join(repo, "factory.yaml"), 'merge_gates:\n  - ["false"]\n');
     git(repo, "commit", "-qam", "feat: red gate");
@@ -342,6 +343,8 @@ describe("plans.finish on a landing stop", () => {
     const fixWave = (await fixWavesOf(plan)).find((wave) => wave.declaration.tag === fixTag)!;
     expect((await readPlanState(plan.plan))!.landingFailure?.reason).toContain(fixTag);
     expect(fixWave.fold.tasks.map((task) => task.key)).toEqual(["fix"]);
+    await until(async () => (await readWave(fixWave.declaration.id)).fold.tasks[0].started, 60_000);
+    expect(await proofsOfCommit(repo, tip)).toHaveLength(1);
     expect(headOf(plan, plan.branch)).toBe(tip);
     expect((await readWave(mergedWave)).events.filter((event) => event.kind === "note")).toEqual([]);
   });
@@ -522,21 +525,39 @@ describe("plans.finish on a landing stop", () => {
     for (let n = 1; n <= PLAN_FIX_WAVES; n++) await endedWave(plan, `fix-${n}`, "cancelled");
     expect((await finish(plan)).fixWave?.tag).toBe(`${planNameOf(plan.plan)}/fix-${PLAN_FIX_WAVES + 1}`);
   });
-  test("past PLAN_FIX_WAVES a red proof fails the landing once: its failing re-proof starts no further landing", async () => {
+
+  /** A plan without a fix slot left whose merge gate is `gate`, its merged wave and its central tip. */
+  async function planPastFixWaves(gate: string) {
     const repo = await registeredRepo();
-    writeFileSync(join(repo, "factory.yaml"), 'merge_gates:\n  - ["false"]\n');
-    git(repo, "commit", "-qam", "feat: red gate");
+    writeFileSync(join(repo, "factory.yaml"), `merge_gates:\n  - ["${gate}"]\n`);
+    git(repo, "commit", "-qam", "feat: merge gate");
     const { plan } = await approvedPlanStore(repo);
-    commit(plan.worktree, "planned.txt", "planned\n");
+    const tip = commit(plan.worktree, "planned.txt", "planned\n");
     const mergedWave = await endedWave(plan, "w1", "merged");
     for (let n = 1; n <= PLAN_FIX_WAVES; n++) await endedWave(plan, `fix-${n}`, "cancelled");
+    return { plan, tip, mergedWave };
+  }
+
+  test("past PLAN_FIX_WAVES a red proof fails the landing once, without a second proof", async () => {
+    const { plan, tip, mergedWave } = await planPastFixWaves("false");
     expect(await finish(plan)).toHaveProperty("proof");
-    const proofs = async () => Promise.all(readdirSync(proofsDir()).filter((name) => name.endsWith(".jsonl")).map((name) => proofView(name.slice(0, -".jsonl".length))));
-    // The first proof's poke lands once (fails, a re-proof starts); the re-proof's poke finds the end handled.
-    await until(async () => (await proofs()).length === 2 && (await proofs()).every((proof) => proof.state === "failing"), 60_000);
+    await until(async () => (await readPlanState(plan.plan))!.landingFailure !== null, 60_000);
     await runners.ended();
     expect((await readPlanState(plan.plan))!.stage).toBe("landing_failed");
+    expect(await proofsOfCommit(plan.repo, tip)).toHaveLength(1);
     expect(await fixWavesOf(plan)).toEqual([]);
     expect((await readWave(mergedWave)).events.filter((event) => event.kind === "note")).toHaveLength(1);
+  });
+
+  test("past PLAN_FIX_WAVES a tip recorded red fails with that failure and starts no proof; one its environment failed is proven again", async () => {
+    const { plan, tip } = await planPastFixWaves("true");
+    await recordProof(plan.repo, tip, "gate");
+    await expect(finish(plan)).rejects.toMatchObject({ code: "failed", message: expect.stringMatching(/recorded-gate.*gates\.prove/) });
+    expect(await proofsOfCommit(plan.repo, tip)).toHaveLength(1);
+
+    await recordProof(plan.repo, tip, "environment");
+    await expect(finish(plan)).rejects.toMatchObject({ code: "failed" });
+    expect(await proofsOfCommit(plan.repo, tip)).toHaveLength(3);
+    await runners.ended();
   });
 });
