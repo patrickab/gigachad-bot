@@ -7,7 +7,8 @@ A coder is a harness-bridge thread; the task runner drives the task flow from he
 Consumes:
 - The harness-bridge engine and its run hooks
 - For a thread's first start, the role of the task's coder or documenter (`loadThreadRole`: its definition `agents/<role>.md` with the factory's server tools) and the thread definition of `agents/thread-agent.ts`
-- The thread follower, transcript entries and model requests of `agents/thread-transcript.ts`
+- The thread follower, transcript entries, model requests and the schema question outside the conversation of `agents/thread-transcript.ts`
+- The coder's hand-overs (`coder_done`, `commit_message`) through `coder-hand-over.ts`
 - The coder's message pool through `coder-inbox.ts`, the runner's inbox for the factory's own words, and the outbox of threads that still have the old tools
 - The runner's measurement of the thread's process, followed before a run is sent and read at each run end
 - A writer of wave notes handed in by the runner, because the wave area lies above this one
@@ -17,7 +18,7 @@ Provides:
 - A task run that returns once the task rests and no waiting message takes it up, its command was refused or the runner is stopped
 - A runner stopped for a requested cancel kills its round's or merge's commands and waits for what they record; any other stop only interrupts the run
 - Cancel of a task no runner works: it ends `cancelled`, or merged when its merge had landed, and a turn a dead runner left on its thread is ended
-- The same `factory-*` entries in the session file that a Pi coder leaves, each message taken as a `factory-message` entry
+- The same `factory-*` entries in the session file that a Pi coder leaves, accepted hand-overs included, each message taken as a `factory-message` entry
 - Between steps: the sync of the worktree and the output limit's report and stop; an open question of the coder without a default ends the turn
 - The Pi-shaped events of the coder's runs for the runner, each once, while they go on
 - A message refused because the wave's task is done is handed to the wave as a note
@@ -27,8 +28,9 @@ Provides:
 
 Invariants:
 - While a runner lives only it writes the task log; the cancel without a runner writes it under the task's lock. Both write synchronously, so an entry is on disk before any reader is told of it
-- Every text the factory gives the coder is logged as `custom_message` before the thread takes it, with exactly that content
+- Every text the factory gives the coder's conversation is logged as `custom_message` before the thread takes it, with exactly that content
 - A session keeps one thread for all its runs; a new one starts only when the engine no longer has the old one
+- The turn that says which hand-over is expected is opened before the message it belongs to goes to the coder
 - A turn a lost runner left running is interrupted before the hooks are attached, so none of its work counts
 - A step that ends the turn, a failed one included, takes the pending messages back: the engine would start a turn no run end of the task's expects
 - A cancelled or interrupted run sends nothing more
@@ -40,15 +42,19 @@ Invariants:
 
 State:
 - The session file holds the factory's entries, never the thread's transcript
-- Outgoing texts, the open commit message ask, the output-count entries of the active run and the count of rate-limit reruns are in memory only
+- Outgoing texts, the open commit message ask, the opened hand-over turn, the thread's hand-over tools, the output-count entries of the active run and the count of rate-limit reruns are in memory only
 
 Facts:
 - A command or fetched message returns once its texts are sent or the start waits for a newer engine service, else a cancel could not be read for hours
 - An interrupt with no thread yet first awaits the send under way: the start ends as cancelled or leaves a run to interrupt
 - The cancel without a runner waits at most 2 s for the engine to end a left turn: the task is cancelled either way
 - The write guard judges the call's own input through `worktreeRefusal`, as the Pi session does, not the paths the harness names in `writes`, which lack `hashline_edit`
-- After an output stop `grep`, `find` and `ls` still run until the step ends the turn: the hook gates only `read`, the ask and tools that are not read-only built-ins
+- After an output stop the hook refuses the calls it gates except `coder_done`; `grep`, `find` and `ls` are not gated and run until the step ends the turn
 - Dialogs an extension opens in the thread are cancelled by the thread follower, not here
+- A missing `coder_done` is asked for once, before the round's steps, unless the run failed, a message waits that gets a round of its own, or the tree changed since an open commit message ask
+- An accepted `coder_done` is logged at each run end and as a runner starts, so one accepted just before a runner died is not lost
+- A run that fails right after the accepted hand-over call counts as ended: all that was missing is the short reply
+- A thread started without the hand-over tools reports in prose; its commit message is asked outside the conversation only, and a waiting message gets a round of its own
 - Engine loss is an `EngineError` `unavailable`, message pools out of reach at a run end, or a failed run with the engine's `TURN_LEFT_WITHOUT_END` message, which a crash of the thread's own Pi process gives too; other failed runs stay `agent_error`
 - A faulty agent definition met when the thread starts blocks the task as `agent_error`
 - A service that stays out of reach reports no run end: `onFollowLost` then rests a running task, `cancelled` if it was being cancelled; without it the runner would wait forever
@@ -62,17 +68,17 @@ Facts:
 - The cancel is read before the task is settled, since settling forgets it
 - Taking back skips a message the running turn took meanwhile (`not_found` or `conflict`)
 - A thread created without `afterStep` (earlier release) rejects it on attach with `invalid_input`: the hooks are then attached without it and the limits act at run ends only
-- A step after the output stop means the coder called a tool instead of writing its handoff: the turn ends there
+- A step after the output stop ends the turn, unless it called `coder_done`, was refused and may call again
 - A failing step or run end blocks a running task, since a throwing `afterStep` would otherwise count as continue
 - An ask of the old tool is refused when its message holds other calls or a message is pending, read from the thread's model requests
 - A shell command's writes are not judged by the guard
-- The commit message is asked outside the conversation so later rounds do not pay for it
+- The commit message is asked outside the conversation so later rounds do not pay for it; it becomes a turn of the thread with the `commit_message` tool only when that gives no accepted message or a message for the coder joins it, and then a message given already is dropped
 - A run end carries the round on before its steps after a rate limit, at most five times in a row with a growing wait, or when the coder must read something
 - The exit code is 0 even when the command was refused: the refusal is only logged
 - A task found in a state that does not rest was interrupted, since a run is active only inside the runner that started it
 - Model, thinking level and definition are set at the thread's start only
 - A read of the state every 2 s covers a missed cue
-- The run end fetches the pool again once the round's steps, or the answer to the commit message ask, are through: a sender does not wait until its message was taken, and a wave's task that is done takes none any more
+- The run end fetches the pool again once the round's steps, or the commit message question, are through: a sender does not wait until its message was taken, and a wave's task that is done takes none any more
 
 ## Directory
 

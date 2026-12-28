@@ -7,9 +7,10 @@ Consumes:
 
 Provides:
 - Listing, page compilation, action calls and change or reload notices to open pages
+- An entered page subscription already watches the plugin's files
 
 Facts:
-- Any exception from a page listener is swallowed so one closed page does not silence the others
+- An exception from one page listener is logged and the other pages still hear the notice
 
 ## Directory
 
