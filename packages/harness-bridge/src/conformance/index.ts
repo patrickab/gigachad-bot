@@ -1,7 +1,6 @@
 // The `bun:test` suites an engine adapter must pass to be compatible. They use only the `Engine` contract, never
 // anything of an adapter.
 import { registerBtwSuite } from "./btw";
-import { registerCapabilitySuite } from "./capabilities";
 import { registerCheckpointSuite } from "./checkpoints";
 import { registerCommandSuite } from "./commands";
 import { registerContextBreakdownSuite } from "./contextBreakdown";
@@ -36,7 +35,6 @@ export type { ConformanceScenarios, ConformanceSubject, LoadedDefinition } from 
 export function runConformance(subject: ConformanceSubject): void {
   registerHarnessSuite(subject);
   registerTurnSuite(subject);
-  registerCapabilitySuite(subject);
   registerTurnControlSuite(subject);
   registerEventSuite(subject);
   registerTranscriptSuite(subject);

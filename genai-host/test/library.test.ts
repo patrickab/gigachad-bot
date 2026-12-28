@@ -1,7 +1,6 @@
 /** The store's HTTP routes on a real library; the catalogues and an MCP server are fakes. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { Catalogue, CatalogueEntry, SearchedCatalogue, WholeCatalogue } from "agent-catalogues";
 import { EngineError, openLibrary, ownAgentSource, type Connector, type Engine, type LibraryItemKind } from "harness-bridge";
@@ -9,6 +8,7 @@ import { libraryDirectory } from "../src/engine/agents.ts";
 import { createEngineBridge } from "../src/engine/index.ts";
 import { createLibraryRoutes, type StoreItem, type StoreItemDetail, type StoreItemPage } from "../src/library.ts";
 import { startServer } from "../src/server.ts";
+import { temporaryFolder } from "./support/fixtures.ts";
 
 const TOKENS = { full: "full-token", gateway: "gateway-token" };
 const NOTION: Connector = {
@@ -27,14 +27,13 @@ let downloads: string[];
 let stops: (() => void)[];
 
 beforeEach(() => {
-  folder = mkdtempSync(join(tmpdir(), "library-routes-"));
+  folder = temporaryFolder();
   downloads = [];
   stops = [];
 });
 
 afterEach(() => {
   stops.forEach((stop) => stop());
-  rmSync(folder, { recursive: true, force: true });
 });
 
 function file(path: string, text: string): void {

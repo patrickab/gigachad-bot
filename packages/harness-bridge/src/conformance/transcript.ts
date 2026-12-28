@@ -3,7 +3,7 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import type { SessionId, TranscriptItem, TurnId } from "harness-bridge";
 
-import { createSubjectSession, rejectionOf, useEngine, type ConformanceSubject } from "./subject";
+import { completeTurn, newSubjectSession, rejectionOf, useEngine, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const SESSION_SETUP_TIMEOUT_MS = 4 * TURN_TIMEOUT_MS;
@@ -23,15 +23,8 @@ export function registerTranscriptSuite(subject: ConformanceSubject): void {
   describe(`${subject.name}: transcript`, () => {
     const engine = useEngine(subject);
 
-    async function createSession(): Promise<SessionId> {
-      return (await createSubjectSession(engine(), subject)).id;
-    }
-
-    async function playTurn(session: SessionId, text: string): Promise<TurnId> {
-      const turn = await engine().send(session, { message: [{ type: "text", text }] });
-      expect((await engine().awaitTurn(turn)).status).toBe("completed");
-      return turn;
-    }
+    const createSession = () => newSubjectSession(engine(), subject);
+    const playTurn = (session: SessionId, text: string) => completeTurn(engine(), session, text);
 
     async function checkedItemsOf(session: SessionId): Promise<TranscriptItem[]> {
       const { items, nextCursor } = await engine().transcript(session);

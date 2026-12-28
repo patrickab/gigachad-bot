@@ -1,13 +1,9 @@
+// The workspace tools through the MCP endpoint, over a faked backend.
 import { afterEach, expect, test } from "bun:test";
-import { readdir } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { resolve } from "node:path";
-import { resolveThreadPlace } from "../../src/engine/roleDefinition";
 import { BackendError, createBackendRequest, type BackendRequest } from "../../src/tools/backend";
 import { workspaceTools } from "../../src/tools/workspace";
 import { fakeBackendRequest, fakeToolDeps, startToolServer, TEST_SESSION, type TestToolServer } from "../support/toolServer";
 
-const ROLES = resolve(import.meta.dir, "../../../roles");
 const WORKSPACE_ROUTES = `POST /threads/${TEST_SESSION}/workspace`;
 
 let server: TestToolServer | undefined;
@@ -89,13 +85,4 @@ test("request_worktree answers a refusal of the backend as an error", async () =
   const answer = await callTool("request_worktree", { task: "Add a form." });
   expect(answer.isError).toBe(true);
   expect(answer.text).toContain("not reading");
-});
-
-test("exactly the roles that work in a workspace offer the tools", async () => {
-  const roles = (await readdir(ROLES)).filter((file) => file.endsWith(".role.md")).map((file) => file.replace(".role.md", ""));
-  const offers = await Promise.all(roles.map(async (role) => {
-    const place = await resolveThreadPlace(tmpdir(), role, {}, { rolesDirectory: ROLES, globalPlaceFile: null });
-    return [role, ["review_fix_merge", "merge_now", "hold_merge", "resume_merge"].filter((tool) => place.serverTools.gigachad?.includes(tool))] as const;
-  }));
-  expect(offers.filter(([, tools]) => tools.length > 0)).toEqual([["coding", ["review_fix_merge", "merge_now", "hold_merge", "resume_merge"]]]);
 });

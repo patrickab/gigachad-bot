@@ -20,7 +20,7 @@ import type {
 import { currentTrace, record, runWithTrace, type Outcome } from "perf";
 
 import type { CatalogueEntry } from "../catalogue";
-import { NEWLINE, readBytes } from "../files";
+import { NEWLINE, readBytes } from "../../files";
 import { encodeTurnId } from "../ids";
 import { buildPiLaunch, engineExtensionPaths } from "../launch";
 import {
@@ -52,6 +52,7 @@ import { appendToSessionFile } from "./recordedChange";
 import type { ServiceApi } from "./server";
 import type { SessionFileCache } from "./sessionFiles";
 import { readToolGate } from "./toolHooks";
+import { errorText } from "../../values";
 
 const TURN_SETTLED_WITHOUT_RESULT: TurnResult = {
   status: "failed",
@@ -350,9 +351,8 @@ export class LiveSession {
     } catch (error) {
       // A turn whose Pi a stop ended is no refused one: the process's exit ends it interrupted.
       if (!turn.isEndedByStop) {
-        const message = error instanceof Error ? error.message : String(error);
         await this.closeRefusedTurnInPi(key);
-        this.queueEvent(() => this.endTurn({ status: "failed", reason: "error", message }));
+        this.queueEvent(() => this.endTurn({ status: "failed", reason: "error", message: errorText(error) }));
         throw error;
       }
     }

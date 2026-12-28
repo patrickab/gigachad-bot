@@ -2,6 +2,7 @@
 // genai-host itself must not start it: a restart of genai-host would end the running turns of a service in its cgroup.
 import type { Engine } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
+import { errorMessage } from "../json.ts";
 
 // Well within the time genai-host's calls wait for a service
 const CONNECT_INTERVAL_MS = 2_000;
@@ -56,7 +57,7 @@ async function reachService(connect: KeeperOptions["connect"]): Promise<boolean>
     return true;
   } catch (error) {
     // No exit: that would only restart the unit
-    console.error(`The Pi engine service cannot be reached or started: ${error instanceof Error ? error.message : error}`);
+    console.error(`The Pi engine service cannot be reached or started: ${errorMessage(error)}`);
     return false;
   }
 }

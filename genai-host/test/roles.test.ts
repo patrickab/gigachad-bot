@@ -1,10 +1,11 @@
 /** gigachad's role files (`roles/*.role.md`), resolved over a fixture global place file, never the user's. */
-import { afterAll, describe, expect, test } from "bun:test";
-import { access, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
+import { describe, expect, test } from "bun:test";
+import { access, readdir, readFile, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { loadRole, resolvePlace, type HarnessId, type Json, type ResolvedPlace } from "harness-bridge";
 import { GATEWAY_EXTENSION } from "../src/gateway/extension.ts";
+import { temporaryFolder } from "./support/fixtures.ts";
 
 const ROLES_DIR = resolve(import.meta.dir, "../../roles");
 const BASE_ROLE = join(ROLES_DIR, "thread.role.md");
@@ -46,12 +47,8 @@ async function piExtensionsOfRole(roleFile: string): Promise<string[]> {
 const roleFiles = (await readdir(ROLES_DIR)).filter((name) => name.endsWith(".role.md"));
 const threadRoleFiles = roleFiles.filter((fileName) => join(ROLES_DIR, fileName) !== BASE_ROLE);
 
-const temporaryDirectories: string[] = [];
-afterAll(() => Promise.all(temporaryDirectories.map((path) => rm(path, { recursive: true, force: true }))));
-
 async function placeFixture(): Promise<{ workspace: string; globalFile: string }> {
-  const workspace = await mkdtemp(join(tmpdir(), "role-workspace-"));
-  temporaryDirectories.push(workspace);
+  const workspace = temporaryFolder();
   const globalFile = join(workspace, "global-place.md");
   await writeFile(globalFile, GLOBAL_PLACE_FILE);
   return { workspace, globalFile };
@@ -90,12 +87,6 @@ describe("role files", () => {
     const role = await loadRole(CODING_ROLE);
     expect(role.serverTools.gigachad).toContain("browser");
     expect(role.mcpServers).toEqual([]);
-  });
-
-  test("coding lists the user memory tools and the user memory prompt extension", async () => {
-    const role = await loadRole(CODING_ROLE);
-    expect(role.serverTools.gigachad).toEqual(expect.arrayContaining(USER_MEMORY_TOOLS));
-    expect(await piExtensionsOfRole(CODING_ROLE)).toContain(USER_MEMORY_EXTENSION);
   });
 
   test("Supervisor and the workbench roles lack the workspace, memory, zettelkasten and finding tools and the user memory extension without a hide list for them, and coding has them", async () => {

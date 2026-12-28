@@ -15,7 +15,7 @@ import {
   type McpServer,
 } from "harness-bridge";
 
-import { isPlainObject } from "../values";
+import { isPlainObject, isStringList } from "../values";
 import { BUILT_AGENT_DIR_NAMES } from "./agentDir";
 
 export const PI_BARE_HARNESS = "pi-bare" as HarnessId;
@@ -27,8 +27,6 @@ const MCP_SERVER_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 // These make Pi load resources beyond the definition.
 const RESOURCE_SETTINGS_KEYS: ReadonlySet<string> = new Set(["packages", "extensions", "skills", "prompts", "themes"]);
-
-const IDLE_COMMAND_PATTERN = /^[^/\s]\S*$/;
 
 // Each dash nests a slice one level, so no part between dashes is empty.
 const SLICE_NAME_PATTERN = /^[A-Za-z0-9_]+(-[A-Za-z0-9_]+)*\.slice$/;
@@ -43,7 +41,6 @@ export type ResolvedPiDefinition = {
   mcpServers: McpServer[];
   extensions: string[];
   isCodemodeEnabled: boolean;
-  idleCommand?: string;
   slice?: string;
   agentDirEntries: string[];
   agentDirFiles: { [relativePath: string]: string };
@@ -128,7 +125,7 @@ function isHomeRelative(value: string): boolean {
 
 type ResolvedPiExtras = Pick<
   ResolvedPiDefinition,
-  "extensions" | "isCodemodeEnabled" | "idleCommand" | "slice" | "agentDirEntries" | "agentDirFiles" | "settingsKeys"
+  "extensions" | "isCodemodeEnabled" | "slice" | "agentDirEntries" | "agentDirFiles" | "settingsKeys"
 >;
 
 function resolvePiExtras(extras: Json | undefined): ResolvedPiExtras {
@@ -143,14 +140,9 @@ function resolvePiExtras(extras: Json | undefined): ResolvedPiExtras {
     agentDirEntries,
     agentDirFiles: validAgentDirFiles(extras.agentDirFiles, agentDirEntries),
   };
-  if (extras.idleCommand !== undefined) resolved.idleCommand = validIdleCommand(extras.idleCommand);
   if (extras.slice !== undefined) resolved.slice = validSlice(extras.slice);
   if (extras.settingsKeys !== undefined) resolved.settingsKeys = validSettingsKeys(extras.settingsKeys);
   return resolved;
-}
-
-function isStringList(value: Json | undefined): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === "string");
 }
 
 function validExtensions(extensions: Json | undefined): string[] {
@@ -166,14 +158,6 @@ function validCodemode(codemode: Json | undefined): boolean {
     throw new EngineError("invalid_input", `extras.codemode must be a boolean, got ${JSON.stringify(codemode)}`);
   }
   return codemode;
-}
-
-function validIdleCommand(idleCommand: Json): string {
-  if (typeof idleCommand !== "string" || !IDLE_COMMAND_PATTERN.test(idleCommand)) {
-    const expected = "a command name without a leading / or whitespace";
-    throw new EngineError("invalid_input", `extras.idleCommand must be ${expected}, got ${JSON.stringify(idleCommand)}`);
-  }
-  return idleCommand;
 }
 
 function validSlice(slice: Json): string {
@@ -197,8 +181,7 @@ function validAgentDirEntries(entries: Json | undefined): string[] {
 
 function validAgentDirFiles(files: Json | undefined, agentDirEntries: string[]): { [relativePath: string]: string } {
   if (files === undefined) return {};
-  const isPathToContentMap =
-    isPlainObject(files) && Object.values(files).every((content) => typeof content === "string");
+  const isPathToContentMap = isPlainObject(files) && isStringList(Object.values(files));
   if (!isPathToContentMap) {
     throw new EngineError("invalid_input", `extras.agentDirFiles must map paths to string contents, got ${JSON.stringify(files)}`);
   }

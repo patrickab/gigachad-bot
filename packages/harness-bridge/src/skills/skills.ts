@@ -1,8 +1,9 @@
 // The user's own skill library, whose skills a person lists and calls by name. A skill is a folder with a `SKILL.md`;
 // one that cannot be read is logged and left out.
-import { readdir, readFile, stat } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { EngineError } from "../contract";
+import { isFile, readFileUnlessMissing, unlessMissing } from "../files";
 import { parseFrontmatter, splitFrontmatter } from "../places/frontmatter";
 import { OWNER_DEPLOYED_SKILLS_FOLDER, OWNER_SKILLS_FOLDER } from "../places/ownerFolders";
 
@@ -34,10 +35,6 @@ export async function readSkill(
   return (await isFile(join(copy, SKILL_FILE))) ? { ...skill, directory: copy } : skill;
 }
 
-async function isFile(path: string): Promise<boolean> {
-  return stat(path).then((entry) => entry.isFile(), () => false);
-}
-
 async function loadLibrary(library: string): Promise<Skill[]> {
   const folders = (await unlessMissing(readdir(library))) ?? [];
   const loaded = await Promise.all(folders.sort().map((folder) => loadSkill(library, folder)));
@@ -51,14 +48,14 @@ async function loadLibrary(library: string): Promise<Skill[]> {
 async function loadSkill(library: string, folder: string): Promise<Skill | null> {
   const directory = join(library, folder);
   const path = join(directory, SKILL_FILE);
-  let text: string | null;
+  let text: string | undefined;
   try {
-    text = await unlessMissing(readFile(path, "utf8"));
+    text = await readFileUnlessMissing(path);
   } catch (error) {
     console.error(`Skill ${path} could not be read: ${(error as Error).message}`);
     return null;
   }
-  if (text === null) return null;
+  if (text === undefined) return null;
   const file = splitFrontmatter(text);
   const { name, description } = file === null ? {} : readableFields(file.yaml);
   return {
@@ -81,15 +78,4 @@ function readableFields(yaml: string): Record<string, unknown> {
 
 function textOr<Fallback>(value: unknown, fallback: Fallback): string | Fallback {
   return typeof value === "string" && value.trim() !== "" ? value.trim() : fallback;
-}
-
-/** null when the path does not exist or runs through a file. */
-async function unlessMissing<Result>(read: Promise<Result>): Promise<Result | null> {
-  try {
-    return await read;
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code === "ENOENT" || code === "ENOTDIR") return null;
-    throw error;
-  }
 }

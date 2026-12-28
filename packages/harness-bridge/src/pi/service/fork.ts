@@ -10,7 +10,7 @@ import { markNewSession } from "../marks";
 import { TURN_MARKER_TYPE } from "../piExtension";
 import { activeBranch, type PiEntry, type PiSessionHeader } from "../sessionFile";
 import { FORK_METHODS, OPERATIONS, type ForkInput } from "../wire/operations";
-import { checkpointsOf, cutOfCheckpoint } from "./checkpoints";
+import { checkpointsOf, conversationUpTo } from "./checkpoints";
 import { SESSION_FORMAT_VERSION, sessionFileName, type Sessions } from "./sessions";
 import type { OperationGroup } from "./sessionMethods";
 import type { ServiceApi } from "./server";
@@ -28,7 +28,7 @@ export default fork;
  * Rejects `not_found` for an unknown session or checkpoint, `conflict` / `open_elsewhere` while a Pi outside the service
  * holds the source.
  */
-export async function forkSession(service: ServiceApi, sessions: Sessions, input: ForkInput): Promise<SessionSummary> {
+async function forkSession(service: ServiceApi, sessions: Sessions, input: ForkInput): Promise<SessionSummary> {
   const source = await sessions.sessionOnDisk(input.id);
   const writeForkFile = () => writeForkedSessionFile(service, sessions, source, input);
   const isTurnRunningHere = sessions.runningTurnOf(input.id) !== undefined;
@@ -70,7 +70,7 @@ async function writeForkedSessionFile(
 function conversationUpToCut(input: ForkInput, branch: PiEntry[], runningTurnKey: string | undefined): PiEntry[] {
   const checkpoint = input.checkpoint ?? checkpointsOf(input.id, branch, runningTurnKey).at(-1)?.id;
   if (checkpoint === undefined) return entriesBeforeFirstTurn(branch);
-  return cutOfCheckpoint(input.id, branch, checkpoint, runningTurnKey).conversation;
+  return conversationUpTo(input.id, branch, checkpoint, runningTurnKey);
 }
 
 function entriesBeforeFirstTurn(branch: PiEntry[]): PiEntry[] {

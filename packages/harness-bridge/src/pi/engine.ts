@@ -65,16 +65,12 @@ import {
   SESSION_DELETION_METHODS,
   SESSION_METHODS,
   SET_AGENT_METHODS,
-  STEP_HOOK_METHODS,
-  TOOL_LIMIT_METHODS,
   VISIBILITY_METHODS,
   TURN_CONTROL_METHODS,
   type CreateSessionInput,
   type ListOptions,
-  type SetAgentInput,
   type WireMessage,
 } from "./wire/operations";
-import type { ServiceMethod } from "./wire/protocol";
 
 type SendInput = {
   message: UserContent[];
@@ -108,10 +104,9 @@ export class PiEngine implements Engine {
 
   createSession(input: CreateSessionInput & { hooks?: RunHooks }): Promise<SessionSummary> {
     const { hooks, ...session } = input;
-    return this.runHooks.createHookedSession(hooks, (hookSetup) => {
-      const setup = { ...session, ...hookSetup };
-      return this.connection.call(createSessionMethod(setup), setup);
-    });
+    return this.runHooks.createHookedSession(hooks, (hookSetup) =>
+      this.connection.call(SESSION_METHODS.createSession, { ...session, ...hookSetup }),
+    );
   }
 
   attachHooks(id: SessionId, hooks: AttachedRunHooks): Promise<void> {
@@ -123,8 +118,7 @@ export class PiEngine implements Engine {
   }
 
   list(opts: ListOptions = {}): Promise<Page<SessionSummary>> {
-    const method = opts.visibility === undefined ? SESSION_METHODS.list : VISIBILITY_METHODS.listByVisibility;
-    return this.connection.call(method, opts);
+    return this.connection.call(SESSION_METHODS.list, opts);
   }
 
   search(query: string, opts: { workspace?: string; sessions?: SessionId[]; limit?: number } = {}): Promise<SearchMatch[]> {
@@ -213,8 +207,7 @@ export class PiEngine implements Engine {
   }
 
   fork(id: SessionId, checkpoint?: CheckpointId, opts: { visibility?: SessionVisibility } = {}): Promise<SessionSummary> {
-    const method = opts.visibility === "hidden" ? VISIBILITY_METHODS.forkHidden : FORK_METHODS.fork;
-    return this.connection.call(method, { id, checkpoint, ...opts });
+    return this.connection.call(FORK_METHODS.fork, { id, checkpoint, ...opts });
   }
 
   setModel(id: SessionId, input: { model?: ModelId; thinking?: ThinkingLevel }): Promise<SessionSummary> {
@@ -270,7 +263,7 @@ export class PiEngine implements Engine {
   }
 
   setAgent(id: SessionId, agent: AgentDefinition): Promise<void> {
-    return this.connection.call(setAgentMethod(agent), { id, agent });
+    return this.connection.call(SET_AGENT_METHODS.setAgent, { id, agent });
   }
 
   moveSession(id: SessionId, workspace: string, opts: { readOnly?: boolean } = {}): Promise<SessionSummary> {
@@ -283,65 +276,6 @@ export class PiEngine implements Engine {
     if (key === undefined) return this.connection.call(INJECTED_CONTEXT_METHODS.injectContext, { id, ...input });
     return this.connection.call(INJECTED_CONTEXT_METHODS.injectContextOnce, { id, ...input, key });
   }
-}
-
-type SessionSetup = Pick<CreateSessionInput, "agent" | "hasStepHook" | "visibility">;
-
-type SetupFeature = {
-  isUsedBy(setup: SessionSetup): boolean;
-  createSession: ServiceMethod<CreateSessionInput, SessionSummary>;
-  /** Absent for a feature that is no part of the agent definition. */
-  setAgent?: ServiceMethod<SetAgentInput, void>;
-};
-
-/**
- * What a service from before the feature would silently ignore: methods of its own make that one reject `outdated`.
- * Newest first, and the newest one a setup uses decides its method: a service that has it knows all older ones too.
- */
-const SETUP_FEATURES: readonly SetupFeature[] = [
-  {
-    isUsedBy: ({ visibility }) => visibility === "hidden",
-    createSession: VISIBILITY_METHODS.createHiddenSession,
-  },
-  {
-    isUsedBy: ({ agent }) => hasConnectorServer(agent),
-    createSession: SET_AGENT_METHODS.createSessionWithConnectors,
-    setAgent: SET_AGENT_METHODS.setAgentWithConnectors,
-  },
-  {
-    isUsedBy: ({ agent }) => hasServerToolList(agent),
-    createSession: TOOL_LIMIT_METHODS.createSessionWithServerTools,
-    setAgent: TOOL_LIMIT_METHODS.setAgentWithServerTools,
-  },
-  {
-    isUsedBy: ({ hasStepHook }) => hasStepHook === true,
-    createSession: STEP_HOOK_METHODS.createSession,
-  },
-  {
-    isUsedBy: ({ agent }) => agent.toolLimit !== undefined,
-    createSession: TOOL_LIMIT_METHODS.createSession,
-    setAgent: TOOL_LIMIT_METHODS.setAgent,
-  },
-];
-
-function createSessionMethod(setup: SessionSetup): ServiceMethod<CreateSessionInput, SessionSummary> {
-  return newestFeatureOf(setup)?.createSession ?? SESSION_METHODS.createSession;
-}
-
-function setAgentMethod(agent: AgentDefinition): ServiceMethod<SetAgentInput, void> {
-  return newestFeatureOf({ agent })?.setAgent ?? SET_AGENT_METHODS.setAgent;
-}
-
-function newestFeatureOf(setup: SessionSetup): SetupFeature | undefined {
-  return SETUP_FEATURES.find((feature) => feature.isUsedBy(setup));
-}
-
-function hasConnectorServer(agent: AgentDefinition): boolean {
-  return agent.mcpServers.some((server) => server.signIn !== undefined || server.isOnDemand === true);
-}
-
-function hasServerToolList(agent: AgentDefinition): boolean {
-  return agent.mcpServers.some((server) => server.tools !== undefined);
 }
 
 const HANDOFF_REQUEST =

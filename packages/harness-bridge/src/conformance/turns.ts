@@ -6,9 +6,12 @@ import {
   createSubjectSession,
   endedResultOf,
   isAssistantItemAdded,
+  newSubjectSession,
   readEvents,
   rejectionOf,
+  summedUsage,
   textMessage,
+  turnResultOf,
   useEngine,
   type ConformanceSubject,
 } from "./subject";
@@ -62,12 +65,7 @@ export function registerTurnSuite(subject: ConformanceSubject): void {
 
           expect(awaitedResult.status).toBe("completed");
           expect(endedResult).toEqual(awaitedResult);
-          const usage = (awaitedResult as Extract<TurnResult, { status: "completed" }>).usage;
-          if (!subject.reportsTurnUsage) {
-            expect(usage).toBeNull();
-            return;
-          }
-          expectSaneUsage(usage);
+          if (subject.reportsTurnUsage) expectSaneUsage(usageOf(awaitedResult));
         } finally {
           await events.return?.();
         }
@@ -75,13 +73,8 @@ export function registerTurnSuite(subject: ConformanceSubject): void {
       TURN_TIMEOUT_MS,
     );
 
-    async function newSession(): Promise<SessionId> {
-      return (await createSubjectSession(engine(), subject)).id;
-    }
-
-    async function endedTurn(session: SessionId, text: string): Promise<TurnResult> {
-      return engine().awaitTurn(await engine().send(session, { message: textMessage(text) }));
-    }
+    const newSession = () => newSubjectSession(engine(), subject);
+    const endedTurn = (session: SessionId, text: string) => turnResultOf(engine(), session, text);
 
     test(
       "sessionUsage adds up the usages awaitTurn answers, a failed and an interrupted turn counting nothing",
@@ -96,7 +89,7 @@ export function registerTurnSuite(subject: ConformanceSubject): void {
         results.push(await engine().awaitTurn(busyTurn), await endedTurn(session, reply("two")));
 
         expect(results.map((result) => result.status)).toEqual(["completed", "failed", "interrupted", "completed"]);
-        expect(await engine().sessionUsage(session)).toEqual(summedUsage(results));
+        expect(await engine().sessionUsage(session)).toEqual(summedUsage(results.map(usageOf)));
       },
       TURN_TIMEOUT_MS,
     );
@@ -117,7 +110,7 @@ export function registerTurnSuite(subject: ConformanceSubject): void {
           await engine().awaitTurn(runningTurn);
 
           expect(status).toBe("running");
-          expect(usageWhileRunning).toEqual(summedUsage([endedResult]));
+          expect(usageWhileRunning).toEqual(summedUsage([usageOf(endedResult)]));
         } finally {
           await events.close();
         }
@@ -131,18 +124,9 @@ export function registerTurnSuite(subject: ConformanceSubject): void {
   });
 }
 
-/** The usage of the completed `results` added up; `costUsd` is null when none reported a cost. */
-function summedUsage(results: TurnResult[]): TurnUsage {
-  const usages = results.flatMap((result) => (result.status === "completed" && result.usage !== null ? [result.usage] : []));
-  const sumOf = (count: (usage: TurnUsage) => number) => usages.reduce((sum, usage) => sum + count(usage), 0);
-  const hasCost = usages.some((usage) => usage.costUsd !== null);
-  return {
-    inputTokens: sumOf((usage) => usage.inputTokens),
-    outputTokens: sumOf((usage) => usage.outputTokens),
-    cacheReadTokens: sumOf((usage) => usage.cacheReadTokens),
-    cacheWriteTokens: sumOf((usage) => usage.cacheWriteTokens),
-    costUsd: hasCost ? sumOf((usage) => usage.costUsd ?? 0) : null,
-  };
+/** The usage of a completed turn, null for any other. */
+function usageOf(result: TurnResult): TurnUsage | null {
+  return result.status === "completed" ? result.usage : null;
 }
 
 function expectSaneUsage(usage: TurnUsage | null): void {

@@ -6,14 +6,13 @@
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import { EngineError, type SessionId } from "harness-bridge";
-import type { ToolResult } from "harness-bridge/tools";
-import { jsonFileRecord, type JsonFileFormat } from "../json.ts";
+import { errorMessage, jsonFileRecord, type JsonFileFormat } from "../json.ts";
 import { zettelkastenDir } from "../zettelkasten/noteFile.ts";
 import { canBeFolder, listNotes, saveNote, searchNotes } from "../zettelkasten/store.ts";
 import { sortNote } from "../zettelkasten/sortNote.ts";
 import { noteIn, writeRequest } from "../zettelkasten/writeRequest.ts";
 import { isConnectionRefused, threadPath } from "./backend.ts";
-import type { AppThreadTool, ToolDeps, ToolFactory } from "./deps.ts";
+import { refusal, type AppThreadTool, type ToolDeps, type ToolFactory } from "./deps.ts";
 import { toolsStateDir } from "./process.ts";
 
 const WRITE_TOOL = "zettelkasten_write";
@@ -24,7 +23,6 @@ const MAX_UNAVAILABLE_ANSWERS = 3;
 const LOST = "was interrupted by a restart of gigachad and is probably not written. Look for it before writing it again.";
 const ZETTELKASTEN = "the user's zettelkasten (\"zk\" for short), their collection of notes for reading up on topics later";
 
-const refusal = (text: string): ToolResult => ({ text, isError: true });
 const textOf = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
 
 type StoredNote = { name: string; title: string; summary: string };
@@ -55,8 +53,6 @@ const WRITES_FORMAT: JsonFileFormat<WritesByStatusKey> = {
   },
   toJson: (writes) => [...writes],
 };
-
-const reasonOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 const isEngineUnavailable = (error: unknown): boolean => error instanceof EngineError && error.code === "unavailable";
 
@@ -145,7 +141,7 @@ export function createZettelkastenTools(deps: ToolDeps, writesPath: string): App
       await showLink(writing, stored);
     } catch (error) {
       if (isInterrupted) return;
-      const reason = reasonOf(error);
+      const reason = errorMessage(error);
       problem = stored ? `was written as ${stored.name}, but its link could not be shown (${reason})` : `was not written: ${reason}`;
     }
     await endWrite(statusKey, writing, problem);

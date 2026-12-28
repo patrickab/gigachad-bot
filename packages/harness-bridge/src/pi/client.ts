@@ -26,6 +26,7 @@ import {
 } from "./wire/protocol";
 import type { ServiceLaunch } from "./wire/serviceLaunch";
 import { readSourceFingerprint } from "./wire/sourceFingerprint";
+import { errorText } from "../values";
 
 const SERVICE_MAIN = fileURLToPath(new URL("./service/main.ts", import.meta.url));
 const SERVICE_START_TIMEOUT_MS = 15_000;
@@ -213,8 +214,7 @@ function sourceFingerprintOnDisk(launch: ServiceLaunch): string {
   try {
     return readSourceFingerprint(launch.extraModules);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new EngineError("unavailable", `The sources of the Pi service cannot be read: ${message}`);
+    throw new EngineError("unavailable", `The sources of the Pi service cannot be read: ${errorText(error)}`);
   }
 }
 
@@ -358,8 +358,7 @@ export class ServiceConnection {
     try {
       this.socket.write(encodeFrame(frame));
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      this.fail(id, new EngineError("invalid_input", message));
+      this.fail(id, new EngineError("invalid_input", errorText(error)));
     }
   }
 
@@ -541,8 +540,7 @@ function openServiceLog(stateDir: string, log: string): number {
     mkdirSync(stateDir, { recursive: true, mode: STATE_DIR_MODE });
     return openSync(log, "a");
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    throw new EngineError("unavailable", `The Pi service cannot start in state dir ${stateDir}: ${message}`);
+    throw new EngineError("unavailable", `The Pi service cannot start in state dir ${stateDir}: ${errorText(error)}`);
   }
 }
 
@@ -584,8 +582,7 @@ function isNotServingError(error: unknown): boolean {
 
 function asUnavailable(error: unknown): EngineError {
   if (error instanceof EngineError) return error;
-  const message = error instanceof Error ? error.message : String(error);
-  return new EngineError("unavailable", `The Pi service cannot be reached: ${message}`);
+  return new EngineError("unavailable", `The Pi service cannot be reached: ${errorText(error)}`);
 }
 
 function connectionClosed(): EngineError {

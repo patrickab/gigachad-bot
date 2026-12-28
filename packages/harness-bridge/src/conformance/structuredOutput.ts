@@ -1,11 +1,11 @@
 // Conformance suite: a turn sent with an output schema ends with the typed value or fails `output_invalid` /
 // `output_missing`, in `awaitTurn` and `turn.ended` alike.
 import { describe, expect, test } from "bun:test";
-import type { JsonSchema, SessionId, TurnResult } from "harness-bridge";
+import type { JsonSchema, TurnResult } from "harness-bridge";
 
 import {
-  createSubjectSession,
   endedResultOf,
+  newSubjectSession,
   useEngine,
   useHarnessCapabilities,
   type ConformanceSubject,
@@ -27,10 +27,8 @@ export function registerStructuredOutputSuite(subject: ConformanceSubject): void
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
     const isStructuredOutputDeclared = () => harnessCapabilities().has("structuredOutput");
 
-    const createSession = async (): Promise<SessionId> => (await createSubjectSession(engine(), subject)).id;
-
     const resultOfReply = async (replyText: string, outputSchema?: JsonSchema): Promise<TurnResult> => {
-      const session = await createSession();
+      const session = await newSubjectSession(engine(), subject);
       const events = engine().events({ session })[Symbol.asyncIterator]();
       try {
         const message = [{ type: "text" as const, text: subject.scenarios.reply(replyText) }];

@@ -18,7 +18,7 @@ export type ToolServerOptions = {
   statePath?: string;
   /** How often a running call reports progress to its client, which else gives up on it; default 15 s. */
   progressIntervalMs?: number;
-  /** Gets every status line and notice a tool sets or raises, of every session; no transcript holds them. */
+  /** Gets every status line and notice set or raised on this server, of every session; no transcript holds them. */
   onThreadItem?(part: ThreadItemPart): void;
   /** Pools whose messages this server delivers to sessions; they belong to this server alone. */
   messagePools?: MessagePools;
@@ -51,11 +51,6 @@ export type ToolContext = {
   role: string;
   /** Aborts when the caller cancels the call, its HTTP request ends before the result, or the server closes. */
   signal: AbortSignal;
-  /** Wakes the session with a line of 1 to 500 characters. As `status` and `notice`, usable after `call` returned. */
-  wake(line: string): Promise<void>;
-  /** `text: null` clears the line. */
-  status(key: string, text: string | null): void;
-  notice(notice: Omit<Notice, "origin">): void;
 };
 
 export type ToolResult = {
@@ -76,7 +71,7 @@ export type ToolImage = {
 
 export type ThreadItemPart = {
   session: SessionId;
-  /** When the tool set or raised it, ISO 8601. */
+  /** When it was set or raised, ISO 8601. */
   at: string;
   item: ({ type: "status" } & StatusLine) | ({ type: "notice" } & Notice);
 };
@@ -97,7 +92,7 @@ export interface ToolServer {
   revoke(session: SessionId): Promise<void>;
   /** `wake`: a line of 1 to 500 characters is text and summary at once and asks for a reaction. */
   wake(session: SessionId, wake: string | WakeContext): Promise<void>;
-  /** Sets (`text` a string) or clears (`null`) a status line of `session`, e.g. for background work after a call. */
+  /** Sets (`text` a string) or clears (`null`) a status line of `session`, e.g. for work a tool call started. */
   status(session: SessionId, key: string, text: string | null): void;
   notice(session: SessionId, notice: Omit<Notice, "origin">): void;
   /** Stops listening, ends open event streams and running calls (their `signal` aborts); idempotent. Bound tokens stay in `statePath`. */
