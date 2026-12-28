@@ -1,8 +1,14 @@
+from concurrent.futures import ThreadPoolExecutor
+import fcntl
 from pathlib import Path
+import threading
 
 import pytest
 
+from lib.host_files.disk_files import DiskFiles
 from lib.host_files.latex_references import rewrite_references
+from tests.support.file_roots import mounted_roots
+from tests.support.scope import RecordingScope
 
 
 def project(tmp_path, files: dict[str, str | bytes]):
@@ -239,6 +245,35 @@ def test_build_output_git_and_dependency_folders_are_not_touched(tmp_path):
 
     untouched = (".latex-build/main.tex", ".git/hooks/x.tex", "node_modules/pkg/x.tex", "main.aux")
     assert [text(folder, name) for name in untouched] == [content] * 4
+
+
+def test_a_save_beside_the_rewrite_is_not_lost(tmp_path, monkeypatch):
+    original = "\\input{ch/one}\n"
+    folder = project(tmp_path, {"main.tex": original})
+    main = folder / "main.tex"
+    roots = mounted_roots(folder)
+    rewrite_waits_or_ended = threading.Event()
+    lock_file, write_file = fcntl.flock, roots.write
+
+    def announcing_flock(file, operation):
+        if threading.current_thread() is not threading.main_thread():
+            rewrite_waits_or_ended.set()
+        lock_file(file, operation)
+
+    with ThreadPoolExecutor(max_workers=1) as other_thread:
+
+        def write_once_the_rewrite_began(path, content):
+            """Hold the save between its read and its write."""
+            rewrite = other_thread.submit(rename, folder, "ch/one.tex", "ch/two.tex")
+            rewrite.add_done_callback(lambda _: rewrite_waits_or_ended.set())
+            assert rewrite_waits_or_ended.wait(timeout=30)
+            return write_file(path, content)
+
+        monkeypatch.setattr(fcntl, "flock", announcing_flock)
+        monkeypatch.setattr(roots, "write", write_once_the_rewrite_began)
+        DiskFiles(roots, RecordingScope()).write_over(str(main), f"{original}New text.\n", original)
+
+    assert text(folder) == "\\input{ch/two}\nNew text.\n"
 
 
 def test_a_file_that_is_not_utf8_is_skipped_and_the_others_still_follow(tmp_path):

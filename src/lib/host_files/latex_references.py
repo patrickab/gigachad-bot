@@ -1,5 +1,6 @@
 """Repoints the references a LaTeX project holds to a file that was renamed."""
 
+from functools import partial
 import io
 import logging
 import os
@@ -7,6 +8,7 @@ from pathlib import Path
 import re
 
 from lib.host_files import latex
+from lib.host_files.disk_files import rewrite_text
 
 logger = logging.getLogger(__name__)
 
@@ -36,6 +38,7 @@ def rewrite_references(folder: Path, renamed_from: Path, renamed_to: Path) -> li
     - A reference keeps its form, without an extension or with `./`, as long as it still finds the renamed file
     - Commented-out references stay, `% !TEX root` lines are repointed
     - A file that cannot be read, decoded or written is logged and skipped
+    - Blocks while a save of one of these files runs, so never call it on the event loop
     """
     source = Path(os.path.normpath(renamed_from))
     target = Path(os.path.normpath(renamed_to))
@@ -44,10 +47,9 @@ def rewrite_references(folder: Path, renamed_from: Path, renamed_to: Path) -> li
     rewritten = []
     for file in _source_files(folder):
         try:
-            text = file.read_bytes().decode("utf-8")
-            updated = _rewritten(text, file, folder, source, target) if source.stem in text else text
-            if updated != text:
-                file.write_bytes(updated.encode("utf-8"))
+            is_mentioning_source = source.stem in file.read_bytes().decode("utf-8")
+            follow_rename = partial(_rewritten, file=file, folder=folder, source=source, target=target)
+            if is_mentioning_source and rewrite_text(file, follow_rename):
                 rewritten.append(file)
         except (OSError, UnicodeDecodeError) as error:
             logger.warning("Skipped the references in %s: %s", file, error)
