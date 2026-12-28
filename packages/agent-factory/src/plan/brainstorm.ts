@@ -6,14 +6,13 @@
  * The role tables live here, not in memory-store's log: they name this repository's Logs, which the package cannot know
  * `from` is the only link of origin: every `from` id is checked to name a live record when written; a question is answered
  * while a live decision's `from` names it (`brainstorm-graph.ts` derives it), so nothing is kept in step by hand.
- * A plan's `after` holds links to other plans written before links named goals: no role writes it, only `plan-links.ts`
- * reads it and turns its lines into links of goals.
+ * A plan's `after` holds the links between plans of old records: no role writes it and it links nothing.
  * A specification's `after` is the only home of its goal's links (contract wave-links): every write that sets it or
  * `plan_name` is refused when `linkFaults` finds a fault in the state the whole write ends in. A record stored before the
  * field existed stays without it when read, since only then its links are taken from its `from`: never fill in a default.
  * `withPlanRecordsLock` keeps a plan's start apart from writes of approvals and names, and from giving a goal a wave or
  * the start of one. A write of an approval or name takes it itself, so its holder must make none, only writes of other
- * fields (the start's `factory_plans`, `target` and `after`).
+ * fields (the start's `factory_plans` and `target`).
  * A plan's `target`, the branch its store in this repository lands on, is stored by the same write that approves it, so
  * that no start sees the approval without it; which branch that is, the caller of `approvingBrainstorm` says, since a
  * session's workspace is out of reach here.
@@ -158,7 +157,7 @@ const planRecord = formattedRecord("plan", {
   validate: validatePlanWrite,
   fields: {
     plan_name: line({ describe: "the plan's name" }),
-    after: lines({ describe: "links to other plans written before links named goals; the factory turns them into links of its specifications", editable: false }),
+    after: lines({ describe: "links to other plans that old records hold; they link nothing", editable: false }),
     approved: choice(["yes", "no"], { describe: "yes once the user approved the plan" }),
     architect: choice(["yes", "no"], { describe: "yes: the architect writes the contracts between the specifications before their waves start", initial: "no" }),
     factory_plans: lines({ describe: "factory plan stores the approval created for this plan; only the approval writes it", editable: false }),

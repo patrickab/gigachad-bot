@@ -42,7 +42,7 @@ async function plannedRepo() {
   const { logs } = await openBrainstorm(repo, OWN_SESSION);
 
   /** An approved plan with one specification in `specificationRepo` ("": this repository); answers its record id. */
-  const plan = async (planName: string, record: { after?: string[]; approved?: "yes" | "no" } = {}, specification: { repo?: string; title?: string; after?: string[] } = {}): Promise<string> => {
+  const plan = async (planName: string, record: { approved?: "yes" | "no" } = {}, specification: { repo?: string; title?: string; after?: string[] } = {}): Promise<string> => {
     await logs.specification.add({ plan_name: planName, title: `feat: ${planName}`, requirements: ["REQ"], ...specification }, "user");
     return (await logs.plan.add({ plan_name: planName, approved: "yes", ...record }, "user")).id;
   };
@@ -95,15 +95,15 @@ test("only the due plans start, as their own session, and one failing start leav
   expect(await ownerNotes(landed.waveId)).toEqual([expect.stringContaining("(failing)")]);
 }, 30_000);
 
-test("two plans queued behind a third by plan links both start, their first waves queued behind its last ones", async () => {
+test("plans whose goals link across unstarted plans all start in one sweep, their waves queued behind the linked goals", async () => {
   const { repo, plan } = await plannedRepo();
   const { logs } = await openBrainstorm(repo);
   const goal = async (planName: string, after: string[]) => (await logs.specification.add({ plan_name: planName, title: "feat: last", requirements: ["REQ"], after }, "user")).id;
-  const third = await plan("third");
+  await plan("third");
   const lastOfThird = await goal("third", ["specification-1"]);
-  await plan("one", { after: [`${third}: its API`] });
+  await plan("one", {}, { after: [`${lastOfThird}: its API`] });
   const secondOfOne = await goal("one", ["specification-3"]);
-  await plan("two", { after: [third] });
+  await plan("two", {}, { after: [lastOfThird] });
 
   const { due } = await startDuePlans(repo, {});
 

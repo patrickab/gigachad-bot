@@ -8,7 +8,6 @@
  * (`wave-links.ts`), of any plan.
  * - A plan belongs to the session its record names first, whoever approves it: its store, architect and new waves report
  *   there (`settleOwner`)
- * - Links between plans written before links named goals become links of goals before any start (`plan-links.ts`)
  * - A plan starts by naming its stores in its record (`claimPlanStart`), under the lock that writes of approvals and names
  *   take, before anything of the start exists: a call that finds a claimed store, a wave's central branch or its runner
  *   missing or half made completes it
@@ -69,7 +68,6 @@ import { upstreamText } from "../wave-graph/upstreams.ts";
 import { readSupervisorBinding } from "../agents/tool-server.ts";
 import { architectContracts, architectJob, architectPending, startArchitect } from "./architect.ts";
 import { findBrainstorm, lookBrainstorm, sessionsOf, stoppedStores, withPlanRecordsLock, type Brainstorm } from "./brainstorm.ts";
-import { tellDroppedPlanLinks, turnPlanLinks } from "./plan-links.ts";
 import { supervisorOf } from "./plan-supervisors.ts";
 import { hasEverLanded, planStandings, planStoreWaves, type PlanStanding } from "./plan-standing.ts";
 import { approvedSpecifications, elsewhereWithWave, goalUpstreams, holdingDeclaration, requireStartable, type GoalUpstreams, storeOf, storeTarget, waveDependencies, type ApprovedPlan, type ApprovedSpecification } from "./plan-startable.ts";
@@ -137,11 +135,10 @@ async function standingOf(brainstorm: Brainstorm, planId: string): Promise<PlanS
 /**
  * Claims the start of the approved plan `planName`: names a store per repository of its specifications in its record,
  * which marks it as started, and the target it lacks, before any of them exists; every refusal comes before the claim.
- * Links between plans become links of goals first. Answers the claimed plan, null when it is not approved.
+ * Answers the claimed plan, null when it is not approved.
  */
 function claimPlanStart(brainstorm: Brainstorm, planName: string): Promise<ApprovedPlan | null> {
   return withPlanRecordsLock(brainstorm.repo, async () => {
-    await turnPlanLinks(brainstorm);
     const approved = await approvedSpecifications(brainstorm, planName);
     if (approved === null) return null;
     await requireStartable(planName, approved);
@@ -399,10 +396,10 @@ async function requireGoalUnchanged(brainstorm: Brainstorm, planName: string, sp
  * repository, its own or that of a goal without a wave it builds on, has not merged or the store's architect is pending;
  * answers the tags declared. A goal that left the plan or got other links since `approved` was read is left out: the next
  * start declares it. A new wave gets a plan note naming the specifications of its repository that have a wave, yet no
- * builds-on path to or from its specification; the plan's first wave also one on the plan links that were dropped.
+ * builds-on path to or from its specification.
  */
 async function declareWaves(brainstorm: Brainstorm, planName: string, approved: ApprovedPlan, upstreams: ReadonlyMap<string, GoalUpstreams>, architected: Map<string, SpecificationContracts[]>, context: { origin?: string; env?: RunnerEnv }): Promise<string[]> {
-  const { specifications, goalTitles, plan } = approved;
+  const { specifications, goalTitles } = approved;
   const waves = await specificationWaves(planName, specifications);
   const byId = new Map(specifications.map((specification) => [specification.id, specification]));
   const withWave = new Set(waves.keys());
@@ -428,7 +425,6 @@ async function declareWaves(brainstorm: Brainstorm, planName: string, approved: 
     });
     if (started === null) continue;
     declared.push(tag);
-    if (withWave.size === 0) await tellDroppedPlanLinks(brainstorm, plan.id, started.wave.id);
     const isUnlinked = (other: ApprovedSpecification) =>
       other.repo === specification.repo && withWave.has(other.id) && !buildsOnPath(byId, specification.id, other.id) && !buildsOnPath(byId, other.id, specification.id);
     const unlinked = specifications.filter(isUnlinked);
