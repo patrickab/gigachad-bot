@@ -1,31 +1,19 @@
 // When a view's read runs: on showing, on notices of its topics over a fake socket, and on the slow repeat.
 import { act, cleanup, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { sendNotice } from "@/__tests__/fakeNoticeSocket"
+import { latestSocket, stubFakeSocket, FakeSocket } from "@/__tests__/fakeSocket"
 import { useFactoryNotices } from "@/hooks/useFactoryNotices"
 import type { FactoryTopic } from "@/lib/client"
-
-class FakeSocket {
-  static instances: FakeSocket[] = []
-  onopen: (() => void) | null = null
-  onmessage: ((event: { data: unknown }) => void) | null = null
-  onclose: (() => void) | null = null
-
-  constructor() {
-    FakeSocket.instances.push(this)
-  }
-
-  close() {}
-}
 
 const REST_MS = 2_000
 const MINUTES_MS = 5 * 60_000
 const FALLBACK_MS = 45_000
-const latestSocket = () => FakeSocket.instances.at(-1)!
 const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const settle = () => advance(0)
 
 async function notify(topics: FactoryTopic[] = ["task:1"]) {
-  act(() => latestSocket().onmessage?.({ data: JSON.stringify({ type: "factory_changed", topics }) }))
+  act(() => sendNotice(topics))
   await settle()
 }
 
@@ -50,7 +38,8 @@ async function mountReader(props: Partial<ReaderProps> = {}) {
     ({ read, topics = ["task:1"], ...options }: ReaderProps) => useFactoryNotices(read, { topics, ...options }),
     { initialProps },
   )
-  act(() => latestSocket()?.onopen?.())
+  // A view that is not shown opens no socket
+  act(() => FakeSocket.instances.at(-1)?.open())
   await advance(REST_MS)
   return { read, unmount, update: (changed: Partial<ReaderProps>) => rerender({ ...initialProps, ...changed }) }
 }
@@ -64,8 +53,7 @@ function slowRead() {
 
 beforeEach(() => {
   vi.useFakeTimers()
-  FakeSocket.instances = []
-  vi.stubGlobal("WebSocket", FakeSocket)
+  stubFakeSocket()
 })
 
 afterEach(() => {
@@ -97,9 +85,9 @@ describe("useFactoryNotices", () => {
 
   it("reads once after a reopened connection", async () => {
     const { read } = await mountReader()
-    act(() => latestSocket().onclose?.())
+    act(() => latestSocket().drop())
     await advance(REST_MS)
-    act(() => latestSocket().onopen?.())
+    act(() => latestSocket().open())
     await advance(MINUTES_MS)
     expect(read).toHaveBeenCalledTimes(2)
   })

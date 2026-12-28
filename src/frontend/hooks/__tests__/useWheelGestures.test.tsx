@@ -50,7 +50,6 @@ describe("in the desktop app", () => {
   const invoke = vi.fn(async (_command: string) => undefined)
 
   beforeAll(() => {
-    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} })
     vi.stubGlobal("__GIGACHAD_DESKTOP__", { mode: "prod", serverOrigin: null })
     createDesktopPlatform(window, { invoke })
   })

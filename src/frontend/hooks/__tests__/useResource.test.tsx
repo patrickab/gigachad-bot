@@ -1,3 +1,4 @@
+// How views load a shared resource: on mount or only when empty, with retries, aborts and late failures.
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { useQuietResource, useResourceOnMount } from "@/hooks/useResource"
@@ -19,14 +20,16 @@ function deferredResource<T>(initial: T | undefined) {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
-    load: (signal) => new Promise<T>((resolve, reject) => {
+    load: (signal) => {
+      const { promise, resolve, reject } = Promise.withResolvers<T>()
       const settle = (next: T) => {
         value = next
         listeners.forEach((listener) => listener())
         resolve(next)
       }
       loads.push({ signal, resolve: settle, reject })
-    }),
+      return promise
+    },
     invalidate: () => {},
     reread: () => {},
     set: (next) => { value = next },

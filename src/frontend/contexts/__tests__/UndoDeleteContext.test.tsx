@@ -1,3 +1,4 @@
+// The undo window of a deletion: undone, committed, refused, superseded or cut short by leaving the page.
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { UndoDeleteProvider, useUndoDelete } from "../UndoDeleteContext"
@@ -53,10 +54,8 @@ it("a second delete commits the first before starting its own undo window", asyn
 
 it("keeps an earlier deletion hidden while a second item is undoable", async () => {
   vi.useFakeTimers()
-  let finishFirst!: () => void
-  const run = vi.fn((key: string) => key === "one"
-    ? new Promise<void>((resolve) => { finishFirst = resolve })
-    : Promise.resolve())
+  const firstDelete = Promise.withResolvers<void>()
+  const run = vi.fn((key: string) => key === "one" ? firstDelete.promise : Promise.resolve())
   mount(run)
   fireEvent.click(screen.getByText("Delete first"))
   fireEvent.click(screen.getByText("Delete second"))
@@ -66,7 +65,7 @@ it("keeps an earlier deletion hidden while a second item is undoable", async () 
   fireEvent.click(screen.getByRole("button", { name: "Undo" }))
   expect(screen.getByText("first hidden")).toBeTruthy()
   expect(screen.getByText("second visible")).toBeTruthy()
-  await act(async () => { finishFirst() })
+  await act(async () => { firstDelete.resolve() })
   expect(screen.getByText("first visible")).toBeTruthy()
 })
 
