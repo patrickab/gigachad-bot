@@ -18,7 +18,7 @@ vi.mock("@/lib/client/streams/fileWatch", async (importOriginal) => ({
 
 const NOTE = "note/x.md"
 const DOCUMENT_KEYS = [NOTE, "project/proj/document/x.md", "graph/proj/backend/api.c4"]
-const WORKSPACE = { created: [], folder: null, model: { errors: [], kinds: [], elements: [], views: [], tree: [] } }
+const WORKSPACE = { created: [], folder: null, model: { errors: [], unreadableLayouts: [], kinds: [], elements: [], views: [], tree: [] } }
 
 const store = { text: "", isFailing: false, reads: 0 }
 
