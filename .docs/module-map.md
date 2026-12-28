@@ -648,7 +648,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── completion-bridge/                        Package that runs the app's chat completions, model list and provider quota through Pi's model library and logins.
 │   │   ├── README.md                             Guide to the completion-bridge package: its entries, how to call a bridge and how to add an adapter.
 │   │   ├── bunfig.toml                           A temp folder of the run's own, removed with it.
-│   │   ├── package.json                          Package manifest of completion-bridge: its four public entries, dependencies and check scripts.
+│   │   ├── package.json                          Package manifest of completion-bridge: its three public entries, dependencies and check scripts.
 │   │   ├── src/                                  Runs chat completions for genai-host behind one interface, through Pi's model library and logins.
 │   │   │   ├── conformance/                      Shared test suite that every chat-completion adapter must pass, so that adapters stay interchangeable.
 │   │   │   │   ├── index.ts                      Shared test suite that every chat-completion adapter must pass, run against a scripted fake provider.
@@ -1084,7 +1084,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── reports/                                  ?
 │   │   ├── 2026-12-27-1332-analysis.md           First performance report: the baseline figures of the app's key waits on dev that later rounds compare with.
 │   │   ├── 2026-12-27-1523-analysis.md           ?
-│   │   └── 2026-12-27-1523-optimization.md       ?
+│   │   ├── 2026-12-27-1523-optimization.md       ?
+│   │   └── factory/                              ?
+│   │       ├── 2026-12-28-0805-analysis.md       ?
+│   │       └── 2026-12-28-0805-optimization.md   ?
 │   ├── review_records.py                         Keeps the agent factory's reviews and the app's translations of them, so that they can be judged and run again.
 │   ├── store.py                                  Read performance records and daily summaries as polars frames with the columns of `RECORD_SCHEMA` and `SUMMARY_SCHEMA`.
 │   └── tsconfig.json                             ?

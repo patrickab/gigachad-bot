@@ -1,12 +1,12 @@
 # `packages/completion-bridge/package.json`
 
-Package manifest of completion-bridge: its four public entries, dependencies and check scripts.
+Package manifest of completion-bridge: its three public entries, dependencies and check scripts.
 
 Consumes:
 - The Pi SDK packages as `*`, so that they resolve to the one copy the repository's workspace installs
 
 Provides:
-- The entries `.`, `./pi`, `./omp` and `./conformance`; consumers compile the TypeScript sources directly, there is no build
+- The entries `.`, `./pi` and `./api-credits-extension`; consumers compile the TypeScript sources directly, there is no build
 - The scripts `types` and `test`
 
 Invariants:
