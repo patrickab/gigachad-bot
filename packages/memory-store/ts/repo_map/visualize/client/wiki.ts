@@ -1,17 +1,4 @@
-/**
- * The right panel (region `#wiki`): the store's page of the selected node (contract explorer-api `NodePage`).
- *
- * - Shows at once what the graph node holds (wiki-lib's stand-in), then the page when its load answers; a page of the
- *   static copy is taken from its document without a stand-in. A failed load shows its message in the stand-in
- * - Pages are kept until the next `repository` or `graph` event; an answer from before that event, or for a selection
- *   already left, is never shown (one of the latter is still kept)
- * - A new selection scrolls to the top; a graph reload keeps the shown page until the fresh page replaces it, and
- *   that replacement keeps the scroll position and the interface rows the reader opened (matched by name)
- * - A click on a `[data-id]` link is `app.select(id, "page")`
- * - Markdown goes through marked followed by DOMPurify (globals of the vendored classic scripts, declared below);
- *   every other string is escaped by wiki-lib.ts, which builds all HTML
- * - A failed first load of the graph is not shown here: client.ts shows it, this panel then sees no graph
- */
+/** The page panel: shows the selected node's page, and until it has arrived what the graph tells of the node. */
 import type { NodePage } from "../types.ts";
 import type { ExplorerApp, ExplorerEvent } from "./app.ts";
 import { fetchDocument, staticDocument } from "./data.ts";
@@ -34,11 +21,10 @@ let app: ExplorerApp;
 let region: HTMLElement;
 let context: PageContext;
 
-/** Pages of the current graph by node id. */
+/** Of the current graph, by node id. */
 const pages = new Map<string, NodePage>();
-/** Node ids whose served page is being requested for the current graph. */
 const requestedIds = new Set<string>();
-/** Counts `repository` and `graph` events, so an answer from before the last one is recognised and dropped. */
+/** Bumped on every `repository` and `graph` event, so that a page requested before it is dropped. */
 let graphGeneration = 0;
 
 export function mountWiki(wikiRegion: HTMLElement, explorerApp: ExplorerApp): void {
@@ -147,7 +133,7 @@ async function requestPage(id: string): Promise<void> {
   }
 }
 
-/** Re-render the shown node's page where the reader left it: same scroll position, same interface rows open. */
+/** Keeps the scroll position and the interface rows the reader opened. */
 function showKeepingPlace(show: () => void): void {
   const scrollTop = region.scrollTop;
   const openInterfaceNames = new Set([...interfaceRows()].filter((row) => row.open).map(interfaceName));

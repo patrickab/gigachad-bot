@@ -1,13 +1,6 @@
 /**
- * What a scout that writes or checks overviews is shown of a directory: its view text, the text's estimated tokens
- * and the grouping of directories by a token target.
- *
- * - Consumes repo-map's package entry: `readRepository` (one whole read per call for views and their detail) and
- *   `directoryMapViewOf` + `renderMapViews` (repo-map's own rendering of a full directory view)
- * - Provides the view texts, sizes and groups, and the depth and parent of a directory path, to the overviews pass and
- *   the check of overviews
- * - Directory paths are repo-map's: "" is the root, no leading "./", no trailing "/"
- * - Tokens are an estimate (characters / 4): this code has no tokenizer and calls none
+ * What a scout that writes or checks overviews is shown of a directory: the view text, its estimated tokens and the
+ * grouping of directories by a token target. Directory paths are repo-map's: "" is the root, no trailing "/".
  */
 import { directoryMapViewOf, readRepository, renderMapViews } from "../index.ts";
 import type { DirectoryMapView, DirectoryView, FileView, RepositorySnapshot } from "../index.ts";
@@ -15,18 +8,16 @@ import type { DirectoryMapView, DirectoryView, FileView, RepositorySnapshot } fr
 const ROOT_DIRECTORY = "";
 const CHARACTERS_PER_TOKEN = 4;
 
-/** A directory of the map with the estimated tokens of its view text; path "" = the root. */
 export interface SizedDirectory {
   path: string;
+  /** Estimated tokens of the view text. */
   tokens: number;
 }
 
-/** The number of segments of a directory path; the root "" is 0. */
 export function depthOf(directoryPath: string): number {
   return directoryPath === ROOT_DIRECTORY ? 0 : directoryPath.split("/").length;
 }
 
-/** The directory holding `path`; the root "" for a top-level path. */
 export function parentOf(path: string): string {
   const lastSlash = path.lastIndexOf("/");
   return lastSlash === -1 ? ROOT_DIRECTORY : path.slice(0, lastSlash);
@@ -36,7 +27,6 @@ function noteSection(title: string, lines: readonly string[]): string[] {
   return lines.length === 0 ? [] : [`${title}:`, ...lines.map((line) => `- ${line}`)];
 }
 
-/** Each own file's description and the note parts that show how files connect and what breaks, under the file's path; files without a note are left out. */
 function fileNoteLines(files: readonly FileView[]): string[] {
   return files.flatMap((file) => {
     if (file.note === null) return [];
@@ -54,7 +44,6 @@ function fileNoteLines(files: readonly FileView[]): string[] {
   });
 }
 
-/** Each direct subdirectory's overview description, under the subdirectory's path. */
 function subdirectoryLines(subdirectories: readonly DirectoryView[]): string[] {
   return subdirectories.flatMap((subdirectory) => {
     if (subdirectory.overview === null) return [];
@@ -62,10 +51,6 @@ function subdirectoryLines(subdirectories: readonly DirectoryView[]): string[] {
   });
 }
 
-/**
- * How the directory connects, which repo-map's text for agents leaves out: the directories it imports from and is
- * imported by, then each own file's imports inside the directory.
- */
 function importLines(view: DirectoryMapView, ownFiles: readonly FileView[]): string[] {
   const prefix = view.path === ROOT_DIRECTORY ? "" : `${view.path}/`;
   const label = (path: string) => (path === ROOT_DIRECTORY ? "./" : `${path}/`);
@@ -81,7 +66,7 @@ function importLines(view: DirectoryMapView, ownFiles: readonly FileView[]): str
   return sections.length === 0 ? [] : ["", ...sections];
 }
 
-/** What the snapshot adds to repo-map's rendering of one directory: note parts and descriptions it does not print. */
+/** What repo-map's rendering of a directory leaves out: its imports, note parts and subdirectory descriptions. */
 function detailText(snapshot: RepositorySnapshot, view: DirectoryMapView): string {
   const directoryPath = view.path;
   const ownFiles = snapshot.files.filter((file) => parentOf(file.path) === directoryPath);
@@ -91,7 +76,7 @@ function detailText(snapshot: RepositorySnapshot, view: DirectoryMapView): strin
   return [...importLines(view, ownFiles), ...fileNoteLines(ownFiles), ...subdirectoryLines(subdirectories)].join("\n");
 }
 
-/** The view text of each of `directories` as the map is now: path -> text. */
+/** Maps each directory to its view text. */
 export async function readDirectoryViewTexts(
   repositoryDir: string,
   directories: readonly string[],
@@ -107,12 +92,11 @@ export async function readDirectoryViewTexts(
   return viewTexts;
 }
 
-/** Pure: characters / 4, rounded up. An estimate: this code has no tokenizer and calls none. */
 export function estimatedTokens(text: string): number {
   return Math.ceil(text.length / CHARACTERS_PER_TOKEN);
 }
 
-/** Pure: consecutive runs of `directories` (sorted by path, code unit): a directory joins the open run unless the run is non-empty and adding it would exceed targetTokens. */
+/** Groups consecutive directories up to `targetTokens`; a single larger one is a group of its own. */
 export function groupDirectories(directories: readonly SizedDirectory[], targetTokens: number): SizedDirectory[][] {
   const runs: SizedDirectory[][] = [];
   let openRun: SizedDirectory[] = [];

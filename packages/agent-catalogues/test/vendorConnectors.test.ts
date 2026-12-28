@@ -1,4 +1,3 @@
-// The hand-picked connectors, read through their catalogue as the store reads it.
 import { describe, expect, test } from "bun:test";
 import { parseConnector, type Connector } from "harness-bridge";
 import { vendorConnectors } from "../src/vendorConnectors";

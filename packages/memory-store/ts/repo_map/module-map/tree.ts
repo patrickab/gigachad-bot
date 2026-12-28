@@ -1,28 +1,19 @@
 /**
- * The tree of the module map: every tracked file and its folders, minus test files, submodules and ignored files.
- *
- * - Consumes the git helpers of ts/git.ts; provides ModuleTree, readTree (index and disk), readTreeAt (a commit) and
- *   the ignore file's name to ts/notes/kept-snapshot.ts, which watches what readTree reads
- * - Both reads apply one rule; they differ only in where the files and the ignored files come from
- * - Ignored files: what default.repomapignore (every repository) and the repository's own .repomapignore exclude; the own
- *   one is read last, so its `!pattern` brings a file back
- * - A folder path ends in '/'; all paths are root-relative and sorted
- * - The `.docs/` folder (isDocumentationPath; the default render location included) is no part of the map: left out like
- *   ignored files, so hand-written docs and a committed render never change any read
- * - readGraphFiles: the files of the import graph of ts/affected-tests.ts, test files kept and the defaults not applied, since
- *   a test may reach code through a fixture or generated file; it never
- *   changes what readTree and readTreeAt answer, so test files stay out of the map
+ * Decides which files belong to a repository's map: the tracked ones without submodules, tests, `.docs/` and what the
+ * default ignore list and the repository's own `.repomapignore` exclude. The own list can bring a file back with `!pattern`.
  */
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, lstatSync, readFileSync } from "node:fs";
+import { join, resolve } from "node:path";
 import { directoriesAbove } from "../analysis/languages/unit.ts";
+import { recordFileRead } from "../file-reads.ts";
 import { ignoredFilesAt, ignoredTrackedFiles, repositoryRoot, trackedFiles, trackedFilesAt } from "../git.ts";
 
 /** The repository's own ignore file, in its root. */
-export const IGNORE_FILE_NAME = ".repomapignore";
+const IGNORE_FILE_NAME = ".repomapignore";
 const DEFAULT_IGNORE_FILE = join(import.meta.dirname, "default.repomapignore");
 const TEST_FILE_NAMES = [/\.test\./, /\.spec\./, /_test\./, /^test_.*\.py$/];
 const TEST_FOLDER_NAMES = new Set(["test", "tests", "__tests__"]);
+// Left out of the map: a render committed there must not change the next read
 const DOCUMENTATION_FOLDER = ".docs/";
 const RENDERED_MODULE_MAP_PATH = ".docs/module-map.md";
 const RENDERED_PAGES_FOLDER = ".docs/map/";
@@ -37,9 +28,11 @@ export function isDocumentationPath(path: string): boolean {
   return path.startsWith(DOCUMENTATION_FOLDER);
 }
 
+/** Root-relative sorted paths; a folder ends in "/". */
 export interface ModuleTree {
-  paths: string[];
-  excluded: string[];
+  readonly paths: readonly string[];
+  /** Tracked files left out of the map, and the folders that hold nothing else. */
+  readonly excluded: readonly string[];
 }
 
 /** Folders above `files`, each with a trailing '/'. */
@@ -51,10 +44,20 @@ function foldersAbove(files: string[]): Set<string> {
   return folders;
 }
 
-/** The .repomapignore of the repository at `root`, as a list: empty when it has none. */
 function ownIgnoreFiles(root: string): string[] {
   const ignoreFile = join(root, IGNORE_FILE_NAME);
+  recordFileRead(ignoreFile);
   return existsSync(ignoreFile) ? [ignoreFile] : [];
+}
+
+/** The git index of the checkout at `root`, in `.git/` or where the `.git` file of a linked worktree points. */
+function indexFileOf(root: string): string {
+  const gitEntry = join(root, ".git");
+  const isPointer = lstatSync(gitEntry, { throwIfNoEntry: false })?.isFile() ?? false;
+  if (!isPointer) return join(gitEntry, "index");
+  recordFileRead(gitEntry);
+  const gitDirectory = /^gitdir: (.+)$/m.exec(readFileSync(gitEntry, "utf8"))?.[1];
+  return join(resolve(root, gitDirectory?.trim() ?? gitEntry), "index");
 }
 
 /** Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder. */
@@ -66,7 +69,6 @@ export function isTestFile(file: string): boolean {
   return hasTestName || isInTestFolder;
 }
 
-/** The module tree of `files`: test files, `.docs/` files and `ignoredFiles` out, folders they empty listed as excluded. */
 function moduleTreeOf(files: string[], ignoredFiles: Iterable<string>): ModuleTree {
   const ignored = new Set([...files.filter(isTestFile), ...files.filter(isDocumentationPath), ...ignoredFiles]);
 
@@ -80,15 +82,19 @@ function moduleTreeOf(files: string[], ignoredFiles: Iterable<string>): ModuleTr
   return { paths, excluded };
 }
 
-/** Read the whole repository's module tree from the index. */
+/** The module tree of the files in the index. */
 export async function readTree(repositoryDir: string): Promise<ModuleTree> {
   const root = await repositoryRoot(repositoryDir);
+  recordFileRead(indexFileOf(root));
   const ignoreFiles = [DEFAULT_IGNORE_FILE, ...ownIgnoreFiles(root)];
   const [files, ignoredFiles] = await Promise.all([trackedFiles(root), ignoredTrackedFiles(root, ignoreFiles)]);
   return moduleTreeOf(files, ignoredFiles);
 }
 
-/** Every file of the index minus `.docs/` files and what the repository's .repomapignore excludes, test files included, sorted. */
+/**
+ * The files of the import graph, sorted: test files are kept and the default ignore list is not applied, since a test can
+ * reach code through a fixture or a generated file.
+ */
 export async function readGraphFiles(repositoryDir: string): Promise<string[]> {
   const root = await repositoryRoot(repositoryDir);
   const [files, ignoredPaths] = await Promise.all([trackedFiles(root), ignoredTrackedFiles(root, ownIgnoreFiles(root))]);
@@ -96,7 +102,7 @@ export async function readGraphFiles(repositoryDir: string): Promise<string[]> {
   return files.filter((file) => !isDocumentationPath(file) && !ignoredFiles.has(file)).sort();
 }
 
-/** The module tree of `commit`: the rule of readTree on the tree and the .repomapignore of that commit. */
+/** The module tree of the files of `commit`, by the `.repomapignore` of that commit. */
 export async function readTreeAt(repositoryDir: string, commit: string): Promise<ModuleTree> {
   const [files, ignoredFiles] = await Promise.all([
     trackedFilesAt(repositoryDir, commit),

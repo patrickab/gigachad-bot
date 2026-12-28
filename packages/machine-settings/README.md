@@ -41,7 +41,10 @@ reserved: 8
 scripts/machine-settings.sh               # every entry: name, value, source, tab-separated
 scripts/machine-settings.sh --json        # {"cores": {"value": 16, "source": "hardware"}, ...}
 scripts/machine-settings.sh get tailnet   # the value alone, an empty line when unset
+scripts/machine-settings.sh scarce        # true or false: is the machine scarce of CPU or memory now
 ```
+
+- Scarce: load above `cores`, or available memory below `appStopBelowMb`; unknown available memory never counts
 
 - Sources: `file`, `hardware` (derived from this machine), `default`, `unset`
 - Exit 2 with the reason on stderr and nothing on stdout: a refused file or a wrong argument
@@ -50,13 +53,13 @@ scripts/machine-settings.sh get tailnet   # the value alone, an empty line when 
 ## From TypeScript
 
 ```ts
-import { machineSettings, machineSettingSources } from "machine-settings";
+import { isMachineScarce, machineSettings, machineSettingSources } from "machine-settings";
 
 const { name, tailnet } = machineSettings();
 const host = tailnet === null ? null : `${name}.${tailnet}`;
 ```
 
-- Both throw `MachineFileError` for a refused file
+- All three throw `MachineFileError` for a refused file
 - Tests set `GIGACHAD_MACHINE_FILE` to a file of their own or a path that does not exist, never the developer's file
 - `src/entries.ts` is the one declaration of entries, defaults and rules: a new entry goes there and into the table above
 

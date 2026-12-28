@@ -1,10 +1,7 @@
 // What the conformance suite runs against: an adapter over a stubbed provider that the suite scripts and observes.
-// - The seam between the suite (this directory) and each adapter's stub (`test/pi`); types only.
-// - `refuse` and `break` fail as the real provider behind the adapter does, so the adapter's own mapping is what is tested.
-// - A subject reaches loopback at most: no binary, model, login or network.
+// A subject reaches loopback at most and fails as the adapter's real provider does.
 import type { Completer, ThinkingLevel } from "../index";
 
-/** What the stubbed provider does with the next completion call. */
 export type ProviderStep =
   /** Answers in full: reasoning first, then text, then tool calls. */
   | { type: "answer"; reasoning?: string; text?: string; toolCalls?: { id: string; name: string; arguments: Record<string, unknown> }[] }
@@ -24,7 +21,7 @@ export type ProviderCall = {
   tools: string[];
   /** Results of earlier tool calls sent back in. */
   toolResults: { toolCallId: string; text: string }[];
-  /** Resolves once the provider sees the call cancelled; never rejects. */
+  /** Resolves once the provider sees the call cancelled. */
   cancelled: Promise<void>;
 };
 
@@ -36,7 +33,8 @@ export type RunningSubject = {
   script(...steps: ProviderStep[]): void;
   /** Every call received so far, oldest first. */
   calls: ProviderCall[];
-  /** Closes the completer and ends the stub. */
+  /** Resolves with the oldest call as soon as the provider receives it. */
+  firstCall: Promise<ProviderCall>;
   close(): Promise<void>;
 };
 

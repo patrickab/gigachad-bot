@@ -1,4 +1,3 @@
-// The quota of the Pi adapter over fake logins and a fake quota endpoint: payload mappings, reports, cache and failures.
 import { describe, expect, test } from "bun:test";
 import { createModels, fauxProvider, type Models } from "@earendil-works/pi-ai";
 import { CompletionError } from "../../src/index";
@@ -15,7 +14,6 @@ const payload = {
   ],
 };
 
-// Mistral's /v1/billing/budget, as the Vibe CLI reads it: the Vibe budget's windows plus the API budget.
 const budget = {
   vibe_budget: {
     usage_percentage: 5.04,
@@ -36,7 +34,6 @@ const budget = {
   merged: false,
 };
 
-// Test seam: tokenFor and the Mistral key both read getAuth; neither login touches the network.
 const logins = (ids: string[]) =>
   ({
     getAuth: async (id: string) => {
