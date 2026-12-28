@@ -6,13 +6,14 @@ The desktop app's rendering of a thread's items (the phone UI has its own), used
 
 Consumes:
 - The harness-neutral transcript: items, the streamed item and the thread's status
-- Item identity: an unchanged item must stay the same object, a changed one must be new
+- Item identity: thread items are replaced, never mutated; turn identity and the tool rows' memo rely on it
 - The registries of item, UI-part and tool-call renderers
 - The active tab, for the factory events' Alt+V switch
 
 Provides:
 - The whole conversation column with search reveal, fork and edit of settled turns
 - Registration of the Pi item, shell, widget, memory, factory and codemode renderers on import
+- Images a tool call returned stay visible when its details are closed, its turn is collapsed or the call is pruned
 
 Invariants:
 - Only the newest turn receives the streamed item

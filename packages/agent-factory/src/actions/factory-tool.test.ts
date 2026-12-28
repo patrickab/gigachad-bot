@@ -63,6 +63,11 @@ test.each([...AGENT_ROLES])("offeredActions(%s) is the role's declared list", (r
   expect(offeredActions(role)).toEqual(OFFERED_BY_ROLE[role]!);
 });
 
+test.each(["supervisor", ...AGENT_ROLES] as ToolRole[])("%s is not offered figures.export, which is for programs", (role) => {
+  expect(Object.keys(ACTIONS)).toContain("figures.export");
+  expect(agentActions(role)).not.toContain("figures.export");
+});
+
 test.each(["supervisor", ...AGENT_ROLES] as ToolRole[])("every param the actions of %s describe differently has a shared description", (role) => {
   const descriptionsByParam = new Map<string, Set<unknown>>();
   for (const name of offeredActions(role)) {

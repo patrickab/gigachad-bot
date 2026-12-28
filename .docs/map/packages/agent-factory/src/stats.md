@@ -2,9 +2,9 @@
 
 Measures the factory's work: cost, time, machine use and failures per role, task and plan, as statistics and reports.
 
-The figures show where money, time and the machine's capacity go when agents build a plan, how often and how long waves (batches of tasks built and merged together) stood still, which tools and model providers fail, and how well estimates held. They come in two forms: the insights answer, over all finished waves with a kept record or over a single wave, and the report of one plan. An unknown cost or time is null and not 0, but a model call that reports no cost counts as 0.
+The figures show where money, time and the machine's capacity go when agents build a plan, how often and how long waves (batches of tasks built and merged together) stood still, which tools and model providers fail, and how well estimates held. They come in three forms: the insights answer, over all finished waves with a kept record or over a single wave; the report of one plan; and `figures.export`, rows per finished wave, task, agent, review and recorded gate run, without free text, for programs that keep them. An unknown cost or time is null and not 0, but a model call that reports no cost counts as 0.
 
-For the insights answer, `insights.ts` reads the waves' records, the recorded run facts and the logs of failed tool calls of the waves' plans (the factory home's for a single wave without a plan), which `agents/tool-failures.ts` writes while agents run, and passes them to the `insights-*` files that compute one or more sections each; `insights-card.ts` then turns the answer into its card and text. The standstills come from each wave's log and run facts, never from a recorded duration (`insights-standstills.ts`). Over all waves, not for a single one, `insights-summary.ts` also says by fixed rules what stands out in the recent waves against those before. `insights-comparison.ts` measures each wave from its start to its merge, apart from its waiting for earlier waves, and compares the merged waves before and after a given time or factory release. `plan-report.ts` computes a plan's figures from its waves and tasks and takes machine use and task times from the same insights core. When a wave merges or the plan lands, it also scans for cold resumes (requests sent after the model's prompt cache expired) and rewrites `run/report.md` in the plan's store.
+For the insights answer, `insights.ts` reads the waves' records, the recorded run facts and the logs of failed tool calls of the waves' plans (the factory home's for a single wave without a plan), which `agents/tool-failures.ts` writes while agents run, and passes them to the `insights-*` files that compute one or more sections each; `insights-card.ts` then turns the answer into its card and text. The standstills come from each wave's log and run facts, never from a recorded duration (`insights-standstills.ts`). Over all waves, not for a single one, `insights-summary.ts` also says by fixed rules what stands out in the recent waves against those before. `insights-comparison.ts` measures each wave from its start to its merge, apart from its waiting for earlier waves, and compares the merged waves before and after a given time or factory release. `figures-export.ts` builds its rows from the same computations and the waves' kept tables. `plan-report.ts` computes a plan's figures from its waves and tasks and takes machine use and task times from the same insights core. When a wave merges or the plan lands, it also scans for cold resumes (requests sent after the model's prompt cache expired) and rewrites `run/report.md` in the plan's store.
 
 ## Where to change
 
@@ -24,6 +24,7 @@ For the insights answer, `insights.ts` reads the waves' records, the recorded ru
 | Name                                                          | Description |
 | ------------------------------------------------------------- | --- |
 | [`cold-resumes.ts`](stats/cold-resumes.ts.md)                 | Finds and logs agent requests sent after the model's prompt cache expired, with what the lost cache cost. |
+| [`figures-export.ts`](stats/figures-export.ts.md)             | The `figures.export` answer (contract factory-figures-answer): one row per finished wave, its tasks, agents and… |
 | [`insights-card.ts`](stats/insights-card.ts.md)               | The card of the `insights` answer (`insights.ts`, action `actions/actions-insights.ts`): totals and roles, then a block… |
 | [`insights-comparison.ts`](stats/insights-comparison.ts.md)   | The `measures` and `comparison` sections of the `insights` answer (contract insights-comparison): per wave its time… |
 | [`insights-errors.ts`](stats/insights-errors.ts.md)           | Computes the failure part of the factory's statistics: failed tool calls, probes and model provider incidents. |
@@ -60,6 +61,7 @@ For the insights answer, `insights.ts` reads the waves' records, the recorded ru
 | [`writePlanReport`](stats/plan-report.ts.md#interface-writePlanReport) | function | ×2 | ×2 | Rewrites `run/report.md` of the plan's store from its plan state and the state of its waves; nothing for a store that… | `packages/agent-factory/src/stats/plan-report.ts:572-583` |
 | [`InsightWave`](stats/insights.ts.md#interface-InsightWave) | type | ×1 | ×2 | One wave as the core reads it. `began`/`ended` ISO, `ended` null while it runs; `titles`: its tasks' titles by key. | `packages/agent-factory/src/stats/insights.ts:43-63` |
 | [`coldResumeText`](stats/plan-report.ts.md#interface-coldResumeText) | function | ×1 | ×1 | Each role's cold resumes and their extra cost. | `packages/agent-factory/src/stats/plan-report.ts:245-247` |
+| [`figuresExport`](stats/figures-export.ts.md#interface-figuresExport) | function | ×1 | ×1 | `from`: ISO; only the waves and gate runs that ended at or after it, by default all. | `packages/agent-factory/src/stats/figures-export.ts:22-40` |
 | [`insights`](stats/insights.ts.md#interface-insights) | function | ×1 | ×1 | The `insights` answer: every final wave with a kept record, or the wave `wave` (an id or its prefix; `not_found` when… | `packages/agent-factory/src/stats/insights.ts:126-142` |
 | [`insightsCard`](stats/insights-card.ts.md#interface-insightsCard) | function | ×1 | ×1 | The `insights` answer for an agent: totals, a line per role, the outliers by role and metric and, over all waves, a… | `packages/agent-factory/src/stats/insights-card.ts:68-110` |
 | [`insightsOf`](stats/insights.ts.md#interface-insightsOf) | function | ×1 | ×1 | The `Insights` of `input`'s waves. | `packages/agent-factory/src/stats/insights.ts:79-120` |
@@ -92,6 +94,14 @@ export function coldResumeText(summary: ColdResumeSummary): string
 ```
 
 Each role's cold resumes and their extra cost.
+
+**`figuresExport`** · `packages/agent-factory/src/stats/figures-export.ts:22-40` · function · ×1 files · ×1 uses
+
+```ts
+export async function figuresExport({ from }: { from?: string } = {}): Promise<FiguresExport>
+```
+
+`from`: ISO; only the waves and gate runs that ended at or after it, by default all.
 
 **`insights`** · `packages/agent-factory/src/stats/insights.ts:126-142` · function · ×1 files · ×1 uses
 

@@ -16,10 +16,10 @@ Provides:
 - Insertion of quoted text, chips, files or stored attachments from outside, each applied once by its id
 - The insertions that put a message back into a composer: one that failed elsewhere, or one taken off the queue to be changed
 - Conversion of an image attachment into the image block the agent expects
-- The start of the `send` performance record for a prompt sent while no run is under way
+- The start of the `send` performance record for a prompt sent while no run is under way, before its images are read; the thread view ends it
 
 Invariants:
-- A submit that settles `false` counts as refused, and the draft returns to the box
+- A submit that settles `refused` counts as refused, and the draft returns to the box
 - A send here does not leave attached images out: a shell command, /compact or the answer to a text question is refused while an image is attached
 - A shell command leaves the staged chips and comments for the next message, also when it is refused
 - The draft and its chips are keyed by the session key
@@ -36,6 +36,7 @@ Facts:
 - While a text question is open, the next send is its answer and not a prompt; choice questions use the completion menu
 - Only images and videos are accepted; a video is sent as an `@path` mention
 - The terminal tool's status line (`agent-proc`) renders inside the box as a button that opens the terminal on this thread's processes
+- A pasted video is stored in the session folder's `.pi/pastes/` and mentioned as `@<path>`; the user's Pi extension `video-paste.ts` turns the mention into frames
 
 ## Directory
 

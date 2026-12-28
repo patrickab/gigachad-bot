@@ -1,0 +1,635 @@
+{
+  "version": 1,
+  "release": null,
+  "at": "2025-01-02T11:00:00.000Z",
+  "waves": [
+    {
+      "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+      "tag": "factory/w1",
+      "plan": "agent-factory/waves",
+      "launchRelease": "0123456789abcdef0123456789abcdef01234567",
+      "releases": [
+        "0123456789abcdef0123456789abcdef01234567"
+      ],
+      "coderModels": [
+        "openai/gpt"
+      ],
+      "stage": "merged",
+      "isCovered": true,
+      "beganAt": "2025-01-02T10:00:00.000Z",
+      "startedAt": "2025-01-02T10:05:00.000Z",
+      "mergedAt": "2025-01-02T10:30:00.000Z",
+      "endedAt": "2025-01-02T10:30:00.000Z",
+      "startToMergeMs": 1500000,
+      "queuedMs": 300000,
+      "mergeHoldMs": 120000,
+      "workMs": 1380000,
+      "wallMs": 1800000,
+      "cost": 3.9,
+      "orchestratorCost": 0.5,
+      "reviewCost": 0.8,
+      "wakeUps": [
+        {
+          "reason": "started",
+          "count": 1,
+          "acted": 1,
+          "cost": 0.3
+        },
+        {
+          "reason": "wave_rejected",
+          "count": 1,
+          "acted": 0,
+          "cost": null
+        }
+      ],
+      "runtimeParts": [
+        {
+          "part": "agents",
+          "ms": 1320000
+        },
+        {
+          "part": "landing",
+          "ms": 480000
+        }
+      ],
+      "agentMs": 1500000,
+      "flow": {
+        "coders": {
+          "averageRunning": 0.8,
+          "peakRunning": 1,
+          "averageFree": 0.1,
+          "peakFree": 1
+        },
+        "longestChain": {
+          "keys": [
+            "record"
+          ],
+          "ms": 900000,
+          "codingMs": 600000,
+          "notCodingMs": [
+            {
+              "state": "reviewing",
+              "ms": 240000
+            },
+            {
+              "state": "gates",
+              "ms": 60000
+            }
+          ]
+        },
+        "idleMs": 60000
+      }
+    },
+    {
+      "wave": "77b0c2e1-0000-4000-8000-000000000000",
+      "tag": "factory/w0",
+      "plan": "agent-factory/waves",
+      "launchRelease": null,
+      "releases": [],
+      "coderModels": [],
+      "stage": "cancelled",
+      "isCovered": false,
+      "beganAt": "2025-01-02T09:00:00.000Z",
+      "startedAt": null,
+      "mergedAt": null,
+      "endedAt": "2025-01-02T09:40:00.000Z",
+      "startToMergeMs": null,
+      "queuedMs": 0,
+      "mergeHoldMs": 0,
+      "workMs": null,
+      "wallMs": null,
+      "cost": null,
+      "orchestratorCost": null,
+      "reviewCost": null,
+      "wakeUps": null,
+      "runtimeParts": null,
+      "agentMs": null,
+      "flow": {
+        "coders": null,
+        "longestChain": null,
+        "idleMs": 0
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+      "task": "4ae7325b-1111-4222-8333-944445555666",
+      "key": "record",
+      "role": "coder",
+      "state": "done",
+      "durationMs": 900000,
+      "cost": 2.5,
+      "roundCount": 2,
+      "queuedMs": 30000,
+      "modelMs": 400000,
+      "toolsMs": 100000,
+      "testsMs": 90000,
+      "reviewMs": 240000,
+      "rounds": [
+        {
+          "round": 1,
+          "cause": "start",
+          "startedAt": "2025-01-02T10:05:00.000Z",
+          "endedAt": "2025-01-02T10:15:00.000Z",
+          "agentCpuMs": 20000,
+          "commandCpuMs": 45000,
+          "cost": 2,
+          "discarded": true
+        },
+        {
+          "round": 2,
+          "cause": "review",
+          "startedAt": "2025-01-02T10:15:00.000Z",
+          "endedAt": "2025-01-02T10:20:00.000Z",
+          "agentCpuMs": 5000,
+          "commandCpuMs": 0,
+          "cost": 0.5,
+          "discarded": false
+        }
+      ],
+      "discarded": {
+        "rounds": 1,
+        "agentCpuMs": 20000,
+        "commandCpuMs": 45000,
+        "cost": 2
+      }
+    },
+    {
+      "wave": "77b0c2e1-0000-4000-8000-000000000000",
+      "task": "record00-1111-4222-8333-944445555666",
+      "key": "fold",
+      "role": "documenter",
+      "state": "cancelled",
+      "durationMs": null,
+      "cost": null,
+      "roundCount": 1,
+      "queuedMs": null,
+      "modelMs": null,
+      "toolsMs": null,
+      "testsMs": null,
+      "reviewMs": null,
+      "rounds": [
+        {
+          "round": 1,
+          "cause": "start",
+          "startedAt": null,
+          "endedAt": null,
+          "agentCpuMs": null,
+          "commandCpuMs": null,
+          "cost": null,
+          "discarded": true
+        }
+      ],
+      "discarded": {
+        "rounds": 1,
+        "agentCpuMs": null,
+        "commandCpuMs": null,
+        "cost": null
+      }
+    },
+    {
+      "wave": "77b0c2e1-0000-4000-8000-000000000000",
+      "task": "0be11a5e-1111-4222-8333-944445555666",
+      "key": "store",
+      "role": "coder",
+      "state": "blocked",
+      "durationMs": null,
+      "cost": null,
+      "roundCount": 0,
+      "queuedMs": null,
+      "modelMs": null,
+      "toolsMs": null,
+      "testsMs": null,
+      "reviewMs": null,
+      "rounds": [],
+      "discarded": {
+        "rounds": 0,
+        "agentCpuMs": null,
+        "commandCpuMs": null,
+        "cost": null
+      }
+    }
+  ],
+  "agents": [
+    {
+      "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+      "agent": "orchestrator:3f2a91c0",
+      "task": null,
+      "role": "orchestrator",
+      "tier": "big",
+      "model": "openai/gpt",
+      "startedAt": "2025-01-02T10:05:00.000Z",
+      "wallMs": 300000,
+      "cost": 0.5,
+      "figures": {
+        "output": {
+          "total": 8000,
+          "reasoning": 2000,
+          "toolArguments": 2000,
+          "text": 4000
+        },
+        "input": {
+          "total": 80000,
+          "cacheRead": 64000,
+          "cacheWrite": 8000,
+          "uncached": 8000
+        },
+        "tools": [
+          {
+            "tool": "factory",
+            "calls": 3,
+            "outTokens": 600,
+            "inTokens": 1800
+          }
+        ],
+        "failedCalls": 1,
+        "probes": 2,
+        "turns": 4,
+        "peakContext": 30000,
+        "waitingMs": 60000
+      },
+      "orchestrator": {
+        "beforeFirstTask": {
+          "output": 3000,
+          "input": 30000,
+          "ms": 90000
+        },
+        "tasksCut": 1,
+        "longestChain": 1,
+        "relays": {
+          "changed": 1,
+          "acknowledged": 0
+        }
+      },
+      "launches": 1,
+      "launchChars": [
+        {
+          "part": "systemPrompt",
+          "chars": 12000
+        },
+        {
+          "part": "brief",
+          "chars": 4000
+        }
+      ]
+    },
+    {
+      "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+      "agent": "coder:4ae7325b",
+      "task": "4ae7325b-1111-4222-8333-944445555666",
+      "role": "coder",
+      "tier": "small",
+      "model": "openai/gpt",
+      "startedAt": "2025-01-02T10:06:00.000Z",
+      "wallMs": 600000,
+      "cost": 2.5,
+      "figures": {
+        "output": {
+          "total": 20000,
+          "reasoning": 5000,
+          "toolArguments": 5000,
+          "text": 10000
+        },
+        "input": {
+          "total": 200000,
+          "cacheRead": 160000,
+          "cacheWrite": 20000,
+          "uncached": 20000
+        },
+        "tools": [
+          {
+            "tool": "read",
+            "calls": 8,
+            "outTokens": 300,
+            "inTokens": 2700
+          },
+          {
+            "tool": "edit",
+            "calls": 2,
+            "outTokens": 900,
+            "inTokens": 100
+          }
+        ],
+        "failedCalls": 0,
+        "turns": 12,
+        "peakContext": 60000,
+        "waitingMs": 0
+      },
+      "coder": {
+        "outputBeforeFirstChange": 4000,
+        "linesChanged": 120,
+        "linesPerThousandOutput": 6,
+        "rounds": [
+          {
+            "round": 2,
+            "trigger": "review"
+          }
+        ],
+        "time": {
+          "modelMs": 400000,
+          "toolsMs": 100000,
+          "reviewMs": 240000,
+          "rounds": [
+            {
+              "round": 1,
+              "trigger": "start",
+              "startedAt": "2025-01-02T10:05:00.000Z",
+              "endedAt": "2025-01-02T10:15:00.000Z",
+              "cost": 2
+            }
+          ]
+        }
+      },
+      "launches": 1,
+      "launchChars": [
+        {
+          "part": "map",
+          "chars": 6000
+        },
+        {
+          "part": "contracts",
+          "chars": 3000
+        }
+      ]
+    },
+    {
+      "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+      "agent": "reviewer:3f2a91c0",
+      "task": "4ae7325b-1111-4222-8333-944445555666",
+      "role": "reviewer",
+      "tier": "big",
+      "model": "openai/gpt",
+      "startedAt": "2025-01-02T10:15:00.000Z",
+      "wallMs": 120000,
+      "cost": 0.4,
+      "figures": null,
+      "reviewer": {
+        "findings": [
+          {
+            "severity": "major",
+            "count": 1
+          },
+          {
+            "severity": "minor",
+            "count": 2
+          }
+        ],
+        "reviews": {
+          "approved": 1,
+          "rejected": 1,
+          "failed": 0
+        },
+        "tokensPerReview": 25600,
+        "changeFindings": {
+          "total": 1,
+          "ledToChange": 1
+        }
+      },
+      "launches": 2,
+      "launchChars": [
+        {
+          "part": "other",
+          "chars": 1000
+        }
+      ]
+    },
+    {
+      "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+      "agent": "scout:4ae7325b",
+      "task": "4ae7325b-1111-4222-8333-944445555666",
+      "role": "scout",
+      "tier": "mini",
+      "model": "openai/gpt",
+      "startedAt": "2025-01-02T10:07:00.000Z",
+      "wallMs": 60000,
+      "cost": 0.1,
+      "figures": null,
+      "scout": {
+        "tokensPerReport": 11000
+      },
+      "launches": 1,
+      "launchChars": []
+    },
+    {
+      "wave": "77b0c2e1-0000-4000-8000-000000000000",
+      "agent": "orchestrator:77b0c2e1",
+      "task": null,
+      "role": "orchestrator",
+      "tier": null,
+      "model": null,
+      "startedAt": "2025-01-02T09:00:00.000Z",
+      "wallMs": null,
+      "cost": null,
+      "figures": null,
+      "orchestrator": {
+        "beforeFirstTask": null,
+        "tasksCut": 2,
+        "longestChain": 2,
+        "relays": {
+          "changed": 0,
+          "acknowledged": 0
+        }
+      },
+      "launches": null,
+      "launchChars": null
+    },
+    {
+      "wave": "77b0c2e1-0000-4000-8000-000000000000",
+      "agent": "documenter:record00",
+      "task": "record00-1111-4222-8333-944445555666",
+      "role": "documenter",
+      "tier": null,
+      "model": null,
+      "startedAt": "2025-01-02T09:05:00.000Z",
+      "wallMs": null,
+      "cost": null,
+      "figures": null,
+      "coder": {
+        "outputBeforeFirstChange": null,
+        "linesChanged": null,
+        "linesPerThousandOutput": null,
+        "rounds": [],
+        "time": {
+          "modelMs": null,
+          "toolsMs": null,
+          "reviewMs": 0,
+          "rounds": [
+            {
+              "round": 1,
+              "trigger": "start",
+              "startedAt": "2025-01-02T09:05:00.000Z",
+              "endedAt": null,
+              "cost": null
+            }
+          ]
+        }
+      },
+      "launches": null,
+      "launchChars": null
+    },
+    {
+      "wave": "77b0c2e1-0000-4000-8000-000000000000",
+      "agent": "coder:0be11a5e",
+      "task": "0be11a5e-1111-4222-8333-944445555666",
+      "role": "coder",
+      "tier": null,
+      "model": null,
+      "startedAt": "2025-01-02T09:06:00.000Z",
+      "wallMs": null,
+      "cost": null,
+      "figures": null,
+      "coder": {
+        "outputBeforeFirstChange": null,
+        "linesChanged": null,
+        "linesPerThousandOutput": null,
+        "rounds": [],
+        "time": null
+      },
+      "launches": null,
+      "launchChars": null
+    },
+    {
+      "wave": "77b0c2e1-0000-4000-8000-000000000000",
+      "agent": "reviewer:77b0c2e1",
+      "task": null,
+      "role": "reviewer",
+      "tier": null,
+      "model": null,
+      "startedAt": "2025-01-02T09:30:00.000Z",
+      "wallMs": null,
+      "cost": null,
+      "figures": null,
+      "reviewer": {
+        "findings": [],
+        "reviews": {
+          "approved": 0,
+          "rejected": 0,
+          "failed": 1
+        },
+        "tokensPerReview": null,
+        "changeFindings": {
+          "total": 1,
+          "ledToChange": null
+        }
+      },
+      "launches": null,
+      "launchChars": null
+    },
+    {
+      "wave": "77b0c2e1-0000-4000-8000-000000000000",
+      "agent": "scout:77b0c2e1",
+      "task": null,
+      "role": "scout",
+      "tier": null,
+      "model": null,
+      "startedAt": "2025-01-02T09:10:00.000Z",
+      "wallMs": null,
+      "cost": null,
+      "figures": null,
+      "scout": {
+        "tokensPerReport": null
+      },
+      "launches": null,
+      "launchChars": null
+    }
+  ],
+  "reviews": [
+    {
+      "id": "review-1",
+      "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+      "task": "4ae7325b-1111-4222-8333-944445555666",
+      "at": "2025-01-02T10:15:00.000Z",
+      "round": 1,
+      "scope": "whole",
+      "verdict": "rejected",
+      "status": "ok",
+      "session": "0197c0de-5555-7666-8777-888899990000",
+      "tier": "big",
+      "model": "openai/gpt",
+      "thinking": "high",
+      "findings": [
+        {
+          "severity": "major",
+          "count": 1
+        }
+      ],
+      "usage": {
+        "input": 100,
+        "output": 1500,
+        "cacheRead": 20000,
+        "cacheWrite": 4000,
+        "cost": 0.4
+      },
+      "wallMs": 120000
+    },
+    {
+      "id": "review-2",
+      "wave": "77b0c2e1-0000-4000-8000-000000000000",
+      "task": null,
+      "at": "2025-01-02T09:30:00.000Z",
+      "round": 1,
+      "scope": null,
+      "verdict": "failed",
+      "status": "malformed",
+      "session": null,
+      "tier": "big",
+      "model": "openai/gpt",
+      "thinking": null,
+      "findings": [],
+      "usage": {
+        "input": 100,
+        "output": 1500,
+        "cacheRead": 20000,
+        "cacheWrite": 4000,
+        "cost": 0.4
+      },
+      "wallMs": 180000
+    }
+  ],
+  "gates": [
+    {
+      "id": "gate-1",
+      "kind": "task",
+      "machine": "workstation",
+      "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+      "plan": "agent-factory/waves",
+      "task": "4ae7325b-1111-4222-8333-944445555666",
+      "queuedAt": "2025-01-02T10:13:00.000Z",
+      "startedAt": "2025-01-02T10:14:00.000Z",
+      "endedAt": "2025-01-02T10:15:00.000Z",
+      "queueMs": 60000,
+      "runMs": 60000,
+      "outcome": "passed",
+      "steps": [
+        {
+          "name": "bun run types",
+          "durationMs": 40000,
+          "exit": 0
+        }
+      ],
+      "tests": {
+        "run": 12,
+        "failed": 0
+      },
+      "merges": null
+    },
+    {
+      "id": "gate-2",
+      "kind": "merge_batch",
+      "machine": null,
+      "wave": null,
+      "plan": null,
+      "task": null,
+      "queuedAt": "2025-01-02T10:40:00.000Z",
+      "startedAt": "2025-01-02T10:40:00.000Z",
+      "endedAt": "2025-01-02T10:45:00.000Z",
+      "queueMs": 0,
+      "runMs": 300000,
+      "outcome": "aborted",
+      "steps": [],
+      "tests": null,
+      "merges": 2
+    }
+  ]
+}

@@ -37,7 +37,7 @@ The frontend reaches stored data, host files, agents and the agent factory throu
 | [`machine_samples.py`](backend/machine_samples.py.md)   | Records about every 10 s what the whole machine was doing, so that a slow record can be explained by its moment. |
 | [`plugin_service.py`](backend/plugin_service.py.md)     | Separate process that runs the servers of project plugins for all backend workers. |
 | [`preview_gate.py`](backend/preview_gate.py.md)         | Access gate in front of factory previews: lets only logins with host access reach a preview's running app. |
-| [`request_records.py`](backend/request_records.py.md)   | Records how the backend performs (requests, socket messages, event loop lag) and starts the records' compaction. |
+| [`request_records.py`](backend/request_records.py.md)   | Records how the backend performs (requests, socket messages, event loop lag) and starts the jobs on stored records. |
 | [`reverse_proxy.py`](backend/reverse_proxy.py.md)       | Shared helpers for passing HTTP answers and WebSockets from another local server on to the browser. |
 | [`server.py`](backend/server.py.md)                     | The backend application: puts together all routes, browser access rules, background services and the built web app. |
 | [`sync.py`](backend/sync.py.md)                         | Passes database change notifications on to each user's open browser tabs, so devices stay in sync. |

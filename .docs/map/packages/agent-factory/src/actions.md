@@ -37,6 +37,7 @@ A call names an action and passes JSON to the dispatcher in `action-loading.ts`,
 | [`actions-contracts.ts`](actions/actions-contracts.ts.md)     | Action that changes one part of a plan's contract and tells the waves that work by it |
 | [`actions-decisions.ts`](actions/actions-decisions.ts.md)     | Actions to list a session's decisions and to record one the supervisor took on the owner's behalf |
 | [`actions-explainers.ts`](actions/actions-explainers.ts.md)   | The explainers namespace: `explainers.wake`, `explainers.cleanUp` and `explainers.get` over the explainer of a… |
+| [`actions-figures.ts`](actions/actions-figures.ts.md)         | The figures namespace: `figures.export`, the factory's figures as rows for programs (`stats/figures-export.ts`,… |
 | [`actions-gates.ts`](actions/actions-gates.ts.md)             | Action that runs a branch's merge checks in the background, and the notice of how that run ended |
 | [`actions-grants.ts`](actions/actions-grants.ts.md)           | Command-line actions that let a chat thread outside the factory act as its supervisor, by issuing access grants |
 | [`actions-graph.ts`](actions/actions-graph.ts.md)             | The graph namespace (contracts graph-action and graph-agents), the graph of waves of a repository's open plans:… |
@@ -115,7 +116,7 @@ A call names an action and passes JSON to the dispatcher in `action-loading.ts`,
 | [`ActionResult`](actions/namespaces.ts.md#interface-ActionResult) | type | ×1 | ×0 | What the action `N` answers. | `packages/agent-factory/src/actions/namespaces.ts:32` |
 | [`ActionSpec`](actions/action.ts.md#interface-ActionSpec) | interface | ×1 | ×0 | What an action's JSON holds. | `packages/agent-factory/src/actions/action.ts:46-54` |
 | [`AgentToolResult`](actions/agent-tools.ts.md#interface-AgentToolResult) | type | ×1 | ×2 |  | `packages/agent-factory/src/actions/agent-tools.ts:77` |
-| [`CallOptions`](actions/action-loading.ts.md#interface-CallOptions) | interface | ×1 | ×0 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/action-loading.ts:59-65` |
+| [`CallOptions`](actions/action-loading.ts.md#interface-CallOptions) | interface | ×1 | ×0 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/action-loading.ts:60-66` |
 | [`CallOptions`](actions/action-loading.ts.md#interface-CallOptions) | re-export | ×1 | ×0 | from packages/agent-factory/src/actions/action-loading.ts | `packages/agent-factory/src/actions/namespaces.ts:10` |
 | [`FACTORY_TOOL_NAME`](actions/factory-call.ts.md#interface-FACTORY_TOOL_NAME) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/factory-call.ts:30` |
 | [`KeyedWake`](actions/thread-supervisors.ts.md#interface-KeyedWake) | type | ×1 | ×1 | `key`: given for a pool message only. A repeated wake with the key of an earlier one adds nothing to the session. | `packages/agent-factory/src/actions/thread-supervisors.ts:59` |
@@ -128,7 +129,7 @@ A call names an action and passes JSON to the dispatcher in `action-loading.ts`,
 | [`SUPERVISOR_MAP_READ`](actions/map-tools.ts.md#interface-SUPERVISOR_MAP_READ) | constant | ×1 | ×1 | A supervisor session's read-only `map_read`: no plan, so nothing is logged. | `packages/agent-factory/src/actions/map-tools.ts:344` |
 | [`actionView`](actions/factory-tool.ts.md#interface-actionView) | function | ×1 | ×1 | The card of `name`'s result from its view, and the agent's text of it; with a cause (`decisions.ts`) the card is a… | `packages/agent-factory/src/actions/factory-tool.ts:149-164` |
 | [`announceFactoryCallEnd`](actions/factory-call.ts.md#interface-announceFactoryCallEnd) | function | ×1 | ×1 | Tells the listeners that a factory tool call of the session `origin` ended. | `packages/agent-factory/src/actions/factory-call.ts:49-51` |
-| [`callAction`](actions/action-loading.ts.md#interface-callAction) | function | ×1 | ×2 | Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, rejects with a `FactoryError`. | `packages/agent-factory/src/actions/action-loading.ts:92-104` |
+| [`callAction`](actions/action-loading.ts.md#interface-callAction) | function | ×1 | ×2 | Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, rejects with a `FactoryError`. | `packages/agent-factory/src/actions/action-loading.ts:93-105` |
 | [`callFactoryTool`](actions/factory-tool.ts.md#interface-callFactoryTool) | function | ×1 | ×1 | Runs one `factory` tool call: `result` the full view, `card` and `text` its view (`actionView`). An action the agent is… | `packages/agent-factory/src/actions/factory-tool.ts:91-103` |
 | [`callFactoryToolChild`](actions/factory-call.ts.md#interface-callFactoryToolChild) | function | ×1 | ×1 | Runs one factory tool call (`{action, ...}`) in the own CLI; its failure throws a `ToolCallFailure`, a CLI that cannot… | `packages/agent-factory/src/actions/factory-call.ts:56-66` |
 | [`cliJsonSync`](actions/factory-call.ts.md#interface-cliJsonSync) | function | ×1 | ×1 | Runs the own CLI with `args` once and answers the JSON it prints: the registration-time reads of the actions' specs. | `packages/agent-factory/src/actions/factory-call.ts:76-82` |
@@ -269,7 +270,7 @@ What an action's JSON holds.
 export type AgentToolResult
 ```
 
-**`CallOptions`** · `packages/agent-factory/src/actions/action-loading.ts:59-65` · interface · ×1 files · ×0 uses
+**`CallOptions`** · `packages/agent-factory/src/actions/action-loading.ts:60-66` · interface · ×1 files · ×0 uses
 
 ```ts
 export interface CallOptions
@@ -363,7 +364,7 @@ export function announceFactoryCallEnd(origin: string): void
 
 Tells the listeners that a factory tool call of the session `origin` ended.
 
-**`callAction`** · `packages/agent-factory/src/actions/action-loading.ts:92-104` · function · ×1 files · ×2 uses
+**`callAction`** · `packages/agent-factory/src/actions/action-loading.ts:93-105` · function · ×1 files · ×2 uses
 
 ```ts
 export async function callAction(name: string, params: unknown, options: CallOptions = {}): Promise<unknown>

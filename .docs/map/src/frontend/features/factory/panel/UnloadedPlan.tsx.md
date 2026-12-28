@@ -1,6 +1,15 @@
 # `src/frontend/features/factory/panel/UnloadedPlan.tsx`
 
-What a view shows of an ended plan it opens before the plan's waves, agents, points and feedback are loaded (contract…
+Loads an ended plan once a view opens it, and shows the loading state or the failure in its place
+
+Consumes:
+- The brainstorm's `loadPlan`, which rejects with the read's failure
+
+Provides:
+- A component and a hook that load the named plans and report failures with a retry
+
+Invariants:
+- Whatever opens an ended plan must mount `UnloadedPlan` or name it to `usePlanLoads`: the load failure shows only there
 
 ## Directory
 
@@ -20,18 +29,19 @@ What a view shows of an ended plan it opens before the plan's waves, agents, poi
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraph.tsx`](planGraph/PlanGraph.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx`](planGraph/PlanGraphSurface.tsx.md)
+- [`src/frontend/features/factory/panel/usePlanPages.ts`](usePlanPages.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UnloadedPlan`](#interface-UnloadedPlan) | function | ×3 | ×3 | Loads the ended plan `planId` and stands for what hangs under it until that is there. | `src/frontend/features/factory/panel/UnloadedPlan.tsx:48-61` |
-| [`UnloadedPlans`](#interface-UnloadedPlans) | interface | ×2 | ×2 | The ended plans that are not loaded, by id, and what loads one. | `src/frontend/features/factory/panel/UnloadedPlan.tsx:16-19` |
+| [`UnloadedPlan`](#interface-UnloadedPlan) | function | ×3 | ×4 | Loads the ended plan `planId` and stands for what hangs under it until that is there. | `src/frontend/features/factory/panel/UnloadedPlan.tsx:48-61` |
+| [`UnloadedPlans`](#interface-UnloadedPlans) | interface | ×3 | ×3 | The ended plans that are not loaded, by id, and what loads one. | `src/frontend/features/factory/panel/UnloadedPlan.tsx:16-19` |
 | [`usePlanLoads`](#interface-usePlanLoads) | function | ×1 | ×1 | Loads the ended plans `planIds`; `failures` tells by plan id why a load failed, until `retry` or another set of ids. | `src/frontend/features/factory/panel/UnloadedPlan.tsx:24-45` |
 
 <a id="interface-UnloadedPlan"></a>
 
-**`UnloadedPlan`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:48-61` · function · ×3 files · ×3 uses
+**`UnloadedPlan`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:48-61` · function · ×3 files · ×4 uses
 
 ```tsx
 export function UnloadedPlan({ planId, loadPlan, className }: { planId: string; loadPlan: LoadPlan; className?: string })
@@ -41,7 +51,7 @@ Loads the ended plan `planId` and stands for what hangs under it until that is t
 
 <a id="interface-UnloadedPlans"></a>
 
-**`UnloadedPlans`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:16-19` · interface · ×2 files · ×2 uses
+**`UnloadedPlans`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:16-19` · interface · ×3 files · ×3 uses
 
 ```tsx
 export interface UnloadedPlans

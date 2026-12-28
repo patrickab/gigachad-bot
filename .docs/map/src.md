@@ -1,14 +1,14 @@
 # `src`
 
-The app's source: Python backend and its libraries, web frontend, Linux desktop app and the diagram service.
+The app's source: Python backend and its libraries, web frontend, native app and the diagram service.
 
-The user works in the web frontend, a set of static files shown by a browser or by the desktop app's native window. The user's data and live updates come from the backend.
+The user works in the web frontend, a set of static files shown by a browser or by the window of the native app for Linux, Windows and Android (`desktop/`). The user's data and live updates come from the backend.
 
 A request from the frontend reaches a route in `backend/`, which, apart from a few routes such as dictation, checks who is asking and leaves most of the work to `lib/`. There the rules are applied and most user data is stored in PostgreSQL, while the workbench's LaTeX and Markdown documents and mounted folders are files on disk; chat completions and agent threads go on to genai-host, a companion service outside this directory, and architecture diagrams to the small service in `c4/`. A stored change is announced by the database, and the backend passes it on to the user's open tabs. The settings that both the backend and its libraries read sit at this level.
 
 ## Boundaries
 
-- Most of the frontend's data types are generated from the backend's API schema: a schema change has to be regenerated there; the types of agent events are kept by hand
+- Most of the frontend's data types are generated from the backend's API schema: a schema change has to be regenerated there; the types of agent events are derived from harness-bridge's contract
 - The diagram service writes nothing to disk and keeps a few recent answers in memory: the backend owns the diagrams
 
 ## Where to change
@@ -26,9 +26,9 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | ---------------------------------- | --- |
 | [`backend/`](src/backend.md)       | The Python web server behind the app: its web API, access checks, live sync and helper processes. |
 | [`c4/`](src/c4.md)                 | The diagram service: parses, lays out and edits architecture diagrams for the Python backend. |
-| [`desktop/`](src/desktop.md)       | The Linux desktop app: a native window around the web frontend, with notifications and self-updates. |
+| [`desktop/`](src/desktop.md)       | The app for Linux, Windows and Android: a native window around the web frontend, with notifications and self-updates. |
 | [`frontend/`](src/frontend.md)     | The app's web frontend: the desktop workspace, the phone UI and shared-link pages, built with Next.js as static files. |
-| [`heavy_jobs/`](src/heavy_jobs.md) | Programs for PDF parsing and deep research, with a Python environment apart from the app's. |
+| [`heavy_jobs/`](src/heavy_jobs.md) | The PDF parsing program, with a Python environment apart from the app's. |
 | [`lib/`](src/lib.md)               | The backend's logic behind its routes: storage, model calls, agent threads, factory access, previews and documents. |
 | [`config.py`](src/config.py.md)    | Backend settings from the environment: storage folders, allowed browser origins, deployment mode and model keys. |
 
@@ -54,6 +54,8 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`COPY_ACTIONS`](src/lib/previews/preview_plans.py.md#interface-COPY_ACTIONS) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:59` |
 | [`ChatStore`](src/lib/content/chat_store.py.md#interface-ChatStore) | class | ×1 | ×1 | Owns all chat-file reads, writes, deletes, branching, merging, and indexing. | `src/lib/content/chat_store.py:93-611` |
 | [`FACTORY_CLI`](src/lib/previews/preview_plans.py.md#interface-FACTORY_CLI) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:55` |
+| [`FactoryCallError`](src/lib/factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×1 | ×1 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_client/factory_cli.py:53-61` |
+| [`FactoryPluginMissing`](src/lib/factory_client/factory_cli.py.md#interface-FactoryPluginMissing) | class | ×1 | ×1 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_client/factory_cli.py:49-50` |
 | [`FedFolders`](src/lib/previews/preview_plans.py.md#interface-FedFolders) | class | ×1 | ×2 | Where a preview with the data folder *data_dir* and the memory stores *stores* keeps what it is fed. | `src/lib/previews/preview_plans.py:78-108` |
 | [`FileRoots`](src/lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×1 | ×1 | All access to the user's file-root roots goes through this class. | `src/lib/host_files/file_roots.py:85-327` |
 | [`InvalidCanvasSnapshot`](src/lib/content/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | A stored canvas cannot be safely materialized as a mutation target. | `src/lib/content/canvas_store.py:57-58` |
@@ -74,6 +76,8 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`database_url`](src/lib/storage/db_schema.py.md#interface-database_url) | function | ×1 | ×1 | Return an explicit URL or the required runtime configuration value. | `src/lib/storage/db_schema.py:40-47` |
 | [`document_folder`](src/lib/content/workbench.py.md#interface-document_folder) | function | ×1 | ×1 | The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control… | `src/lib/content/workbench.py:58-60` |
 | [`dump_json`](src/lib/foundation/json_io.py.md#interface-dump_json) | function | ×1 | ×1 | Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:21-27` |
+| [`factory_actions`](src/lib/factory_client/factory_cli.py.md#interface-factory_actions) | function | ×1 | ×1 | The factory core's `ACTIONS`: each action's summary, JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:113-118` |
+| [`factory_call`](src/lib/factory_client/factory_cli.py.md#interface-factory_call) | function | ×1 | ×1 | Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result, None without one. | `src/lib/factory_client/factory_cli.py:64-72` |
 | [`get_postgres_pool`](src/lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×1 | ×1 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:111-125` |
 | [`git_text`](src/lib/foundation/git.py.md#interface-git_text) | function | ×1 | ×3 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:71-84` |
 | [`install_stand_in`](src/lib/previews/preview_plans.py.md#interface-install_stand_in) | function | ×1 | ×1 | Write the stand-in for the factory's CLI *command*, its two factory homes, what it runs with, and last the command… | `src/lib/previews/preview_plans.py:252-285` |
@@ -84,6 +88,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`resolve_user`](src/lib/storage/identity_store.py.md#interface-resolve_user) | function | ×1 | ×1 | Return the user owning *login*, registering the user and *device_id* when new, reassigned or not seen recently. | `src/lib/storage/identity_store.py:17-49` |
 | [`sandbox_asset`](src/lib/storage/storage_namespace.py.md#interface-sandbox_asset) | function | ×1 | ×1 | Content-addressed asset key shared across all chats. | `src/lib/storage/storage_namespace.py:168-170` |
 | [`upgrade`](src/lib/storage/db_schema.py.md#interface-upgrade) | function | ×1 | ×1 | Apply each unapplied step in a single transaction. | `src/lib/storage/db_schema.py:85-104` |
+| [`write_atomically`](src/lib/foundation/atomic_write.py.md#interface-write_atomically) | function | ×1 | ×1 | Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename. | `src/lib/foundation/atomic_write.py:22-44` |
 
 **`UserScope`** · `src/lib/storage/changes.py:29-63` · class · ×2 files · ×6 uses
 
@@ -120,6 +125,23 @@ Owns all chat-file reads, writes, deletes, branching, merging, and indexing.
 ```python
 FACTORY_CLI
 ```
+
+**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:53-61` · class · ×1 files · ×1 uses
+
+```python
+class FactoryCallError(RuntimeError)
+```
+
+The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence,
+`detail` the core's structured hint when it gives one (`{"force": true}`: `force` would allow the refused removal).
+
+**`FactoryPluginMissing`** · `src/lib/factory_client/factory_cli.py:49-50` · class · ×1 files · ×1 uses
+
+```python
+class FactoryPluginMissing(RuntimeError)
+```
+
+No factory CLI could be started: the message names the command and where the factory comes from.
 
 **`FedFolders`** · `src/lib/previews/preview_plans.py:78-108` · class · ×1 files · ×2 uses
 
@@ -300,6 +322,22 @@ def dump_json(data: dict[str, Any] | list[Any]) -> bytes
 
 Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded.
 
+**`factory_actions`** · `src/lib/factory_client/factory_cli.py:113-118` · function · ×1 files · ×1 uses
+
+```python
+async def factory_actions() -> dict[str, Any]
+```
+
+The factory core's `ACTIONS`: each action's summary, JSON schema of its params and whether it changes anything.
+
+**`factory_call`** · `src/lib/factory_client/factory_cli.py:64-72` · function · ×1 files · ×1 uses
+
+```python
+async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any
+```
+
+Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result, None without one.
+
 **`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:111-125` · function · ×1 files · ×1 uses
 
 ```python
@@ -383,3 +421,15 @@ def upgrade(url: str) -> list[str]
 ```
 
 Apply each unapplied step in a single transaction.
+
+**`write_atomically`** · `src/lib/foundation/atomic_write.py:22-44` · function · ×1 files · ×1 uses
+
+```python
+def write_atomically(
+    path: Path, content: bytes, *, mode: int | None = None, unless: Callable[[], bool] | None = None
+) -> bool
+```
+
+Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename.
+
+*path*'s directory must exist. *mode* sets the file's permission bits exactly, regardless of the umask.

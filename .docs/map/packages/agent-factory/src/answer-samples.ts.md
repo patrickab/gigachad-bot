@@ -2,7 +2,7 @@
 
 Generated sample answers of the factory's published read actions, type-checked against the answer contract.
 
-Holds one made-up answer for each of seven published actions and a second, slim one of the brainstorm, on waves, brainstorm, plan, insights and workspaces; the published `map.agentView` has none. Because every sample is typed with the published answer types, the package's type check fails when a sample no longer satisfies the contract; a new optional field goes unnoticed.
+Holds one made-up answer for each of eight published actions and a second, slim one of the brainstorm, on waves, brainstorm, plan, insights, workspaces and the figures export; the published `map.agentView` has none. Because every sample is typed with the published answer types, the package's type check fails when a sample no longer satisfies the contract; a new optional field goes unnoticed.
 
 Consumes:
 - The published answer types in `answers.ts`, which each sample must satisfy
@@ -31,11 +31,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ANSWER_SAMPLES`](#interface-ANSWER_SAMPLES) | constant | ×0 | ×0 |  | `packages/agent-factory/src/answer-samples.ts:8-5575` |
+| [`ANSWER_SAMPLES`](#interface-ANSWER_SAMPLES) | constant | ×0 | ×0 |  | `packages/agent-factory/src/answer-samples.ts:8-6211` |
 
 <a id="interface-ANSWER_SAMPLES"></a>
 
-**`ANSWER_SAMPLES`** · `packages/agent-factory/src/answer-samples.ts:8-5575` · constant · ×0 files · ×0 uses
+**`ANSWER_SAMPLES`** · `packages/agent-factory/src/answer-samples.ts:8-6211` · constant · ×0 files · ×0 uses
 
 ```ts
 export const ANSWER_SAMPLES: {
@@ -47,5 +47,6 @@ export const ANSWER_SAMPLES: {
   insights: Insights;
   "workspaces.get": WorkspaceView;
   "workspaces.list": WorkspacesListAnswer;
+  "figures.export": FiguresExport;
 }
 ```

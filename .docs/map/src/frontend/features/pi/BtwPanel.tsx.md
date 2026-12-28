@@ -6,9 +6,11 @@ A `/btw` question is asked beside a thread and answered in a fork of it. This vi
 
 Consumes:
 - The thread's side-question forks, oldest first; the last one is treated as current
+- Why earlier side questions could not be read, or null
 
 Provides:
-- A pinned file panel tab that exists only while a side question does and is revealed by each new question
+- A pinned file panel tab that exists only while there is a side question or a read error, revealed by each new question
+- The tab's id, for callers that address the tab
 
 Invariants:
 - The follow-up input is disabled while the current question streams
@@ -18,6 +20,7 @@ State:
 - The follow-up draft, reset when another side question becomes current
 
 Facts:
+- With no side question to show, closing the tab dismisses the read error
 - An earlier side question whose first answer failed shows no error in the collapsed list; only its follow-ups' errors show there
 
 ## Directory

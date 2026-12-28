@@ -1,6 +1,15 @@
 # `src/frontend/features/factory/panel/InsightSummary.tsx`
 
-The top of the factory's analytics page: the answer's `summary` of the recent waves against those before.
+The top of the factory's analytics page: what got better or worse in the recent waves
+
+Consumes:
+- The `summary` section of the `insights` answer
+
+Provides:
+- The findings, the daily trend and the unusually expensive waves, each named wave openable through the caller
+
+Facts:
+- The findings' sentences and the rules behind them come from the factory's `insights-summary.ts`; this view only lays them out
 
 ## Directory
 

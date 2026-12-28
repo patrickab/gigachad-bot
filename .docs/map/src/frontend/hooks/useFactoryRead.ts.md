@@ -10,7 +10,8 @@ Consumes:
 - The page's visibility and whether the app tab is in front
 
 Provides:
-- The last good answer, the latest failure's text and an awaitable refresh that never rejects
+- The last good answer, the latest failure's text and code, and an awaitable refresh that never rejects
+- A view can call a held answer urgent, which drops the declared rest so every notice reads again
 
 Invariants:
 - A reader counts as visible only when the page, its app tab and its own view all show
@@ -35,7 +36,6 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/factory/panel/FactoryRelease.tsx`](../features/factory/panel/FactoryRelease.tsx.md)
-- [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../features/factory/panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](../features/factory/panel/useBrainstorm.ts.md)
 - [`src/frontend/features/factory/panel/useFastLaneTasks.ts`](../features/factory/panel/useFastLaneTasks.ts.md)
 - [`src/frontend/features/factory/panel/useSessionWaves.ts`](../features/factory/panel/useSessionWaves.ts.md)
@@ -46,11 +46,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFactoryRead`](#interface-useFactoryRead) | function | ×7 | ×10 | The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app… | `src/frontend/hooks/useFactoryRead.ts:29-46` |
+| [`useFactoryRead`](#interface-useFactoryRead) | function | ×6 | ×9 | The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app… | `src/frontend/hooks/useFactoryRead.ts:29-46` |
 
 <a id="interface-useFactoryRead"></a>
 
-**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:29-46` · function · ×7 files · ×10 uses
+**`useFactoryRead`** · `src/frontend/hooks/useFactoryRead.ts:29-46` · function · ×6 files · ×9 uses
 
 ```ts
 export function useFactoryRead<A extends FactoryReadAction>(

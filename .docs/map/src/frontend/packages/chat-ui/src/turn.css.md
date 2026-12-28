@@ -8,7 +8,7 @@ Consumes:
 
 Provides:
 - Variables with which a host can give the cards a glass look
-- The card radius on the page root, so a host can round the surrounding scroller to match
+- The card radius and side margin on the page root, so a host can clip the surrounding scroller at the cards' edges
 
 Invariants:
 - The action button size and gap equal the constants in `Turn.tsx`, which computes the free space on the last line

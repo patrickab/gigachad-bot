@@ -1,6 +1,18 @@
 # `packages/agent-catalogues/src/marketplaces/git.ts`
 
-Runs git for the marketplace catalogues and reads what it answers.
+Runs git on repositories of strangers, cut off from the user's and machine's settings and limited to https.
+
+Consumes:
+- The `git` program
+
+Provides:
+- Fetching one commit without history, listing and checking out trees
+
+Invariants:
+- `GIT_ALLOW_PROTOCOL=https` is the last guard on the https rule; `marketplace.ts` checks each address before git sees it
+
+Facts:
+- Git LFS files are delivered unresolved
 
 ## Directory
 

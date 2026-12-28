@@ -14,7 +14,7 @@ Provides:
 - Tags each card with its turn key, by which the column and the rail find turns in the DOM
 
 Invariants:
-- A new prop must be added to the hand-written comparison at the end of the file, or a change to it alone does not re-render the card
+- Every prop needs its comparison in the table at the end of the file, else the type check fails
 - The turn key stays unset for a copy outside the column, such as the rail's
 - The same card element is kept when a turn toggles, so the column measures its real size
 
@@ -22,10 +22,10 @@ State:
 - Whether the preview came near the viewport or was woken by focus; once near, it stays rendered
 
 Facts:
-- The comparison leaves out the live flag: a change of it alone does not re-render the card
 - Content is compared by element type, key and shallow props, so a freshly created element with equal props counts as unchanged
-- Only a turn that mounts live eases in, and the open/close animation runs only after a toggle; both are off under reduced motion
+- Only a turn that mounts live eases in, and the open/close animation runs only after a toggle, except for a turn the find bar opens; both are off under reduced motion
 - The resize edges sit inside the card because the scroller's clip cuts off everything beside it
+- The column and the turn rail render this same card, so a turn's look changes here, in chat-ui's `turn.css` or in the caller's `renderBody`, never in the rail
 
 ## Directory
 
