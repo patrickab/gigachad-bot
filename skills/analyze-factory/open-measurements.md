@@ -2,6 +2,193 @@
 
 Questions about the agent factory that only later records can answer. The form of an entry and the duties of a round: [.docs/evaluation.md](../../.docs/evaluation.md).
 
+**Round of 2026-12-28.** The first six entries ask whether the plan `gigachad-bot/factory-round-2026-12-28` helped. Their counts begin with this block, run as [SKILL.md](SKILL.md), "Get the data", says, after a full export. It gives three `sides`:
+
+| Side | Waves | Merged tasks |
+|---|---|---|
+| `week before` | merged waves begun in the 7 days before 2026-12-27T01:39Z, when `factory-lean` first ran | 1,774 in 242 waves |
+| `baseline` | merged waves begun from 2026-12-27T01:39Z to 2026-12-28T07:00Z | 400 in 43 waves |
+| `after` | the first 40 merged waves whose every factory release holds the plan, once `LANDED` is set | open |
+
+- `LANDED` is the commit in `stage: landed <commit> on master` of `factory plans.report '{"plan":"gigachad-bot/factory-round-2026-12-28"}'`. While the stage is `open`, no entry is answerable
+- The landing alone starts no wave on the plan's version: only a promoted release does (SKILL.md, "`master` is not what runs"). So the block asks git whether each of a wave's `releases` has `LANDED` as an ancestor. Run it in a checkout whose git holds these commits
+- The block stops with an error below 40 such waves: too few records, the entries stay open
+- Another baseline than the one written here means the records were computed again with another definition: compare with what the block prints then, and name both
+
+```python
+from frames import *
+import json, subprocess
+from pathlib import Path
+
+LANDED = None  # the plan's landing commit, as a string
+FROM, TO = datetime(2026, 12, 27, 1, 39, tzinfo=UTC), datetime(2026, 12, 28, 7, 0, tzinfo=UTC)
+FACTORY = Path.home() / ".pi/agent/factory"
+SESSIONS = Path.home() / ".pi/agent/sessions"
+
+def holds_plan(releases: list[str]) -> bool:
+    checks = [subprocess.run(["git", "merge-base", "--is-ancestor", LANDED, release]).returncode for release in releases]
+    if any(code > 1 for code in checks):
+        raise ValueError(f"git does not know {LANDED} or one of {releases}")
+    return bool(checks) and not any(checks)
+
+merged_waves = waves.filter(pl.col("stage") == "merged")
+sides = {
+    "week before": merged_waves.filter(pl.col("beganAt").is_between(FROM - timedelta(days=7), FROM, closed="left")),
+    "baseline": merged_waves.filter(pl.col("beganAt").is_between(FROM, TO)),
+}
+if LANDED is not None:
+    later = merged_waves.filter(pl.col("beganAt") > TO).sort("mergedAt")
+    is_on_plan = [holds_plan(releases or []) for releases in later["releases"].to_list()]
+    sides["after"] = later.filter(pl.Series(is_on_plan, dtype=pl.Boolean)).head(40)
+    if sides["after"].height < 40:
+        raise ValueError(f"Too few waves on the plan's version: {sides['after'].height} of 40")
+for name, side in sides.items():
+    print(name, side.height, "waves", side["mergedTasks"].sum(), "merged tasks", side["beganAt"].min(), side["mergedAt"].max())
+
+def of_side(rows: pl.DataFrame, side: pl.DataFrame) -> pl.DataFrame:
+    return rows.filter(pl.col("wave").is_in(side["wave"].implode()))
+```
+
+## Did the wait for cores per merged task fall?
+
+- State: open
+- Count: the block below, after the round's block: mean `queuedMs` of the merged tasks, their gate queues, core bookings and waits for an agent slot
+- Baseline: 12.60 min, 400 merged tasks, 2026-12-27T01:39Z to 2026-12-28T07:00Z; 3.81 min, 1,774 merged tasks, in the 7 days before
+- Answerable from: the first 40 waves that merged on the version with the plan `factory-round-2026-12-28`
+- Result:
+
+```python
+for name, side in sides.items():
+    done = of_side(tasks, side).filter(pl.col("state") == "done")
+    print(name, done["queuedMs"].mean() / 60_000, "min, known for", done["queuedMs"].count(), "of", done.height)
+```
+
+- The owner's figures are 12.8 and 4.2 min. They sum `booking.gotAt - booking.askedAt` of every `command` fact in `run-facts/machine/` by its time, also of commands of no task or wave (3,183 of 5,116 min in the baseline), and leave out the waits for a slot. The count here holds the tasks' own waits only
+- The first recorded core booking is of 2026-12-24T17:35Z: the week before is too low by the command waits until then, and holds the core-wait outage of 2026-12-25
+- Load moves it too: tasks of waves begun on 2026-12-27 waited 15.9 min, on 2026-12-28 3.2 min. Name how many waves ran at once beside the result
+
+## Did landing check time outside its steps fall?
+
+- State: open
+- Count: the block below, after the round's block: `runMs` of the gate runs of kind `landing` minus the sum of their steps
+- Baseline: 3.70 of 9.20 h, 40%, 84 landing runs of 43 waves, 2026-12-27T01:39Z to 2026-12-28T07:00Z
+- Answerable from: the first 40 waves that merged on the version with the plan `factory-round-2026-12-28`
+- Result:
+
+```python
+for name, side in sides.items():
+    landings = of_side(gates, side).filter(pl.col("kind") == "landing")
+    steps_ms = landings["steps"].list.eval(pl.element().struct.field("durationMs")).list.sum().sum()
+    run_ms = landings["runMs"].sum()
+    print(name, landings.height, "runs", (run_ms - steps_ms) / 3.6e6, "of", run_ms / 3.6e6, "h", (run_ms - steps_ms) / run_ms)
+```
+
+- The owner's figure is 3.8 of 9.4 h, 40%. It takes the runs by their own time and so holds 2 landings more, of `perf-next` waves begun before the period
+
+## Did repeated changelog turns fall?
+
+- State: open
+- Count: the block below, after the round's block: the wake-ups with reason `changelog`, each above a wave's first is a repeat
+- Baseline: 15 of 53 turns repeated, in 9 of the 38 waves with such a turn, $65.54 for all 53, 2026-12-27T01:39Z to 2026-12-28T07:00Z
+- Answerable from: the first 40 waves that merged on the version with the plan `factory-round-2026-12-28`
+- Result:
+
+```python
+for name, side in sides.items():
+    wake_ups = side.select("wakeUps").explode("wakeUps").drop_nulls().unnest("wakeUps")
+    turns = wake_ups.filter(pl.col("reason") == "changelog")
+    repeats = turns["count"] - 1
+    print(name, repeats.sum(), "repeats of", turns["count"].sum(), "turns,", (repeats > 0).sum(), "of", turns.height, "waves, $", turns["cost"].sum())
+```
+
+- The same as the owner's figures. The cost of the repeats alone is not recorded: at equal cost per turn within a wave it is $27.13
+- A turn cut short and run again also counts as a repeat
+- The week before prints 0 turns: unknown, its waves hold no wake-up with this reason
+
+## Did waves stop blocking on used-up conflict tasks?
+
+- State: open
+- Count: the block below, after the round's block, from the waves' logs, as no stored record holds why a wave blocked: distinct waves whose `detail` says that their conflict tasks are used up
+- Baseline: 3 waves, of all waves declared and blocked from 2026-12-27T01:39Z to 2026-12-28T07:00Z
+- Answerable from: the first 40 waves that merged on the version with the plan `factory-round-2026-12-28`
+- Result:
+
+```python
+periods = {name: (side["beganAt"].min(), side["mergedAt"].max()) for name, side in sides.items()} | {"baseline": (FROM, TO)}
+for log in sorted((FACTORY / "waves").glob("*/wave.jsonl")):
+    events = [json.loads(line) for line in log.read_text().splitlines()]
+    declared_at = datetime.fromisoformat(events[0]["at"])
+    for event in events:
+        at, data = datetime.fromisoformat(event["at"]), event["data"]
+        if data.get("stage") != "blocked" or data.get("reason") != "conflict":
+            continue
+        for name, (start, end) in periods.items():
+            is_of_side = log.parent.name in sides[name]["wave"] or start <= declared_at
+            if is_of_side and at <= end:
+                print(name, log.parent.name, at, data["detail"][-120:])
+```
+
+- The same as the owner's figure: `code-cleanup/specification-296`, `-300` and `-302`, all merged later. `-302` blocked twice
+- It covers unmerged waves on purpose: one that blocks for good never reaches a side. For `after` it takes those declared since the side's first wave began. A removed wave has no log any more
+- The week before has 1 such wave, `877eee75` on 2026-12-24
+- The block prints every block for a conflict, since the wording can change: read the `detail`. Conflicts in protected files or resolved by hand are other causes, as both printed ones of 2026-12-25 are
+
+## Did scout cost per merged task fall, and the failed `map_write` calls per scout?
+
+- State: open
+- Count: the block below, after the round's block: the cost from the stored records, the refused calls from the scouts' transcripts, as the records hold failed calls without their tool
+- Baseline: $0.25 per merged task, $101.26 for the 112 recorded scouts and 400 merged tasks; 1.03 failed `map_write` calls per map update scout, 112 of 1,110 calls of 109 scouts; both 2026-12-27T01:39Z to 2026-12-28T07:00Z
+- Answerable from: the first 40 waves that merged on the version with the plan `factory-round-2026-12-28`
+- Result:
+
+```python
+def results_of(scout: Path) -> list[dict]:
+    """The tool results in the transcripts of a scout's sessions."""
+    sessions = sum(json.loads((scout / "session/thread.json").read_text()).values(), [])
+    transcripts = [next(SESSIONS.glob(f"*/*_{session}.jsonl")) for session in sessions]
+    messages = [json.loads(line).get("message") or {} for file in transcripts for line in file.read_text().splitlines()]
+    return [message for message in messages if message.get("role") == "toolResult"]
+
+def is_map_update(scout: Path) -> bool:
+    declaration = json.loads((scout / "scout.jsonl").read_text().splitlines()[0])
+    return declaration["data"]["concern"].startswith("Map update of the wave's change")
+
+for name, side in sides.items():
+    recorded = of_side(agents, side).filter(pl.col("role") == "scout")
+    print(name, recorded.height, "recorded scouts $", recorded["cost"].sum(), "per merged task", recorded["cost"].sum() / side["mergedTasks"].sum())
+    folders = [folder for wave in side["wave"] for folder in (FACTORY / "scouts").glob(f"wave-{wave}/*")]
+    results = [results_of(folder) for folder in folders if is_map_update(folder)]
+    for tool in ("map_write", "map_read"):
+        calls = [result for scout in results for result in scout if result["toolName"].endswith(tool)]
+        print("  map update scouts", len(results), tool, sum(bool(call.get("isError")) for call in calls), "failed of", len(calls))
+```
+
+- Scouts covered: the cost holds every scout the records name for the waves of a side, 109 map update scouts and 3 others in the baseline. The calls hold the map update scouts alone. Scouts started outside a wave are in neither, and the records are known to undercount scouts (SKILL.md, traps)
+- The owner's cost is the same. His count of 2026-12-28, about 17:30 local time, has the same 109 scouts, $99.15 and 1,110 and 1,381 calls, as none started between the period's end and then, but 110 failed `map_write` calls instead of 112. Why is not settled. Failed `map_read` calls: 38 in both
+- `factory plans.report` lists failed calls of scouts too, but not how many calls or scouts there were, and leaves out waves outside a plan
+- Map update scouts began with `factory-lean`: the week before has none, and its $0.05 per merged task is no baseline
+
+## Do waves of 1-3 tasks cost more per merged task than before factory-lean?
+
+- State: open
+- Count: the block below, after the round's block: cost of the waves with 1 to 3 merged tasks, divided by these tasks
+- Baseline: $3.68, 14 waves with 22 merged tasks, 2026-12-27T01:39Z to 2026-12-28T07:00Z; before `factory-lean` $2.18, 99 waves with 152 merged tasks, in the 7 days before
+- Answerable from: the first 40 waves that merged on the version with the plan `factory-round-2026-12-28`
+- Result:
+
+```python
+for name, side in sides.items():
+    small = side.filter(pl.col("mergedTasks").is_between(1, 3))
+    merged_tasks = small["mergedTasks"].sum()
+    print(name, small.height, "waves", merged_tasks, "merged tasks $", small["cost"].sum() / merged_tasks)
+    roles = of_side(agents, small).group_by("role").agg(per_merged_task=pl.col("cost").sum() / merged_tasks)
+    print(roles.sort("role"))
+```
+
+- The same as the owner's figures
+- Judge `after` against the week before, the side without `factory-lean`. Of the $1.50 more, scouts are $0.55, coders $0.55, reviewers $0.24 and orchestrators $0.19
+- 14 waves are few, and 40 waves hold about as many small ones: below 30 small waves the entry stays open and gets a later `Answerable from`
+
 ## Which share of the reviews' findings is fixed, rejected and accepted as rejected, overruled or left open, by severity and model?
 
 - State: open
