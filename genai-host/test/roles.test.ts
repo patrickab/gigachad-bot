@@ -1,9 +1,4 @@
-/**
- * gigachad's role files (`roles/*.role.md`, harness-bridge's place format, contract places), read through harness-bridge
- * only: the base role `thread` reaches genai-host's gateway; `coding`, `supervisor` and every `workbench-<kind>` include
- * it and differ from it exactly by what they add (`coding` alone works in a workspace and remembers), resolved over a
- * fixture global place file (never the user's) that lists agent-factory's Pi extension, as the real one does.
- */
+/** gigachad's role files (`roles/*.role.md`), resolved over a fixture global place file, never the user's. */
 import { afterAll, describe, expect, test } from "bun:test";
 import { access, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
@@ -35,7 +30,7 @@ const GLOBAL_PLACE_FILE = `---\nharness:\n  ${PI_HARNESS}:\n    extensions:\n   
 
 type PiExtras = { [key: string]: Json; extensions: string[] };
 
-/** A Pi extension entry as a path: `~` to home, relative to the roles folder (every relative entry is a role's). */
+// Every relative entry is a role's, so relative to the roles folder
 function extensionPath(entry: string): string {
   return entry.startsWith("~/") ? join(homedir(), entry.slice(2)) : resolve(ROLES_DIR, entry);
 }
@@ -44,7 +39,6 @@ function piExtensionPaths(extras: Json | undefined): string[] {
   return (extras as PiExtras).extensions.map(extensionPath);
 }
 
-/** The role's own lists, as `loadRole` reads them. */
 async function piExtensionsOfRole(roleFile: string): Promise<string[]> {
   return piExtensionPaths((await loadRole(roleFile)).harnessExtras[PI_HARNESS]);
 }
@@ -55,7 +49,6 @@ const threadRoleFiles = roleFiles.filter((fileName) => join(ROLES_DIR, fileName)
 const temporaryDirectories: string[] = [];
 afterAll(() => Promise.all(temporaryDirectories.map((path) => rm(path, { recursive: true, force: true }))));
 
-/** A workspace outside any repository and the fixture global place file, removed after the file's tests. */
 async function placeFixture(): Promise<{ workspace: string; globalFile: string }> {
   const workspace = await mkdtemp(join(tmpdir(), "role-workspace-"));
   temporaryDirectories.push(workspace);
@@ -64,14 +57,12 @@ async function placeFixture(): Promise<{ workspace: string; globalFile: string }
   return { workspace, globalFile };
 }
 
-/** Role `roleName` on pi-bare over the fixture global place file, no project place file. */
 async function resolveRole(roleName: string): Promise<ResolvedPlace> {
   const { workspace, globalFile } = await placeFixture();
   const deviations = { role: join(ROLES_DIR, `${roleName}.role.md`), harness: PI_HARNESS as HarnessId };
   return resolvePlace(workspace, deviations, { globalFile, project: false });
 }
 
-/** What a resolved role amounts to, without its provenance, layers and version. */
 function setupOf(place: ResolvedPlace) {
   const { harness, model, thinking, worktree, definition, serverTools } = place;
   return { harness, model, thinking, worktree, definition, serverTools };

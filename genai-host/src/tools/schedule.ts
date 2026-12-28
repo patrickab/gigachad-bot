@@ -1,13 +1,9 @@
-// The `schedule_task`, `list_scheduled_tasks` and `delete_scheduled_task` tools of gigachad's MCP tool server: an agent
-// manages the user's scheduled tasks when asked to in the chat.
-// - Only the agents' way in: the backend (`src/lib/threads/scheduled_tasks.py`) keeps the tasks and its `task_scheduler.py` runs
-//   them, so they come due whether or not a session is open; the user manages the same tasks in the app
-// - A refusal of the backend is a text the agent can act on
+// The tools with which an agent creates, lists and deletes the user's scheduled tasks, which the backend keeps and runs.
 import type { Tool, ToolResult } from "harness-bridge/tools";
 import { BackendError, threadPath } from "./backend.ts";
 import type { ToolFactory } from "./deps.ts";
 
-/** What an agent asks of a scheduled task; a part left out stays, or is the default of a new task. */
+/** A part left out stays as it is, or is the default of a new task. */
 type TaskRequest = {
   title?: string;
   prompt?: string;
@@ -17,7 +13,6 @@ type TaskRequest = {
   enabled?: boolean;
 };
 
-/** A scheduled task as the backend answers it, as far as the tools read it. */
 export type ScheduledTask = {
   id: string;
   title: string;
@@ -32,7 +27,7 @@ export type ScheduledTask = {
 
 const HOST_TIMEZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
-async function answered(ask: () => Promise<string>): Promise<ToolResult> {
+async function answerUnlessRefused(ask: () => Promise<string>): Promise<ToolResult> {
   try {
     return { text: await ask() };
   } catch (error) {
@@ -41,7 +36,6 @@ async function answered(ask: () => Promise<string>): Promise<ToolResult> {
   }
 }
 
-/** The route of the scheduled tasks of the session's user, or of one of them. */
 const tasksPath = (session: string, id?: string) => threadPath(session, id === undefined ? "scheduled-tasks" : `scheduled-tasks/${encodeURIComponent(id)}`);
 
 export const scheduleTools: ToolFactory = ({ requestBackend }) => {
@@ -96,7 +90,7 @@ export const scheduleTools: ToolFactory = ({ requestBackend }) => {
         cwd: text("folder"),
         enabled: typeof input.enabled === "boolean" ? input.enabled : undefined,
       };
-      return answered(async () => {
+      return answerUnlessRefused(async () => {
         const task = await requestBackend<ScheduledTask>("POST", tasksPath(session, id), { body: request });
         return `${id === undefined ? "Created" : "Changed"}: ${described(task, session)}`;
       });
@@ -107,7 +101,7 @@ export const scheduleTools: ToolFactory = ({ requestBackend }) => {
     description: "List all scheduled tasks of the user with their ids, next and last runs.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     call: (_input, { session }) =>
-      answered(async () => {
+      answerUnlessRefused(async () => {
         const tasks = await requestBackend<ScheduledTask[]>("GET", tasksPath(session));
         return tasks.map((task) => `- ${described(task, session)}\n  Prompt: ${task.prompt.replace(/\s+/g, " ")}`).join("\n") || "There are no scheduled tasks.";
       }),
@@ -119,7 +113,7 @@ export const scheduleTools: ToolFactory = ({ requestBackend }) => {
     call: async (input, { session }) => {
       const id = typeof input.id === "string" ? input.id : "";
       if (!id) return { text: "Pass the task's `id`.", isError: true };
-      return answered(async () => {
+      return answerUnlessRefused(async () => {
         await requestBackend("POST", `${tasksPath(session, id)}/delete`);
         return "Deleted.";
       });

@@ -24,7 +24,7 @@ export interface Delivery extends SessionDelivery {
 
 export function createDelivery(options: {
   owner: PoolOwner;
-  engine: Engine;
+  engine: Pick<Engine, "injectContext">;
   store: MessageStore;
   agentText(message: PoolMessage): Promise<{ text: string; summary: string }>;
   retryIntervalMs?: number;

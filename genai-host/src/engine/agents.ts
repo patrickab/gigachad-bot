@@ -1,19 +1,6 @@
 /**
- * The agents a thread can be (contract agent-definition): genai-host's one agent registry, the machine's one library of
- * installed items (contract agent-library) and the reading of the `agent` a request names (contract fact
- * genai-host-agent-routes). A further source of agents, layer kind or model alias is added in `createThreadAgents`.
- *
- * - Consumes: harness-bridge's registry, its source of the owner's agent files, its library and `piAgentHarness`, whose
- *   global instructions file follows `PI_CODING_AGENT_DIR` of this process; the model aliases of `modelAliases.ts`; the
- *   layer kind `connectors` (contract connectors), which `server.ts` makes together with the connectors' login kind;
- *   the preview model pin, `GIGACHAD_OWN_THREADS_FILE` and the tool state folder, which place a preview's library
- * - Provides: `library`, also for the store's routes (`../library.ts`); `createThreadAgents` and `requestedAgent` for the engine bridge (`index.ts`); `recordedAgent` for the
- *   turn-start refresh (`threadSetup.ts`). `roleDefinition.ts` resolves a thread's place with the agent they answer
- *
- * Invariants:
- * - The ref holds the id and version alone: it enters the config version, which a stored name must not change
- * - A preview never opens the owner's library: what is tried in its store stays its own. A review preview shows itself
- *   by its pinned model, a workspace's live preview, which pins none, by its own-threads file
+ * The agents a thread can be: their registry, the library of installed items and the reading of the `agent` a request
+ * names. A preview opens a library of its own, never the owner's.
  */
 import { join } from "node:path";
 import {
@@ -31,39 +18,32 @@ import {
   type LayerKind,
 } from "harness-bridge";
 import { piAgentHarness } from "harness-bridge/pi";
-import { PREVIEW_MODEL } from "../gateway/previewModel.ts";
 import { isRecord } from "../json.ts";
 import { toolsStateDir } from "../tools/process.ts";
 import { createModelOf } from "./modelAliases.ts";
 
-/** Where a preview's genai-host keeps its own library; undefined: the machine's. */
-export function libraryDirectory(
-  previewModel: string | undefined,
-  ownThreadsFile: string | undefined,
-  stateDirectory: string,
-): string | undefined {
-  const isPreview = previewModel !== undefined || Boolean(ownThreadsFile);
+// The backend sets it, possibly to an empty string, for every process of a preview.
+const PREVIEW_MARKER_VARIABLE = "FACTORY_SANDBOX_ENV";
+
+/** The folder of a preview's own library; undefined outside a preview, which means the machine's library. */
+export function libraryDirectory(environment: NodeJS.ProcessEnv, stateDirectory: string): string | undefined {
+  const isPreview = environment[PREVIEW_MARKER_VARIABLE] !== undefined;
   return isPreview ? join(stateDirectory, "library") : undefined;
 }
 
-/** The agents, skills and connectors installed on this machine, or in this preview; nothing is read until asked. */
-export const library = openLibrary({
-  directory: libraryDirectory(PREVIEW_MODEL, process.env.GIGACHAD_OWN_THREADS_FILE, toolsStateDir),
-});
+/** The agents, skills and connectors installed on this machine, or in this preview. */
+export const library = openLibrary({ directory: libraryDirectory(process.env, toolsStateDir) });
 
 /** The agent of a thread as the backend stores it; `name` as it was at the thread's start. */
 export type ThreadAgent = { id: string; version: string | null; name: string };
 
 export type ThreadAgentsOptions = Required<Pick<AgentRegistryOptions, "serverTools">> & {
-  /** The owner's agent files, prompt files and skills; default: harness-bridge's folders. */
   agentsDirectory?: string;
   promptsDirectory?: string;
   skillLibrary?: string;
-  /** The installed agents and their skills; default: the machine's library. */
   installed?: AgentSource;
   /** Gives agents the connectors they name; without it a named connector has no effect. */
   connectorLayer?: LayerKind;
-  /** The engine whose harnesses list the models an agent can name. */
   engine: () => Promise<Engine>;
 };
 
@@ -93,6 +73,7 @@ export async function requestedAgent(value: unknown, registry: AgentRegistry): P
 /** The ref of a thread's stored agent, never a newer one; undefined without an agent. */
 export function recordedAgent(agent: ThreadAgent | null | undefined): AgentRef | undefined {
   if (!agent) return undefined;
+  // Without the name: the ref enters the config version, which a renamed agent must not change.
   return { id: agent.id as AgentId, version: agent.version };
 }
 

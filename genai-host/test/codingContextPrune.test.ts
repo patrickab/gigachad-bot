@@ -1,7 +1,3 @@
-/**
- * A coding thread's setup carries pi-context-prune and its settings from the role itself, without the user's global
- * place file: the pruner must not hang on a file outside the repository (it went missing with the move to places).
- */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";

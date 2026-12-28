@@ -4,11 +4,23 @@
  */
 import { posix } from "node:path";
 import { loadGrammar, parse, type Node } from "./analysis/grammars.ts";
-import { languageOf, type FileAnalysis, type LanguageId } from "./analysis/index.ts";
+import { languageOf, type FileAnalysis, type LanguageId, type ParseOutcome } from "./analysis/index.ts";
 import { unitFor } from "./analysis/languages/index.ts";
-import type { GraphFile } from "./affected-tests.ts";
 
 export type TestRunner = "bun" | "vitest";
+
+export interface GraphFile {
+  isTest: boolean;
+  hasContent: boolean;
+  /** null: not analysed (no grammar or no content). */
+  outcome: ParseOutcome | null;
+  /** For a test configuration, also the files it names for the test run. */
+  imports: readonly string[];
+  /** The runners whose module it imports: `bun:test`, `vitest`. */
+  importedRunners: readonly TestRunner[];
+  /** A test configuration that loads files nobody can name without executing it. */
+  hasUnreadableSetup: boolean;
+}
 
 /** The files of the repository that an import by a package's name means, none for a foreign package. */
 export type PackageImportResolver = (specifier: string) => string[];

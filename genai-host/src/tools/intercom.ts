@@ -1,17 +1,4 @@
-// The pool behind the agent tool `intercom` (contract message-pools): every session may message every other one.
-// harness-bridge's message pools own the tool, the messages and their delivery; here is who is in the pool.
-// - Consumes: the engine's sessions, and the record of callers the engine did not know when they called (terminal Pis
-//   without a session file, or with one elsewhere)
-// - Provides: `openIntercom`, whose pools `host.ts` hands to the tool server; `knownSession`, the lookup both share
-//
-// Invariants:
-// - A session's own id is its address; nobody is above anybody and nobody succeeds a session that is gone
-// - Standing is wider than membership: an archived session is listed nowhere but still gets its messages and answers
-// - Only the engine's `not_found` reads as gone. Any other failure rejects, or it would send messages back
-// - The callers are remembered across restarts, or their undelivered messages would go back at each one. A session the
-//   engine knows is taken off that record, or its deletion would go unnoticed
-// - The engine's list covers thousands of sessions and is read for every message text, so simultaneous reads share one
-// - Both state files lie in the directory the caller names; one that cannot be read rejects `openIntercom`
+/** Opens the message pool in which every agent session may message every other one, also a terminal Pi the engine does not know. */
 import { join } from "node:path";
 import { EngineError, type Cursor, type Engine, type SessionId, type SessionSummary } from "harness-bridge";
 import { openMessagePools, type MessagePools, type Pool, type PoolMember, type PoolOwner } from "harness-bridge/message-pools";
@@ -27,10 +14,12 @@ const CALLER_RETENTION_MS = 30 * DAY_MS;
 const POOL: Pool = { name: "sessions", purpose: "All agent sessions, each with its own work. Message one whose work touches yours." };
 const MEMBER_ROLE = "agent session; contact it about its own work";
 
-/** The ISO time of the last call of each session the engine did not know. */
+type SessionLookup = Pick<Engine, "getSession">;
+type SessionDirectory = Pick<Engine, "getSession" | "list">;
+
+/** The ISO time of the last call of each session the engine did not know; kept on disk, or a restart would send their messages back. */
 type Callers = Map<SessionId, string>;
 
-/** A session as the pool lists it. */
 type Peer = { session: SessionId; title: string | null; detail: string; isRunning: boolean; lastActiveAt: string };
 
 const CALLERS_FORMAT: JsonFileFormat<Callers> = {
@@ -44,8 +33,8 @@ const CALLERS_FORMAT: JsonFileFormat<Callers> = {
   toJson: (callers) => Object.fromEntries(callers),
 };
 
-/** Opens the pool of all sessions, with its messages and callers kept in `stateDirectory`. */
-export async function openIntercom(engine: Engine, stateDirectory: string): Promise<MessagePools> {
+/** Rejects when the state in `stateDirectory` cannot be read. */
+export async function openIntercom(engine: SessionDirectory & Pick<Engine, "injectContext">, stateDirectory: string): Promise<MessagePools> {
   const callers = jsonFileRecord(join(stateDirectory, CALLERS_FILE), CALLERS_FORMAT);
   // Read before anything needs it, so that an unreadable record fails the start
   await callers.value();
@@ -58,19 +47,20 @@ export async function openIntercom(engine: Engine, stateDirectory: string): Prom
 }
 
 /** The engine's summary of `session`, undefined when it does not know the session. */
-export async function knownSession(engine: Engine, session: SessionId): Promise<SessionSummary | undefined> {
+export async function knownSession(engine: SessionLookup, session: SessionId): Promise<SessionSummary | undefined> {
   try {
     return await engine.getSession(session);
   } catch (error) {
     if (error instanceof EngineError && error.code === "not_found") return undefined;
+    // Taken as gone, a failing engine would send a session's messages back
     throw error;
   }
 }
 
-function sessionPoolOwner(engine: Engine, callers: JsonFileRecord<Callers>): PoolOwner {
+function sessionPoolOwner(engine: SessionDirectory, callers: JsonFileRecord<Callers>): PoolOwner {
   const readUnarchivedSessions = sharingSimultaneousReads(() => unarchivedSessions(engine));
 
-  /** Takes sessions the engine knows off the record. */
+  /** Takes sessions the engine knows off the record, or their deletion would go unnoticed. */
   async function forgetCallers(sessions: SessionId[]): Promise<void> {
     const recorded = await callers.value();
     const toForget = sessions.filter((session) => recorded.has(session));
@@ -118,6 +108,7 @@ function sessionPoolOwner(engine: Engine, callers: JsonFileRecord<Callers>): Poo
       return [{ ...member(viewingPeer), isListedOnQueryOnly: false }, ...others.map(member)];
     },
 
+    // An archived session is listed nowhere but still gets its messages and answers
     async standing(_pool, address) {
       const session = address as SessionId;
       const isKnown = (await knownSession(engine, session)) !== undefined;
@@ -132,7 +123,7 @@ function sessionPoolOwner(engine: Engine, callers: JsonFileRecord<Callers>): Poo
   };
 }
 
-/** Answers calls made while a `read` is under way with that read. */
+/** Answers calls made while a `read` is under way with that read: a listing covers thousands of sessions. */
 function sharingSimultaneousReads<T>(read: () => Promise<T>): () => Promise<T> {
   let underWay: Promise<T> | undefined;
   return () => {
@@ -143,7 +134,7 @@ function sharingSimultaneousReads<T>(read: () => Promise<T>): () => Promise<T> {
   };
 }
 
-async function unarchivedSessions(engine: Engine): Promise<SessionSummary[]> {
+async function unarchivedSessions(engine: Pick<Engine, "list">): Promise<SessionSummary[]> {
   const summaries: SessionSummary[] = [];
   let cursor: Cursor | undefined;
   do {

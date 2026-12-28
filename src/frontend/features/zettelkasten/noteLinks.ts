@@ -2,7 +2,7 @@
 import type { ZettelkastenEntry } from "@/lib/client"
 
 const LINK_PREFIX = "#zettelkasten/"
-/** Code, which keeps its brackets, or a note link. An unclosed fence runs to the end. genai-host finds a note's `links` by the same rule (`store.ts`). */
+/** Code, which keeps its brackets, or a note link. An unclosed fence runs to the end. */
 const CODE_OR_LINK = /(^|\n)(`{3,}|~{3,})[\s\S]*?(?:\n\2|$(?![\s\S]))|(`+)(?!`)[\s\S]*?[^`]\3(?!`)|\[\[([^\]|\n]+)(?:\|([^\]\n]+))?\]\]/g
 
 const escaped = (text: string) => text.replace(/[\\[\]]/g, "\\$&")

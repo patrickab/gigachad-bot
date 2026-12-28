@@ -1,7 +1,4 @@
-/**
- * `placeSetup` turns a resolved place's `agentDirCopies` into `agentDirFiles` read from the user's Pi agent dir
- * (`PI_CODING_AGENT_DIR`, contract pi-agent-dir-copies): files, directories recursively, missing paths skipped.
- */
+/** A role's `agentDirCopies`, read from the user's Pi agent dir: files, folders recursively, missing paths skipped. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -29,7 +26,7 @@ afterEach(async () => {
   await rm(scratch, { recursive: true, force: true });
 });
 
-/** Writes role `copier` whose pi-bare block holds `piBlock` (YAML lines indented under it). */
+/** `piBlock`: YAML lines indented under the role's pi-bare block. */
 async function writeRole(piBlock: string[]): Promise<void> {
   const lines = ["---", "name: copier", "defaults:", "  harness: pi-bare", "  model: anthropic/test", "harness:", "  pi-bare:"];
   await writeFile(join(rolesDir, "copier.role.md"), [...lines, ...piBlock.map((line) => `    ${line}`), "---", ""].join("\n"));

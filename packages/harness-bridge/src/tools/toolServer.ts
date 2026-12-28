@@ -202,7 +202,7 @@ function assertValidOptions({ name, tools, fixedTokens = [] }: ToolServerOptions
 }
 
 /** Of the harness that runs `session`; none when the engine does not list it. */
-async function capabilitiesOf(engine: Engine, session: SessionId): Promise<ReadonlySet<Capability>> {
+async function capabilitiesOf(engine: Pick<Engine, "getSession" | "harnesses">, session: SessionId): Promise<ReadonlySet<Capability>> {
   const { harness } = await engine.getSession(session);
   const harnesses = await engine.harnesses();
   return harnesses.find((listed) => listed.id === harness)?.capabilities ?? new Set();

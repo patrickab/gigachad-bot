@@ -36,7 +36,7 @@ const RETENTION_MS = 30 * DAY_MS;
  */
 export async function openMessagePools(options: {
   owner: PoolOwner;
-  engine: Engine;
+  engine: Pick<Engine, "injectContext">;
   statePath: string;
   toolName: string;
 }): Promise<MessagePools> {

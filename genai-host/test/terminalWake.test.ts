@@ -1,7 +1,3 @@
-/**
- * Terminal Pi's wake extension (`pi-extensions/tool-server-wake.ts`) against a real kit tool server with a fixed token
- * and message pools. Pi is a stub with what the extension relies on: entries, the queue of a running agent, settling.
- */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -10,14 +6,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import type { Engine, SessionId } from "harness-bridge";
 import { openMessagePools, type MessagePools, type PoolOwner } from "harness-bridge/message-pools";
 import { createToolServer, type Tool, type ToolContext, type ToolServer } from "harness-bridge/tools";
-
-// Imported by a path tsc does not follow: genai-host's type project cannot resolve the Pi packages from
-// pi-extensions/ (its own tsconfig maps them); bun resolves them at runtime through that tsconfig.
-const EXTENSION_PATH = "../../pi-extensions/tool-server-wake.ts";
-const { default: toolServerWake, SESSION_ENV } = (await import(EXTENSION_PATH)) as {
-  default: (pi: ExtensionAPI) => void;
-  SESSION_ENV: string;
-};
+import toolServerWake, { SESSION_ENV } from "../../pi-extensions/tool-server-wake.ts";
 
 const TOKEN = "fixed-test-token";
 const OWN_SESSION = "pi-own" as SessionId;
@@ -77,7 +66,6 @@ afterEach(async () => {
   await rm(directory, { recursive: true });
 });
 
-/** The extension loaded into a stubbed Pi, recording what it sends. */
 function loadExtension() {
   const handlers = new Map<string, Handler>();
   const sent: SentMessage[] = [];
@@ -102,19 +90,23 @@ function loadExtension() {
   };
 }
 
-/** A terminal Pi with the extension loaded and its session started; `entries` are what a resumed session holds. */
+/** A stubbed Pi with a started session; `entries` are what a resumed session already holds. */
 function startPi(options: { entries?: CustomMessage[]; isRunning?: boolean; sessionFile?: string } = {}) {
   const handlers = new Map<string, Handler>();
   const entries = [...(options.entries ?? [])];
   const given: Array<{ message: CustomMessage; options: SendOptions }> = [];
   let queue: CustomMessage[] = [];
   let isRunning = options.isRunning ?? false;
+  let lookCount = 0;
 
   const ctx = {
     isIdle: () => !isRunning,
     sessionManager: {
       getSessionId: () => OWN_SESSION,
-      getSessionFile: () => options.sessionFile,
+      getSessionFile: () => {
+        lookCount += 1;
+        return options.sessionFile;
+      },
       getEntries: () => entries.map((entry) => ({ type: "custom_message", ...entry })),
     },
     ui: { notify: () => {} },
@@ -149,6 +141,8 @@ function startPi(options: { entries?: CustomMessage[]; isRunning?: boolean; sess
   return {
     entries,
     given,
+    /** How often the extension has checked whether the session stored a message. */
+    lookCount: () => lookCount,
     isRunning: () => isRunning,
     takeQueued: () => queue.splice(0).forEach(take),
     /** Esc in the terminal: Pi clears its queue, then the run settles as aborted. */
@@ -169,7 +163,6 @@ function startPi(options: { entries?: CustomMessage[]; isRunning?: boolean; sess
 const runningPis: Array<() => void> = [];
 afterEach(() => runningPis.splice(0).forEach((shutdown) => shutdown()));
 
-/** Another session of the pool sends `text` to the own one. */
 async function sendToOwn(text: string): Promise<void> {
   const context = { session: OTHER_SESSION, signal: new AbortController().signal } as ToolContext;
   const result = await intercom.call({ action: "send", to: OWN_SESSION, message: text }, context);
@@ -275,8 +268,7 @@ test("a running session gets a message once, confirms it only when it holds it, 
   await until(() => pi.given.length === 1);
   expect(pi.given[0]!.options).toEqual({ triggerTurn: true, deliverAs: "steer" });
 
-  // Two looks at the entries pass; the server still has the first message to offer.
-  await Bun.sleep(2_200);
+  await until(() => pi.lookCount() === 2);
   expect((await offeredAgain()).text).toContain("first");
   expect(confirmations).toEqual([]);
   expect(pi.given).toHaveLength(1);
@@ -316,8 +308,7 @@ test("a message is not confirmed before Pi wrote the session's file", async () =
   const sessionFile = join(directory, "session.jsonl");
   const pi = startPi({ sessionFile });
   await sendToOwn("hello");
-  await until(() => pi.entries.length === 1);
-  await Bun.sleep(1_200);
+  await until(() => pi.lookCount() === 2);
   expect(confirmations).toEqual([]);
 
   await writeFile(sessionFile, "");

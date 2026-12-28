@@ -7,7 +7,7 @@ export type ToolServerOptions = {
   /** Name of the MCP entry in a thread's definition, and the server name a role file's `serverTools` uses. */
   name: string;
   /** Wakes the sessions this server holds bound tokens for. */
-  engine: Engine;
+  engine: Pick<Engine, "getSession" | "harnesses" | "injectContext" | "send">;
   /** Every tool the server can serve; a token sees only the ones it names. */
   tools: readonly Tool[];
   /** Loopback port to listen on; left out: a free one. */
