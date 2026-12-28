@@ -1,4 +1,4 @@
-"""Records how the backend performs: its requests, socket messages and event loop lag.
+"""Records how the backend performs (requests, socket messages, event loop lag) and starts the jobs on stored records.
 
 A record names a route's template, never a path, and holds no content. An answer without a route, such as a UI file or a
 refusal, is `(no route)`.
@@ -7,6 +7,7 @@ refusal, is `(no route)`.
 import asyncio
 from asyncio.subprocess import DEVNULL, PIPE
 import contextlib
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -43,8 +44,10 @@ LOOP_STALL_MS = 200
 LOOP_SAMPLE_SECONDS = 10
 
 REPOSITORY = Path(__file__).resolve().parents[2]
-COMPACT_COMMAND = ("nice", "-n", "19", sys.executable, "-m", "perf.compact")
+COMPACT_MODULE = "perf.compact"
 COMPACT_INTERVAL_SECONDS = 60 * 60
+FACTORY_EXPORT_MODULE = "perf.factory_export"
+FACTORY_EXPORT_INTERVAL_SECONDS = 60 * 60
 
 
 class RequestRecordsMiddleware:
@@ -227,12 +230,27 @@ async def watch_event_loop() -> None:
 
 async def compact_forever() -> None:
     """Compact the performance records of past days, now and then regularly."""
-    await repeat(_compact, COMPACT_INTERVAL_SECONDS, "Compacting the performance records failed")
+    await repeat(
+        partial(_run_low_priority, COMPACT_MODULE),
+        COMPACT_INTERVAL_SECONDS,
+        "Compacting the performance records failed",
+    )
 
 
-async def _compact() -> None:
+async def export_factory_figures_forever() -> None:
+    """Bring the stored factory figures up to date, now and then regularly."""
+    await repeat(
+        partial(_run_low_priority, FACTORY_EXPORT_MODULE),
+        FACTORY_EXPORT_INTERVAL_SECONDS,
+        "Exporting the factory figures failed",
+    )
+
+
+async def _run_low_priority(module: str) -> None:
+    """Run the module in a process of its own, ended on cancellation; a failed run raises with its stderr."""
+    command = ("nice", "-n", "19", sys.executable, "-m", module)
     process = await asyncio.create_subprocess_exec(
-        *COMPACT_COMMAND, cwd=REPOSITORY, env=owned_environment(os.environ), stdin=DEVNULL, stderr=PIPE
+        *command, cwd=REPOSITORY, env=owned_environment(os.environ), stdin=DEVNULL, stderr=PIPE
     )
     try:
         _, errors = await process.communicate()
@@ -242,4 +260,4 @@ async def _compact() -> None:
         await process.wait()
         raise
     if process.returncode != 0:
-        raise RuntimeError(f"perf.compact ended with status {process.returncode}: {errors.decode(errors='replace')}")
+        raise RuntimeError(f"{module} ended with status {process.returncode}: {errors.decode(errors='replace')}")

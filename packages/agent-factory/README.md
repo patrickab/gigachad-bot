@@ -252,7 +252,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 
 | Where | What |
 |---|---|
-| `<home>/tasks/` | per task record, log, lock, inbox (the factory's own words to a runner, never pool messages); `<id>.start`: its start command, written before the record (older records hold it inline as `start`, still read); `<id>.changed`: empty marker, rewritten after each new state, question, block, note, result, timeout or handoff in the task's log, never for transcript content; `<id>.cancel`: a cancel asked for and not yet recorded, removed by whoever completes it or by `tasks.retry`; `<id>.pi`: the process of a user's Pi that works the task itself, written before it takes the lock, counting only while that process holds it |
+| `<home>/tasks/` | per task record, log, lock, inbox (the factory's own words to a runner, never pool messages); `<id>.start`: its start command, written before the record (older records hold it inline as `start`, still read); `<id>.changed`: empty marker, rewritten after each new state, question, block, note, result, timeout or handoff in the task's log, never for transcript content; `<id>.cancel`: a cancel asked for and not yet recorded, removed by whoever completes it or by `tasks.retry`; `<id>.pi`: the process of a user's Pi that works the task itself, written before it takes the lock, counting only while that process holds it; `<id>.launch`: the process that launches the task, whose record exists before its runner, counting the same way |
 | `<home>/tasks/index/records.jsonl` | cache of the origin, wave, repository and tag of each task record; a supervisor's look, `waves.list {origin}` and `tasks.list` and `tasks.wait` with a tag or repo choose the records they read by it and add the missing ones. Lines of removed tasks stay and are ignored |
 | `<home>/waves/` | per wave a link to its home, lock, log; `<id>.changed`: empty marker, rewritten after each event of its log |
 | `<home>/waves/index/origins.jsonl` | cache of the session that declared each wave; a session's lookup of its waves adds the missing ones by itself. Lines of removed waves stay and are ignored |
@@ -294,6 +294,11 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 - `taskTimes`, per task of the scope: time queued, in the model, tools, tests and review, its rounds, CPU time and cost of the discarded ones
 - `measures`, per wave of the scope: time from its orchestrator's start to its merge, with and without waiting for earlier waves, its releases and coder models, cost, wake-ups by reason and reviews by scope
 - `comparison`, only with `split` (a time or a factory release) and over all waves: these figures of the merged waves before and after it, per set of coder models; waves on both sides are left out
+
+**Figures for programs**: `factory figures.export - --call` (params on stdin, `{"from"?: <ISO time>}`) answers the same figures as rows with lasting keys: one per finished wave, task, agent, review and gate run (`src/stats/figures-export.ts`)
+- No agent's `factory` tool offers it
+- It holds no free text: a new field is an id, a tag, an enum value, a name of a model, tool or gate step, a number, a time or a flag
+- An `id` of a review or gate run is derived from its recorded fact; deriving it differently gives every row its reader stored a second copy
 
 `defaults.yaml`'s `agents` sets the extensions every agent's Pi loads and per role the extension tools, hidden tools and prompt fragments; `<home>/agents.yaml` replaces each key it sets whole.
 

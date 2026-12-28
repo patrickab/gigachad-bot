@@ -14,7 +14,11 @@ if test -n "$where"; then
   # A conflicting autostash still exits 0, leaving markers and the stash. Popped on the old commit it always applies.
   files=$(git -C "$dir" diff --name-only --diff-filter=U) || exit
   test -z "$files" && { echo "$before $kind"; exit; }
-  git -C "$dir" diff --name-only --diff-filter=U -z && git -C "$dir" reset -q --hard "$before" >&2 && git -C "$dir" stash pop -q --index >&2 || exit
+  git -C "$dir" diff --name-only --diff-filter=U -z && git -C "$dir" reset -q --hard "$before" >&2 && git -C "$dir" stash pop -q --index >&2 || {
+    failed=$?
+    echo "$2: checkout $dir could not be put back to $before. Its uncommitted changes are in git's stash (git stash list)." >&2
+    exit "$failed"
+  }
   echo "$2 not moved: its checkout $dir was reset to $before with its uncommitted changes restored, they conflict with $4 on" $files >&2
   exit "$7"
 fi

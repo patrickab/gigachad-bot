@@ -10,9 +10,16 @@ from lib.content.attachment_materialize import (
     replace_library_pdf,
     store_library_output,
     store_library_pdf,
+    sync_library_pdf,
 )
 from lib.storage.storage_namespace import library_markdown
-from tests.support.database import asset_store_fixture, clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.database import (  # noqa: F401
+    asset_store_fixture,
+    clean_database_fixture,
+    database_url_fixture,
+    make_asset_store,
+    postgres_pool_fixture,
+)
 from tests.support.documents import documents_root_fixture, no_enqueue_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database", "documents_root")
@@ -106,6 +113,20 @@ def test_a_replaced_pdf_loses_the_nextcloud_copy_of_its_text_but_not_of_its_imag
 
     assert not (documents_root / "Mineru/paper.md").exists()
     assert (documents_root / "Mineru/images/paper/paper-1.png").exists()
+
+
+def test_another_library_storing_the_same_pdf_keeps_the_nextcloud_copy_of_its_text(
+    tmp_path, asset_store, postgres_pool, documents_root
+):
+    other_library, _ = make_asset_store(postgres_pool, "bob@example.test")
+    md_path = tmp_path / "paper.md"
+    md_path.write_text("shared text", encoding="utf-8")
+    sync_library_pdf(asset_store, "paper.pdf", b"%PDF-1.7 body")
+    store_library_output(asset_store, "paper", md_path, tmp_path / "images")
+
+    sync_library_pdf(other_library, "paper.pdf", b"%PDF-1.7 body")
+
+    assert (documents_root / "Mineru/paper.md").read_text(encoding="utf-8") == "shared text"
 
 
 def test_materialize_strips_only_the_pdf_suffix(asset_store, no_enqueue):

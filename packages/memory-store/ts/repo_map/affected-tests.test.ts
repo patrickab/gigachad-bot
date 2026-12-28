@@ -1,4 +1,4 @@
-/** Tests of affectedTests on temporary repositories: the rule, the Python src layout and conftest.py, the documentation exception, every row of `all` and `base`. */
+/** Tests of affectedTests on temporary repositories: the rule, test configurations, the Python src layout and conftest.py, the documentation exception, every row of `all` and `base`. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { unlinkSync } from "node:fs";
 import { join } from "node:path";
@@ -74,6 +74,112 @@ test("a module vitest's setup file imports affects every test below the setup fi
   const affected = await affectedBy(root, ["ts/c.ts"]);
 
   expect(affected.tests).toEqual(expect.arrayContaining(["ts/a.test.ts", "ts/f.test.ts"]));
+});
+
+describe("bun and vitest configurations", () => {
+  const WEB_TESTS = ["web/globals.test.ts", "web/page.test.ts"];
+  const TOOL_TESTS = ["tool/cli.test.ts", "tool/deep/run.test.ts"];
+  const VITEST_CONFIGURATION = `import "./sequence.ts";
+export default { test: { environment: "jsdom", globals: true, setupFiles: ["./prepare.ts"], runner: path.resolve(__dirname, "tools", "runner.ts") } };
+`;
+
+  /** `web` runs vitest, `tool` runs bun with a preload that imports the package `shared`; `docs/plain.test.ts` has no configuration. */
+  function createConfiguredRepository(changedFiles: Record<string, string> = {}): string {
+    const root = createRepository();
+    const files: Record<string, string> = {
+      "web/vitest.config.ts": VITEST_CONFIGURATION,
+      "web/sequence.ts": "export const sequence = 1;\n",
+      "web/prepare.ts": 'import "./matchers.ts";\n',
+      "web/matchers.ts": "export const matchers = 1;\n",
+      "web/tools/runner.ts": "export const runner = 1;\n",
+      "web/button.ts": "export const button = 1;\n",
+      "web/page.test.ts": 'import { test } from "vitest";\nimport "./button.ts";\nvoid test;\n',
+      "web/globals.test.ts": "export const globals = 1;\n",
+      "tool/bunfig.toml": '[test]\npreload = ["./before.ts"]\n',
+      "tool/before.ts": 'import "shared/folder";\n',
+      "tool/cli.ts": "export const cli = 1;\n",
+      "tool/cli.test.ts": 'import { test } from "bun:test";\nimport "./cli.ts";\nvoid test;\n',
+      "tool/deep/run.test.ts": 'import { test } from "bun:test";\nvoid test;\n',
+      "shared/package.json": '{ "name": "shared", "exports": { "./folder": "./src/folder.ts" } }',
+      "shared/src/folder.ts": 'import "./leaf.ts";\n',
+      "shared/src/leaf.ts": "export const leaf = 1;\n",
+      "shared/src/other.ts": "export const other = 1;\n",
+      "docs/plain.test.ts": 'import { test } from "bun:test";\nvoid test;\n',
+      ...changedFiles,
+    };
+    for (const [path, content] of Object.entries(files)) writeRepositoryFile(root, path, content);
+    commitAll(root, "initial");
+    return root;
+  }
+
+  test.each([
+    ["a vitest setup file of another name", "web/prepare.ts", WEB_TESTS],
+    ["a module it imports", "web/matchers.ts", WEB_TESTS],
+    ["a vitest runner given as a built path", "web/tools/runner.ts", WEB_TESTS],
+    ["a module the vitest configuration imports", "web/sequence.ts", WEB_TESTS],
+    ["a bun preload", "tool/before.ts", TOOL_TESTS],
+    ["a module it imports by its package's name", "shared/src/folder.ts", TOOL_TESTS],
+    ["a module it reaches through that package", "shared/src/leaf.ts", TOOL_TESTS],
+  ])("%s affects every test of its runner below the configuration", async (_case, changedPath, expectedTests) => {
+    const answer = await affectedBy(createConfiguredRepository(), [changedPath]);
+    expect(answer).toEqual({ all: false, reason: null, tests: expectedTests, bySetup: expectedTests });
+  });
+
+  test.each([
+    ["a module of the vitest folder", "web/button.ts", ["web/page.test.ts"]],
+    ["a module of the bun folder", "tool/cli.ts", ["tool/cli.test.ts"]],
+    ["a module of the package the preload does not load", "shared/src/other.ts", []],
+  ])("%s stays narrow", async (_case, changedPath, expectedTests) => {
+    const answer = await affectedBy(createConfiguredRepository(), [changedPath]);
+    expect(answer).toEqual({ all: false, reason: null, tests: expectedTests });
+  });
+
+  test.each([
+    ["vitest", "web/vitest.config.ts", WEB_TESTS],
+    ["bun", "tool/bunfig.toml", TOOL_TESTS],
+  ])("a changed %s configuration answers all and names its tests", async (_case, changedPath, expectedTests) => {
+    const answer = await affectedBy(createConfiguredRepository(), [changedPath]);
+    expect(answer.reason).toStartWith(`${changedPath}: `);
+    expect(answer.bySetup).toEqual(expectedTests);
+  });
+
+  test.each([
+    ["a variable", "web/vitest.config.ts", "export default { test: { setupFiles: files } };\n"],
+    ["a shorthand property", "web/vitest.config.ts", "export default { test: { setupFiles } };\n"],
+    ["a spread", "web/vitest.config.ts", 'export default { test: { setupFiles: [...files, "./prepare.ts"] } };\n'],
+    ["a path below an unknown folder", "web/vitest.config.ts", 'export default { test: { setupFiles: path.join(folder, "prepare.ts") } };\n'],
+    ["a file that is not there", "web/vitest.config.ts", 'export default { test: { setupFiles: "./gone.ts" } };\n'],
+    ["a syntax error", "web/vitest.config.ts", "export default { test: { ;\n"],
+    ["a variable in a module it imports", "web/sequence.ts", "export const base = { setupFiles: files };\n"],
+    ["broken TOML", "tool/bunfig.toml", "[test]\npreload = [\n"],
+    ["a preload that is no text", "tool/bunfig.toml", "[test]\npreload = 1\n"],
+  ])("a configuration with %s makes any change answer all", async (_case, path, content) => {
+    const root = createConfiguredRepository({ [path]: content });
+    const answer = await affectedBy(root, ["shared/src/other.ts"]);
+    expect(answer.reason).toStartWith(`${path}: `);
+    expect(answer.all).toBe(true);
+  });
+
+  test("a configuration that extends one of another name loads its setup files too", async () => {
+    const root = createConfiguredRepository({
+      "web/vitest.config.ts": 'export default { extends: "./base.ts", test: {} };\n',
+      "web/base.ts": 'export default { test: { "globalSetup": "prepare.ts" } };\n',
+    });
+    expect((await affectedBy(root, ["web/matchers.ts"])).tests).toEqual(WEB_TESTS);
+  });
+
+  test.each([
+    ["by a package's name", 'import type { Folder } from "shared/folder";\n'],
+    ["by its path", 'export type { Folder } from "../shared/src/folder.ts";\n'],
+  ])("a type-only import of a module %s loads nothing", async (_case, content) => {
+    const root = createConfiguredRepository({ "tool/before.ts": content });
+    expect((await affectedBy(root, ["shared/src/leaf.ts"])).tests).toEqual([]);
+  });
+
+  test("a test that imports vitest without a vitest configuration runs with the bun preload", async () => {
+    const root = createConfiguredRepository({ "tool/cli.test.ts": 'import { test } from "vitest";\nvoid test;\n' });
+    expect((await affectedBy(root, ["tool/before.ts"])).tests).toEqual(TOOL_TESTS);
+  });
 });
 
 describe("a file whose valid syntax the grammar cannot read by itself", () => {

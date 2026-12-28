@@ -1,13 +1,14 @@
 /** Starting and deleting a task (`launch.ts`) with real git; only `launchTask` starts real runners, whose coders are threads of the fake Pi engine. */
-import { describe, expect, test } from "bun:test";
-import { existsSync, statSync, writeFileSync } from "node:fs";
+import { describe, expect, spyOn, test } from "bun:test";
+import { existsSync, readdirSync, statSync, writeFileSync } from "node:fs";
 import { userInfo } from "node:os";
 import { join } from "node:path";
 import { git, until } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, ID_1, makeRepo, runnerEnded, useCoreFixture } from "./core-test-kit.ts";
 import { deleteTask, launchTask, stackCommit, taskInboxPath } from "./launch.ts";
+import * as lock from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
-import { listTasks, tasksDir, taskStart, writeTask } from "./tasks.ts";
+import { listTasks, readStoredTask, tasksDir, taskStart, writeTask, type TaskRecord } from "./tasks.ts";
 import { sessionThread } from "../agents/agent-runs.ts";
 import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
@@ -62,6 +63,60 @@ describe("launchTask", () => {
     const writtenAt = (extension: string) => statSync(join(tasksDir(), `${record.id}.${extension}`), { bigint: true }).mtimeNs;
     expect(writtenAt("start")).toBeLessThan(writtenAt("json"));
     await until(() => runnerEnded(record));
+  });
+
+  test("a runner that looks for its record as soon as it is spawned finds it", async () => {
+    const repo = makeRepo();
+    agents.isolated();
+    useFakePiModels(repo);
+    const startRunner = lock.startRunner;
+    const recordsAtSpawn: (TaskRecord | null)[] = [];
+    const spawning = spyOn(lock, "startRunner").mockImplementation(async (runner) => {
+      const isTaskRunner = runner.lock.startsWith(tasksDir());
+      if (isTaskRunner) recordsAtSpawn.push(await readStoredTask(runner.argv[1]!));
+      await startRunner(runner);
+    });
+    try {
+      const record = await launchTask({ repo, target: "main", title: "Add b", request: "add b.txt" });
+      expect(recordsAtSpawn).toEqual([record]);
+      await until(() => runnerEnded(record));
+    } finally {
+      spawning.mockRestore();
+    }
+  });
+
+  test("a start whose runner cannot be spawned leaves neither the branch nor a file of the task", async () => {
+    const repo = makeRepo();
+    const id = crypto.randomUUID();
+    const spawning = spyOn(lock, "startRunner").mockImplementation(async (runner) => {
+      await lock.unlockFile(runner.lock);
+      throw new Error("no process");
+    });
+    try {
+      await expect(launchTask({ repo, target: "main", title: "Broken", request: "r", id })).rejects.toThrow("no process");
+    } finally {
+      spawning.mockRestore();
+    }
+    expect(git(repo, "branch", "--list", "broken-*")).toBe("");
+    expect(readdirSync(tasksDir()).filter((name) => name.startsWith(id))).toEqual([]);
+  });
+
+  test("a start that fails and cannot delete its branch answers the start's error and names the branch", async () => {
+    const repo = makeRepo();
+    // A worktree that holds the branch makes git refuse to delete it.
+    const spawning = spyOn(lock, "startRunner").mockImplementation(async (runner) => {
+      await lock.unlockFile(runner.lock);
+      const { branch } = (await readStoredTask(runner.argv[1]!))!;
+      git(repo, "worktree", "add", "--quiet", join(caseDir, "holder"), branch);
+      throw new Error("no process");
+    });
+    try {
+      await expect(launchTask({ repo, target: "main", title: "Broken", request: "r" })).rejects.toThrow(/no process.*; left over: the branch broken-[0-9a-f]{8} in /);
+    } finally {
+      spawning.mockRestore();
+    }
+    expect(git(repo, "branch", "--list", "broken-*")).not.toBe("");
+    expect(await listTasks()).toEqual([]);
   });
 
   test("a target branch without factory.yaml: refused before any branch", async () => {

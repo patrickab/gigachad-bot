@@ -1,6 +1,20 @@
 # `packages/harness-bridge/src/pi/connectorSignIn.ts`
 
-Signs the owner in to a connector and answers the login, which `connectorLogins.ts` stores: with a key, or in the…
+Obtains a new login for an MCP server from the owner, by a key or in the browser.
+
+Consumes:
+- Pi's MCP sign-in, loaded with the first sign-in
+
+Provides:
+- The login to store, or a refusal in a fixed sentence
+
+Invariants:
+- Errors of Pi's sign-in can quote the pasted address or the service's reply: they only choose a sentence and are never passed on, set as `cause` or logged
+
+Facts:
+- The browser sign-in runs on an empty state in memory: on the stored one Pi drops the old client and its tokens before the new login exists
+- The browser may run on another machine, so the local callback and the pasted address are awaited at once
+- A request without an answer must reject as `TypeError`, because Pi's discovery goes on after any other error
 
 ## Directory
 

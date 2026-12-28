@@ -36,17 +36,19 @@ Facts:
 
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](../../features/factory/panel/BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/BrainstormDocument.tsx`](../../features/factory/panel/BrainstormDocument.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryGraphPage.tsx`](../../features/factory/panel/FactoryGraphPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](../../features/factory/panel/FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../../features/factory/panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/factory/panel/PlanTree.tsx`](../../features/factory/panel/PlanTree.tsx.md)
 - [`src/frontend/features/factory/panel/brainstormDocument.ts`](../../features/factory/panel/brainstormDocument.ts.md)
 - [`src/frontend/features/factory/panel/brainstormOverview.ts`](../../features/factory/panel/brainstormOverview.ts.md)
-- [`src/frontend/features/factory/panel/planGraph/PlanGraph.tsx`](../../features/factory/panel/planGraph/PlanGraph.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/planGraphModel.ts`](../../features/factory/panel/planGraph/planGraphModel.ts.md)
 - [`src/frontend/features/factory/panel/planTree.ts`](../../features/factory/panel/planTree.ts.md)
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](../../features/factory/panel/useBrainstorm.ts.md)
+- [`src/frontend/features/factory/panel/usePlanPages.ts`](../../features/factory/panel/usePlanPages.ts.md)
 - [`src/frontend/features/factory/panel/useSessionWaves.ts`](../../features/factory/panel/useSessionWaves.ts.md)
 - [`src/frontend/features/pi/BrainstormDiffNotice.tsx`](../../features/pi/BrainstormDiffNotice.tsx.md)
+- [`src/frontend/features/pi/factory/FactoryOverview.tsx`](../../features/pi/factory/FactoryOverview.tsx.md)
 - [`src/frontend/features/pi/factory/factoryPaths.ts`](../../features/pi/factory/factoryPaths.ts.md)
 - [`src/frontend/lib/client/state/brainstormReader.ts`](../client/state/brainstormReader.ts.md)
 - [`src/frontend/lib/domain/factoryAnswers.ts`](factoryAnswers.ts.md)
@@ -55,10 +57,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrainstormGraphNode`](#interface-BrainstormGraphNode) | type | ×5 | ×53 |  | `src/frontend/lib/domain/brainstorm.ts:73` |
-| [`BrainstormRef`](#interface-BrainstormRef) | type | ×5 | ×6 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:93` |
+| [`BrainstormRef`](#interface-BrainstormRef) | type | ×8 | ×9 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:93` |
+| [`Brainstorm`](#interface-Brainstorm) | type | ×5 | ×21 | The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens… | `src/frontend/lib/domain/brainstorm.ts:76-83` |
 | [`BrainstormSpecification`](#interface-BrainstormSpecification) | type | ×5 | ×9 |  | `src/frontend/lib/domain/brainstorm.ts:61` |
-| [`Brainstorm`](#interface-Brainstorm) | type | ×4 | ×20 | The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens… | `src/frontend/lib/domain/brainstorm.ts:76-83` |
+| [`BrainstormGraphNode`](#interface-BrainstormGraphNode) | type | ×4 | ×52 |  | `src/frontend/lib/domain/brainstorm.ts:73` |
 | [`BrainstormItem`](#interface-BrainstormItem) | type | ×4 | ×7 | An item of record `R`: meta always, record fields only when the factory wrote them (an old item lacks newer ones). | `src/frontend/lib/domain/brainstorm.ts:53-56` |
 | [`BrainstormPoint`](#interface-BrainstormPoint) | type | ×4 | ×13 |  | `src/frontend/lib/domain/brainstorm.ts:62` |
 | [`BrainstormDecision`](#interface-BrainstormDecision) | type | ×3 | ×12 |  | `src/frontend/lib/domain/brainstorm.ts:59` |
@@ -80,23 +82,25 @@ Facts:
 | [`PlanNoteRecord`](#interface-PlanNoteRecord) | type | ×0 | ×0 | Records a plan's stores report back under its plan record: open points of merged waves and the agents' feedback. | `src/frontend/lib/domain/brainstorm.ts:21` |
 | [`narrowBrainstorm`](#interface-narrowBrainstorm) | constant | ×0 | ×0 | Reads the answer's items by their record's fields: the factory writes them, the frontend trusts it without checking… | `src/frontend/lib/domain/brainstorm.ts:96` |
 
-<a id="interface-BrainstormGraphNode"></a>
-
-**`BrainstormGraphNode`** · `src/frontend/lib/domain/brainstorm.ts:73` · type · ×5 files · ×53 uses
-
-```ts
-export type BrainstormGraphNode
-```
-
 <a id="interface-BrainstormRef"></a>
 
-**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:93` · type · ×5 files · ×6 uses
+**`BrainstormRef`** · `src/frontend/lib/domain/brainstorm.ts:93` · type · ×8 files · ×9 uses
 
 ```ts
 export type BrainstormRef
 ```
 
 The repository and store of a session's brainstorm.
+
+<a id="interface-Brainstorm"></a>
+
+**`Brainstorm`** · `src/frontend/lib/domain/brainstorm.ts:76-83` · type · ×5 files · ×21 uses
+
+```ts
+export type Brainstorm
+```
+
+The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens widened.
 
 <a id="interface-BrainstormSpecification"></a>
 
@@ -106,15 +110,13 @@ The repository and store of a session's brainstorm.
 export type BrainstormSpecification
 ```
 
-<a id="interface-Brainstorm"></a>
+<a id="interface-BrainstormGraphNode"></a>
 
-**`Brainstorm`** · `src/frontend/lib/domain/brainstorm.ts:76-83` · type · ×4 files · ×20 uses
+**`BrainstormGraphNode`** · `src/frontend/lib/domain/brainstorm.ts:73` · type · ×4 files · ×52 uses
 
 ```ts
-export type Brainstorm
+export type BrainstormGraphNode
 ```
-
-The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens widened.
 
 <a id="interface-BrainstormItem"></a>
 

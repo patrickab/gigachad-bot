@@ -10,7 +10,7 @@
 
 | Name                           | Description |
 | ------------------------------ | --- |
-| [`page.tsx`](wave/page.tsx.md) | The phone's factory wave `/m/wave?repo=&lt;path>&id=&lt;wave id>` (contract mobile-ui): one wave in `WaveScreen`. |
+| [`page.tsx`](wave/page.tsx.md) | The phone page that shows one factory wave |
 
 ## Imports from
 

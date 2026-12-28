@@ -1,4 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { moveBranch, replaceHead, type MoveResult } from "../src/index.ts";
 import { commands, git, Repository } from "./repository-kit.ts";
 
@@ -26,6 +28,16 @@ const state = (checkout: string) => ({
   stashes: git(checkout, "stash", "list"),
   lines: repository.read(checkout, "lines.txt"),
 });
+
+/** Makes git refuse to set HEAD or a branch back to `before`. */
+const refuseGoingBack = () => {
+  const hook = `#!/bin/sh
+[ "$1" = prepared ] || exit 0
+while read -r old new ref; do [ "$new" = ${before} ] && [ "$ref" != ORIG_HEAD ] && exit 1; done
+exit 0
+`;
+  writeFileSync(join(repository.primary, ".git/hooks/reference-transaction"), hook, { mode: 0o755 });
+};
 
 const TARGETS = {
   primary: () => {
@@ -80,6 +92,18 @@ describe("moveBranch", () => {
     expect(repository.read(repository.primary, "notes.txt")).toBe("unstaged\n");
   });
 
+  test("names the stash when the checkout cannot be put back after a conflict", async () => {
+    repository.write(repository.primary, { "lines.txt": "user\n2\n3\n4\n5\n" });
+    refuseGoingBack();
+
+    const result = await move("main", before);
+
+    expect(result.kind).toBe("refused");
+    const output = result.kind === "refused" ? result.output : "";
+    for (const named of [repository.primary, before, "git's stash"]) expect(output).toContain(named);
+    expect(git(repository.primary, "stash", "list")).not.toBe("");
+  });
+
   test("refuses over a colliding untracked file", async () => {
     repository.write(repository.primary, { "new.txt": "untracked\n" });
     const unmoved = state(repository.primary);
@@ -102,6 +126,18 @@ describe("replaceHead", () => {
     expect(git(repository.primary, "rev-parse", "HEAD")).toBe(landingCommit);
     expect(repository.read(repository.primary, "new.txt")).toBe("new\n");
     expect(git(repository.primary, "status", "--porcelain")).toBe("M notes.txt");
+  });
+
+  test("names the checkout when HEAD cannot be put back", async () => {
+    repository.write(repository.primary, { "lines.txt": "uncommitted\n" });
+    refuseGoingBack();
+
+    const result = await replace(before);
+
+    expect(result.kind).toBe("refused");
+    const output = result.kind === "refused" ? result.output : "";
+    for (const named of [repository.primary, before, "uncommitted changes"]) expect(output).toContain(named);
+    expect(git(repository.primary, "rev-parse", "HEAD")).toBe(landingCommit);
   });
 
   test("refuses when HEAD is not at the named commit", async () => {

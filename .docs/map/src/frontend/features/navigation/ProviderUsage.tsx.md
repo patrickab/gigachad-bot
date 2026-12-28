@@ -2,11 +2,12 @@
 
 Sidebar section showing how much of each AI provider subscription's limits is used, and when they reset.
 
-Each available account shows its main limit, where it has one, as a meter and expands to all limits. The section also opens the usage dashboard with token and cost history. A separate poll component, mounted once by the app shell, keeps the numbers current.
+Each account shows a meter per limit and expands to the reset times. The section also opens the usage dashboard with token and cost history. A separate poll component, mounted once by the app shell, keeps the numbers current.
 
 Consumes:
 - The shared provider usage resource, whose reports hold limit windows with percent and reset time
 - The sidebar's collapsed flag, host access and the device setting for whether the section is expanded
+- Claude API credits, shown as one more limit of the Anthropic row
 
 Provides:
 - A five-minute refresh of provider usage while the sidebar is open, also while the page is hidden
@@ -20,8 +21,7 @@ State:
 - Whether the section is expanded is a device setting; expanded accounts and the open dashboard are local
 
 Facts:
-- A weekly limit never replaces a missing 5-hour one in the headline, because Anthropic omits the 5-hour window while no session runs
-- The headline is the lowest main-limit percentage among the available accounts, not a total
+- Previews and agents' browsers show and poll nothing, because Anthropic refuses usage lookups that come too often
 - With host access and no Anthropic report a stand-in row is added, so an account can still be chosen
 - The section renders nothing when there are no accounts and loading did not fail
 - A failed load shows here as unavailable and not in the startup error banner

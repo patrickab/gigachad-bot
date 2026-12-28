@@ -1,12 +1,13 @@
 # `packages/agent-factory/src/base/util.ts`
 
-Small helpers shared by the whole factory: its error type, id lookup, text formatting and usage sums.
+Small helpers shared by the whole factory: its error type, undo reporting, id lookup, text formats and usage sums.
 
 Consumes:
 - memory-store's file helpers, re-exported here
 
 Provides:
 - The factory's error with one of five codes, which clients see
+- Undo or clean-up steps whose failure is collected as a named leftover instead of thrown, and added to the message of the original error, which keeps its class and code
 - Lookup by an id's beginning, refusing an empty or ambiguous one
 - One wording for schema check failures, naming each field by its dotted path
 - Token usage in one form, read from Pi's messages, added up and rated for cache hits
@@ -14,7 +15,7 @@ Provides:
 - A `read` without a range turned into one from the file start, because a range is the only thing that keeps output compaction off the file
 
 Invariants:
-- Only Node built-ins, memory-store, harness-bridge/schema and a type of answers.ts are imported, so every module can import this one
+- Only Node built-ins, memory-store, harness-bridge/schema and types of the published answers.ts and answer-schemas.ts are imported, so every module can import this one
 - An unknown cost stays unknown when it is turned into cents or text; a cost missing in Pi's usage is read as zero
 
 Facts:

@@ -2,7 +2,7 @@
 
 Defines what a workspace tab is and can show, and hands the current tab to the components inside it.
 
-A tab always holds a chat and can hold one item over it, such as a canvas, document, agent thread, factory board or plugin page. Surfaces read their tab here, and helpers of this file build the items for agent threads, files and new canvases; other items are built by the code that opens them. The app's chrome (sidebar, pickers) gets the tab in front through a context of its own.
+A tab always holds a chat and can hold one item over it, such as a canvas, document, agent thread, factory board or plugin page. Surfaces read their tab here, and helpers of this file build the items for agent threads and files; other items are built by the code that opens them. The app's chrome (sidebar, pickers) gets the tab in front through a context of its own.
 
 Consumes:
 - Tab values and actions supplied by the tab manager
@@ -12,8 +12,8 @@ Consumes:
 Provides:
 - The model of a tab and its items, with the mapping from item kind to surface
 - The project of a tab's chat, apart from the project of the item over it
-- Builders for agent thread, file and new canvas items
-- The enclosing tab, or in the chrome the tab in front
+- Builders for agent thread and file items
+- The enclosing tab, or in the chrome the tab in front; the enclosing tab's id alone is also offered, null in the chrome
 - The rule for whether a tab is on screen (in front or previewed by the tab picker), which streamed rendering and the folder diff's polling pause on, while factory polling pauses unless the tab is in front; a view outside a tab always counts as shown
 - A way to mark a tab as worked in, which orders the tab picker
 
@@ -25,7 +25,7 @@ Invariants:
 Facts:
 - `chatProjectSlug` counts only for an unsaved chat: a saved chat's project is read from its history file, so read either through `chatProjectOf`
 - While an item is shown, `projectSlug` is the item's project, which a chat mounted beneath it also reads
-- The meaning of an item's `path` depends on its kind: a `plugin` item holds its plugin's name and the project in `projectSlug`, a `factory` item `<repo>` or `<task id>@<repo>`, a `diff` or `changelog` item a mounted directory
+- The meaning of an item's `path` depends on its kind: a `plugin` item holds its plugin's name and the project in `projectSlug`, a `factory` item `<repo>` or `<task id>@<repo>` (built in `features/factory/items.ts`; the comment on `path` here says `<repo>/<task id>`, which is wrong), a `diff` or `changelog` item a mounted directory
 - A hidden item is still held: the chat merely covers it
 - An agent item with a session id instead of a thread is a legacy form: its surface rewrites it to the session's thread, or shows a read-only transcript when no thread is listed for the session
 - A renamed workbench file keeps its original path as `sessionKey`, so its editor session goes on

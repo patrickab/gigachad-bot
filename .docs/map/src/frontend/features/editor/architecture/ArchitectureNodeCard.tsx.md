@@ -22,13 +22,13 @@ Invariants:
 
 Facts:
 - Every text field lies over an invisible copy of its text: the copy gives the card its layout, so copy and field must share font and wrapping; a read-only card shows the copy itself
-- The title's line limit is computed from the card's height with the heights of the text classes, one set per detail level; changing those classes means changing the constants
+- Text sizes and paddings per detail level are constants of the component: the title's line limit is computed from them, and the stylesheet reads them as CSS variables
 - A draft without a kind keeps an empty kind line, since its measured size is saved with it and the kind appears on saving
 - While its text is edited, a card shows it all whatever the zoom
-- Controls keep their screen size when zoomed out; handles, grips and the X disappear below card sizes that are larger for a coarse pointer, matching the hit sizes of the stylesheet
+- Controls keep their screen size when zoomed out; handles, grips and the X disappear below card sizes that are larger for a coarse pointer; the component picks the sizes at each render, so a switch between mouse and touch shows at the card's next one
 - Whether grips fit is judged by the saved size, so a grip does not vanish while it is dragged
 - A titled draft has no resize grips, since a resize made while its element is being created is not written
-- A card that frames others hides its bullets, since its body is where the children sit; they stay editable as text
+- A card that frames others shows no bullets, since its body is where the children sit
 - The kind cannot be changed on a draft
 - Resizes are snapped by edges, not by size, so both the position and the far edge land on the grid, which for a nested card starts at its parent's corner
 - An editable card's bullet area is focusable so a click in it keeps focus inside the card instead of committing the text

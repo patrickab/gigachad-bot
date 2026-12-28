@@ -72,11 +72,12 @@ def _replace_locked(assets: AssetStore, name: str, content: bytes) -> None:
     # The extraction goes first: an interruption must not leave old text beside the new PDF.
     if _library_pdf_sha256(assets, name) != hashlib.sha256(content).hexdigest():
         _drop_extraction(assets, name)
+        _delete_stale_markdown_copy(name, content)
     store_library_pdf(assets, name, content)
 
 
 def _drop_extraction(assets: AssetStore, name: str) -> None:
-    """Delete the stored markdown and images of the PDF *name*, and the Nextcloud copy of the markdown.
+    """Delete the stored markdown and images of the PDF *name*.
 
     The Nextcloud copies of the images stay, older chats still show them.
     """
@@ -84,8 +85,18 @@ def _drop_extraction(assets: AssetStore, name: str) -> None:
     images = assets.list(f"{library_images_prefix(stem)}/")
     for key in (library_markdown(stem), *(image.logical_path for image in images)):
         assets.delete(key)
-    markdown_copy = DOCUMENTS / library_markdown(stem)
+
+
+def _delete_stale_markdown_copy(name: str, content: bytes) -> None:
+    """Delete the Nextcloud copy of the markdown of *name*, unless the mirrored PDF already holds *content*.
+
+    Instances share the Documents folder, so another one may have mirrored this PDF and its text.
+    """
+    pdf_copy = DOCUMENTS / library_pdf(name)
+    markdown_copy = DOCUMENTS / library_markdown(pdf_stem(name))
     try:
+        if pdf_copy.is_file() and pdf_copy.read_bytes() == content:
+            return
         markdown_copy.unlink(missing_ok=True)
     except OSError:
         log.exception("Failed to delete the Nextcloud copy %s", markdown_copy)
