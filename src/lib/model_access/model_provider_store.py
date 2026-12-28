@@ -5,7 +5,7 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, TypeGuard
 
 import yaml
 
@@ -78,9 +78,13 @@ def _migrated_providers(providers: dict[str, dict[str, Any]]) -> dict[str, dict[
     return migrated
 
 
+def _is_nonempty_string(value: object) -> TypeGuard[str]:
+    return isinstance(value, str) and bool(value.strip())
+
+
 def _nonempty(value: object, message: str) -> str:
     """*value* stripped, ValueError(*message*) unless it is a non-empty string."""
-    if not isinstance(value, str) or not value.strip():
+    if not _is_nonempty_string(value):
         raise ValueError(message)
     return value.strip()
 
@@ -102,6 +106,14 @@ def _migrated_defaults(defaults: object) -> dict[str, Any] | None:
     if not isinstance(defaults, dict) or not any(key in defaults for key in LEGACY_DEFAULT_KEYS):
         return None
     return {key: value for key, value in defaults.items() if key not in LEGACY_DEFAULT_KEYS}
+
+
+def _current_defaults(stored: object) -> dict[str, str]:
+    """Every current default: its value in *stored* where that is usable, else the shipped one."""
+    values = stored if isinstance(stored, dict) else {}
+    return {
+        key: values[key] if _is_nonempty_string(values.get(key)) else shipped for key, shipped in DEFAULT_MODEL_DEFAULTS.items()
+    }
 
 
 def _renamed_provider_ids(data: object) -> dict[str, Any] | None:
@@ -157,7 +169,7 @@ def _validate(data: object) -> dict[str, dict[str, Any]]:
 
 
 def is_valid_document(filename: str, text: str) -> bool:
-    """Whether the store of this version accepts *text* as its file *filename* without migrating or resetting it."""
+    """Whether *text* has exactly the form this version saves as its file *filename*, needing no migration or fill-in."""
     try:
         data = yaml.safe_load(text)
         if filename == MODEL_PROVIDERS_FILE:
@@ -218,19 +230,13 @@ class ModelProviderStore:
         return cleaned
 
     def load_defaults(self) -> dict[str, str]:
-        """Return the stored defaults, dropping legacy keys once and resetting any file that does not match the current keys."""
-        defaults = self._load_or_seed(MODEL_DEFAULTS_FILE, {}, dict(DEFAULT_MODEL_DEFAULTS))
-        migrated = _migrated_defaults(defaults)
-        try:
-            _checked_defaults(defaults if migrated is None else migrated)
-        except ValueError:
-            defaults = dict(DEFAULT_MODEL_DEFAULTS)
-            self._dump_yaml(MODEL_DEFAULTS_FILE, defaults)
-            return defaults
+        """Return the current defaults, the shipped one where none usable is stored; rewrites the file only to drop legacy keys."""
+        stored = self._load_or_seed(MODEL_DEFAULTS_FILE, {}, dict(DEFAULT_MODEL_DEFAULTS))
+        migrated = _migrated_defaults(stored)
         if migrated is None:
-            return defaults
+            return _current_defaults(stored)
         self._dump_yaml(MODEL_DEFAULTS_FILE, migrated)
-        return migrated
+        return _current_defaults(migrated)
 
     def save_defaults(self, defaults: object) -> dict[str, str]:
         cleaned = _checked_defaults(defaults)

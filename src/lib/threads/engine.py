@@ -905,6 +905,11 @@ async def rename_thread(thread_id: ThreadId, title: str) -> None:
     await _call("rename", thread_id, title)
 
 
+async def require_deletable(thread_id: ThreadId) -> None:
+    """Raise as `delete_thread` would now refuse, changing nothing."""
+    await _call("requireDeletable", thread_id)
+
+
 async def delete_thread(thread_id: ThreadId) -> None:
     await _call("deleteSession", thread_id, timeout=HARNESS_TIMEOUT_SECONDS)
 

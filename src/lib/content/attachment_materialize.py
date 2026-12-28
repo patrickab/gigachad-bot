@@ -7,6 +7,7 @@ to restore MinerU images an older extraction never stored. This module is the on
 """
 
 from collections.abc import Callable
+from contextlib import AbstractContextManager
 from functools import partial
 import hashlib
 import logging
@@ -14,6 +15,7 @@ from pathlib import Path
 
 from config import DOCUMENTS
 from lib.content import extract_queue
+from lib.foundation.file_lock import file_lock
 from lib.storage.asset_store import Asset, AssetStore
 from lib.storage.data_store import InvalidStorageKey, StorageNotFoundError, validate_key
 from lib.storage.storage_namespace import MINERU, library_images_prefix, library_markdown, library_pdf, pdf_stem
@@ -58,8 +60,9 @@ def is_library_pdf(assets: AssetStore, name: str, content: bytes) -> bool:
 def sync_library_pdf(assets: AssetStore, name: str, content: bytes) -> str:
     """`replace_library_pdf`, skipped when the library copy already equals *content*. Returns the SHA-256 of *content*."""
     sha256 = hashlib.sha256(content).hexdigest()
-    if _library_pdf_sha256(assets, name) != sha256:
-        replace_library_pdf(assets, name, content)
+    with extraction_lock(name):
+        if _library_pdf_sha256(assets, name) != sha256:
+            _replace_locked(assets, name, content)
     return sha256
 
 
@@ -68,21 +71,47 @@ def replace_library_pdf(assets: AssetStore, name: str, content: bytes) -> None:
 
     - The next `materialize` then extracts it again
     - The extraction goes first: an interruption costs a new extraction, never leaves old text beside the new PDF
-    - And once more afterwards: a parse of the old PDF may have stored its text until the new one was in place
     """
-    changed = _library_pdf_sha256(assets, name) != hashlib.sha256(content).hexdigest()
-    if changed:
+    with extraction_lock(name):
+        _replace_locked(assets, name, content)
+
+
+def extraction_lock(name: str) -> AbstractContextManager[None]:
+    """The lock to hold from checking the library PDF *name* until its extraction is stored or dropped. Not reentrant."""
+    return file_lock(f"pdf-extraction:{pdf_stem(name)}")
+
+
+def _replace_locked(assets: AssetStore, name: str, content: bytes) -> None:
+    if _library_pdf_sha256(assets, name) != hashlib.sha256(content).hexdigest():
         _drop_extraction(assets, name)
+        _delete_stale_markdown_copy(name, content)
     store_library_pdf(assets, name, content)
-    if changed:
-        _drop_extraction(assets, name)
 
 
 def _drop_extraction(assets: AssetStore, name: str) -> None:
-    """Delete the cached markdown and images of the library PDF *name*."""
-    images = assets.list(f"{library_images_prefix(pdf_stem(name))}/")
-    for key in (library_markdown(pdf_stem(name)), *(image.logical_path for image in images)):
+    """Delete the cached markdown and images of the library PDF *name*.
+
+    The mirrored images stay: `restore_library_image` reads them for older chats.
+    """
+    stem = pdf_stem(name)
+    images = assets.list(f"{library_images_prefix(stem)}/")
+    for key in (library_markdown(stem), *(image.logical_path for image in images)):
         assets.delete(key)
+
+
+def _delete_stale_markdown_copy(name: str, content: bytes) -> None:
+    """Delete the Nextcloud copy of the markdown of *name*, unless the mirrored PDF already holds *content*.
+
+    Instances share the Documents folder, so another one may have mirrored this PDF and its text.
+    """
+    pdf_copy = DOCUMENTS / library_pdf(name)
+    markdown_copy = DOCUMENTS / library_markdown(pdf_stem(name))
+    try:
+        if pdf_copy.is_file() and pdf_copy.read_bytes() == content:
+            return
+        markdown_copy.unlink(missing_ok=True)
+    except OSError:
+        log.exception("Failed to delete the Nextcloud copy %s", markdown_copy)
 
 
 def store_library_output(assets: AssetStore, stem: str, md_path: Path, images_dir: Path) -> None:
@@ -134,11 +163,12 @@ def _store_extraction(
     - Dropped when the library copy of the PDF *name* was replaced or deleted meanwhile
     - Written once per library: an open PDF is requested again every few seconds while its extraction runs
     """
-    if _library_pdf_sha256(assets, name) != sha256:
-        log.info("Discarding extraction of %s: the PDF changed meanwhile", name)
-        return
-    if cached_markdown(assets, name) is None:
-        store_library_output(assets, stem, md_path, images_dir)
+    with extraction_lock(name):
+        if _library_pdf_sha256(assets, name) != sha256:
+            log.info("Discarding extraction of %s: the PDF changed meanwhile", name)
+            return
+        if cached_markdown(assets, name) is None:
+            store_library_output(assets, stem, md_path, images_dir)
     if on_markdown is not None:
         on_markdown(md_path.read_text(encoding="utf-8"))
 

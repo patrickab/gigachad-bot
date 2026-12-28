@@ -40,7 +40,7 @@ import {
 } from "../wire/protocol";
 import type { ServiceSettings } from "../wire/serviceLaunch";
 import { EventLog, type LoggedEvent } from "./eventLog";
-import { SessionWriterLocks, type WriterTarget } from "./writerLock";
+import { SessionWriterLocks, type SessionOnDisk, type WriterTarget } from "./writerLock";
 
 export type MethodHandler<Input, Output> = (input: Input) => Output | Promise<Output>;
 
@@ -65,6 +65,11 @@ export type ServiceApi = ServiceSettings & {
    * are not. Naming the file, as all but a bare id do, counts the write as the service's own.
    */
   withSessionWriter<Result>(session: WriterTarget, write: () => Result | Promise<Result>): Promise<Result>;
+  /**
+   * Rejects `conflict` / `open_elsewhere` while a Pi outside the service holds the session, without waiting for the
+   * writer lock. While a turn may run, `session` needs its `hasOutsideWrite`.
+   */
+  refuseWhenHeldOutside(session: SessionOnDisk): Promise<void>;
   /** `isBusy` answers whether a turn runs; a busy service is not replaced by a newer client. */
   addBusyCheck(isBusy: () => boolean): void;
   /** Runs once when the service stops, before its connections close. */
@@ -154,6 +159,7 @@ class PiService {
       publishLive: (session, event) => this.eventLog.publish(session, event),
       clearLive: (session) => this.eventLog.clearLive(session),
       withSessionWriter: (session, write) => this.writerLocks.withWriter(session, write),
+      refuseWhenHeldOutside: (session) => this.writerLocks.refuseWhenHeldOutside(session),
       addBusyCheck: (isBusy) => this.busyChecks.push(isBusy),
       onStop: (cleanup) => this.stopCallbacks.push(cleanup),
     };

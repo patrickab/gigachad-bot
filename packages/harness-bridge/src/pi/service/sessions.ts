@@ -106,6 +106,8 @@ export const SESSION_FORMAT_VERSION = 3;
 const ENTRY_ID_LENGTH = 8;
 /** What a summary names as model for a session file without any `model_change` (Pi writes one at every start). */
 const NO_RECORDED_MODEL = "" as ModelId;
+/** How long a Pi may take to tell of outside writes; one that hangs must not keep its session from being deleted. */
+const OUTSIDE_WRITE_ANSWER_LIMIT_MS = 5_000;
 const TURN_CANCELLED: TurnResult = { status: "interrupted" };
 
 /** A turn running in this service, from its `send` until it ended. */
@@ -556,6 +558,20 @@ export class Sessions {
   /** The session's facts on disk, as `ServiceApi.withSessionWriter` takes them; `not_found` when there is none. */
   sessionOnDisk(id: SessionId): Promise<CatalogueEntry> {
     return this.catalogue.get(id);
+  }
+
+  /**
+   * Whether another writer wrote the session's file, as its Pi process tells, also during a turn: `undefined` when
+   * none runs to ask, `false` when it does not answer in time.
+   */
+  async hasOutsideWriteToldByPi(id: SessionId): Promise<boolean | undefined> {
+    const live = this.liveSessionOf(id);
+    if (live === undefined) return undefined;
+    const answer = live.hasOutsideWrite().catch((error: unknown) => {
+      if (live.isAlive) throw error;
+      return undefined;
+    });
+    return Promise.race([answer, Bun.sleep(OUTSIDE_WRITE_ANSWER_LIMIT_MS).then(() => false)]);
   }
 
   /** Every session's facts on disk (its file included), after one look for changed files. */
