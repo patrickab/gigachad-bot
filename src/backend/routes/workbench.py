@@ -1,11 +1,4 @@
-"""Workbench files on disk (`lib.content.workbench`) and the chat sessions of each, for logins with host access.
-
-- Files: open a stored or mounted one, create one, turn a LaTeX file into a project folder
-- Images for these files: store a pasted one, a saved plot or a diagram
-- `/chat*`: the agent threads of a file, all rules in `lib.threads.workbench_chats`; its refusals become 400, 403 and 404 here
-  (`_CHAT_REFUSALS`)
-- Engine failures escape to the app's `UPSTREAM_ERRORS` (503 down)
-"""
+"""Routes of the workbench for logins with host access: open and create documents, store images for them, and chat beside them."""
 
 import asyncio
 from datetime import datetime
@@ -37,7 +30,7 @@ from lib.content.attachment_materialize import sync_library_pdf
 from lib.content.document_service import DocumentNameConflict, DocumentNotFound, Relocate, under
 from lib.content.project_store import ProjectStore
 from lib.content.references import is_project_document
-from lib.content.workbench import Kind, UnsupportedPath, document_folder, new_folder, require_kind, suffix_of
+from lib.content.workbench import NEW_DOCUMENT_SUFFIXES, Kind, UnsupportedPath, document_folder, new_folder, require_kind
 from lib.host_files import latex, latex_templates
 from lib.host_files.disk_files import DiskFiles
 from lib.host_files.file_roots import FileRoots
@@ -63,9 +56,9 @@ router = APIRouter(prefix="/api/workbench", tags=["workbench"], dependencies=[ho
 _CONTENT: dict[Kind, str] = {"latex": latex.NEW_DOCUMENT, "markdown": ""}
 _IMAGE_DIRECTORY = latex_templates.IMAGE_DIRECTORY
 _MAX_IMAGE_BYTES = 20 * 1024 * 1024
-# A diagram this wide fills the line, its texts then about as large as the document's.
+# The texts of a diagram this wide are about as large as the document's when it fills the line.
 _FULL_LINE_PIXELS = 560
-# Its largest height, in widths of the line, so that it fits a page with its caption.
+# A diagram of this height, in widths of the line, still fits a page with its caption.
 _MAX_HEIGHT_IN_LINES = 1.2
 _PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 _CHAT_REFUSALS = ((UnsupportedPath, 400, None), (PathNotAllowed, 403, None), ((ChatFileNotFound, ChatThreadNotFound), 404, None))
@@ -78,14 +71,14 @@ class FilePath(BaseModel):
 
 
 class PreparedFile(BaseModel):
-    """The file on disk and its kind."""
+    """The file to open, on disk or the key of a stored canvas."""
 
     path: str
     kind: Kind
 
 
 class NewDocument(BaseModel):
-    """The document `name` of project `slug`, a LaTeX presentation of the template set `template` when given."""
+    """A document of project `slug`, a LaTeX presentation when it names a template set in `template`."""
 
     slug: str
     name: str
@@ -93,7 +86,7 @@ class NewDocument(BaseModel):
 
 
 class Promotion(BaseModel):
-    """The LaTeX file `path` of project `slug` becomes a project folder."""
+    """The LaTeX file `path` of project `slug` to turn into a project folder."""
 
     slug: str
     path: str
@@ -104,8 +97,10 @@ class PromotedFolder(BaseModel):
 
 
 class StoredImage(BaseModel):
-    """Where a pasted image went, its path relative to the folder it is stored under (the project folder for LaTeX)
-    and the text that references it from the file it was pasted into."""
+    """The stored image, the text that shows it in the document, and the other files this changed.
+
+    `placeholder_path` is relative to the LaTeX project folder, or to the folder of the Markdown file.
+    """
 
     path: str
     placeholder_path: str
@@ -130,10 +125,7 @@ def _prepared(path: Path | str, kind: Kind) -> PreparedFile:
 
 
 def _pdf_on_disk(key: str, docs: DataStore, assets: AssetStore) -> Path:
-    """The disk copy of the stored PDF `key`: its library mirror, written again when missing.
-
-    The library holds one PDF per name, so a project document's bytes replace those of a namesake first.
-    """
+    """The library's disk copy of the stored PDF *key*, written when missing or when it is a namesake's."""
     name = PurePosixPath(key).name
     mirrored = config.DOCUMENTS / PDFS / name
     is_current = mirrored.is_file()
@@ -156,12 +148,10 @@ def post_prepare(
     relocate: Relocate = Depends(get_relocate),
     assets: AssetStore = Depends(get_asset_store),
 ) -> PreparedFile:
-    """The disk file to open for `path`: an absolute file resolved in place, a stored project document moved into its workbench folder.
+    """The file to open for `path`. A stored Markdown or LaTeX document moves to its workbench folder on disk for good.
 
-    - A stored PDF is never moved, its library copy on disk is read where it is, for a project PDF with that document's bytes
-    - A stored canvas stays stored and answers its key, its sessions see it through screenshots
-    - Notes stay stored and open in the document editor, so their keys answer 400
-    - A workbench folder the file roots cannot reach answers 403 and nothing moves
+    - A stored PDF answers its library copy on disk, a stored canvas its key
+    - A note answers 400, a workbench folder outside the file roots 403
     """
     if body.path.startswith(("/", "~/")):
         resolved = resolve_allowed(body.path, roots)
@@ -197,17 +187,15 @@ def post_prepare(
 
 @router.post("/create")
 def post_create(body: NewDocument, store: ProjectStore = Depends(get_project_store)) -> FilePath:
-    """Create the document `name` of project `slug` in its workbench folder and list it in the project's files.
+    """Create the document `name` of project `slug` and list it in the project's files.
 
-    - With `template` the document is a LaTeX project folder, listed as such: `main.tex` from the set's skeleton,
-      its theme `.sty` and `imgs/`
-    - A template for a Markdown document or one that is no template set answers 400
-    - A folder that exists already answers 409 even without a file of that name, a leftover is never adopted
-    - A failure to list it removes the new folder with everything written into it
+    - With `template` it is a LaTeX project folder, listed as such
+    - A folder left over from an earlier document of that name answers 409
     """
     name = body.name.strip()
     kind = _kind(name)
-    if kind == "pdf" or Path(name).suffix.lower() != suffix_of(kind):
+    suffix = NEW_DOCUMENT_SUFFIXES.get(kind)
+    if suffix is None or Path(name).suffix.lower() != suffix:
         raise HTTPException(status_code=400, detail="New documents are .md or .tex")
     template = None if body.template is None else latex_templates.template_set(body.template)
     if body.template is not None and (kind != "latex" or template is None):
@@ -220,7 +208,7 @@ def post_create(body: NewDocument, store: ProjectStore = Depends(get_project_sto
         raise HTTPException(status_code=409, detail=conflict)
     with new_folder(folder):
         if template is None:
-            written = listed = folder / f"{folder.name}{suffix_of(kind)}"
+            written = listed = folder / f"{folder.name}{suffix}"
             with http_errors((FileExistsError, 409, conflict)), written.open("x", encoding="utf-8") as file:
                 file.write(_CONTENT[kind])
         else:
@@ -233,11 +221,9 @@ def post_create(body: NewDocument, store: ProjectStore = Depends(get_project_sto
 
 @router.post("/promote")
 def post_promote(body: Promotion, store: ProjectStore = Depends(get_project_store)) -> PromotedFolder:
-    """Replace the listed `.tex` directly inside `<slug>/<folder>/` of a project by that folder, where it was in the list.
-    There is no way back.
+    """List the folder of a project's LaTeX document in place of the document. There is no way back.
 
-    - A file the project does not list answers 404, any other path 400, a folder that is listed already 409
-    - A display name `X.tex` becomes `X`, other display names stay
+    A file the project does not list answers 404, one outside its workbench folders 400, a folder listed already 409.
     """
     with http_errors((FileNotFoundError, 404, "Project not found")):
         named = dict(store.list_named_files(body.slug))
@@ -262,11 +248,10 @@ def post_image(
     roots: FileRoots = Depends(get_file_roots),
     files: DiskFiles = Depends(get_disk_files),
 ) -> StoredImage:
-    """Store the PNG `file` pasted into the workbench file `path` as `imgs/img-<YYYYMMDD-HHMMSS>.png` and say how to reference it.
+    """Store the PNG `file` pasted into the workbench file `path` and say how to reference it.
 
-    - A LaTeX file stores into its project folder and is referenced by `\\includegraphics`, a Markdown file next to itself with `![]()`
-    - A LaTeX presentation of a template set is referenced by the set's image macro
-    - A LaTeX root that does not load `graphicx` gets it, so the reference builds. Beamer, so every presentation, loads it
+    - It goes into `imgs/` of the LaTeX project folder, or beside the Markdown file
+    - A LaTeX root file that does not load `graphicx` gets it
     - Anything but a PNG answers 400, more than 20 MB 413, a name already taken 409
     """
     source = resolve_allowed(path, roots)
@@ -282,7 +267,7 @@ def post_image(
 
 
 class PlotInsertion(BaseModel):
-    """The saved plot `plot` (a document key) goes into the workbench file `path`."""
+    """The saved plot `plot` (a document key or a file on disk) to insert into the workbench file `path`."""
 
     path: str
     plot: str
@@ -295,10 +280,9 @@ async def post_plot(
     files: DiskFiles = Depends(get_disk_files),
     docs: DataStore = Depends(get_document_store),
 ) -> StoredImage:
-    """Store a saved plot as a still image beside the file, like a pasted one, and say how to reference it.
+    """Store a saved plot like a pasted image, a PDF for LaTeX and a PNG for Markdown, and say how to reference it.
 
-    - A LaTeX file gets a PDF, whose lines and texts stay sharp in print, a Markdown file a PNG
-    - The image does not follow later changes of the plot; inserting again stores another one
+    - The image does not follow later changes of the plot
     - A figure that cannot be drawn answers 422
     """
     source = resolve_allowed(body.path, roots)
@@ -314,7 +298,7 @@ async def post_plot(
 
 
 class DiagramInsertion(BaseModel):
-    """The drawing `svg` of the diagram `name`, `width` by `height` CSS pixels, goes into the LaTeX file `path`."""
+    """The drawing of the diagram `name`, its size in CSS pixels, to insert into the LaTeX file `path`."""
 
     path: str
     name: str
@@ -327,9 +311,9 @@ class DiagramInsertion(BaseModel):
 async def post_diagram(
     body: DiagramInsertion, roots: FileRoots = Depends(get_file_roots), files: DiskFiles = Depends(get_disk_files)
 ) -> StoredImage:
-    """Store a diagram the app has drawn as a PDF for a LaTeX file, like a plot, and say how to reference it.
+    """Store a diagram the app has drawn as a PDF, like a pasted image, and say how to reference it.
 
-    A small diagram stays small and a tall one fits the page: its share of the line's width follows its size.
+    A small diagram stays small and a tall one fits the page.
     """
     source = resolve_allowed(body.path, roots)
     if _kind(source.name) != "latex":
@@ -344,9 +328,9 @@ async def post_diagram(
 def _stored_image(
     source: Path, content: bytes, name: str, roots: FileRoots, files: DiskFiles, line_share: float = 1
 ) -> StoredImage:
-    """Store *content* as `imgs/<name>` for the workbench file *source*, see `post_image`.
+    """Store *content* as `imgs/<name>` for the workbench file *source*.
 
-    *line_share*: how much of the line's width it takes in a plain LaTeX document.
+    *line_share*: the part of the line's width it takes in a LaTeX document that is no presentation.
     """
     kind = _kind(source.name)
     project = None if kind == "markdown" else latex.project_of(source, ceiling=roots.ceiling_of(source))
@@ -366,8 +350,6 @@ def _stored_image(
 
 
 def _image_reference(kind: Kind, theme: latex_templates.TemplateSet | None, image: str, line_share: float) -> str:
-    """The text that shows *image* in a *kind* document: Markdown `![]()`, the presentation *theme*'s image macro,
-    else `\\includegraphics`."""
     if kind == "markdown":
         return f"![]({image})"
     themed = None if theme is None else theme.image_reference(image)
@@ -376,10 +358,10 @@ def _image_reference(kind: Kind, theme: latex_templates.TemplateSet | None, imag
 
 
 class ChatTarget(BaseModel):
-    """Open the chat of `path` (an absolute file, LaTeX project folder or notebook, or a stored canvas key).
+    """The chat to open beside `path`, an absolute file, a LaTeX project folder or the key of a stored canvas.
 
-    `thread_id` resumes that thread, `new` starts one, otherwise the active thread resumes (a new one without).
-    `model` applies to a new thread only (None: the role's defaults), a resumed one keeps its own
+    - `thread_id` resumes that thread, `new` starts one, otherwise the active thread resumes
+    - `model` applies to a new thread only
     """
 
     path: str
@@ -404,17 +386,10 @@ Chats = Annotated[DocumentChats, Depends(get_document_chats)]
 
 @router.post("/chat")
 async def post_chat(body: ChatTarget, chats: Chats) -> OpenedChat:
-    """Open the chat of `path` and make its thread the file's active one (`ChatTarget`).
+    """Open the chat of a file and make its thread the file's active one.
 
-    - Linked Pi session ids become their imported threads first, so no file loses its chats
-    - A named thread that began elsewhere (any chat the document is attached to) owes the file's path to its next message,
-      wherever that is typed
-    - A new thread runs role `workbench-<kind>` in the chat's folder and is registered to the user before it is linked
-    - The active thread is unlinked and replaced by a new one when the user does not own it or the engine lost it;
-      a named one answers 404 instead
-    - Engine down answers 503 before any link changes
-    - A PDF answers where its extracted text is, or that the extraction is pending (G3)
-    - Two tabs opening a file at once share one new thread, also when different workers serve them
+    - A lost active thread is replaced by a new one, a lost `thread_id` answers 404
+    - 503 while the engine is down, no link changes then
     """
     with http_errors(*_CHAT_REFUSALS):
         return await chats.open(body.path, thread_id=body.thread_id, new=body.new, model=body.model)
@@ -422,14 +397,13 @@ async def post_chat(body: ChatTarget, chats: Chats) -> OpenedChat:
 
 @router.get("/chats")
 async def get_chats(path: str, chats: Chats) -> ChatList:
-    """The threads linked to the absolute file, LaTeX project folder or canvas key `path` (`SessionLinks.of`) that the
-    user owns and the engine still has, linked Pi sessions as their imported threads; archived ones are left out."""
+    """The chats of `path`, an absolute file, a LaTeX project folder or the key of a stored canvas."""
     with http_errors(*_CHAT_REFUSALS):
         return await chats.of(path)
 
 
 @router.post("/chat/informed")
 def post_chat_informed(body: ThreadNotice, chats: Chats) -> LinkedSession:
-    """The thread `thread_id` knows where the file `path` is now, so its messages stop naming it."""
+    """Record that the thread knows where the file is now, so that its messages stop naming the path."""
     with http_errors(*_CHAT_REFUSALS):
         return chats.inform(body.path, body.thread_id)

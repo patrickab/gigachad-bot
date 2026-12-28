@@ -1343,12 +1343,10 @@ export interface paths {
         put?: never;
         /**
          * Post Prepare
-         * @description The disk file to open for `path`: an absolute file resolved in place, a stored project document moved into its workbench folder.
+         * @description The file to open for `path`. A stored Markdown or LaTeX document moves to its workbench folder on disk for good.
          *
-         *     - A stored PDF is never moved, its library copy on disk is read where it is, for a project PDF with that document's bytes
-         *     - A stored canvas stays stored and answers its key, its sessions see it through screenshots
-         *     - Notes stay stored and open in the document editor, so their keys answer 400
-         *     - A workbench folder the file roots cannot reach answers 403 and nothing moves
+         *     - A stored PDF answers its library copy on disk, a stored canvas its key
+         *     - A note answers 400, a workbench folder outside the file roots 403
          */
         post: operations["post_prepare_api_workbench_prepare_post"];
         delete?: never;
@@ -1368,13 +1366,10 @@ export interface paths {
         put?: never;
         /**
          * Post Create
-         * @description Create the document `name` of project `slug` in its workbench folder and list it in the project's files.
+         * @description Create the document `name` of project `slug` and list it in the project's files.
          *
-         *     - With `template` the document is a LaTeX project folder, listed as such: `main.tex` from the set's skeleton,
-         *       its theme `.sty` and `imgs/`
-         *     - A template for a Markdown document or one that is no template set answers 400
-         *     - A folder that exists already answers 409 even without a file of that name, a leftover is never adopted
-         *     - A failure to list it removes the new folder with everything written into it
+         *     - With `template` it is a LaTeX project folder, listed as such
+         *     - A folder left over from an earlier document of that name answers 409
          */
         post: operations["post_create_api_workbench_create_post"];
         delete?: never;
@@ -1394,11 +1389,9 @@ export interface paths {
         put?: never;
         /**
          * Post Promote
-         * @description Replace the listed `.tex` directly inside `<slug>/<folder>/` of a project by that folder, where it was in the list.
-         *     There is no way back.
+         * @description List the folder of a project's LaTeX document in place of the document. There is no way back.
          *
-         *     - A file the project does not list answers 404, any other path 400, a folder that is listed already 409
-         *     - A display name `X.tex` becomes `X`, other display names stay
+         *     A file the project does not list answers 404, one outside its workbench folders 400, a folder listed already 409.
          */
         post: operations["post_promote_api_workbench_promote_post"];
         delete?: never;
@@ -1418,11 +1411,10 @@ export interface paths {
         put?: never;
         /**
          * Post Image
-         * @description Store the PNG `file` pasted into the workbench file `path` as `imgs/img-<YYYYMMDD-HHMMSS>.png` and say how to reference it.
+         * @description Store the PNG `file` pasted into the workbench file `path` and say how to reference it.
          *
-         *     - A LaTeX file stores into its project folder and is referenced by `\includegraphics`, a Markdown file next to itself with `![]()`
-         *     - A LaTeX presentation of a template set is referenced by the set's image macro
-         *     - A LaTeX root that does not load `graphicx` gets it, so the reference builds. Beamer, so every presentation, loads it
+         *     - It goes into `imgs/` of the LaTeX project folder, or beside the Markdown file
+         *     - A LaTeX root file that does not load `graphicx` gets it
          *     - Anything but a PNG answers 400, more than 20 MB 413, a name already taken 409
          */
         post: operations["post_image_api_workbench_image_post"];
@@ -1443,10 +1435,9 @@ export interface paths {
         put?: never;
         /**
          * Post Plot
-         * @description Store a saved plot as a still image beside the file, like a pasted one, and say how to reference it.
+         * @description Store a saved plot like a pasted image, a PDF for LaTeX and a PNG for Markdown, and say how to reference it.
          *
-         *     - A LaTeX file gets a PDF, whose lines and texts stay sharp in print, a Markdown file a PNG
-         *     - The image does not follow later changes of the plot; inserting again stores another one
+         *     - The image does not follow later changes of the plot
          *     - A figure that cannot be drawn answers 422
          */
         post: operations["post_plot_api_workbench_plot_post"];
@@ -1467,9 +1458,9 @@ export interface paths {
         put?: never;
         /**
          * Post Diagram
-         * @description Store a diagram the app has drawn as a PDF for a LaTeX file, like a plot, and say how to reference it.
+         * @description Store a diagram the app has drawn as a PDF, like a pasted image, and say how to reference it.
          *
-         *     A small diagram stays small and a tall one fits the page: its share of the line's width follows its size.
+         *     A small diagram stays small and a tall one fits the page.
          */
         post: operations["post_diagram_api_workbench_diagram_post"];
         delete?: never;
@@ -1489,17 +1480,10 @@ export interface paths {
         put?: never;
         /**
          * Post Chat
-         * @description Open the chat of `path` and make its thread the file's active one (`ChatTarget`).
+         * @description Open the chat of a file and make its thread the file's active one.
          *
-         *     - Linked Pi session ids become their imported threads first, so no file loses its chats
-         *     - A named thread that began elsewhere (any chat the document is attached to) owes the file's path to its next message,
-         *       wherever that is typed
-         *     - A new thread runs role `workbench-<kind>` in the chat's folder and is registered to the user before it is linked
-         *     - The active thread is unlinked and replaced by a new one when the user does not own it or the engine lost it;
-         *       a named one answers 404 instead
-         *     - Engine down answers 503 before any link changes
-         *     - A PDF answers where its extracted text is, or that the extraction is pending (G3)
-         *     - Two tabs opening a file at once share one new thread, also when different workers serve them
+         *     - A lost active thread is replaced by a new one, a lost `thread_id` answers 404
+         *     - 503 while the engine is down, no link changes then
          */
         post: operations["post_chat_api_workbench_chat_post"];
         delete?: never;
@@ -1517,8 +1501,7 @@ export interface paths {
         };
         /**
          * Get Chats
-         * @description The threads linked to the absolute file, LaTeX project folder or canvas key `path` (`SessionLinks.of`) that the
-         *     user owns and the engine still has, linked Pi sessions as their imported threads; archived ones are left out.
+         * @description The chats of `path`, an absolute file, a LaTeX project folder or the key of a stored canvas.
          */
         get: operations["get_chats_api_workbench_chats_get"];
         put?: never;
@@ -1540,7 +1523,7 @@ export interface paths {
         put?: never;
         /**
          * Post Chat Informed
-         * @description The thread `thread_id` knows where the file `path` is now, so its messages stop naming it.
+         * @description Record that the thread knows where the file is now, so that its messages stop naming the path.
          */
         post: operations["post_chat_informed_api_workbench_chat_informed_post"];
         delete?: never;
@@ -5516,7 +5499,7 @@ export interface components {
         };
         /**
          * ChatList
-         * @description The file's link and its linked threads the user owns and the engine still has, unarchived, in link order.
+         * @description The file's link, and those of its threads that still exist and are not archived, in link order.
          */
         ChatList: {
             link: components["schemas"]["LinkedSession"];
@@ -5657,10 +5640,10 @@ export interface components {
         };
         /**
          * ChatTarget
-         * @description Open the chat of `path` (an absolute file, LaTeX project folder or notebook, or a stored canvas key).
+         * @description The chat to open beside `path`, an absolute file, a LaTeX project folder or the key of a stored canvas.
          *
-         *     `thread_id` resumes that thread, `new` starts one, otherwise the active thread resumes (a new one without).
-         *     `model` applies to a new thread only (None: the role's defaults), a resumed one keeps its own
+         *     - `thread_id` resumes that thread, `new` starts one, otherwise the active thread resumes
+         *     - `model` applies to a new thread only
          */
         ChatTarget: {
             /** Path */
@@ -5935,7 +5918,7 @@ export interface components {
         };
         /**
          * DiagramInsertion
-         * @description The drawing `svg` of the diagram `name`, `width` by `height` CSS pixels, goes into the LaTeX file `path`.
+         * @description The drawing of the diagram `name`, its size in CSS pixels, to insert into the LaTeX file `path`.
          */
         DiagramInsertion: {
             /** Path */
@@ -6790,7 +6773,8 @@ export interface components {
         };
         /**
          * LinkedSession
-         * @description The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path.
+         * @description The threads of a file: the active one (null: a new one starts), all in the order they were linked, and in `moved` those
+         *     still to be told the file's new path.
          */
         LinkedSession: {
             /** Session Id */
@@ -7107,7 +7091,7 @@ export interface components {
         };
         /**
          * NewDocument
-         * @description The document `name` of project `slug`, a LaTeX presentation of the template set `template` when given.
+         * @description A document of project `slug`, a LaTeX presentation when it names a template set in `template`.
          */
         NewDocument: {
             /** Slug */
@@ -7236,8 +7220,7 @@ export interface components {
         };
         /**
          * OpenedChat
-         * @description The thread (camelCase), the file's link, the chat's kind and folder, for a PDF its text and for LaTeX the
-         *     absolute folder of the template sets.
+         * @description The opened chat of a file. Only a PDF has `pdf_text`, only LaTeX has `templates`, the folder of the template sets.
          */
         OpenedChat: {
             thread: components["schemas"]["ThreadSummary"];
@@ -7348,8 +7331,7 @@ export interface components {
         };
         /**
          * PdfText
-         * @description The PDF's extracted text: `ready` at the absolute `path`, `pending` while the extraction runs, or `failed`
-         *     when it failed recently.
+         * @description The PDF's extracted text: at the absolute `path` when `ready`, still being extracted when `pending`.
          */
         PdfText: {
             /**
@@ -7464,7 +7446,7 @@ export interface components {
         };
         /**
          * PlotInsertion
-         * @description The saved plot `plot` (a document key) goes into the workbench file `path`.
+         * @description The saved plot `plot` (a document key or a file on disk) to insert into the workbench file `path`.
          */
         PlotInsertion: {
             /** Path */
@@ -7533,7 +7515,7 @@ export interface components {
         };
         /**
          * PreparedFile
-         * @description The file on disk and its kind.
+         * @description The file to open, on disk or the key of a stored canvas.
          */
         PreparedFile: {
             /** Path */
@@ -7648,7 +7630,7 @@ export interface components {
         };
         /**
          * Promotion
-         * @description The LaTeX file `path` of project `slug` becomes a project folder.
+         * @description The LaTeX file `path` of project `slug` to turn into a project folder.
          */
         Promotion: {
             /** Slug */
@@ -8584,8 +8566,9 @@ export interface components {
         };
         /**
          * StoredImage
-         * @description Where a pasted image went, its path relative to the folder it is stored under (the project folder for LaTeX)
-         *     and the text that references it from the file it was pasted into.
+         * @description The stored image, the text that shows it in the document, and the other files this changed.
+         *
+         *     `placeholder_path` is relative to the LaTeX project folder, or to the folder of the Markdown file.
          */
         StoredImage: {
             /** Path */

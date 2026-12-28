@@ -40,7 +40,7 @@ import config
 from lib.content.chat_store import ChatStore
 from lib.content.sandbox_store import SandboxStore
 from lib.content.workbench import KINDS
-from lib.content.workbench_links import SessionLinks
+from lib.content.workbench_links import ThreadLinks
 from lib.storage.asset_store import Asset, AssetStore
 from lib.storage.changes import UserScope
 from lib.storage.data_store import DataStore, InvalidStorageKey, Meta, validate_key
@@ -365,7 +365,7 @@ class References:
                 folder.parent.rmdir()
             gone.add(str(folder))
         if dropped:
-            SessionLinks(self._docs).forget_inside(dropped)
+            ThreadLinks(self._docs).forget_inside(dropped)
 
     def orphans(self) -> list[str]:
         """Derived keys nothing uses any more, as a release of every one of them would delete them. Nothing is deleted."""

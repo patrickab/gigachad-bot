@@ -1,5 +1,3 @@
-"""Tests of the workbench: preparing, creating, promoting and naming documents, and pasting images."""
-
 from datetime import datetime
 import json
 
@@ -18,12 +16,16 @@ from backend.routes.deps import (
 import config
 from lib.content import attachment_materialize
 from lib.content.chat_store import ChatStore
+from lib.content.project_rename import PostgresKeyRelocator
 from lib.content.project_store import ProjectStore
-from lib.content.workbench_links import Link, SessionLinks
+from lib.content.workbench_links import Link, ThreadLinks
 from lib.host_files import latex, latex_templates
 from lib.host_files.disk_files import DiskFiles
+from lib.storage.changes import UserScope
 from lib.storage.data_store import StorageConflictError
+from lib.storage.postgres_data_store import PostgresDataStore
 from lib.storage.storage_namespace import WORKBENCH_CHATS
+from tests.support.database import clean_database_fixture, create_user_and_device, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.file_roots import mounted_roots
 from tests.support.latex_templates import PRESENTATION_SOURCE, template_sets_fixture  # noqa: F401
 from tests.support.routes import request_identity, route_client
@@ -51,11 +53,15 @@ def docs():
     return MemoryDataStore()
 
 
-@pytest.fixture
-def projects(docs):
+def thesis_project(docs):
     projects = ProjectStore(ChatStore(data_store=docs), rename=lambda *_: None)
     projects.create_project("Thesis")
     return projects
+
+
+@pytest.fixture
+def projects(docs):
+    return thesis_project(docs)
 
 
 @pytest.fixture
@@ -64,20 +70,13 @@ def scope():
 
 
 def workbench_client(projects, docs, roots, relocate=None, host_access=True, assets=None, scope=None):
-    """A workbench route client for *projects* and *docs* that reaches *roots*."""
-
-    def relocate_to_disk(old: str, new: str) -> None:
-        """Like `PostgresKeyRelocator.relocate` for a disk path: project lists point at it, the stored row goes."""
-        for project in projects.list_projects():
-            projects.replace_file(project["slug"], old, new)
-        docs.delete(old)
-
+    """A workbench route client. A test that moves a stored document to disk passes *relocate*."""
     overrides = {
         get_request_identity: request_identity(has_host_access=host_access),
         get_file_roots: roots,
         get_project_store: projects,
         get_document_store: docs,
-        get_relocate: relocate or relocate_to_disk,
+        get_relocate: relocate,
         get_asset_store: assets or MemoryAssetStore(),
         get_disk_files: DiskFiles(roots, scope or RecordingScope()),
     }
@@ -106,7 +105,6 @@ def test_a_stored_pdf_is_read_from_its_library_copy_on_disk_and_never_moved(root
     assert (documents / "PDFs" / "paper.pdf").read_bytes() == b"%PDF-1"
     assert "PDFs/paper.pdf" in assets.assets
 
-    # An existing copy is read as it is
     assets.read_keys.clear()
     assert client.post("/api/workbench/prepare", json={"path": "PDFs/paper.pdf"}).json()["path"] == prepared["path"]
     assert assets.read_keys == []
@@ -146,7 +144,12 @@ def test_prepare_leaves_a_mounted_file_in_place(client, vault, name, kind):
     assert source.read_bytes() == b"mine"
 
 
-def test_prepare_moves_a_stored_project_file_into_its_folder(client, root, docs, projects):
+@pytest.mark.usefixtures("clean_database")
+def test_prepare_moves_a_stored_project_file_into_its_folder(root, vault, postgres_pool):
+    scope = UserScope(postgres_pool, *create_user_and_device(postgres_pool))
+    docs = PostgresDataStore(scope)
+    projects = thesis_project(docs)
+    client = workbench_client(projects, docs, mounted_roots(vault, root), relocate=PostgresKeyRelocator(scope).relocate)
     key = "project/thesis/document/paper.tex"
     docs.write_bytes(key, b"\\documentclass{article}")
     projects.add_file("thesis", key)
@@ -352,15 +355,14 @@ def test_a_failed_create_keeps_the_folders_that_existed_before(client, root, pro
 
 def test_a_bare_session_id_stored_before_session_lists_reads_as_one_active_session(docs):
     store_links(docs, {"/a.md": "old"})
-    assert SessionLinks(docs).activate("/a.md", "new") == Link("new", ("old", "new"))
+    assert ThreadLinks(docs).activate("/a.md", "new") == Link("new", ("old", "new"))
     assert stored_links(docs) == {"/a.md": {"active": "new", "sessions": ["old", "new"]}}
 
 
 def test_sessions_of_a_moved_file_name_it_again_until_each_was_told(docs):
     store_links(docs, {"/b.md": {"active": "s2", "sessions": ["s1", "s2"], "moved": ["s1", "s2"]}})
-    links = SessionLinks(docs)
+    links = ThreadLinks(docs)
 
-    # Switching sessions keeps what each still has to be told
     assert links.activate("/b.md", "s1").moved == ("s1", "s2")
     assert links.inform("/b.md", "s1") == Link("s1", ("s1", "s2"), ("s2",))
     links.inform("/b.md", "s2")
@@ -372,7 +374,7 @@ def test_a_links_file_that_cannot_be_read_is_not_overwritten(docs, stored):
     docs.write_bytes(WORKBENCH_CHATS, stored)
 
     with pytest.raises(ValueError):
-        SessionLinks(docs).activate("/b.md", "new")
+        ThreadLinks(docs).activate("/b.md", "new")
 
     assert docs.read_bytes(WORKBENCH_CHATS)[0] == stored
 
@@ -405,7 +407,7 @@ def test_logins_without_host_access_are_refused(root, vault, docs, projects, met
 
 
 def listed_latex(root, projects, stem, slug="thesis", name=None):
-    """A project's LaTeX file `<root>/latex/<slug>/<stem>/<stem>.tex`, listed in project *slug* (shown as *name*)."""
+    """A LaTeX file in its workbench folder, listed in project *slug* and shown there as *name*."""
     source = root / "latex" / slug / stem / f"{stem}.tex"
     source.parent.mkdir(parents=True)
     source.write_text(latex.NEW_DOCUMENT, encoding="utf-8")
@@ -482,7 +484,7 @@ def test_promoting_a_renamed_tex_in_its_folder_succeeds(client, root, projects):
 
 
 def tex_project(root):
-    """The folder `<root>/latex/thesis/paper` with a root, a chapter pointing at it and a bibliography."""
+    """The folder of a LaTeX project with a root file, a chapter and a bibliography."""
     folder = root / "latex" / "thesis" / "paper"
     (folder / "sections").mkdir(parents=True)
     (folder / "paper.tex").write_text(latex.NEW_DOCUMENT, encoding="utf-8")
@@ -499,9 +501,8 @@ def stored_links(docs):
     return json.loads(docs.read_bytes(WORKBENCH_CHATS)[0])
 
 
-def session_of(docs, roots, path):
-    link = SessionLinks(docs).of(str(path), roots)
-    return {"session_id": link.active, "session_ids": list(link.sessions), "moved": list(link.moved)}
+def link_of(docs, roots, path):
+    return ThreadLinks(docs).of(str(path), roots)
 
 
 def test_a_folder_adopts_the_sessions_of_its_files_merged_with_the_roots_active_one_once(root, vault, docs):
@@ -517,15 +518,15 @@ def test_a_folder_adopts_the_sessions_of_its_files_merged_with_the_roots_active_
         },
     )
 
-    adopted = session_of(docs, mounted_roots(vault, root), folder)
+    adopted = link_of(docs, mounted_roots(vault, root), folder)
 
-    assert adopted == {"session_id": "p1", "session_ids": ["c1", "c2", "b1", "p1", "p2"], "moved": ["c1", "p2"]}
+    assert adopted == Link(active="p1", threads=("c1", "c2", "b1", "p1", "p2"), moved=("c1", "p2"))
     assert stored_links(docs) == {
         "/elsewhere.md": "keep",
         str(folder / "notes.md"): "markdown stays",
         str(folder): {"active": "p1", "sessions": ["c1", "c2", "b1", "p1", "p2"], "moved": ["c1", "p2"]},
     }
-    assert session_of(docs, mounted_roots(vault, root), folder) == adopted
+    assert link_of(docs, mounted_roots(vault, root), folder) == adopted
 
 
 def test_a_folder_without_its_root_among_the_links_takes_the_first_files_active_session(root, vault, docs):
@@ -538,15 +539,13 @@ def test_a_folder_without_its_root_among_the_links_takes_the_first_files_active_
         },
     )
 
-    assert session_of(docs, mounted_roots(vault, root), folder) == {"session_id": "c1", "session_ids": ["c1", "b1"], "moved": []}
+    assert link_of(docs, mounted_roots(vault, root), folder) == Link(active="c1", threads=("c1", "b1"))
 
 
 PNG = b"\x89PNG\r\n\x1a\n" + b"\x00" * 24
 
 
 class FixedClock:
-    """Stands in for `datetime` in the image route: it is always the same second."""
-
     @staticmethod
     def now():
         return datetime(2026, 1, 2, 3, 4, 5)
@@ -674,7 +673,7 @@ def test_images_are_pasted_into_existing_tex_and_markdown_files_inside_the_roots
 
 @pytest.fixture
 def drawn(monkeypatch):
-    """The image formats asked for; the images are faked."""
+    """The image formats asked for."""
     formats = []
 
     async def render(figure, image_format):
