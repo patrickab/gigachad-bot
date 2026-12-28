@@ -12,7 +12,7 @@
 import { join } from "node:path";
 import { EngineError, type Engine, type SessionId } from "harness-bridge";
 import { openMessagePools, type Address, type MessagePools, type MessageId, type MessageRecord, type NewPoolMessage, type PoolMessage, type PoolOwner, type PostAddress } from "harness-bridge/message-pools";
-import type { Tool, ToolContext } from "harness-bridge/tools";
+import type { Tool } from "harness-bridge/tools";
 import { errorText, FactoryError, isRecord, type FactoryErrorCode } from "../base/util.ts";
 import type { PoolKind } from "./messages.ts";
 import { MESSAGE_TOOL_NAME } from "./session-figures.ts";
@@ -64,7 +64,7 @@ export async function openMessageHost(options: {
     // A supervisor thread also holds gigachad's `intercom`.
     nameInTexts: `the factory's ${MESSAGE_TOOL_NAME}`,
   });
-  const tool: Tool = { ...pools.tool, call: (input, context) => pools.tool.call(withoutAuthor(input), context) };
+  const tool: MessagePools["tool"] = { ...pools.tool, call: (input, context) => pools.tool.call(withoutAuthor(input), context) };
 
   async function pendingMessages(post: PostAddress): Promise<PendingMessage[]> {
     const messages = await pools.pending(post);
@@ -73,9 +73,7 @@ export async function openMessageHost(options: {
 
   async function callPoolTool(session: string, input: unknown): Promise<{ text: string; isError: boolean }> {
     if (!isRecord(input)) throw new FactoryError("invalid", `the input of ${MESSAGE_TOOL_NAME} must be an object`);
-    // The pool tool reads nothing else of its context.
-    const context = { session: session as SessionId, signal: new AbortController().signal } as ToolContext;
-    const { text, isError = false } = await tool.call(input as Parameters<Tool["call"]>[0], context);
+    const { text, isError = false } = await tool.call(input as Parameters<Tool["call"]>[0], { session: session as SessionId });
     return { text, isError };
   }
 

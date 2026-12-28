@@ -15,8 +15,8 @@ import {
 } from "../contract";
 import type { PlaceLayer } from "../places/layer";
 import { emptyLayer, resolveLayers, roleLayer } from "../places/merge";
-import type { ToolGrant, ToolServer } from "../tools/types";
-import type { Role, RoleRun, RoleRunInput } from "./role";
+import type { ToolGrant } from "../tools/types";
+import type { GrantingToolServer, Role, RoleRun, RoleRunInput } from "./role";
 
 /**
  * Starts a session of `role` and sends it the task as its first message. A harness or tool server that does not fit
@@ -69,7 +69,7 @@ async function requireHarness(engine: Engine, harnessId: HarnessId): Promise<voi
 function issueGrants(
   roleName: string,
   serverTools: { [serverName: string]: string[] },
-  toolServers: readonly ToolServer[],
+  toolServers: readonly GrantingToolServer[],
 ): ToolGrant[] {
   const servedTools = Object.entries(serverTools).map(([serverName, tools]) => {
     const server = toolServers.find((candidate) => candidate.name === serverName);

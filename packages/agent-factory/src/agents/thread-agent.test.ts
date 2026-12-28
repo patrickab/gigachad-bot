@@ -27,10 +27,19 @@ describe("threadModel", () => {
     ["the chosen level where the model offers it", ["low", "medium", "high"], "medium"],
     ["else the next higher one", ["low", "high", "max"], "high"],
     ["else the next lower one", ["off", "low"], "low"],
+    ["the next higher one before a nearer lower one", ["low", "max"], "max"],
+    ["the nearest of several lower ones", ["off", "minimal", "low"], "low"],
+    ["off where nothing else is offered", ["off"], "off"],
     ["none for a model without levels", [], undefined],
   ])("a thread starts with %s", async (_case, offered, started) => {
     const model = await threadModel(engineOffering(offered), { tier: "small", model: MODEL, thinking: "medium" });
 
     expect(model.thinking).toBe(started);
+  });
+
+  test("a model the engine does not offer keeps the chosen level", async () => {
+    const model = await threadModel(engineOffering([]), { tier: "small", model: "fake/unknown", thinking: "medium" });
+
+    expect(model.thinking).toBe("medium");
   });
 });
