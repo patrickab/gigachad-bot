@@ -35,6 +35,12 @@ interface DiskState {
   norm: string
 }
 
+interface ModelSave {
+  model: SharedNotebookLike
+  /** What the model last merged of the file, set once the file changed after the model was released. */
+  lastMerged: DiskState | null
+}
+
 function diskStateOf(text: string): DiskState {
   const original = parseNotebook(text)
   return { text, original, base: rejoinNotebook(original), norm: normalizeNotebook(original, original) }
@@ -66,12 +72,14 @@ function savedModel(model: SharedNotebookLike, saved: DiskState | null): DiskSta
  * - `save` writes at once (Ctrl+S, Neovim) and resolves false when that failed. A failed save of either kind sets `saveError` until the next one succeeds
  * - Changes written on disk by anyone else are merged into the bound model (`applyIncomingNotebook`), this hook's own writes are ignored when they echo back
  * - A save the store refuses, because the file changed first, merges that change into the bound model and saves the result
+ * - The last save of a model that went away fails when the file changed after that and holds something else than the model last merged
  * - A change on disk that cannot be read sets `saveError` too, and nothing is saved until a read succeeds: the next save tries one first
  * - A new `path` (rename) moves the reads and writes to it without a reload. `reload` retries a failed load
  */
 export function useNotebookFile(path: string) {
   const write = useCallback((text: string, base: string) => writeRootFile(path, text, base), [path])
   const modelRef = useRef<SharedNotebookLike | null>(null)
+  const runningSaves = useRef(new Set<ModelSave>())
   const file = useRootFileDocument({
     path,
     codec: NOTEBOOK_CODEC,
@@ -80,6 +88,9 @@ export function useNotebookFile(path: string) {
     followsRename: true,
     onFollowed: (incoming, _path, replaced) => {
       const model = modelRef.current
+      for (const running of runningSaves.current) {
+        if (running.model !== model) running.lastMerged ??= replaced
+      }
       if (!model || model.isDisposed || !replaced) return
       if (incoming.norm !== replaced.norm) applyIncomingNotebook(model, replaced.base, incoming.base)
     },
@@ -95,18 +106,22 @@ export function useNotebookFile(path: string) {
   useEffect(() => { initialRef.current = initial })
 
   const persistModel = useCallback(async (model: SharedNotebookLike) => {
-    const persist = () => latest.current.persistFrom((saved) => savedModel(model, saved))
-    if (latest.current.loadError) {
-      await latest.current.reload()
-      // The change just read went into the bound model only: any other would be saved over it
-      if (modelRef.current !== model) throw new Error("The notebook changed on disk, so nothing was saved")
-    }
+    const running: ModelSave = { model, lastMerged: null }
+    const persist = () => latest.current.persistFrom((saved) => {
+      const next = savedModel(model, saved)
+      const hasMissedChange = running.lastMerged !== null && running.lastMerged.norm !== saved?.norm
+      if (next && hasMissedChange) throw new Error("The notebook changed on disk, so nothing was saved")
+      return next
+    })
+    runningSaves.current.add(running)
     try {
-      await persist()
-    } catch (error) {
-      // The refusing change has been merged into the bound model only: any other would be saved over it
-      if (!isRefusedOverStored(error) || modelRef.current !== model) throw error
-      await persist()
+      if (latest.current.loadError) await latest.current.reload()
+      await persist().catch((error) => {
+        if (!isRefusedOverStored(error)) throw error
+        return persist()
+      })
+    } finally {
+      runningSaves.current.delete(running)
     }
   }, [])
   const { run: runSave, error: saveFailure } = useAsyncAction(persistModel, "Save failed")

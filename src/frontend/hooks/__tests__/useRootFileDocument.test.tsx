@@ -121,9 +121,10 @@ describe("with several files on disk", () => {
     }) satisfies typeof fetch)
   })
 
-  function open(options: { codec?: DocumentCodec<string>; followsRename?: boolean } = {}) {
+  function open({ onFollowedAt, ...options }: { codec?: DocumentCodec<string>; followsRename?: boolean; onFollowedAt?: (shownPath: string, text: string) => void } = {}) {
     return renderHook(({ path }) => useRootFileDocument({
       codec: TEXT_CODEC, blankWhenMissing: false, ...options, path,
+      onFollowed: (text) => onFollowedAt?.(path, text),
       write: async (text, base) => {
         writes.push({ path, text, base })
         const intercept = interceptWrite
@@ -168,6 +169,41 @@ describe("with several files on disk", () => {
     read.resolve()
     await settle()
     expect(result.current.value).toBe("second")
+  })
+
+  it("a followed change of the left file does not reach the callback of the new one", async () => {
+    const onFollowedAt = vi.fn()
+    const { result, rerender } = await openFirst({ onFollowedAt })
+    const read = Promise.withResolvers<void>()
+    heldReads.set(FIRST, read.promise)
+    await changeOnDisk(FIRST, "theirs")
+    rerender({ path: SECOND })
+    await waitFor(() => expect(result.current.value).toBe("second"))
+    read.resolve()
+    await settle()
+    expect(onFollowedAt).not.toHaveBeenCalled()
+  })
+
+  it("a refused save of the left file does not reach the callback of the new one", async () => {
+    const onFollowedAt = vi.fn()
+    const { result, rerender } = await openFirst({ onFollowedAt })
+    interceptWrite = async () => {
+      files.set(FIRST, "theirs")
+      throw new ApiError("changed elsewhere", 409)
+    }
+    const { persist } = result.current
+    rerender({ path: SECOND })
+    await act(() => expect(persist("mine")).rejects.toThrow("changed elsewhere"))
+    await settle()
+    expect(onFollowedAt).not.toHaveBeenCalled()
+  })
+
+  it("a followed change of a renamed file reaches the callback", async () => {
+    const onFollowedAt = vi.fn()
+    const { rerender } = await openFirst({ followsRename: true, onFollowedAt })
+    rerender({ path: SECOND })
+    await changeOnDisk(SECOND, "theirs")
+    expect(onFollowedAt.mock.calls).toEqual([[SECOND, "theirs"]])
   })
 
   it("an edit whose save was refused is back with its path, and replaces only the text that refused it", async () => {

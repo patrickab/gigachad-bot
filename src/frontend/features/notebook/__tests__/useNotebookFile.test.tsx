@@ -248,6 +248,58 @@ describe("save", () => {
     expect(world.writes).toHaveLength(1)
   })
 
+  it.each([
+    ["no model follows", false],
+    ["another model follows", true],
+  ])("does not overwrite a change on disk whose read was queued when the model went away and %s", async (_case, isReplaced) => {
+    const { hook, model } = await open()
+    const successor = new FakeNotebook(hook.result.current.initial as NotebookContent)
+    const agentText = fileText(notebook(code("a", "a = agent"), code("b", "b = 1")))
+    model.edit(1, "b = typed")
+    world.files.set(PATH, agentText)
+    act(() => {
+      world.changed?.(PATH)
+      hook.result.current.bindModel(null)
+      if (isReplaced) hook.result.current.bindModel(successor)
+    })
+    await settle()
+    expect(world.files.get(PATH)).toBe(agentText)
+    expect(hook.result.current.saveError).toMatch(/changed on disk/)
+  })
+
+  it("saves edits made during an open save when the model goes away", async () => {
+    const write = Promise.withResolvers<void>()
+    world.hold = () => write.promise
+    const { hook, model } = await open()
+    model.edit(0, "a = 2")
+    await elapse(NOTEBOOK_SAVE_DELAY_MS)
+    model.edit(1, "b = 2")
+    act(() => {
+      world.changed?.(PATH)
+      hook.result.current.bindModel(null)
+    })
+    write.resolve()
+    await settle()
+    expect(world.files.get(PATH)).toBe(fileText(notebook(code("a", "a = 2"), code("b", "b = 2"))))
+    expect(hook.result.current.saveError).toBeNull()
+  })
+
+  it.each([
+    ["saves", "the text the model knows", START, "b = typed", null],
+    ["refuses", "another text", notebook(code("a", "a = agent"), code("b", "b = 1")), "b = 1", expect.stringMatching(/changed on disk/)],
+  ])("%s the edits of a model that goes away after a failed read when the file holds %s", async (_outcome, _held, held, savedSource, saveError) => {
+    const { hook, model } = await open()
+    model.edit(1, "b = typed")
+    world.failReads = new world.ApiError("unavailable", 500)
+    await announce()
+    world.failReads = null
+    world.files.set(PATH, fileText(held))
+    act(() => hook.result.current.bindModel(null))
+    await settle()
+    expect(world.files.get(PATH)).toBe(fileText(notebook(held.cells[0], code("b", savedSource))))
+    expect(hook.result.current.saveError).toEqual(saveError)
+  })
+
   it("saves what is pending when the tab closes", async () => {
     const { hook, model } = await open()
     model.edit(0, "a = 2")

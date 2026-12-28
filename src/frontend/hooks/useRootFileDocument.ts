@@ -147,17 +147,23 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, f
     return isShown ? current : { ...current, value: session.value, loadError: session.loadError }
   }), [session])
 
-  const latestOnFollowed = useRef(onFollowed)
-  useLayoutEffect(() => { latestOnFollowed.current = onFollowed })
+  const latestFollower = useRef({ session, onFollowed })
+  useLayoutEffect(() => { latestFollower.current = { session, onFollowed } })
+
+  /** Report a text `session` got from elsewhere, unless another file took its place. */
+  const reportFollowed = useCallback((incoming: T) => {
+    const follower = latestFollower.current
+    if (follower.session === session) follower.onFollowed?.(incoming, path, session.saved.value)
+  }, [session, path])
 
   const takeRead = useCallback((text: string) => {
     const incoming = codec.parse(text)
     const isFollowed = session.diskText !== null && session.diskText !== text
-    if (isFollowed) latestOnFollowed.current?.(incoming, path, session.saved.value)
+    if (isFollowed) reportFollowed(incoming)
     if (session.hasUnsavedEdit) session.setLoadError(null)
     else session.showLoaded(incoming, codec.serialize(incoming), text)
     show()
-  }, [session, path, codec, show])
+  }, [session, codec, show, reportFollowed])
 
   const takeReadFailure = useCallback((failure: FileLoadFailure) => {
     if (session.hasUnsavedEdit) return
@@ -217,10 +223,10 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, f
   const rebaseOnStored = useCallback(async () => {
     const stored = await loadFileViewerText(path)
     const value = codec.parse(stored)
-    latestOnFollowed.current?.(value, path, session.saved.value)
+    reportFollowed(value)
     session.setSaved(value, stored)
     show()
-  }, [session, path, codec, show])
+  }, [session, path, codec, show, reportFollowed])
 
   const persistNow = useCallback(async (next: T, text: string, base: string) => {
     let answered: string | void
