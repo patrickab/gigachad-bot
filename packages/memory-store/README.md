@@ -53,7 +53,6 @@ memory-store -h | --help
 | `write_doc` | `path` (ends `.md`), `text` |
 
 - No dead data is kept: `update` replaces the text in place, `retire` removes the fact; a memory whose last fact is retired stays as an empty memory with its description, no op deletes a memory file
-- Older files with retired facts still read: retired entries are ignored and dropped on the next write to the file
 
 ```bash
 memory-store create my-project map handoffs
