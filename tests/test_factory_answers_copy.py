@@ -1,4 +1,4 @@
-"""scripts/sync-factory-answers.sh: the files generated from the answer schemas and the frontend's copies.
+"""scripts/sync-factory-answers.sh: the files generated from the answer schemas and agents' contracts, and the frontend's copies.
 
 Runs a copy of the script in a small checkout whose package is a stand-in.
 """
@@ -17,6 +17,7 @@ COPIES = "src/frontend/lib/factory-answers"
 GENERATOR = "packages/agent-factory/scripts/generate-models.ts"
 GENERATED_TYPES = f"{PACKAGE}/generated-answers.ts"
 GENERATED_MODELS = "src/lib/factory_client/generated_models.py"
+AGENT_CONTRACTS = "agents/contracts/index.ts"
 GENAI_HOST_SCHEMAS = "genai-host/src/answer-schemas.ts"
 GENAI_HOST_MODELS = "src/lib/model_access/generated_models.py"
 GENERATED_FILES = (GENERATED_MODELS, GENAI_HOST_MODELS, GENERATED_TYPES)
@@ -28,6 +29,7 @@ export const PUBLISHED_TYPES = { Answer: answer };
 SOURCES = {
     GENAI_HOST_SCHEMAS: 'export const PYTHON_MODELS = { Note: { type: "object", properties: { text: { type: "string" } } } };\n',
     f"{PACKAGE}/answer-schemas.ts": SCHEMAS,
+    AGENT_CONTRACTS: 'export const PYTHON_MODELS = { Finding: { type: "object", properties: { text: { type: "string" } } } };\n',
     f"{PACKAGE}/answers.ts": "export type Answer = string;\n",
     f"{PACKAGE}/answer-samples.ts": 'export const SAMPLE = "answer";\n',
     f"{PACKAGE}/detail-text.ts": 'export const HEADING = "detail";\n',
@@ -64,12 +66,13 @@ def checkout(tmp_path: Path) -> Path:
     ("changed", "stale"),
     [
         (f"{PACKAGE}/answer-schemas.ts", {GENERATED_MODELS, GENERATED_TYPES}),
+        (AGENT_CONTRACTS, {GENERATED_MODELS}),
         (GENAI_HOST_SCHEMAS, {GENAI_HOST_MODELS}),
         (GENERATED_MODELS, {GENERATED_MODELS}),
         (GENAI_HOST_MODELS, {GENAI_HOST_MODELS}),
         (GENERATED_TYPES, {GENERATED_TYPES}),
     ],
-    ids=["factory schemas", "genai-host schemas", "factory models", "genai-host models", "published types"],
+    ids=["factory schemas", "agents' contracts", "genai-host schemas", "factory models", "genai-host models", "published types"],
 )
 def test_the_check_names_each_stale_generated_file_and_writes_nothing_until_a_sync_repairs_it(checkout, changed, stale) -> None:
     (checkout / changed).write_text((checkout / changed).read_text().replace("text", "title"))
