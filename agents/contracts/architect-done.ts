@@ -7,7 +7,7 @@ const CONTRACT_NAMES = arr(str(), { description: "Names of contracts the plan's 
 
 const ARCHITECT_DONE_SCHEMA = obj({
   decisions: arr(decision, { minItems: 1, description: "Your decisions, each with the reason a later reader needs not to undo it" }),
-  specifications: arr(obj({ specification: str(), provides: CONTRACT_NAMES, consumes: CONTRACT_NAMES }), {
+  specifications: arr(obj({ specification: str({ description: "The specification's id (`specification-<n>`)" }), provides: CONTRACT_NAMES, consumes: CONTRACT_NAMES }), {
     description: "Per specification: its id (`specification-<n>`) and the names of the contracts it provides and consumes",
   }),
 });
