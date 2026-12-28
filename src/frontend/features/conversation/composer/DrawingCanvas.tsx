@@ -1,7 +1,7 @@
 // The composer's drawing pad: pen and eraser strokes, confirmed as an uploaded image. A failed confirm says why and keeps the strokes.
 "use client"
 
-import { useCallback, useRef, useState } from "react"
+import { useRef, useState } from "react"
 import { Check, Undo2, Trash2, Pencil } from "lucide-react"
 import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import { useTabActive } from "@/contexts/TabContext"
@@ -56,9 +56,9 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
 
   const svgRef = useRef<SVGSVGElement>(null)
 
-  const handleUndo = useCallback(() => {
+  const handleUndo = () => {
     setStrokes((prev) => prev.slice(0, -1))
-  }, [])
+  }
 
   const isOwnKeyTarget = useIsOwnKeyTarget()
   const isTabActive = useTabActive()
@@ -74,44 +74,35 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
   const color = readToken("ink")
   const bgColor = readToken("surfaceElevated")
 
-  const getPointerPos = useCallback(
-    (e: React.PointerEvent<SVGSVGElement>) => {
-      const svg = svgRef.current
-      if (!svg) return [0, 0, 0.5]
-      const rect = svg.getBoundingClientRect()
-      const x = e.clientX - rect.left
-      const y = e.clientY - rect.top
-      return [x, y, penPressure(e)]
-    },
-    [],
-  )
+  const getPointerPos = (e: React.PointerEvent<SVGSVGElement>) => {
+    const svg = svgRef.current
+    if (!svg) return [0, 0, 0.5]
+    const rect = svg.getBoundingClientRect()
+    const x = e.clientX - rect.left
+    const y = e.clientY - rect.top
+    return [x, y, penPressure(e)]
+  }
 
-  const handlePointerDown = useCallback(
-    (e: React.PointerEvent<SVGSVGElement>) => {
-      // The hand resting on the screen while the pen draws
-      if (e.pointerType === "touch") return
-      if (e.button === PEN_ERASER_BUTTON) {
-        setPointer({ kind: "erase" })
-        return
-      }
-      if (e.button !== 0) return
-      ;(e.target as Element).setPointerCapture(e.pointerId)
-      setPointer({ kind: "draw", points: [getPointerPos(e)] })
-    },
-    [getPointerPos],
-  )
+  const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
+    // The hand resting on the screen while the pen draws
+    if (e.pointerType === "touch") return
+    if (e.button === PEN_ERASER_BUTTON) {
+      setPointer({ kind: "erase" })
+      return
+    }
+    if (e.button !== 0) return
+    ;(e.target as Element).setPointerCapture(e.pointerId)
+    setPointer({ kind: "draw", points: [getPointerPos(e)] })
+  }
 
-  const handlePointerMove = useCallback(
-    (e: React.PointerEvent<SVGSVGElement>) => {
-      if (e.pointerType === "touch" || !pointer || !svgRef.current) return
-      const pos = getPointerPos(e)
-      if (pointer.kind === "erase") setStrokes((prev) => eraseNear(prev, pos[0]!, pos[1]!, ERASE_RADIUS_PX))
-      else setPointer((current) => current?.kind === "draw" ? { kind: "draw", points: [...current.points, pos] } : current)
-    },
-    [pointer, getPointerPos],
-  )
+  const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
+    if (e.pointerType === "touch" || !pointer || !svgRef.current) return
+    const pos = getPointerPos(e)
+    if (pointer.kind === "erase") setStrokes((prev) => eraseNear(prev, pos[0]!, pos[1]!, ERASE_RADIUS_PX))
+    else setPointer((current) => current?.kind === "draw" ? { kind: "draw", points: [...current.points, pos] } : current)
+  }
 
-  const handlePointerUp = useCallback((e: React.PointerEvent<SVGSVGElement>) => {
+  const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
     if (e.pointerType === "touch" || !pointer) return
     setPointer(null)
     if (pointer.kind === "draw" && pointer.points.length >= 2) {
@@ -120,14 +111,14 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
         { id: crypto.randomUUID(), points: pointer.points, color, width: baseWidth },
       ])
     }
-  }, [pointer, color, baseWidth])
+  }
 
-  const handleClear = useCallback(() => {
+  const handleClear = () => {
     setStrokes([])
     setPointer((current) => current?.kind === "draw" ? { kind: "draw", points: [] } : current)
-  }, [])
+  }
 
-  const handleConfirm = useCallback(async () => {
+  const handleConfirm = async () => {
     if (strokes.length === 0) return
     setIsExporting(true)
     setError(null)
@@ -147,7 +138,7 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
     } finally {
       setIsExporting(false)
     }
-  }, [strokes, chatId, slug, onConfirm, bgColor])
+  }
 
   const currentPoints = pointer?.kind === "draw" ? pointer.points : []
   const currentStrokeOutline = currentPoints.length >= 2
