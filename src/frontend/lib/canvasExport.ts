@@ -1,8 +1,6 @@
 // Renders a canvas (strokes, highlights and embedded images) to a PNG for export.
 import { fetchBytes } from "@/lib/client"
-import { pointsBounds, strokePath, type StrokeData } from "@/lib/drawing"
-
-const HIGHLIGHT_OPACITY = 0.4
+import { HIGHLIGHT_OPACITY, pointsBounds, strokePath, type StrokeData } from "@/lib/drawing"
 
 /** An image to fetch and draw at canvas position (x, y), `width` wide; its height follows the source image. */
 export interface EmbedRect {

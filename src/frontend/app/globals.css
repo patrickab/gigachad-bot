@@ -666,7 +666,7 @@ code {
 }
 
 /* Highlighter ink blends with the paper so the text under it stays readable */
-.ink-highlight { opacity: 0.4; mix-blend-mode: multiply; }
+.ink-highlight { opacity: var(--highlight-opacity); mix-blend-mode: multiply; }
 :root:not(.light) .ink-highlight { mix-blend-mode: screen; }
 
 /* The theme switch reveals the new palette through a soft-edged circle */

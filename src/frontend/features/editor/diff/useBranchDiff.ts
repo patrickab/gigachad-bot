@@ -1,6 +1,4 @@
-// A branch's diff as a view works with it: `useBranchDiff` loads its files from the caller's read (parsed by ./branchPatch),
-// `useBranchReview` runs the review comments on them (./useReviewSession). The caller owns where the diff comes from and who
-// receives the review.
+// Loads a branch's diff from the caller's read and runs the review comments on it.
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
@@ -16,9 +14,8 @@ const NO_FILES: BranchDiffFile[] = []
 /**
  * The files of the diff `read` answers, undefined until the first answer.
  *
- * - Read only while `isEnabled`: when first enabled and whenever `revision` differs from the one read last
- * - The files read last stay held while disabled and until the new ones arrive
- * - `read` has to keep its identity: a new one is another diff, read at once, and the files of the former one are dropped
+ * - Reads only while `isEnabled`, and again when `revision` changed; the files read last stay until the new ones arrive
+ * - `read` must keep its identity: a new one means another diff
  */
 export function useBranchDiff(read: () => Promise<BranchChanges>, revision: string | number, isEnabled: boolean): { files: BranchDiffFile[] | undefined; error: string } {
   const [files, setFiles] = useState<BranchDiffFile[]>()

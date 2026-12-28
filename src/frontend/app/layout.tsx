@@ -4,9 +4,11 @@
 //   `lib/clientSetup.ts` and `lib/platform/desktop.ts` at render time and must keep their rules
 // - The layout is prerendered into the static export, so nothing here may depend on the request or the platform
 import type { Metadata } from "next"
+import type { CSSProperties } from "react"
 import localFont from "next/font/local"
 import "./globals.css"
 import { appPath } from "@/lib/paths"
+import { HIGHLIGHT_OPACITY } from "@/lib/drawing"
 import { LOCAL_BACKEND_API_BASE, LOOPBACK_HOSTNAMES } from "@/lib/clientSetup"
 
 // Latin subsets self-hosted from Google Fonts, so builds never fetch fonts over the network.
@@ -122,9 +124,12 @@ const RANDOM_UUID_SCRIPT = `
   })()
 `
 
+// For globals.css, so that ink on screen matches the exported ink
+const INK_STYLE = { "--highlight-opacity": HIGHLIGHT_OPACITY } as CSSProperties
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${outfit.variable} ${jetbrainsMono.variable} ${architectsDaughter.variable} ${symbolsNerdFont.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${outfit.variable} ${jetbrainsMono.variable} ${architectsDaughter.variable} ${symbolsNerdFont.variable}`} style={INK_STYLE}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_STYLESHEET_SCRIPT }} />
         <script dangerouslySetInnerHTML={{ __html: RANDOM_UUID_SCRIPT }} />

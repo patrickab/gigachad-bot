@@ -19,7 +19,7 @@ import { writeRootFile } from "@/lib/client"
 import { baseName, dirName } from "@/lib/paths"
 import { cn } from "@/lib/utils"
 import { InsertIntoDocument } from "./InsertIntoDocument"
-import { FRAMED_PAGE, PREVIEW_PAGE } from "./pages"
+import { FRAMED_PAGE, PREVIEW_PAGE } from "@/components/ui/pages"
 import { useWorkbenchNotice, type ReportNotice } from "./useWorkbenchNotice"
 import { Workbench, type WorkbenchPane, type WorkbenchProps } from "./Workbench"
 

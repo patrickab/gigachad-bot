@@ -1,9 +1,10 @@
+// Turns a text selection in a diff into the place of a review comment.
 import { anchorAt, type NoteAnchor, type ReviewSide } from "./review"
 import type { FilePatch } from "./useRootDiff"
 
 export type SelectedComment = { anchor: NoteAnchor; bounds: DOMRect; lines: { start: number; end: number } }
 
-/** Capture code only, excluding gutters and comments, within one file and split-view side. */
+/** The selected code, without gutters and comments; null unless it lies within one file and split-view side. */
 export function selectedComment(container: HTMLElement, patches: Record<string, FilePatch>): SelectedComment | null {
   const selection = window.getSelection()
   if (!selection || selection.isCollapsed || selection.rangeCount !== 1) return null
