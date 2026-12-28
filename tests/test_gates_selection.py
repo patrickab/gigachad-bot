@@ -233,6 +233,8 @@ def test_a_changed_contract_of_the_agents_checks_everything_that_compiles_or_loa
     assert set(re.findall(r"^-- (packages/\S+)$", steps["packages"], re.M)) == set(importers)
     assert type_checked_packages(steps["types"]) == [*importers, "packages/merge-queue"]
     assert "checked: genai-host pi-extensions" in steps["types"]
+
+
 @pytest.mark.parametrize("mode", ["--changed", "--affected"])
 @pytest.mark.parametrize("cases", ["fuzzyCases.json", "piModelCases.json"])
 def test_a_change_of_cases_the_two_languages_share_runs_the_tests_of_both(selected_steps, cases, mode) -> None:
