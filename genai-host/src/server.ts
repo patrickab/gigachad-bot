@@ -8,7 +8,7 @@ import type { OAuthCredential } from "@earendil-works/pi-ai";
 import { openCatalogues } from "agent-catalogues";
 import { connectorKinds, ownAgentSource, SignInRefused, type SessionId } from "harness-bridge";
 import { claudeAccountLogin, piConnectorLogins, providerLogins } from "harness-bridge/pi";
-import { runWithTrace, startRecording, watchEventLoop as recordEventLoopLag } from "perf";
+import { runWithTrace, startRecording, watchEventLoop } from "perf";
 import type { Answer } from "./answer-schemas.ts";
 import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
 import { library } from "./engine/agents.ts";
@@ -63,21 +63,6 @@ function isBrowserSocket(ws: ServerWebSocket<SocketData>): ws is ServerWebSocket
 const RUNNING_TERMINAL_PATH = "/tools/running-terminal";
 const RENEW_LOGIN_PATH = "/logins/renew";
 const CONFIG_VERSIONS_FILE = "thread-config-versions.pi.json";
-const LOOP_TICK_MS = 500;
-const LOOP_STALL_MS = 1_000;
-
-/** Logs each time a synchronous job blocked the event loop for longer than `LOOP_STALL_MS`; answers how to stop. */
-export function watchEventLoop(log: (message: string) => void = console.warn, clock: () => number = () => performance.now()): () => void {
-  let expected = clock() + LOOP_TICK_MS;
-  const timer = setInterval(() => {
-    const now = clock();
-    const lag = now - expected;
-    if (lag > LOOP_STALL_MS) log(`genai-host: event loop blocked for ${(lag / 1000).toFixed(1)} s`);
-    expected = now + LOOP_TICK_MS;
-  }, LOOP_TICK_MS);
-  timer.unref();
-  return () => clearInterval(timer);
-}
 
 export async function piVersion(piBin: string): Promise<string> {
   const child = Bun.spawn([piBin, "--version"], { env: childEnv([]), stdout: "pipe", stderr: "pipe" });
@@ -177,7 +162,7 @@ if (import.meta.main) {
   // Read before the start, which removes it: an engine of this genai-host's own records as the same instance
   const perfInstance = process.env.GIGACHAD_PERF_INSTANCE;
   startRecording("genai-host");
-  recordEventLoopLag("genai-host");
+  watchEventLoop("genai-host");
   const tokens = { full: await loadToken(), gateway: await loadToken(gatewayTokenPath) };
   const toolsStatePath = TOOL_SERVER_STATE_PATH;
   const factoryGrants = createFactoryGrants(callFactoryCli, join(dirname(toolsStatePath), FACTORY_GRANTS_FILE));
@@ -205,7 +190,6 @@ if (import.meta.main) {
     // First: work the tools end or save still needs the engine
     await tools.close();
     await engine.close();
-    completionBridge.close();
     process.exit(0);
   }
   const server = startServer({
@@ -223,6 +207,5 @@ if (import.meta.main) {
     libraryRoutes: createLibraryRoutes({ library, catalogues: openCatalogues(), ownAgents: ownAgentSource() }),
   });
   console.log(`genai-host listening on http://${server.hostname}:${server.port}`);
-  watchEventLoop();
   for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => void shutdown());
 }

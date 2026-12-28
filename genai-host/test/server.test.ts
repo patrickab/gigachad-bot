@@ -1,3 +1,4 @@
+// genai-host's server as a caller meets it: its sockets, who may open which route, and the login routes.
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -5,7 +6,7 @@ import { join } from "node:path";
 import { EngineError, SignInRefused, type Engine, type SessionId } from "harness-bridge";
 import { CALL_PATH, createEngineBridge, EVENTS_PATH } from "../src/engine/index.ts";
 import { completionBridge } from "../src/gateway/completionBridge.ts";
-import { startServer, storeClaudeAccount, watchEventLoop } from "../src/server.ts";
+import { startServer, storeClaudeAccount } from "../src/server.ts";
 import { createBackendRequest } from "../src/tools/backend.ts";
 import { BROWSER_STREAM_PATH, type BrowserStreamSessions } from "../src/tools/browserStream.ts";
 import type { ToolHost } from "../src/tools/host.ts";
@@ -229,24 +230,6 @@ test("a slow engine call is logged once by its method, never with arguments; awa
     server.stop(true);
     warn.mockRestore();
     clock.mockRestore();
-  }
-});
-
-test("the event-loop watch logs a tick that came late by more than a second, and nothing for ticks on time", async () => {
-  const logged: string[] = [];
-  // A clock that runs with real time, plus a jump that plays a synchronous stall without blocking the test process.
-  let stalled = 0;
-  const stop = watchEventLoop((message) => logged.push(message), () => performance.now() + stalled);
-  try {
-    await Bun.sleep(700);
-    expect(logged).toEqual([]);
-
-    stalled = 1_800;
-    await Bun.sleep(600);
-    expect(logged).toHaveLength(1);
-    expect(logged[0]).toMatch(/^genai-host: event loop blocked for 1\.\d s$/);
-  } finally {
-    stop();
   }
 });
 
