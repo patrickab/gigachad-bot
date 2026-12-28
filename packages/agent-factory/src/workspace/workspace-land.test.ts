@@ -22,7 +22,7 @@ import { lookPiSlots } from "../pool/pi-slots.ts";
 import { fakePiEngine, git, until } from "../base/base-test-kit.ts";
 import { caseDir, useCoreFixture } from "../task/core-test-kit.ts";
 import { registeredRepo } from "../actions/actions-test-kit.ts";
-import { endedLandHooksOf } from "../task/land-hook.ts";
+import { landHooksOf } from "../task/land-hook.ts";
 import { useInProcessRunners } from "./runner-test-kit.ts";
 import { landJob, recordLandIntent } from "./workspace-land.ts";
 import { reviewJob } from "./workspace-review.ts";
@@ -152,9 +152,9 @@ test(
 
     const { lastLand } = await land(workspace);
     if (!lastLand?.ok) throw new Error(`the landing was refused: ${lastLand?.detail}`);
-    await until(async () => (await endedLandHooksOf(thread)).length > 0);
+    await until(async () => (await landHooksOf(thread)).ended.length > 0);
 
-    expect(await endedLandHooksOf(thread)).toMatchObject([{ commit: lastLand.commit, exitCode: 3 }]);
+    expect((await landHooksOf(thread)).ended).toMatchObject([{ commit: lastLand.commit, exitCode: 3 }]);
   },
   TEST_TIMEOUT_MS,
 );

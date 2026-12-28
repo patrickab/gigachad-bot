@@ -2,7 +2,7 @@
  * The one gate runner (contract gate-runner): `runGates` runs a list of gate commands on a tree, in order, up to the
  * first failing one. Round gates, merge gates, a wave's suite and the gate proof all call it.
  * - A failed step runs once more; failing, then passing, it counts as passed and `flaky`. No rerun after exit
- *   `INFRA_EXIT`, a kill or a timeout, nor for a step whose trailer (`rerunsTrailer`, last output line) says it reran itself
+ *   `INFRA_EXIT`, a kill or a timeout, nor for a step whose `gate-reruns:` trailer (last output line, printed by `factory/gates.sh`) says it reran itself
  * - Each run books its cores (`coreRequest`) and is measured for `recordAs` through `runBooked` of `pool/core-budget.ts`,
  *   which alone decides that a run inside a booked command does neither. A run on the change's own tests is recorded
  *   under a name of its own (`recordedName`), as its size says nothing about the same step's full run
@@ -92,15 +92,10 @@ export interface GateTree {
 }
 
 /** The trailer `gate-reruns: {"flaky": [...], "reran": [...]}`: names the step reran itself, passing then (`flaky`) or failing again (`reran`). */
-export const RERUNS_MARK = "gate-reruns: ";
-
-/** The trailer line of a step that reran `flaky` (passed then) and `reran` (failed again) itself; null when it reran nothing. */
-export function rerunsTrailer(flaky: readonly string[], reran: readonly string[]): string | null {
-  return flaky.length === 0 && reran.length === 0 ? null : `${RERUNS_MARK}${JSON.stringify({ flaky, reran })}`;
-}
+const RERUNS_MARK = "gate-reruns: ";
 
 /**
- * What the output's last line, its trailer (`rerunsTrailer`), says the step reran: `flaky` (passed then), `failing`
+ * What the output's last line, its `gate-reruns:` trailer, says the step reran: `flaky` (passed then), `failing`
  * (failed again), `reran` whether it reran anything.
  */
 export function innerReruns(output: string): { flaky: string[]; failing: string[]; reran: boolean } {

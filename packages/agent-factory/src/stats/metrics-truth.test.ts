@@ -12,7 +12,7 @@
  *   figures the test takes from the file
  * - A wave task's handed review entry is the wave reviewer's call, never the task's: the ledger leaves it out
  */
-import { expect } from "bun:test";
+import { expect, setSystemTime } from "bun:test";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { appendArchitectEvent, architectDir } from "../plan/architect.ts";
@@ -29,7 +29,7 @@ import { appendPlanEvent } from "../plan/plan-state.ts";
 import { writeTask } from "../task/tasks.ts";
 import { caseDir, commit, endedScout, seedAgentRecord, seedOrchestratorRecord, sessionCall, useWaveFixture, writeJsonl } from "../wave/wave-test-kit.ts";
 import { recordWaveKept } from "../wave/wave-kept.ts";
-import { appendWaveEvent, createWave, readWave, rebuildWaveState, RECENT_WAVES_MS, wavePath, waveReviewsDir } from "../wave/wave-store.ts";
+import { appendWaveEvent, createWave, readWave, RECENT_WAVES_MS, wavePath, waveReviewsDir } from "../wave/wave-store.ts";
 
 const test = useWaveFixture();
 
@@ -190,18 +190,6 @@ async function truthHome(): Promise<Home> {
   taskCosts[otherWave] = { o: fileCost(otherTasks.o!.path) };
   counts[otherWave] = { done: 0, total: 1 };
 
-  // The kept event is written now; a wave must end before the window as its index entry (its latest event) says.
-  const backdateKept = async (wave: string, at: string) => {
-    const backdated = (line: string) => {
-      if (!line.includes('"kind":"kept"')) return line;
-      const action = JSON.parse(line);
-      action.data.at = at;
-      return JSON.stringify(action);
-    };
-    writeFileSync(wavePath(wave), readFileSync(wavePath(wave), "utf8").split("\n").map(backdated).join("\n"));
-    await rebuildWaveState(wave);
-  };
-
   // The landed plan: an ended wave inside the listing window and one outside it.
   const endedWave = async (tag: string, at: (minutes: number) => string, costs: { work: number; taskReview: number; review: number }) => {
     const wave = await declare(tag, landed, at(120));
@@ -211,8 +199,10 @@ async function truthHome(): Promise<Home> {
     await waveReview(wave, at(95), costs.review);
     const reviewer = await reviewerFile(wave, [sessionCall(at(99), costs.taskReview), sessionCall(at(95), costs.review)]);
     await stage(wave, at(90), "merged");
+    // A wave must end before the window as its index entry (the time of its latest event, the kept one) says.
+    setSystemTime(new Date(at(90)));
     await recordWaveKept(wave);
-    await backdateKept(wave, at(90));
+    setSystemTime();
     taskCosts[wave] = { t: fileCost(tasks.t!.path) + costs.taskReview };
     counts[wave] = { done: 1, total: 1 };
     const doneTask = { cost: taskCosts[wave].t!, time: Date.parse(at(98)) - Date.parse(at(114)) };
@@ -451,7 +441,8 @@ test("the task times a wave keeps equal its session file's, and a table kept wit
 
   const withoutTime = (line: string) => (line.includes('"kind":"kept"') ? JSON.stringify(JSON.parse(line, (key, value) => (key === "time" && value?.rounds !== undefined ? undefined : value))) : line);
   writeFileSync(wavePath(wave), readFileSync(wavePath(wave), "utf8").split("\n").map(withoutTime).join("\n"));
-  await rebuildWaveState(wave);
+  // Without the kept fold, which the unchanged sequence number would leave current.
+  rmSync(wavePath(wave).replace(/jsonl$/, "fold"));
   const unknown = { startedAt: null, endedAt: null, cost: null };
   expect(await times()).toMatchObject({ modelMs: null, toolsMs: null, reviewMs: null, rounds: [{ round: 1, cause: "start", ...unknown }, { round: 2, cause: "review", ...unknown }] });
 });

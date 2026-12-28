@@ -17,7 +17,7 @@ import type { Static } from "harness-bridge/schema";
 import type { gateProgressSchema, gateTestsSchema } from "../answer-schemas.ts";
 import { factoryHome } from "../base/home.ts";
 import { readRecentCommands } from "../base/run-facts.ts";
-import { ifMissing, writeAtomic } from "../base/util.ts";
+import { writeAtomic } from "../base/util.ts";
 
 const PROGRESS_ENV = "FACTORY_PROGRESS";
 const POLL_MS = 1000;
@@ -174,8 +174,3 @@ async function usualTimes(commands: readonly string[]): Promise<Map<string, numb
   return times;
 }
 
-/** The published progress of `id`; null when none is kept. */
-export async function readGateProgress(id: string): Promise<GateProgress | null> {
-  const text = await ifMissing(readFile(progressPath(id), "utf8"), null);
-  return text === null ? null : (JSON.parse(text) as GateProgress);
-}

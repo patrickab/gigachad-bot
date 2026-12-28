@@ -1,11 +1,11 @@
 /**
  * The memory store: the one place that calls the `memory-store` library in-process.
- * - `apply` and `create` throw `failed` naming each failed op; `read` gives null for a path not found
+ * - `apply` and `create` throw `failed` naming each failed op
  * - `facts` and `ls` say "not there" only for a missing store, path or (`ls`) undeclared directory; any other
  *   `MemoryStoreError` (a corrupt file) propagates
  * - Imports only Bun, `node:`, plain plugin modules and the `memory-store` package: the task runner and the scout's Pi child load it
  */
-import { applyMemoryOps, createMemoryStore, defaultRoot, listMemories, MemoryStoreError, readMemories, readMemory, renderList, type MemoryOpResult } from "memory-store";
+import { applyMemoryOps, createMemoryStore, defaultRoot, listMemories, MemoryStoreError, readMemory, type MemoryOpResult } from "memory-store";
 import { FactoryError } from "./util.ts";
 
 const NOT_THERE_CODES: readonly string[] = ["not_found", "memory_store_missing"];
@@ -42,27 +42,6 @@ export async function create(store: string, dirs: readonly string[]): Promise<vo
   await mustSucceed("create", store, () => createMemoryStore(store, [...dirs]));
 }
 
-/**
- * The texts of `paths`, in one read, each without its header; null for one that is not found. Each path's section
- * starts at its `## <path>` header, found in order after the one before. `withIds`: keep the `[<id>] ` of each fact.
- */
-export async function read(store: string, paths: readonly string[], withIds = false): Promise<(string | null)[]> {
-  if (paths.length === 0) return [];
-  const lines = (await readMemories(store, paths, { ids: withIds })).split("\n");
-  const isHeader = (line: string, path: string) => line === `## ${path}` || line.startsWith(`## ${path} — `);
-  const starts: number[] = [];
-  for (const path of paths) {
-    const from = starts.length === 0 ? 0 : (starts.at(-1) as number) + 1;
-    const at = lines.findIndex((line, index) => index >= from && isHeader(line, path));
-    if (at < 0) throw new Error(`memory-store read ${store}: no section for ${path}`);
-    starts.push(at);
-  }
-  return paths.map((path, index) => {
-    if (lines[starts[index]].startsWith(`## ${path} — not_found`)) return null;
-    return lines.slice(starts[index] + 1, starts[index + 1] ?? lines.length).join("\n").trim();
-  });
-}
-
 /** The facts of the memory `path`, newest first; none when it does not exist. */
 export async function facts(store: string, path: string): Promise<{ id: string; text: string }[]> {
   try {
@@ -74,15 +53,12 @@ export async function facts(store: string, path: string): Promise<{ id: string; 
   }
 }
 
-/**
- * The listing of `dir` (the store's root when omitted): the CLI's text, its subdirectories, its memories then
- * documents, the stores nested in it; null when it does not exist.
- */
-export async function ls(store: string, dir?: string): Promise<{ text: string; dirs: string[]; facts: string[]; stores: string[] } | null> {
+/** The listing of `dir` (the store's root when omitted): its subdirectories, its memories then documents; null when it does not exist. */
+export async function ls(store: string, dir?: string): Promise<{ dirs: string[]; facts: string[] } | null> {
   try {
     const listing = await listMemories(store, dir ?? "");
     const names = [...listing.memories.map((memory) => memory.path), ...listing.documents.map((document) => document.path)];
-    return { text: renderList(listing), dirs: listing.directories, facts: names, stores: listing.memoryStores };
+    return { dirs: listing.directories, facts: names };
   } catch (error) {
     if (isMemoryStoreErrorOf(error, NOT_LISTED_CODES)) return null;
     throw error;
