@@ -47,6 +47,37 @@ test("a cancelled upstream leaves the waves linked to it their work and tells th
   for (const id of [queued, running]) expect(await notesOf(id)).toHaveLength(1);
 }, 60_000);
 
+describe("waves.cancel of a wave whose branch an earlier release's conflict task moved", () => {
+  /** A wave whose central branch sits on the target's tip, where that task's conflict moved it from `head`. */
+  async function movedWave(): Promise<{ id: string; repo: string; head: string }> {
+    const repo = await registeredRepo();
+    const head = git(repo, "rev-parse", "main");
+    git(repo, "commit", "-q", "--allow-empty", "-m", "feat: the target's");
+    const onto = git(repo, "rev-parse", "main");
+    git(repo, "branch", "main-w", onto);
+    const id = crypto.randomUUID();
+    await createWave({ id, repo, tag: "w", plan: null, title: "feat: w", request: "r", branch: "main-w", target: "main", base: head, origin: null, createdAt: new Date().toISOString(), overrides: {} });
+    await appendWaveEvent(id, { kind: "conflict", key: "fix-1", phase: "review", head, onto, files: [] });
+    return { id, repo, head };
+  }
+
+  test("with that branch checked out in a worktree, it answers a failure that names the branch", async () => {
+    const { id, repo } = await movedWave();
+    git(repo, "worktree", "add", "-q", `${repo}-elsewhere`, "main-w");
+
+    await expect(callAction("waves.cancel", { id })).rejects.toMatchObject({ code: "failed", message: expect.stringContaining("main-w") });
+    expect((await readWave(id)).fold.stage).toBe("cancelled");
+  });
+
+  test("with the branch put back, it cancels without a failure", async () => {
+    const { id, repo, head } = await movedWave();
+
+    await callAction("waves.cancel", { id });
+
+    expect(git(repo, "rev-parse", "main-w")).toBe(head);
+  });
+});
+
 describe("waves.cancel of a plan's last open wave", () => {
   async function planWave(plan: PlanState, name: string, stage: WaveStage, specifications: string[]): Promise<string> {
     const id = crypto.randomUUID();
