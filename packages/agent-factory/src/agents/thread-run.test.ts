@@ -16,7 +16,6 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { busyUntilAborted, callServerTool, fakePiNativeCommand, fakePiPrompt, loadedDefinition, readFileToolCall, reply, toolCall, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import type { SessionId, SessionVisibility } from "harness-bridge";
-import { lockHeld } from "../base/lock.ts";
 import { sessionFolder } from "../base/session-move.ts";
 import { agentEngine } from "../base/engine.ts";
 import { agentConfigPath, factoryExtensions } from "../base/settings.ts";
@@ -26,15 +25,15 @@ import { ORCHESTRATOR_NOTICE_TOKENS } from "../task/output-limits.ts";
 import { CONTRACT_DIR, waveContractName } from "../wave/contracts.ts";
 import { orchestratorHome, relayChanges, type TurnDeps } from "../wave/orchestrator.ts";
 import { createWave, readWave } from "../wave/wave-store.ts";
+import { declaration } from "../wave/wave-test-kit.ts";
 import { factoryHome } from "../base/home.ts";
 import { ownFactoryRoot } from "../base/release-roots.ts";
-import { stopProcesses } from "../base/spawn.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
 import { callAction, type TaskView } from "../core.ts";
 import { worktreeSection } from "../task/ops.ts";
 import { TIERS } from "../answers.ts";
 import { commitSettings, fakePiEngine, git, noted, until } from "../base/base-test-kit.ts";
-import { caseDir, makeRepo, recordOf, runnerEnded, stateOf, useCoreFixture } from "../task/core-test-kit.ts";
+import { caseDir, makeRepo, recordOf, runnerEnded, stateOf, stopToolServer, useCoreFixture } from "../task/core-test-kit.ts";
 import { registeredRepo } from "../actions/actions-test-kit.ts";
 import { FACTORY_TOOLS, visibleTools, type AgentRole } from "./agent-roles.ts";
 import { sessionFile, sessionThread } from "./agent-runs.ts";
@@ -43,7 +42,7 @@ import { agentSessionEntries } from "./thread-transcript.ts";
 import { runRoleChild, withRoleSlot, type RoleLaunch } from "./role-child.ts";
 import { SUBMIT_REPORT } from "agent-definitions/contracts";
 import { readHandOver } from "./hand-over.ts";
-import { threadRecordPath, toolServerPaths, type ThreadRecord } from "./tool-server.ts";
+import { threadRecordPath, type ThreadRecord } from "./tool-server.ts";
 
 useCoreFixture();
 
@@ -85,13 +84,6 @@ async function runScout(name: string, repo: string, prompt: string) {
     return runRoleChild("scout", launch(slot));
   });
   return { run: run!, slotDir, session, thread: (await sessionThread(session))!, sessionFile: await sessionFile(session), entries: await agentSessionEntries(session) };
-}
-
-async function stopToolServer(): Promise<void> {
-  const { lock } = toolServerPaths();
-  if (!existsSync(lock)) return;
-  const pid = Number(readFileSync(lock, "utf8").split(" ")[0]);
-  await stopProcesses(async () => ((await lockHeld(lock)) ? [pid] : []), "the tool server");
 }
 
 /** Loaded tools of the configured extensions, as a Pi process registers them. */
@@ -320,13 +312,12 @@ async function runCoder(repo: string, argvDir: string, stateDir: string) {
  * crosses the output limit; one without a closing; a relay sent while a turn still runs on the thread.
  */
 async function runOrchestratorTurns() {
-  process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
   const repo = makeRepo(true, "wave");
   git(repo, "branch", "main-plan-w1");
   writeStore(join(caseDir, "stores"), "plan-w", { memories: {}, docs: {}, dirs: ["run"] });
   const id = crypto.randomUUID();
   const base = git(repo, "rev-parse", "main");
-  await createWave({ id, repo, tag: "plan/w1", plan: "plan-w", title: "feat: w", request: "r", goal: "GOAL", branch: "main-plan-w1", target: "main", base, origin: null, createdAt: new Date().toISOString(), overrides: { models: { huge: "fake/echo" } } });
+  await createWave(declaration(id, { repo, tag: "plan/w1", plan: "plan-w", goal: "GOAL", branch: "main-plan-w1", base, origin: null, overrides: { models: { huge: "fake/echo" } } }));
   const deps: TurnDeps = { cancelled: () => false, signal: new AbortController().signal, log: () => {} };
   const wave = async () => {
     const { fold } = await readWave(id);

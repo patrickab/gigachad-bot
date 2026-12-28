@@ -3,7 +3,7 @@
  * A test about a scout's own run starts a real one as a thread of the fake Pi engine; the others start idle ones
  * (`scout-test-kit.ts`).
  */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction, type TaskView } from "../core.ts";
@@ -18,6 +18,7 @@ import { readDirectories } from "memory-store/repo-map";
 import { acquireSlot, type SlotLease, type SlotOwner } from "../pool/pi-slots.ts";
 import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { createWave } from "../wave/wave-store.ts";
+import { declaration as waveDeclaration } from "../wave/wave-test-kit.ts";
 import { recordAgentLaunch, type AgentCaller } from "./agent-runs.ts";
 import { reportScout, startIdleScouts } from "./scout-test-kit.ts";
 import type { SubagentTaskParams, SubagentType } from "./subagents.ts";
@@ -42,7 +43,6 @@ const MAP_STORE = "repo";
 const PLAN = "repo/one";
 const OTHER_PLAN = "repo/two";
 const WRITES = ["src"];
-const storeRoot = () => join(caseDir, "stores");
 
 /** From now on the scouts of `repo` that run are threads of the fake Pi engine. */
 function runScoutsAsThreads(repo: string): void {
@@ -70,10 +70,6 @@ async function scouts(): Promise<ScoutView[]> {
   return Promise.all((await scoutDirs()).map((dir) => scoutView(dir)));
 }
 
-beforeEach(() => {
-  Object.assign(process.env, { MEMORY_STORE_ROOT: storeRoot() });
-});
-
 describe("scouts.start", () => {
   test("a waited scout returns its report, run on the small model", async () => {
     useIdleScouts();
@@ -94,7 +90,7 @@ describe("scouts.start", () => {
     await callAction("repos.add", { repo });
     commitSettings(repo, { models: { mini: "c/d" } });
     const waveId = ID_1;
-    await createWave({ id: waveId, repo, tag: "factory/w1", plan: null, title: "feat: w", request: "r", branch: "main-factory-w1", target: "main", base: git(repo, "rev-parse", "main"), origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: { roles: { scout: "big" }, models: { big: "a/b" } } });
+    await createWave(waveDeclaration(waveId, { repo, plan: null, base: git(repo, "rev-parse", "main"), origin: null, overrides: { roles: { scout: "big" }, models: { big: "a/b" } } }));
     const cases: [string, Record<string, unknown>, string | undefined, AgentLaunch][] = [
       ["the supervisor asks for mini", { tier: "mini" }, undefined, { tier: "mini", model: "c/d", thinking: null }],
       ["a wave's orchestrator asks for none: the overrides' scout tier", {}, waveId, { tier: "big", model: "a/b", thinking: null }],

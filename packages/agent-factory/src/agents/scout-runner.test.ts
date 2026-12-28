@@ -1,5 +1,5 @@
 /** The scout's runner (`scout-runner.ts`): its brief, a run end to end in a reading folder, whom a scout is attributed to, and the report's MEMORY section. */
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { git, until } from "../base/base-test-kit.ts";
@@ -27,10 +27,6 @@ afterEach(async () => {
 });
 const agents = useInProcessAgents();
 useCoreFixture();
-
-beforeEach(() => {
-  Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
-});
 
 function declarationIn(repo: string): ScoutDeclaration {
   return {
