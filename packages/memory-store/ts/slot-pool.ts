@@ -1,5 +1,5 @@
 /**
- * A slot queue that processes share through a folder: takers wait their turn, priority first, then first in first out,
+ * A slot queue that processes share through a folder: takers wait their turn, first in first out,
  * and a slot whose holder died is free again. Releases of different age use one folder at once, so its layout stays
  * compatible.
  */
@@ -13,7 +13,7 @@ export interface Waiter<Owner> {
   name: string;
   owner: Owner;
   pid: number;
-  parentPid: number;
+  /** Always false here; markers keep it for older releases that share the folder. */
   priority: boolean;
   at: number;
 }
@@ -27,7 +27,6 @@ export interface TakeOptions<Taken> {
   wait?: () => Promise<boolean>;
   /** Chooses at once and throws when nothing is free: parents waiting for queued children could deadlock. */
   child?: boolean;
-  priority?: boolean;
 }
 
 export interface Pool<Owner> {
@@ -38,7 +37,7 @@ export interface Pool<Owner> {
    * waiting only after a first try got nothing.
    */
   take<Taken>(owner: Owner, options: TakeOptions<Taken>): Promise<Taken | null>;
-  /** The queue as it is: priority takers first, then oldest first. */
+  /** The queue as it is, oldest first. */
   look(): Promise<Waiter<Owner>[]>;
   withLock<T>(run: () => Promise<T>): Promise<T>;
   /** Holds the first free of the numbered slots in `order` (default 1 to `size`): its number, null when all are held. */
@@ -101,26 +100,26 @@ export function pool<Owner>({ dir, size, pollMs }: { dir: string; size: number; 
         await rm(join(waitingDir, name), { force: true });
         continue;
       }
-      const [pid = "", , parentPid = ""] = name.split("-");
+      const [pid = ""] = name.split("-");
       const marker = parseMarker<Owner>(await readFile(join(waitingDir, name), "utf8").catch(() => ""));
       if (marker === null) continue;
-      waiters.push({ name, pid: Number(pid), parentPid: Number(parentPid), ...marker });
+      waiters.push({ name, pid: Number(pid), ...marker });
     }
-    return waiters.sort((a, b) => Number(b.priority) - Number(a.priority) || a.at - b.at || a.name.localeCompare(b.name));
+    return waiters.sort((a, b) => a.at - b.at || a.name.localeCompare(b.name));
   };
 
-  const writeMarker = async (owner: Owner, priority: boolean): Promise<string> => {
+  const writeMarker = async (owner: Owner): Promise<string> => {
     const start = await procStart(process.pid);
     if (start === null) throw new Error(`cannot read the start time of process ${process.pid}`);
     const name = `${process.pid}-${start}-${process.ppid}-${crypto.randomUUID()}`;
     // Written outside `waiting/` and renamed in: every release parses the files there, so a marker appears whole.
     const draft = join(dir, `${name}.tmp`);
-    await writeFile(draft, JSON.stringify({ owner, priority, at: Date.now() }), "utf8");
+    await writeFile(draft, JSON.stringify({ owner, priority: false, at: Date.now() }), "utf8");
     await rename(draft, join(waitingDir, name));
     return name;
   };
 
-  const take = async <Taken>(owner: Owner, { choose, stop, wait, child = false, priority = false }: TakeOptions<Taken>): Promise<Taken | null> => {
+  const take = async <Taken>(owner: Owner, { choose, stop, wait, child = false }: TakeOptions<Taken>): Promise<Taken | null> => {
     await mkdir(waitingDir, { recursive: true });
     if (child) {
       const taken = await withPoolLock(choose);
@@ -135,7 +134,7 @@ export function pool<Owner>({ dir, size, pollMs }: { dir: string; size: number; 
         const taken = isOurTurn ? await withPoolLock(choose) : null;
         if (taken !== null) return taken;
         if (stop()) return null;
-        if (marker === null) marker = await writeMarker(owner, priority);
+        if (marker === null) marker = await writeMarker(owner);
         else if (wait === undefined) await Bun.sleep(pollMs);
         else if (await wait()) return null;
       }

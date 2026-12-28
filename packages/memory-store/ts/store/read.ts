@@ -1,7 +1,7 @@
 /** Lists and reads memory stores; takes no lock and writes nothing. */
 import { readdir, stat } from "node:fs/promises";
 import { join, relative } from "node:path";
-import { MemoryStoreError } from "../util.ts";
+import { MemoryStoreError, isMissingFileError } from "../util.ts";
 import { activeFacts, loadMemory, readStrictUtf8, timestamp, type MemoryFact, type MemoryFile } from "./memory.ts";
 import {
   checkDeclared,
@@ -30,12 +30,6 @@ export interface MemoryListing {
   documents: DocumentEntry[];
   brainstorms: string[];
   logs: LogEntry[];
-}
-
-const MISSING_FILE_CODES = new Set(["ENOENT", "EISDIR", "ENOTDIR"]);
-
-function isMissingFileError(error: unknown): boolean {
-  return MISSING_FILE_CODES.has((error as NodeJS.ErrnoException)?.code ?? "");
 }
 
 function posixRelative(base: string, path: string): string {

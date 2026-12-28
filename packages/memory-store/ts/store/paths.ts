@@ -2,7 +2,7 @@
 import { lstat, readFile, readlink, realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
-import { MemoryStoreError } from "../util.ts";
+import { MemoryStoreError, isRecord } from "../util.ts";
 
 export const MARKER = ".memory_store";
 export const LOCKS_DIR = ".locks";
@@ -129,9 +129,8 @@ async function readMarker(store: string): Promise<Record<string, unknown>> {
   } catch (error) {
     throw new MemoryStoreError("corrupt", `${marker}: invalid JSON: ${(error as Error).message}`);
   }
-  const isObject = typeof data === "object" && data !== null && !Array.isArray(data);
-  if (!isObject) throw new MemoryStoreError("corrupt", `${marker}: must be a JSON object`);
-  return data as Record<string, unknown>;
+  if (!isRecord(data)) throw new MemoryStoreError("corrupt", `${marker}: must be a JSON object`);
+  return data;
 }
 
 export async function readDirectories(store: string): Promise<string[]> {
