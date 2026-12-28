@@ -2,36 +2,19 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { ShellTerminals } from "../ShellTerminal"
+import { FakeSocket, stubFakeSocket } from "@/__tests__/fakeSocket"
 
 const library = vi.hoisted(() => ({ isReachable: false, loadCount: 0 }))
 vi.mock("@xterm/xterm/css/xterm.css", () => ({}))
-vi.mock("@xterm/xterm", () => {
+vi.mock("@xterm/xterm", async () => {
   library.loadCount += 1
   if (!library.isReachable) throw new Error("Failed to load chunk")
-  return {
-    Terminal: class {
-      options = {}
-      parser = { registerOscHandler() {} }
-      loadAddon() {}
-      onData() {}
-      onBinary() {}
-      onResize() {}
-      attachCustomKeyEventHandler() {}
-      focus() {}
-      dispose() {}
-    },
-  }
+  return { Terminal: (await import("./fakeXterm")).FakeTerminal }
 })
 vi.mock("@xterm/addon-fit", () => ({ FitAddon: class { fit() {} } }))
 vi.mock("@xterm/addon-webgl", () => ({ WebglAddon: class {} }))
 vi.mock("@xterm/addon-web-links", () => ({ WebLinksAddon: class {} }))
 vi.mock("@/contexts/SettingsContext", () => ({ useHostAccess: () => true }))
-
-const openedSockets: string[] = []
-class FakeSocket {
-  constructor(url: string) { openedSockets.push(url) }
-  close() {}
-}
 
 /** Pass the waits between load attempts without spending them. */
 const passRetryDelay = () => act(() => vi.advanceTimersByTimeAsync(1000))
@@ -40,8 +23,7 @@ beforeEach(() => {
   vi.useFakeTimers()
   // jsdom has no canvas, which the terminal colours are read through
   vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
-  vi.stubGlobal("WebSocket", FakeSocket)
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
+  stubFakeSocket()
 })
 
 afterEach(() => {
@@ -59,14 +41,14 @@ it("reports a terminal library that cannot be loaded, and restarting opens the s
     expect(screen.getByText("Could not load the terminal.")).toBeInTheDocument()
   }, { timeout: 10_000 })
   expect(library.loadCount).toBeGreaterThan(1)
-  expect(openedSockets).toHaveLength(0)
+  expect(FakeSocket.instances).toHaveLength(0)
 
   library.isReachable = true
   fireEvent.click(screen.getByRole("button", { name: "Restart terminal" }))
   expect(screen.queryByText("Could not load the terminal.")).toBeNull()
   await vi.waitFor(async () => {
     await passRetryDelay()
-    expect(openedSockets).toHaveLength(1)
+    expect(FakeSocket.instances).toHaveLength(1)
   }, { timeout: 10_000 })
   expect(screen.queryByRole("button", { name: "Restart terminal" })).toBeNull()
 })

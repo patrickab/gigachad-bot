@@ -1,12 +1,10 @@
-import { cleanup, render, screen } from "@testing-library/react"
-import { afterEach, expect, it, vi } from "vitest"
+// The file viewer's preview: the reason it shows for a file it cannot read, and an empty file.
+import { render, screen } from "@testing-library/react"
+import { expect, it, vi } from "vitest"
 import { ApiError, loadFileViewerText } from "@/lib/client"
 import { FileViewer } from "../FileViewer"
 
 vi.mock("@/lib/client", async (importOriginal) => ({ ...await importOriginal<object>(), loadFileViewerText: vi.fn() }))
-vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-
-afterEach(cleanup)
 
 function highlight(path: string) {
   render(<FileViewer files={[path]} onSelect={() => {}} onClose={() => {}} />)
