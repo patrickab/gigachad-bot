@@ -15,9 +15,10 @@ import {
   writeFileByRename,
   type FileStats,
 } from "./files";
+import { INJECTED_CONTEXT_TYPE, STEP_STOP_TYPE, TURN_HANDLED_TYPE, TURN_MARKER_TYPE } from "./piExtension";
 import { activeBranch } from "./sessionFile";
 import { splitOutputRequest } from "./structuredOutput";
-import { INJECTED_CONTEXT_TYPE, PRUNE_NOTE_TYPE, STEP_STOP_TYPE, TURN_HANDLED_TYPE, TURN_INTERRUPTED_TYPE, TURN_MARKER_TYPE } from "./transcriptItems";
+import { PRUNE_NOTE_TYPE, TURN_INTERRUPTED_TYPE } from "./transcriptItems";
 import { newTurnProgress, progressAfter, turnEndOf, type TurnEnd, type TurnEvent, type TurnProgress } from "./turnEnd";
 import { defaultSessionsDir, isInside } from "./wire/paths";
 import { isPlainObject, parsedJson } from "../values";

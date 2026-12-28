@@ -30,6 +30,7 @@ import {
   nestedCallItemId,
   nestedResultItemId,
 } from "./ids";
+import { INJECTED_CONTEXT_TYPE, STEER_MARK_TYPE, STEP_STOP_TYPE, TURN_HANDLED_TYPE, TURN_MARKER_TYPE } from "./piExtension";
 import {
   customMessageOf,
   type PiAssistantMessage,
@@ -48,11 +49,6 @@ import { splitOutputRequest, structuredResultOf } from "./structuredOutput";
 import { newTurnProgress, progressAfter, turnEndOf, type TurnEvent, type TurnProgress } from "./turnEnd";
 import { isPlainObject, pageOf, sourceOf } from "../values";
 
-export const TURN_MARKER_TYPE = "harness-bridge.turn";
-export const STEER_MARK_TYPE = "harness-bridge.steer";
-export const INJECTED_CONTEXT_TYPE = "harness-bridge.injected-context";
-export const TURN_HANDLED_TYPE = "harness-bridge.turn-handled";
-export const STEP_STOP_TYPE = "harness-bridge.step-stop";
 /** The custom message pi-context-prune adds after a turn's answer, before the step that prunes. */
 export const PRUNE_NOTE_TYPE = "context-prune-note";
 /** The record the service appends for a turn whose Pi it ended because the turn did not stop. */

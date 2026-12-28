@@ -7,8 +7,8 @@ import type { SessionId, SessionSummary } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
 import { markNewSession } from "../marks";
+import { TURN_MARKER_TYPE } from "../piExtension";
 import { activeBranch, type PiEntry, type PiSessionHeader } from "../sessionFile";
-import { TURN_MARKER_TYPE } from "../transcriptItems";
 import { FORK_METHODS, OPERATIONS, type ForkInput } from "../wire/operations";
 import { checkpointsOf, cutOfCheckpoint } from "./checkpoints";
 import { SESSION_FORMAT_VERSION, sessionFileName, type Sessions } from "./sessions";

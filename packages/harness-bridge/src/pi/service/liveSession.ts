@@ -23,7 +23,13 @@ import type { CatalogueEntry } from "../catalogue";
 import { NEWLINE, readBytes } from "../files";
 import { encodeTurnId } from "../ids";
 import { buildPiLaunch, engineExtensionPaths } from "../launch";
-import { REWIND_RECORD_TYPE, TURN_HANDLED_COMMAND, TURN_MARKER_COMMAND, TURN_REFUSED_COMMAND } from "../piExtension";
+import {
+  REWIND_RECORD_TYPE,
+  TURN_HANDLED_COMMAND,
+  TURN_MARKER_COMMAND,
+  TURN_MARKER_TYPE,
+  TURN_REFUSED_COMMAND,
+} from "../piExtension";
 import { PiProcess, type PiRecord } from "../piProcess";
 import {
   activeBranch,
@@ -39,7 +45,6 @@ import {
   readConversation,
   TURN_HANDLED_WITHOUT_RUN,
   TURN_INTERRUPTED_TYPE,
-  TURN_MARKER_TYPE,
 } from "../transcriptItems";
 import { TURN_LEFT_WITHOUT_END, type ToolGate } from "../wire/operations";
 import type { ConnectorSession } from "./connectorRelay";
@@ -54,7 +59,7 @@ const TURN_SETTLED_WITHOUT_RESULT: TurnResult = {
   message: "The turn settled without a result",
 };
 
-/** What Pi did with a prompt; `handled`: an extension took it and no run started. */
+/** What Pi did with a prompt; `handled`: an extension took it, which may have started a run. */
 export type PromptDisposition = "started" | "queued" | "handled";
 
 export type TurnPrompt = { text: string; images: PiImageBlock[] };
@@ -307,8 +312,12 @@ export class LiveSession {
       turn.isPromptAccepted = true;
       listener.promptTaken();
       if (disposition !== "handled") turn.awaitsOutputSince = performance.now();
-      if (disposition === "handled") await this.endHandledTurn(key);
-      else if (turn.isAbortRequested) await this.request({ type: "abort" });
+      // Also a handled prompt can have a run to abort: the command that injects a context starts one
+      if (turn.isAbortRequested) {
+        await this.request({ type: "abort" });
+        await this.inEventOrder(async () => {});
+      }
+      if (disposition === "handled" && this.activeTurn === turn) await this.endHandledTurn(key);
     } catch (error) {
       // A turn whose Pi a stop ended is no refused one: the process's exit ends it interrupted.
       if (!turn.isEndedByStop) {

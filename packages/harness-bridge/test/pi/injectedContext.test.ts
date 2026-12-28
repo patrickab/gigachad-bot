@@ -1,9 +1,3 @@
-// Injected context on the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: an
-// injection with `react: true` on an idle session starts a turn opened by it, stored as announced; one sent while an
-// interrupt is on its way, or that arrives while one stops the turn, starts no turn and reaches the agent with the next
-// turn once; an idle injection on a session an orphaned stand-in for a terminal Pi holds is refused open_elsewhere. With
-// a `key`, a call repeated after the service was killed gives the injection once, whether the agent had read it or not,
-// also when the conversation was rewound past it. The rest is covered by the conformance suite.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, open, readFile, rm, writeFile } from "node:fs/promises";
@@ -16,9 +10,8 @@ import {
   type AgentDefinition,
   type Engine,
   type EngineEvent,
-  type HarnessId,
   type InjectedContext,
-  type ModelId,
+  type RunHooks,
   type SessionId,
   type TranscriptItem,
   type TurnId,
@@ -30,20 +23,20 @@ import { activeBranch, parseSessionFile } from "../../src/pi/sessionFile";
 import { readConversation, type Conversation } from "../../src/pi/transcriptItems";
 import {
   busyUntilAborted,
-  FAKE_PI_MODEL,
   fakePiNativeCommand,
   fakePiPrompt,
+  reply,
   revealInjectedContext,
   revealPrompt,
+  sendCustomMessage,
   streamedText,
+  toolCall,
 } from "../support/fakePi";
 import { connectQuietPi, whileTerminalPiHolds } from "../support/quietService";
 import { readEvents as readStream } from "../../src/conformance/subject";
 import { createFakeSession, findSessionFile, sendText, waitFor } from "../support/piSessions";
 
 const execFileAsync = promisify(execFile);
-const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TURN_TIMEOUT_MS = 30_000;
 const INJECTION: InjectedContext = {
@@ -307,8 +300,7 @@ test(
     const injection: InjectedContext = { ...INJECTION, text, react: true };
 
     const injected = engine.injectContext(session, injection);
-    // Twice what the injection may read: the second starts once the first is done, so the injection had its turn.
-    await engine.getSession(session);
+    // Answered only after the injection arrived, which the service judges on arrival.
     await engine.getSession(session);
     await writeFile(settledRelease, "");
     await interrupted;
@@ -346,13 +338,103 @@ test(
   TURN_TIMEOUT_MS,
 );
 
-/** A Pi extension that hands Pi every injection late, so one stays on its way long enough to be interrupted. */
-const SLOW_INJECTION_EXTENSION = `
-export default function slowInjection() {
-  const receive = fakePiWire.receive;
+/** The answer at which `heldSettledExtension` aborts Pi's run. */
+const ABORT_TEXT = "abort this run";
+
+/**
+ * A Pi extension that keeps the end of Pi's first run from the service until an injection arrives, so the injection
+ * finds that run over; `<file>.held` tells that the run ended.
+ */
+const heldSettledExtension = (file: string) => `
+import { writeFileSync } from "node:fs";
+export default function heldSettled(pi) {
+  pi.on("message_end", ({ message }, context) => {
+    if (message.role === "assistant" && JSON.stringify(message.content).includes("${ABORT_TEXT}")) context.abort();
+  });
+  const { receive } = fakePiWire;
+  const send = fakePiWire.send.bind(fakePiWire);
+  let releaseSettled;
+  fakePiWire.send = (line) => {
+    const isFirstSettled = releaseSettled === undefined && JSON.parse(line).type === "agent_settled";
+    if (!isFirstSettled) return send(line);
+    releaseSettled = () => send(line);
+    writeFileSync(${JSON.stringify(`${file}.held`)}, "");
+  };
+  fakePiWire.receive = (line) => {
+    if (line.includes(${JSON.stringify(INJECTION.text)}) && releaseSettled !== undefined) {
+      releaseSettled();
+      releaseSettled = () => {};
+    }
+    receive(line);
+  };
+}
+`;
+
+test.each([
+  {
+    ending: "aborted",
+    // The custom message ends the assistant message before it
+    script: fakePiPrompt(reply(ABORT_TEXT), sendCustomMessage("test.note", "note", { display: false }), busyUntilAborted()),
+    status: "interrupted",
+    isAgentWoken: false,
+  },
+  {
+    ending: "stopped after a step",
+    script: fakePiPrompt(toolCall({ name: "lookup", input: {}, output: "found" }), reply("never said")),
+    hooks: { afterStep: () => ({ action: "stop" }) } satisfies RunHooks,
+    status: "completed",
+    isAgentWoken: true,
+  },
+  { ending: "ended by itself", script: fakePiPrompt(reply("done")), status: "completed", isAgentWoken: true },
+])(
+  "an injection that finds the run $ending before the service took that in starts no run of that turn and is stored once",
+  async ({ ending, script, hooks, status, isAgentWoken }) => {
+    const extension = join(root, `held-settled-${ending.replaceAll(" ", "-")}.ts`);
+    await writeFile(extension, heldSettledExtension(extension));
+    const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
+    const session = await createFakeSession(engine, { agent, workspace, hooks });
+    const events = readEvents(session);
+    try {
+      const turn = await send(session, script);
+      await waitFor(() => Bun.file(`${extension}.held`).exists());
+
+      await engine.injectContext(session, { ...INJECTION, react: true });
+      expect((await engine.awaitTurn(turn)).status).toBe(status);
+      await events.until(isInjectedItemAdded);
+      if (isAgentWoken) {
+        await events.until((event) => event.type === "turn.ended" && event.turn !== turn);
+      }
+      const later = await send(session, revealInjectedContext());
+      expect(await engine.awaitTurn(later)).toMatchObject({ status: "completed" });
+
+      expect(await heldInjectedTexts(session, later)).toEqual([INJECTION.text]);
+      const turns = (await fileConversationOf(session)).turns();
+      expect(turns).toHaveLength(isAgentWoken ? 3 : 2);
+      expect(turns[0]?.id).toBe(turn);
+      const items = await storedItems(session);
+      expect(items.filter((item) => item.type === "notice")).toEqual([]);
+      const answers = items.filter((item) => item.type === "assistant" && item.text.includes(INJECTION.text));
+      expect(answers.some((item) => item.turn === turn)).toBe(false);
+    } finally {
+      await events.close();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+/**
+ * A Pi extension that tells of every injection reaching Pi by the file `<file>.arrived` and hands it on once
+ * `<file>.released` exists.
+ */
+const heldInjectionExtension = (file: string) => `
+import { existsSync, writeFileSync } from "node:fs";
+export default function heldInjection() {
+  const { receive } = fakePiWire;
   fakePiWire.receive = (line) => {
     if (!line.includes(${JSON.stringify(INJECTION.text)})) return receive(line);
-    setTimeout(() => receive(line), 500);
+    writeFileSync(${JSON.stringify(`${file}.arrived`)}, "");
+    const handOn = () => (existsSync(${JSON.stringify(`${file}.released`)}) ? receive(line) : setTimeout(handOn, 10));
+    handOn();
   };
 }
 `;
@@ -360,34 +442,41 @@ export default function slowInjection() {
 test(
   "an interrupt keeps every injection an ended turn left unread, also behind a keyed one still being delivered",
   async () => {
-    const extension = join(root, "slow-injection.ts");
-    await writeFile(extension, SLOW_INJECTION_EXTENSION);
+    const extension = join(root, "held-injection.ts");
+    const [arrived, released] = [`${extension}.arrived`, `${extension}.released`];
+    await writeFile(extension, heldInjectionExtension(extension));
+    await writeFile(released, "");
     const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
-    const session = (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace })).id;
+    const session = await createFakeSession(engine, { agent, workspace });
     const events = readEvents(session);
     try {
       const turn = await send(session, busyUntilAborted());
       await events.until((event) => event.type === "turn.started" && event.turn === turn);
-      const keyed = engine.injectContext(session, { ...INJECTION, react: true, key: "unread-at-exit" });
-      // Twice what the keyed one may read, so that it is the first one steered
-      await engine.getSession(session);
-      await engine.getSession(session);
+      const longWork = fakePiPrompt(streamedText(["on", " it"], { pauseMs: 1_000 }));
+      const keyedInjection: InjectedContext = { ...INJECTION, text: `${INJECTION.text}${longWork}`, react: true, key: "unread-at-exit" };
+      const keyed = engine.injectContext(session, keyedInjection);
+      await waitFor(() => Bun.file(arrived).exists());
       await engine.injectContext(session, { ...INJECTION, react: true });
 
+      await Promise.all([rm(arrived), rm(released)]);
       await execFileAsync("pkill", ["-KILL", "-f", session]);
-      // By then the keyed one's own turn is starting, still without its injection
       await engine.awaitTurn(turn);
-      await engine.interrupt(session);
+      // The keyed one's own turn is starting, still without its injection
+      await waitFor(() => Bun.file(arrived).exists());
+      const interrupted = engine.interrupt(session);
+      // Answered only after the interrupt arrived
+      await engine.getSession(session);
+      await writeFile(released, "");
+      await interrupted;
 
       await keyed;
       await events.until(() => events.seen.filter(isInjectedItemAdded).length === 2);
 
       const laterTurn = await send(session, revealInjectedContext());
       await events.until((event) => event.type === "turn.ended" && event.turn === laterTurn);
-      const answeredTurns = events.seen.flatMap((event) =>
-        event.type === "item.added" && event.item.type === "assistant" ? [event.item.turn] : [],
-      );
-      expect(answeredTurns).toEqual([laterTurn]);
+      const endings = events.seen.flatMap((event) => (event.type === "turn.ended" ? [event.result.status] : []));
+      // The killed turn, the keyed injection's own one and the later one
+      expect(endings).toEqual(["failed", "interrupted", "completed"]);
     } finally {
       await events.close();
     }

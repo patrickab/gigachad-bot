@@ -17,9 +17,9 @@ import type {
 import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
 import { encodeCheckpointId, decodeTurnId } from "../../src/pi/ids";
 import { cutOfCheckpoint } from "../../src/pi/service/checkpoints";
+import { TURN_MARKER_TYPE } from "../../src/pi/piExtension";
 import { CHECKPOINT_METHODS } from "../../src/pi/wire/operations";
 import { activeBranch, parseSessionFile, type PiEntry } from "../../src/pi/sessionFile";
-import { TURN_MARKER_TYPE } from "../../src/pi/transcriptItems";
 import { busyUntilAborted, FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, reply } from "../support/fakePi";
 import { connectQuietPi } from "../support/quietService";
 import { findSessionFile } from "../support/piSessions";

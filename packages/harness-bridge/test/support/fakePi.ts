@@ -20,6 +20,7 @@ import type {
   ScenarioFold,
 } from "../../src/conformance/subject";
 import type { Json } from "../../src/contract";
+import { INJECTED_CONTEXT_TYPE } from "../../src/pi/piExtension";
 import type { ToolHookExtensionApi } from "../../src/pi/toolHookExtension";
 import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry, type McpToolResult } from "./mcpClient";
 
@@ -81,8 +82,6 @@ const FAKE_MCP_TOOL = "tool";
 /** pi-context-prune's custom message types. */
 const CONTEXT_FOLD_TYPE = "context-fold";
 const CONTEXT_PRUNE_SUMMARY_TYPE = "context-prune-summary";
-/** The custom message type the Pi engine stores an injected context as (`src/pi/transcriptItems.ts`). */
-const INJECTED_CONTEXT_TYPE = "harness-bridge.injected-context";
 
 type PiRecord = Record<string, unknown>;
 type PiModel = (typeof FAKE_PI_MODELS)[number];

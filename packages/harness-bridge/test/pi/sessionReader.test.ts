@@ -6,15 +6,16 @@ import { join } from "node:path";
 import type { HarnessId, Json, SessionId, TranscriptItem } from "harness-bridge";
 
 import { encodeTurnId } from "../../src/pi/ids";
-import registerHarnessBridge from "../../src/pi/piExtension";
-import { activeBranch, parseSessionFile, type PiEntry, type PiMessage } from "../../src/pi/sessionFile";
-import {
-  Conversation,
+import registerHarnessBridge, {
   INJECTED_CONTEXT_TYPE,
   STEER_MARK_TYPE,
   TURN_HANDLED_TYPE,
-  TURN_HANDLED_WITHOUT_RUN,
   TURN_MARKER_TYPE,
+} from "../../src/pi/piExtension";
+import { activeBranch, parseSessionFile, type PiEntry, type PiMessage } from "../../src/pi/sessionFile";
+import {
+  Conversation,
+  TURN_HANDLED_WITHOUT_RUN,
   readConversation,
 } from "../../src/pi/transcriptItems";
 

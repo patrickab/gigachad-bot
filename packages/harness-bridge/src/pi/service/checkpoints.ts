@@ -3,9 +3,9 @@
 import { EngineError, type Checkpoint, type CheckpointId, type SessionId, type TurnId } from "harness-bridge";
 
 import { decodeCheckpointId, decodeTurnId, encodeCheckpointId } from "../ids";
-import { REWIND_COMMAND, REWIND_RECORD_TYPE, type RewindCommandInput } from "../piExtension";
+import { REWIND_COMMAND, REWIND_RECORD_TYPE, TURN_MARKER_TYPE, type RewindCommandInput } from "../piExtension";
 import { activeBranch, type PiEntry } from "../sessionFile";
-import { readConversation, TURN_MARKER_TYPE } from "../transcriptItems";
+import { readConversation } from "../transcriptItems";
 import { CHECKPOINT_METHODS, OPERATIONS, type RemoveTurnInput, type RewindInput } from "../wire/operations";
 import { isPlainObject } from "../../values";
 import type { Sessions } from "./sessions";
