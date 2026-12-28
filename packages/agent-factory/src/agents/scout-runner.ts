@@ -11,6 +11,7 @@
  *   declaration's plan
  * - `report.md` is the report plus a MEMORY section built from the written log (`writtenLog`), not from the model; the
  *   report is what the thread hands over with `submit_report`, and a run that changed its folder hands over none
+ * - The `answer` of a named contract comes with that call and is kept as given in `answer.json`
  */
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -22,14 +23,14 @@ import { callerKey, type AgentCaller } from "./agent-runs.ts";
 import { readTask } from "../task/tasks.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt, type RoleRun } from "./role-child.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
-import { checkSubmitReport, isAtNamedCommit, readScout, recordScoutState, runningScouts, SCOUT_LIMIT, scoutJob, scoutSnapshotRef, scoutsDir, writtenLog, type ScoutDeclaration } from "./scouts.ts";
+import { checkSubmitReport, isAtNamedCommit, readScout, recordScoutState, reportContract, runningScouts, SCOUT_LIMIT, scoutAnswerPath, scoutJob, scoutSnapshotRef, scoutsDir, writtenLog, type ScoutDeclaration, type ScoutReport } from "./scouts.ts";
 import { git } from "../base/git.ts";
 import { runJob } from "../base/job.ts";
 import { withLock } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import { errorText } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
-import { SUBMIT_REPORT, type SubmitReport } from "agent-definitions/contracts";
+import { SUBMIT_REPORT } from "agent-definitions/contracts";
 
 const POLL_MS = 1_000;
 
@@ -130,7 +131,7 @@ async function main(dir: string): Promise<void> {
         promptParts: brief.parts,
         facts,
         values,
-        handOver: { contract: SUBMIT_REPORT, expect: "required", check: checkSubmitReport },
+        handOver: { contract: reportContract(declaration.answerContract), expect: "required", check: checkSubmitReport },
         log: (text) => console.error(text),
         cancelled: () => isStopping,
       });
@@ -145,8 +146,9 @@ async function main(dir: string): Promise<void> {
     await recordScoutState(dir, "failed", failureReason(run));
     return;
   }
-  const report = (run.handOver.value as SubmitReport).report.trim();
-  await writeFile(join(dir, "report.md"), `${report}${await memorySection(dir)}\n`);
+  const { report, answer } = run.handOver.value as ScoutReport;
+  if (answer !== undefined) await writeFile(scoutAnswerPath(dir), JSON.stringify(answer));
+  await writeFile(join(dir, "report.md"), `${report.trim()}${await memorySection(dir)}\n`);
   await recordScoutState(dir, "done");
 }
 

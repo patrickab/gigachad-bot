@@ -3,6 +3,7 @@
  *
  * - The fake factory answers a scout's calls from a script of the test: `scouts.start` the first entry, each
  *   `scouts.get` the next one, the last one repeated; a scout's id is its task
+ * - It answers `actions` with the test's listing of `scouts.start`, or fails it without one; such a call is no scout's call
  * - The factory's calls and the pass's hooks write into one event log, so a test can compare their order
  * - The scout's hour is over by moving this process's clock, never by waiting
  */
@@ -10,20 +11,25 @@ import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bu
 import { appendFileSync, chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { WORKFLOW_LIST } from "agent-definitions/contracts";
+import { jsonBlockRules } from "../../plugin-kit.ts";
 import { awaitScout, runScoutJobs, SCOUT_TIME_LIMIT_MS, type ScoutPass, type ScoutRequest } from "./scout-rounds.ts";
 import type { ScoutRun } from "./types.ts";
 
 const SCOUT_ID = "scout-1";
 const RUNNING = { state: "running" };
 const DONE = { state: "done", report: "the whole report", usage: { cost: 0.25 } };
-const DONE_RUN: ScoutRun = { scoutId: SCOUT_ID, failure: null, costDollars: 0.25, report: "the whole report", mayStillRun: false };
+const DONE_RUN: ScoutRun = { scoutId: SCOUT_ID, failure: null, costDollars: 0.25, report: "the whole report", answer: null, mayStillRun: false };
+const LISTING_WITH_ANSWER = { params: { properties: { type: {}, task: {}, answer: {} } } };
+const LISTING_WITHOUT_ANSWER = { params: { properties: { type: {}, task: {} } } };
 
 /** `errorCode`: the factory answers this error instead of a scout. */
-type ScriptedAnswer = { state: string; report?: string; usage?: { cost: number } } | { errorCode: string };
+type ScriptedAnswer = { state: string; report?: string; answer?: unknown; usage?: { cost: number } } | { errorCode: string };
 
 interface FactoryCall {
   argv: string[];
-  params: Record<string, unknown>;
+  /** Null for a listing. */
+  params: Record<string, unknown> | null;
 }
 
 let world: string;
@@ -76,6 +82,34 @@ describe("runScoutJobs", () => {
     expect(factoryCalls().map((call) => call.params)).toEqual([{ type: expected.type, task: SCOUT_ID, params }]);
   });
 
+  test("a request with a contract names it to a factory that takes one and brings the value back", async () => {
+    const answer = { workflows: [] };
+    writeFakeFactory([{ ...DONE, answer }], LISTING_WITH_ANSWER);
+    const pass = createPass({ request: { concern: SCOUT_ID, answer: WORKFLOW_LIST }, missed: ["a.ts"] });
+
+    await runScoutJobs(pass, [createJob()]);
+
+    const start = { argv: ["scouts.start", "-", "--call"], params: { type: "scout", task: SCOUT_ID, answer: WORKFLOW_LIST.name, params: { repo: world, length: "brief" } } };
+    expect(factoryCalls()).toEqual([{ argv: ["actions", "scouts.start", "--json"], params: null }, start, start]);
+    expect(pass.checkedRuns).toEqual([{ ...DONE_RUN, answer }, { ...DONE_RUN, answer }]);
+  });
+
+  test.each<[string, object | null]>([
+    ["does not list the answer", LISTING_WITHOUT_ANSWER],
+    ["fails to list its actions", null],
+  ])("a factory that %s is asked for a JSON block instead", async (_, listing) => {
+    writeFakeFactory([DONE], listing);
+
+    await runScoutJobs(createPass({ request: { concern: SCOUT_ID, answer: WORKFLOW_LIST } }), [createJob()]);
+
+    const [, start] = factoryCalls();
+    expect(start!.params).toEqual({
+      type: "scout",
+      task: [SCOUT_ID, ...jsonBlockRules(WORKFLOW_LIST)].join("\n"),
+      params: { repo: world, length: "brief" },
+    });
+  });
+
   test("the started hook has ended before the first wait", async () => {
     writeFakeFactory([RUNNING, DONE]);
     const pass = createPass({
@@ -109,7 +143,7 @@ describe("runScoutJobs", () => {
 
     const [outcome] = await runScoutJobs(pass, [createJob()]);
 
-    const timedOutRun = { scoutId: SCOUT_ID, failure: `scout ${SCOUT_ID} timed out`, costDollars: null, report: null, mayStillRun: true };
+    const timedOutRun = { scoutId: SCOUT_ID, failure: `scout ${SCOUT_ID} timed out`, costDollars: null, report: null, answer: null, mayStillRun: true };
     expect(outcome).toEqual({ written: [], missed: ["a.ts"], scoutRuns: [timedOutRun] });
     expect(pass.checkedRuns).toEqual([timedOutRun]);
   });
@@ -121,7 +155,7 @@ describe("runScoutJobs", () => {
     const [outcome] = await runScoutJobs(pass, [createJob()]);
 
     expect(outcome.missed).toEqual(["a.ts"]);
-    expect(outcome.scoutRuns).toEqual([{ scoutId: SCOUT_ID, failure: expect.any(String), costDollars: null, report: null, mayStillRun: true }]);
+    expect(outcome.scoutRuns).toEqual([{ scoutId: SCOUT_ID, failure: expect.any(String), costDollars: null, report: null, answer: null, mayStillRun: true }]);
   });
 
   test("a scout the factory no longer knows has ended, so its job is retried", async () => {
@@ -130,7 +164,7 @@ describe("runScoutJobs", () => {
 
     const [outcome] = await runScoutJobs(pass, [createJob()]);
 
-    const removedRun = { scoutId: SCOUT_ID, failure: expect.any(String), costDollars: null, report: null, mayStillRun: false };
+    const removedRun = { scoutId: SCOUT_ID, failure: expect.any(String), costDollars: null, report: null, answer: null, mayStillRun: false };
     expect(outcome.scoutRuns).toEqual([removedRun, DONE_RUN]);
   });
 });
@@ -187,16 +221,23 @@ function loggedLines(path: string): string[] {
   return existsSync(path) ? readFileSync(path, "utf8").trim().split("\n") : [];
 }
 
-/** A bun script answering its n-th call with the n-th of `answers`, counted in the event log. */
-function writeFakeFactory(answers: ScriptedAnswer[]): void {
+/** A bun script answering its n-th scout's call with the n-th of `answers`, counted in the event log. */
+function writeFakeFactory(answers: ScriptedAnswer[], listing: object | null = null): void {
   const script = `#!${process.execPath}
 import { appendFileSync, readFileSync } from "node:fs";
 
 const answers = ${JSON.stringify(answers)};
 const argv = process.argv.slice(2);
-const params = JSON.parse(await Bun.stdin.text());
+const isListing = argv[0] === "actions";
+const params = isListing ? null : JSON.parse(await Bun.stdin.text());
 appendFileSync(${JSON.stringify(eventLogPath)}, argv[0] + "\\n");
 appendFileSync(${JSON.stringify(callLogPath)}, JSON.stringify({ argv, params }) + "\\n");
+if (isListing) {
+  const listing = ${JSON.stringify(listing)};
+  if (listing === null) process.exit(1);
+  console.log(JSON.stringify(listing));
+  process.exit(0);
+}
 
 const events = readFileSync(${JSON.stringify(eventLogPath)}, "utf8").split("\\n");
 const callCount = events.filter((event) => event.startsWith("scouts.")).length;

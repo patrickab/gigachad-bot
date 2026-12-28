@@ -1,6 +1,7 @@
 /**
  * The explainer of each repository (contract finding-explainer): the detached job that runs its queue
  * (`explainer-queue.ts`), what wakes it and what it answers about itself. Its agents are scouts of role `explainer`.
+ * - An agent is asked for `finding_outcomes` as its typed answer
  * - A job is the folder `explainers/<memory_store's name>/` under the factory home, also its id: the lock, the queue's
  *   record, and `checkout`, the primary checkout it was last woken for. It needs no `factory.yaml` and no registration
  * - Waking is cheap and repeatable: it starts a job only where there is work and none runs. A job looks for work once more
@@ -13,6 +14,7 @@
 import { existsSync } from "node:fs";
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { FINDING_OUTCOMES } from "agent-definitions/contracts";
 import { MemoryStoreError } from "memory-store";
 import { finishCleanUp, readReportedFindings, requestCleanUp, requestedCleanUp, waitingForExplanation } from "memory-store/exploration";
 import { headCommit, repoStoreName } from "memory-store/repo-map";
@@ -60,16 +62,18 @@ export function scoutExplainer(repo: string): ExplainerAgent {
   return {
     headCommit: () => headCommit(repo),
     start: async (brief) => {
-      const { dir } = await sendScout({ type: "explainer", task: brief, params: {}, caller: EXPLAINER_CALLER, plan: null, repo, waveOverrides: null, dir: repo });
+      const { dir } = await sendScout({
+        type: "explainer", task: brief, answer: FINDING_OUTCOMES.name, params: {}, caller: EXPLAINER_CALLER, plan: null, repo, waveOverrides: null, dir: repo,
+      });
       return basename(dir);
     },
     answer: async (id) => {
       const dir = scoutDir(EXPLAINER_CALLER, id);
       let waited = await waitForScout(dir);
       while (waited.timedOut) waited = await waitForScout(dir);
-      const { report, error, interrupted, state } = waited.scout;
+      const { report, answer, error, interrupted, state } = waited.scout;
       if (report === null) throw new Error(error ?? (interrupted ? "the explainer's process died" : `the explainer ended ${state}`));
-      return report;
+      return { report, answer };
     },
   };
 }

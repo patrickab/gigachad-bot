@@ -8,9 +8,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   addFindings, applyExplainerReport, explainerBrief, explanationState, finishCleanUp, importFindings, isCleanUpRunning, isClosedByExplainer,
-  leftToCleanUp, parseExplainerReport, readFindings, recordExplainFailure, reopenFindings, reportFinding, requestCleanUp, requestedCleanUp,
-  resolveFindings, startExploration, waitingForExplanation, type ExplainerRun, type Explanation, type Finding, type FindingOutcome, type FindingReport,
+  leftToCleanUp, readExplainerAnswer, readFindings, recordExplainFailure, reopenFindings, reportFinding, requestCleanUp,
+  requestedCleanUp, resolveFindings, startExploration, waitingForExplanation, type ExplainerRun, type Explanation, type Finding, type FindingOutcome, type FindingReport,
 } from "./index.ts";
+import type { AgentAnswer } from "../agent-answers.ts";
 
 const LOG = "shop/explorations/reported";
 const RUN: Omit<ExplainerRun, "ids"> = { exploration: LOG, kind: "explain", commit: "abcdef1" };
@@ -291,27 +292,61 @@ test("an exploration stored before clean-ups existed has none and takes one", as
 });
 
 const answer = (findings: unknown) => `Checked.\n\`\`\`json\n{}\n\`\`\`\nThen:\n\`\`\`json\n${JSON.stringify({ findings })}\n\`\`\`\n`;
+const readBlock = (report: string) => readExplainerAnswer({ report, answer: null });
 
 test("the last json block of an answer is read, without unknown fields", () => {
   const outcomes = [real("finding-1"), duplicate("finding-2", "finding-1")];
-  expect(parseExplainerReport(answer([{ ...outcomes[0], note: "x", duplicate_of: null }, outcomes[1]]))).toEqual({ findings: outcomes });
+  expect(readBlock(answer([{ ...outcomes[0], note: "x" }, outcomes[1]]))).toEqual({ findings: outcomes });
+});
+
+test.each<[string, (outcomes: FindingOutcome[]) => AgentAnswer]>([
+  ["typed", (findings) => ({ report: "Checked.", answer: { findings } })],
+  ["in a JSON block", (findings) => ({ report: answer(findings), answer: null })],
+])("an answer %s has the same effect, its null fields left out", async (_name, given) => {
+  await report("a.ts");
+  await report("b.ts");
+  const nulls = { duplicate_of: null, impact: null };
+  const outcomes = [real("finding-1", nulls), { id: "finding-2", outcome: "fixed" as const, ...REASON, gain: null, explanation: null }];
+  expect(await apply(readExplainerAnswer(given(outcomes)).findings, ["finding-1", "finding-2"])).toEqual(NOTHING_LEFT);
+  expect(await findings()).toMatchObject([
+    { status: "confirmed", impact: "high", duplicate_of: "", explanation: EXPLANATION },
+    { resolution: "fixed", gain: null, explanation: null },
+  ]);
+});
+
+test.each<[string, FindingOutcome]>([
+  ["a duplicate without its original", { id: "finding-1", outcome: "duplicate", ...REASON, duplicate_of: null }],
+  ["a recommended position from 1", real("finding-1", { explanation: { ...EXPLANATION, recommended: 2 } })],
+])("%s is left out alone", async (_name, broken) => {
+  await report("a.ts");
+  await report("b.ts");
+  const before = await only("finding-1");
+  const { missed } = await apply([broken, real("finding-2")], ["finding-1", "finding-2"]);
+  expect(missed.map(({ id }) => id)).toEqual(["finding-1"]);
+  expect(await only("finding-1")).toEqual(before);
+  expect(await only("finding-2")).toMatchObject({ status: "confirmed" });
+});
+
+test("a report that does not fit the contract is refused whole as invalid", async () => {
+  await report("a.ts");
+  const unfit = { ...real("finding-1"), reason: " " };
+  await expect(apply([unfit], ["finding-1"])).rejects.toMatchObject({ code: "invalid" });
 });
 
 test.each<[string, string, RegExp]>([
   ["no block", "All fine.", /json block/],
+  ["no reason", answer([{ id: "finding-1", outcome: "fixed" }]), /findings\.0/],
   ["an unclosed block", "```json\n{}", /not closed/],
   ["broken JSON", "```json\n{\n```", /valid JSON/],
   ["no findings", "```json\n{}\n```", /findings/],
-  ["an unknown outcome", answer([{ id: "finding-1", outcome: "maybe", reason: "r" }]), /findings\[0\]\.outcome/],
-  ["a blank reason", answer([{ id: "finding-1", outcome: "fixed", reason: " " }]), /findings\[0\]\.reason/],
-  ["no original", answer([{ id: "finding-1", outcome: "duplicate", reason: "r" }]), /duplicate_of/],
-  ["a position from 1", answer([real("finding-1", { explanation: { ...EXPLANATION, recommended: 2 } })]), /recommended/],
+  ["an unknown outcome", answer([{ id: "finding-1", outcome: "maybe", reason: "r" }]), /findings\.0\.outcome/],
+  ["a blank reason", answer([{ id: "finding-1", outcome: "fixed", reason: " " }]), /findings\.0\.reason/],
   ["four solutions", answer([real("finding-1", { explanation: { ...EXPLANATION, solutions: Array(4).fill(EXPLANATION.solutions[0]) } })]), /solutions/],
 ])("an answer with %s is refused naming the fault", (_name, text, fault) => {
-  expect(() => parseExplainerReport(text)).toThrow(fault);
+  expect(() => readBlock(text)).toThrow(fault);
 });
 
-test("the brief holds the given findings in full and every other open one, and its example can be read", async () => {
+test("the brief holds the given findings in full and every other open one, and asks for no form of answer", async () => {
   for (const file of ["a.ts", "b.ts", "c.ts"]) await report(file);
   await drop("finding-3");
   for (const kind of ["explain", "clean-up"] as const) {
@@ -320,7 +355,7 @@ test("the brief holds the given findings in full and every other open one, and i
     expect(brief).toMatch(/^finding-2 .*b\.ts:1$/m);
     expect(brief).not.toContain("b.ts fails");
     expect(brief).not.toContain("c.ts");
-    expect(parseExplainerReport(brief).findings).toHaveLength(3);
+    expect(brief).not.toContain("```");
   }
   await expect(explainerBrief({ ...RUN, ids: ["finding-9"] }, { root })).rejects.toMatchObject({ code: "not_found" });
 });

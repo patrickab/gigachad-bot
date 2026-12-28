@@ -2,7 +2,8 @@
  * Shared test helpers of populate: a fake `factory` and a fake `repomix` command, and the notes and overviews the fake
  * scouts write.
  *
- * - The calls played are `scouts.start`, which may answer a finished scout at once, and `scouts.get`, the wait for one
+ * - The calls played are `scouts.start`, which may answer a finished scout at once, `scouts.get`, the wait for one, and the
+ *   listing of `scouts.start`, which names the param `answer`: the factory takes typed answers
  * - Both commands are played within the test's process (playCommand). They run as real processes in scout-rounds.test.ts
  *   (factory: start, wait, failing exit), measure.test.ts and pack.test.ts (repomix) and the full run of populate.test.ts
  * - A scout played in the test's process shares module state with the code under test, so a test about reading what
@@ -13,12 +14,17 @@ import { join } from "node:path";
 import { readRepository, repoStoreName, writeNote, writeOverview } from "../index.ts";
 import { playCommand } from "../module-map/test-support.ts";
 
+/** What `factory actions scouts.start --json` prints, as far as the scout engine reads it. */
+export const START_LISTING = { params: { properties: { type: {}, task: {}, answer: {}, params: {} } } };
+
 const FAKE_SCOUT = { role: "scout", id: "fake" };
 
 /** The params of `scouts.start` as the fake command got them on stdin. */
 export interface ScoutParams {
   type: string;
   task: string;
+  /** The name of the contract its answer is asked by. */
+  answer?: string;
   params: { repo: string; length?: string; writes?: string[] };
 }
 
@@ -35,7 +41,7 @@ export interface FactoryReply {
 
 /**
  * Play a `factory` command at `scriptPath` that answers each `scouts.start` with `replyToStart` and each `scouts.get`
- * with `replyToWait`; a rejected reply fails the call, and so does every wait without `replyToWait`.
+ * with `replyToWait`; a rejected reply fails the call, and so does every wait without `replyToWait`. Listings are not told.
  */
 export function playFactory(
   scriptPath: string,
@@ -47,6 +53,7 @@ export function playFactory(
     return replyToStart({ argv, params: params as ScoutParams });
   }
   playCommand(scriptPath, async ({ args, stdin }) => {
+    if (args[0] === "actions") return { stdout: JSON.stringify(START_LISTING), stderr: "", exitCode: 0 };
     const { answer, exitCode } = await replyTo({ argv: args, params: JSON.parse(stdin) });
     return { stdout: JSON.stringify(answer), stderr: "", exitCode };
   });
@@ -144,7 +151,12 @@ export function holdingVerdict(path: string): Record<string, unknown> {
   return { path, verdict: "holds", errors: [], absolutes: [] };
 }
 
-/** A scout's report holding `content` as its JSON block. */
+/** What a scout that was asked for a typed answer leaves: a report without a JSON block, and `answer`. */
+export function typedAnswer(answer: Record<string, unknown>): { report: string; answer: Record<string, unknown> } {
+  return { report: "RESULT\nDone.", answer };
+}
+
+/** The report of a scout that was asked for a JSON block, holding `content`. */
 export function blockReport(content: Record<string, unknown>): string {
   return ["```json", JSON.stringify(content), "```"].join("\n");
 }
