@@ -10,6 +10,8 @@
 
 ### The form of your report
 
+Hand the report over as `report` of `submit_report`, the last thing you do: what you write outside that call reaches nobody.
+
 The sections below in this order with exactly these names, each name alone on its line, within the report budget that follows your questions. Leave out a section after ANSWERS with nothing in it.
 
 RESULT

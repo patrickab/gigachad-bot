@@ -24,13 +24,15 @@
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { defaultBranch } from "harness-bridge";
+import type { Static } from "harness-bridge/schema";
+import type { workspaceTargetsSchema } from "../answer-schemas.ts";
 import { WORKSPACE_ACTIONS, type WorkspaceActionName, type WorkspaceState, type WorkspaceView } from "../answers.ts";
 import { git } from "../base/git.ts";
 import { lockHeld, withLock } from "../base/lock.ts";
 import { loadTaskFiles } from "../base/config.ts";
 import { type Exec, runCommand } from "../base/run.ts";
 import { factoryHome, registeredRepos, repoDirName } from "../base/home.ts";
-import { byId, FactoryError, ifMissing, type NoWorktree, short, writeAtomic } from "../base/util.ts";
+import { byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
 import { cleanUpCentral, forkCentral, isHeldByTarget, RULES, type CentralBranch } from "../central-worktree/central.ts";
 import { ENTRY_MAX_CHARS, entryText } from "memory-store/changelog";
 import { agreedCommitMessage, commitText } from "../task/commitmsg.ts";
@@ -228,13 +230,7 @@ async function branchPosition({ repo, branch, target }: WorkspaceRecord): Promis
   return { base, behind };
 }
 
-/** The branches a workspace can fork from and land on; `current` is the one it takes when none is named. */
-export interface WorkspaceTargets {
-  current: string | null;
-  branches: string[];
-  /** Why a session gets no worktree here, null when it gets one; `branches` is empty for "off". */
-  noWorktree: NoWorktree | null;
-}
+export type WorkspaceTargets = Static<typeof workspaceTargetsSchema>;
 
 /** The folder name of a pi-slot's worktree (`pi-slots.ts`). */
 const SLOT_FOLDER = /\/slot-\d+$/;

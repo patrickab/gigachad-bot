@@ -4,23 +4,20 @@
  */
 import { posix } from "node:path";
 
+import { IMPACTS, type CodeFindings } from "agent-definitions/contracts";
 import { MemoryStoreError } from "../plugin-kit.ts";
 
 /** Category name -> the one sentence that says what belongs to it. */
 export type FindingCategories = Readonly<Record<string, string>>;
 
 /** From the highest impact to the lowest. */
-export const IMPACTS = ["critical", "high", "medium"] as const;
+export { IMPACTS };
 
-export type Evidence = { file: string; line: number } | { command: string; input?: string; output?: string };
+type CodeFinding = CodeFindings["findings"][number];
 
-export interface FindingReport {
-  category: string;
-  impact: (typeof IMPACTS)[number];
-  title: string;
-  problem: string;
-  evidence: Evidence[];
-}
+export type Evidence = CodeFinding["evidence"][number];
+
+export type FindingReport = Pick<CodeFinding, "impact" | "title" | "problem" | "evidence"> & { category: string };
 
 export const DEFAULT_CATEGORIES: FindingCategories = {
   security: "Someone can read, change or run something they must not.",

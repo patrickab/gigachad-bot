@@ -11,25 +11,14 @@ import {
   type SignInInteraction,
   type SignInQuestion,
 } from "harness-bridge";
+import type { Answer } from "./answer-schemas.ts";
 import { asRecord } from "./json.ts";
 
 const ENDED_FLOW_KEPT_MS = 10 * 60_000;
 const FLOW_LIMIT_MS = 30 * 60_000;
 const UNEXPECTED_FAILURE = "The sign-in failed. Start it again";
 
-type SignInPage = Omit<Extract<SignInInfo, { type: "page" }>, "type">;
-type SignInDeviceCode = Omit<Extract<SignInInfo, { type: "device_code" }>, "type">;
-
-export type SignInFlow = {
-  id: string;
-  login: string;
-  state: "running" | "done" | "failed" | "cancelled";
-  question: (SignInQuestion & { id: string }) | null;
-  page: SignInPage | null;
-  deviceCode: SignInDeviceCode | null;
-  progress: string | null;
-  error: string | null;
-};
+export type SignInFlow = Answer<"SignInFlow">;
 
 type OpenQuestion = { id: string; question: SignInQuestion; answer: (value: string) => void };
 
@@ -47,8 +36,8 @@ class Flow {
   state: SignInFlow["state"] = "running";
   private readonly abort = new AbortController();
   private openQuestions: OpenQuestion[] = [];
-  private page: SignInPage | null = null;
-  private deviceCode: SignInDeviceCode | null = null;
+  private page: SignInFlow["page"] = null;
+  private deviceCode: SignInFlow["deviceCode"] = null;
   private progress: string | null = null;
   private error: string | null = null;
 
@@ -124,9 +113,14 @@ class Flow {
       this.progress = info.message;
       return;
     }
-    const { type, ...shown } = info;
-    this.page = type === "page" ? (shown as SignInPage) : null;
-    this.deviceCode = type === "device_code" ? (shown as SignInDeviceCode) : null;
+    this.page = this.deviceCode = null;
+    if (info.type === "page") {
+      const { type, ...page } = info;
+      this.page = page;
+    } else {
+      const { type, ...deviceCode } = info;
+      this.deviceCode = deviceCode;
+    }
   }
 }
 
@@ -157,7 +151,7 @@ export function createLogins(kinds: LoginKind[]): Logins {
     const kindName = url.searchParams.get("kind");
     const asked = kindName === null ? kinds : kinds.filter(({ kind }) => kind === kindName);
     const logins = await Promise.all(asked.map((kind) => kind.list()));
-    return Response.json(logins.flat());
+    return Response.json(logins.flat() satisfies Answer<"Login">[]);
   }
 
   async function startSignIn(request: Request): Promise<Response> {

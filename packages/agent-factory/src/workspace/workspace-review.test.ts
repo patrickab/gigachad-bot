@@ -1,7 +1,7 @@
 /**
  * The review of a workspace, through the actions a client calls. What the reviewer answers, a failed one and a stopped
  * runner run a thread (played by `in-process-agents-test-kit.ts`, else on the fake Pi engine); the tests of the review
- * around it stand in for the reviewer's run (`useStandInReviewer`).
+ * around it and of a run without a valid verdict stand in for the reviewer's run (`useStandInReviewer`).
  */
 import { expect, onTestFinished, spyOn, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -14,7 +14,7 @@ import { registerRepo } from "../base/home.ts";
 import { git, noted, until } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import * as reviewer from "../task/reviewer.ts";
-import { fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
+import { callServerTool, fakePiPrompt, streamedText } from "../../../harness-bridge/test/support/fakePi.ts";
 import { useInProcessRunners } from "./runner-test-kit.ts";
 import { reviewJob } from "./workspace-review.ts";
 import { announceSession } from "./workspace-turns.ts";
@@ -29,14 +29,14 @@ const REVIEW_TEST_TIMEOUT_MS = 60_000;
 /** What the fake reviewer's one message costs. */
 const FAKE_REVIEW_COST = 0.5;
 
-/** Until the test ends, the reviewer approves without a `pi`, once `ended` resolves; answers its runs' inputs. */
-function useStandInReviewer(ended: Promise<void> = Promise.resolve()): reviewer.ReviewerLaunch[] {
+/** Until the test ends, the reviewer approves without a `pi` (or ends `status`), once `ended` resolves; answers its runs' inputs. */
+function useStandInReviewer(ended: Promise<void> = Promise.resolve(), status: reviewer.ReviewerRun["status"] = "ok"): reviewer.ReviewerLaunch[] {
   const launches: reviewer.ReviewerLaunch[] = [];
   const standIn = spyOn(reviewer, "runReviewer").mockImplementation(async (launch) => {
     launches.push(launch);
     await ended;
     const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 };
-    return { status: "ok", findings: [], uiChecks: [], sessionId: launch.sessionId, sessionFile: null, agent: launch.agent, usage, wallMs: 0, edited: [] };
+    return { status, findings: [], uiChecks: [], sessionId: launch.sessionId, sessionFile: null, agent: launch.agent, usage, wallMs: 0, edited: [] };
   });
   onTestFinished(() => standIn.mockRestore());
   return launches;
@@ -72,14 +72,26 @@ async function reviewEnded(workspace: WorkspaceView): Promise<WorkspaceView> {
 }
 
 test(
-  "a review whose reviewer rejects, then one whose reviewer approves, ends done with its findings as lines, the worktree unchanged and its cost counted",
+  "a review whose reviewer rejects, then one whose reviewer approves, ends done with its findings typed and as lines, the worktree unchanged and its cost counted",
   async () => {
     process.env.FAKE_VERDICT_wave = "reject approve";
     const workspace = await workspaceWithOpenWork();
     const before = worktreeState(workspace.path!);
 
     const rejected = await reviewed(workspace);
-    expect(rejected).toMatchObject({ state: "open", review: { state: "done", verdict: "changes", findings: ["x.txt:1 major: x is wrong", "x.txt minor: style"] } });
+    expect(rejected).toMatchObject({
+      state: "open",
+      review: {
+        state: "done",
+        verdict: "changes",
+        findings: [expect.stringMatching(/^x\.txt:1 major: x is wrong/), expect.stringMatching(/^x\.txt minor: style/)],
+        typedFindings: [
+          { id: expect.any(String), file: "x.txt", line: 1, severity: "major", claim: "x is wrong" },
+          { id: expect.any(String), file: "x.txt", line: null, severity: "minor", claim: "style" },
+        ],
+        failure: null,
+      },
+    });
     expect(rejected.cost).toBeCloseTo(FAKE_REVIEW_COST);
     expect(noted<{ diff: string }>("reviewed")[0].diff).toContain("new.txt");
 
@@ -131,6 +143,25 @@ test(
   REVIEW_TEST_TIMEOUT_MS,
 );
 
+test(
+  "an ended review answers as `reviewedTree` the tree of the worktree at the call, a file no commit holds included",
+  async () => {
+    const verdict = Promise.withResolvers<void>();
+    useStandInReviewer(verdict.promise);
+    const workspace = await workspaceWithOpenWork();
+    await callAction("workspaces.review", { id: workspace.id });
+    writeFileSync(join(workspace.path!, "new.txt"), "changed after the call\n");
+    verdict.resolve();
+
+    const { review } = await reviewEnded(workspace);
+
+    const tree = review?.state === "done" ? review.reviewedTree : undefined;
+    expect(git(workspace.path!, "cat-file", "-t", tree!)).toBe("tree");
+    expect(git(workspace.path!, "show", `${tree}:new.txt`)).toBe("new");
+  },
+  REVIEW_TEST_TIMEOUT_MS,
+);
+
 const BRIEF = "Keep the typed name after a failed login.\n\nNo retry limit is deliberate.";
 
 test.each([
@@ -147,7 +178,7 @@ test.each([
     const ended = await reviewEnded(workspace);
 
     expect(started.review).toStrictEqual({ state: "running", ...kept });
-    expect(ended.review).toStrictEqual({ state: "done", verdict: "approve", findings: [], ...kept });
+    expect(ended.review).toStrictEqual({ state: "done", verdict: "approve", findings: [], typedFindings: [], failure: null, reviewedTree: expect.any(String), ...kept });
     expect(reviews[0]!.prompt.includes(BRIEF)).toBe("brief" in kept);
   },
   REVIEW_TEST_TIMEOUT_MS,
@@ -159,8 +190,8 @@ test(
     runners.isolated();
     agents.isolated();
     const gate = join(caseDir, "review-gate");
-    // The turn gives no verdict, so the thread is asked for it: held until the gate, then the one the brief scripts.
-    const brief = `${BRIEF}\n${fakePiPrompt(outsideReply(JSON.stringify({ findings: [] }), { heldBy: gate }), reply("no verdict"))}`;
+    // The brief scripts the reviewer's turn: held until the gate, then its verdict.
+    const brief = `${BRIEF}\n${fakePiPrompt(streamedText(["judging", "\n"], { pauseMs: 0, heldBy: gate }), callServerTool("factory", "submit_verdict", { findings: [] }))}`;
     const workspace = await workspaceWithOpenWork();
     useFakePiModels(workspace.repo);
     await callAction("workspaces.review", { id: workspace.id, brief });
@@ -172,6 +203,21 @@ test(
     const ended = await reviewEnded(workspace);
 
     expect(ended.review).toMatchObject({ state: "done", verdict: "approve", findings: [], brief });
+  },
+  REVIEW_TEST_TIMEOUT_MS,
+);
+
+test(
+  "a review whose reviewer gives no valid verdict ends done with the reason as failure, and for older readers as a requested change",
+  async () => {
+    useStandInReviewer(Promise.resolve(), "malformed");
+    const workspace = await workspaceWithOpenWork();
+
+    const view = await reviewed(workspace);
+
+    const reason = "the reviewer ended without a valid verdict";
+    const findings = [`the review failed: ${reason}; review again`];
+    expect(view.review).toStrictEqual({ state: "done", verdict: "changes", findings, typedFindings: [], failure: reason, reviewedTree: expect.any(String) });
   },
   REVIEW_TEST_TIMEOUT_MS,
 );

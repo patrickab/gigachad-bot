@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# Writes the frontend's copies (src/frontend/lib/factory-answers/) of the answer types, samples, detail texts and actions
-# that this checkout's agent factory publishes. Needs only the root node_modules, no installed factory release.
+# Writes the files generated from the answer schemas and agents' contracts (Python models, published types), then the
+# frontend's copies (src/frontend/lib/factory-answers/) of what this checkout's agent factory publishes: answer types,
+# samples, detail texts and actions. Needs only the root node_modules, no installed factory release.
 #
-#   scripts/sync-factory-answers.sh          writes the copies: commit them with the change of their source
-#   scripts/sync-factory-answers.sh --check  writes nothing in the checkout, exits 1 and names each stale copy
+#   scripts/sync-factory-answers.sh          writes the files: commit them with the change of their source
+#   scripts/sync-factory-answers.sh --check  writes nothing in the checkout, exits 1 and names each stale file
 set -euo pipefail
 
 root_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 package=packages/agent-factory
 copies=src/frontend/lib/factory-answers
-answer_files=(answers.ts answer-samples.ts detail-text.ts)
+answer_files=(answers.ts generated-answers.ts answer-samples.ts detail-text.ts)
 
 is_check=0
 case "$*" in
@@ -21,6 +22,14 @@ esac
 cd -- "$root_dir"
 fresh="$(mktemp -d)"
 trap 'rm -rf "$fresh"' EXIT
+status=0
+
+generator=packages/agent-factory/scripts/generate-models.ts
+if [[ $is_check -eq 0 ]]; then
+    bun "$generator"
+else
+    bun "$generator" --check || status=1
+fi
 
 for file in "${answer_files[@]}"; do
     {
@@ -37,7 +46,6 @@ bun "$package/src/cli.ts" actions --json >"$fresh/actions.json"
         "$fresh/actions.json"
 } >"$fresh/action-names.ts"
 
-status=0
 for file in "${answer_files[@]}" actions.json action-names.ts; do
     if [[ $is_check -eq 0 ]]; then
         cp -- "$fresh/$file" "$copies/$file"

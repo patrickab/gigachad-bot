@@ -3,8 +3,9 @@
  * current source, close or merge those that do not hold, rate the rest and explain the critical and high ones.
  */
 import { join } from "node:path";
+import { FINDING_OUTCOMES } from "agent-definitions/contracts";
 import {
-  applyExplainerReport, explainerBrief, isJudgementDue, parseExplainerReport, readFindings, type ExplainerReport, type ExplainerRun, type Finding,
+  applyExplainerReport, explainerBrief, isJudgementDue, readExplainerAnswer, readFindings, type AgentAnswer, type ExplainerReport, type ExplainerRun, type Finding,
 } from "memory-store/exploration";
 import { headCommit } from "../git.ts";
 import { MemoryStoreError } from "../../plugin-kit.ts";
@@ -205,11 +206,11 @@ function recordedPass(
       const run: ExplainerRun = { exploration, kind: "explain", ids: [...findingIds], commit };
       const brief = await explainerBrief(run, { root: store.root });
       const reasons = new Map([...missedBefore, ...refusedBefore]);
-      return { task: [brief, ...retryLines(findingIds, reasons)].join("\n"), role: "explainer" };
+      return { task: [brief, ...retryLines(findingIds, reasons)].join("\n"), answer: FINDING_OUTCOMES, role: "explainer" };
     },
     jobOf: (findingIds) => ({ kind: "explain", findingIds: [...findingIds], commit }),
-    accept: (job, answer, scoutId) =>
-      acceptIfReadable(() => parseExplainerReport(answer), (report) => applyOutcomes(exploration, store, job, report, scoutId)),
+    accept: (job, given, scoutId) =>
+      acceptIfReadable(() => readExplainerAnswer(given), (report) => applyOutcomes(exploration, store, job, report, scoutId)),
   };
 }
 

@@ -19,8 +19,9 @@
  *   agent's shell, where `factoryHome` finds the machine's cores, settings and tasks through the link
  * - Its Pi process, with all it starts, lies in the factory's agents slice (`extras.slice`), whose CPU weight this
  *   process holds: the thread yields a busy CPU to the user's programs as a factory agent's own Pi process does
- * - The visible tools are `visibleTools`' of the role, the tool server's under their thread names. A tool that only
- *   submits an answer is on no server, so it stays out: a thread hands off by its output schema
+ * - The visible tools are `visibleTools`' of the role, the tool server's under their thread names. A hand-over tool with
+ *   a contract in `agent-definitions/contracts` is one of them; an answer name without a contract is on no server, so
+ *   it stays out and is answered by the output schema
  * - Trap: an `only` limit switches on every built-in it names, so a server tool is named by its thread name alone
  * - Every role's thread ranges an unranged `read` as its Pi does (`rangedReadDecision`, a `beforeTool` decision). The
  *   hook gates the thread for good: each process that sends it a turn attaches one first

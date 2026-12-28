@@ -19,14 +19,11 @@ import { isPlanLanded } from "../plan/plan-store.ts";
 import { runnerEnded } from "../task/core-test-kit.ts";
 import { listTasks } from "../task/tasks.ts";
 import { listWaves } from "../wave/wave-store.ts";
-import { askSupervisor, scenario, verdict, write, type Case, type Script } from "./scenario-kit.ts";
+import { askSupervisor, CLOSING, isAskedForWaveTexts, isClosingAnswer, scenario, verdict, WAVE_TEXTS, write, type Case, type Script } from "./scenario-kit.ts";
 
 const GOAL = "feat: add planned";
-const CLOSING = JSON.stringify({ summary: "one task", plan_complete: false, decisions: [{ key: "one-task", decision: "one task", reason: "one file" }] });
 /** How long a cancel may take to be recorded; much less than the scenario has, so that a lost one fails as such. */
 const RECORDED_MS = 60_000;
-/** What a later turn of an orchestrator ends with. */
-const RELAYED = JSON.stringify({ done: "nothing to pass on" });
 
 /** The first round of the task `ASK` writes a file and waits for an answer; a task `HOLD` waits for one at once. */
 let hasAsked = false;
@@ -34,16 +31,16 @@ const isViewTestable = await isReadOnlyViewTestable();
 const script: Script = ({ role, prompt }) => {
   if (role === "reviewer") return verdict();
   if (role === "orchestrator") {
-    if (prompt.includes("Write its changelog entry")) return "- The file is there";
-    if (!prompt.includes("its brief is in ")) return RELAYED;
+    if (isAskedForWaveTexts(prompt)) return WAVE_TEXTS;
+    if (!prompt.includes("its brief is in ")) return undefined;
     return [{ name: "factory", args: { action: "waves.add", tasks: [{ key: "x", title: GOAL, request: "WRITE planned.txt" }] } }];
   }
   if (prompt.includes("HOLD")) return [askSupervisor("go on?")];
   const path = prompt.match(/WRITE (\S+)/)?.[1];
   return path === undefined ? undefined : [write(path, `${path}\n`)];
 };
-const afterTool: Script = ({ role, request }) => {
-  if (role === "orchestrator") return CLOSING;
+const afterTool: Script = ({ role, prompt, request }) => {
+  if (role === "orchestrator") return isClosingAnswer(prompt) ? undefined : CLOSING;
   if (role !== "coder" || hasAsked || !request.includes("ASK")) return undefined;
   hasAsked = true;
   return [askSupervisor("which name?")];

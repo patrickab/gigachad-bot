@@ -66,8 +66,11 @@ genai_host_settled() {
     child_exited=true
 }
 
+# What genai-host runs from, as committed: its own tree, the workspace packages, the agents' contracts, the lockfile
+# and the addresses.
 committed_sources() {
-    git -C "$workspace_dir" rev-parse HEAD:genai-host HEAD:packages HEAD:bun.lock HEAD:deploy/addresses.json
+    git -C "$workspace_dir" rev-parse HEAD:genai-host HEAD:packages HEAD:agents/contracts HEAD:agents/package.json \
+        HEAD:bun.lock HEAD:deploy/addresses.json
 }
 [[ "${GENAI_HOST_FOLLOW_COMMITS:-0}" == 1 ]] && started_sources="$(committed_sources)"
 

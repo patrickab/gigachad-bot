@@ -4,6 +4,7 @@
 import type { ReactNode } from "react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { formatCost, formatDuration } from "@/lib/domain/factory"
+import { isRejecting, type Severity } from "@/lib/domain/severities"
 import { cn } from "@/lib/utils"
 import { formatUsage } from "./usage"
 
@@ -37,7 +38,7 @@ export interface ShownReview {
   isApproved: boolean
   /** The verdict's word: approved, rejected, or why the review failed. */
   outcome: string
-  findings: readonly { severity: "blocker" | "major" | "minor"; file: string; line: number | null; text: string }[]
+  findings: readonly { severity: Severity; file: string; line: number | null; text: string }[]
 }
 
 /** A review as a row with `action` at its end, its findings below, unfolded when `open`. */
@@ -63,7 +64,7 @@ export function ReviewStep({ review, open, action }: { review: ShownReview; open
               <li key={index}>
                 <div className={ROW_CLASS}>
                   <code className="min-w-0 flex-1 truncate font-mono text-ink-muted">{finding.line === null ? finding.file : `${finding.file}:${finding.line}`}</code>
-                  <span className={cn("shrink-0", finding.severity === "minor" ? "text-ink-subtle" : "text-diff-removed")}>{finding.severity}</span>
+                  <span className={cn("shrink-0", isRejecting(finding.severity) ? "text-diff-removed" : "text-ink-subtle")}>{finding.severity}</span>
                 </div>
                 <div className="break-words text-ink-muted"><LaTeXMarkdown content={finding.text} compact /></div>
               </li>

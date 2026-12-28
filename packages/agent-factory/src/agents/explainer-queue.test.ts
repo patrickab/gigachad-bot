@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   addFindings, explanationState, isCleanUpRunning, isClosedByExplainer, readFindings, reopenFindings, reportFinding, requestCleanUp, resolveFindings, startExploration,
-  type Finding, type FindingOutcome, type FindingReport,
+  type AgentAnswer, type Finding, type FindingOutcome, type FindingReport,
 } from "memory-store/exploration";
 import { until } from "../base/base-test-kit.ts";
 import { COOLDOWN_MS, readQueueRecord, runExplainerQueue, writeQueueRecord, type ExplainerQueue } from "./explainer-queue.ts";
@@ -15,7 +15,7 @@ const REPORTED = "shop/explorations/reported";
 const SEARCH = "shop/explorations/search";
 const REASON = "seen in a.ts:1";
 
-type Answer = (ids: string[]) => Promise<string>;
+type Answer = (ids: string[]) => Promise<AgentAnswer>;
 type Run = { ids: string[]; startedAfterMs: number };
 
 let root: string;
@@ -44,14 +44,17 @@ const real = (id: string): FindingOutcome => ({
 });
 const fixed = (id: string): FindingOutcome => ({ id, outcome: "fixed", reason: REASON });
 
-/** An agent's answer to a run on `ids`: a report of what `outcomeOf` says of each. */
+/** An agent's typed answer to a run on `ids`: what `outcomeOf` says of each. */
 const answerWith = (outcomeOf: (id: string) => FindingOutcome): Answer => async (ids) =>
-  `Checked.\n\`\`\`json\n${JSON.stringify({ findings: ids.map(outcomeOf) })}\n\`\`\``;
+  ({ report: "Checked.", answer: { findings: ids.map(outcomeOf) } });
+/** The same from an agent of an older release: a JSON block in its report. */
+const blockAnswerWith = (outcomeOf: (id: string) => FindingOutcome): Answer => async (ids) =>
+  ({ report: `Checked.\n\`\`\`json\n${JSON.stringify({ findings: ids.map(outcomeOf) })}\n\`\`\``, answer: null });
 const died = () => Promise.reject(new Error("the model is gone"));
-const never = () => new Promise<string>(() => {});
+const never = () => new Promise<AgentAnswer>(() => {});
 
 /** The queue of the repository, whose agents answer with `answer`. */
-function queueWith(answer: (ids: string[], run: number) => Promise<string>): ExplainerQueue {
+function queueWith(answer: (ids: string[], run: number) => Promise<AgentAnswer>): ExplainerQueue {
   const startedAt = Date.now();
   return {
     repository: REPOSITORY,
@@ -213,6 +216,14 @@ test("a restart takes the answer of the run in progress instead of starting anot
 
   expect(idsOfRuns()).toEqual([["finding-1"]]);
   expect(await findingOf("finding-1")).toMatchObject({ status: "confirmed" });
+});
+
+test("a run in progress whose agent left only a JSON block in its report is applied too", async () => {
+  await report("a.ts");
+  await dieInRun(queueWith(never), 1);
+  await runExplainerQueue(queueWith(blockAnswerWith(real)));
+
+  expect(await findingOf("finding-1")).toMatchObject({ status: "confirmed", by: "scout:1" });
 });
 
 test.each<[string, Answer, number]>([

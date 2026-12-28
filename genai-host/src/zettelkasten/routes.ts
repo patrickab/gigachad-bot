@@ -1,5 +1,6 @@
 // The HTTP routes under `/zettelkasten/`, through which the app lists, searches, reads and changes notes, folders and images.
 // A refusal of the store answers `{code, message}`, any other error is thrown.
+import type { Answer } from "../answer-schemas.ts";
 import { asRecord } from "../json.ts";
 import {
   createFolder, deleteFolder, deleteNote, editNote, listFolders, listNotes, markRead, moveNote, readImage, readNote, renameFolder, saveImage, searchNotes, ZettelkastenError,
@@ -30,7 +31,7 @@ type Fields = { name: string; folder: string; to: string; source: string; replac
 
 async function changed(request: Request, change: (fields: Fields) => Promise<void>): Promise<unknown> {
   await change(await fieldsOf(request));
-  return { ok: true };
+  return { ok: true } satisfies Answer<"ZettelkastenDone">;
 }
 
 async function fieldsOf(request: Request): Promise<Fields> {

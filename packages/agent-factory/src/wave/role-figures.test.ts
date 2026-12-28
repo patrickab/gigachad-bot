@@ -1,6 +1,6 @@
 /** The role figures of a wave's table (`role-figures.ts`) over a test wave with real git. */
 import { expect } from "bun:test";
-import type { Finding, Severity } from "../answers.ts";
+import type { AnsweredFinding, Severity } from "../answers.ts";
 import { git } from "../base/base-test-kit.ts";
 import type { WaveOrchestrator } from "./orchestrator-session.ts";
 import { coderFigures, orchestratorFigures, reviewerFigures } from "./role-figures.ts";
@@ -12,9 +12,9 @@ const test = useWaveFixture();
 
 const usage = { input: 10, output: 5, cacheRead: 3, cacheWrite: 2, cost: 0 };
 const agent = { tier: "small" as const, model: "test/reviewer", thinking: null };
-const finding = (file: string, severity: Severity): Finding => ({ file, line: null, severity, text: `fix ${file}` });
+const finding = (file: string, severity: Severity): AnsweredFinding => ({ file, line: null, severity, text: `fix ${file}` });
 
-function taskReview(key: string, at: string, verdict: "approved" | "rejected", tree: string, findings: Finding[]): NewWaveEvent {
+function taskReview(key: string, at: string, verdict: "approved" | "rejected", tree: string, findings: AnsweredFinding[]): NewWaveEvent {
   return { kind: "task_review", at, key, taskId: `id-${key}`, round: 1, sessionId: null, agent, verdict, status: verdict, findings, usage, wallMs: 1, tree, base: tree, change: "c", contracts: null };
 }
 

@@ -30,6 +30,7 @@ from lib.factory_client.factory_task_code import (
     task_diff,
     task_folder,
 )
+from lib.factory_client.generated_models import RemovedTask, TaskDiffBase, TaskLocation
 from lib.foundation.git import GitError
 from lib.previews import preview_runtime
 from lib.threads import engine
@@ -91,6 +92,12 @@ async def factory_result[Result](request: Awaitable[Result]) -> Result:
         raise _error(503, "factory_plugin_missing", str(exc)) from exc
 
 
+async def _task_location(task_id: str | None) -> TaskLocation:
+    """Where the code of the task *task_id* (id or unique prefix) is, as the core knows it."""
+    answer = await factory_result(factory_cli.factory_call("tasks.get", {"id": task_id}))
+    return factory_cli.validated(TaskLocation, answer)
+
+
 async def _stop_removed_preview(task_id: str) -> None:
     try:
         await asyncio.to_thread(preview_runtime.stop_preview, task_id)
@@ -109,20 +116,21 @@ async def _commit_to_revert(params: dict[str, Any]) -> _MergedCommit | None:
     """The commit that removing the task must take out of its target, None when there is none.
 
     Refuses the removal of a wave's merged task, whose code others may use, and one whose revert would fail."""
-    task = await factory_result(factory_cli.factory_call("tasks.get", {"id": params.get("id")}))
-    commit = task.get("merged") if task.get("state") == "done" else None
+    task = await _task_location(params.get("id"))
+    commit = task.merged if task.state == "done" else None
     if not commit:
         return None
-    if task.get("wave"):
-        message = (f"Task {task['id']} belongs to a wave, so its code stays and the task was not deleted. "
+    if task.wave:
+        message = (f"Task {task.id} belongs to a wave, so its code stays and the task was not deleted. "
                    "To take the code out, start a new task")
         raise _error(409, "refused", message)
-    target = task["settings"]["branch"]
+    assert task.settings is not None, "a merged task has started"
+    target = task.settings.branch
     try:
-        pending = await asyncio.to_thread(factory_revert.check_revert, task["repo"], commit, target)
+        pending = await asyncio.to_thread(factory_revert.check_revert, task.repo, commit, target)
     except factory_revert.RevertError as exc:
         raise _error(409, "refused", f"{exc}. The task was not deleted") from exc
-    return _MergedCommit(task["repo"], commit, target) if pending else None
+    return _MergedCommit(task.repo, commit, target) if pending else None
 
 
 async def _revert_after_removal(merged: _MergedCommit) -> None:
@@ -155,7 +163,7 @@ async def post_call(body: FactoryCall, identity: Annotated[RequestIdentity, Depe
     revert = await _commit_to_revert(params) if body.action == "tasks.remove" else None
     result = await factory_result(factory_cli.factory_read(body.action, params, origin=body.origin))
     if body.action == "tasks.remove":
-        await _stop_removed_preview(result["removed"])
+        await _stop_removed_preview(factory_cli.validated(RemovedTask, result).removed)
         if revert is not None:
             await _revert_after_removal(revert)
     return result
@@ -240,18 +248,17 @@ async def _until_disconnect(websocket: WebSocket) -> None:
 
 async def factory_task_ref(task_id: str) -> FactoryTaskRef:
     """Where the code of the task *task_id*, an id or its unique prefix, is."""
-    task = await factory_result(factory_cli.factory_call("tasks.get", {"id": task_id}))
-    settings = task["settings"]  # null until the task started
-    target = settings["branch"] if settings else None
-    merged = task.get("merged") if task.get("state") == "done" else None
-    return FactoryTaskRef(id=task["id"], repo=task["repo"], branch=task["branch"], target=target, merged=merged)
+    task = await _task_location(task_id)
+    target = task.settings.branch if task.settings else None
+    merged = task.merged if task.state == "done" else None
+    return FactoryTaskRef(id=task.id, repo=task.repo, branch=task.branch, target=target, merged=merged)
 
 
 async def _factory_base(task: FactoryTaskRef, since: DiffStart) -> str | None:
     # Older factory releases answer no `base` and refuse the parameter `since`, so its default is left out.
     start = {"since": "start"} if since == "session" else {}
     core_diff = await factory_result(factory_cli.factory_call("tasks.diff", {"id": task.id} | start))
-    return core_diff.get("base")
+    return factory_cli.validated(TaskDiffBase, core_diff).base
 
 
 @router.get("/tasks/{task_id}/diff")

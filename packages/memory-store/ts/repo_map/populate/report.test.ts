@@ -71,7 +71,7 @@ const NOTE_CHECK: CheckSummary = {
         },
       ],
       findingCount: 0,
-      scoutRuns: [{ scoutId: "scout-1", failure: "scout scout-1 timed out", costDollars: 0.5, report: null, mayStillRun: true }],
+      scoutRuns: [{ scoutId: "scout-1", failure: "scout scout-1 timed out", costDollars: 0.5, report: null, answer: null, mayStillRun: true }],
     },
     {
       kind: "note",
@@ -81,7 +81,7 @@ const NOTE_CHECK: CheckSummary = {
       corrections: [noteCorrection("src/c.ts", "absolute")],
       wrongDocumentation: [],
       findingCount: 0,
-      scoutRuns: [{ scoutId: "scout-2", failure: null, costDollars: 0.25, report: "done", mayStillRun: false }],
+      scoutRuns: [{ scoutId: "scout-2", failure: null, costDollars: 0.25, report: "done", answer: null, mayStillRun: false }],
     },
   ],
   alreadyChecked: ["src/settled.ts"],
@@ -133,7 +133,7 @@ describe("runReport's section of a check", () => {
 });
 
 describe("runReport of an exploring run", () => {
-  const failedScout: ScoutRun = { scoutId: "scout-9", failure: "scout scout-9 broke", costDollars: 1.5, report: null, mayStillRun: false };
+  const failedScout: ScoutRun = { scoutId: "scout-9", failure: "scout scout-9 broke", costDollars: 1.5, report: null, answer: null, mayStillRun: false };
   const EXPLORATION_REPORT = "# Exploration\n\n## Rejected\n- f-2: a title\n";
   const workflowOutcome: WorkflowOutcome = {
     listFailure: "the list was\nunusable",

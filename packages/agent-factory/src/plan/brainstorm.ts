@@ -24,11 +24,12 @@
  * or writes it.
  * Every field's description starts with its value format, so the role tools' help names it; a write whose field has the
  * wrong format is refused naming the field and one valid call, before memory-store's own check, which names neither.
- * Provides `withPlanRecordsLock`, `openBrainstorm`, `approvingBrainstorm`, `findBrainstorm`, `lookBrainstorm`, `itemsByPriority`, `brainstormStore`, the session marks `markBrainstormSession`/`brainstormSession`, every brainstorm opened on this machine `openedBrainstorms`, the check of a task's `from` ids `fromParam`, a record's owners `sessionsOf`; consumes memory-store's log primitive.
+ * Provides `withPlanRecordsLock`, `openBrainstorm`, `approvingBrainstorm`, `findBrainstorm`, `lookBrainstorm`, `itemsByPriority`, `brainstormStore`, the user's ops `USER_OPS`, the schema of a write's data `recordDataSchema`, the session marks `markBrainstormSession`/`brainstormSession`, every brainstorm opened on this machine `openedBrainstorms`, the check of a task's `from` ids `fromParam`, a record's owners `sessionsOf`; consumes memory-store's log primitive.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { obj, oneOf, opt } from "harness-bridge/schema";
 import { choice, line, lines, Log, number, priority, record, Role, schema, text, type Field, type Item, type RecordType, type RecordWrite } from "memory-store";
 import { BRAINSTORM_RECORDS, type BrainstormLog, type BrainstormLook, type BrainstormRecordName, FEEDBACK_KINDS } from "../answers.ts";
 import { withLock } from "../base/lock.ts";
@@ -385,7 +386,19 @@ export type Brainstorm = {
 };
 
 const SUPERVISOR_OPS: ("add" | "edit" | "list")[] = ["add", "edit", "list"];
-const USER_OPS: ("add" | "edit" | "purge")[] = ["add", "edit", "purge"];
+export const USER_OPS: ("add" | "edit" | "purge")[] = ["add", "edit", "purge"];
+
+/** The schema of a write's `data`: the plan record's choices named by value, every other field left to its log. */
+export function recordDataSchema(description: string) {
+  const { architect, approved, parked } = planRecord.fields;
+  const planChoices = {
+    architect: opt(oneOf(architect.options!)),
+    approved: opt(oneOf(approved.options!)),
+    parked: opt(oneOf(parked.options!)),
+  };
+  // Stated, not only left out: a schema with `properties` and no `additionalProperties` reads as closed to the frontend's params check.
+  return { ...obj(planChoices, { open: true, description }), additionalProperties: true };
+}
 
 /** One schema per role that sees the record, every field but `sessions` in the record's order. */
 function roleSchemas(owner: RecordType) {

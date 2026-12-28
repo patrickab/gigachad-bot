@@ -4,15 +4,17 @@
  * - Provides the entry shapes the extension writes (`factory-task`, `-round`, `-gate`, `-review`, `-merge-intent`,
  *   `-merge`, `-state`, `-commit-message`, `-question`, `-message`)
  * - Provides the reducer that rebuilds a task from those entries (`rebuild`), the same one that tracks it live (`applyEntry`)
- * - Provides whether a task rests blocked on a lost engine (`isEngineBlock`)
+ * - Provides whether a task rests blocked on a lost engine (`isEngineBlock`) and the cause of any blocked one (`blockCause`)
  * - Provides the round budget, the `/factory start` payload check and the feedback texts the coder reads
  * - Feedback texts are as short as what the coder must act on (thread coders pay per token): the recorded entries
  *   keep the full detail, and a shortened text names where to find it
  */
 import type { CommitMessage } from "./commitmsg.ts";
-import type { DecisionAsk, Finding, GateData, MergeData, MinorFinding, NoteData, QuestionData, ReviewData, ReviewStatus, RoundData, RoundTrigger, State, StateData, TaskData, TestSelection, Timeout } from "../answers.ts";
+import { isRejecting, type Finding } from "agent-definitions/contracts";
+import type { DecisionAsk, GateData, MergeData, MinorFinding, NoteData, QuestionData, ReviewData, ReviewStatus, RoundData, RoundTrigger, State, StateData, TaskData, TestSelection, Timeout, WorkCause } from "../answers.ts";
 import type { CommandResult } from "../base/run.ts";
 import { shellWord } from "../base/util.ts";
+import { answeredFinding, readFindings, rejectingText, type RecordedFinding } from "./findings.ts";
 
 /** `factoryTurn`: resting, but the next step is the factory's (a watcher does not count it as rest). */
 const STATES: Record<State, { rests: boolean; factoryTurn?: true; final?: true }> = {
@@ -36,6 +38,29 @@ export function isEngineBlock(task: { state: State | null; reason: string | null
   return task.state === "blocked" && !task.running && task.reason?.startsWith(ENGINE_REASON_PREFIX) === true;
 }
 
+/** How the stored reasons of blocked tasks begin; some have text after it. */
+const BLOCK_CAUSES: readonly [prefix: string, cause: WorkCause][] = [
+  ["conflict:", "conflict"],
+  ["dirty", "dirty_checkout"],
+  ["infra:", "infrastructure"],
+  [ENGINE_REASON_PREFIX, "infrastructure"],
+  ["pipeline_error:", "infrastructure"],
+  ["agent_error", "infrastructure"],
+  ["rebase_failed:", "infrastructure"],
+  ["review_", "review_failed"],
+  ["max_rounds:", "rounds_used_up"],
+  ["output limit", "output_limit"],
+  ["stopped", "stopped"],
+  ["merge_failed", "merge_failed"],
+  ["main_checkout_changed:", "main_checkout_changed"],
+  ["interrupted", "runner_ended"],
+];
+
+/** The cause of a blocked task's stored `reason`; `other` for one no release here writes, or none. */
+export function blockCause(reason: string | null): WorkCause {
+  return BLOCK_CAUSES.find(([prefix]) => reason?.startsWith(prefix))?.[1] ?? "other";
+}
+
 export interface StartPayload extends Pick<TaskData, "request" | "title" | "settings" | "agents" | "role"> {
   /** Only in the payload, never recorded: a wave task's contracts part, before the map in the coder's first message. */
   prefix?: string;
@@ -54,9 +79,17 @@ export interface Task extends StartPayload, TaskData {
   baseSha: string;
 }
 
-export function minorFindings(round: number, findings: readonly Finding[]): MinorFinding[] {
-  return findings.filter((finding) => finding.severity === "minor").map(({ file, line, text }) => ({ round, file, line, text }));
+/** The findings of a review's `round` that never start a fix round, as published. */
+export function minorFindings(round: number, recorded: readonly RecordedFinding[]): MinorFinding[] {
+  const kept = readFindings(round, recorded).filter((finding) => !isRejecting(finding.severity));
+  return kept.map((finding) => {
+    const { severity: _severity, unchanged: _unchanged, ...minor } = answeredFinding(finding);
+    return { round, ...minor };
+  });
 }
+
+/** A review as a task's session holds it: its findings in the form of the release that wrote it. */
+export type RecordedReview = Omit<ReviewData, "findings"> & { findings: readonly RecordedFinding[] };
 
 /**
  * Written right before the step of a merge that cannot be undone, so a session that dies during it can tell on resume
@@ -84,7 +117,7 @@ export function spentUntil(snapshot: Snapshot, interrupted: boolean, now: string
 }
 
 /** The shape of `Snapshot` in a cached session summary (`cache/sessions`): a cache of another version is read again. Raise it with every change of Snapshot or of the summary. */
-export const SNAPSHOT_VERSION = 18;
+export const SNAPSHOT_VERSION = 19;
 
 /** What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. */
 export interface Snapshot {
@@ -108,7 +141,7 @@ export interface Snapshot {
   /** Why the current round failed: its failed gate (`<argv> (exit N)` and output tail) or failed merge; a new round clears it. */
   failure: string | null;
   /** The last review, null before one. */
-  review: Pick<ReviewData, "round" | "status" | "approved" | "findings"> | null;
+  review: (Pick<ReviewData, "round" | "status" | "approved"> & { findings: Finding[] }) | null;
   /** The minor findings of every review, oldest first. */
   minors: MinorFinding[];
   /** The `flaky` names of the gate records, in order, each once. */
@@ -155,7 +188,7 @@ export interface EntryData {
   "factory-task": Task;
   "factory-round": RoundData;
   "factory-gate": GateData;
-  "factory-review": ReviewData;
+  "factory-review": RecordedReview;
   "factory-merge-intent": MergeIntentData;
   "factory-merge": MergeData;
   "factory-state": StateData;
@@ -228,7 +261,7 @@ const REDUCERS: { [K in EntryType]: Reducer<K> } = {
     return { ...snapshot, failure: failedGateText(gate) ?? snapshot.failure, flaky: [...new Set([...snapshot.flaky, ...(gate.flaky ?? [])])], spent, ...(testSelection ? { testSelection } : {}) };
   },
   "factory-review": (snapshot, { round, status, approved, findings }) =>
-    snapshot && { ...snapshot, review: { round, status, approved, findings }, minors: [...snapshot.minors, ...minorFindings(round, findings)] },
+    snapshot && { ...snapshot, review: { round, status, approved, findings: readFindings(round, findings) }, minors: [...snapshot.minors, ...minorFindings(round, findings)] },
   "factory-merge-intent": (snapshot, mergeIntent) => snapshot && { ...snapshot, mergeIntent },
   "factory-merge": (snapshot, { ok, error, commit, files, config }) =>
     snapshot && {
@@ -348,9 +381,9 @@ export function passed(result: CommandResult): boolean {
   return result.exitCode === 0 && !result.killed;
 }
 
-/** `approved` is never the reviewer's own claim: it follows from the severities. Only a blocker or major finding rejects. */
-export function approvedFrom(status: ReviewStatus, findings: Finding[]): boolean {
-  return status === "ok" && findings.every((finding) => finding.severity === "minor");
+/** `approved` is never the reviewer's own claim: it follows from the severities. */
+export function approvedFrom(status: ReviewStatus, findings: readonly Finding[]): boolean {
+  return status === "ok" && !findings.some((finding) => isRejecting(finding.severity));
 }
 
 const FEEDBACK_TAIL_LINES = 20;
@@ -393,21 +426,9 @@ export function conflictMarkersFeedback(round: number, files: string[]): string 
   return `Round ${round}: merge conflict markers left; resolve each keeping both sides' intent, remove the markers, then stop:\n${pathList(files)}`;
 }
 
-/**
- * The next round's feedback: the blocker and major findings only, minor ones never reach the coder as a round. Each
- * finding is cut to its first line; `tasks.get` answers them whole (`review.findings`).
- */
-export function reviewFeedback(round: number, findings: Finding[]): string {
-  const firstLines = findings.map((finding) => ({ ...finding, text: finding.text.trim().split("\n")[0] ?? "" }));
-  return `Round ${round}: fix every finding, then stop. In full: \`tasks.get\` of your task, review.findings.\n${rejectingLines(firstLines)}`;
-}
-
-/** The blocker and major findings, one line each. */
-export function rejectingLines(findings: readonly Finding[]): string {
-  return findings
-    .filter((finding) => finding.severity !== "minor")
-    .map((finding) => `- [${finding.severity}] ${finding.file}${finding.line === null ? "" : `:${finding.line}`}: ${finding.text}`)
-    .join("\n");
+/** The next round's feedback: the rejecting findings, each whole; the others never reach the coder as a round. */
+export function reviewFeedback(round: number, findings: readonly Finding[]): string {
+  return `Round ${round}: fix every finding, then stop.\n${rejectingText(findings)}`;
 }
 
 /** The payload of `/factory start <json>`, which `launchTask` wrote from resolved settings. Throws on a wrong one. */

@@ -1,3 +1,4 @@
+/** Tests of ./check-pass.ts on a temporary repository and store, with a `factory` and a `repomix` played within the test's process. */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
@@ -10,11 +11,13 @@ import { readDirectories } from "../notes/snapshot.ts";
 import { writeNote } from "../notes/write.ts";
 import { writeOverview } from "../pages/page.ts";
 import {
+  blockReport,
   finishedScoutReply,
   holdingVerdict,
   listedItemsOf,
   playFactory,
   playRepomix,
+  typedAnswer,
   writeScoutOverview,
   type FactoryCall,
   type FactoryReply,
@@ -52,10 +55,11 @@ interface PageAct {
 interface FakePlan {
   first?: Record<string, PageAct>;
   retry?: Record<string, PageAct>;
+  /** The first scout's report, which leaves no typed verdicts then. */
   firstReport?: string;
   /** Listed by both scouts of a job. */
   documentation?: object[];
-  /** Default: a report without that list. */
+  /** The findings of the first scout and of the retry; default: an answer without that list. */
   findings?: { first?: object[]; retry?: object[] };
   /** The id of a scout the factory joins the start to, instead of a new one. */
   joinedScout?: string;
@@ -67,6 +71,9 @@ interface StartedScout {
   pages: string[];
   task: string;
   isRetry: boolean;
+  /** The name of the contract it was asked by. */
+  contract?: string;
+  /** Everything the scout was told to read. */
   deliveredText: string;
 }
 
@@ -140,6 +147,8 @@ describe("checkNotes", () => {
 
     expect(outcome.groups).toMatchObject([{ checked: [], unchecked: [{ kind: "note", path: NOTED_FILE, reason: expect.stringContaining(reason) }], corrections: [] }]);
     expect(startedScouts).toHaveLength(scoutCount);
+    expect(startedScouts[0]!.contract).toBe("page_verdicts");
+    if (scoutCount > 1) expect(startedScouts[1]!.task).toContain(reason);
     const { open, settled } = await readCheckLog(store);
     expect(open).toEqual([]);
     expect(settled.flatMap(({ checked }) => checked)).toEqual([]);
@@ -258,7 +267,7 @@ describe("an exploring check", () => {
     expect(await findingTitles()).toEqual([FINDING.title, "Another"]);
   }, TEST_TIMEOUT_MS);
 
-  test("a report without a findings list gets a retry", async () => {
+  test("an answer without a findings list gets a retry", async () => {
     scoutPlan = { findings: { retry: [] } };
 
     const outcome = await checkNotes(options({ exploration }));
@@ -368,8 +377,9 @@ async function leaveScoutOpen(scoutId = OPEN_SCOUT, exploration: string | null =
   await recordStartedCheck(store, { scoutId, pages: [states.get(NOTED_FILE)!], exploration });
 }
 
-function reportOf(pages: object[], findings?: object[], documentation: object[] = []): string {
-  return ["RESULT", "Done.", "", "ANSWERS", "```json", JSON.stringify({ pages, documentation, findings }), "```"].join("\n");
+/** As a scout asked for a JSON block reports; without `findings` the block has no such list. */
+function reportOf(pages: object[], findings?: object[]): string {
+  return ["RESULT", "Done.", "", "ANSWERS", blockReport({ pages, documentation: [], findings })].join("\n");
 }
 
 async function checkByPlan({ params }: FactoryCall): Promise<FactoryReply> {
@@ -378,7 +388,7 @@ async function checkByPlan({ params }: FactoryCall): Promise<FactoryReply> {
   const isRetry = task.includes("An earlier scout had these pages");
   const deliveredPaths = [...task.matchAll(/^- (\/\S+\.txt)$/gm)].map((match) => match[1]!);
   const deliveredText = deliveredPaths.map((path) => readFileSync(path, "utf8")).join("");
-  startedScouts.push({ pages, task, isRetry, deliveredText });
+  startedScouts.push({ pages, task, isRetry, contract: params.answer, deliveredText });
 
   const verdicts: object[] = [];
   for (const page of pages) {
@@ -391,11 +401,11 @@ async function checkByPlan({ params }: FactoryCall): Promise<FactoryReply> {
     if (act.verdict !== null) verdicts.push(act.verdict === undefined ? holdingVerdict(page) : { path: page, ...act.verdict });
     if (act.isNamedTwice) verdicts.push(verdicts.at(-1)!);
   }
-  const report = reportOf(verdicts, isRetry ? scoutPlan.findings?.retry : scoutPlan.findings?.first, scoutPlan.documentation);
-  return finishedScoutReply({
-    id: scoutPlan.joinedScout ?? crypto.randomUUID(),
-    report: isRetry ? report : (scoutPlan.firstReport ?? report),
-  });
+  const findings = isRetry ? scoutPlan.findings?.retry : scoutPlan.findings?.first;
+  const answered = typedAnswer({ pages: verdicts, documentation: scoutPlan.documentation ?? [], findings });
+  const { firstReport } = scoutPlan;
+  const left = isRetry || firstReport === undefined ? answered : { report: firstReport };
+  return finishedScoutReply({ id: scoutPlan.joinedScout ?? crypto.randomUUID(), ...left });
 }
 
 async function answerOpenScout(scoutId: string): Promise<FactoryReply> {

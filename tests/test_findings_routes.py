@@ -55,7 +55,7 @@ DETAILS = {
             "impact": "high",
             "title": "The cart loses items",
             "problem": "Two requests overwrite each other",
-            "evidence": [{"file": "cart.py", "line": 4}, {"command": "pytest", "output": "1 failed"}],
+            "evidence": [{"file": "cart.py", "line": 4}, {"command": "pytest", "input": None, "output": "1 failed"}],
             "gain": None,
             "complexity": None,
             "statusReason": "",

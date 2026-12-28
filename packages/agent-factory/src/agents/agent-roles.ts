@@ -88,7 +88,7 @@ const EDITING_TOOLS = {
 } satisfies RoleTools;
 const SCOUT_TOOLS = {
   actions: [],
-  factoryTools: ["git", "map_read", "map_write", "report_finding"],
+  factoryTools: ["git", "map_read", "map_write", "report_finding", "submit_report"],
   get otherTools(): string[] {
     return agentDefinition("scout").layers.tools;
   },
@@ -96,7 +96,7 @@ const SCOUT_TOOLS = {
 // No report_finding and no map_write: what it finds is its report
 const EXPLAINER_TOOLS = {
   actions: [],
-  factoryTools: ["git", "map_read"],
+  factoryTools: ["git", "map_read", "submit_report"],
   get otherTools(): string[] {
     return agentDefinition("explainer").layers.tools;
   },
@@ -104,7 +104,7 @@ const EXPLAINER_TOOLS = {
 // It reads every wave; its other task and wave actions act on its own wave only (`factory-tool.ts`)
 const ORCHESTRATOR_TOOLS = {
   actions: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", ...TASK_READS, "graph.get", "graph.goal", "graph.apply"] as const,
-  factoryTools: ["factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done"],
+  factoryTools: ["factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done", "wave_changelog"],
   get otherTools(): string[] {
     return [...agentDefinition("orchestrator").layers.tools, ...PRUNING_TOOLS];
   },
@@ -350,12 +350,9 @@ export const SUPERVISOR_UNLISTED: ReadonlySet<string> = new Set([
   ...["open", "sync", "land", "review", "commitMessage", "changelog", "rename", "release"].map((name) => `workspaces.${name}`),
 ]);
 
-/** The names under which a role answers its turn: a thread hands it off by its output schema, so no tool serves them. */
-const ANSWER_TOOLS: readonly string[] = ["submit_verdict", "orchestration_done", "architect_done", "planner_done"];
-
 /** The factory tools a thread of `role` is granted from the tool server. */
 export function threadServerTools(role: AgentRole): string[] {
-  return ROLES[role].tools.factoryTools.filter((tool) => !ANSWER_TOOLS.includes(tool));
+  return ROLES[role].tools.factoryTools;
 }
 
 /** The tools and `factory` actions a role may use. */

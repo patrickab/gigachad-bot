@@ -2,7 +2,9 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { EngineError } from "harness-bridge";
+import { checkWritten, PLANNER_DONE } from "agent-definitions/contracts";
+import { EngineError, type Engine, type Json, type SessionId, type TranscriptItem, type TurnId, type TurnResult } from "harness-bridge";
+import { FactoryError } from "../base/util.ts";
 import { git, noted, playQuota, until } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, setMachine, useCoreFixture } from "../task/core-test-kit.ts";
 import type { RunEnd } from "../pool/launch-record.ts";
@@ -11,7 +13,7 @@ import { acquireSlot, lookPiSlots, type PiSlot, type SlotOwner } from "../pool/p
 import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
 import { contextPart, readAgentContexts } from "./agent-contexts.ts";
 import { notedWaitEnd } from "./rate-limit-wait.ts";
-import { runRoleChild, withRoleSlot, type RoleLaunch } from "./role-child.ts";
+import { runRoleChild, withRoleSlot, type RoleHandOver, type RoleLaunch } from "./role-child.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { readPromptText, readRunFacts } from "../base/run-facts.ts";
 import { AGENT_TOOLS } from "../actions/agent-tools.ts";
@@ -20,9 +22,9 @@ import { agentEngine } from "../base/engine.ts";
 import { DEFAULT_CATEGORIES, FACTORY_CATEGORIES } from "memory-store/report-finding";
 import { readThreadRecord } from "./tool-server.ts";
 import { loadThreadRole } from "./thread-agent.ts";
-import { startThread } from "./thread-launch.ts";
+import { startThread, writeThreadRecord } from "./thread-launch.ts";
 import { ROLES, type RoleRow } from "./agent-roles.ts";
-import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
+import { callHandOverTool, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
 const agents = useInProcessAgents();
 useCoreFixture();
@@ -334,6 +336,209 @@ describe("role children in reading folders", () => {
     },
     HOST_TEST_TIMEOUT_MS,
   );
+
+  /** One turn of the played agent: what it hands over, in which order, and the provider's error that breaks it off. */
+  type PlayedTurn = { values?: Json[]; error?: string; before?: (folder: string) => void };
+
+  /** Plays `turns` on `thread`, by the contract's tool or as the JSON text of their last value; answers the prompts it got and how often it was asked outside the conversation. */
+  const playTurns = (engine: Engine, thread: SessionId, folder: string, path: "tool" | "text", turns: PlayedTurn[]) => {
+    const seen = { prompts: [] as string[], askedOutside: 0 };
+    const results = new Map<string, TurnResult>();
+    const playedItems: TranscriptItem[] = [];
+    const textResult = (value: Json | undefined): TurnResult => {
+      if (value === undefined) return { status: "failed", reason: "output_missing", message: "no text" };
+      const isFitting = checkWritten(PLANNER_DONE, value).ok;
+      return isFitting ? { status: "completed", output: value, usage: null } : { status: "failed", reason: "output_invalid", message: "does not fit" };
+    };
+    const { awaitTurn, transcript } = engine;
+    const spies = [
+      spyOn(engine, "send").mockImplementation(async (_thread, { message }) => {
+        const { values = [], error, before } = turns[seen.prompts.length] ?? {};
+        seen.prompts.push(message.map((part) => (part.type === "text" ? part.text : "")).join(""));
+        const turn = `played-${seen.prompts.length}` as TurnId;
+        if (path === "tool") for (const value of values) await callHandOverTool(PLANNER_DONE.name, thread, folder, value);
+        before?.(folder);
+        playedItems.push({ id: turn, turn, at: new Date().toISOString(), type: "user", content: [{ type: "text", text: seen.prompts.at(-1)! }] });
+        const ended: TurnResult = path === "tool" ? { status: "completed", usage: null } : textResult(values.at(-1));
+        results.set(turn, error === undefined ? ended : { status: "failed", reason: "error", message: error });
+        return turn;
+      }),
+      spyOn(engine, "awaitTurn").mockImplementation(async (turn) => results.get(turn) ?? awaitTurn(turn)),
+      spyOn(engine, "transcript").mockImplementation(async (id, options) => {
+        const { items } = await transcript(id);
+        return { items: [...items, ...playedItems].slice(options?.skip ?? 0), nextCursor: null };
+      }),
+      spyOn(engine, "handoff").mockImplementation(async () => {
+        seen.askedOutside++;
+        return { status: "failed", reason: "output_missing", message: "still no text", usage: null };
+      }),
+    ];
+    return { seen, end: () => spies.forEach((spy) => spy.mockRestore()) };
+  };
+
+  /** A run on a thread that was started with the contract's tool (`tool`) or by an older release (`text`), its turns played. */
+  const runHandOver = async (path: "tool" | "text", turns: PlayedTurn[], handOver: Partial<RoleHandOver> = {}, overrides: Partial<RoleLaunch> = {}) => {
+    const engine = await agentEngine(() => {});
+    const session = { dir: join(caseDir, "reviews"), id: "wave-session" };
+    const ran = await withRoleSlot(slotRequest(), async (slot) => {
+      const launch = roleLaunch(slot, { agentRole: "orchestrator", ...overrides });
+      await runRoleChild("orchestrator", { ...launch, cancelled: () => false });
+      const [thread] = await sessionThreads(session);
+      if (path === "tool") await writeThreadRecord(thread!, { ...(await readThreadRecord(thread!))!, contracts: [PLANNER_DONE] });
+      const played = playTurns(engine, thread!, slot.dir, path, turns);
+      try {
+        const run = await runRoleChild("orchestrator", { ...launch, handOver: { contract: PLANNER_DONE, expect: "required", ...handOver } });
+        return { run: run!, ...played.seen };
+      } finally {
+        played.end();
+      }
+    });
+    const { handOvers } = await readRunFacts({ wave: "w1" });
+    return { ...ran!, facts: handOvers };
+  };
+
+  const done = (summary: string) => ({ summary, proposals: [], goal_conflicts: [] });
+  const NOT_COUNTED = { wasMissing: false, malformed: 0, refused: 0 };
+
+  describe.each(["tool", "text"] as const)("a hand-over by a contract on the %s path", (path) => {
+    test("an accepted one is applied once and recorded", async () => {
+      const applied: unknown[] = [];
+      const { run, prompts, facts } = await runHandOver(path, [{ values: [done("first")] }], { apply: (value, id) => void applied.push({ value, id }) });
+      expect(run).toMatchObject({ end: { kind: "settled" }, handOver: { kind: "accepted", value: done("first") } });
+      expect(applied).toEqual([{ value: done("first"), id: expect.any(String) }]);
+      expect(prompts).toHaveLength(1);
+      expect(facts).toMatchObject([{ agent: "reviewer:w1", role: "orchestrator", wave: "w1", session: "wave-session", path, expect: "required", outcome: "accepted", ...NOT_COUNTED }]);
+    });
+
+    test("a required one that is missing is asked for once, then reported missing", async () => {
+      const { run, prompts, askedOutside, facts } = await runHandOver(path, []);
+      expect(run).toMatchObject({ end: { kind: "settled" }, handOver: { kind: "missing" } });
+      const timesAsked = path === "tool" ? prompts.length - 1 : askedOutside;
+      expect(timesAsked).toBe(1);
+      expect(facts).toMatchObject([{ path, outcome: "missing", ...NOT_COUNTED, wasMissing: true }]);
+    });
+
+    test("an optional one that is missing is not asked for", async () => {
+      const { run, prompts, askedOutside, facts } = await runHandOver(path, [], { expect: "optional" });
+      expect(run).toMatchObject({ end: { kind: "settled" }, handOver: { kind: "missing" } });
+      expect({ prompts: prompts.length, askedOutside }).toEqual({ prompts: 1, askedOutside: 0 });
+      expect(facts).toMatchObject([{ path, expect: "optional", outcome: "missing", ...NOT_COUNTED }]);
+    });
+
+    test("one that cannot be applied goes back to the same session, whose next one is applied", async () => {
+      const apply = (value: unknown) => {
+        if ((value as { summary: string }).summary === "bad") throw new FactoryError("invalid", "the summary is bad");
+      };
+      const { run, prompts, facts } = await runHandOver(path, [{ values: [done("bad")] }, { values: [done("good")] }], { apply });
+      expect(run.handOver).toMatchObject({ kind: "accepted", value: done("good") });
+      expect(prompts).toEqual([expect.any(String), expect.stringContaining("the summary is bad")]);
+      expect(facts).toMatchObject([{ path, outcome: "accepted", ...NOT_COUNTED, refused: 1 }]);
+    });
+
+    test("the limit of refusals ends the run as refused with the last reason", async () => {
+      const apply = () => {
+        throw new FactoryError("invalid", "never good enough");
+      };
+      const turns = Array.from({ length: 5 }, () => ({ values: [done("again")] }));
+      const { run, prompts, facts } = await runHandOver(path, turns, { apply });
+      expect(run).toMatchObject({ end: { kind: "settled" }, handOver: { kind: "refused", reason: "never good enough" } });
+      expect(prompts).toHaveLength(3);
+      expect(facts).toMatchObject([{ path, outcome: "refused", ...NOT_COUNTED, refused: 3 }]);
+    });
+
+    test("one that does not fit the contract is refused and counted as malformed", async () => {
+      const { run, facts } = await runHandOver(path, [{ values: [{ summary: 1 }] }]);
+      expect(run).toMatchObject({ end: { kind: "settled" }, handOver: { kind: "refused" } });
+      expect(facts).toMatchObject([{ path, outcome: "refused", ...NOT_COUNTED, malformed: 1 }]);
+    });
+
+    test("a run cancelled after it was handed over applies nothing and is not recorded", async () => {
+      let isCancelled = false;
+      const applied: unknown[] = [];
+      const turn = { values: [done("late")], before: () => (isCancelled = true) };
+      const { run, facts } = await runHandOver(path, [turn], { apply: (value) => void applied.push(value) }, { cancelled: () => isCancelled });
+      expect(run).toMatchObject({ end: { kind: "cancelled" }, handOver: { kind: "missing" } });
+      expect({ applied, facts }).toEqual({ applied: [], facts: [] });
+    });
+
+    test("a run that changed its folder applies nothing and is not recorded", async () => {
+      const applied: unknown[] = [];
+      const turn = { values: [done("void")], before: (folder: string) => writeFileSync(join(folder, "edited.txt"), "edit") };
+      const { run, prompts, facts } = await runHandOver(path, [turn], { apply: (value) => void applied.push(value) });
+      expect(run).toMatchObject({ edited: ["edited.txt"], handOver: { kind: "missing" } });
+      expect({ applied, facts, prompts: prompts.length }).toEqual({ applied: [], facts: [], prompts: 1 });
+    });
+  });
+
+  test("a text answer the launch's check refuses is not accepted", async () => {
+    const check = () => {
+      throw new FactoryError("invalid", "an unknown goal");
+    };
+    const { run } = await runHandOver("text", [{ values: [done("unchecked")] }], { check });
+    expect(run.handOver).toMatchObject({ kind: "refused", reason: "an unknown goal" });
+  });
+
+  const RATE_LIMIT = "429 rate_limit_error";
+
+  test("a turn that breaks off after an accepted call is applied and not run again", async () => {
+    process.env.FACTORY_RATE_LIMIT_WAIT_MS = "1";
+    const applied: unknown[] = [];
+    const { run, prompts, facts } = await runHandOver("tool", [{ values: [done("in time")], error: RATE_LIMIT }], { apply: (value) => void applied.push(value) });
+    expect(run).toMatchObject({ end: { kind: "settled", error: null }, handOver: { kind: "accepted" } });
+    expect({ applied, prompts: prompts.length }).toEqual({ applied: [done("in time")], prompts: 1 });
+    expect(facts).toMatchObject([{ outcome: "accepted" }]);
+  });
+
+  test("a turn that breaks off before its call runs again within the same opened turn", async () => {
+    process.env.FACTORY_RATE_LIMIT_WAIT_MS = "1";
+    const { run, prompts, facts } = await runHandOver("tool", [{ values: [{ summary: 1 }], error: RATE_LIMIT }, { values: [done("second run")] }]);
+    expect(run.handOver).toMatchObject({ kind: "accepted", value: done("second run") });
+    expect(prompts).toHaveLength(2);
+    expect(facts).toMatchObject([{ outcome: "accepted", ...NOT_COUNTED, malformed: 1 }]);
+  });
+
+  test("a call of the thread a dead launcher left running does not count for a one-run role's new turn", async () => {
+    const engine = await agentEngine(() => {});
+    const session = { dir: join(caseDir, "reviews"), id: "wave-session" };
+    const { createSession, interrupt } = engine;
+    let isLeftThreadRunning = true;
+    const spies: { mockRestore(): void }[] = [];
+    const run = await withRoleSlot(slotRequest(), async (slot) => {
+      const launch = roleLaunch(slot, { agentRole: "planner", handOver: { contract: PLANNER_DONE, expect: "required" } });
+      await runRoleChild("planner", launch);
+      const [left] = await sessionThreads(session);
+      // Its launcher died before it revoked the thread.
+      await writeThreadRecord(left!, { role: "planner", systemPrompt: "", values: {}, startedAt: 0, workspace: slot.dir, session, contracts: [PLANNER_DONE] });
+      spies.push(
+        spyOn(engine, "interrupt").mockImplementation(async (thread) => {
+          if (thread === left) isLeftThreadRunning = false;
+          await interrupt(thread);
+        }),
+        spyOn(engine, "createSession").mockImplementation(async (input) => {
+          if (isLeftThreadRunning) await callHandOverTool(PLANNER_DONE.name, left!, slot.dir, done("late"));
+          return createSession(input);
+        }),
+      );
+      try {
+        return await runRoleChild("planner", launch);
+      } finally {
+        spies.forEach((spy) => spy.mockRestore());
+      }
+    });
+    expect(run).toMatchObject({ end: { kind: "settled" }, handOver: { kind: "missing" } });
+    expect(isLeftThreadRunning).toBe(false);
+  });
+
+  test("a role that still answers by its output schema is recorded with its refused answers", async () => {
+    let refusalsLeft = 1;
+    const takeHandoff = () => {
+      if (refusalsLeft-- > 0) throw new FactoryError("invalid", "not yet");
+    };
+    const values = { FAKE_ORCHESTRATION: "planned" };
+    await withRoleSlot(slotRequest(), (slot) => runRoleChild("orchestrator", roleLaunch(slot, { agentRole: "orchestrator", values, outputSchema: { type: "object", properties: {} }, takeHandoff })));
+    const { handOvers } = await readRunFacts({ wave: "w1" });
+    expect(handOvers).toMatchObject([{ role: "orchestrator", path: "text", expect: "required", outcome: "accepted", ...NOT_COUNTED, refused: 1 }]);
+  });
 
   test(
     "records each run's launch facts: parts by kind, slot wait, agent time and the provider's trouble",

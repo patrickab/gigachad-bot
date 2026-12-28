@@ -198,6 +198,18 @@ def test_a_change_of_the_factory_answers_or_their_copy_compares_them(selected_st
     assert ANSWERS_COPY_CHECK in steps["openapi"]
 
 
+FACTORY_SCHEMAS = "packages/agent-factory/src/answer-schemas.ts"
+GENAI_HOST_SCHEMAS = "genai-host/src/answer-schemas.ts"
+FACTORY_MODELS = "src/lib/factory_client/generated_models.py"
+GENAI_HOST_MODELS = "src/lib/model_access/generated_models.py"
+GENERATED_TYPES = "packages/agent-factory/src/generated-answers.ts"
+
+
+@pytest.mark.parametrize("path", [FACTORY_SCHEMAS, GENAI_HOST_SCHEMAS, FACTORY_MODELS, GENAI_HOST_MODELS, GENERATED_TYPES])
+def test_a_change_of_an_answer_schema_or_a_file_generated_from_it_compares_them(selected_steps, path) -> None:
+    assert ANSWERS_COPY_CHECK in selected_steps(path, "--changed")["openapi"]
+
+
 def test_the_gate_after_a_coders_turn_checks_the_types_of_a_changed_package(selected_steps) -> None:
     steps = selected_steps("packages/agent-factory/src/base/config.ts", "--changed", "lint", "types")
 
@@ -213,6 +225,14 @@ def test_a_changed_agent_definition_runs_the_tests_of_the_factory_package(select
     assert "bun test" in steps["packages"]
 
 
+def test_a_changed_contract_of_the_agents_checks_everything_that_compiles_or_loads_it(selected_steps) -> None:
+    steps = selected_steps("agents/contracts/index.ts", "--changed")
+
+    assert set(steps) == {"types", "genai-host", "packages", "openapi"}
+    importers = ["packages/agent-factory", "packages/memory-store"]
+    assert set(re.findall(r"^-- (packages/\S+)$", steps["packages"], re.M)) == set(importers)
+    assert type_checked_packages(steps["types"]) == [*importers, "packages/merge-queue"]
+    assert "checked: genai-host pi-extensions" in steps["types"]
 @pytest.mark.parametrize("mode", ["--changed", "--affected"])
 @pytest.mark.parametrize("cases", ["fuzzyCases.json", "piModelCases.json"])
 def test_a_change_of_cases_the_two_languages_share_runs_the_tests_of_both(selected_steps, cases, mode) -> None:
@@ -297,6 +317,11 @@ MANIFESTS_CHECK = "tests/test_package_manifests.py"
         (["pyproject.toml"], [MANIFESTS_CHECK]),
         (["packages/agent-factory/src/answers.ts"], [ANSWERS_COPY_CHECK]),
         (["packages/harness-bridge/src/contract.ts"], [ANSWERS_COPY_CHECK]),
+        ([FACTORY_SCHEMAS], [ANSWERS_COPY_CHECK]),
+        ([GENAI_HOST_SCHEMAS], [ANSWERS_COPY_CHECK]),
+        ([GENERATED_TYPES], [ANSWERS_COPY_CHECK]),
+        ([FACTORY_MODELS], [API_TYPES_CHECK, ANSWERS_COPY_CHECK, MANIFESTS_CHECK]),
+        ([GENAI_HOST_MODELS], [API_TYPES_CHECK, ANSWERS_COPY_CHECK, MANIFESTS_CHECK]),
         (["src/frontend/lib/factory-answers/actions.json"], [ANSWERS_COPY_CHECK]),
         (["agents/scout.md"], [ANSWERS_COPY_CHECK]),
         (["src/frontend/lib/client/generated/openapi.ts"], [API_TYPES_CHECK]),

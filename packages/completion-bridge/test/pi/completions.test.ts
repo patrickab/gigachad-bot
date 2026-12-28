@@ -78,6 +78,22 @@ test("signed thinking_blocks go out (stream and non-stream) and come back in", a
   expect(assistant?.content[0]).toMatchObject({ type: "thinking", thinking: "let me think", thinkingSignature: "sig-1" });
 });
 
+test("a completion's usage holds the cost Pi counted for the call", async () => {
+  // The faux provider counts every call as free.
+  const models = modelsOf(faux.provider);
+  const completeForFree = models.completeSimple.bind(models);
+  models.completeSimple = async (...call) => {
+    const message = await completeForFree(...call);
+    return { ...message, usage: { ...message.usage, cost: { ...message.usage.cost, total: 0.25 } } };
+  };
+  bridge = createPiBridge({ models: async () => models });
+  faux.setResponses([fauxAssistantMessage("answer")]);
+
+  const completion = await complete({ model: "anthropic/claude-test", messages: [user("hi")] });
+
+  expect(completion.usage.cost_usd).toBe(0.25);
+});
+
 test("a tool call after text streams at tool index 0, its first delta naming the call", async () => {
   const toolCall = fauxToolCall("get_time", { timezone: "Asia/Tokyo" }, { id: "call_1" });
   faux.setResponses([fauxAssistantMessage([fauxText("checking"), toolCall], { stopReason: "toolUse" })]);

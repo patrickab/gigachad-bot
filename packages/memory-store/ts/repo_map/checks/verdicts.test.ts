@@ -1,6 +1,7 @@
+/** Tests of ./verdicts.ts: how the answer of a checking scout becomes the records of the check pass, and which it refuses. */
 import { describe, expect, test } from "bun:test";
 import type { Verdicts } from "./types.ts";
-import { parseVerdicts } from "./verdicts.ts";
+import { readVerdicts } from "./verdicts.ts";
 
 const EVIDENCE = [{ path: "src/a.ts", line: 3 }];
 const ERROR = { claim: "It always locks.", correction: "It locks on writes.", kind: "absolute", evidence: EVIDENCE };
@@ -11,50 +12,45 @@ const FINDING = {
 };
 const ABSOLUTE = { claim: "Only the store writes it.", search: "rg writeFile" };
 
-const fenced = (text: string, language = "json"): string => `\`\`\`${language}\n${text}\n\`\`\``;
-const reportOf = (block: unknown): string => fenced(JSON.stringify(block, null, 2));
-const reportOfPage = (page: unknown): string => reportOf({ pages: [page], documentation: [] });
+const typed = (answer: unknown) => ({ report: "Done.", answer });
 
-describe("parseVerdicts", () => {
-  const readable: [string, string, Verdicts][] = [
+describe("readVerdicts", () => {
+  const readable: [string, object, Verdicts][] = [
     [
-      "a block after prose and other fenced blocks",
-      ["RESULT: done", fenced('{"pages": "an example"}'), fenced("const a = 1;", "ts"), reportOfPage(CORRECTED_PAGE), "MEMORY: src/a.ts"].join("\n\n"),
+      "a corrected page",
+      { pages: [CORRECTED_PAGE], documentation: [] },
       { pages: [{ path: "src/a.ts", isCorrected: true, errors: [READ_ERROR], absolutes: [] }], wrongDocumentation: [], findings: null },
     ],
     [
       "the root overview, named '.'",
-      reportOfPage({ path: ".", verdict: "holds", errors: [], absolutes: [ABSOLUTE] }),
+      { pages: [{ path: ".", verdict: "holds", errors: [], absolutes: [ABSOLUTE] }], documentation: [] },
       { pages: [{ path: "", isCorrected: false, errors: [], absolutes: [ABSOLUTE] }], wrongDocumentation: [], findings: null },
     ],
     [
       "wrong documentation",
-      reportOf({ pages: [], documentation: [{ path: "README.md", line: 22, ...ERROR }] }),
+      { pages: [], documentation: [{ path: "README.md", line: 22, ...ERROR }] },
       { pages: [], wrongDocumentation: [{ place: { path: "README.md", line: 22 }, ...READ_ERROR }], findings: null },
     ],
     [
       "findings",
-      reportOf({ pages: [], documentation: [], findings: [FINDING] }),
+      { pages: [], documentation: [], findings: [FINDING] },
       { pages: [], wrongDocumentation: [], findings: [{ ...FINDING, boundary: [] }] },
     ],
-    ["an empty list of findings", reportOf({ pages: [], documentation: [], findings: [] }), { pages: [], wrongDocumentation: [], findings: [] }],
+    ["an empty list of findings", { pages: [], documentation: [], findings: [] }, { pages: [], wrongDocumentation: [], findings: [] }],
   ];
-  test.each(readable)("reads %s", (_case, report, verdicts) => {
-    expect(parseVerdicts(report)).toEqual(verdicts);
+  test.each(readable)("reads %s", (_case, answer, verdicts) => {
+    expect(readVerdicts(typed(answer))).toEqual(verdicts);
   });
 
-  const refused: [string, string, RegExp][] = [
-    ["a report without a json block", `Done.\n${fenced("pages", "text")}`, /no fenced json block/],
-    ["a block cut off before its end", '```json\n{ "pages": [', /not closed/],
-    ["broken JSON", fenced('{ "pages": [ }'), /no valid JSON/],
-    ["a block without pages", reportOf({ documentation: [] }), /pages is missing/],
-    ["an unknown verdict", reportOfPage({ ...CORRECTED_PAGE, verdict: "fine" }), /pages\[0\]\.verdict is "fine"/],
-    ["an unknown error kind", reportOfPage({ ...CORRECTED_PAGE, errors: [{ ...ERROR, kind: "typo" }] }), /errors\[0\]\.kind is "typo"/],
-    ["an error without evidence", reportOfPage({ ...CORRECTED_PAGE, errors: [{ ...ERROR, evidence: [] }] }), /errors\[0\]\.evidence is empty/],
-    ["evidence on line 0", reportOfPage({ ...CORRECTED_PAGE, errors: [{ ...ERROR, evidence: [{ path: "src/a.ts", line: 0 }] }] }), /evidence\[0\]\.line is 0/],
-    ["a faulty finding", reportOf({ pages: [], documentation: [], findings: [FINDING, { ...FINDING, impact: "low" }] }), /findings\[1\].*impact/],
+  const refused: [string, object, RegExp][] = [
+    ["a value that breaks the contract", { pages: [{ ...CORRECTED_PAGE, verdict: "fine" }], documentation: [] }, /pages\.0\.verdict/],
+    [
+      "a finding that breaks a rule beyond it",
+      { pages: [], documentation: [], findings: [FINDING, { ...FINDING, title: "Lock\nleaks" }] },
+      /findings\[1\].*title/,
+    ],
   ];
-  test.each(refused)("refuses %s", (_case, report, reason) => {
-    expect(() => parseVerdicts(report)).toThrow(reason);
+  test.each(refused)("refuses %s", (_case, answer, reason) => {
+    expect(() => readVerdicts(typed(answer))).toThrow(reason);
   });
 });

@@ -1,80 +1,122 @@
+"""What the reviewer's findings and the stored translations are read as."""
+
+from datetime import UTC, datetime
+import json
+from pathlib import Path
+from typing import Any
+
 import pytest
 
-from lib.factory_client.factory_workspaces import WorkspaceReview
+from lib.factory_client.factory_workspaces import SEVERITIES, WorkspaceFinding, WorkspaceReview
+from lib.factory_client.generated_models import WorkspaceReviewDone
 from lib.threads import workspace_reviews
+from lib.threads.review_translations import StoredTranslation
+
+REPOSITORY = Path("/repo")
 
 
 @pytest.mark.parametrize(
     ("finding", "expected"),
     [
-        ("src/a.tsx:12 minor: Typo in `b`", ("minor", "src/a.tsx:12", "Typo in `b`")),
-        ("src/a.py major: No line\nand two", ("major", "src/a.py", "No line\nand two")),
-        ("Something is off", (None, None, "Something is off")),
+        ("src/a.tsx:12 minor: Typo in `b`", ("minor", "src/a.tsx", 12, "Typo in `b`")),
+        ("src/a.py major: No line\nand two", ("major", "src/a.py", None, "No line\nand two")),
+        ("Something is off", ("minor", "", None, "Something is off")),
+        ("src/a.py:1 note: No severity", ("minor", "", None, "src/a.py:1 note: No severity")),
     ],
 )
 def test_a_finding_is_split_into_place_severity_and_text(finding, expected):
-    parsed = workspace_reviews._parsed(finding, None)
-    assert (parsed.severity, parsed.place, parsed.text) == expected
+    parsed = WorkspaceFinding.of_line(finding, 1, "1")
+    assert (parsed.severity, parsed.file, parsed.line, parsed.claim) == expected
+    assert (parsed.failing_scenario, parsed.fix, parsed.text) == (None, None, finding)
 
 
-def test_the_short_version_is_read_with_sentences_and_bullets():
-    digest = workspace_reviews._read_digest(
-        "**Summary:** Two bugs.\n\n1.\nProblem: The lock leaks.\nImplication: Merges hang.\n\n"
-        "2. **Problem:** The list is stale.\nImplication:\n- 3 sessions are missing\n- Counts are wrong\n",
-        2,
+def _stored_round(number: int, findings: list, digest: dict | None = None, answer: str | None = None) -> workspace_reviews.ReviewRound:
+    now = datetime.now(UTC)
+    row = {"workspace_id": "w", "number": number, "verdict": "changes", "started_at": now, "ended_at": now, "failure": None}
+    row |= {"findings": findings, "fix": None, "fixed_at": None, "reviewed_tree": None}
+    row |= {"digest": digest or {"summary": "s", "findings": {}}, "translation": answer and {"answer": answer}}
+    return workspace_reviews._shown_round(None, row, REPOSITORY, is_last=True)  # ty: ignore[invalid-argument-type]
+
+
+@pytest.fixture(name="asked")
+def asked_fixture(monkeypatch) -> list[WorkspaceFinding]:
+    """The findings a translation was asked for; none is made."""
+    asked: list[WorkspaceFinding] = []
+    monkeypatch.setattr(workspace_reviews, "_translate_once", lambda pool, key, findings, *place: asked.extend(findings))
+    return asked
+
+
+def _finding(finding_id: str) -> dict[str, Any]:
+    place = {"file": "a.py", "line": 1, "severity": SEVERITIES[-1]}
+    return {"id": finding_id, "claim": f"claim {finding_id}", "failing_scenario": None, "fix": None} | place
+
+
+def _answer(*finding_ids: str, summary: str = "Two bugs.") -> str:
+    translations = [{"finding": each, "problem": f"problem {each}", "implications": [f"follows {each}"]} for each in finding_ids]
+    return json.dumps({"summary": summary, "translations": translations})
+
+
+def test_the_lines_of_a_stored_round_get_ids_that_stay_and_differ_between_places_and_rounds():
+    lines = ["a.py:1 minor: x", "a.py:1 minor: x"]
+    first, again, second = (
+        [finding.id for finding in _stored_round(number, lines).findings] for number in (1, 1, 2)
     )
-    assert digest is not None
-    assert digest.model_dump() == {
-        "summary": "Two bugs.",
-        "findings": {
-            1: {"problem": "The lock leaks.", "implications": ["Merges hang."]},
-            2: {"problem": "The list is stale.", "implications": ["3 sessions are missing", "Counts are wrong"]},
-        },
-    }
+    assert first == again
+    assert len({*first, *second}) == 4
+
+
+def test_the_lines_of_an_older_factory_are_stored_with_the_ids_they_were_read_with():
+    done = WorkspaceReviewDone(state="done", verdict="changes", findings=["a.py:1 major: x", "off"], brief="b")
+    read, again = WorkspaceReview.of(done), WorkspaceReview.of(done)
+    shown = _stored_round(1, [finding.model_dump(mode="json") for finding in read.findings]).findings
+    assert [finding.id for finding in shown] == [finding.id for finding in again.findings]
+    assert [(finding.file, finding.claim) for finding in shown] == [("a.py", "x"), ("", "off")]
+
+
+def test_a_translation_is_shown_at_the_finding_it_names(asked):
+    shown = _stored_round(1, [_finding("one"), _finding("two"), _finding("three")], answer=_answer("unknown", "three", "one"))
+    assert shown.summary == "Two bugs."
+    assert [(finding.id, finding.problem, finding.implications) for finding in shown.findings] == [
+        ("one", "problem one", ["follows one"]),
+        ("two", None, []),
+        ("three", "problem three", ["follows three"]),
+    ]
+    assert asked == []
+
+
+def test_an_older_digest_is_shown_by_position(asked):
+    digest = {"summary": "Old", "findings": {"2": {"problem": "The lock leaks.", "implications": ["Merges hang."]}}}
+    shown = _stored_round(1, [_finding("one"), _finding("two")], digest)
+    assert (shown.summary, asked) == ("Old", [])
+    first, second = shown.findings
+    assert (first.problem, first.implications) == (None, [])
+    assert (second.problem, second.implications) == ("The lock leaks.", ["Merges hang."])
+
+
+def test_a_digest_with_titles_only_is_translated_anew(asked):
+    shown = _stored_round(1, [_finding("one")], {"summary": "Old", "titles": {"1": "Old title"}})
+    assert (shown.summary, [finding.id for finding in asked]) == (None, ["one"])
 
 
 @pytest.mark.parametrize(
     "answer",
-    [
-        "Summary: Only a summary",
-        "1.\nProblem: No summary",
-        "I cannot help with that",
-        "Summary: s\n### Finding 1\nProblem: A\n### Finding 2\nProblem: B",
-        "Summary: s\n3.\nProblem: Of no finding",
-    ],
+    ["I cannot help with that", "[]", '{"summary": "No translations"}', _answer(), _answer("unknown"), _answer("one", summary=" ")],
 )
-def test_an_answer_in_another_form_is_no_short_version(answer):
-    assert workspace_reviews._read_digest(answer, 2) is None
+def test_an_answer_that_does_not_fit_counts_as_none(asked, answer):
+    shown = _stored_round(1, [_finding("one")], answer=answer)
+    assert (shown.summary, shown.findings[0].problem) == (None, None)
+    assert [finding.id for finding in asked] == ["one"]
 
 
-@pytest.mark.parametrize(
-    ("answer", "problem", "implications"),
-    [
-        ("1.\n- Problem: A\n- Implication: B", "A", ["B"]),
-        ("**1. Problem:** A\n**Implication**: B", "A", ["B"]),
-        ("1.\nProblem: A\nImplications:\n1. B\n2. C", "A", ["B", "C"]),
-        ("1.\nProblem: `src/**/*.ts` is skipped", "`src/**/*.ts` is skipped", []),
-    ],
-)
-def test_the_short_version_is_read_in_forms_close_to_the_asked_one(answer, problem, implications):
-    digest = workspace_reviews._read_digest(f"Summary: s\n{answer}", 2)
-    assert digest is not None
-    assert digest.model_dump()["findings"] == {1: {"problem": problem, "implications": implications}}
+def test_an_unrecorded_translation_is_ignored_once_the_findings_changed(monkeypatch, asked):
+    old, new = (WorkspaceFinding.model_validate(_finding(finding_id)) for finding_id in ("old", "new"))
+    call = {"request": "r", "contract": "c", "model": "m", "usd": None, "seconds": 1.0, "at": "2026-11-19T10:00:00Z"}
+    translation = StoredTranslation.model_validate(call | {"answer": _answer("old", summary="Old")})
+    monkeypatch.setattr(workspace_reviews, "_unrecorded_translations", {"w": ([old], translation)})
 
-
-def test_an_unrecorded_short_version_is_ignored_once_the_findings_changed(monkeypatch):
-    digest = workspace_reviews._read_digest("Summary: Old\n1.\nProblem: Old problem", 1)
-    monkeypatch.setattr(workspace_reviews, "_unrecorded_digests", {"w": (["a.py:1 minor: Old"], digest)})
-    asked = []
-    monkeypatch.setattr(workspace_reviews, "_write_digest_once", lambda pool, key, findings: asked.append(findings))
-
-    def shown(finding: str):
+    def shown_summary(finding: WorkspaceFinding) -> str | None:
         review = WorkspaceReview(state="done", verdict="changes", findings=[finding], has_brief=True)
-        return workspace_reviews._unrecorded_round(None, "w", review).summary  # ty: ignore[invalid-argument-type]
+        return workspace_reviews._unrecorded_round(None, "w", REPOSITORY, review).summary  # ty: ignore[invalid-argument-type]
 
-    assert (shown("a.py:1 minor: Old"), asked) == ("Old", [])
-    assert (shown("a.py:1 minor: New"), asked) == (None, [["a.py:1 minor: New"]])
-
-
-def test_a_stored_short_version_of_the_former_shape_is_written_anew():
-    assert workspace_reviews._stored_digest({"digest": {"summary": "Old", "titles": {"1": "Old title"}}}) is None
+    assert (shown_summary(old), asked) == ("Old", [])
+    assert (shown_summary(new), asked) == (None, [new])

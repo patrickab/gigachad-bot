@@ -1,16 +1,15 @@
 // The factory's card: the readable form of a factory notice or tool result, computed by the factory. Reads it from a message's
 // details, dropping unknown fields and malformed entries.
 
+import { readSeverity, type Severity } from "@/lib/domain/severities"
 import { isRecord } from "@/lib/utils"
 
 export const CARD_KINDS = ["wave", "task", "scout", "proof", "contract", "decision", "action", "plan", "brainstorm"] as const
-export const SEVERITIES = ["blocker", "major", "minor"] as const
 
 export type FactoryCardKind = (typeof CARD_KINDS)[number]
-export type FindingSeverity = (typeof SEVERITIES)[number]
 
 export interface FactoryCardRow { label: string; text: string }
-export interface FactoryCardFinding { severity: FindingSeverity; file?: string; line?: number; text: string }
+export interface FactoryCardFinding { severity: Severity; file?: string; line?: number; text: string }
 /** `sha` is the short one. */
 export interface FactoryCardCommit { sha: string; subject: string }
 /** `commit` is absent when the task landed none. */
@@ -68,9 +67,11 @@ function row(value: unknown): FactoryCardRow | null {
 }
 
 function finding(value: unknown): FactoryCardFinding | null {
-  if (!isRecord(value) || !includes(SEVERITIES, value.severity) || !isString(value.text)) return null
+  if (!isRecord(value) || !isString(value.text)) return null
+  const severity = readSeverity(value.severity)
+  if (!severity) return null
   return {
-    severity: value.severity,
+    severity,
     text: value.text,
     ...(isString(value.file) && { file: value.file }),
     ...(isNumber(value.line) && { line: value.line }),

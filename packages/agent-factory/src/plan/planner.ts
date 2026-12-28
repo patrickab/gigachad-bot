@@ -1,7 +1,7 @@
 /**
  * The optional planner of a repository (contract planner-run): a read-only child (`runRoleChild`, role `planner`) that
- * turns the dependencies between open plans into few links, through `graph.apply`, and ends with `planner_done`, its
- * typed handoff (`PLANNER_DONE_PARAMS`).
+ * turns the dependencies between open plans into few links, through `graph.apply`, and hands over its result with the
+ * contract `PLANNER_DONE`. A run without that ends failed.
  * - Nothing waits for it: no approval, wave or landing reads this module
  * - One detached job per repository (`plannerJob`, id: the primary checkout); its lock is what makes it one run at a
  *   time. `startPlanner` writes the run's record while it holds the lock, then `planner-runner.ts` does the work
@@ -16,14 +16,15 @@
  *   `plannersDir()` alone, so one watch hears every repository
  * - The graph's text and the waiting messages come from the runner: they are read by modules above plan
  */
+import { PLANNER_DONE, type PlannerDone } from "agent-definitions/contracts";
 import { randomUUID } from "node:crypto";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { EngineError, type Engine, type SessionId } from "harness-bridge";
 import type { MessageId } from "harness-bridge/message-pools";
-import { arr, obj, str, type Static } from "harness-bridge/schema";
 import { Log, record } from "memory-store";
 import { sessionThread } from "../agents/agent-runs.ts";
+import { checkOf } from "../agents/hand-over.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { goalMap } from "../agents/context-map.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt, type RoleRun } from "../agents/role-child.ts";
@@ -44,18 +45,7 @@ import { requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { readGraph } from "./graph.ts";
 import { specificationMarkdown } from "./plan-store.ts";
 
-const PLANNER_DONE_TOOL = "planner_done";
 const FEWEST_PLANS = 2;
-
-const PLANNER_DONE_PARAMS = obj({
-  summary: str({ description: "What you changed and why, or why nothing" }),
-  proposals: arr(str(), { description: "What you did not or may not do yourself, one sentence each" }),
-  goal_conflicts: arr(obj({ goals: arr(str(), { description: "The ids of the specifications" }), conflict: str() }), {
-    description: "Goals that contradict each other, which only the owner can settle",
-  }),
-});
-/** What the agent ends its run with. */
-export type PlannerDone = Static<typeof PLANNER_DONE_PARAMS>;
 
 type AskedPlan = { id: string; name: string };
 
@@ -258,20 +248,32 @@ async function plannerBrief(run: PlannerRun, { openGraph, messages }: PlannerBri
     messages,
     header: `# Planning the links between open plans\n\nYou are asked about the plans ${askedPlanNames}. The code is in ${worktree} (the target branch, read only).`,
     request: run.request ?? undefined,
-    instruction: `Set the links of the asked plans right with graph.apply, then end the turn with ${PLANNER_DONE_TOOL}.`,
+    instruction: `Set the links of the asked plans right with graph.apply, then hand over your result with ${PLANNER_DONE.name}.`,
   });
   return composedPrompt(context);
 }
 
-/** The agent's handoff; throws why there is none. */
+/** What the agent handed over; throws why there is nothing. */
 function plannerResult(childRun: RoleRun | null): PlannerDone {
   if (childRun === null) throw new FactoryError("failed", "the planner got no reading folder");
-  const { end, edited, handoff } = childRun;
+  const { end, edited, handOver } = childRun;
   if (end.kind !== "settled") throw new FactoryError("failed", `the planner's run ended ${end.kind}: ${end.error}`);
   if (edited.length > 0) throw new FactoryError("failed", `the planner changed its worktree (${edited.join(", ")})`);
-  if (handoff === null) throw new FactoryError("failed", `the planner ended without ${PLANNER_DONE_TOOL}`);
-  return handoff as PlannerDone;
+  if (handOver.kind === "missing") throw new FactoryError("failed", `the planner ended without ${PLANNER_DONE.name}`);
+  if (handOver.kind === "refused") throw new FactoryError("failed", `the planner's ${PLANNER_DONE.name} was refused: ${handOver.reason}`);
+  return handOver.value as PlannerDone;
 }
+
+/** Each id in `goals` is a specification of the repository's brainstorm. */
+export const checkPlannerDone = checkOf(PLANNER_DONE, async ({ goal_conflicts }, { values }) => {
+  if (goal_conflicts.length === 0) return;
+  const specifications = await requireBrainstorm(values[AGENT_VALUE.plannerRepo]!).logs.specification.state();
+  const knownIds = new Set(specifications.map(({ id }) => id));
+  const unknownGoals = goal_conflicts.flatMap(({ goals }, conflictIndex) =>
+    goals.flatMap((goal, goalIndex) => (knownIds.has(goal) ? [] : [`goal_conflicts.${conflictIndex}.goals.${goalIndex}: ${goal} is no specification of the repository's brainstorm`])),
+  );
+  if (unknownGoals.length > 0) throw new FactoryError("invalid", unknownGoals.join("; "));
+});
 
 /** Runs the agent of `run` in a reading folder at the tip of the target branch; throws when it does not end done. */
 export async function runPlannerAgent(run: PlannerRun, briefing: PlannerBriefing, log: (text: string) => void): Promise<PlannerDone> {
@@ -306,7 +308,7 @@ export async function runPlannerAgent(run: PlannerRun, briefing: PlannerBriefing
       values,
       log,
       cancelled: isCancelled,
-      outputSchema: PLANNER_DONE_PARAMS,
+      handOver: { contract: PLANNER_DONE, expect: "required", check: checkPlannerDone },
     });
   });
   return plannerResult(childRun);

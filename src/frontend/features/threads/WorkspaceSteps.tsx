@@ -1,5 +1,6 @@
 // A workspace's way into its target as a list of steps, one line each, opened for more; a failed merge can be tried again.
 // A review and its fix open together, and pointing at a finding or its fix fades all others.
+// A finding shows the cheap model's problem and implication, before there are any the first lines of its claim.
 "use client"
 
 import { Check, ChevronRight, RotateCcw } from "lucide-react"
@@ -7,10 +8,11 @@ import { useState, type ReactNode } from "react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { useNowMs } from "@/hooks/useNowMs"
+import { isRejecting, SEVERITIES, SEVERITY_NAMES } from "@/lib/domain/severities"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { cn } from "@/lib/utils"
 import { GateList, overallShare, TimeLeft } from "./WorkspaceProgress"
-import { SEVERITIES, workspaceSteps, type ReviewFinding, type ReviewRound, type RoundStep, type StepState, type WorkspaceStep } from "./mergeSteps"
+import { workspaceSteps, type ReviewFinding, type ReviewRound, type RoundStep, type StepState, type WorkspaceStep } from "./mergeSteps"
 import { sessionStatusMark, useSessionRows, useThreadSessionStatus } from "./threadSessions"
 import { useSupervisedWork } from "./useSupervisedWork"
 
@@ -31,7 +33,6 @@ interface WorkspaceStepsProps {
 }
 
 const STEP_INK: Record<StepState, string> = { waiting: "text-ink-subtle", running: "text-working", merging: "text-warning", done: "text-ink", failed: "text-danger" }
-const SEVERITY_NAMES = { blocker: "Blocker", major: "Major", minor: "Minor" }
 const CLOCK_MS = 1_000
 const TEXT_STYLE = { fontSize: 12, color: "var(--ink)" }
 const OUTPUT_CLASS = "max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-elevated p-2 font-mono text-[11px] text-ink"
@@ -42,7 +43,7 @@ export function WorkspaceSteps({ threadId, workspace, isAgentWorking, onRetry, i
   const steps = workspaceSteps(workspace, isAgentWorking)
   const bodyOf = (step: WorkspaceStep): ReactNode => {
     switch (step.kind) {
-      case "review": return step.round.findings.length > 0 ? <RoundBody step={step} pointed={pointed} onPoint={setPointed} /> : null
+      case "review": return step.round.findings.length > 0 || step.round.failure ? <RoundBody step={step} pointed={pointed} onPoint={setPointed} /> : null
       case "fix": return step.round.fix ? <RoundBody step={step} pointed={pointed} onPoint={setPointed} /> : null
       case "next-review": return null
       case "merge": return mergeBody(workspace, threadId)
@@ -126,17 +127,19 @@ interface RoundBodyProps {
   onPoint: (pointed: Pointed | null) => void
 }
 
+/** A review's findings or their fixes: the summary, then the entries by severity; of a failed review its reason. */
 function RoundBody({ step: { kind, round }, pointed, onPoint }: RoundBodyProps) {
   const summary = kind === "review" ? round.summary : round.fix?.summary
+  if (round.failure) return <pre className={OUTPUT_CLASS}>{round.failure}</pre>
   const numbered = round.findings.map((finding, index) => ({ finding, number: index + 1 }))
   return <>
     {summary && <Text content={summary} />}
     {kind === "review" && !summary && round.is_summarizing && <p className="animate-pulse">Summarizing…</p>}
-    {[...SEVERITIES, null].map((severity) => {
+    {SEVERITIES.map((severity) => {
       const members = numbered.filter(({ finding, number }) => finding.severity === severity && (kind === "review" || outcomeOf(round, number)))
       if (members.length === 0) return null
-      return <section key={severity} aria-label={severity ? SEVERITY_NAMES[severity] : "Other"}>
-        {severity && <h3 className={cn("mb-1", severity === "minor" ? "text-ink-subtle" : "text-danger")}>{SEVERITY_NAMES[severity]}</h3>}
+      return <section key={severity} aria-label={SEVERITY_NAMES[severity]}>
+        <h3 className={cn("mb-1", isRejecting(severity) ? "text-danger" : "text-ink-subtle")}>{SEVERITY_NAMES[severity]}</h3>
         <div className="space-y-1.5">
           {members.map(({ finding, number }) => {
             const own = { round: round.number, finding: number }
@@ -159,10 +162,11 @@ function outcomeOf(round: ReviewRound, number: number) {
   return round.fix?.outcomes.find((outcome) => outcome.finding === number)
 }
 
-function Finding({ finding: { problem, implications, text, place }, number }: { finding: ReviewFinding; number: number }) {
+function Finding({ finding: { problem, implications, claim, file, line }, number }: { finding: ReviewFinding; number: number }) {
   const [isOpen, setOpen] = useState(false)
-  const short = problem ? [`**Problem:** ${problem}`, implicationText(implications)] : [text]
-  const details = isOpen ? [problem ? text : "", place ? `\`${place}\`` : ""] : []
+  const short = problem ? [`**Problem:** ${problem}`, implicationText(implications)] : [claim]
+  const place = line ? `${file}:${line}` : file
+  const details = isOpen ? [problem ? claim : "", place ? `\`${place}\`` : ""] : []
   const toggle = () => {
     // Marking text to copy it ends in a click too
     if (window.getSelection()?.isCollapsed !== false) setOpen(!isOpen)

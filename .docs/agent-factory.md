@@ -88,6 +88,7 @@ From its start, or its wait for other waves, through syncs, conflicts, review an
 
 - **Stages** of a wave: the frontend takes them from the
   factory's answer types (`agent-factory/answers`, a committed copy in `src/frontend/lib/factory-answers/`, beside `actions.json`, the `factory actions --json` that `factoryParams.test.tsx` checks the UI's call params against, and `action-names.ts`, the `FactoryActionName` union of those actions; `scripts/sync-factory-answers.sh` writes them from `packages/agent-factory` of the same checkout, and the `openapi` check fails while one is stale).
+- **Generated models**: an answer with a schema in `packages/agent-factory/src/answer-schemas.ts` has its Python model (`src/lib/factory_client/generated_models.py`) and its published type (`generated-answers.ts`, part of `agent-factory/answers`) generated from it by the same script. The other published types are hand-written in `answers.ts`; an answer Python reads gets a schema, never a hand-written mirror.
 - **A task outside a wave** always runs in the fast lane: no reviewer, it merges straight into its target once its gates
   pass. A task state the frontend does not know (one stored by an older factory) shows as a neutral "Unknown state".
 
@@ -717,6 +718,8 @@ thread-workspaces).
     come back to it as injected context, never as a user message
     - Changes requested: it fixes the valid findings and has them reviewed again. After the third review without approval it
       stops and the user decides; the backend refuses a fourth until the user wrote or clicked again. A message before that leaves the count alone
+    - The review itself failed: nothing was judged, so no fix, report or merge follows. The agent is told why and asks again with
+      the same brief. It counts as one of the three reviews, and after the third, or with the merge on hold, the user decides
     - Approved: it fixes what is left, then the merge follows by itself, with the gates
     - Before it goes on it reports each finding as fixed or rejected (`report_fixes`), which the popover links to the finding
     - An approval holds until the worktree or the target changes: asked for again after a called-off merge, the merge follows

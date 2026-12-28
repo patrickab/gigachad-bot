@@ -10,7 +10,7 @@ import type { WaveFile } from "../wave/wave-record.ts";
 import { listWaves } from "../wave/wave-store.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { isPlanLanded } from "../plan/plan-store.ts";
-import { scenario, verdict, write, type Case, type Script } from "./scenario-kit.ts";
+import { CLOSING, isAskedForWaveTexts, isClosingAnswer, scenario, verdict, WAVE_TEXTS, write, type Case, type Script } from "./scenario-kit.ts";
 
 const UPSTREAM = "feat: add shared";
 const SLOW = "feat: add slow";
@@ -21,18 +21,15 @@ const CHANGES: Record<string, { path: string; content: string }> = {
   [SLOW]: { path: "slow.txt", content: "slow\n" },
   [DEPENDENT]: { path: "shared.txt", content: "one, extended\n" },
 };
-const CLOSING = JSON.stringify({ summary: "one task", plan_complete: false, decisions: [{ key: "one-task", decision: "one task", reason: "one file" }] });
-/** What a later turn ends with, which passes on a sync or a handoff. */
-const RELAYED = JSON.stringify({ done: "nothing to pass on" });
 
 const dependentQueued = Promise.withResolvers<void>();
 const dependentBuilt = Promise.withResolvers<void>();
 const dependentMerged = Promise.withResolvers<void>();
 
 const orchestrate: Script = ({ prompt }) => {
-  if (prompt.includes("Write its changelog entry")) return "- The file is there";
+  if (isAskedForWaveTexts(prompt)) return WAVE_TEXTS;
   const briefPath = prompt.match(/its brief is in (\S+),/)?.[1];
-  if (briefPath === undefined) return RELAYED;
+  if (briefPath === undefined) return undefined;
   const title = readFileSync(briefPath, "utf8").match(/^# Wave \S+: (.+)$/m)![1];
   return [{ name: "factory", args: { action: "waves.add", tasks: [{ key: "x", title, request: `BUILD ${title}` }] } }];
 };
@@ -116,5 +113,5 @@ scenario(
     const outcomes = waves.map(({ fold }) => [fold.title, fold.stage, fold.conflicts.length, fold.tasks.length]);
     expect(outcomes.sort()).toEqual(titles.map((title) => [title, "merged", 0, 1]));
   },
-  { afterTool: ({ role }) => (role === "orchestrator" ? CLOSING : undefined) },
+  { afterTool: ({ role, prompt }) => (role === "orchestrator" && !isClosingAnswer(prompt) ? CLOSING : undefined) },
 );

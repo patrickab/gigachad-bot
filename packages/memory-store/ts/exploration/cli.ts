@@ -1,7 +1,8 @@
 /** The command line `memory-store exploration ...`: start an exploration, add, check, close and report its findings. */
 import { randomUUID } from "node:crypto";
 import { parseArgs } from "node:util";
-import { MemoryStoreError } from "../plugin-kit.ts";
+import { FINDING_OUTCOMES } from "agent-definitions/contracts";
+import { jsonBlockRules, MemoryStoreError } from "../plugin-kit.ts";
 import {
   applyExplainerReport, explainerBrief, explorationTool, isJudgementDue, leftToCleanUp, readFindings, renderOverview, renderReport, reopenFindings,
   resolveFindings, startExploration, type ExplainerRun, type Resolution,
@@ -144,7 +145,8 @@ const COMMANDS: Record<string, Command> = {
       const run = explainerRun(invocation);
       const { root } = invocation.values;
       const ids = run.ids.length > 0 ? run.ids : await dueFindingIds(run, root);
-      return explainerBrief({ ...run, ids }, { root });
+      const brief = await explainerBrief({ ...run, ids }, { root });
+      return [brief, ...jsonBlockRules(FINDING_OUTCOMES)].join("\n");
     },
   },
   explain: {

@@ -680,6 +680,136 @@ def test_a_targets_answer_of_an_unknown_shape_is_a_broken_upstream_contract(fold
         asyncio.run(factory_workspaces.list_targets(folders[0]))
 
 
+def test_a_workspace_of_an_older_release_lacks_only_what_that_release_does_not_answer(client, folders, factory):
+    thread_id = _start(client, folders)
+    # Without `fullRun`, `startCommit` and the conflict's `since` and `toldFiles`
+    factory.view |= {"state": "conflict", "conflict": CONFLICT}
+
+    answer = client.get(f"/api/threads/{thread_id}/workspace")
+
+    assert answer.status_code == 200, answer.text
+    workspace = answer.json()["workspace"]
+    assert workspace["conflict"] == CONFLICT
+    assert (workspace["full_run"], workspace["start_commit"]) == (None, None)
+
+
+def test_a_full_run_of_an_older_release_has_no_proof(folders, factory):
+    factory.view |= {"state": "landed", "fullRun": {"state": "running", "failing": None, "fixTask": None}}
+
+    workspace = asyncio.run(factory_workspaces.get_workspace(WORKSPACE_ID))
+
+    assert workspace.full_run is not None
+    assert workspace.full_run.proof is None
+
+
+@pytest.mark.parametrize(
+    ("action", "answer"),
+    [
+        ("workspaces.get", {"id": WORKSPACE_ID, "title": "without the rest"}),
+        ("workspaces.list", {"version": 1}),
+        ("workspaces.sync", None),
+    ],
+)
+def test_a_workspace_answer_without_a_required_field_is_a_broken_upstream_contract(monkeypatch, action, answer):
+    async def answer_incompletely(*_args: object) -> object:
+        return answer
+
+    monkeypatch.setattr(factory_cli, "factory_call", answer_incompletely)
+    reads = {
+        "workspaces.get": lambda: factory_workspaces.get_workspace(WORKSPACE_ID),
+        "workspaces.list": factory_workspaces.list_workspaces,
+        "workspaces.sync": lambda: factory_workspaces.sync_workspace(WORKSPACE_ID),
+    }
+
+    with pytest.raises(UpstreamContractError):
+        asyncio.run(reads[action]())
+
+
+REVIEW_FINDING = {
+    "id": "f1",
+    "file": "a.py",
+    "line": 1,
+    "severity": "major",
+    "claim": "x",
+    "failing_scenario": "Save twice",
+    "fix": "Lock it",
+}
+
+
+@pytest.mark.parametrize(
+    ("last_land", "shown_last_land"),
+    [
+        ({"ok": True, "commit": "c0ffee"}, {"ok": True, "commit": "c0ffee", "reason": None, "detail": None}),
+        (
+            {"ok": False, "reason": "gates", "detail": "lint failed"},
+            {"ok": False, "commit": None, "reason": "gates", "detail": "lint failed"},
+        ),
+    ],
+    ids=["landed", "failed"],
+)
+@pytest.mark.parametrize(
+    ("review", "shown_review"),
+    [
+        (
+            {"state": "running"},
+            {"state": "running", "verdict": None, "findings": [], "failure": None, "has_brief": False},
+        ),
+        (
+            {
+                "state": "done",
+                "verdict": "changes",
+                "findings": ["a.py:1 major: x"],
+                "typedFindings": [REVIEW_FINDING],
+                "failure": None,
+                "brief": "secret",
+            },
+            {
+                "state": "done",
+                "verdict": "changes",
+                "findings": [REVIEW_FINDING | {"unchanged": None}],
+                "failure": None,
+                "has_brief": True,
+            },
+        ),
+        (
+            {"state": "done", "verdict": "changes", "findings": ["it broke"], "typedFindings": [], "failure": "it broke"},
+            {"state": "done", "verdict": None, "findings": [], "failure": "it broke", "has_brief": False},
+        ),
+    ],
+    ids=["reviewing", "reviewed", "review-failed"],
+)
+def test_the_json_of_a_threads_workspace_has_these_fields_and_no_other(
+    client, folders, factory, last_land, shown_last_land, review, shown_review
+):
+    thread_id = _start(client, folders)
+    conflict = CONFLICT | {"since": "c0ffee", "toldFiles": ["a.py"]}
+    factory.view |= {"startCommit": "abc", "conflict": conflict, "lastLand": last_land, "review": review, "commitMessage": "m"}
+
+    workspace = client.get(f"/api/threads/{thread_id}/workspace").json()["workspace"]
+
+    # The rounds have a contract of their own.
+    assert {name: value for name, value in workspace.items() if name != "review_rounds"} == {
+        "id": WORKSPACE_ID,
+        "title": "work",
+        "repo": str(folders[0]),
+        "branch": "ws/work",
+        "target": "master",
+        "path": str(folders[1]),
+        "state": "open",
+        "behind": 0,
+        "start_commit": "abc",
+        "conflict": CONFLICT,
+        "last_land": shown_last_land,
+        "review": shown_review,
+        "full_run": None,
+        "follow_up": None,
+        "has_uncommitted_changes": False,
+        "has_unmerged_work": False,
+        "gate_progress": None,
+    }
+    assert "review_rounds" in workspace
+
+
 def test_the_end_notice_of_a_landing_names_the_work_that_stayed_on_the_branch(client, folders, factory, pool):
     thread_id = _start(client, folders)
     factory.end("landed")

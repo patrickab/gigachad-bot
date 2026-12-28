@@ -5,14 +5,18 @@
  * - `regeneratedShapes` keeps `answer-shapes.json`, the samples' key paths, from losing a break unless its version was raised
  * - Every sample is deterministic (fixed ids and clock) and JSON-safe
  */
+import type { Finding } from "agent-definitions/contracts";
 import type { Item } from "memory-store";
+import { answeredFinding } from "../task/findings.ts";
+import { minorFindings } from "../task/state.ts";
 import type { TaskView } from "../answers.ts";
-import { ANSWER_VERSIONS, WORKSPACE_ACTIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type StandstillFigure, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormDetails, type BrainstormLook, type BrainstormSlimAnswer, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkspacesListAnswer, type WorkspaceView, type FiguresExport } from "../answers.ts";
+import { ANSWER_VERSIONS, WORKSPACE_ACTIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type StandstillFigure, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormDetails, type BrainstormLook, type BrainstormSlimAnswer, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkNode, type WorkspacesListAnswer, type WorkspaceView, type FiguresExport } from "../answers.ts";
 import type { EndedFold } from "../wave/wave-record.ts";
 import type { ProofView } from "../central-worktree/central.ts";
 import type { PlanStanding } from "../plan/plan-standing.ts";
 import { brainstormGraph, type GraphAgentInput, type GraphTaskInput } from "../plan/brainstorm-graph.ts";
 import { workGraph } from "../plan/work-graph.ts";
+import { unheld } from "../wave-graph/waiting.ts";
 import { planNameOf } from "../wave/wave-store.ts";
 import { planDetails, slimAnswer } from "./brainstorm-settled.ts";
 import { planStageFields, specificationState } from "./plan-answer.ts";
@@ -191,10 +195,11 @@ export const review = (verdict: "approved" | "rejected" | "failed", findings: Wa
   wallMs: 360_000,
 });
 
-export const FINDINGS: WaveView["reviews"][number]["findings"] = [
-  { severity: "major", file: "src/wave/wave-runner.ts", line: 309, text: "A wave whose tasks can never start\nstays building forever." },
-  { severity: "minor", file: "src/task/tasks.ts", line: null, text: "tasks.start can put a task onto a wave's central branch." },
+const REVIEW_FINDINGS: Finding[] = [
+  { id: "5e0f7a21", severity: "major", file: "src/wave/wave-runner.ts", line: 309, claim: "A wave whose tasks can never start\nstays building forever.", failing_scenario: "Its only task waits for a cancelled one.", fix: "Block the wave." },
+  { id: "c41b9d08", severity: "minor", file: "src/task/tasks.ts", line: null, claim: "tasks.start can put a task onto a wave's central branch.", failing_scenario: null, fix: "Refuse that branch." },
 ];
+export const FINDINGS = REVIEW_FINDINGS.map(answeredFinding);
 
 const PROOF_ID = "9c1d2e3f-aaaa-4bbb-8ccc-dddddddddddd";
 
@@ -357,10 +362,10 @@ function brainstormSample(look: BrainstormLook): BrainstormAnswer {
   const planAgents: GraphAgentInput[] = planView().agents.map((run) => ({ run: { ...run, usage: cachedUsage }, lastFact: "2025-01-02T09:55:00.000Z", planName: PLAN_NAME }));
   const graph = brainstormGraph({ logs: look.logs, plans: [{ planName: PLAN_NAME, status: "building" }, { planName: WAITING_PLAN_NAME, status: "planned" }], waves, tasks: [], agents: [...waveAgents, ...planAgents] });
   const standings = new Map<string, PlanStanding>([
-    ["plan-1", { ...RUNNING_STANDING, isStarted: true }],
-    ["plan-2", { state: "waiting", why: `it waits for wave ${building.view.tag} of plan ${PLAN_NAME}`, after: [{ id: "plan-1", reason: WAITING_REASON, fulfilled: false }], isStarted: false }],
+    ["plan-1", { ...unheld("running"), after: [], isStarted: true }],
+    ["plan-2", { state: "waiting", why: `it waits for wave ${building.view.tag} of plan ${PLAN_NAME}`, cause: "dependency", waitsFor: [building.view.id], after: [{ id: "plan-1", reason: WAITING_REASON, fulfilled: false }], isStarted: false }],
   ]);
-  const workTasks = building.view.tasks.map((row) => ({ ...row, failure: null }));
+  const workTasks = building.view.tasks.map((row) => ({ ...row, reason: null, failure: null }));
   const work = workGraph({ logs: look.logs, standings, waves: [{ ...building.view, isStarted: true, isBuilt: false, isProofRunning: false, tasks: workTasks }], upstreams: new Map() });
   return { ...look, version: ANSWER_VERSIONS["brainstorm.get"], graph, work };
 }
@@ -370,7 +375,9 @@ function endedPlanSample(look: BrainstormLook): BrainstormAnswer {
   const point = { id: "point-1", key: "handover", kind: "handover", state: "open", text: "The docs name the old command.", file: "", line: 0, waveId: WAVE_ID, wave: "factory/w1", task: "docs", why: "", from: ["plan-1"] };
   const feedback = { id: "feedback-1", kind: "runtime", what: "The suite ran twice.", cost: "4 min", suggestion: "Run the changed file alone.", task: "docs", wave: "factory/w1", from: ["plan-1"] };
   const answer = brainstormSample({ ...look, logs: { ...look.logs, point: brainstormLog(point), feedback: brainstormLog(feedback) } });
-  const nodes = answer.work.nodes.map((node) => (node.id === "plan-1" ? { ...node, state: "done" as const } : node));
+  // No plan waits for a wave of the ended one, which the slim answer would keep: its committed shape holds plans alone.
+  const planNode = (node: WorkNode): WorkNode => ({ ...node, waitsFor: [], state: node.id === "plan-1" ? "done" : node.state });
+  const nodes = answer.work.nodes.map((node) => (node.kind === "plan" ? planNode(node) : node));
   const graphNodes = answer.graph.nodes.map((node) => (node.span?.end === null ? { ...node, span: { ...node.span, end: "2025-01-02T10:40:00.000Z" } } : node));
   return { ...answer, graph: { ...answer.graph, nodes: graphNodes }, work: { nodes } };
 }
@@ -382,10 +389,13 @@ function detailsSample(answer: BrainstormAnswer): BrainstormDetails {
   };
 }
 
+/** The standing wave after a rejecting review, for the published shape of findings. */
+const REJECTED_WAVE: WaveView = { ...STANDING_WAVE, reviews: [review("rejected", FINDINGS)], minors: minorFindings(2, REVIEW_FINDINGS) };
+
 function wavesListSample(look: BrainstormLook): WavesListAnswer {
   // The tree holds no workspace row: the committed shapes of `tree.now[]` come from wave rows.
   const input: TreeInput = { ...LISTED_INPUT, brainstorm: look };
-  return { version: ANSWER_VERSIONS["waves.list"], waves: [...LISTED.map((listed) => listed.view), STANDING_WAVE], orchestrators: [], plans: [...input.plans], tree: factoryTree(input, NOW), agents: agentTable(input, NOW), brainstormRef: { repo: look.repo, store: look.store }, brainstorm: brainstormSample(look), workspaces: workspacesListSample().workspaces };
+  return { version: ANSWER_VERSIONS["waves.list"], waves: [...LISTED.map((listed) => listed.view), REJECTED_WAVE], orchestrators: [], plans: [...input.plans], tree: factoryTree(input, NOW), agents: agentTable(input, NOW), brainstormRef: { repo: look.repo, store: look.store }, brainstorm: brainstormSample(look), workspaces: workspacesListSample().workspaces };
 }
 
 function planSample(): PlanAnswer {
@@ -548,6 +558,10 @@ function insightRunFacts(): RunFacts {
       { at: "2025-01-02T10:00:00.000Z", endedAt: "2025-01-02T10:04:00.000Z", wave: WAVE_ID, plan: PLAN, session: SESSION, reason: "started", outcome: "settled", usage: { input: 100, output: 6000, cacheRead: 40_000, cacheWrite: 9000, cost: 0.9 }, acted: true },
       { at: "2025-01-02T10:26:00.000Z", endedAt: "2025-01-02T10:27:00.000Z", wave: WAVE_ID, plan: PLAN, session: SESSION, reason: "handoff_overdue", outcome: "settled", usage: { input: 50, output: 2000, cacheRead: 50_000, cacheWrite: 1000, cost: 0.3 }, acted: false },
     ],
+    handOvers: [
+      { at: "2025-01-02T10:30:00.000Z", agent: `orchestrator:${WAVE_ID}`, role: "orchestrator", wave: WAVE_ID, plan: PLAN, session: SESSION, path: "tool", expect: "required", outcome: "accepted", wasMissing: true, malformed: 0, refused: 1 },
+      { at: "2025-01-02T09:58:00.000Z", agent: "planner", role: "planner", wave: null, plan: PLAN, session: SESSION, path: "text", expect: "required", outcome: "accepted", wasMissing: false, malformed: 1, refused: 0 },
+    ],
     commands: commandFacts(storeCoder),
     agentReadings: AGENT_READINGS,
     machineSamples: MACHINE_SAMPLES,
@@ -593,7 +607,15 @@ const WORKSPACE: WorkspaceView = {
   behind: 2,
   conflict: null,
   lastLand: { ok: false, reason: "gates", detail: "bun run types: src/login.ts(12,3): error TS2322" },
-  review: { state: "done", verdict: "changes", findings: ["src/login.ts:12 major: the password is logged"], brief: "The form must keep the typed name after a failed login; no retry limit is deliberate." },
+  review: {
+    state: "done",
+    verdict: "changes",
+    findings: ["src/login.ts:12 major: the password is logged"],
+    typedFindings: [{ id: "f3a91c07", file: "src/login.ts", line: 12, severity: "major", claim: "the password is logged", failing_scenario: "A failed login writes the password into the server log.", fix: "Log the user name only." }],
+    failure: null,
+    brief: "The form must keep the typed name after a failed login; no retry limit is deliberate.",
+    reviewedTree: "4b7e2d9c1a5f8036e2b4c6d8f0a1b3c5d7e9f102",
+  },
   commitMessage: "Keep the typed name after a failed login\n\nThe form no longer clears it.",
   fullRun: null,
   createdAt: "2025-01-02T09:00:00.000Z",

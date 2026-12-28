@@ -3,15 +3,16 @@
  * through all modules, and what it finds goes into the run's exploration, which the caller has started.
  */
 import { join } from "node:path";
+import { CODE_FINDINGS, MAX_WORKFLOWS, WORKFLOW_LIST } from "agent-definitions/contracts";
 import { addFindings } from "memory-store/exploration";
+import { readAnswer, type AgentAnswer } from "../../plugin-kit.ts";
 import { trackedFiles } from "../git.ts";
 import { isInScope } from "../scouting/measure.ts";
-import { lastJsonBlock, listAt, objectAt, REPORT_SHAPE_RULES, textAt } from "../scouting/report-block.ts";
 import { effortLines, findingCountLine, leftOverText, onOneLine, pathListLines, scoutFailureLines } from "../scouting/report-lines.ts";
 import type { ScoutJob } from "../scouting/scout-rounds.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
-import { FINDING_RULES, FINDINGS_FORM, findingsAt, knownFindingsRules, MAP_RULES } from "./findings.ts";
+import { FINDING_EXAMPLES, FINDING_RULES, findingProposals, knownFindingsRules, MAP_RULES } from "./findings.ts";
 import { acceptIfReadable, collectOpenJobs, pathsOfJob, runRecordedJobs, WORKFLOW_LIST_LABEL } from "./recorded-jobs.ts";
 import { readScoutLog } from "./records.ts";
 import type {
@@ -27,7 +28,6 @@ import type {
   WorkflowPlan,
 } from "./types.ts";
 
-const MAX_WORKFLOWS = 20;
 const NO_REASONS: ReadonlyMap<string, string> = new Map();
 
 type WorkflowListJob = Extract<ExplorationJob, { kind: "workflow-list" }>;
@@ -181,24 +181,28 @@ function recordedPass(run: WorkflowRun, jobs: readonly ExplorationJob[], refused
     prepare: async (paths, _deliveryDirectory, refusedBefore) => {
       const [path] = paths;
       const refusal = refusedBefore.get(path) ?? refusedEarlier.get(path) ?? null;
-      const task = await taskOf(run, jobOf(paths), refusal);
-      return { task: task.join("\n"), length: "full" };
+      const job = jobOf(paths);
+      const task = await taskOf(run, job, refusal);
+      return { task: task.join("\n"), answer: job.kind === "workflow-list" ? WORKFLOW_LIST : CODE_FINDINGS };
     },
-    accept: (job, report, scoutId) => acceptReport(run, job, report, scoutId),
+    accept: (job, given, scoutId) => acceptAnswer(run, job, given, scoutId),
   };
 }
 
-async function acceptReport(run: WorkflowRun, job: ExplorationJob, report: string, scoutId: string): Promise<ReportVerdict> {
-  const blockOfReport = (): Record<string, unknown> => objectAt(lastJsonBlock(report), "the block");
+// Reading an answer
+
+async function acceptAnswer(run: WorkflowRun, job: ExplorationJob, given: AgentAnswer, scoutId: string): Promise<ReportVerdict> {
   if (job.kind === "workflow-list") {
     const files = new Set(await trackedFiles(run.options.repositoryDir));
-    return acceptIfReadable(
-      () => workflowsAt(blockOfReport().workflows, "workflows", job.scope, files),
-      async (workflows) => ({ kind: "accepted", missed: new Map(), workflows }),
-    );
+    const readWorkflows = () => {
+      const { workflows } = readAnswer(WORKFLOW_LIST, given);
+      checkWorkflows(workflows, job.scope, files);
+      return workflows;
+    };
+    return acceptIfReadable(readWorkflows, async (workflows) => ({ kind: "accepted", missed: new Map(), workflows }));
   }
   return acceptIfReadable(
-    () => findingsAt(blockOfReport().findings, "findings"),
+    () => findingProposals(readAnswer(CODE_FINDINGS, given).findings),
     async (findings) => {
       const added = await addFindings(run.options.exploration, findings, `scout:${scoutId}`, { root: run.store.root });
       run.findingCount += added.length;
@@ -207,25 +211,17 @@ async function acceptReport(run: WorkflowRun, job: ExplorationJob, report: strin
   );
 }
 
-/** Throws an Error naming the first entry that breaks a rule of WORKFLOWS_FORM. */
-function workflowsAt(value: unknown, place: string, scope: readonly string[], files: ReadonlySet<string>): Workflow[] {
-  const workflows = listAt(value, place, (entry, entryPlace) => workflowAt(entry, entryPlace, scope, files));
-  if (workflows.length > MAX_WORKFLOWS) throw new Error(`${place} has ${workflows.length} entries, expected at most ${MAX_WORKFLOWS}`);
+/** Throws an Error naming the first workflow that breaks a rule beyond the contract. */
+function checkWorkflows(workflows: readonly Workflow[], scope: readonly string[], files: ReadonlySet<string>): void {
+  for (const [index, { paths }] of workflows.entries()) {
+    const unknownPath = paths.find((path) => !files.has(path));
+    if (unknownPath !== undefined) throw new Error(`workflows[${index}].paths: ${unknownPath} is no tracked file of the repository`);
+    const isThroughScope = paths.some((path) => isInScope(path, scope));
+    if (!isThroughScope) throw new Error(`workflows[${index}].paths names no file in ${scope.join(", ")}`);
+  }
   const names = namesOf(workflows);
   const repeatedName = names.find((name, index) => names.indexOf(name) !== index);
-  if (repeatedName !== undefined) throw new Error(`${place} names ${JSON.stringify(repeatedName)} more than once`);
-  return workflows;
-}
-
-function workflowAt(value: unknown, place: string, scope: readonly string[], files: ReadonlySet<string>): Workflow {
-  const entry = objectAt(value, place);
-  const paths = listAt(entry.paths, `${place}.paths`, textAt);
-  const unknownPath = paths.find((path) => !files.has(path));
-  if (unknownPath !== undefined) throw new Error(`${place}.paths: ${unknownPath} is no tracked file of the repository`);
-  if (paths.length === 0) throw new Error(`${place}.paths is empty, expected at least the file it starts in`);
-  const isThroughScope = paths.some((path) => isInScope(path, scope));
-  if (!isThroughScope) throw new Error(`${place}.paths names no file in ${scope.join(", ")}`);
-  return { name: textAt(entry.name, `${place}.name`), description: textAt(entry.description, `${place}.description`), paths };
+  if (repeatedName !== undefined) throw new Error(`workflows names ${JSON.stringify(repeatedName)} more than once`);
 }
 
 async function taskOf(run: WorkflowRun, job: ExplorationJob, refusal: string | null): Promise<string[]> {
@@ -251,8 +247,7 @@ function listingTask(scope: readonly string[], explored: readonly Workflow[], ex
     ...exploredLines(explored),
     ...MAP_RULES,
     ...LISTING_RULES,
-    ...REPORT_SHAPE_RULES,
-    ...WORKFLOWS_FORM,
+    ...WORKFLOW_EXAMPLE,
   ];
 }
 
@@ -275,8 +270,7 @@ function exploringTask(
     ...TRACING_RULES,
     ...FINDING_RULES,
     ...knownRules,
-    ...REPORT_SHAPE_RULES,
-    ...FINDINGS_FORM,
+    ...FINDING_EXAMPLES,
   ];
 }
 
@@ -343,14 +337,11 @@ const EXAMPLE_WORKFLOW: Workflow = {
   paths: ["src/web/composer.ts", "src/routes/messages.ts", "src/chats/store.ts"],
 };
 
-const WORKFLOWS_FORM = [
-  "```json",
-  ...JSON.stringify({ workflows: [EXAMPLE_WORKFLOW] }, null, 2).split("\n"),
-  "```",
+const WORKFLOW_EXAMPLE = [
+  "One workflow of a list, as an example:",
   "",
-  `- \`workflows\`: at most ${MAX_WORKFLOWS}, the weightiest first; \`[]\` when there is none`,
-  "- `name`: short, in the words of who triggers it, and used once",
-  "- `description`: one or two sentences, from the trigger to the result",
-  "- `paths`: the file it starts in, then the main files it runs through; tracked files relative to the repository's root, no directories",
+  "```json",
+  ...JSON.stringify(EXAMPLE_WORKFLOW, null, 2).split("\n"),
+  "```",
   "",
 ];

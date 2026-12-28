@@ -262,8 +262,11 @@ deploy_areas() {
     fi
     while IFS= read -r path; do
         [[ -z $path ]] && continue
-        # agents/ is part of the factory's release
-        if [[ $path == agents/* || $path == packages/agent-factory/* || $path == packages/merge-queue/* ]]; then
+        # agents/ is part of the factory's release; genai-host loads its contracts too.
+        if [[ $path == agents/*.ts || $path == agents/package.json ]]; then
+            genai_host=true
+            factory=true
+        elif [[ $path == agents/* || $path == packages/agent-factory/* || $path == packages/merge-queue/* ]]; then
             factory=true
         elif [[ $path == genai-host/* || $path == packages/* ]]; then
             genai_host=true

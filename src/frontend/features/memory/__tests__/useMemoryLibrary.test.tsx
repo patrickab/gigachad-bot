@@ -18,7 +18,7 @@ vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => undo }))
 
 const WHY = WINDOW_EDIT_REASON
 const fact = (id: string, text: string, at: string): TopicFact => ({ id, text, at, by: "user", why: "told" })
-const node = (path: string, descriptor: string, factCount: number, children: TopicNode[] = []): TopicNode => ({ path, descriptor, factCount, children })
+const node = (path: string, descriptor: string, factCount: number, children: TopicNode[] = []): TopicNode => ({ path, descriptor, factCount, pinned: false, children })
 const TREE = [node("coding", "How the user codes", 0, [node("coding/python", "Python habits", 2)])]
 
 beforeEach(() => {
