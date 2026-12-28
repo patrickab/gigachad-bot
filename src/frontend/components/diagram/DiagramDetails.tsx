@@ -16,7 +16,6 @@ const PANEL_ROOM_PX = PANEL_WIDTH_PX + 20
 const SHEET_HEIGHT_SHARE = 0.5
 
 interface DiagramDetailsProps {
-  /** The diagram. */
   children: ReactNode
   /** Null closes the panel. Keyed by item, another item's details start afresh and at the top. */
   details: ReactNode | null
@@ -27,13 +26,11 @@ interface DiagramDetailsProps {
   onClose: () => void
   /** Accessible name of the panel. */
   label: string
-  /** What in the diagram gets the focus when the panel closes; without it, or for null, the element that had it last. */
-  focusAfterClose?: (diagram: HTMLElement) => HTMLElement | null
 }
 
 type PanelContent = Pick<DiagramDetailsProps, "details" | "title" | "actions">
 
-/** The given content while there are details, afterwards the last one that had any. */
+/** Returns the given content while it has details, afterwards the last one that did. */
 function useLastShownContent({ details, title, actions }: PanelContent): PanelContent {
   const [lastShown, setLastShown] = useState<PanelContent>({ details, title, actions })
   const isUnchanged = lastShown.details === details && lastShown.title === title && lastShown.actions === actions
@@ -44,7 +41,7 @@ function useLastShownContent({ details, title, actions }: PanelContent): PanelCo
 }
 
 /** Keeps the focus inside the box when the panel closes or new `content` lacks the control that had it. */
-function useFocusKeeping(isOpen: boolean, content: PanelContent, focusAfterClose: DiagramDetailsProps["focusAfterClose"]) {
+function useFocusKeeping(isOpen: boolean, content: PanelContent) {
   const diagramRef = useRef<HTMLDivElement>(null)
   const panelRef = useRef<HTMLElement>(null)
   const headerRef = useRef<HTMLElement>(null)
@@ -61,7 +58,7 @@ function useFocusKeeping(isOpen: boolean, content: PanelContent, focusAfterClose
     const diagram = diagramRef.current
     if (!hasPanelFocus || diagram === null) return
     const lastFocusedInDiagram = lastFocused.current?.isConnected ? lastFocused.current : null
-    const target = focusAfterClose?.(diagram) ?? lastFocusedInDiagram ?? diagram.querySelector<HTMLElement>("[tabindex='0']")
+    const target = lastFocusedInDiagram ?? diagram.querySelector<HTMLElement>("[tabindex='0']")
     target?.focus({ preventScroll: true })
   })
   useLayoutEffect(() => { if (!isOpen) returnFocusToDiagram() }, [isOpen])
@@ -72,12 +69,12 @@ function useFocusKeeping(isOpen: boolean, content: PanelContent, focusAfterClose
 }
 
 /** Lays a diagram out with the details of what is selected; fills its parent's box. */
-export function DiagramDetails({ children, details, title, actions, onClose, label, focusAfterClose }: DiagramDetailsProps): ReactElement {
+export function DiagramDetails({ children, details, title, actions, onClose, label }: DiagramDetailsProps): ReactElement {
   const isOpen = details !== null
   const content = useLastShownContent({ details, title, actions })
   const boxRef = useRef<HTMLDivElement>(null)
   const box = useElementSize(boxRef)
-  const { diagramRef, panelRef, headerRef, rememberFocus, rememberPanelFocus } = useFocusKeeping(isOpen, content, focusAfterClose)
+  const { diagramRef, panelRef, headerRef, rememberFocus, rememberPanelFocus } = useFocusKeeping(isOpen, content)
 
   useEscapeWithin(boxRef, isOpen)
 
@@ -87,7 +84,7 @@ export function DiagramDetails({ children, details, title, actions, onClose, lab
   const placement = isSheet
     ? { side: "bottom", height: sheetHeight, onDismiss: onClose } as const
     : { side: "right", width: PANEL_WIDTH_PX } as const
-  // Changes at once while the panel eases: a card revealed right after selecting stays visible
+  // Not eased like the panel, so a card revealed right after selecting stays visible
   const panelRoom = isSheet ? { height: isOpen ? sheetHeight : 0 } : { width: isOpen ? PANEL_ROOM_PX : 0 }
 
   const closeOnEscape = (event: KeyboardEvent) => {
@@ -99,8 +96,8 @@ export function DiagramDetails({ children, details, title, actions, onClose, lab
   }
 
   return (
-    // Clipped, not hidden: a hidden overflow could still be scrolled by moving the focus into the easing panel.
-    // Its own font: a drawing canvas around the diagram sets the handwriting one
+    // overflow-clip: a hidden overflow still scrolls when the focus moves into the easing panel.
+    // font-sans: a drawing canvas around the diagram sets the handwriting font
     <div ref={boxRef} onKeyDown={closeOnEscape} className={cn("flex h-full w-full min-w-0 overflow-clip font-sans", isSheet && "flex-col")}>
       <div ref={diagramRef} onFocus={rememberFocus} className="relative min-h-0 min-w-0 flex-1">{children}</div>
       <div onFocus={rememberPanelFocus} style={panelRoom} className={cn("relative z-10 flex shrink-0 justify-end", isSheet && "items-end")}>
