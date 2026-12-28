@@ -5,7 +5,7 @@ import { useState, type FormEvent } from "react"
 import { Plus } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
-import { describeError } from "@/lib/utils"
+import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { addConnector } from "./libraryItems"
 import { StoreButton } from "./StoreDetail"
 
@@ -16,27 +16,19 @@ export function AddConnector({ onChanged }: { onChanged: () => void }) {
   // Held here, not in the popover: a press outside closes it and must lose neither input nor a running install
   const [address, setAddress] = useState("")
   const [name, setName] = useState("")
-  const [isAdding, setIsAdding] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
   const url = address.trim()
   const hasQueryString = url.includes("?")
-  const add = async (event: FormEvent) => {
+  const { run: add, pending: isAdding, error } = useAsyncAction(async () => {
+    await addConnector(url, name.trim() || undefined)
+    setAddress("")
+    setName("")
+    popover.close()
+    onChanged()
+  }, "Could not add the connector")
+  const submit = (event: FormEvent) => {
     event.preventDefault()
-    if (isAdding || url === "") return
-    setIsAdding(true)
-    setError(null)
-    try {
-      await addConnector(url, name.trim() || undefined)
-      setAddress("")
-      setName("")
-      popover.close()
-      onChanged()
-    } catch (cause) {
-      setError(describeError(cause))
-    } finally {
-      setIsAdding(false)
-    }
+    if (!isAdding && url !== "") void add()
   }
 
   return (
@@ -50,7 +42,7 @@ export function AddConnector({ onChanged }: { onChanged: () => void }) {
       align="end"
       panelClassName="w-80"
     >
-      <form onSubmit={(event) => void add(event)} className="flex flex-col gap-2 p-3">
+      <form onSubmit={submit} className="flex flex-col gap-2 p-3">
         <input autoFocus value={address} onChange={(event) => setAddress(event.target.value)} disabled={isAdding} aria-label="Address" placeholder="https://…" inputMode="url" spellCheck={false} autoComplete="off" className={INPUT_CLASS} />
         <input value={name} onChange={(event) => setName(event.target.value)} disabled={isAdding} aria-label="Name (optional)" placeholder="Name (optional)" spellCheck={false} autoComplete="off" className={INPUT_CLASS} />
         {hasQueryString && <p role="status" className="text-[11px] text-ink-muted">The part after the question mark is stored in plain text: leave out a key.</p>}

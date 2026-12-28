@@ -20,6 +20,9 @@ import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { usePreviewModels } from "@/hooks/usePreviewModels"
 import { useResourceOnMount } from "@/hooks/useResource"
 
+const FIELD_CLASS = "min-w-0 rounded border border-divider bg-paper px-2 py-1.5 text-xs text-ink outline-none"
+const ADD_ROW_CLASS = "flex w-full items-center gap-1 rounded-md px-2 py-2 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink"
+
 export function ModelSettingsPanel({ settings, models, choices }: { settings: ModelSettings; models: ModelsResponse; choices: string[] }) {
   const segmentClass = (active: boolean) => cn("flex-1 rounded-md px-2 py-1.5 text-xs transition-colors", active ? "bg-surface-elevated text-ink shadow-[var(--shadow-sm)]" : "text-ink-subtle hover:text-ink")
   return <>
@@ -43,8 +46,8 @@ function AddProvider({ onAdd }: { onAdd: (label: string, providerId: string) => 
   const submit = () => onAdd(label, providerId)
 
   return <div className="grid grid-cols-[1fr_1fr_auto] gap-1 border-t border-divider pt-2">
-    <input autoFocus value={label} onChange={(event) => setLabel(event.target.value)} placeholder="Label" className="min-w-0 rounded border border-divider bg-paper px-2 py-1.5 text-xs text-ink outline-none" />
-    <input value={providerId} onChange={(event) => setProviderId(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") submit() }} placeholder="Provider ID" className="min-w-0 rounded border border-divider bg-paper px-2 py-1.5 text-xs text-ink outline-none" />
+    <input autoFocus value={label} onChange={(event) => setLabel(event.target.value)} placeholder="Label" className={FIELD_CLASS} />
+    <input value={providerId} onChange={(event) => setProviderId(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") submit() }} placeholder="Provider ID" className={FIELD_CLASS} />
     <button aria-label="Add provider" onClick={submit} className="rounded p-1.5 text-ink-muted hover:bg-surface-elevated hover:text-ink"><Plus className="h-4 w-4" /></button>
   </div>
 }
@@ -68,7 +71,7 @@ function ProviderRow({ provider, expanded, onToggle, onAddModel, onDeleteModel, 
     </div>
     {expanded && <div className="border-t border-divider px-2 pb-2 pt-1">
       {provider.models.map((item) => <div key={item} className="group flex items-center rounded-md px-2 py-1.5 text-xs text-ink hover:bg-surface-elevated"><span className="min-w-0 flex-1 truncate">{item}</span><button aria-label={`Delete ${item}`} onClick={() => onDeleteModel(item)} className="opacity-0 transition-opacity group-hover:opacity-100 focus:opacity-100 text-ink-subtle hover:text-danger"><Trash2 className="h-3.5 w-3.5" /></button></div>)}
-      <div className="mt-1 flex gap-1 border-t border-divider pt-2"><input value={model} onChange={(event) => setModel(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") submit() }} aria-label="Model name" className="min-w-0 flex-1 rounded border border-divider bg-paper px-2 py-1.5 text-xs text-ink outline-none" /><button aria-label="Add model" onClick={submit} className="rounded px-2 text-ink-muted hover:bg-surface-elevated hover:text-ink"><Plus className="h-4 w-4" /></button></div>
+      <div className="mt-1 flex gap-1 border-t border-divider pt-2"><input value={model} onChange={(event) => setModel(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") submit() }} aria-label="Model name" className={cn(FIELD_CLASS, "flex-1")} /><button aria-label="Add model" onClick={submit} className="rounded px-2 text-ink-muted hover:bg-surface-elevated hover:text-ink"><Plus className="h-4 w-4" /></button></div>
     </div>}
   </div>
 }
@@ -140,7 +143,7 @@ function SignInToFurther({ logins, onDone }: { logins: Login[]; onDone: () => vo
         {found.map(({ id, label }) => <button key={id} onClick={() => setSigningIn(id)} className="block w-full truncate rounded-md px-2 py-1.5 text-left text-xs text-ink-muted outline-none hover:bg-surface-elevated hover:text-ink focus-visible:bg-surface-elevated focus-visible:text-ink">{label}</button>)}
         {found.length === 0 && <p className="px-2 py-1.5 text-xs text-ink-subtle">No provider found</p>}
       </div>
-    </div> : <button onClick={() => setIsSearching(true)} className="flex w-full items-center gap-1 rounded-md px-2 py-2 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink"><Plus className="h-3.5 w-3.5" /> Sign in to a provider</button>}
+    </div> : <button onClick={() => setIsSearching(true)} className={ADD_ROW_CLASS}><Plus className="h-3.5 w-3.5" /> Sign in to a provider</button>}
     {signingIn && <SignInDialog login={signingIn} onClose={() => setSigningIn(null)} onDone={() => { setSigningIn(null); closeSearch(); onDone() }} />}
   </div>
 }
@@ -201,7 +204,7 @@ function ProviderSettings({ providers, piCatalog, onChange, onLoginsChanged }: {
   return <div className="max-h-[70vh] overflow-y-auto">
     <div className="space-y-0.5 p-1.5">
       {providers.map((provider) => <ProviderRow key={provider.label} provider={provider} expanded={expanded === provider.label} onToggle={() => setExpanded(expanded === provider.label ? null : provider.label)} onAddModel={(model) => { const value = model.trim(); if (value && !provider.models.includes(value)) void onChange(replaceProviderModels(providers, provider.label, (current) => [...current, value])) }} onDeleteModel={(model) => void onChange(replaceProviderModels(providers, provider.label, (current) => current.filter((value) => value !== model)))} onDeleteProvider={() => void onChange(providers.filter((item) => item.label !== provider.label))} />)}
-      {adding ? <AddProvider onAdd={(label, id) => void addProvider(label, id)} /> : <button onClick={() => setAdding(true)} className="flex w-full items-center gap-1 rounded-md px-2 py-2 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink"><Plus className="h-3.5 w-3.5" /> Add provider</button>}
+      {adding ? <AddProvider onAdd={(label, id) => void addProvider(label, id)} /> : <button onClick={() => setAdding(true)} className={ADD_ROW_CLASS}><Plus className="h-3.5 w-3.5" /> Add provider</button>}
     </div>
     <PiSection catalog={piCatalog} providers={providers} onChange={onChange} onLoginsChanged={onLoginsChanged} />
   </div>

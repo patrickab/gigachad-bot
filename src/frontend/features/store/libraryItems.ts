@@ -1,6 +1,6 @@
 // Details of agents, skills and connectors, and the installs, updates and removals under way.
 // Both outlive the view: an install takes up to 90 s, and an item opened again still shows it and offers no second one.
-import { useSyncExternalStore } from "react"
+import { useStore } from "@/hooks/useStore"
 import {
   agentsResource, fetchStoreItem, installConnectorAt, installStoreItem, refresh, removeStoreItem, resourceFamily,
   type StoreItem, type StoreItemDetail, type StoreItemIdentity,
@@ -30,8 +30,7 @@ export function renewComposerAgents(): void {
 }
 
 export function useLibraryAction(id: string): LibraryActionState {
-  const readState = () => actionStates.get().get(id) ?? IDLE
-  return useSyncExternalStore(actionStates.subscribe, readState, readState)
+  return useStore(actionStates, (states) => states.get(id) ?? IDLE)
 }
 
 function setActionState(id: string, state: LibraryActionState): void {

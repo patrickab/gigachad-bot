@@ -66,6 +66,17 @@ it("shows a task with its last failure, pauses it and deletes it only once confi
   await waitFor(() => expect(api.deleteScheduledTask).toHaveBeenCalledWith("task-1"))
 })
 
+it("makes a change once however often it is pressed, without holding up another task", async () => {
+  cleanup()
+  api.fetchScheduledTasks.mockResolvedValue([TASK, { ...TASK, id: "task-2", title: "Other" }])
+  api.enableScheduledTask.mockReturnValue(new Promise(() => {}))
+  render(<Tasks />)
+  fireEvent.click(await screen.findByLabelText("Pause Report"))
+  fireEvent.click(screen.getByLabelText("Pause Report"))
+  fireEvent.click(screen.getByLabelText("Pause Other"))
+  expect(api.enableScheduledTask.mock.calls).toEqual([["task-1", false], ["task-2", false]])
+})
+
 it("shows why a run was refused", async () => {
   api.runScheduledTask.mockRejectedValue(new Error("The last run has not ended yet"))
   fireEvent.click(await screen.findByLabelText("Run Report now"))
