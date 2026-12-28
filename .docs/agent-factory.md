@@ -262,8 +262,8 @@ Deeper behavior from here on.
     (`lib/factory_client/factory_agent_sessions.py`); answers its threads' messages, oldest thread first, preceded by
     what its own file holds beside the factory's log entries. 404 with a sentence of its own while no thread file exists
   - Any other session (written before threads): its own file
-- **Backend** (`routes/factory.py`, `lib/factory_client/factory_cli.py`): `POST /api/factory/call` and `GET /api/factory/actions`
-  run the `factory` CLI once per call (`factory <action> - --call`, params on stdin; an optional `origin` becomes that
+- **Backend** (`routes/factory.py`, `lib/factory_client/factory_cli.py`): `POST /api/factory/call`
+  runs the `factory` CLI once per call (`factory <action> - --call`, params on stdin; an optional `origin` becomes that
   run's `PI_SESSION_ID`), in the release current at that call's start, so no factory update needs a restart; a pass
   through (a refusal keeps the core's `detail`). It stores no factory state and imports no factory module. The CLI
   and the runners it starts inherit the backend's environment (unit `PATH` as genai-host's) minus its database and

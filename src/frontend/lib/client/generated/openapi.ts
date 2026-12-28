@@ -4749,26 +4749,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/factory/actions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Actions
-         * @description The factory's actions by name; `params` is a JSON schema.
-         */
-        get: operations["get_actions_api_factory_actions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/factory/images": {
         parameters: {
             query?: never;
@@ -6007,29 +5987,6 @@ export interface components {
             recommended: number;
             /** Recommendation */
             recommendation: string;
-        };
-        /**
-         * FactoryActionSpec
-         * @description One action; the factory's other keys (`help`, `repair`, ...) pass through unchanged.
-         */
-        FactoryActionSpec: {
-            /** Summary */
-            summary: string;
-            /** Params */
-            params: {
-                [key: string]: unknown;
-            };
-            /** Mutates */
-            mutates: boolean;
-        } & {
-            [key: string]: unknown;
-        };
-        /** FactoryActions */
-        FactoryActions: {
-            /** Actions */
-            actions: {
-                [key: string]: components["schemas"]["FactoryActionSpec"];
-            };
         };
         /** FactoryCall */
         FactoryCall: {
@@ -19426,39 +19383,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_actions_api_factory_actions_get: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FactoryActions"];
                 };
             };
             /** @description Validation Error */

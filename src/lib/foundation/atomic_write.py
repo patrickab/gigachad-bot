@@ -7,16 +7,13 @@ import secrets
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
     from pathlib import Path
 
 _DEFAULT_CREATE_MODE = 0o666
 
 
-def write_atomically(
-    path: Path, content: bytes, *, mode: int | None = None, unless: Callable[[], bool] | None = None
-) -> bool:
-    """Replace *path*, whose directory must exist, with *content*; False when *unless* holds right before that.
+def write_atomically(path: Path, content: bytes, *, mode: int | None = None) -> None:
+    """Replace *path*, whose directory must exist, with *content*.
 
     *mode* sets the permission bits exactly, regardless of the umask. Without it they are those of a plain `open`.
     """
@@ -30,9 +27,6 @@ def write_atomically(
             if mode is not None:
                 os.fchmod(file.fileno(), mode)
             file.write(content)
-        if unless is not None and unless():
-            return False
         os.replace(staging, path)
-        return True
     finally:
         staging.unlink(missing_ok=True)
