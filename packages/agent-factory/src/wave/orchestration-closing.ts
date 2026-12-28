@@ -19,7 +19,6 @@ export const ORCHESTRATION_DONE_TOOL = ORCHESTRATION_DONE.name;
 /** The closing's audience-marked lists, each with its owner-notes section, in the order `owner_notes` lists them. */
 const OWNER_NOTE_SECTIONS = { owner_changes: "can_do", deviations: "differs", limits: "limits", follow_ups: "open" } as const satisfies Record<string, OwnerNoteSection>;
 
-
 const refusal = (problem: string) => new FactoryError("invalid", `${ORCHESTRATION_DONE_TOOL}: ${problem}`);
 const isBlank = (value: string) => value.trim() === "";
 /** The non-blank strings of an optional list param ([] when absent). */

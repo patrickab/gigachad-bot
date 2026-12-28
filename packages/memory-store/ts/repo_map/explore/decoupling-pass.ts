@@ -218,7 +218,7 @@ async function prepareRequest(
     ...knownRules,
     ...FINDING_EXAMPLES,
   ].join("\n");
-  return { concern, answer: CODE_FINDINGS, length: "full" };
+  return { concern, answer: CODE_FINDINGS };
 }
 
 async function deliveredFactLines(factsText: string, deliveryDirectory: string): Promise<string[]> {

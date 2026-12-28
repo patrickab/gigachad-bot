@@ -1,16 +1,19 @@
 /** What a reviewer ends its review with: the findings that decide over the change, its checks of the UI and a report for the user. */
 import { arr, bool, int, nullable, obj, oneOf, opt, str, type Static } from "harness-bridge/schema";
 import type { AgentContract } from "./contract.ts";
+import { severity } from "./shapes.ts";
 
 const SUBMIT_VERDICT_SCHEMA = obj({
   findings: arr(
     obj({
       file: str({ minLength: 1, description: "Path relative to the repository root" }),
       line: nullable(int(), { description: "Line in the new version of the file, null when no single line applies" }),
-      severity: oneOf(["blocker", "major", "minor"], {
-        description: "blocker: breaks the task or the build. major: a real bug or a missed requirement. Only these reject. minor: everything else; stored, it never rejects",
-      }),
-      text: str({ minLength: 1, description: "What breaks and why, one or two sentences" }),
+      severity,
+      claim: str({ minLength: 1, description: "What is wrong, precise and technical: read by the agent that fixes it and by the next reviewer, and translated for the user" }),
+      failing_scenario: opt(
+        str({ description: "How it fails, for the agent that fixes it: the executed scenario where there is one, for a structure finding its concrete cost. A finding that rejects is refused without it" }),
+      ),
+      fix: str({ description: "The smallest fix, for the agent that applies it. A blank one is refused" }),
       unchanged: opt(bool({ description: "true when this finding is that the file is missing from the change or unchanged: the factory checks it against the change's paths" })),
     }),
     { description: "Every problem found, an empty list when the change is fine" },
@@ -31,8 +34,23 @@ const SUBMIT_VERDICT_SCHEMA = obj({
 
 export type SubmitVerdict = Static<typeof SUBMIT_VERDICT_SCHEMA>;
 
+/** A finding of the older form holds everything in `text` and names no fix. */
+function readOlderFinding(finding: unknown): unknown {
+  const isOlder = typeof finding === "object" && finding !== null && "text" in finding && !("claim" in finding);
+  if (!isOlder) return finding;
+  const { text, ...rest } = finding;
+  return { ...rest, claim: text, fix: "" };
+}
+
+function readOlderVerdict(stored: unknown): unknown {
+  const findings = (stored as { findings?: unknown } | null)?.findings;
+  if (!Array.isArray(findings)) return stored;
+  return { ...(stored as object), findings: findings.map(readOlderFinding) };
+}
+
 export const SUBMIT_VERDICT: AgentContract<SubmitVerdict> = {
   name: "submit_verdict",
   description: "Hand over the verdict of your review. Call it once you have judged the whole change, as the last thing you do.",
   schema: SUBMIT_VERDICT_SCHEMA,
+  readOlderForm: readOlderVerdict,
 };

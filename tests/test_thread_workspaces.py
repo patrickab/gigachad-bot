@@ -702,6 +702,17 @@ def test_a_workspace_answer_without_a_required_field_is_a_broken_upstream_contra
         asyncio.run(reads[action]())
 
 
+REVIEW_FINDING = {
+    "id": "f1",
+    "file": "a.py",
+    "line": 1,
+    "severity": "major",
+    "claim": "x",
+    "failing_scenario": "Save twice",
+    "fix": "Lock it",
+}
+
+
 @pytest.mark.parametrize(
     ("last_land", "shown_last_land"),
     [
@@ -716,13 +727,33 @@ def test_a_workspace_answer_without_a_required_field_is_a_broken_upstream_contra
 @pytest.mark.parametrize(
     ("review", "shown_review"),
     [
-        ({"state": "running"}, {"state": "running", "verdict": None, "findings": [], "has_brief": False}),
         (
-            {"state": "done", "verdict": "changes", "findings": ["a.py:1 major: x"], "brief": "secret"},
-            {"state": "done", "verdict": "changes", "findings": ["a.py:1 major: x"], "has_brief": True},
+            {"state": "running"},
+            {"state": "running", "verdict": None, "findings": [], "failure": None, "has_brief": False},
+        ),
+        (
+            {
+                "state": "done",
+                "verdict": "changes",
+                "findings": ["a.py:1 major: x"],
+                "typedFindings": [REVIEW_FINDING],
+                "failure": None,
+                "brief": "secret",
+            },
+            {
+                "state": "done",
+                "verdict": "changes",
+                "findings": [REVIEW_FINDING | {"unchanged": None}],
+                "failure": None,
+                "has_brief": True,
+            },
+        ),
+        (
+            {"state": "done", "verdict": "changes", "findings": ["it broke"], "typedFindings": [], "failure": "it broke"},
+            {"state": "done", "verdict": None, "findings": [], "failure": "it broke", "has_brief": False},
         ),
     ],
-    ids=["reviewing", "reviewed"],
+    ids=["reviewing", "reviewed", "review-failed"],
 )
 def test_the_json_of_a_threads_workspace_has_these_fields_and_no_other(
     client, folders, factory, last_land, shown_last_land, review, shown_review

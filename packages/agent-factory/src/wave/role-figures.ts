@@ -7,6 +7,7 @@
  * - A rejected task review's finding led to a change when the task's next `task_review` tree differs from its tree in the
  *   finding's file
  */
+import { isRejecting } from "agent-definitions/contracts";
 import type { CoderFigures, OrchestratorFigures, ReviewerFigures, ScoutFigures, Severity, Usage } from "../answers.ts";
 import { diffFileCountsIfPresent } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
@@ -18,8 +19,6 @@ import { orchestratorTurnAt, type WaveFile, type WaveFold, type WaveTaskReview }
 
 /** The tools whose call in a relay turn counts as changing the plan. */
 const PLAN_CHANGING_TOOLS = ["factory", "contract_write"];
-/** The severities whose findings a rejection asks the coder to act on. */
-const CHANGE_SEVERITIES: readonly Severity[] = ["blocker", "major"];
 
 /** Input of every kind plus output. */
 function usageTokens(usage: Usage): number {
@@ -85,13 +84,13 @@ export async function reviewerFigures(repo: string, fold: Pick<WaveFold, "review
   return { findings, reviews: verdicts, tokensPerReview, changeFindings: await changeFindings(repo, fold.taskReviews) };
 }
 
-/** Blocker and major findings of rejected task reviews, and those whose file the task's next review's tree changed; `ledToChange` is null when a tree is gone. */
+/** Rejecting findings of rejected task reviews, and those whose file the task's next review's tree changed; `ledToChange` is null when a tree is gone. */
 async function changeFindings(repo: string, taskReviews: readonly WaveTaskReview[]): Promise<ReviewerFigures["changeFindings"]> {
   let total = 0;
   let ledToChange: number | null = 0;
   for (const [index, review] of taskReviews.entries()) {
     if (review.verdict !== "rejected") continue;
-    const actionable = review.findings.filter((finding) => CHANGE_SEVERITIES.includes(finding.severity));
+    const actionable = review.findings.filter((finding) => isRejecting(finding.severity));
     total += actionable.length;
     const next = taskReviews.slice(index + 1).find((later) => later.key === review.key);
     if (next === undefined || actionable.length === 0) continue;

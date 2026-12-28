@@ -3,6 +3,7 @@
  * `scripts/sync-factory-answers.sh` generates the backend's Python models and the published types in
  * `generated-answers.ts` from the two lists at the end (contract generated-models); rerun it after a change.
  */
+import { finding, severity } from "agent-definitions/contracts";
 import { arr, bool, int, lit, nullable, num, obj, oneOf, opt, type Schema, str, union } from "harness-bridge/schema";
 import { WORKSPACE_ACTIONS } from "./answers.ts";
 
@@ -46,7 +47,14 @@ const workspaceLandFailureSchema = obj({
 
 const reviewBrief = opt(str({ description: "The user's intent as the outside agent wrote it for this review; absent when it gave none." }));
 const workspaceReviewRunningSchema = obj({ state: lit("running"), brief: reviewBrief });
-const workspaceReviewDoneSchema = obj({ state: lit("done"), verdict: oneOf(["approve", "changes"]), findings: arr(str()), brief: reviewBrief });
+const workspaceReviewDoneSchema = obj({
+  state: lit("done"),
+  verdict: oneOf(["approve", "changes"]),
+  findings: arr(str()),
+  typedFindings: opt(arr(finding, { description: "The findings in full; absent for a review an older release recorded." })),
+  failure: opt(nullable(str(), { description: "Why the review failed, so that nothing was judged; null when it did not, absent in an answer of an older release." })),
+  brief: reviewBrief,
+});
 
 const workspaceFixTaskSchema = obj({ id: str(), title: str() }, { description: "The factory task that repairs the target after a failed full run." });
 const workspaceFullRunSchema = obj(
@@ -302,6 +310,8 @@ export const PYTHON_MODELS: { readonly [className: string]: Schema } = {
 
 /** The published answer types that have a schema, by type name. */
 export const PUBLISHED_TYPES: { readonly [typeName: string]: Schema } = {
+  Severity: severity,
+  Finding: finding,
   WorkspaceState: workspaceStateSchema,
   WorkspaceActionName: workspaceActionNameSchema,
   WorkspaceConflict: workspaceConflictSchema,

@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Finding } from "../answers.ts";
+import type { Finding, Severity } from "agent-definitions/contracts";
 import { applyEntry, approvedFrom, followUpMessages, mergeFailedPrompt, missingHeadersFeedback, rebuild, RETRY_PROMPT, roundsUsed, spentUntil, type Task } from "./state.ts";
 
 const task: Task = {
@@ -13,7 +13,7 @@ const task: Task = {
 };
 
 const custom = (customType: string, data: unknown, timestamp = "t") => ({ type: "custom", customType, data, timestamp });
-const finding = (severity: Finding["severity"]): Finding => ({ file: "a.ts", line: 1, severity, text: "x" });
+const finding = (severity: Severity): Finding => ({ id: `id-${severity}`, file: "a.ts", line: 1, severity, claim: "x", failing_scenario: null, fix: null });
 
 describe("rebuild", () => {
   test("a branch without a factory-task entry holds no task", () => {
@@ -79,8 +79,17 @@ describe("rebuild", () => {
   });
 
   test("the minor findings of every review are kept with their round, oldest first", () => {
-    const review = (round: number) => custom("factory-review", { round, status: "ok", approved: false, findings: [finding("major"), { ...finding("minor"), text: `m${round}` }] });
+    const review = (round: number) => custom("factory-review", { round, status: "ok", approved: false, findings: [finding("major"), { ...finding("minor"), claim: `m${round}` }] });
     expect(rebuild([custom("factory-task", task), review(1), review(2)])?.minors.map((minor) => [minor.round, minor.text])).toEqual([[1, "m1"], [2, "m2"]]);
+  });
+
+  test("a review recorded in the old form rebuilds with its findings and minors in the new one", () => {
+    const older = (severity: Severity) => ({ file: "a.ts", line: 1, severity, text: `${severity} text` });
+    const review = custom("factory-review", { round: 1, status: "ok", approved: false, findings: [older("major"), older("minor")] });
+    const snapshot = rebuild([custom("factory-task", task), review]);
+    const [major, minor] = snapshot!.review!.findings;
+    expect(major).toMatchObject({ id: expect.any(String), claim: "major text", failing_scenario: null, fix: null });
+    expect(snapshot!.minors).toMatchObject([{ round: 1, id: minor!.id, claim: "minor text", text: "minor text" }]);
   });
 
   test("a factory-question and waiting_answer rebuild into the resting state with the open question; the answer clears it", () => {

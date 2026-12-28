@@ -7,10 +7,9 @@ import type { PiSlot, SlotOwner } from "../pool/pi-slots.ts";
 import { acquireReadingFolder } from "../pool/reading-folders.ts";
 import { handOverRefusals } from "../agents/hand-over.ts";
 import { runRoleChild, withRoleSlot } from "../agents/role-child.ts";
-import { reviewPatch, runReviewer, type ReviewerLaunch } from "./reviewer.ts";
+import { checkSubmitVerdict, reviewPatch, runReviewer, type ReviewerLaunch } from "./reviewer.ts";
 import { lastSlotDir, sessionFolder } from "../base/session-move.ts";
 import type { SubmitVerdict } from "agent-definitions/contracts";
-import type { Finding } from "../answers.ts";
 import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 import { callServerTool, fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { sessionThread } from "../agents/agent-runs.ts";
@@ -22,7 +21,7 @@ const THREAD_TEST_TIMEOUT_MS = 60_000;
 const REVIEWER = { tier: "small", model: "test/reviewer", thinking: null } as const;
 /** The model the fake Pi engine of `agents.isolated()` offers. */
 const FAKE_PI_REVIEWER = { ...REVIEWER, model: "fake/echo" } as const;
-const FINDING: Finding = { file: "x.txt", line: 1, severity: "major", text: "x is wrong" };
+const FINDING: SubmitVerdict["findings"][number] = { file: "x.txt", line: 1, severity: "major", claim: "x is wrong", failing_scenario: "reading x fails", fix: "correct x" };
 const submitVerdict = (verdict: SubmitVerdict): string => callServerTool("factory", "submit_verdict", verdict);
 
 describe("role children in reading folders, as threads", () => {
@@ -65,6 +64,26 @@ describe("role children in reading folders, as threads", () => {
       const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { agent: FAKE_PI_REVIEWER, prompt })));
       expect(run).toMatchObject({ status: "ok", findings: [FINDING], uiChecks: [{ ...failed, screenshot: "/shots/1.jpg" }] });
       expect(await handOverRefusals({ dir: join(caseDir, "reviews"), id: "wave-session" })).toEqual({ malformed: 0, refused: 1 });
+    },
+    THREAD_TEST_TIMEOUT_MS,
+  );
+
+  test.each([
+    { fault: "a rejecting finding without a failing scenario", finding: { ...FINDING, failing_scenario: " " }, place: "findings.0.failing_scenario" },
+    { fault: "a finding with a blank fix", finding: { ...FINDING, severity: "minor" as const, fix: " " }, place: "findings.0.fix" },
+  ])("$fault is refused with its place", async ({ finding, place }) => {
+    const check = async () => await checkSubmitVerdict({ findings: [finding] }, { values: {}, given: null });
+    await expect(check()).rejects.toThrow(place);
+  });
+
+  test(
+    "claim, scenario and fix arrive in the finding, and a minor one needs no scenario",
+    async () => {
+      agents.isolated();
+      const minor = { file: "x.txt", line: null, severity: "minor", claim: "style", fix: "restyle x" } as const;
+      const prompt = fakePiPrompt(submitVerdict({ findings: [FINDING, minor] }));
+      const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { agent: FAKE_PI_REVIEWER, prompt })));
+      expect(run?.findings).toMatchObject([FINDING, { ...minor, failing_scenario: null }]);
     },
     THREAD_TEST_TIMEOUT_MS,
   );
@@ -150,7 +169,7 @@ describe("role children in reading folders, as threads", () => {
     "a finding that claims a file unchanged is checked against the changed paths",
     async () => {
       agents.isolated();
-      const prompt = fakePiPrompt(submitVerdict({ findings: [{ file: "x.txt", line: null, severity: "major", text: "x.txt is unchanged", unchanged: true }] }));
+      const prompt = fakePiPrompt(submitVerdict({ findings: [{ ...FINDING, line: null, claim: "x.txt is unchanged", unchanged: true }] }));
       const cases = [
         { changed: ["a.txt", "x.txt"], severity: "minor", checked: true },
         { changed: ["a.txt"], severity: "major", checked: false },
@@ -159,7 +178,8 @@ describe("role children in reading folders, as threads", () => {
         const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { agent: FAKE_PI_REVIEWER, prompt, changed })));
         expect(run?.findings).toHaveLength(1);
         expect(run?.findings[0]).toMatchObject({ file: "x.txt", severity, unchanged: true });
-        expect(run?.findings[0].text.includes("checked:")).toBe(checked);
+        expect(run?.findings[0].id).toMatch(/\S/);
+        expect(run?.findings[0].claim.includes("checked:")).toBe(checked);
       }
     },
     THREAD_TEST_TIMEOUT_MS,

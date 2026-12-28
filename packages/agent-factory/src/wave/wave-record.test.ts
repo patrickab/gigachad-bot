@@ -137,7 +137,7 @@ describe("foldWave", () => {
       agent: { tier: "big" as const, model: "anthropic/claude", thinking: null },
       verdict: "rejected" as const,
       status: "ok",
-      findings: [{ severity: "major" as const, file: "src/a.ts", line: 3, text: "wrong" }],
+      findings: [{ id: "f1", severity: "major" as const, file: "src/a.ts", line: 3, claim: "wrong", failing_scenario: null, fix: null }],
       usage: { input: 10, output: 5, cacheRead: 40, cacheWrite: 2, cost: 0.1 },
       wallMs: 900,
     };
@@ -156,6 +156,25 @@ describe("foldWave", () => {
     expect(fold.gatedCommit).toBe("c1");
     expect(fold.reviews).toEqual([{ at: "t2", ...review }]);
     expect(fold.merge).toEqual({ at: "t5", from: "def", to: "fed" });
+  });
+
+  test("reviews of the old form fold into findings with an id and the text as claim", async () => {
+    const review = {
+      round: 1,
+      sessionId: "r-1",
+      agent: { tier: "big" as const, model: "anthropic/claude", thinking: null },
+      verdict: "rejected" as const,
+      status: "ok",
+      findings: [{ severity: "major", file: "src/a.ts", line: 3, text: "wrong" }],
+      usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 },
+      wallMs: 1,
+    };
+    const fold = await read([
+      { at: "t1", kind: "task_review", key: "a", taskId: "id-a", tree: "t", base: "b", change: "c", contracts: null, ...review },
+      { at: "t2", kind: "review", ...review },
+    ]);
+    const finding = { id: expect.any(String), severity: "major" as const, file: "src/a.ts", line: 3, claim: "wrong", failing_scenario: null, fix: null };
+    expect([fold.taskReviews[0]!.findings, fold.reviews[0]!.findings]).toEqual([[finding], [finding]]);
   });
 
 });

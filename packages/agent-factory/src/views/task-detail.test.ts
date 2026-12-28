@@ -1,8 +1,7 @@
 import { expect, test } from "bun:test";
-import type { TimelineEntry } from "../answers.ts";
+import type { TimelineEntry, WaveReview } from "../answers.ts";
 import { reviewerDetail, taskDetail } from "./task-detail.ts";
 import { FINDINGS, review, task, TASK_ID } from "./view-fixtures.ts";
-import type { WaveTaskReview } from "../wave/wave-record.ts";
 
 const at = (minute: number) => `2025-01-02T10:${String(minute).padStart(2, "0")}:00.000Z`;
 const entry = (minute: number, kind: TimelineEntry["kind"], data: object): TimelineEntry => ({ at: at(minute), kind, data }) as TimelineEntry;
@@ -34,16 +33,11 @@ test("the brief, the final message of a finished task only, and what was said in
 });
 
 test("a reviewer's task reviews oldest first with their findings, and the wave's own passes apart", () => {
-  const taskReview = (key: string, round: number, verdict: "approved" | "rejected", minute: number): WaveTaskReview => ({
+  const taskReview = (key: string, round: number, verdict: "approved" | "rejected", minute: number): WaveReview & { key: string } => ({
     ...review(verdict, verdict === "rejected" ? [FINDINGS[0]!] : []),
     round,
     at: at(minute),
     key,
-    taskId: TASK_ID,
-    tree: "t",
-    base: "b",
-    change: "c",
-    contracts: null,
   });
   const detail = reviewerDetail({ tag: "views/w1", taskReviews: [taskReview("grid", 1, "rejected", 1), taskReview("details", 2, "approved", 2)], reviews: [review("approved")] });
   const [tasks = "", waves = ""] = detail.split("## Task reviews")[1]!.split("## Wave reviews");

@@ -4,10 +4,10 @@
  * `insights` and from the waves' kept tables; no row holds free text.
  */
 import { createHash } from "node:crypto";
-import { ANSWER_VERSIONS, type FiguresAgentRow, type FiguresExport, type FiguresFlow, type FiguresGateRow, type FiguresReviewRow, type FiguresTaskRow, type FiguresWaveRow, type SeverityCount, type State, type TaskTime, type WaveFlow, type WaveReview, type WaveTableRow } from "../answers.ts";
+import { ANSWER_VERSIONS, type FiguresAgentRow, type FiguresExport, type FiguresFlow, type FiguresGateRow, type FiguresReviewRow, type FiguresTaskRow, type FiguresWaveRow, type SeverityCount, type State, type TaskTime, type WaveFlow, type WaveTableRow } from "../answers.ts";
 import { ownFactoryRoot, releaseOfPath } from "../base/release-roots.ts";
 import { readRunFacts, type GateFact, type LaunchFact, type RunFacts } from "../base/run-facts.ts";
-import type { EndedFold } from "../wave/wave-record.ts";
+import type { EndedFold, JudgedReview } from "../wave/wave-record.ts";
 import { listWaves } from "../wave/wave-store.ts";
 import { measuresOf } from "./insights-comparison.ts";
 import { launchComposition, parallelismOf } from "./insights-roles.ts";
@@ -115,13 +115,13 @@ function reviewRows({ id: wave, taskReviews, reviews }: EndedFold): FiguresRevie
   return [...taskReviews.map((review) => reviewRow(wave, review.taskId, review)), ...reviews.map((review) => reviewRow(wave, null, review))];
 }
 
-function reviewRow(wave: string, task: string | null, { at, round, scope, verdict, status, sessionId, agent, findings, usage, wallMs }: WaveReview): FiguresReviewRow {
+function reviewRow(wave: string, task: string | null, { at, round, scope, verdict, status, sessionId, agent, findings, usage, wallMs }: JudgedReview): FiguresReviewRow {
   const { tier, model, thinking } = agent;
   return { id: factId([wave, task, at, round]), wave, task, at, round, scope: scope ?? null, verdict, status, session: sessionId, tier, model, thinking, findings: severityCounts(findings), usage, wallMs };
 }
 
 /** One entry per severity that occurs. */
-function severityCounts(findings: WaveReview["findings"]): SeverityCount[] {
+function severityCounts(findings: JudgedReview["findings"]): SeverityCount[] {
   return [...Map.groupBy(findings, ({ severity }) => severity)].map(([severity, ofSeverity]) => ({ severity, count: ofSeverity.length }));
 }
 

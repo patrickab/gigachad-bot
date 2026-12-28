@@ -55,7 +55,7 @@ import { liveWaveRunners, readWave, wavePokePath } from "../wave/wave-store.ts";
   const held = new Promise<void>((resolve) => (release = resolve));
   const results: string[] = [];
   /** The minor finding reaches no fix task: a later review can only have it from the earlier verdict. */
-  const rejection = verdict({ file: "b.txt", severity: "major", text: "WRITE e.txt" }, { file: "b.txt", severity: "minor", text: "MINOR-OF-REVIEW-1" });
+  const rejection = verdict({ file: "b.txt", severity: "major", claim: "WRITE e.txt" }, { file: "b.txt", severity: "minor", claim: "MINOR-OF-REVIEW-1" });
   scenario(
     "S9 a wave runner stopped mid-review: the notifier retries it once, which lands it; a later review gets the earlier verdict, never an earlier review's diff",
     (call) => {

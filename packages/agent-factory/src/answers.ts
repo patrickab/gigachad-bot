@@ -9,7 +9,7 @@
  * - Versions (contract `answer-version`): each answer carries `version` from `ANSWER_VERSIONS`; one without it counts as 1,
  *   and a removed or retyped key path raises it (`answer-shapes.json` holds the committed shapes)
  */
-import type { WorkGraph, WorkNode, WorkspaceView } from "./generated-answers.ts";
+import type { Finding, Severity, WorkGraph, WorkNode, WorkspaceView } from "./generated-answers.ts";
 
 export type * from "./generated-answers.ts";
 
@@ -26,7 +26,6 @@ export type BrainstormItem = { id: string; seq: number; at: string; by: string }
  * verdict comes as `/factory reviewed`.
  */
 export type State = "running" | "waiting_answer" | "blocked" | "merging" | "done" | "cancelled" | "reviewing";
-export type Severity = "blocker" | "major" | "minor";
 export interface Settings {
   /** The branch the task's worktree starts from, is rebased onto and merges into. */
   branch: string;
@@ -46,7 +45,10 @@ export interface AgentLaunch {
   /** null: no `--thinking` passed, Pi's default. */
   thinking: ThinkingLevel | null;
 }
-export interface Finding {
+/** What a published finding may carry beside its `text`; absent in an answer of an older release. */
+type FindingDetail = Partial<Pick<Finding, "id" | "claim" | "failing_scenario" | "fix">>;
+/** A finding of a task's or wave's review as published. */
+export interface AnsweredFinding extends FindingDetail {
   file: string;
   line: number | null;
   severity: Severity;
@@ -67,7 +69,7 @@ export interface UiCheck {
   detail?: string;
 }
 /** A minor finding as stored (`TaskView.minors`, `WaveView.minors`): never starts a round, kept with its review's round. */
-export interface MinorFinding {
+export interface MinorFinding extends FindingDetail {
   round: number;
   file: string;
   line: number | null;
@@ -143,7 +145,7 @@ export interface ReviewData {
   /** Why a failed run failed, when it told. */
   error?: string;
   approved: boolean;
-  findings: Finding[];
+  findings: AnsweredFinding[];
   /** The review's UI checks; absent when it ran no UI review. */
   uiChecks?: UiCheck[];
   model: string | null;
@@ -320,7 +322,7 @@ export interface TaskView {
    */
   failure: string | null;
   /** The task's last review (`factory-review`), null before one. */
-  review: { round: number; status: string; approved: boolean; findings: Finding[] } | null;
+  review: { round: number; status: string; approved: boolean; findings: AnsweredFinding[] } | null;
   /** The minor findings of every review (`factory-review`), oldest first: stored, they never start a round. */
   minors: MinorFinding[];
   /** The coder's contract change requests and risks (`factory_note`), oldest first: open points. */
@@ -453,7 +455,7 @@ export type WaveReview = {
   agent: AgentLaunch;
   verdict: "approved" | "rejected" | "failed";
   status: string;
-  findings: Finding[];
+  findings: AnsweredFinding[];
   /** The UI checks of the review; absent when it ran no UI review. */
   uiChecks?: UiCheck[];
   /** What the wave's final review reports to the user; absent when it gave none and for a task's review. */
