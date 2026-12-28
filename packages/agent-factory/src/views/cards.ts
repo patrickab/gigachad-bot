@@ -34,7 +34,7 @@ import {
 } from "../answers.ts";
 import { timeoutText } from "../base/run.ts";
 import type { ScoutView } from "../agents/scouts.ts";
-import { isRejecting } from "agent-definitions/contracts";
+import { isRejecting, SEVERITIES } from "agent-definitions/contracts";
 import { KEPT_SEVERITY } from "../task/findings.ts";
 import { isFinal } from "../task/state.ts";
 import { failingTests, selectionText } from "../task/gates.ts";
@@ -63,10 +63,10 @@ function tail(text: string): string {
   return [first, ...rest.slice(-TAIL_LINES)].join("\n");
 }
 
-/** The claims of the rejecting `findings`, then of every minor one stored with the review (and the wave's task) that found it. */
+/** The claims of the rejecting `findings`, then of every medium one stored with the review (and the wave's task) that found it. */
 function findingsOf(findings: readonly AnsweredFinding[], minors: readonly MinorFinding[] = []): CardFinding[] {
-  const minor = minors.map((found) => ({ ...found, severity: KEPT_SEVERITY, claim: `${found.claim ?? found.text} (${found.task === undefined ? "" : `task ${found.task}, `}review ${found.round})` }));
-  return [...findings.filter((finding) => isRejecting(finding.severity)), ...minor].map(({ severity, file, line, text, claim }) => ({
+  const kept = minors.map((found) => ({ ...found, severity: KEPT_SEVERITY, claim: `${found.claim ?? found.text} (${found.task === undefined ? "" : `task ${found.task}, `}review ${found.round})` }));
+  return [...findings.filter((finding) => isRejecting(finding.severity)), ...kept].map(({ severity, file, line, text, claim }) => ({
     severity,
     text: claim ?? text,
     ...(file === "" ? {} : { file }),
@@ -511,9 +511,7 @@ const ROLE_COLUMNS: { has: (row: WaveTableRow) => boolean; columns: Column<WaveT
   {
     has: (row) => row.reviewer !== undefined,
     columns: [
-      { name: "reviewer_blockers", cell: (row) => row.reviewer?.findings.blocker },
-      { name: "reviewer_majors", cell: (row) => row.reviewer?.findings.major },
-      { name: "reviewer_minors", cell: (row) => row.reviewer?.findings.minor },
+      ...SEVERITIES.map((severity) => ({ name: `reviewer_${severity}`, cell: (row: WaveTableRow) => row.reviewer?.findings[severity] })),
       { name: "reviewer_approved", cell: (row) => row.reviewer?.reviews.approved },
       { name: "reviewer_rejected", cell: (row) => row.reviewer?.reviews.rejected },
       { name: "reviewer_failed", cell: (row) => row.reviewer?.reviews.failed },

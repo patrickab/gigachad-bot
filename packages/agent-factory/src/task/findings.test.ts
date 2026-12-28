@@ -8,7 +8,7 @@ const whole: Finding = {
   id: "1a2b3c4d",
   file: "src/a.ts",
   line: 3,
-  severity: "major",
+  severity: "high",
   claim: "the claim\nits second line",
   failing_scenario: "an empty list",
   fix: "return early",
@@ -22,10 +22,16 @@ test("the id of an accepted finding is the same when the acceptance repeats and 
 
 test("a recorded finding of the old form is read with its text as claim and one id per round and position", () => {
   const [first, second] = readFindings(1, [older, older]);
-  expect(first).toEqual({ id: expect.any(String), file: "src/a.ts", line: 3, severity: "major", claim: older.text, failing_scenario: null, fix: null });
+  expect(first).toEqual({ id: expect.any(String), file: "src/a.ts", line: 3, severity: "high", claim: older.text, failing_scenario: null, fix: null });
   expect(readFindings(1, [structuredClone(older)])[0]!.id).toBe(first!.id);
   const [ofNextRound] = readFindings(2, [older]);
   expect(new Set([first!.id, second!.id, ofNextRound!.id]).size).toBe(3);
+});
+
+test("an older name of a severity is read as today's, and the id is the one the recorded name gave", () => {
+  const recorded = ["blocker", "major", "minor"].map((severity) => ({ ...older, severity }));
+  expect(readFindings(1, recorded).map((finding) => finding.severity)).toEqual(["critical", "high", "medium"]);
+  expect(readFindings(1, [older])[0]!.id).toBe("3a6122f1");
 });
 
 test("a finding read once is read again unchanged, whatever the round", () => {
@@ -40,12 +46,12 @@ test("a severity that never was one is refused", () => {
 
 test("the text of a finding holds its id, severity, place, claim, scenario and fix", () => {
   const text = findingText(whole);
-  const parts = ["1a2b3c4d", "major", "src/a.ts:3", "the claim", "its second line", "an empty list", "return early"];
+  const parts = ["1a2b3c4d", "high", "src/a.ts:3", "the claim", "its second line", "an empty list", "return early"];
   expect(parts.filter((part) => !text.includes(part))).toEqual([]);
 });
 
 test("the rejecting text leaves out what does not reject", () => {
-  const text = rejectingText([whole, { ...whole, severity: "minor", claim: "a matter of style" }]);
+  const text = rejectingText([whole, { ...whole, severity: "medium", claim: "a matter of style" }]);
   expect([text.includes("the claim"), text.includes("a matter of style")]).toEqual([true, false]);
 });
 

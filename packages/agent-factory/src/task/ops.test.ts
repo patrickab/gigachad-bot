@@ -568,19 +568,19 @@ describe("cancelTask", () => {
 });
 
 describe("applyReviewed", () => {
-  const review = (severities: ("blocker" | "major" | "minor")[]) => {
+  const review = (severities: ("critical" | "high" | "medium")[]) => {
     const findings = severities.map((severity) => ({ file: "task.txt", line: 1, severity, text: `${severity} problem` }));
-    return { round: 1, status: "ok", approved: severities.every((severity) => severity === "minor"), findings, model: null, sessionFile: null, usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, cost: 0.1 }, wallMs: 1 };
+    return { round: 1, status: "ok", approved: severities.every((severity) => severity === "medium"), findings, model: null, sessionFile: null, usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, cost: 0.1 }, wallMs: 1 };
   };
-  const command = (severities: ("blocker" | "major" | "minor")[], round = 1) => JSON.stringify({ round, review: review(severities) });
+  const command = (severities: ("critical" | "high" | "medium")[], round = 1) => JSON.stringify({ round, review: review(severities) });
 
   test("a verdict for another round, or a task not reviewing, changes nothing: delivered twice is applied once", async () => {
     const pi = fake(dir);
     pi.holdTask("reviewing");
     record(pi.deps, "factory-round", { round: 1, trigger: "start" });
-    expect(await applyReviewed(pi.deps, pi.deps.session.snapshot!, command(["major"], 2))).toEqual({ ok: false, error: "the task is not reviewing round 2" });
-    expect(await applyReviewed(pi.deps, pi.deps.session.snapshot!, command(["major"]))).toEqual({ ok: true });
-    expect(await applyReviewed(pi.deps, pi.deps.session.snapshot!, command(["major"]))).toEqual({ ok: false, error: "the task is not reviewing round 1" });
+    expect(await applyReviewed(pi.deps, pi.deps.session.snapshot!, command(["high"], 2))).toEqual({ ok: false, error: "the task is not reviewing round 2" });
+    expect(await applyReviewed(pi.deps, pi.deps.session.snapshot!, command(["high"]))).toEqual({ ok: true });
+    expect(await applyReviewed(pi.deps, pi.deps.session.snapshot!, command(["high"]))).toEqual({ ok: false, error: "the task is not reviewing round 1" });
     expect(pi.states()).toEqual(["reviewing/test", "running/review"]);
     expect(await applyReviewed(pi.deps, pi.deps.session.snapshot!, "{bad")).toMatchObject({ ok: false });
   });

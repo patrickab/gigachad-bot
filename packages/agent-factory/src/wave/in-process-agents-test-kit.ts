@@ -54,8 +54,8 @@ const USAGE = { inputTokens: 100, outputTokens: 10, cacheReadTokens: 5, cacheWri
 const VERDICT_FINDINGS: Record<string, Json[]> = {
   approve: [],
   reject: [
-    { file: "x.txt", line: 1, severity: "major", claim: "x is wrong", failing_scenario: "reading x fails", fix: "correct x" },
-    { file: "x.txt", line: null, severity: "minor", claim: "style", fix: "restyle x" },
+    { file: "x.txt", line: 1, severity: "high", claim: "x is wrong", failing_scenario: "reading x fails", fix: "correct x" },
+    { file: "x.txt", line: null, severity: "medium", claim: "style", fix: "restyle x" },
   ],
 };
 const FAKE_PI_MODEL_ID = "fake/echo";

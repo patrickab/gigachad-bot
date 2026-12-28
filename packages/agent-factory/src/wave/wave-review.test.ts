@@ -58,7 +58,7 @@ function standInFinalReview(outcome: Partial<reviews.FinalReviewRun> = {}, act: 
   standIns.push(spyOn(reviews, "reviewFit").mockImplementation(standIn));
 }
 
-const REJECTED: Partial<reviews.FinalReviewRun> = { verdict: "rejected", findings: [{ id: "f1", file: "x.txt", line: 1, severity: "major", claim: "x is wrong", failing_scenario: null, fix: null }] };
+const REJECTED: Partial<reviews.FinalReviewRun> = { verdict: "rejected", findings: [{ id: "f1", file: "x.txt", line: 1, severity: "high", claim: "x is wrong", failing_scenario: null, fix: null }] };
 
 /** The wave's landing succeeds without touching git: its target does not move. */
 function standInLanding(): void {
@@ -534,9 +534,9 @@ describe("the closing minors task of a plan's last wave", () => {
     expect([fold.stage, fold.reviews.map((review) => review.verdict)]).toEqual(["merged", ["approved"]]);
   }, 30_000);
 
-  test("the closing task holds the minor finding of the final review that approved", async () => {
+  test("the closing task holds the medium finding of the final review that approved", async () => {
     process.env.FAKE_PI_START_END = "done";
-    const nit: Finding = { id: "f1", file: "x.txt", line: 2, severity: "minor", claim: "a minor nit", failing_scenario: null, fix: null };
+    const nit: Finding = { id: "f1", file: "x.txt", line: 2, severity: "medium", claim: "a medium nit", failing_scenario: null, fix: null };
     standInFinalReview({ findings: [nit] });
     standInLanding();
     const store = await planWave("merged");

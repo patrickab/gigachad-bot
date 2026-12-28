@@ -367,11 +367,11 @@
       "reviewer": {
         "findings": [
           {
-            "severity": "major",
+            "severity": "high",
             "count": 1
           },
           {
-            "severity": "minor",
+            "severity": "medium",
             "count": 2
           }
         ],
@@ -550,7 +550,7 @@
       "thinking": "high",
       "findings": [
         {
-          "severity": "major",
+          "severity": "high",
           "count": 1
         }
       ],

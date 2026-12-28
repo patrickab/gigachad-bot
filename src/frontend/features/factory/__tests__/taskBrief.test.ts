@@ -26,7 +26,7 @@ describe("taskBrief", () => {
     expect(running).not.toContain("## Final message")
     expect(running).not.toContain("narration")
     expect(running.split("## Messages")[1]).not.toContain("THE BRIEF")
-    const places = ["reading", "which branch?", "master", "done, see the handoff", "1 failed", "major `a.ts:3` wrong", "FINAL"].map((text) => running.indexOf(text, running.indexOf("## Messages")))
+    const places = ["reading", "which branch?", "master", "done, see the handoff", "1 failed", "high `a.ts:3` wrong", "FINAL"].map((text) => running.indexOf(text, running.indexOf("## Messages")))
     expect(places.every((place) => place > 0)).toBe(true)
     expect([...places].sort((a, b) => a - b)).toEqual(places)
     expect(taskBrief({ state: "done", interrupted: false, question: null }, "FINAL", entries)).toContain("## Final message\n\nFINAL")
