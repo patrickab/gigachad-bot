@@ -53,7 +53,8 @@ export async function configConflictText(repo: string, { kept, other, mergeBase 
  * The events that make a conflict work of the wave: a `conflict` event (the central branch's tip `head`, the commit
  * `onto` that did not merge, the conflicting files of their merge, else `files`) and the task `conflict-<n>` that
  * resolves it, its request naming the files and the subjects of both sides' commits.
- * - Null once the wave had `CONFLICT_TASKS` of its review and merge: the conflict blocks it. Those of syncs do not count
+ * - Null once the wave's review and merge had `CONFLICT_TASKS` with this same `onto`: the conflict blocks it. Those of
+ *   syncs do not count
  * - Null for a sync's conflict that the wave's own merge does not meet: an earlier release's stack commit holds what a
  *   predecessor landed, which only that merge knows, or the branch moved since
  * - Throws `ProtectedConflictError` when a conflicting file is protected
@@ -68,11 +69,11 @@ export async function configConflictText(repo: string, { kept, other, mergeBase 
  */
 export async function conflictTask(fold: WaveFold, phase: WaveConflict["phase"], files: readonly string[], conflict?: SyncConflict, label = fold.target): Promise<{ key: string; events: NewWaveEvent[] } | null> {
   const isSync = phase === "sync";
-  const capped = fold.conflicts.filter((earlier) => earlier.phase !== "sync");
-  if (!isSync && capped.length >= CONFLICT_TASKS) return null;
   const { repo, branch, target } = fold;
-  const head = await git(runCommand, repo, ["rev-parse", `refs/heads/${branch}`]);
   const onto = conflict?.commit ?? (await git(runCommand, repo, ["rev-parse", `refs/heads/${target}`]));
+  const countedForOnto = fold.conflicts.filter((earlier) => earlier.phase !== "sync" && earlier.onto === onto);
+  if (!isSync && countedForOnto.length >= CONFLICT_TASKS) return null;
+  const head = await git(runCommand, repo, ["rev-parse", `refs/heads/${branch}`]);
   const stackedBase = await stackedMergeBase(fold, head);
   const merge = await mergeWithMarkers(runCommand, repo, head, onto, stackedBase);
   if (isSync && merge.conflicts.length === 0) return null;

@@ -27,7 +27,7 @@ import { sessionSummary } from "../task/task-views.ts";
 import { tasksWithIds } from "../task/tasks.ts";
 import { waveCoderSeat } from "./coder-seat.ts";
 import { givenTaskCount, passedOnNoteIndex, type WaveEvent, type WaveFold } from "./wave-record.ts";
-import { appendWaveEvents, pokeWave, readWave } from "./wave-store.ts";
+import { appendWaveEvents, pokeWave } from "./wave-store.ts";
 
 /** `id`: of its pool message, null for one without. `default`: what the orchestrator takes unanswered, null: it waits. */
 export type OrchestratorQuestion = { id: string | null; text: string; default: string | null; ask?: DecisionAsk };
@@ -104,8 +104,8 @@ export function awaitsOrchestratorAnswer(fold: Pick<WaveFold, "stage" | "tasks" 
 
 export async function recordOrchestratorQuestion(wave: string, question: OrchestratorQuestion & { id: string }): Promise<void> {
   const { id, text, default: fallback, ask } = question;
-  await appendWaveEvents(wave, async () => {
-    const { events } = await readWave(wave);
+  await appendWaveEvents(wave, async (_fold, readEvents) => {
+    const events = await readEvents();
     const isRecorded = events.some((event) => isOwnQuestion(event) && event.message === id);
     if (isRecorded) return null;
     return [{ kind: "note", by: "orchestrator", taskId: null, text, message: id, default: fallback, ...(ask === undefined ? {} : { ask }) }];
@@ -121,8 +121,8 @@ export async function recordOrchestratorQuestion(wave: string, question: Orchest
 export async function recordOrchestratorAnswer(wave: string, question: string | null): Promise<void> {
   let asked: QuestionNote | undefined;
   let hasRunnerWork = false;
-  const appended = await appendWaveEvents(wave, async (fold) => {
-    const { events } = await readWave(wave);
+  const appended = await appendWaveEvents(wave, async (fold, readEvents) => {
+    const events = await readEvents();
     asked = question === null ? openQuestionWithoutId(events) : events.filter(isOwnQuestion).findLast((event) => event.message === question);
     const isNothingToClose = question === null ? asked === undefined : events.some((event) => isAnswerTo(event, question));
     if (isNothingToClose || (await hasOlderWaveRunner(wave))) return null;

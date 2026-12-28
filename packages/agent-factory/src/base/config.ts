@@ -8,6 +8,8 @@
  *   the factory's own (contract review-preview)
  * - `settings` is checked strictly against the repo settings (`settings.ts`), so a wrong key fails the branch's launch
  *   and gates; the settings that apply are read from the default branch (`committedSettings`), not from the base commit
+ * - A process of a release that is not the current one sets aside the keys it does not know in a committed file
+ *   (`readFactoryConfig`) only where it has somebody to tell (`reportIgnoredKeysTo`): an ignored key may stand for a gate
  * - `categories_findings` replaces the default finding categories of the repo's agents; like the settings it applies as
  *   committed on the default branch (`committedFindingCategories`)
  * - A repo's stored settings are the `settings` section of its `factory.yaml` committed at its default branch's tip
@@ -25,9 +27,10 @@ import { checkedCategories, type FindingCategories } from "memory-store/report-f
 import { isRenderedPath } from "memory-store/repo-map";
 import type { FormFields, SettingsSource, StoredSettings } from "../answers.ts";
 import { CONFIG_PATH, git } from "./git.ts";
+import { isOtherReleaseCurrent } from "./release-roots.ts";
 import { timedOut, type Exec } from "./run.ts";
-import { checkSettings } from "./settings.ts";
-import { checked, errorText, FactoryError, isRecord, outputTail } from "./util.ts";
+import { checkSettings, unknownSettingPaths } from "./settings.ts";
+import { checked, errorText, FactoryError, isRecord, outputTail, unknownKeyPaths } from "./util.ts";
 
 export interface FactoryConfig {
   /** Whether a chat session of the repository gets a worktree of its own; `worktree: false` leaves it in the main checkout. Read from the target branch. */
@@ -116,7 +119,7 @@ export async function runAfterCreate(exec: Exec, worktree: string, hooks?: strin
 async function afterCreateHooks(worktree: string): Promise<string[][]> {
   const file = Bun.file(join(worktree, "factory.yaml"));
   if (!(await file.exists())) return [];
-  return parseFactoryYaml(await file.text()).hooks.after_create;
+  return readFactoryYaml(await file.text()).hooks.after_create;
 }
 
 /** An argv part: a string or any YAML number, `.nan` and `.inf` included, which `num()` refuses. */
@@ -127,7 +130,7 @@ const ARGV = arr(NAME, { minItems: 1 });
 
 /**
  * Every top-level key of `factory.yaml`, once: its schema and its default, which also stands for `null`. Any other key
- * is an error (a misspelt `task_gates` must not pass unnoticed).
+ * is an error (a misspelt `task_gates` must not pass unnoticed), but for `readFactoryConfig` in a reporting process of an older release.
  */
 export const KEYS: Record<string, { schema: Schema; default?: unknown; form: FormFields }> = {
   worktree: {
@@ -268,15 +271,69 @@ export function parseFactoryConfig(raw: unknown): FactoryConfig {
   };
 }
 
-/** `factory.yaml` text as `parseFactoryConfig` reads it. Throws an `Error` starting `factory.yaml:`. */
-export function parseFactoryYaml(text: string): FactoryConfig {
-  let raw: unknown;
+function yamlDocument(text: string): unknown {
   try {
-    raw = Bun.YAML.parse(text);
+    return Bun.YAML.parse(text);
   } catch (error) {
     throw new Error(`factory.yaml: ${errorText(error)}`);
   }
-  return parseFactoryConfig(raw);
+}
+
+/** `factory.yaml` text as `parseFactoryConfig` reads it. Throws an `Error` starting `factory.yaml:`. */
+export function parseFactoryYaml(text: string): FactoryConfig {
+  return parseFactoryConfig(yamlDocument(text));
+}
+
+type IgnoredKeysReport = (text: string) => Promise<void>;
+
+let reportIgnoredKeys: IgnoredKeysReport | null = null;
+const reportedTexts = new Set<string>();
+
+/** Where this process tells which keys of `factory.yaml` it ignores, once per set of keys; null, as at its start: it ignores none and refuses the file. */
+export function reportIgnoredKeysTo(report: IgnoredKeysReport | null): void {
+  reportIgnoredKeys = report;
+  reportedTexts.clear();
+}
+
+/** Not awaited: a config may be read under the log lock the report waits for. */
+function announceIgnoredKeys(paths: string[][], report: IgnoredKeysReport): void {
+  const names = paths.map((path) => path.join(".")).sort();
+  const text = `factory.yaml holds keys this older release of the factory does not know: ${names.join(", ")}. It ignores them and does not run what they ask for, also where they stand for a gate; what the current release starts follows them`;
+  if (reportedTexts.has(text)) return;
+  reportedTexts.add(text);
+  report(text).catch((error: unknown) => {
+    reportedTexts.delete(text);
+    console.error(`${text} (telling the supervisor failed: ${errorText(error)})`);
+  });
+}
+
+function withoutKeys(document: unknown, paths: string[][]): unknown {
+  const known: unknown = structuredClone(document);
+  for (const path of paths) {
+    const parent = path.slice(0, -1).reduce<unknown>((value, key) => (isRecord(value) ? value[key] : undefined), known);
+    if (isRecord(parent)) delete parent[path.at(-1)!];
+  }
+  return known;
+}
+
+/**
+ * A committed `factory.yaml` as this process acts on it: checked as by `parseFactoryConfig`, except that a process which
+ * reports ignored keys and whose release is not the current one sets aside those it does not know. `document`: `raw` without them.
+ */
+export function readFactoryConfig(raw: unknown): { document: unknown; config: FactoryConfig } {
+  const settingPaths = isRecord(raw) ? unknownSettingPaths(raw.settings).map((path) => ["settings", ...path]) : [];
+  const unknownPaths = [...unknownKeyPaths(documentValidator, raw), ...settingPaths];
+  const report = reportIgnoredKeys;
+  if (unknownPaths.length === 0 || report === null || !isOtherReleaseCurrent()) return { document: raw, config: parseFactoryConfig(raw) };
+  const document = withoutKeys(raw, unknownPaths);
+  const config = parseFactoryConfig(document);
+  announceIgnoredKeys(unknownPaths, report);
+  return { document, config };
+}
+
+/** Committed `factory.yaml` text as `readFactoryConfig` reads it. Throws an `Error` starting `factory.yaml:`. */
+export function readFactoryYaml(text: string): FactoryConfig {
+  return readFactoryConfig(yamlDocument(text)).config;
 }
 
 /** The paths of `paths` that one of `globs` matches. */
@@ -314,7 +371,7 @@ export async function loadTaskFiles(exec: Exec, root: string, base: string): Pro
     const content = await show(path);
     return content === undefined ? undefined : rolePromptText(content) || undefined;
   };
-  return { config: yaml === undefined ? parseFactoryConfig(undefined) : parseFactoryYaml(yaml), prompts: { coder: await prompt(ROLE_PATHS.coder), reviewer: await prompt(ROLE_PATHS.reviewer) } };
+  return { config: yaml === undefined ? parseFactoryConfig(undefined) : readFactoryYaml(yaml), prompts: { coder: await prompt(ROLE_PATHS.coder), reviewer: await prompt(ROLE_PATHS.reviewer) } };
 }
 
 /** A repo's stored settings and where they come from; `source` null: no `factory.yaml` on a default branch. */
@@ -331,8 +388,7 @@ async function committedConfig(repo: string) {
   if (text === null) return null;
   const where = `${CONFIG_PATH} on ${tip.branch} (${tip.commit.slice(0, 7)})`;
   try {
-    const document: unknown = Bun.YAML.parse(text);
-    return { tip, where, document, config: parseFactoryConfig(document) };
+    return { tip, where, ...readFactoryConfig(Bun.YAML.parse(text)) };
   } catch (error) {
     throw new FactoryError("invalid", `${where}: ${errorText(error)}`);
   }

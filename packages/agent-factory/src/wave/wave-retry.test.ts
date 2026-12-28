@@ -3,14 +3,16 @@ import { expect } from "bun:test";
 import { join } from "node:path";
 import type { WaveReason, WaveStage, WaveView } from "../answers.ts";
 import { proofRests, proofsOfCommit, proofView, proveBranch, type ProofState } from "../central-worktree/central.ts";
+import { recordProof } from "../central-worktree/central-test-kit.ts";
 import { callAction } from "../core.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
+import { WAVE_RETRY_STEPS } from "../plan/plan-store.ts";
 import { expectError, git, until } from "../base/base-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { requestCancel } from "../task/tasks.ts";
 import { conflictTask } from "./wave-fixes.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
-import { isRetryDue } from "./wave-retry.ts";
+import { isRetryDue, retryOnGreenTarget } from "./wave-retry.ts";
 import { appendWaveEvent, appendWaveEvents, createWave, pokeWave, readWave } from "./wave-store.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { BRANCH, caseDir, commit, declaration, eachWave, getWave, setState, taskId, useWaveFixture, uuid, WAVE, waveCommit, waveRepo } from "./wave-test-kit.ts";
@@ -173,6 +175,21 @@ test("a retry of a wave blocked by its failed base proof starts no proof of a ti
   const { repo, tip } = await waveWithFailedBaseProof();
   await landPlanCommit(repo, tip);
   expect(await proofsAfterRetry(repo, tip)).toEqual([]);
+});
+
+test("waves.retry proves a tip recorded red again, the automatic retry on another green branch takes the red proof", async () => {
+  const { repo, tip } = await waveWithFailedBaseProof();
+  const red = await recordProof(repo, tip, "gate");
+  git(repo, "branch", "green", "main~1");
+  await recordProof(repo, git(repo, "rev-parse", "green"), "passed");
+
+  expect(await retryOnGreenTarget((await readWave(WAVE())).fold, ["green", "main"], process.env, WAVE_RETRY_STEPS)).toBe(true);
+  await runners.ended();
+  const { fold: blockedAgain } = await readWave(WAVE());
+  expect([blockedAgain.stage, blockedAgain.reason, blockedAgain.proof]).toEqual(["blocked", "gates", red]);
+  expect(await proofsOfCommit(repo, tip)).toHaveLength(1);
+
+  expect(await proofsAfterRetry(repo, tip)).toHaveLength(2);
 });
 
 test("a retry of a wave blocked by its failed base proof proves another unproven tip", async () => {
