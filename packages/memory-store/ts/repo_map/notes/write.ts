@@ -3,7 +3,7 @@ import { MAX_LINE_CHARS } from "../module-map/module-lines.ts";
 import { checkAuthor, isOneLine } from "../pages/page.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError } from "../types.ts";
-import { carriedNotes, readCurrentFiles, type CurrentFile } from "./read.ts";
+import { carriedNotes, noSuchFile, readCurrentFiles, type CurrentFile } from "./read.ts";
 import { NOTE_LISTS } from "./render.ts";
 import { fileStatus } from "./status.ts";
 import type { ContentHash, FileEntry, NoteText, NoteWrite, NoteWriteResult, NotesConfirm, NotesWrite } from "./types.ts";
@@ -77,8 +77,7 @@ function contentHashesOf(currentFiles: ReadonlyMap<string, CurrentFile>): Map<st
 }
 
 function checkIsFile(currentFiles: ReadonlyMap<string, CurrentFile>, path: string): void {
-  if (currentFiles.has(path)) return;
-  throw new RepoMapError("no_such_file", `"${path}" is no file of the module map; expected a repository-relative path of a tracked file that is no test file and is not excluded`);
+  if (!currentFiles.has(path)) throw noSuchFile(path);
 }
 
 /** The file `path` of the working tree; throws `no_such_file`, or `content_changed` when it has no content. */

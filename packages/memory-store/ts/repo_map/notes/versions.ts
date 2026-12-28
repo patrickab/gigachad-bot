@@ -9,6 +9,7 @@ import { Log, ifMissing, line, lines, record, text, type Action, type Item } fro
 import { recordFileRead } from "../file-reads.ts";
 import { appendToStoreLog, readStoreLog, type ResolvedStore } from "../store.ts";
 import { RepoMapError, type Author } from "../types.ts";
+import { NOTE_LISTS } from "./render.ts";
 import type { ContentHash, FileNote } from "./types.ts";
 
 /** What a note was written or confirmed against. */
@@ -36,7 +37,7 @@ export interface NoteAppend {
 const NOTES_DIRECTORY = "notes";
 const LOG_EXTENSION = ".jsonl";
 
-const NOTE_TEXT_PARTS = ["summary", "description", "consumes", "provides", "invariants", "state", "facts", "entry"] as const;
+const NOTE_TEXT_PARTS = ["summary", "description", ...NOTE_LISTS.map(([, list]) => list), "entry"] as const;
 
 /** A version without text (every text part null) confirms the text before it; with text only `entry` may be null. */
 const noteVersion = record("note", {

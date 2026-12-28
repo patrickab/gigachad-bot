@@ -1,13 +1,11 @@
+/** Tests the read of a repository's whole map and of its directories alone. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { appendFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
-import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
-import { writeOverview } from "../pages/page.ts";
+import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, writeRepositoryFile, writeTestNote, writeTestOverview } from "../module-map/test-support.ts";
 import { resolveStore } from "../store.ts";
-import { RepoMapError, type Author, type StoreOptions } from "../types.ts";
-import { readCurrentBaselines } from "./read.ts";
+import type { Author, StoreOptions } from "../types.ts";
 import { readDirectories, readRepository } from "./snapshot.ts";
-import { appendNote } from "./versions.ts";
 
 afterEach(cleanUpTestWorld);
 
@@ -35,16 +33,11 @@ function createWorld(): World {
 }
 
 async function noteFiles(world: World, ...paths: string[]): Promise<void> {
-  const store = await resolveStore(world.repositoryDir, world.options);
-  const baselines = await readCurrentBaselines(world.repositoryDir, paths);
-  for (const path of paths) {
-    const content = { summary: `Note of ${path}.`, description: "", consumes: [], provides: [], invariants: [], state: [], facts: [] };
-    await appendNote(store, { path, content, author: coder, baseline: baselines.get(path)! });
-  }
+  for (const path of paths) await writeTestNote(world.repositoryDir, path, {}, { ...world.options, author: coder });
 }
 
 async function writeFirstOverview(world: World, directory: string): Promise<void> {
-  await writeOverview({ repositoryDir: world.repositoryDir, ...world.options, author: coder, directory, base: null, text: `About ${directory}.` });
+  await writeTestOverview(world.repositoryDir, directory, {}, { ...world.options, author: coder });
 }
 
 /** A world with notes and overviews, then changes committed so that notes and overviews are partly stale. */
@@ -141,16 +134,10 @@ async function damageLog(world: World, ...logPath: string[]): Promise<void> {
   appendFileSync(join(store.directory, ...logPath), "<<<<<<< HEAD\n=======\n>>>>>>> other\n");
 }
 
-async function expectStoreMalformed(read: Promise<unknown>): Promise<void> {
-  const error = await read.catch((caught: unknown) => caught);
-  expect(error).toBeInstanceOf(RepoMapError);
-  expect((error as RepoMapError).code).toBe("store_malformed");
-}
-
 test("a store file holding git conflict marker lines rejects the read with store_malformed", async () => {
   const world = await createNotedWorld();
   await damageLog(world, "notes", "src", "a.ts.jsonl");
-  await expectStoreMalformed(readRepository(world.repositoryDir, world.options));
+  await expect(readRepository(world.repositoryDir, world.options)).rejects.toMatchObject({ code: "store_malformed" });
 });
 
 describe("the directories read", () => {
@@ -193,6 +180,6 @@ describe("the directories read", () => {
     expect((await readDirectories(world.repositoryDir, world.options)).directories).toEqual(directories);
 
     await damageLog(world, "overviews", "src.jsonl");
-    await expectStoreMalformed(readDirectories(world.repositoryDir, world.options));
+    await expect(readDirectories(world.repositoryDir, world.options)).rejects.toMatchObject({ code: "store_malformed" });
   });
 });
