@@ -59,7 +59,7 @@ interface InlineEditPanelProps {
 /** Ctrl+I panel: streams a replacement for `selectedText` and applies it on confirm. */
 export function InlineEditPanel({ selectedText, model, onApply, onClose }: InlineEditPanelProps) {
   const [input, setInput] = useState("")
-  const { text: response, error, isStreaming, ask, abort, stop } = useOneShotStream(model, { appendErrors: false })
+  const { text: response, error, isStreaming, ask, abort, stop } = useOneShotStream(model)
   const inputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => { inputRef.current?.focus() }, [])

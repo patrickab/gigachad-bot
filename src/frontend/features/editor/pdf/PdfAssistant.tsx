@@ -160,7 +160,7 @@ export function PdfAssistant({ model, path, chatOpen, onChatOpenChange, renderCh
 
 /** A question about one passage: every question is a fresh call with the document and the passage. */
 function PdfAsk({ passage, pdfText, model, isHidden, onClose }: AskProps & { pdfText: PdfMarkdown; model: string }) {
-  const { text, isStreaming, error, ask, abort, stop } = useOneShotStream(model, { appendErrors: false })
+  const { text, isStreaming, error, ask, abort, stop } = useOneShotStream(model)
   const [refusal, setRefusal] = useState<string | null>(null)
   return (
     <AskCard

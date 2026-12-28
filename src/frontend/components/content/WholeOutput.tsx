@@ -1,7 +1,5 @@
-// The whole text of a tool output, for the opened part of a tool row (desktop and phone).
-// - A thread's items carry a long output shortened to its beginning and end (`ToolResult.shortened`): most rows are never
-//   opened. The whole one is read when this mounts, so render it only inside the opened part
-// - Until it arrives, and when the read fails, the shortened text shows; it names how much it leaves out
+// Hands the whole text of a shortened tool output to its children, and the shortened one until it arrives or when the read fails.
+// It reads the output when it mounts, so render it only once the user opened the row.
 "use client"
 
 import { type ReactNode } from "react"

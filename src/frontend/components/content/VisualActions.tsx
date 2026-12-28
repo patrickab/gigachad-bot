@@ -1,7 +1,5 @@
-// Copy and Save of a visual a model made: a plot, a Mermaid diagram or a mind map.
-// - Shown only below `VisualOutputs`, so on what a chat or thread holds: a saved visual is a document already
-// - Nothing is stored before the user saves it: under a name, in the tab's project or among the loose notes ("Global")
-// - A saved visual is a document of its own (`createDocument`), so it outlives its chat and the canvas's add menu lists it
+// Copy and Save buttons of a plot, Mermaid diagram or mind map a model made; they show only below `VisualOutputs`.
+// Save stores it as a document of its own, in the tab's project or outside any project.
 "use client"
 
 import { createContext, useContext, useState, type FormEvent, type ReactNode } from "react"
@@ -17,7 +15,6 @@ import { cn, errorMessage } from "@/lib/utils"
 const HTTP_CONFLICT = 409
 const COPY_LABELS = { idle: "Copy", succeeded: "Copied", failed: "Copy failed" }
 export const VISUAL_BUTTON = "rounded p-1.5 text-ink-subtle transition-colors hover:bg-hover hover:text-ink"
-/** Added to `VISUAL_BUTTON` while the button's last action shows as failed. */
 export const FAILED_BUTTON = "text-danger hover:text-danger"
 
 export interface Visual {
@@ -36,10 +33,9 @@ export function VisualOutputs({ children }: { children: ReactNode }) {
   return <OutputsContext.Provider value={true}>{children}</OutputsContext.Provider>
 }
 
-/** Whether visuals here can be saved, see the module comment. */
 export const useIsVisualOutput = (): boolean => useContext(OutputsContext)
 
-/** `name` as a file name: no path separators, no leading dots. */
+/** `name` as a file name without path separators and leading dots; empty when nothing of it is left. */
 export function visualFileName(name: string, extension: Visual["extension"]): string {
   const stem = name.replace(/[/\\\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().replace(/^\.+/, "")
   return stem && stem + extension
