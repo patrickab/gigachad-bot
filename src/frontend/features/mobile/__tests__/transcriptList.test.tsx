@@ -1,6 +1,7 @@
 // jsdom has no layout: every row counts as `ROW_HEIGHT_PX`, and scrolling sets `scrollTop` and fires the event.
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"
+import { stubFakeSocket } from "@/__tests__/fakeSocket"
 import { liveThread, type ThreadItem } from "@/lib/client"
 import { TranscriptItems, TranscriptList } from "../thread/TranscriptList"
 
@@ -8,13 +9,6 @@ const PAGE_SIZE = 200
 const ITEM_COUNT = 500
 const ROW_HEIGHT_PX = 100
 const VIEWPORT_HEIGHT_PX = 800
-
-class SilentSocket {
-  static OPEN = 1
-  readyState = 0
-  send() {}
-  close() {}
-}
 
 function transcriptOf(itemCount: number): ThreadItem[] {
   return Array.from({ length: itemCount }, (_, index) => ({ kind: "assistant", itemId: `item-${index}`, text: `item-${index}` }))
@@ -44,7 +38,7 @@ function shownItems(): string[] {
 }
 
 beforeAll(() => {
-  vi.stubGlobal("WebSocket", SilentSocket)
+  stubFakeSocket()
   vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>(() => {})))
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(VIEWPORT_HEIGHT_PX)
   vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(function (this: HTMLElement) {

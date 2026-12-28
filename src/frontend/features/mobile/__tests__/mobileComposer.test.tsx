@@ -2,18 +2,11 @@
 // whether or not its screen is still shown.
 import { StrictMode } from "react"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { afterEach, expect, it, vi } from "vitest"
 import { MobileComposer, type MobileComposerProps } from "../MobileComposer"
 
 const KEY = "thread:t1"
-const stored = new Map<string, string>()
-vi.stubGlobal("localStorage", {
-  getItem: (key: string) => stored.get(key) ?? null,
-  setItem: (key: string, value: string) => { stored.set(key, value) },
-  removeItem: (key: string) => { stored.delete(key) },
-})
 
-beforeEach(() => stored.clear())
 afterEach(() => { Reflect.deleteProperty(navigator, "mediaDevices") })
 
 const field = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" })
@@ -60,10 +53,10 @@ it("forgets a message whose send ended after its screen was left", async () => {
   const first = compose(() => sending.promise)
   type("look at this")
   press("Send")
-  expect(stored.get(`mobile-draft:${KEY}`)).toBe("look at this")
+  expect(localStorage.getItem(`mobile-draft:${KEY}`)).toBe("look at this")
   first.unmount()
   await act(async () => sending.resolve())
-  expect(stored.size).toBe(0)
+  expect(localStorage.length).toBe(0)
   compose(async () => {})
   expect(field().value).toBe("")
 })

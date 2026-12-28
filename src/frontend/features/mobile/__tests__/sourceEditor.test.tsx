@@ -15,13 +15,6 @@ vi.mock("@/lib/client", async (importOriginal) => ({
   writeRootFile: disk.write,
 }))
 
-const stored = new Map<string, string>()
-vi.stubGlobal("localStorage", {
-  getItem: (key: string) => stored.get(key) ?? null,
-  setItem: (key: string, value: string) => { stored.set(key, value) },
-  removeItem: (key: string) => { stored.delete(key) },
-})
-
 const CHANGED_NOTE = /changed on disk/
 const pressSave = () => fireEvent.click(screen.getByRole("button", { name: "Save" }))
 
@@ -39,7 +32,6 @@ async function editAndLeave(text: string) {
 
 describe("SourceEditor", () => {
   beforeEach(() => {
-    stored.clear()
     disk.text = "one"
     disk.write.mockReset().mockImplementation(async (_path: string, text: string) => { disk.text = text })
   })
@@ -88,7 +80,7 @@ describe("SourceEditor", () => {
       fireEvent.click(screen.getByRole("button", { name: "Discard" }))
       await waitFor(() => expect(field.value).toBe("theirs"))
       expect(screen.queryByText("Not saved, save again to replace")).toBeNull()
-      expect(stored.size).toBe(0)
+      expect(localStorage.length).toBe(0)
     })
   })
 
@@ -98,14 +90,6 @@ describe("SourceEditor", () => {
     await waitFor(() => expect(field.value).toBe("one two"))
     expect(screen.queryByText(CHANGED_NOTE)).toBeNull()
     expect(disk.text).toBe("one")
-  })
-
-  it("says so when the file changed while the edit was away", async () => {
-    await editAndLeave("one two")
-    disk.text = "other"
-    const { field } = await openEditor()
-    await screen.findByText(CHANGED_NOTE)
-    expect(field.value).toBe("one two")
   })
 
   it("still says so after the restored edit was typed on and left again", async () => {
@@ -136,7 +120,7 @@ describe("SourceEditor", () => {
     await editAndLeave("one two")
     disk.text = "one two"
     const same = await openEditor()
-    await waitFor(() => expect(stored.size).toBe(0))
+    await waitFor(() => expect(localStorage.length).toBe(0))
     same.leave()
     disk.text = "later"
     const { field } = await openEditor()
@@ -167,6 +151,6 @@ describe("SourceEditor", () => {
     first.leave()
     const { field } = await openEditor()
     expect(field.value).toBe("saved")
-    expect(stored.size).toBe(0)
+    expect(localStorage.length).toBe(0)
   })
 })

@@ -1,5 +1,6 @@
+// The phone's factory page: the current tasks with their supervisors, and the older ones on request.
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { factoryTask as task } from "@/features/factory/__tests__/factoryTask"
 
 const REPO = "/git/repo"
@@ -36,7 +37,6 @@ function taskListParams(): unknown[] {
 }
 
 beforeEach(() => {
-  cleanup()
   api.callFactory.mockReset().mockImplementation(async (action: string, params: { all?: boolean }) => {
     if (action === "repos.list") return { repos: [REPO] }
     if (action === "waves.list") return { version: 1, waveRows: [] }
