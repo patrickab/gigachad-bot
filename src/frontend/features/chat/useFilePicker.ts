@@ -1,5 +1,4 @@
-// The mounted-file picker of a chat: listing the roots, opening a picked file in the tab of an empty chat, else staging it.
-// A failed listing or attach is told as the composer's notice.
+// A chat's mounted-file picker: a picked file opens in the tab of an empty chat, else it is staged on the composer.
 "use client"
 
 import { useCallback, useState, type RefObject } from "react"
@@ -11,13 +10,13 @@ import type { RootFile } from "@/lib/domain/files"
 import type { WorkspaceItem } from "@/contexts/TabContext"
 import { describeError } from "@/lib/utils"
 
-/** `files` is null until the picker first opens: listing walks every root, startup only needs `enabled`. */
+/** `files` is null until the picker first opens: listing walks every root. */
 type RootFiles = { enabled: boolean; files: RootFile[] | null }
 
-/** The last listing of any tab: a picker opens with it while the roots are walked anew. */
+// Shown by any tab's picker while the roots are walked anew
 let lastListed: RootFile[] | null = null
 
-/** Own the mounted-file picker: the root file listing, opening in an empty chat, and staging on the composer otherwise. `tell` sets the composer's notice, empty clears it. */
+/** `tell` sets the composer's notice, an empty one clears it. */
 export function useFilePicker({ hasMessages, chatInputRef, track, tell, onOpenItem }: {
   hasMessages: boolean
   chatInputRef: RefObject<ChatInputHandle | null>
@@ -34,7 +33,6 @@ export function useFilePicker({ hasMessages, chatInputRef, track, tell, onOpenIt
     setFilePickerOpen(true)
     tell("")
     setFiles((shown) => lastListed ?? shown)
-    // Load on open, so the listing reflects file root changes without walking every root at startup.
     listRootFiles().then((listing) => {
       fileRootsEnabledResource.set(listing.enabled)
       lastListed = listing.files
@@ -48,8 +46,6 @@ export function useFilePicker({ hasMessages, chatInputRef, track, tell, onOpenIt
 
   const handleFileSelect = useCallback(async (path: string) => {
     setFilePickerOpen(false)
-    // Empty chat → open the file; active conversation → stage a live reference on the chat input (the *next*
-    // message), not the already-sent latest message.
     if (hasMessages) await attachToComposer(chatInputRef, track, path, tell)
     else onOpenItem({ kind: "document", path, projectSlug: null })
   }, [hasMessages, chatInputRef, track, tell, onOpenItem])

@@ -9,7 +9,7 @@ import { piCatalogResource } from "@/lib/client"
 import { gatewayModelId } from "@/lib/models"
 import { cn, compactTokens, contextTone } from "@/lib/utils"
 
-/** A chat's readout, `12.3k | 1%`: the last turn's tokens against the selected model's context window, tokens only when it is unknown. Hidden before the first turn. Styled like the model chip's label. */
+/** Reads like `12.3k | 1%`, tokens only when the context window is unknown; hidden before the first turn. */
 export function ChatContextUsage({ chat, model }: { chat: ChatStore; model: string }) {
   const usage = useStore(chat, (state) => state.usage)
   const compact = useTopBarFit()?.right ?? false
