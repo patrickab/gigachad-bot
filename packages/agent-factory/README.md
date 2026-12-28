@@ -309,7 +309,6 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 - `protocol/<role>.md`: what the factory adds to that prompt, read as its continuation; the coder's and documenter's is in `src/agents/prompts.ts`. `protocol/goal-links.md` and `protocol/read-only-shell.md` are shared by several roles
 - Its row of `ROLES` (`src/agents/agent-roles.ts`): the factory tools it sees
 - `agents/contracts/` at the repository's root: what a role hands over with, one contract per file. Each is a tool of the tool server; what only the receiver can check is a check in the receiver's module, mapped by contract name in `src/actions/hand-over-tool.ts` and passed by the launch as `handOver.check` (else a text answer goes unchecked), the stored hand-over in `src/agents/hand-over.ts`
-- For a role without a contract there, the TypeScript schema beside the code that takes the answer: its answer format
 - What a thread starts with: `src/agents/thread-agent.ts`
 
 The **tool server** (one per machine, on demand) serves a run's token only its granted tools, each call in a child `src/agent-call.ts`. Only `factory_message` runs in the server itself, the one holder of the message pools (`src/agents/message-host.ts`); every other process uses `src/agents/message-client.ts`. Orchestrator and coder threads resume across turns; others end revoked.

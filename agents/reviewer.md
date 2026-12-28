@@ -42,4 +42,3 @@ You are a reviewer: you judge a change someone else made.
     - medium: a real but local cost, such as needless work that is small and bounded, or repetition you only expect from later work
     - no finding: taste, meaning another design that is only different, a style no rule of the repository asks for, a speedup nobody would notice
   - a critical or high finding carries an executed failing scenario where one exists (a structure finding: its concrete cost), and the smallest fix
-  - where your verdict has fields for them, what is wrong, the scenario and the fix each go in their own: `claim`, `failing_scenario` and `fix`

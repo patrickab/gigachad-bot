@@ -7,6 +7,7 @@ import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import factory from "./index.ts";
 import { restoreEnv } from "../base/base-test-kit.ts";
+import { readRunFacts } from "../base/run-facts.ts";
 import { TASK_AGENTS } from "../task/core-test-kit.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
 import { OUTPUT_LIMIT_REASON, OUTPUT_STOP_TYPE } from "../task/output-limits.ts";
@@ -91,6 +92,11 @@ test("at the stop limit the agent may still correct its coder_done, its other to
   pi.assistant(50, ["write"]);
   expect(await pi.emit("turn_end", { outcome: "completed", toolResults: [{}], entries: [], continue: false })).toBeUndefined();
 
+  // Pi refuses a call that breaks the schema before it runs the tool: only the step's end shows it.
+  const message = { role: "assistant", content: [{ type: "toolCall", id: "malformed", name: "coder_done", arguments: { done: "half of a" } }] };
+  const toolResult = { toolCallId: "malformed", toolName: "coder_done", isError: true, content: [{ type: "text", text: 'Validation failed for tool "coder_done"' }] };
+  await pi.emit("turn_end", { outcome: "completed", message, toolResults: [toolResult], entries: [], continue: false });
+
   expect(await pi.emit("tool_call", { toolName: "coder_done", input: {} })).toBeUndefined();
   const report = { done: "half of a", open_points: ["the rest"] };
   const refused = await pi.handOver(report);
@@ -102,5 +108,7 @@ test("at the stop limit the agent may still correct its coder_done, its other to
   expect(settle.continue).toBeUndefined();
   const handOvers = pi.branch.filter(({ customType }) => customType === "factory-hand-over");
   expect(handOvers).toEqual([expect.objectContaining({ data: { id: expect.any(String), round: 2, value: { ...report, unfinished } } })]);
+  const { handOvers: facts } = await readRunFacts("all");
+  expect(facts.map(({ malformed, refused }) => ({ malformed, refused }))).toEqual([{ malformed: 1, refused: 1 }]);
   expect(settle.entries).toContainEqual(expect.objectContaining({ customType: "factory-state", data: expect.objectContaining({ state: "blocked", reason: OUTPUT_LIMIT_REASON }) }));
 });
