@@ -35,18 +35,13 @@ interface HintSession {
   close: () => void
 }
 
-/**
- * Labels for `count` targets, as short as the alphabet allows. None is the start of another.
- *
- * >>> hintLabels(3, "ab")
- * ["b", "aa", "ab"]
- */
-export function hintLabels(count: number, alphabet = HINT_ALPHABET): string[] {
+/** Labels for `count` targets, as short as the alphabet allows. None is the start of another. */
+export function hintLabels(count: number): string[] {
   const labels = [""]
   let expanded = 0
   while (expanded === 0 || labels.length - expanded < count) {
     const prefix = labels[expanded++]
-    for (const letter of alphabet) labels.push(prefix + letter)
+    for (const letter of HINT_ALPHABET) labels.push(prefix + letter)
   }
   return labels.slice(expanded, expanded + count)
 }

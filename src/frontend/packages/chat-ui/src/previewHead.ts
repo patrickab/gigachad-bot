@@ -10,7 +10,7 @@ const FENCE = /^\s{0,3}(```|~~~)/
  * The start of `markdown`, a little more than `limit` characters: it ends between two blocks, so it parses like the start of the whole.
  * A code fence or `$$` block that runs past four times the limit is cut at a line end.
  */
-export function previewHead(markdown: string, limit: number = PREVIEW_HEAD_CHARS): string {
+export function previewHead(markdown: string, limit: number): string {
   if (markdown.length <= limit) return markdown
   let offset = 0
   let inFence = false

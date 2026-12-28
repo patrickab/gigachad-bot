@@ -21,21 +21,21 @@ interface TabSemantics {
 const TAB_KEYS = ["ArrowRight", "ArrowLeft", "Home", "End"]
 
 function focusTabForKey(tablist: HTMLElement, key: string) {
-  const enabledTabs = [...tablist.querySelectorAll<HTMLElement>('[role="tab"]:not(:disabled)')]
-  const current = enabledTabs.indexOf(document.activeElement as HTMLElement)
-  const last = enabledTabs.length - 1
+  const allTabs = [...tablist.querySelectorAll<HTMLElement>('[role="tab"]')]
+  const current = allTabs.indexOf(document.activeElement as HTMLElement)
+  const last = allTabs.length - 1
   const target = key === "Home" ? 0
     : key === "End" ? last
     : key === "ArrowRight" ? (current >= last ? 0 : current + 1)
     : (current <= 0 ? last : current - 1)
-  enabledTabs[target]?.focus()
+  allTabs[target]?.focus()
 }
 
 /**
  * A row of rounded pill buttons choosing one of `options`; an option with `close` gets a close button after its pill.
  * With `tabs` the row is a `tablist` controlling one panel, with the keyboard of the WAI-ARIA tabs pattern: arrows, Home and End select.
  */
-export function PillTabs<T extends string>({ options, value, onChange, tabs, className, pillClassName, disabled, quiet = false }: {
+export function PillTabs<T extends string>({ options, value, onChange, tabs, className, pillClassName }: {
   /** `ariaLabel` names an icon-only option; `onPointerDown` starts a drag of the pill, a plain click still selects it. */
   options: readonly { value: T; label: ReactNode; ariaLabel?: string; close?: { label: string; onClick: () => void }; onPointerDown?: (event: PointerEvent<HTMLElement>) => void }[]
   value: T
@@ -43,9 +43,6 @@ export function PillTabs<T extends string>({ options, value, onChange, tabs, cla
   tabs?: TabSemantics
   className?: string
   pillClassName?: string
-  disabled?: boolean
-  /** Muted text and a soft fill for the selected pill, for forms where many choices sit side by side. */
-  quiet?: boolean
 }) {
   const hasSelectedOption = options.some((option) => option.value === value)
 
@@ -80,17 +77,13 @@ export function PillTabs<T extends string>({ options, value, onChange, tabs, cla
                 "aria-controls": tabs.panelId,
                 tabIndex: isTabbable ? 0 : -1,
               } : { "aria-pressed": selected }}
-              disabled={disabled}
               onClick={() => onChange(option.value)}
               onPointerDown={option.onPointerDown}
               className={cn(
                 PILL_CLASS,
                 pillClassName,
                 option.onPointerDown && "touch-none",
-                quiet
-                  ? selected ? "bg-hover text-ink-muted" : "text-ink-subtle hover:text-ink-muted"
-                  : selected ? "bg-surface-elevated text-ink" : "text-ink-muted hover:bg-surface/50 hover:text-ink",
-                "disabled:pointer-events-none disabled:opacity-50",
+                selected ? "bg-surface-elevated text-ink" : "text-ink-muted hover:bg-surface/50 hover:text-ink",
               )}
             >
               {option.label}
