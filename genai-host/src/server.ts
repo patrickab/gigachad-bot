@@ -45,6 +45,7 @@ import { openCatalogues } from "agent-catalogues";
 import { connectorKinds, ownAgentSource, SignInRefused, type SessionId } from "harness-bridge";
 import { claudeAccountLogin, piConnectorLogins, providerLogins } from "harness-bridge/pi";
 import { runWithTrace, startRecording, watchEventLoop as recordEventLoopLag } from "perf";
+import type { Answer } from "./answer-schemas.ts";
 import { authorize, gatewayTokenPath, loadToken, type Tokens } from "./auth.ts";
 import { library } from "./engine/agents.ts";
 import { callFactoryCli, createFactoryGrants, FACTORY_GRANTS_FILE } from "./engine/factoryGrants.ts";
@@ -171,7 +172,8 @@ export function startServer({
     if (url.pathname === BROWSER_STREAM_PATH && browser) return browser.upgrade(request, url, server);
     if (url.pathname === "/health") return Response.json(health);
     if (url.pathname === RUNNING_TERMINAL_PATH) {
-      return Response.json({ terminal: await runningTerminal((url.searchParams.get("session") ?? "") as SessionId) });
+      const terminal = await runningTerminal((url.searchParams.get("session") ?? "") as SessionId);
+      return Response.json({ terminal } satisfies Answer<"RunningTerminalAnswer">);
     }
     if (url.pathname === RENEW_LOGIN_PATH && request.method === "POST") return renewLoginRoute(request);
     const started = performance.now();

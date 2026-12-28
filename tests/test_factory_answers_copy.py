@@ -1,4 +1,4 @@
-"""scripts/sync-factory-answers.sh: the frontend's copies of what packages/agent-factory publishes.
+"""scripts/sync-factory-answers.sh: the files generated from the answer schemas and the frontend's copies.
 
 Runs a copy of the script in a small checkout whose package is a stand-in.
 """
@@ -14,7 +14,20 @@ from tests.shell import REPOSITORY
 SCRIPT = "scripts/sync-factory-answers.sh"
 PACKAGE = "packages/agent-factory/src"
 COPIES = "src/frontend/lib/factory-answers"
+GENERATOR = "packages/agent-factory/scripts/generate-models.ts"
+GENERATED_TYPES = f"{PACKAGE}/generated-answers.ts"
+GENERATED_MODELS = "src/lib/factory_client/generated_models.py"
+GENAI_HOST_SCHEMAS = "genai-host/src/answer-schemas.ts"
+GENAI_HOST_MODELS = "src/lib/model_access/generated_models.py"
+GENERATED_FILES = (GENERATED_MODELS, GENAI_HOST_MODELS, GENERATED_TYPES)
+SCHEMAS = """
+const answer = { type: "object", properties: { text: { type: "string" } }, required: ["text"] };
+export const PYTHON_MODELS = { Answer: answer };
+export const PUBLISHED_TYPES = { Answer: answer };
+"""
 SOURCES = {
+    GENAI_HOST_SCHEMAS: 'export const PYTHON_MODELS = { Note: { type: "object", properties: { text: { type: "string" } } } };\n',
+    f"{PACKAGE}/answer-schemas.ts": SCHEMAS,
     f"{PACKAGE}/answers.ts": "export type Answer = string;\n",
     f"{PACKAGE}/answer-samples.ts": 'export const SAMPLE = "answer";\n',
     f"{PACKAGE}/detail-text.ts": 'export const HEADING = "detail";\n',
@@ -37,11 +50,39 @@ def checkout(tmp_path: Path) -> Path:
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text(content)
     (tmp_path / COPIES).mkdir(parents=True)
-    (tmp_path / SCRIPT).parent.mkdir()
-    shutil.copy(REPOSITORY / SCRIPT, tmp_path / SCRIPT)
+    for models in (GENERATED_MODELS, GENAI_HOST_MODELS):
+        (tmp_path / models).parent.mkdir(parents=True)
+    for script in (SCRIPT, GENERATOR):
+        (tmp_path / script).parent.mkdir()
+        shutil.copy(REPOSITORY / script, tmp_path / script)
     written = sync(tmp_path)
     assert written.returncode == 0, written.stderr
     return tmp_path
+
+
+@pytest.mark.parametrize(
+    ("changed", "stale"),
+    [
+        (f"{PACKAGE}/answer-schemas.ts", {GENERATED_MODELS, GENERATED_TYPES}),
+        (GENAI_HOST_SCHEMAS, {GENAI_HOST_MODELS}),
+        (GENERATED_MODELS, {GENERATED_MODELS}),
+        (GENAI_HOST_MODELS, {GENAI_HOST_MODELS}),
+        (GENERATED_TYPES, {GENERATED_TYPES}),
+    ],
+    ids=["factory schemas", "genai-host schemas", "factory models", "genai-host models", "published types"],
+)
+def test_the_check_names_each_stale_generated_file_and_writes_nothing_until_a_sync_repairs_it(checkout, changed, stale) -> None:
+    (checkout / changed).write_text((checkout / changed).read_text().replace("text", "title"))
+    files_before = files_of(checkout)
+
+    check = sync(checkout, "--check")
+
+    assert check.returncode == 1
+    assert {path for path in GENERATED_FILES if f"{path} is stale" in check.stdout} == stale
+    assert files_of(checkout) == files_before
+
+    assert sync(checkout).returncode == 0
+    assert sync(checkout, "--check").returncode == 0
 
 
 def test_fresh_copies_pass_the_check(checkout) -> None:

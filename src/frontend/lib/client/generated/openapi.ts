@@ -6031,8 +6031,6 @@ export interface components {
             ok: true;
             /** Id */
             id?: string | null;
-        } & {
-            [key: string]: unknown;
         };
         /** EditFailed */
         EditFailed: {
@@ -6045,15 +6043,11 @@ export interface components {
             code: string;
             /** Message */
             message: string;
-        } & {
-            [key: string]: unknown;
         };
         /** EditResults */
         EditResults: {
             /** Results */
             results: (components["schemas"]["EditApplied"] | components["schemas"]["EditFailed"])[];
-        } & {
-            [key: string]: unknown;
         };
         /** EnabledBody */
         EnabledBody: {
@@ -6376,7 +6370,7 @@ export interface components {
         };
         /**
          * FindingSection
-         * @description `refs` holds every finding of the section in order; `findings` is None for a collapsed one nobody asked for.
+         * @description `refs` holds every finding of the section in order; `findings` is null for a collapsed one nobody asked for.
          */
         FindingSection: {
             /** Refs */
@@ -6476,12 +6470,6 @@ export interface components {
         /**
          * GateProgress
          * @description How far the gates of a landing or full run are.
-         *
-         *     - `gates`: all of them as command lines, in the order they run; the first `finished` ones are done
-         *     - `started_at`: when the next one started, None while it waits
-         *     - `usual_ms`: how long each usually takes, None when unknown
-         *     - `took_ms`: how long each finished one took, None when unknown
-         *     - `status`: what the landing does while no gate runs
          */
         GateProgress: {
             /** Gates */
@@ -6500,7 +6488,7 @@ export interface components {
         };
         /**
          * GateTests
-         * @description What the running gate did of its tests; `unit` is what it counts, `%` when it tells only a share.
+         * @description What the running gate did of its tests.
          */
         GateTests: {
             /** Done */
@@ -8264,8 +8252,8 @@ export interface components {
             /** Message */
             message: string;
             /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
+             * Type
+             * @constant
              */
             type: "select";
             /** Options */
@@ -8373,7 +8361,7 @@ export interface components {
              */
             state: "running" | "done" | "failed" | "cancelled";
             /** Question */
-            question: (components["schemas"]["TypedQuestion"] | components["schemas"]["SelectQuestion"]) | null;
+            question: components["schemas"]["TypedQuestion"] | components["schemas"]["SelectQuestion"] | null;
             page: components["schemas"]["SignInPage"] | null;
             deviceCode: components["schemas"]["DeviceCode"] | null;
             /** Progress */
@@ -8994,10 +8982,10 @@ export interface components {
         ThreadWorkspace: {
             /** Id */
             id: string;
-            /** Title */
-            title: string;
             /** Repo */
             repo: string;
+            /** Title */
+            title: string;
             /** Branch */
             branch: string;
             /** Target */
@@ -9009,14 +8997,14 @@ export interface components {
              * @enum {string}
              */
             state: "open" | "conflict" | "landing" | "reviewing" | "landed" | "released";
-            /** Behind */
-            behind: number;
             /** Start Commit */
             start_commit?: string | null;
-            last_land: components["schemas"]["WorkspaceLanding"] | null;
-            review: components["schemas"]["WorkspaceReview"] | null;
+            /** Behind */
+            behind: number;
             full_run?: components["schemas"]["WorkspaceFullRun"] | null;
             conflict: components["schemas"]["WorkspaceConflict"] | null;
+            last_land: components["schemas"]["WorkspaceLanding"] | null;
+            review: components["schemas"]["WorkspaceReview"] | null;
             follow_up: components["schemas"]["FollowUp"] | null;
             /**
              * Has Uncommitted Changes
@@ -9125,10 +9113,10 @@ export interface components {
             path: string;
             /** Descriptor */
             descriptor: string;
+            /** Pinned */
+            pinned: boolean;
             /** Facts */
             facts: components["schemas"]["TopicFact"][];
-        } & {
-            [key: string]: unknown;
         };
         /** TopicFact */
         TopicFact: {
@@ -9142,8 +9130,6 @@ export interface components {
             by: string;
             /** Why */
             why: string;
-        } & {
-            [key: string]: unknown;
         };
         /** TopicNode */
         TopicNode: {
@@ -9153,10 +9139,10 @@ export interface components {
             descriptor: string;
             /** Factcount */
             factCount: number;
+            /** Pinned */
+            pinned: boolean;
             /** Children */
             children: components["schemas"]["TopicNode"][];
-        } & {
-            [key: string]: unknown;
         };
         /** TypedQuestion */
         TypedQuestion: {
@@ -9165,10 +9151,10 @@ export interface components {
             /** Message */
             message: string;
             /**
-             * @description discriminator enum property added by openapi-typescript
+             * Type
              * @enum {string}
              */
-            type: "pasted_address" | "secret" | "text";
+            type: "text" | "secret" | "pasted_address";
             /** Placeholder */
             placeholder?: string | null;
         };
@@ -9391,7 +9377,7 @@ export interface components {
         };
         /**
          * WorkspaceConflict
-         * @description The files that conflict with the workspace's target branch.
+         * @description The files that conflict with the workspace's target branch, as the browser gets them.
          */
         WorkspaceConflict: {
             /** Files */
@@ -9412,12 +9398,10 @@ export interface components {
         /**
          * WorkspaceFullRun
          * @description The full gates on the landed commit.
-         *
-         *     - `state`: `failed` when a gate failed, `error` when the run itself broke, which starts no fix task
-         *     - `failing`: the failed gate's command or what broke
-         *     - `proof`: the id of the factory's gate proof
          */
         WorkspaceFullRun: {
+            /** Proof */
+            proof?: string | null;
             /**
              * State
              * @enum {string}
@@ -9426,13 +9410,11 @@ export interface components {
             /** Failing */
             failing: string | null;
             fix_task: components["schemas"]["WorkspaceFixTask"] | null;
-            /** Proof */
-            proof?: string | null;
         };
         /**
          * WorkspaceLanding
-         * @description The outcome of the workspace's last landing: `reason` and `detail` say why one failed, `detail` of a successful one
-         *     what stayed on the branch.
+         * @description The outcome of the workspace's last landing as one flat object: `reason` and `detail` say why one failed, `detail`
+         *     of a successful one what stayed on the branch.
          */
         WorkspaceLanding: {
             /** Ok */
@@ -9539,9 +9521,7 @@ export interface components {
         };
         /**
          * WorkspaceTargets
-         * @description The branches a workspace can fork from and land on; `current` is the checkout's own, preselected.
-         *
-         *     `no_worktree` says why a session gets none: no committed `factory.yaml`, or one with `worktree: false`.
+         * @description The branches a workspace can fork from and land on; `current` is the one it takes when none is named.
          */
         WorkspaceTargets: {
             /** Current */
@@ -9657,11 +9637,7 @@ export interface components {
         };
         /**
          * ZettelkastenEntry
-         * @description A note of the zettelkasten as its list shows it.
-         *
-         *     - `name` is its file name without `.md`, `folder` "" while it is unsorted
-         *     - `links` are the names its text links to, existing notes or not; `created` is a date, "" when unknown
-         *     - `length` counts the characters of its text without the header
+         * @description A note as the list shows it: `name` is its file name without `.md`, `folder` "" while it is unsorted.
          */
         ZettelkastenEntry: {
             /** Name */

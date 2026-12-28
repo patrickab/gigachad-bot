@@ -47,6 +47,7 @@ from lib.assistant.plots import PlotFailed
 from lib.content.project_store import project_states
 from lib.factory_client.factory_cli import FactoryCallError, FactoryPluginMissing
 from lib.foundation.git import main_checkout, repository_top
+from lib.foundation.upstream import ContractModel
 from lib.host_programs import plugin_service, plugins
 from lib.host_programs.plugins import Plugin, PluginFailed, PluginNotFound
 from lib.machine_sync import claude_accounts, claude_api_keys
@@ -54,7 +55,6 @@ from lib.machine_sync.claude_accounts import AccountRefused, ProfileUnavailable
 from lib.machine_sync.login_sync import LoginsUnreadable
 from lib.machine_sync.machines import MachinesFileInvalid, NoRunner, Runner, RunnerRequest, request_runner
 from lib.model_access import genai_host
-from lib.model_access.genai_host import ContractModel
 from lib.previews import workspace_preview
 from lib.storage.postgres_pool import get_postgres_pool
 from lib.threads import engine, secret_allow_list, thread_owners, thread_workspaces

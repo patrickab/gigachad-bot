@@ -88,6 +88,7 @@ From its start, or its wait for other waves, through syncs, conflicts, review an
 
 - **Stages** of a wave: the frontend takes them from the
   factory's answer types (`agent-factory/answers`, a committed copy in `src/frontend/lib/factory-answers/`, beside `actions.json`, the `factory actions --json` that `factoryParams.test.tsx` checks the UI's call params against, and `action-names.ts`, the `FactoryActionName` union of those actions; `scripts/sync-factory-answers.sh` writes them from `packages/agent-factory` of the same checkout, and the `openapi` check fails while one is stale).
+- **Generated models**: an answer with a schema in `packages/agent-factory/src/answer-schemas.ts` has its Python model (`src/lib/factory_client/generated_models.py`) and its published type (`generated-answers.ts`, part of `agent-factory/answers`) generated from it by the same script. The other answer types and their Python mirrors are hand-written.
 - **A task outside a wave** always runs in the fast lane: no reviewer, it merges straight into its target once its gates
   pass. A task state the frontend does not know (one stored by an older factory) shows as a neutral "Unknown state".
 

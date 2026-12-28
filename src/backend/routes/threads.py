@@ -108,12 +108,11 @@ from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
 from lib.content.project_store import ProjectStore
 from lib.factory_client import factory_agent_sessions, mounted_repositories
 from lib.factory_client.factory_workspaces import WorkspaceTargets
-from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
+from lib.foundation.upstream import ContractModel, UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.host_files.file_roots import FileRoots
 from lib.machine_sync import machines, usage_sync
 from lib.model_access import genai_host, pi_session_files, usage_report
 from lib.model_access.completions import THUMBNAIL_MIME, image_thumbnail
-from lib.model_access.genai_host import ContractModel
 from lib.storage.postgres_pool import get_postgres_pool
 from lib.threads import (
     engine,

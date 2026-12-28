@@ -34,6 +34,7 @@ from pydantic import BaseModel, ConfigDict, model_validator
 from pydantic.alias_generators import to_camel
 
 from lib.factory_client import factory_cli
+from lib.factory_client.generated_models import ListedDecision, ListedDecisions
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.previews.preview_runtime import PreviewError
 from lib.storage.postgres_pool import get_postgres_pool, listen
@@ -485,24 +486,25 @@ def _first_line(text: str) -> str | None:
     return next((line.strip() for line in text.splitlines() if line.strip()), None)
 
 
-def _factory_entry(decision: dict[str, Any], origin: str) -> DecidedEntry:
-    """A `decisions.list` entry as a decided entry, without its overrule; the one place that reads the factory's shape.
+def _factory_entry(decision: ListedDecision, origin: str) -> DecidedEntry:
+    """A `decisions.list` entry as a decided entry, without its overrule.
 
     - `{at, onBehalf: {what, alternative}}` (the supervisor's `decisions.record`): its what and alternative as given
     - `{at, card}` (a notice it settled): what `<title>: <first line of text>`, no alternative
     - id `factory:<card.answers>`, else `factory:<at>`
     """
-    card = decision.get("card") or {}
-    on_behalf = decision.get("onBehalf")
-    key = card.get("answers") or decision["at"]
+    card, on_behalf = decision.card, decision.on_behalf
+    key = (card and card.answers) or decision.at
     if on_behalf is not None:
-        what, alternative = on_behalf["what"], on_behalf.get("alternative")
+        what, alternative = on_behalf.what, on_behalf.alternative
+    elif card is not None:
+        line = _first_line(card.text or "")
+        what, alternative = card.title if line is None else f"{card.title}: {line}", None
     else:
-        line = _first_line(card.get("text") or "")
-        what, alternative = card["title"] if line is None else f"{card['title']}: {line}", None
+        raise UpstreamContractError("The factory answered a decision with neither a card nor onBehalf")
     return DecidedEntry(
         id=f"{FACTORY_PREFIX}{key}",
-        at=datetime.fromisoformat(decision["at"]),
+        at=datetime.fromisoformat(decision.at),
         what=what,
         alternative=alternative,
         decided_by=FACTORY_DECIDED_BY,
@@ -514,7 +516,8 @@ def _factory_entry(decision: dict[str, Any], origin: str) -> DecidedEntry:
 async def _factory_entries(origin: str) -> list[DecidedEntry]:
     """The factory's decisions of session *origin*, each with its stored overrule."""
     answer = await factory_cli.factory_call("decisions.list", {"origin": origin})
-    entries = [_factory_entry(decision, origin) for decision in answer["decisions"]]
+    listed = factory_cli.validated(ListedDecisions, answer)
+    entries = [_factory_entry(decision, origin) for decision in listed.decisions]
     overrules = await asyncio.to_thread(_stored_overrules, [entry.id for entry in entries])
     return [entry.model_copy(update={"overrule": overrules.get(entry.id)}) for entry in entries]
 

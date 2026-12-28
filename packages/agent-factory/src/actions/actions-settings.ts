@@ -8,10 +8,11 @@
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { arr, bool, obj, opt, str, unknown } from "harness-bridge/schema";
+import { arr, bool, obj, opt, str, type Static, unknown } from "harness-bridge/schema";
 import { renderChangelog } from "memory-store/changelog";
 import { repoStoreName } from "memory-store/repo-map";
 import { action, namespace, primaryOf, primaryWithCheckout, REPO } from "./action.ts";
+import type { registeredRepositoriesSchema } from "../answer-schemas.ts";
 import type { FormChange, SettingsSource, StoredSettings } from "../answers.ts";
 import { fenced } from "../views/cards.ts";
 import { card, type CardRow } from "../base/card.ts";
@@ -78,7 +79,7 @@ export const SETTINGS = namespace({
       help: "- Answers `{repos: string[]}`: primary checkout paths",
       params: {},
       mutates: false,
-      run: async () => ({ repos: await registeredRepos() }),
+      run: async () => ({ repos: await registeredRepos() }) satisfies Static<typeof registeredRepositoriesSchema>,
       view: (result) =>
         card("action", "quiet", result.repos.length === 0 ? "no repositories registered" : result.repos.length === 1 ? "1 repository" : `${result.repos.length} repositories`, {
           rows: result.repos.map((repo) => ({ label: "repository", text: repo })),

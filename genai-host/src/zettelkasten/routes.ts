@@ -6,6 +6,7 @@
 // - `POST /zettelkasten/images {name, data}` stores a PNG (base64) -> `{reference}`, its Markdown; `GET /zettelkasten/image?name=` -> `{data}`
 // - `GET /zettelkasten/folders` -> their names; `POST /zettelkasten/folders/create {folder}`, `/rename {folder, to}`, `/delete {folder}`
 // - A `ZettelkastenError` answers `{code, message}`; any other error propagates (500)
+import type { Answer } from "../answer-schemas.ts";
 import { asRecord } from "../json.ts";
 import {
   createFolder, deleteFolder, deleteNote, editNote, listFolders, listNotes, markRead, moveNote, readImage, readNote, renameFolder, saveImage, searchNotes, ZettelkastenError,
@@ -36,7 +37,7 @@ type Fields = { name: string; folder: string; to: string; source: string; replac
 
 async function changed(request: Request, change: (fields: Fields) => Promise<void>): Promise<unknown> {
   await change(await fieldsOf(request));
-  return { ok: true };
+  return { ok: true } satisfies Answer<"ZettelkastenDone">;
 }
 
 async function fieldsOf(request: Request): Promise<Fields> {

@@ -25,6 +25,7 @@
 import { mkdir, readdir, readFile, rename, rm, rmdir, stat, utimes, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import type { Answer } from "../answer-schemas.ts";
 import { isRecord, readIfPresent, writeAtomically } from "../json.ts";
 
 /** Of a note or a folder on disk: no path, and nothing hidden. */
@@ -42,23 +43,8 @@ const TAG = /^[\p{L}\p{N}_][\p{L}\p{N}\p{M}_/-]*$/u;
 /** Code, whose brackets are no links, or a note link with its target. The app draws links by the same rule (`noteLinks.ts`). */
 const CODE_OR_LINK = /(^|\n)(`{3,}|~{3,})[\s\S]*?(?:\n\2|$(?![\s\S]))|(`+)(?!`)[\s\S]*?[^`]\3(?!`)|\[\[([^\]|\n]+)(?:\|[^\]\n]+)?\]\]/g;
 
-export type NoteEntry = {
-  name: string;
-  folder: string;
-  title: string;
-  summary: string;
-  tags: string[];
-  /** The names its text links to, existing notes or not. */
-  links: string[];
-  /** The day it was written, "" when its header names none. */
-  created: string;
-  isUnread: boolean;
-  updatedAt: string;
-  /** The characters of its text without the header. */
-  length: number;
-};
-/** `source` is the whole file as it is on disk, header included. */
-export type Note = NoteEntry & { body: string; source: string };
+export type NoteEntry = Answer<"ZettelkastenEntry">;
+export type Note = Answer<"ZettelkastenNote">;
 export type NoteText = { title: string; summary: string; body: string };
 
 export class ZettelkastenError extends Error {
@@ -220,7 +206,7 @@ export function deleteFolder(name: string): Promise<void> {
 }
 
 /** Store the PNG `data` (base64) as `name` and return the Markdown that shows it in any note. */
-export async function saveImage(name: string, data: string): Promise<{ reference: string }> {
+export async function saveImage(name: string, data: string): Promise<Answer<"ZettelkastenImage">> {
   const path = imagePath(name);
   await mkdir(join(zettelkastenDir(), IMAGE_FOLDER), { recursive: true });
   await writeFile(path, Buffer.from(data, "base64"), { flag: "wx" }).catch((error: NodeJS.ErrnoException) => {
@@ -231,7 +217,7 @@ export async function saveImage(name: string, data: string): Promise<{ reference
 }
 
 /** The image `name` as base64. */
-export async function readImage(name: string): Promise<{ data: string }> {
+export async function readImage(name: string): Promise<Answer<"ZettelkastenImageData">> {
   const content = await readFile(imagePath(name)).catch((error: NodeJS.ErrnoException) => {
     if (error.code === "ENOENT") throw new ZettelkastenError("not_found", `There is no image ${name}.`);
     throw error;
