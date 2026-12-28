@@ -12,6 +12,8 @@
  * - Its process entry is `wave/gates-prove-runner.ts`, started by path: it wakes whom the end concerns
  * - A commit the factory's own landing produced is green without a proof. The records that tell lie in higher areas, so
  *   the caller hands that knowledge in (`LandedCommits`); without it such a commit is proven like any other
+ * - A commit whose latest ended proof a gate failed is known red: `proveCentral` answers that proof instead of a new one,
+ *   unless its caller asks to prove it again (`ProofOptions.provesRedAgain`). `gates.prove` always proves anew
  * - The target gate (contract target-sync): whether a target's commit may be merged into the branches below it. A
  *   commit whose proof failed stays failing there and is never proven again
  * - A proof of a plan's central branch records the plan's cross-repository dependencies with its declaration and links
@@ -87,6 +89,8 @@ export interface ProofOptions extends Partial<LandedCommits> {
   dependencies?: SlotDependencies | null;
   /** The id of a new proof, for a caller that names it before it starts. */
   id?: string;
+  /** A commit a gate failed on is proven again, for a request of a person or a run that judges on its own; by default its red proof is answered. */
+  provesRedAgain?: boolean;
 }
 
 type End = { state: Exclude<ProofState, "running">; at: string; steps: GateStep[]; step?: string; tail?: string; log?: string };
@@ -226,22 +230,32 @@ export async function proveBranch(repo: string, branch: string, origin: string |
 
 /**
  * The id of the proof of `branch`'s tip `commit`; null when it is green without one (`needsProof`).
- * - A passed, flaky or running proof of the commit is reused, else a new one starts, its end told to session `origin`
+ * - A passed, flaky or running proof of the commit is reused, else a red one a gate failed (not with `provesRedAgain`),
+ *   else a new one starts, its end told to session `origin`. So the proof answered may be `failing`
  * - One lock per commit, so callers at the same moment share the proof
  */
 export async function proveCentral(repo: string, branch: string, commit: string, origin: string | null, env: RunnerEnv, options: ProofOptions = {}): Promise<string | null> {
   if (!(await needsProof(repo, commit, options))) return null;
   await mkdir(proofsDir(), { recursive: true });
   const lock = join(proofsDir(), `${repoDirName(repo)}.${commit}.start.lock`);
-  return withLock(lock, `a proof of ${commit} is starting`, Infinity, async () => (await usableProof(repo, commit)) ?? startProof(repo, branch, commit, origin, env, options));
+  return withLock(lock, `a proof of ${commit} is starting`, Infinity, async () => {
+    const usable = await usableProof(repo, commit);
+    if (usable !== null) return usable;
+    const red = options.provesRedAgain ? undefined : await gateRedProof(repo, commit);
+    return red?.id ?? startProof(repo, branch, commit, origin, env, options);
+  });
 }
 
-/** Whether only a proof tells that `commit` is green: it has `merge_gates` and, by the lookups handed, no landing produced it. */
+/**
+ * Whether only a proof tells that `commit` is green: it has `merge_gates` and, by the lookups handed, no plan's landing
+ * produced it, nor a wave's merge that no gate failed on since.
+ */
 async function needsProof(repo: string, commit: string, { isWaveMerge, isPlanLanding }: Partial<LandedCommits>): Promise<boolean> {
   const { config } = await loadTaskFiles(runCommand, repo, commit);
   if (config.merge_gates.length === 0) return false;
-  const isLanded = (await isWaveMerge?.(repo, commit)) || (await isPlanLanding?.(repo, commit));
-  return !isLanded;
+  if (await isPlanLanding?.(repo, commit)) return false;
+  const isGreenByMerge = (await isWaveMerge?.(repo, commit)) && (await gateRedProof(repo, commit)) === undefined;
+  return !isGreenByMerge;
 }
 
 /** A passed, flaky or running proof of `commit`; null when there is none. */
@@ -268,11 +282,17 @@ export async function failingProof(repo: string, commit: string): Promise<ProofV
   return latestFailing(await proofsOfCommit(repo, commit));
 }
 
-/** The latest failing proof of `commit` in `repo` while no proof of it passed or runs (`proveCentral` would start one). */
+/** The latest failing proof of `commit` in `repo` while no proof of it passed or runs. */
 export async function redProof(repo: string, commit: string): Promise<ProofView | undefined> {
   const proofs = await proofsOfCommit(repo, commit);
   const isGreenOrRunning = proofs.some((view) => view.state !== "failing" && !view.interrupted);
   return isGreenOrRunning ? undefined : latestFailing(proofs);
+}
+
+/** The `redProof` of `commit` when a gate failed it; a failure of the environment says nothing about the commit. */
+async function gateRedProof(repo: string, commit: string): Promise<ProofView | undefined> {
+  const red = await redProof(repo, commit);
+  return red?.failing?.cause === "gate" ? red : undefined;
 }
 
 // ---- the target gate ----
