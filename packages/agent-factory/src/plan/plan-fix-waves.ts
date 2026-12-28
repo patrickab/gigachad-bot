@@ -59,7 +59,7 @@ export async function declareConflictWave(plan: PlanState, conflict: SyncConflic
       repo: await primaryRepo(plan.repo),
       tag,
       title,
-      request: `Fix of the conflict of plan ${plan.plan} with its target ${target}: approve once it is resolved; reject only for a blocker or major finding.`,
+      request: `Fix of the conflict of plan ${plan.plan} with its target ${target}: approve once it is resolved; reject only for a critical or high finding.`,
       plan: plan.plan,
       tasks: [{ key: "fix", title, request: found.request }],
       conflict: found.conflict,

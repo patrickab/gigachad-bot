@@ -30,7 +30,7 @@ const withMinors = () => [waveTask("a", "done"), waveTask("minors", "done")];
 const states = (points: Point[]) => points.map((point) => [point.text, point.state, point.why, point.task]);
 
 describe("wavePoints", () => {
-  test("every minor finding is an open point, also beside a done minors task with a left note", () => {
+  test("every medium finding is an open point, also beside a done minors task with a left note", () => {
     const view = wave({ tasks: withMinors(), minors: findings, notes: [leftNote] });
     const allOpen = [["first", "open", null, "a"], ["second", "open", null, "a"], ["third", "open", null, "minors"], ["fourth", "open", null, null]];
     expect(states(wavePoints(view, []))).toEqual(allOpen);

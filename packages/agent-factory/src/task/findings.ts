@@ -12,7 +12,7 @@ type OlderFinding = { file: string; line: number | null; severity: string; text:
 export type RecordedFinding = Finding | OlderFinding;
 
 /** The severity of what the factory itself keeps or downgrades: it never rejects. */
-export const KEPT_SEVERITY: Severity = "minor";
+export const KEPT_SEVERITY: Severity = "medium";
 
 const ID_LENGTH = 8;
 
@@ -35,10 +35,16 @@ export function readFindings(round: number, recorded: readonly RecordedFinding[]
       const { id, claim, failing_scenario, fix } = finding;
       return { id, file, line, severity, claim, failing_scenario, fix, ...unchanged };
     }
-    // The recorded name, not the one read: a later renaming of severities keeps the id.
+    // The recorded name, not the one read: the renaming of severities keeps the id.
     const id = stableId([round, position, file, line, finding.severity, finding.text]);
     return { id, file, line, severity, claim: finding.text, failing_scenario: null, fix: null, ...unchanged };
   });
+}
+
+/** Counts by severity as an ended wave's figures recorded them, under today's names. */
+export function readSeverityCounts(recorded: Readonly<Record<string, number>>): Record<Severity, number> {
+  const counts = Object.entries(recorded).map(([name, count]) => [readSeverity(name), count]);
+  return Object.fromEntries(counts) as Record<Severity, number>;
 }
 
 /** A finding's content as Markdown; of an older record its text unchanged. */

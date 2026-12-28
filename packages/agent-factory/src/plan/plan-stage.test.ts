@@ -53,7 +53,7 @@ describe("the wave runner", () => {
   });
 });
 
-describe("landFinishedPlan and the plan's minor findings", () => {
+describe("landFinishedPlan and the plan's medium findings", () => {
   // The approval declares its waves without their runners: each would start an orchestrator no test here looks at.
   let pokes: Mock<typeof waveStore.pokeWaveRunner>;
   beforeEach(() => {

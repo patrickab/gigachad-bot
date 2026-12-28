@@ -7933,7 +7933,7 @@ export interface components {
              * Severity
              * @enum {string}
              */
-            severity: "blocker" | "major" | "minor";
+            severity: "critical" | "high" | "medium";
             /** Claim */
             claim: string;
             /** Failing Scenario */
@@ -9451,7 +9451,7 @@ export interface components {
              * Severity
              * @enum {string}
              */
-            severity: "blocker" | "major" | "minor";
+            severity: "critical" | "high" | "medium";
             /** Claim */
             claim: string;
             /** Failing Scenario */

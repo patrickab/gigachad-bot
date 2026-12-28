@@ -24,6 +24,7 @@
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { isRejecting, SEVERITIES, type Finding } from "agent-definitions/contracts";
 import { loadTaskFiles, type FactoryConfig } from "../base/config.ts";
 import { isUiCheckDue } from "./review-preview.ts";
 import { git, isAncestor, treeDiff, worktreeChanges } from "../base/git.ts";
@@ -151,7 +152,7 @@ function approvedAgain({ contracts, sessionId, agent, status, findings }: SinceA
 /**
  * The closing minors task of the wave, its plan's last wave about to merge: the task's key and the events adding it;
  * null when its plan wants none. Built from the wave as it stands, without its log lock; `pending`: the events the
- * stage choice appends with it (the approving `review`), whose minor findings the task includes.
+ * stage choice appends with it (the approving `review`), whose medium findings the task includes.
  */
 export type ClosingMinorsTask = (fold: WaveFold, pending: readonly NewWaveEvent[]) => Promise<{ key: string; events: NewWaveEvent[] } | null>;
 
@@ -266,7 +267,7 @@ export async function review(fold: WaveFold, upstreams: readonly WaveUpstream[],
     }
     // The closing minors task changes the branch again: the suite waits for it.
     const closing = hasClosingMinorsTask(fold) ? null : await closingMinorsTask(fold, approval);
-    if (closing !== null) return choice("building", null, `the plan's open minor findings: task ${closing.key} fixes them`, [...approval, ...closing.events]);
+    if (closing !== null) return choice("building", null, `the plan's open medium findings: task ${closing.key} fixes them`, [...approval, ...closing.events]);
     // Recorded before the suite: a runner that stops in it does not review again.
     if (approval.length > 0 && (await appendWaveEvents(id, (now) => (now.stage === "reviewing" ? approval : null))) === null) return null;
     return await suite(fold, tip, config, closingMinorsTask);
@@ -275,15 +276,12 @@ export async function review(fold: WaveFold, upstreams: readonly WaveUpstream[],
   }
 }
 
-/** The count of `findings` that reject, as text: `1 major`, `2 blocker and 1 major`. */
-function rejecting(findings: readonly { severity: string }[]): string {
-  const count = (severity: string) => findings.filter((finding) => finding.severity === severity).length;
-  return [
-    [count("blocker"), "blocker"],
-    [count("major"), "major"],
-  ]
-    .filter(([n]) => (n as number) > 0)
-    .map(([n, severity]) => `${n} ${severity}`)
+/** The count of `findings` that reject, as text: `1 high`, `2 critical and 1 high`. */
+function rejecting(findings: readonly Pick<Finding, "severity">[]): string {
+  const counts = SEVERITIES.filter(isRejecting).map((severity) => ({ severity, count: findings.filter((finding) => finding.severity === severity).length }));
+  return counts
+    .filter(({ count }) => count > 0)
+    .map(({ severity, count }) => `${count} ${severity}`)
     .join(" and ");
 }
 
@@ -317,14 +315,14 @@ async function suite(fold: WaveFold, tip: string, config: FactoryConfig, closing
   if (failing !== null) return suiteFailed(fold, { ...gateRun, failing }, gate);
   // A gate that rewrote a tracked file passed on a tree the target would never get.
   if (await worktreeChanges(runner.run, root, false)) return choice("blocked", "dirty", await dirtyDetail(root), gate);
-  // The plan's other waves may have ended during the suite: this one is then its last and fixes its open minor findings.
+  // The plan's other waves may have ended during the suite: this one is then its last and fixes its open medium findings.
   const closing = hasClosingMinorsTask(fold) ? null : await closingMinorsTask(fold, []);
-  if (closing !== null) return choice("building", null, `the plan's open minor findings: task ${closing.key} fixes them`, [...gate, ...closing.events]);
+  if (closing !== null) return choice("building", null, `the plan's open medium findings: task ${closing.key} fixes them`, [...gate, ...closing.events]);
   return choice("merging", null, null, gate);
 }
 
 /**
- * The stage after a rejecting fit pass, chosen from `now`, the wave's fold under its log lock: its blocker and major
+ * The stage after a rejecting fit pass, chosen from `now`, the wave's fold under its log lock: its critical and high
  * findings become one `fix:` task (`reviewerFixEvents`, counted against `REVIEWER_FIX_CAP`) and the wave builds again;
  * with the cap used up the wave blocks, `rejected`. A supervisor's `waves.add` during the pass moves the wave to
  * `building` itself, so no choice is recorded then (`moveStage`).

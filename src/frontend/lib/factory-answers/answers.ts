@@ -69,7 +69,7 @@ export interface UiCheck {
   /** What was seen, or why it was not checked. */
   detail?: string;
 }
-/** A minor finding as stored (`TaskView.minors`, `WaveView.minors`): never starts a round, kept with its review's round. */
+/** A medium finding as stored (`TaskView.minors`, `WaveView.minors`): never starts a round, kept with its review's round. */
 export interface MinorFinding extends FindingDetail {
   round: number;
   file: string;
@@ -326,7 +326,7 @@ export interface TaskView {
   failure: string | null;
   /** The task's last review (`factory-review`), null before one. */
   review: { round: number; status: string; approved: boolean; findings: AnsweredFinding[] } | null;
-  /** The minor findings of every review (`factory-review`), oldest first: stored, they never start a round. */
+  /** The medium findings of every review (`factory-review`), oldest first: stored, they never start a round. */
   minors: MinorFinding[];
   /** The coder's contract change requests and risks (`factory_note`), oldest first: open points. */
   notes: NoteData[];
@@ -536,7 +536,7 @@ export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | 
   counts: { total: number; done: number };
   reviews: WaveReview[];
   /**
-   * The minor findings of its tasks' reviews (`task`: the task's key), then of its own reviews, oldest first: stored,
+   * The medium findings of its tasks' reviews (`task`: the task's key), then of its own reviews, oldest first: stored,
    * they never reject.
    */
   minors: MinorFinding[];
@@ -757,7 +757,7 @@ export interface ReviewerFigures {
   reviews: { approved: number; rejected: number; failed: number };
   /** Mean tokens (input of every kind plus output) of its reviews' `usage`; null without a review. */
   tokensPerReview: number | null;
-  /** Blocker and major findings of rejected task reviews: how many, and how many of them name a file the task's next reviewed round changed (null when a reviewed tree is gone from git). */
+  /** Critical and high findings of rejected task reviews: how many, and how many of them name a file the task's next reviewed round changed (null when a reviewed tree is gone from git). */
   changeFindings: { total: number; ledToChange: number | null };
 }
 export interface ScoutFigures {

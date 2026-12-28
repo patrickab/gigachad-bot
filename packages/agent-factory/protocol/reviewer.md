@@ -16,6 +16,6 @@
   - put the steps you already know into one `browser` call (`commands`), the check's `console` and `errors` among them
   - a value starting with `-` (e.g. `-5`) is refused as an argument: a check that needs one is `not_checked` with that reason
   - run each UI check the review lists (the `ui` tests of the wave's tasks): do what it says and look for what it says must be seen
-  - behaviour that passes its tests but fails in the preview is a blocker finding with the steps you took and what you saw
+  - behaviour that passes its tests but fails in the preview is a critical finding with the steps you took and what you saw
   - list every check in `ui_checks` as `passed`, `failed` or `not_checked` (with why); a `failed` one carries the path of its `screenshot`, else the verdict is refused
-  - a UI check never rejects on its own: each failing one also gets its blocker finding
+  - a UI check never rejects on its own: each failing one also gets its critical finding

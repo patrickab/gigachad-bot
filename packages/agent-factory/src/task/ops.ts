@@ -601,7 +601,7 @@ export function startTask(deps: OpsDeps, json: string): Promise<OpResult> {
 /**
  * The wave reviewer's verdict on this task (`/factory reviewed {round, review}`, `review-each.ts`): applied only while
  * the task rests `reviewing` in that round, so a verdict delivered twice changes nothing. Approved: the merge starts
- * (`task_gates`, commit, merge into the wave's central branch); a blocker or major finding: the next round, its feedback
+ * (`task_gates`, commit, merge into the wave's central branch); a critical or high finding: the next round, its feedback
  * starts the coder; out of rounds or no verdict: `blocked` (`reviewedDrafts`). `review` null: the task gets no review
  * and merges.
  */

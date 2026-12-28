@@ -87,10 +87,10 @@ test(
       review: {
         state: "done",
         verdict: "changes",
-        findings: [expect.stringMatching(/^x\.txt:1 major: x is wrong/), expect.stringMatching(/^x\.txt minor: style/)],
+        findings: [expect.stringMatching(/^x\.txt:1 high: x is wrong/), expect.stringMatching(/^x\.txt medium: style/)],
         typedFindings: [
-          { id: expect.any(String), file: "x.txt", line: 1, severity: "major", claim: "x is wrong" },
-          { id: expect.any(String), file: "x.txt", line: null, severity: "minor", claim: "style" },
+          { id: expect.any(String), file: "x.txt", line: 1, severity: "high", claim: "x is wrong" },
+          { id: expect.any(String), file: "x.txt", line: null, severity: "medium", claim: "style" },
         ],
         failure: null,
       },

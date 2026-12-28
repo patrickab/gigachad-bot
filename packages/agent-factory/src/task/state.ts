@@ -145,7 +145,7 @@ export interface Snapshot {
   review: (Pick<ReviewData, "round" | "status" | "approved"> & { findings: Finding[] }) | null;
   /** The ids of the rejecting findings of the last review that gave a verdict, absent before one. */
   rejectedFindingIds?: string[];
-  /** The minor findings of every review, oldest first. */
+  /** The medium findings of every review, oldest first. */
   minors: MinorFinding[];
   /** The `flaky` names of the gate records, in order, each once. */
   flaky: string[];

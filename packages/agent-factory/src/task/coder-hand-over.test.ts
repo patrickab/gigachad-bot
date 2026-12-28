@@ -49,7 +49,7 @@ test("after a rejecting review of the task the opened turn gives its rejecting i
   const review = (status: string, findings: Finding[]) => ({ type: "custom", customType: "factory-review", data: { round: 1, status, approved: false, findings }, timestamp: "t" });
   const task = { type: "custom", customType: "factory-task", data: {}, timestamp: "t" };
   // A failed review afterwards judged nothing.
-  const snapshot = rebuild([task, review("ok", [finding("r1", "major"), finding("m1", "minor")]), review("malformed", [])]);
+  const snapshot = rebuild([task, review("ok", [finding("r1", "high"), finding("m1", "medium")]), review("malformed", [])]);
   const { session, handOver } = coderOfWave(waveOfPoint, snapshot);
   await handOver.open({ isStopped: false, isAskedForCommit: false });
   const accepted = [];

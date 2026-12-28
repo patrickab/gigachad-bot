@@ -32,6 +32,7 @@ export { PLANNER_DONE, type PlannerDone } from "./planner-done.ts";
 export {
   EXPLORATION_CATEGORIES,
   IMPACTS,
+  SEVERITIES,
   earlierFinding,
   finding,
   findingAnswer,

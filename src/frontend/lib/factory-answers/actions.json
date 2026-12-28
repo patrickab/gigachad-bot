@@ -2244,7 +2244,7 @@
   },
   "points.close": {
     "summary": "Close or drop points of a plan's open-points list",
-    "help": "- A point: something a reviewer or coder noted in a merged wave that no round acted on: a minor finding, a handover, a risk or a contract change request. The factory appends a wave's points to its plan's list when the wave merges\n- `ids`: whole point ids, 8 hex chars computed from the point's content, as `plans.report` lists them\n- Default: the points are marked closed (handled) and stay on the list; `drop: true` removes them for good (never valid, or of no interest): a dropped point never comes back\n- Answers `{store, changed: Point[] (the points as they were before), dropped, open: the list's open count after}`\n- Refused (`not_found`) when an id is not on the list (dropped ones count as absent); nothing is written then",
+    "help": "- A point: something a reviewer or coder noted in a merged wave that no round acted on: a medium finding, a handover, a risk or a contract change request. The factory appends a wave's points to its plan's list when the wave merges\n- `ids`: whole point ids, 8 hex chars computed from the point's content, as `plans.report` lists them\n- Default: the points are marked closed (handled) and stay on the list; `drop: true` removes them for good (never valid, or of no interest): a dropped point never comes back\n- Answers `{store, changed: Point[] (the points as they were before), dropped, open: the list's open count after}`\n- Refused (`not_found`) when an id is not on the list (dropped ones count as absent); nothing is written then",
     "params": {
       "type": "object",
       "properties": {
@@ -2568,11 +2568,11 @@
                   },
                   "severity": {
                     "enum": [
-                      "blocker",
-                      "major",
-                      "minor"
+                      "critical",
+                      "high",
+                      "medium"
                     ],
-                    "description": "blocker: breaks the task or the build. major: a real bug or a missed requirement. Only these reject. minor: everything else; stored, it never rejects"
+                    "description": "critical: breaks the task or the build. high: a real bug or a missed requirement. Only these reject. medium: everything else; stored, it never rejects"
                   },
                   "claim": {
                     "type": "string",

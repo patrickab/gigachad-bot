@@ -28,8 +28,8 @@ const UNDISPUTED = { kept_open_because: null, is_disputed: false, ruling: null }
 const FIXED: ThreadWorkspace["review_rounds"] = [{
   number: 1, state: "done", verdict: "changes", started_at: "2026-01-01T10:00:00Z", ended_at: "2026-01-01T10:03:07Z", summary: "One dialog bug.", is_summarizing: false,
   findings: [
-    { id: "f1", severity: "major", file: "src/app/page.tsx", line: 32, claim: "The dialog calls `close` before the save ended", failing_scenario: "Save, then close", fix: "Wait for it", problem: "The dialog closes too early", implications: ["Input is lost"], answer: "fixed", note: "It waits for the save", ...UNDISPUTED },
-    { id: "f2", severity: "minor", file: "src/app/page.tsx", line: null, claim: "Typo in header", failing_scenario: null, fix: null, problem: null, implications: [], answer: "rejected", note: "The name is right", ...UNDISPUTED },
+    { id: "f1", severity: "high", file: "src/app/page.tsx", line: 32, claim: "The dialog calls `close` before the save ended", failing_scenario: "Save, then close", fix: "Wait for it", problem: "The dialog closes too early", implications: ["Input is lost"], answer: "fixed", note: "It waits for the save", ...UNDISPUTED },
+    { id: "f2", severity: "medium", file: "src/app/page.tsx", line: null, claim: "Typo in header", failing_scenario: null, fix: null, problem: null, implications: [], answer: "rejected", note: "The name is right", ...UNDISPUTED },
   ],
   fix: { summary: "The dialog waits." },
   fixed_at: "2026-01-01T10:05:07Z",
@@ -102,7 +102,7 @@ describe("ThreadWorkspaceControls", () => {
     },
     {
       name: "changes requested, no fix reported", workspace: { review_rounds: [{ ...FIXED[0], fix: null, fixed_at: null }] },
-      steps: ["done | Review | 1 major, 1 minor | 3:07", "waiting | Fix", "waiting | Review", "waiting | Merge"],
+      steps: ["done | Review | 1 high, 1 medium | 3:07", "waiting | Fix", "waiting | Review", "waiting | Merge"],
     },
     {
       name: "review failed", steps: ["failed | Review | Could not run | 3:07", "waiting | Merge"], details: ["The reviewer gave no verdict"],
@@ -110,11 +110,11 @@ describe("ThreadWorkspaceControls", () => {
     },
     {
       name: "merge scheduled", workspace: { review_rounds: FIXED, follow_up: { kind: "merge", attempt: null, waits_for: [] } },
-      steps: ["done | Review | 1 major, 1 minor | 3:07", "done | Fix | 1 fixed, 1 rejected | 2:00", "done | Review | Approved | 1:20", "waiting | Merge | Starts after this turn"],
+      steps: ["done | Review | 1 high, 1 medium | 3:07", "done | Fix | 1 fixed, 1 rejected | 2:00", "done | Review | Approved | 1:20", "waiting | Merge | Starts after this turn"],
     },
     {
       name: "merged over changes no fix was reported for", workspace: { ...LANDED, review_rounds: [{ ...FIXED[0], fix: null, fixed_at: null }] },
-      steps: ["done | Review | 1 major, 1 minor | 3:07", "done | Fix", "done | Merge | abc1234"],
+      steps: ["done | Review | 1 high, 1 medium | 3:07", "done | Fix", "done | Merge | abc1234"],
     },
     { name: "merging", workspace: { state: "landing" }, steps: ["merging | Merge | Starting"] },
     {
@@ -235,7 +235,7 @@ describe("ThreadWorkspaceControls", () => {
   it("shows a finding's whole text and path on a click", async () => {
     await renderControls({ ...OPEN, review_rounds: FIXED })
     openDetails()
-    fireEvent.click(await screen.findByRole("button", { name: /Review.*1 major/ }))
+    fireEvent.click(await screen.findByRole("button", { name: /Review.*1 high/ }))
     const finding = screen.getByText("The dialog closes too early").closest("[data-finding]")!
     expect(finding).toHaveTextContent(/^Problem: The dialog closes too early\s*Implication: Input is lost$/)
     fireEvent.click(screen.getByText("The dialog closes too early"))

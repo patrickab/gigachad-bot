@@ -378,7 +378,7 @@ export const ANSWER_SAMPLES: {
             "findings": [
               {
                 "id": "5e0f7a21",
-                "severity": "major",
+                "severity": "high",
                 "file": "src/wave/wave-runner.ts",
                 "line": 309,
                 "claim": "A wave whose tasks can never start\nstays building forever.",
@@ -388,7 +388,7 @@ export const ANSWER_SAMPLES: {
               },
               {
                 "id": "c41b9d08",
-                "severity": "minor",
+                "severity": "medium",
                 "file": "src/task/tasks.ts",
                 "line": null,
                 "claim": "tasks.start can put a task onto a wave's central branch.",
@@ -2318,14 +2318,14 @@ export const ANSWER_SAMPLES: {
           "state": "done",
           "verdict": "changes",
           "findings": [
-            "src/login.ts:12 major: the password is logged"
+            "src/login.ts:12 high: the password is logged"
           ],
           "typedFindings": [
             {
               "id": "f3a91c07",
               "file": "src/login.ts",
               "line": 12,
-              "severity": "major",
+              "severity": "high",
               "claim": "the password is logged",
               "failing_scenario": "A failed login writes the password into the server log.",
               "fix": "Log the user name only."
@@ -5613,14 +5613,14 @@ export const ANSWER_SAMPLES: {
       "state": "done",
       "verdict": "changes",
       "findings": [
-        "src/login.ts:12 major: the password is logged"
+        "src/login.ts:12 high: the password is logged"
       ],
       "typedFindings": [
         {
           "id": "f3a91c07",
           "file": "src/login.ts",
           "line": 12,
-          "severity": "major",
+          "severity": "high",
           "claim": "the password is logged",
           "failing_scenario": "A failed login writes the password into the server log.",
           "fix": "Log the user name only."
@@ -5689,14 +5689,14 @@ export const ANSWER_SAMPLES: {
           "state": "done",
           "verdict": "changes",
           "findings": [
-            "src/login.ts:12 major: the password is logged"
+            "src/login.ts:12 high: the password is logged"
           ],
           "typedFindings": [
             {
               "id": "f3a91c07",
               "file": "src/login.ts",
               "line": 12,
-              "severity": "major",
+              "severity": "high",
               "claim": "the password is logged",
               "failing_scenario": "A failed login writes the password into the server log.",
               "fix": "Log the user name only."
@@ -6141,11 +6141,11 @@ export const ANSWER_SAMPLES: {
         "reviewer": {
           "findings": [
             {
-              "severity": "major",
+              "severity": "high",
               "count": 1
             },
             {
-              "severity": "minor",
+              "severity": "medium",
               "count": 2
             }
           ],
@@ -6324,7 +6324,7 @@ export const ANSWER_SAMPLES: {
         "thinking": "high",
         "findings": [
           {
-            "severity": "major",
+            "severity": "high",
             "count": 1
           }
         ],

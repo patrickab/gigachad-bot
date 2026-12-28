@@ -74,16 +74,20 @@ RECORDED_FIELDS = ("id", "title", "repo", "branch", "target", "path", "state", "
 # What the factory records but leaves out of a `WorkspaceView`: a change of it alone changes no answer.
 UNANSWERED_FIELDS = ("announcesTurns",)
 SEVERITIES: tuple[Severity, ...] = get_args(Severity)  # most severe first
+# The names in the lines of an older factory release and of older stored rounds.
+_OLDER_SEVERITIES: dict[str, Severity] = {"blocker": "critical", "major": "high", "minor": "medium"}
 _FINDING_LINE = re.compile(r"(?P<file>\S+?)(?::(?P<line>\d+))? (?P<severity>\w+): (?P<claim>.+)", re.DOTALL)
 _FINDING_ID_LENGTH = 12
 
 
 def read_severity(name: str) -> Severity:
-    """The severity of a stored or received *name*; `ValueError` for one that never was a severity."""
+    """The severity of a stored or received *name*, an older one included; `ValueError` for one that never was a severity."""
     for severity in SEVERITIES:
         if severity == name:
             return severity
-    raise ValueError(f"Unknown severity {name!r}, expected one of {', '.join(SEVERITIES)}")
+    if name not in _OLDER_SEVERITIES:
+        raise ValueError(f"Unknown severity {name!r}, expected one of {', '.join(SEVERITIES)}")
+    return _OLDER_SEVERITIES[name]
 
 
 def is_rejecting(severity: Severity) -> bool:
@@ -145,7 +149,7 @@ class WorkspaceFinding(Finding):
 
     @property
     def text(self) -> str:
-        """The whole finding for an agent, without its id; one read from a line is that line."""
+        """The whole finding for an agent, without its id; one read from a line is that line with today's name of its severity."""
         if not self.file:
             return self.claim
         place = self.file if self.line is None else f"{self.file}:{self.line}"
