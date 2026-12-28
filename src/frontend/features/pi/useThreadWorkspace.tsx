@@ -14,6 +14,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
 import { PinnedPanel, usePanelTabShown, usePanelView } from "@/features/editor/FilePanel"
 import { LazyBranchDiff } from "@/features/editor/diff/LazyDiffViewer"
+import { useReviewNotes } from "@/features/editor/diff/review"
 import { useBranchDiff, useBranchReview } from "@/features/editor/diff/useBranchDiff"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
@@ -49,7 +50,7 @@ function WorkspaceDiffTab({ threadId, revision, onRefresh, onClose }: { threadId
   const since = hasStart ? start : "target"
   const readDiff = useCallback(() => readThreadWorkspaceDiff(threadId, since), [threadId, since])
   const { files, error } = useBranchDiff(readDiff, revision, true)
-  const review = useBranchReview(`workspace-diff:${threadId}`, files, { canSend: true, send })
+  const review = useBranchReview(useReviewNotes(`workspace-diff:${threadId}`), files, { canSend: true, send })
   const isShown = usePanelTabShown(DIFF_TAB_ID)
   useEffect(() => {
     if (error) cancelInteraction("open_diff")

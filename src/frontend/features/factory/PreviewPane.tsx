@@ -1,8 +1,7 @@
 // A factory task's preview: started on demand, polled until ready and shown in a frame.
-// - Reads through `usePolling`, so no read happens while the page is hidden
 "use client"
 
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { ExternalLink, Square } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
@@ -18,44 +17,31 @@ function Centered({ children }: { children: React.ReactNode }) {
   return <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center text-xs text-ink-faint">{children}</div>
 }
 
-/**
- * A task's preview, started on demand: the task's checkout served by the backend, shown in a frame.
- *
- * - Reads the preview once (`undefined` until then, `null` when none was started)
- * - None or `stopped`: a start control. `starting`: read again every `PREVIEW_POLL_MS` until it is ready or failed.
- *   `ready`: the frame at `url`, stop and open-in-new-tab. `failed`: the error tail and the start control
- */
 export function PreviewPane({ taskId }: { taskId: string }) {
+  /** Undefined until read, null when none was started. */
   const [preview, setPreview] = useState<FactoryPreview | null>()
   const [readError, setReadError] = useState("")
-  // `usePolling` reads as soon as polling begins, which would only repeat what a start just answered
-  const isStartAnswerFresh = useRef(false)
-  const start = useAsyncAction(async () => {
-    const answer = await startFactoryPreview(taskId)
-    isStartAnswerFresh.current = true
-    setPreview(answer)
-  }, "Could not start the preview")
+  const start = useAsyncAction(async () => setPreview(await startFactoryPreview(taskId)), "Could not start the preview")
   const stop = useAsyncAction(async () => setPreview(await stopFactoryPreview(taskId)), "Could not stop the preview")
-  const isUnreadOrStarting = preview === undefined || preview?.state === "starting"
+  const isUnread = preview === undefined
 
-  usePolling((signal) => {
-    if (isStartAnswerFresh.current) {
-      isStartAnswerFresh.current = false
-      return
-    }
-    return getFactoryPreview(taskId).then(
-      (answer) => {
-        if (signal.aborted) return
-        setPreview(answer)
-        setReadError("")
-      },
-      (cause: unknown) => {
-        if (signal.aborted) return
-        setPreview((known) => known ?? null)
-        setReadError(errorMessage(cause, "Could not read the preview"))
-      },
-    )
-  }, { intervalMs: PREVIEW_POLL_MS, active: isUnreadOrStarting })
+  usePolling((signal) => getFactoryPreview(taskId).then(
+    (answer) => {
+      if (signal.aborted) return
+      setPreview(answer)
+      setReadError("")
+    },
+    (cause: unknown) => {
+      if (signal.aborted) return
+      setPreview((known) => known ?? null)
+      setReadError(errorMessage(cause, "Could not read the preview"))
+    },
+  ), {
+    intervalMs: PREVIEW_POLL_MS,
+    active: isUnread || preview?.state === "starting",
+    // A start has just answered the preview's state
+    runsOnActivation: isUnread,
+  })
 
   const error = start.error || stop.error || readError
   const startButton = <button type="button" disabled={start.pending} onClick={() => void start.run()} className={PRIMARY_BUTTON_CLASS}>Start preview</button>

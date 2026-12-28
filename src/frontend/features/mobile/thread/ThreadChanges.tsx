@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react"
 import { GitBranch, Eye, RefreshCw } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
+import { useReviewNotes } from "@/features/editor/diff/review"
 import { useBranchDiff, useBranchReview } from "@/features/editor/diff/useBranchDiff"
 import { ACTION_LABELS, ACTION_REQUESTS, offeredActions, useThreadWorkspaceState, workspaceStatus } from "@/features/threads/threadWorkspace"
 import { WorkspaceSteps } from "@/features/threads/WorkspaceSteps"
@@ -71,7 +72,7 @@ function WorkspaceChanges({ threadId, workspace, onPreview, isRunning }: { threa
   // A turn that ended changed the files
   const readDiff = useCallback(() => readThreadWorkspaceDiff(threadId), [threadId])
   const { files, error } = useBranchDiff(readDiff, `${reads}|${isRunning}|${workspace.state}`, true)
-  const review = useBranchReview(`workspace-diff:${threadId}`, files, {
+  const review = useBranchReview(useReviewNotes(`workspace-diff:${threadId}`), files, {
     canSend: true,
     send: (text) => sendToThread(threadId, text, [], isRunning ? "steer" : "prompt"),
   })

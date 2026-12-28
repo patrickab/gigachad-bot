@@ -14,7 +14,7 @@
 
 import type {
   AgentRow, BrainstormAnswer, FactoryTree as FactoryTreeAnswer, OrchestratorView, PlanAnswer, Roles, SettingsSource, State, Tier,
-  GatePhase, Promotion, TaskListRow, ReleaseStatus, ResolvedSettings, ReviewStatus, RoundTrigger, Settings, StoredSettings, TaskActionName,
+  GatePhase, Promotion, TaskListRow, ReleaseStatus, ResolvedSettings, ReviewStatus, RoundTrigger, ScoutView, Settings, StoredSettings, TaskActionName,
   TaskView, TimelineData, TimelineKind, Usage, WaveListRow, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer, WavesListParts,
 } from "agent-factory/answers"
 import type { components } from "@/lib/client/generated/openapi"
@@ -193,6 +193,7 @@ export type FactoryTree = FactoryTreeAnswer
 
 /** One agent of the agents table; its tier is its launch's (`agent`), null before one is recorded. */
 export type FactoryAgentRow = AgentRow
+export type FactoryScout = ScoutView
 /** A wave's orchestrator; `wave` (its wave's id) is its key. */
 export type FactoryOrchestrator = OrchestratorView
 /** An answer as this frontend reads it: without `version` it counts as 1 (contract answer-version), e.g. a copy stored before it. */

@@ -121,8 +121,13 @@ export function discardReviewNotes(root: string): void {
   localStorage.removeItem(storageKey(root))
 }
 
+export interface StoredReviewNotes {
+  notes: ReviewNote[]
+  update: (change: (notes: ReviewNote[]) => ReviewNote[]) => void
+}
+
 /** Persist pending notes per worktree across remounts and reloads. */
-export function useReviewNotes(root: string) {
+export function useReviewNotes(root: string): StoredReviewNotes {
   const [state, setState] = useState(() => ({ root, notes: loadNotes(root) }))
   if (state.root !== root) setState({ root, notes: loadNotes(root) })
 

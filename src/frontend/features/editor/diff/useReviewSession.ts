@@ -5,7 +5,7 @@ import { useMemo, useState } from "react"
 import { copyText } from "@/lib/copyText"
 import type { RootDiffFiles } from "@/lib/domain/files"
 import { errorMessage } from "@/lib/utils"
-import { formatReview, useReviewNotes, type NoteAnchor, type ReviewNote } from "./review"
+import { formatReview, type NoteAnchor, type ReviewNote, type StoredReviewNotes } from "./review"
 import type { FilePatch } from "./useRootDiff"
 
 /** Receivers the user picks among, `send` delivers to `chosen`. */
@@ -26,9 +26,8 @@ export type ReviewActions = {
 
 export const NO_NOTES: ReviewNote[] = []
 
-/** Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. */
-export function useReviewSession(root: string, review: ReviewTarget | undefined, files: RootDiffFiles["files"], patches: Record<string, FilePatch>) {
-  const { notes, update: updateNotes } = useReviewNotes(root)
+/** A review of the notes `useReviewNotes` holds: the open draft, and delivery to `review` or the clipboard. */
+export function useReviewSession({ notes, update: updateNotes }: StoredReviewNotes, review: ReviewTarget | undefined, files: RootDiffFiles["files"], patches: Record<string, FilePatch>) {
   const [draft, setDraft] = useState<Draft | null>(null)
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState("")

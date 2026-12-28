@@ -11,6 +11,7 @@ import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { NeovimEditor } from "@/features/editor/NeovimEditor"
 import { DiffSurface } from "./DiffSurface"
 import { useDiffNeovim } from "./useDiffNeovim"
+import { useReviewNotes } from "./review"
 import { useReviewSession, type ReviewTarget } from "./useReviewSession"
 import { useRootDiff } from "./useRootDiff"
 
@@ -30,7 +31,7 @@ export function DiffViewer({ root, review }: { root: string; review?: ReviewTarg
   const { changes, patches } = useRootDiff(root, revision)
   const files = changes?.files
   const { editing, openingPath, editError, clearEditError, editFile, session } = useDiffNeovim(root, () => setRevision((value) => value + 1))
-  const { notes, notesByPath, draft, setDraft, actions, send, sending, sendError, copied } = useReviewSession(root, review, files ?? NO_FILES, patches)
+  const { notes, notesByPath, draft, setDraft, actions, send, sending, sendError, copied } = useReviewSession(useReviewNotes(root), review, files ?? NO_FILES, patches)
 
   const footer = notes.length > 0 && <div aria-label="Review" className="border-t border-divider/50 px-3 py-2.5">
     {review?.choice && <div className="mb-2"><StyledSelect

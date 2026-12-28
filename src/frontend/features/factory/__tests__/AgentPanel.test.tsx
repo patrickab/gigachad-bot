@@ -1,4 +1,3 @@
-// Tests of the factory agent's panel (`AgentPanel`), alone and inside a task's view (`TaskView`), the only place it is mounted.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
@@ -14,7 +13,6 @@ const api = vi.hoisted(() => ({
   getFactoryPreview: vi.fn(async () => null),
   fetchLegacySessionItems: vi.fn(async () => ({ items: [], complete: true })),
 }))
-/** The task the mocked task store answers, and how often its list was read again. */
 const store = vi.hoisted(() => ({ task: undefined as FactoryTask | undefined, refreshes: 0 }))
 
 vi.mock("@/lib/client/api", () => api)

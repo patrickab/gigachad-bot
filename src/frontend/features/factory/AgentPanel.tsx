@@ -1,4 +1,4 @@
-// A factory task's agent beside its diff: the timeline and a message box to the coder.
+// A factory task's agent beside its diff: its timeline and a message box to the coder.
 "use client"
 
 import { useState } from "react"
@@ -13,16 +13,7 @@ import { TaskTimeline } from "./TaskTimeline"
 
 const PANEL_WIDTH_PX = 420
 
-/**
- * A task's agent in the tab's file panel, beside the diff: its timeline and a message box to the coder, none for a
- * merge request (no coder runs it).
- *
- * - The timeline comes from `entries` (the owner reads them, the diff follows them too)
- * - A message goes to the core (`tasks.message`): a resting task runs new rounds, a running coder gets it as a
- *   follow-up. Images (picked or pasted) are stored on the host and their paths join the text. Enter sends, Shift+Enter adds a line; disabled while `canMessage` is false (the core refuses `tasks.message`). In
- *   `waiting_answer` the message answers the coder's question
- * - `onSent` runs after the core took a message, so the owner reads the task again
- */
+/** A message starts new rounds of a resting task, reaches a running coder as a follow-up and answers the question it waits for. */
 export function AgentPanel({ task, entries, timelineError, canMessage, onSent, onClose }: {
   task: FactoryTask
   entries: readonly FactoryTimelineEntry[]

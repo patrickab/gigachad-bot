@@ -1,5 +1,4 @@
 // @vitest-environment node
-// Tests of how a factory task's state is shown.
 import { RATE_LIMIT_WAIT_REASON } from "agent-factory/answers"
 import { describe, it, expect } from "vitest"
 import { BOARD_COLUMNS, shownState, statusTone, taskStatusLine, taskTone } from "@/features/factory/states"

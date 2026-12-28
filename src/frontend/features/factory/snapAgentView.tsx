@@ -8,13 +8,12 @@ import { navigateView } from "@/components/ui/snap-view/openViews"
 import { LazyAgentPage } from "./LazyFactory"
 import { AGENT_VIEW } from "./panel/agentWindow"
 
-/** What a view of the agent `handle` shows. */
 function agentParams(handle: string) {
   const role = handle.split(":")[0]
   return { path: handle, title: role.charAt(0).toUpperCase() + role.slice(1) }
 }
 
-/** `path` is the agent's handle `<role>:<id>`. */
+/** The view's `path` is the agent's handle `<role>:<id>`. */
 export const agentView = defineSnapView({
   ...AGENT_VIEW,
   noun: "agent",
@@ -24,6 +23,7 @@ export const agentView = defineSnapView({
   showsFile: false,
 })
 
+/** Shows the agent `handle` beside the tab in front. */
 export function openAgent(handle: string) {
   showContent(agentView, agentParams(handle))
 }

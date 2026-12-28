@@ -29,7 +29,6 @@ import { BottomSheet, EmptyNote, ICON_BUTTON, Segments, SheetRow, useShownSurfac
 
 type TaskPane = "session" | "brief" | "handoff" | "changes"
 
-/** The task's transcript. Mounted only once the task's detail is known: `useTaskSession` reads the session it was mounted with. */
 function TaskSessionPane({ sessionId, isRunning }: { sessionId: string; isRunning: boolean }) {
   const session = useTaskSession(sessionId, isRunning)
   const { transcript, error } = session
@@ -98,7 +97,7 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
         <ErrorText className="px-4 py-1">{shownError}</ErrorText>
         {task?.question && <p className="mx-3 mb-2 rounded-2xl border border-divider bg-surface px-4 py-3 text-sm text-ink">{task.question}</p>}
         {!task ? (isRead && detailError ? <EmptyNote>This task is no longer listed</EmptyNote> : !shownError && <LoadingPlaceholder />)
-          : pane === "session" ? (detail ? <TaskSessionPane key={detail.sessionId} sessionId={detail.sessionId} isRunning={isRunning} /> : !detailError && <LoadingPlaceholder />)
+          : pane === "session" ? (detail ? <TaskSessionPane sessionId={detail.sessionId} isRunning={isRunning} /> : !detailError && <LoadingPlaceholder />)
           : <div className="min-h-0 flex-1 overflow-y-auto">
             {pane === "changes" ? <DiffView files={diff.files} review={review} canSend={review.canSend} />
               : <article className="px-4 pb-6 text-sm">{pane === "brief" ? <LaTeXMarkdown content={taskBrief(task, lastMessage, timeline.entries)} /> : handoff ? <LaTeXMarkdown content={handoff} /> : <EmptyNote>No handoff</EmptyNote>}</article>}

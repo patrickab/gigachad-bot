@@ -60,13 +60,6 @@ export function planStageFields({ stage, landed, landingFailure, minorsWaves }: 
   return { stage, landed, landingFailure, minorsWaves };
 }
 
-/** The plan's stage in one line, alike in `plans.get`, `plans.report` and `run/report.md`. */
-export function planStageText({ stage, landed, landingFailure }: PlanStageFields): string {
-  if (stage === "landed" && landed !== null) return `landed ${short(landed.commit)} on ${landed.target}`;
-  if (stage === "landing_failed" && landingFailure !== null) return `landing failed: ${landingFailure.reason}`;
-  return "open";
-}
-
 /** The ids of `served` that are specifications of the plan: an id removed from the brainstorm since serves none. */
 export function servedSpecifications(served: string[] | undefined, specifications: readonly { id: string }[]): string[] {
   const known = new Set(specifications.map((specification) => specification.id));

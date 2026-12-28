@@ -81,7 +81,7 @@ flowchart TB
 | **Agents as threads** | What the factory's agents start with, and how a coder is steered | [below](#agents-are-engine-threads) |
 | **Views** | What people and agents see of all this | [`VIEWS.md`](VIEWS.md) |
 
-Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and the Pi extension. Clients also import the published `agent-factory/answers` (answer types), `agent-factory/answer-samples` and `agent-factory/detail-text` (the markdown of a task, orchestrator or review).
+Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and the Pi extension. Clients also import the published `agent-factory/answers` (answer types), `agent-factory/answer-samples` and `agent-factory/detail-text` (the markdown of a task, orchestrator or review, and a plan's stage).
 
 ## Concepts
 

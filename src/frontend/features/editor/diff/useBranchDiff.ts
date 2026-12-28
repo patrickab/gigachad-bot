@@ -7,6 +7,7 @@ import { useEffect, useMemo, useState } from "react"
 import type { BranchChanges } from "@/lib/domain/files"
 import { errorMessage } from "@/lib/utils"
 import { parseBranchDiff, type BranchDiffFile } from "./branchPatch"
+import type { StoredReviewNotes } from "./review"
 import { useReviewSession, type ReviewTarget } from "./useReviewSession"
 import type { FilePatch } from "./useRootDiff"
 
@@ -55,10 +56,10 @@ export function useBranchDiff(read: () => Promise<BranchChanges>, revision: stri
   return { files, error }
 }
 
-/** The review of `files` as the diff views take it: comments kept under `key`, sent to `target`. */
-export function useBranchReview(key: string, files: BranchDiffFile[] | undefined, target: ReviewTarget) {
+/** The review of `files` as the diff views take it: the comments `storedNotes` holds, sent to `target`. */
+export function useBranchReview(storedNotes: StoredReviewNotes, files: BranchDiffFile[] | undefined, target: ReviewTarget) {
   const shownFiles = files ?? NO_FILES
   const patches = useMemo<Record<string, FilePatch>>(() => Object.fromEntries(shownFiles.map((file) => [file.path, file.patch])), [shownFiles])
-  const session = useReviewSession(key, target, shownFiles, patches)
+  const session = useReviewSession(storedNotes, target, shownFiles, patches)
   return { ...session, patches, canSend: target.canSend }
 }
