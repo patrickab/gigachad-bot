@@ -17,6 +17,7 @@ import { git, primaryCheckout, removeWorktree } from "./git.ts";
 import { withLock } from "./lock.ts";
 import { runCommand } from "./run.ts";
 import { factoryHome } from "./home.ts";
+import { ifMissing } from "./util.ts";
 
 const LINKS_DIR = ".deps";
 const EXCLUDE_ENTRY = `/${LINKS_DIR}/`;
@@ -63,14 +64,7 @@ export async function removePlanCheckouts(plan: string): Promise<void> {
 }
 
 /** The entries of `path`, none when it does not exist (removed by hand or by another cleanup). */
-async function listDirectory(path: string): Promise<string[]> {
-  try {
-    return await readdir(path);
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
-    throw error;
-  }
-}
+const listDirectory = (path: string): Promise<string[]> => ifMissing(readdir(path), []);
 
 async function withPlanLock<T>(plan: string, action: () => Promise<T>): Promise<T> {
   await mkdir(dirname(planLock(plan)), { recursive: true });

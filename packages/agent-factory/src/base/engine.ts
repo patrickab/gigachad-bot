@@ -13,8 +13,9 @@
  * - Agents use `agentEngine`, which fails when the engine cannot be reached
  * - `harness-bridge/pi` is loaded on the first connect: most commands of the CLI read without an engine
  * - A connection keeps its process running: an entry that runs once (`cli.ts`, `agent-call.ts`, a sync runner) ends it
- *   with `closeEngine`, else a command that read a thread answers and never exits
- *   (the configuration is read again too, so an engine configured later, as by a test's own factory home, is connected)
+ *   with `closeEngine`, else a command that read a thread answers and never exits.
+ *   A connect after that reads the configuration again, so an engine configured meanwhile, as by a test's own factory
+ *   home, is the one connected
  */
 import { dirname } from "node:path";
 import type { Engine } from "harness-bridge";
