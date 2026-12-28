@@ -137,8 +137,8 @@ function runUsage(run: RoleRun): Usage {
   return run.events.filter(isAssistantEnd).reduce<Usage>((sum, event) => addUsage(sum, piUsage((event.message as { usage?: unknown }).usage)), NO_USAGE);
 }
 
-/** How a prompt tells the reviewer to finish. */
-export const VERDICT_ENDING = `a call of \`${SUBMIT_VERDICT.name}\`, which hands over your verdict, as the last thing you do`;
+/** The line of a review's prompt that names the tool which ends it. */
+export const VERDICT_ENDING = `Hand over your verdict with \`${SUBMIT_VERDICT.name}\`.`;
 
 export interface ReviewerRun {
   status: ReviewStatus;
@@ -232,6 +232,6 @@ function abortedRun(agent: AgentLaunch): ReviewerRun {
 export function gatesSection(gates: GateData[]): string[] {
   if (gates.length === 0) return [];
   const steps = gates.flatMap((gate) => [`### ${gate.argv.join(" ")}: passed in ${Math.round(gate.durationMs / 1000)}s`, "", "```", gate.outputTail.trim(), "```", ""]);
-  const once = "The tests above are not to be run again: your shell is for the code before the change, a search, or one test file to probe a suspected defect, once, through `factory borrow -- <command>` (your folder has no installed dependencies: it runs in a prepared one at the same commit).";
+  const once = "The tests above are not to be run again, except one test file to probe a suspected defect.";
   return ["", "## The gates this state passed", "", ...steps, once];
 }
