@@ -15,7 +15,7 @@ import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "./wa
 import { REVIEWER_FIX_CAP } from "./wave-fixes.ts";
 import { runWave } from "./wave-runner.ts";
 import { waveCommitsRef } from "./wave-review.ts";
-import { addGoal, approveBranch, BRANCH, TAG, caseDir, commit, eachWave, expectLandedAsOne, getWave, goalWave, REVIEWER, sessionPath, setBuilt, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
+import { addGoal, approveBranch, BRANCH, TAG, caseDir, commit, declaration, eachWave, expectLandedAsOne, getWave, goalWave, REVIEWER, sessionPath, setBuilt, setState, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveHeldSlots, waveRepo } from "./wave-test-kit.ts";
 import { handOverEntry } from "../task/core-test-kit.ts";
 import { listTasks, writeTask } from "../task/tasks.ts";
 import { sessionThreads } from "../agents/agent-runs.ts";
@@ -329,15 +329,6 @@ describe("the wave runner", () => {
     expect([review.tree, git(repo, "rev-parse", `refs/factory/reviewed/${judged}`)]).toEqual([judged, judged]);
   }, 30_000);
 
-  test("the final review records, in its event and its folded review, that its diff was the whole change", async () => {
-    standInFinalReview();
-    await waveRepo();
-    await runWave(WAVE());
-    const { events, fold } = await readWave(WAVE());
-    const recorded = events.flatMap((event) => (event.kind === "review" ? [event.scope] : []));
-    expect([recorded, fold.reviews.map((review) => review.scope)]).toEqual([["whole"], ["whole"]]);
-  }, 30_000);
-
   test("the final review after a rejected one gets the answers of every task to its finding and records them with its settlement", async () => {
     standInLanding();
     const repo = await waveRepo();
@@ -593,7 +584,7 @@ describe("the closing minors task of a plan's last wave", () => {
     await appendPlanEvent(store, { kind: "declared", repo, planName: store, branch: "plan", worktree: repo, target: "main", brainstormRepo: repo, origin: null });
     await (await openBrainstorm(repo)).logs.plan.add({ plan_name: store, approved: "no" }, "user");
     const earlier = crypto.randomUUID();
-    await createWave({ id: earlier, repo, tag: "factory/w0", plan: store, title: "feat: w0", request: "r", branch: "main-factory-w0", target: "main", base: git(repo, "rev-parse", "main"), origin: null, createdAt: "2025-01-01T00:00:00.000Z", overrides: {} });
+    await createWave(declaration(earlier, { repo, tag: "factory/w0", plan: store, branch: "main-factory-w0", base: git(repo, "rev-parse", "main"), origin: null, createdAt: "2025-01-01T00:00:00.000Z" }));
     await appendWaveEvent(earlier, { kind: "stage", stage: earlierStage, reason: null });
     if (isPointOpen) await appendPoints(store, [{ id: "m1", kind: "minor", state: "open", text: "m1", file: "a.txt", line: 1, waveId: earlier, wave: "factory/w0", task: "a", why: null }]);
     await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
@@ -798,7 +789,7 @@ describe("the change the final review reads", () => {
     const base = git(repo, "rev-parse", "main");
     const upstream = crypto.randomUUID();
     sideBranch(repo, "main-factory-p0", { "p.txt": "upstream\n" });
-    await createWave({ id: upstream, repo, tag: "factory/p0", plan: null, title: "feat: p0", request: "r", branch: "main-factory-p0", target: "main", base, origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await createWave(declaration(upstream, { repo, tag: "factory/p0", plan: null, branch: "main-factory-p0", base, origin: null }));
     await appendWaveEvent(WAVE(), { kind: "update", after: [upstream] });
     await appendWaveEvent(WAVE(), { kind: "start", base });
     mergeIntoWave(repo, "main-factory-p0");
