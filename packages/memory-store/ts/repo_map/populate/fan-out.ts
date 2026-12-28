@@ -9,8 +9,6 @@ import { runScoutJobs, type ScoutPass } from "../scouting/scout-rounds.ts";
 import type { Group, GroupPack } from "../scouting/types.ts";
 import type { GroupOutcome } from "./types.ts";
 
-export { MAX_CONCURRENT_SCOUTS } from "../scouting/scout-rounds.ts";
-
 export interface FanOutOptions {
   repositoryDir: string;
   groups: readonly Group[];

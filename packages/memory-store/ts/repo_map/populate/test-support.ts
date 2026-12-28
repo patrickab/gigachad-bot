@@ -2,7 +2,7 @@
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readRepository, repoStoreName, writeNote, writeOverview } from "../index.ts";
-import { playCommand } from "../module-map/test-support.ts";
+import { playCommand, type CommandResult } from "../module-map/test-support.ts";
 
 const FAKE_SCOUT = { role: "scout", id: "fake" };
 
@@ -44,13 +44,16 @@ export function playFactory(
 }
 
 export function playRepomix(scriptPath: string): void {
-  playCommand(scriptPath, ({ args, stdin, directory }) => {
-    const paths = stdin.split("\n").filter(Boolean);
-    if (args.includes("--token-count-tree")) return { stdout: tokenCountTree(paths), stderr: "", exitCode: 0 };
-    const files = paths.map((path) => `<file path="${path}">\n${readFileSync(join(directory, path), "utf8")}</file>\n`);
-    writeFileSync(args[args.indexOf("--output") + 1]!, files.join(""));
-    return { stdout: "", stderr: "", exitCode: 0 };
-  });
+  playCommand(scriptPath, answerRepomix);
+}
+
+/** One `repomix` call on the paths in `stdin`: prints their token count tree, or packs them into the `--output` file. */
+export function answerRepomix({ args, stdin, directory }: { args: string[]; stdin: string; directory: string }): CommandResult {
+  const paths = stdin.split("\n").filter(Boolean);
+  if (args.includes("--token-count-tree")) return { stdout: tokenCountTree(paths), stderr: "", exitCode: 0 };
+  const files = paths.map((path) => `<file path="${path}">\n${readFileSync(join(directory, path), "utf8")}</file>\n`);
+  writeFileSync(args[args.indexOf("--output") + 1]!, files.join(""));
+  return { stdout: "", stderr: "", exitCode: 0 };
 }
 
 function tokenCountTree(paths: string[]): string {
