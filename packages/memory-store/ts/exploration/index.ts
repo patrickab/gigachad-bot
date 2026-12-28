@@ -50,7 +50,7 @@ export {
   type ExplainerReport, type ExplainerRun, type ExplainerRunKind, type ExplanationState, type FindingOutcome,
 } from "./explainer.ts";
 export { IMPACTS, type Evidence, type FindingReport } from "./report-tool.ts";
-export type { AgentAnswer } from "../agent-answers.ts";
+export type { AgentAnswer } from "../plugin-kit.ts";
 export {
   categoryNumbers, outdatedFindings, REPORTED_EXPLORATION, reportAnswer, type CategoryNumbers, type ImportedFinding, type ReportOutcome, type ReportSource,
 } from "./reported.ts";
