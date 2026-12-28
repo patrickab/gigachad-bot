@@ -15,9 +15,6 @@ export function isToolArtifact(path: string, content: string): boolean {
   return kind === "plot" || kind === "brokenPlot" || kind === "diagram"
 }
 
-/** Classes that give a diagram its container's whole height (`PictureFrame`) instead of its size in a chat, below the heading a Mermaid document starts with. */
-export const ARTIFACT_FILL = "[container-type:size] [--diagram-height:100cqh] has-[h1]:[--diagram-height:calc(100cqh-5rem)]"
-
 /** A click on a rendered `#file:<path>` link hands `<path>` to `onNavigate` instead of changing the URL hash. */
 export function followFileLink(event: MouseEvent, onNavigate: ((path: string) => void) | undefined): void {
   const href = (event.target as HTMLElement).closest("a")?.getAttribute("href")

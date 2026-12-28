@@ -1,4 +1,4 @@
-/* The frame of a drawn diagram (`PictureFrame.tsx`), which sets its height and moves the layer in it. */
+/* The frame of a drawn diagram and the layer that is panned and zoomed in it. */
 .gc-diagram {
   position: relative;
   height: var(--diagram-height, 0);
@@ -28,7 +28,7 @@
   touch-action: none;
 }
 
-/* `--diagram-height` is all its host has, margins would push it over the edge */
+/* It has its host's whole height, margins would push it over the edge */
 .gc-diagram[data-filled] {
   margin-block: 0;
 }

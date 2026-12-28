@@ -12,6 +12,7 @@ import { AssistedConsoleEditor } from "./AssistedConsoleEditor"
 import { NeovimEditor, useNeovimTerminal } from "./NeovimEditor"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { PlotElement } from "@/components/content/PlotElement"
+import { PictureHost } from "@/components/diagram/PictureHost"
 import {
   readFileRootRendered, writeArchitectureSource, writeDocument, writeRootFile, architectureResource,
 } from "@/lib/client"
@@ -22,7 +23,7 @@ import { useDisplayName } from "@/contexts/ProjectContext"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { TEXT_CODEC, isRefusedOverStored, useRootFileDocument } from "@/hooks/useRootFileDocument"
 import { fileContentOf } from "@/lib/domain/fileContent"
-import { ARTIFACT_FILL, followFileLink, useEditorView } from "./useEditorView"
+import { followFileLink, useEditorView } from "./useEditorView"
 import { useSavesOnMove } from "./openDocuments"
 import { usePreviewEdits } from "./usePreviewEdits"
 import { ShowAsToggle, ViewPills } from "./EditorViewSwitch"
@@ -206,8 +207,9 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
 
   // A tool artifact is the whole document, so its figure takes the pane.
   const preview = (
-    <div
-      className={cn("flex-1 overflow-y-auto min-h-0 p-6", isArtifact && ARTIFACT_FILL)}
+    <PictureHost
+      isFilled={isArtifact}
+      className="flex-1 overflow-y-auto min-h-0 p-6"
       onClick={handlePreviewClick}
     >
       {isPlot
@@ -215,7 +217,7 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
         : language === "markdown" && isShownAsWritten(content)
           ? <LaTeXMarkdown outline content={previewEdits.shownText ?? content} onContentChange={handlePreviewEdit} savesWhileTyping />
           : <LaTeXMarkdown outline content={needsRenderedCopy ? renderedCopy ?? content : content} />}
-    </div>
+    </PictureHost>
   )
 
   // Neovim stays mounted while previewing, so switching views keeps unsaved edits.

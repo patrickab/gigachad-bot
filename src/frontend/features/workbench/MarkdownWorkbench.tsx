@@ -12,9 +12,10 @@ import type { LineRange } from "@/components/content/passages/passage"
 import { rowAndColumn, sourcePlaceOf, type SourcePlace } from "@/components/content/passages/sourceLines"
 import { useSendComments } from "@/components/content/passages/useSendComments"
 import { selectionToMarkdown } from "@/components/content/markdown/selectionToMarkdown"
+import { PictureHost } from "@/components/diagram/PictureHost"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { useDisplayName } from "@/contexts/ProjectContext"
-import { ARTIFACT_FILL, followFileLink, isToolArtifact } from "@/features/editor/useEditorView"
+import { followFileLink, isToolArtifact } from "@/features/editor/useEditorView"
 import { usePreviewEdits } from "@/features/editor/usePreviewEdits"
 import { useModeLabel } from "@/hooks/useModeLabel"
 import { writeRootFile } from "@/lib/client"
@@ -81,13 +82,14 @@ function MarkdownPage({ path, layout, text, unsaved, editUnsaved, loadError, ref
     <div className="relative h-full">
     <div className="h-full overflow-y-auto" onClick={(event) => followFileLink(event, onNavigate)}>
       <div style={{ paddingTop: layout.top, paddingBottom: layout.bottom + (hasComments ? TRAY_ROOM_PX : 0) }}>
-        <div
+        <PictureHost
           ref={setPage}
-          className={cn("mx-auto", PREVIEW_PAGE, layout.isFramed && FRAMED_PAGE, artifact && ARTIFACT_FILL)}
+          isFilled={artifact}
+          className={cn("mx-auto", PREVIEW_PAGE, layout.isFramed && FRAMED_PAGE)}
           style={{ width: layout.width, minHeight: layout.height, height: artifact ? layout.height : undefined }}
         >
           {artifact ? <LaTeXMarkdown content={shownText} /> : <LaTeXMarkdown outline content={shownText} imageDirectory={dirName(path)} onContentChange={edit} savesWhileTyping />}
-        </div>
+        </PictureHost>
       </div>
     </div>
     {page && !artifact && (
