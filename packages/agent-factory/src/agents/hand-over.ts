@@ -34,6 +34,11 @@ export type HandOverOutcome<T> =
 /** What only the receiver can check: throws a `FactoryError` with the text the agent reads. Only reads, and may run several times. */
 export type HandOverCheck<T> = (value: T, context: { values: Record<string, string>; given: Json | null }) => Awaitable<void>;
 
+/** `check` for any stored value: it gets the value of an older thread as the contract reads it now. */
+export function checkOf<T>(contract: AgentContract<T>, check: HandOverCheck<T>): HandOverCheck<unknown> {
+  return (value, context) => check(readStored(contract, value), context);
+}
+
 type RefusedBy = "schema" | "check" | "effect";
 
 type HandOverEntry =

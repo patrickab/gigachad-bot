@@ -3,25 +3,13 @@
  * the receiver of a contract can check. A thread is listed and checked with the contract version it was started with;
  * an accepted call is stored with its session (`agents/hand-over.ts`) and does nothing else.
  */
-import { AGENT_CONTRACTS, CODER_DONE, COMMIT_MESSAGE, PLANNER_DONE, readStored, type AgentContract, type CoderDone, type PlannerDone } from "agent-definitions/contracts";
-import { takeHandOver, type HandOverCheck } from "../agents/hand-over.ts";
+import { AGENT_CONTRACTS, CODER_DONE, COMMIT_MESSAGE, PLANNER_DONE, type AgentContract, type CoderDone } from "agent-definitions/contracts";
+import { checkOf, takeHandOver, type HandOverCheck } from "../agents/hand-over.ts";
 import { readThreadRecord, threadContract } from "../agents/tool-server.ts";
-import { AGENT_VALUE } from "../base/agent-values.ts";
 import { FactoryError } from "../base/util.ts";
-import { requireBrainstorm } from "../plan/brainstorm.ts";
+import { checkPlannerDone } from "../plan/planner.ts";
 import { requireCommitMessage } from "../task/commitmsg.ts";
 import type { AgentTool } from "./agent-tools.ts";
-
-/** Each id in `goals` is a specification of the repository's brainstorm. */
-const checkPlannerDone: HandOverCheck<PlannerDone> = async ({ goal_conflicts }, { values }) => {
-  if (goal_conflicts.length === 0) return;
-  const specifications = await requireBrainstorm(values[AGENT_VALUE.plannerRepo]!).logs.specification.state();
-  const knownIds = new Set(specifications.map(({ id }) => id));
-  const unknownGoals = goal_conflicts.flatMap(({ goals }, conflictIndex) =>
-    goals.flatMap((goal, goalIndex) => (knownIds.has(goal) ? [] : [`goal_conflicts.${conflictIndex}.goals.${goalIndex}: ${goal} is no specification of the repository's brainstorm`])),
-  );
-  if (unknownGoals.length > 0) throw new FactoryError("invalid", unknownGoals.join("; "));
-};
 
 /** What a turn that expects `coder_done` gives its check: the ids of the points the task was given, and whether its round was stopped at the output limit. */
 export type CoderDoneGiven = { findings: string[]; isStopped: boolean };
@@ -40,16 +28,11 @@ const checkCoderDone: HandOverCheck<CoderDone> = ({ findings = [], unfinished },
   if (faults.length > 0) throw new FactoryError("invalid", faults.join("; "));
 };
 
-/** `check` under its contract's name; it gets the value of an older thread as the contract reads it now. */
-function checkOf<T>(contract: AgentContract<T>, check: HandOverCheck<T>): [string, HandOverCheck<unknown>] {
-  return [contract.name, (value, context) => check(readStored(contract, value), context)];
-}
-
 /** The checks of the receivers no schema can express, by contract name; a contract without one has none. */
 export const HAND_OVER_CHECKS: ReadonlyMap<string, HandOverCheck<unknown>> = new Map([
-  checkOf(PLANNER_DONE, checkPlannerDone),
-  checkOf(CODER_DONE, checkCoderDone),
-  checkOf(COMMIT_MESSAGE, requireCommitMessage),
+  [PLANNER_DONE.name, checkPlannerDone],
+  [CODER_DONE.name, checkOf(CODER_DONE, checkCoderDone)],
+  [COMMIT_MESSAGE.name, checkOf(COMMIT_MESSAGE, requireCommitMessage)],
 ]);
 
 function handOverTool(contract: AgentContract<unknown>): AgentTool {

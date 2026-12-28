@@ -56,10 +56,9 @@ import { access, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Schema } from "harness-bridge/schema";
 import { awaitHandoff, EngineError, PlaceError, type Engine, type Json, type Awaitable, type JsonSchema, type Role, type RunHooks, type SessionId, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
-import { HAND_OVER_CHECKS } from "../actions/hand-over-tool.ts";
 import { agentEngine } from "../base/engine.ts";
 import { recordRunFact, type HandOverFact } from "../base/run-facts.ts";
-import { canHandOverAgain, handOverRefusals, openHandOver, readHandOver, refuseHandOver, refuseTextAnswer, takeHandOver, type HandOverId, type HandOverOutcome, type TurnHandOver } from "./hand-over.ts";
+import { canHandOverAgain, handOverRefusals, openHandOver, readHandOver, refuseHandOver, refuseTextAnswer, takeHandOver, type HandOverCheck, type HandOverId, type HandOverOutcome, type TurnHandOver } from "./hand-over.ts";
 import { readThreadRecord, revokeThread, threadContract, TOOL_SERVER_NAME, type ThreadRecord } from "./tool-server.ts";
 import { git, nulList, snapshotTree } from "../base/git.ts";
 import { compose, type ContextInput } from "./context-launcher.ts";
@@ -101,9 +100,10 @@ const ONE_RUN_ROLES: ReadonlySet<ReadOnlyRole> = new Set(["scout", "explainer", 
 
 /**
  * What a run hands over. `apply` takes an accepted value; it refuses by throwing a `FactoryError`, whose text the thread
- * is told, and gets the same id again only when its process died meanwhile.
+ * is told, and gets the same id again only when its process died meanwhile. `check` is the receiver's check of a text
+ * answer; a call of the contract's tool is checked by the tool.
  */
-export type RoleHandOver = TurnHandOver<unknown> & { apply?: (value: unknown, id: HandOverId) => Awaitable<void> };
+export type RoleHandOver = TurnHandOver<unknown> & { check?: HandOverCheck<unknown>; apply?: (value: unknown, id: HandOverId) => Awaitable<void> };
 
 /** A read-only role child in a reading folder it may read, not change. */
 export interface RoleLaunch {
@@ -590,14 +590,14 @@ async function contractHandOver(role: ReadOnlyRole, input: RoleLaunch, handOver:
 }
 
 /** Stores what the thread answered as a JSON text like a call of the contract's tool; null: it handed over nothing. */
-async function takeTextAnswer(input: RoleLaunch, { contract, expect }: RoleHandOver, { output, fault }: EndedTurn, course: HandOverCourse): Promise<Json | null> {
+async function takeTextAnswer(input: RoleLaunch, { contract, expect, check }: RoleHandOver, { output, fault }: EndedTurn, course: HandOverCourse): Promise<Json | null> {
   const session = { dir: input.dir, id: input.sessionId };
   if (fault?.kind === "malformed") await refuseTextAnswer(session, fault.message);
   if (fault?.kind === "missing" && expect === "required") course.wasMissing = true;
   const answer = expect === "required" ? output : ((output as Record<string, Json> | null)?.[contract.name] ?? null);
   if (answer === null) return null;
   const values = input.values ?? {};
-  await takeHandOver(session, contract, answer, (value, given) => HAND_OVER_CHECKS.get(contract.name)?.(value, { values, given }));
+  await takeHandOver(session, contract, answer, (value, given) => check?.(value, { values, given }));
   return answer;
 }
 
