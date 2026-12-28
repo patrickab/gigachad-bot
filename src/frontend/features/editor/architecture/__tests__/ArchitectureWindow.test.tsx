@@ -53,7 +53,7 @@ const workspace: ArchitectureWorkspace = {
   created: [],
   folder: null,
   model: {
-    errors: [], kinds: ["system", "container"],
+    errors: [], unreadableLayouts: [], kinds: ["system", "container"],
     elements: [
       { id: "backend", name: "backend", kind: "system", title: "Backend", description: "", parent: null, file: "backend/backend.c4" },
       { id: "backend.api", name: "api", kind: "container", title: "API", description: "", parent: "backend", file: "backend/api.c4" },
