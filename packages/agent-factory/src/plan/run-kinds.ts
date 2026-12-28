@@ -20,7 +20,7 @@ import type { AgentRole } from "../agents/agent-roles.ts";
 import type { State } from "../answers.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 import { connectEngine } from "../base/engine.ts";
-import { FactoryError } from "../base/util.ts";
+import { FactoryError, unlessRemoved } from "../base/util.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
 import { isFinal } from "../task/state.ts";
 import { readStoredTask } from "../task/tasks.ts";
@@ -28,7 +28,7 @@ import { waveCoderSeat } from "../wave/coder-seat.ts";
 import { waveFinal, type FoldedTask, type WaveFold } from "../wave/wave-record.ts";
 import { readWave } from "../wave/wave-store.ts";
 import { openedBrainstorms } from "./brainstorm.ts";
-import { livePlans, seatHolder, supervisedPlans, supervisorIn, unlessRemoved } from "./plan-supervisors.ts";
+import { livePlans, seatHolder, supervisedPlans, supervisorIn } from "./plan-supervisors.ts";
 
 type IsRunning = (thread: SessionId) => Promise<boolean>;
 

@@ -19,7 +19,7 @@ import { parsePool } from "../agents/messages.ts";
 import { readThreadRecord } from "../agents/tool-server.ts";
 import { TASK_ROLES } from "../answers.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
-import { FactoryError } from "../base/util.ts";
+import { FactoryError, unlessRemoved } from "../base/util.ts";
 import { readStoredTask, sessionTask, type TaskRecord } from "../task/tasks.ts";
 import { orchestratorHome } from "../wave/orchestrator.ts";
 import type { WaveFold } from "../wave/wave-record.ts";
@@ -38,16 +38,6 @@ export type SeatHolder =
   | { role: "reviewer"; wave: string }
   | { role: "architect"; store: string }
   | null;
-
-/** What `read` answers, null when what it names was removed. */
-export async function unlessRemoved<T>(read: Promise<T>): Promise<T | null> {
-  try {
-    return await read;
-  } catch (error) {
-    if (error instanceof FactoryError && error.code === "not_found") return null;
-    throw error;
-  }
-}
 
 /** Whether another engine thread took the place of `thread` in the agent's session. */
 async function isReplaced(thread: SessionId, session: AgentSession): Promise<boolean> {

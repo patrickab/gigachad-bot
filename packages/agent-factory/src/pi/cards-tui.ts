@@ -10,7 +10,7 @@ import { getMarkdownTheme, type ExtensionAPI, type Theme, type ToolRenderResultO
 import { Markdown, Text, truncateToWidth, wrapTextWithAnsi, type Component } from "@earendil-works/pi-tui";
 import { findSeverity, SEVERITIES, type Severity } from "agent-definitions/contracts";
 import { BRAINSTORM_DIFF, type CardFinding, type CardTask, type FactoryCard } from "../base/card.ts";
-import { dollars, duration, splitTitle } from "../base/util.ts";
+import { contentText, dollars, duration, splitTitle } from "../base/util.ts";
 
 /** The factory's icon, on every card and every `factory` tool call. */
 export const FACTORY_ICON = "◆";
@@ -50,16 +50,6 @@ export function asCard(value: unknown): FactoryCard | undefined {
 /** The card of a message's or tool result's `details` (`{key, card}` or `{result, card}`). */
 export function detailsCard(details: unknown): FactoryCard | undefined {
   return typeof details === "object" && details !== null ? asCard((details as { card?: unknown }).card) : undefined;
-}
-
-/** The text of a message's or tool result's content. */
-export function contentText(content: unknown): string {
-  if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return "";
-  return content
-    .filter((part): part is { type: "text"; text: string } => typeof part === "object" && part !== null && part.type === "text" && typeof part.text === "string")
-    .map((part) => part.text)
-    .join("\n");
 }
 
 /** `text` wrapped to `width` with `indent` before every line. */
