@@ -198,7 +198,7 @@ function recordedPass(run: WorkflowRun, jobs: readonly ExplorationJob[], refused
       const refusal = refusedBefore.get(path) ?? refusedEarlier.get(path) ?? null;
       const job = jobOf(paths);
       const concern = await concernOf(run, job, refusal);
-      return { concern: concern.join("\n"), answer: job.kind === "workflow-list" ? WORKFLOW_LIST : CODE_FINDINGS, length: "full" };
+      return { concern: concern.join("\n"), answer: job.kind === "workflow-list" ? WORKFLOW_LIST : CODE_FINDINGS };
     },
     accept: (job, given, scoutId) => acceptAnswer(run, job, given, scoutId),
   };

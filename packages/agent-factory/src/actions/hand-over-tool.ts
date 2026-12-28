@@ -29,7 +29,6 @@ export const HAND_OVER_CHECKS: ReadonlyMap<string, HandOverCheck<unknown>> = new
   [PLANNER_DONE.name, checkPlannerDone],
   [SUBMIT_REPORT.name, checkSubmitReport],
   [SUBMIT_VERDICT.name, checkSubmitVerdict],
-  [ORCHESTRATION_DONE.name, checkOrchestrationDone],
 ]);
 
 function handOverTool(contract: AgentContract<unknown>): AgentTool {
