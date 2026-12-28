@@ -1,31 +1,23 @@
 // Run hooks of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: what the
 // conformance kit (`src/conformance/runHooks.ts`) does not cover.
 import { afterAll, expect, spyOn, test } from "bun:test";
-import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
 import {
   EngineError,
-  type AgentDefinition,
-  type DialogRequest,
   type Engine,
   type EngineEvent,
-  type HarnessId,
-  type ModelId,
-  type RunEnd,
-  type RunEndDecision,
   type RunHooks,
   type RunUsage,
   type SessionId,
-  type TurnId,
   type TurnResult,
 } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
+import { Recording, recordingRunEnds } from "../../src/conformance/runHooks";
+import { completeTurn, EMPTY_AGENT, readEvents, transcriptOf } from "../../src/conformance/subject";
 import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
 import { PiEngine } from "../../src/pi/engine";
 import { STEP_CLIENT_GRACE_MS } from "../../src/pi/service/stepHooks";
@@ -40,7 +32,6 @@ import { servicePaths } from "../../src/pi/wire/paths";
 import type { ServiceMethod } from "../../src/pi/wire/protocol";
 import {
   askDialog,
-  FAKE_PI_MODEL,
   fakePiNativeCommand,
   fakePiPrompt,
   failingTurn,
@@ -49,13 +40,9 @@ import {
   streamedUsage,
   writeFileToolCall,
 } from "../support/fakePi";
+import { connectFakePi, createFakeSession, pidsMatching, sendText } from "../support/piSessions";
 import { startQuietService } from "../support/quietService";
-import { createFakeSession, sendText } from "../support/piSessions";
 
-const execFileAsync = promisify(execFile);
-const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
-const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TURN_TIMEOUT_MS = 30_000;
 /** How long a test watches for a hook call that must not come. */
 const NO_FURTHER_CALL_MS = 1_000;
@@ -90,7 +77,7 @@ async function newDirectories(): Promise<Directories> {
 }
 
 async function connect(directories: Directories): Promise<Engine> {
-  const engine = await connectPi({ ...directories, piCommand: fakePiNativeCommand() });
+  const engine = await connectFakePi(directories);
   openEngines.push(engine);
   return engine;
 }
@@ -98,54 +85,11 @@ async function connect(directories: Directories): Promise<Engine> {
 afterAll(async () => {
   await Promise.all(openEngines.map((engine) => engine.close()));
   await Promise.all(stateDirs.map((stateDir) => stopService(stateDir)));
-  expect(await processesUnder(root)).toEqual([]);
-  await rm(root, { recursive: true, force: true });
+  expect(await pidsMatching(root)).toEqual([]);
 });
 
-async function processesUnder(directory: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", directory]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  return stdout.split("\n").filter((line) => line !== "");
-}
-
 async function newSession(engine: Engine, hooks?: RunHooks): Promise<SessionId> {
-  return createFakeSession(engine, { agent: AGENT, workspace, hooks });
-}
-
-function send(engine: Engine, session: SessionId, prompt: string, delivery?: "queue"): Promise<TurnId> {
-  return sendText(engine, session, prompt, delivery);
-}
-
-/** Entries recorded by a hook, awaited by count. */
-class Recording<Entry> {
-  readonly entries: Entry[] = [];
-  private wakeWaiters: (() => void)[] = [];
-
-  add(entry: Entry): void {
-    this.entries.push(entry);
-    for (const wake of this.wakeWaiters.splice(0)) wake();
-  }
-
-  async untilCount(count: number): Promise<Entry[]> {
-    while (this.entries.length < count) await new Promise<void>((resolve) => this.wakeWaiters.push(resolve));
-    return this.entries;
-  }
-
-  async until(isWanted: (entry: Entry) => boolean): Promise<void> {
-    while (!this.entries.some(isWanted)) await new Promise<void>((resolve) => this.wakeWaiters.push(resolve));
-  }
-}
-
-/** Records every run end and answers `done`. */
-function recordingRunEnds() {
-  const runEnds = new Recording<RunEnd>();
-  const onRunEnd = (runEnd: RunEnd): RunEndDecision => {
-    runEnds.add(runEnd);
-    return { action: "done" };
-  };
-  return { runEnds, onRunEnd };
+  return createFakeSession(engine, { agent: EMPTY_AGENT, workspace, hooks });
 }
 
 test(
@@ -155,7 +99,7 @@ test(
     const { runEnds, onRunEnd } = recordingRunEnds();
     const session = await newSession(engine, { onRunEnd });
 
-    const turn = await send(engine, session, fakePiPrompt(failingTurn("the model broke")));
+    const turn = await sendText(engine, session, fakePiPrompt(failingTurn("the model broke")));
     const result = await engine.awaitTurn(turn);
 
     expect(result).toMatchObject({ status: "failed", reason: "error" });
@@ -175,10 +119,10 @@ test(
     };
     const session = await newSession(engine, { onUsage });
 
-    const first = await send(engine, session, fakePiPrompt(reply("one")));
+    const first = await sendText(engine, session, fakePiPrompt(reply("one")));
     const firstResult = await engine.awaitTurn(first);
     await usages.untilCount(1);
-    const second = await send(engine, session, fakePiPrompt(reply("two")));
+    const second = await sendText(engine, session, fakePiPrompt(reply("two")));
     const secondResult = await engine.awaitTurn(second);
     await usages.untilCount(2);
     await Bun.sleep(NO_FURTHER_CALL_MS);
@@ -191,13 +135,10 @@ test(
   TURN_TIMEOUT_MS,
 );
 
-/** The next dialog the events announce; the service took every earlier Pi event of its session by then. */
-async function nextDialogRequest(events: AsyncIterator<EngineEvent>): Promise<DialogRequest> {
-  while (true) {
-    const step = await events.next();
-    if (step.done) throw new Error("The events ended before a dialog was requested");
-    if (step.value.type === "dialog.requested") return step.value.request;
-  }
+type DialogRequested = Extract<EngineEvent, { type: "dialog.requested" }>;
+
+function isDialogRequest(event: EngineEvent): event is DialogRequested {
+  return event.type === "dialog.requested";
 }
 
 function isSameReport(usage: RunUsage, report: RunUsageReport): boolean {
@@ -218,16 +159,17 @@ test(
       return "continue" as const;
     };
     const session = await newSession(engine, { onUsage });
-    const events = engine.events({ session })[Symbol.asyncIterator]();
+    const events = readEvents(engine.events({ session }));
     const prompt = fakePiPrompt(
       streamedUsage([1_100], { pauseMs: 0 }),
       streamedText(["further", " deltas"], { pauseMs: 0 }),
       askDialog({ kind: "confirm", title: "Go on?", message: "The message stays open until answered" }),
     );
 
-    const turn = await send(engine, session, prompt);
-    const dialog = await nextDialogRequest(events);
-    await events.return?.();
+    const turn = await sendText(engine, session, prompt);
+    // The service took every earlier Pi event of the session by the time it announces the dialog.
+    const { request: dialog } = await events.until(isDialogRequest);
+    await events.close();
     // The fake waits for the answer with its message open, so the latest report stays until the hook has seen it.
     const { report: whileOpen } = await client.call(RUN_USAGE_METHODS.next, { id: session });
     await usages.until((usage) => isSameReport(usage, whileOpen!));
@@ -253,7 +195,7 @@ test(
     const second = await connect(directories);
     const { runEnds, onRunEnd } = recordingRunEnds();
     await second.attachHooks(session, { onRunEnd });
-    const turn = await send(second, session, fakePiPrompt(reply("seen by the second connection")));
+    const turn = await sendText(second, session, fakePiPrompt(reply("seen by the second connection")));
 
     expect((await runEnds.untilCount(1))[0]).toMatchObject({ session, turn, finalText: "seen by the second connection" });
     expect(creatorHooks.runEnds.entries).toEqual([]);
@@ -287,8 +229,11 @@ test.each<[string, RunHooks, TurnResult["status"], boolean]>([
     const session = await newSession(engine, hooks);
     const writtenFile = join(root, `throwing-${hookName}.txt`);
 
-    const turn = await send(engine, session, writeFileToolCall(writtenFile, "text"));
+    const turn = await sendText(engine, session, writeFileToolCall(writtenFile, "text"));
     expect((await engine.awaitTurn(turn)).status).toBe(status);
+    const items = await transcriptOf(engine, session);
+    const toolResults = items.filter((item) => item.type === "tool_result");
+    expect(toolResults).toMatchObject([{ isError: !isFileWritten }]);
     const isHookFailure = ([line, error]: unknown[]): boolean =>
       String(line).includes(session) && String(line).includes(hookName) && error === HOOK_FAILURE;
     await errorLog.logged.until(isHookFailure);
@@ -309,7 +254,7 @@ test(
     const sender = await connect(sharedDirectories);
     const session = await newSession(engine, { onRunEnd: () => ({ action: "continue", message: "go on" }) });
 
-    await send(sender, session, fakePiPrompt(reply("one")));
+    await sendText(sender, session, fakePiPrompt(reply("one")));
 
     await errorLog.logged.until(([line, error]) => String(line).includes(session) && error === refusal);
   },
@@ -328,7 +273,7 @@ test(
       onUsage: () => "continue",
       onRunEnd: () => ({ action: "done" }),
     });
-    const turn = await send(engine, session, writeFileToolCall(join(root, "undecided.txt"), "text"));
+    const turn = await sendText(engine, session, writeFileToolCall(join(root, "undecided.txt"), "text"));
     await asked.untilCount(1);
 
     await engine.close();
@@ -341,31 +286,21 @@ test(
 );
 
 test(
-  "a throwing hook does not end the connection's hooks: later runs still reach them",
+  "a throwing onUsage does not end the connection's hooks: later runs still reach it",
   async () => {
     const engine = await connect(sharedDirectories);
-    const runEnds = new Recording<RunEnd>();
     const usages = new Recording<RunUsage>();
-    const session = await newSession(engine, {
-      onRunEnd: (runEnd) => {
-        runEnds.add(runEnd);
-        throw new Error("run end hook failed");
-      },
-      onUsage: (usage) => {
-        usages.add(usage);
-        throw new Error("usage hook failed");
-      },
-    });
+    const onUsage = (usage: RunUsage): never => {
+      usages.add(usage);
+      throw new Error("usage hook failed");
+    };
+    const session = await newSession(engine, { onUsage });
 
-    const first = await send(engine, session, fakePiPrompt(reply("one")));
-    expect((await engine.awaitTurn(first)).status).toBe("completed");
-    await Promise.all([runEnds.untilCount(1), usages.untilCount(1)]);
-    const second = await send(engine, session, fakePiPrompt(reply("two")));
-    expect((await engine.awaitTurn(second)).status).toBe("completed");
+    const first = await completeTurn(engine, session, fakePiPrompt(reply("one")));
+    await usages.untilCount(1);
+    const second = await completeTurn(engine, session, fakePiPrompt(reply("two")));
 
-    expect((await runEnds.untilCount(2)).map((runEnd) => runEnd.turn)).toEqual([first, second]);
     expect((await usages.untilCount(2)).map((usage) => usage.turn)).toEqual([first, second]);
-    expect((await engine.getSession(session)).status).toBe("idle");
   },
   TURN_TIMEOUT_MS,
 );
@@ -377,7 +312,7 @@ test(
     const engine = await connect(directories);
     const { runEnds, onRunEnd } = recordingRunEnds();
     const session = await newSession(engine, { onRunEnd });
-    const before = await send(engine, session, fakePiPrompt(reply("before")));
+    const before = await sendText(engine, session, fakePiPrompt(reply("before")));
     await runEnds.untilCount(1);
     // The hook hears of the run's end before the session is free; only `awaitTurn` answers once the service is idle.
     await engine.awaitTurn(before);
@@ -385,7 +320,7 @@ test(
     const newerLaunch = { ...directories, piCommand: fakePiNativeCommand(), extraModules: [GROUP_MODULE] };
     const newer = new PiEngine(await connectService(newerLaunch));
     openEngines.push(newer);
-    const after = await send(newer, session, fakePiPrompt(reply("after")));
+    const after = await sendText(newer, session, fakePiPrompt(reply("after")));
 
     expect((await runEnds.untilCount(2)).map((runEnd) => [runEnd.turn, runEnd.finalText])).toEqual([
       [before, "before"],
@@ -432,7 +367,7 @@ test(
 
     for (const [hookName, session] of sessionsByHook) {
       const writtenFile = join(directories.stateDir, `${hookName}.txt`);
-      const turn = await send(engine, session, writeFileToolCall(writtenFile, "text"));
+      const turn = await sendText(engine, session, writeFileToolCall(writtenFile, "text"));
       await calls.until((call) => call === hookName);
       expect((await engine.awaitTurn(turn)).status).toBe("completed");
       expect(await readFile(writtenFile, "utf8")).toBe("text");
@@ -472,12 +407,12 @@ test(
     hold();
     await stopService(directories.stateDir);
     const other = await connect(directories);
-    const missed = await send(other, session, fakePiPrompt(reply("ended unseen")));
+    const missed = await sendText(other, session, fakePiPrompt(reply("ended unseen")));
     await other.awaitTurn(missed);
     release();
 
     expect((await runEnds.untilCount(1))[0]).toMatchObject({ session, turn: missed, finalText: "ended unseen" });
-    const next = await send(other, session, fakePiPrompt(reply("ended seen")));
+    const next = await sendText(other, session, fakePiPrompt(reply("ended seen")));
     await runEnds.until((runEnd) => runEnd.turn === next);
     expect(runEnds.entries.map((runEnd) => runEnd.turn)).toEqual([missed, next]);
   },
@@ -513,7 +448,7 @@ test(
     await creator.close();
     const engine = await connect(directories);
 
-    const turn = await send(engine, session, writeFileToolCall("unattended.txt", "written"));
+    const turn = await sendText(engine, session, writeFileToolCall("unattended.txt", "written"));
     const query: NextAskInput = { id: session, deciding: [] };
     while ((await client.call(STEP_HOOK_METHODS.nextStep, query)) === null);
     await client.call(ADVANCE_CLOCK_METHOD, { milliseconds: STEP_CLIENT_GRACE_MS });
@@ -522,7 +457,7 @@ test(
     const { items } = await engine.transcript(session);
     expect(items.map((item) => item.type)).toContain("tool_result");
     await engine.attachHooks(session, { afterStep: () => ({ action: "stop" }) });
-    const next = await send(engine, session, writeFileToolCall("next.txt", "written"));
+    const next = await sendText(engine, session, writeFileToolCall("next.txt", "written"));
     expect((await engine.awaitTurn(next)).status).toBe("completed");
     await client.close();
   },
@@ -541,7 +476,7 @@ test(
       return decision.promise;
     };
     const session = await newSession(engine, { afterStep });
-    const turn = await send(engine, session, writeFileToolCall("slow.txt", "written"));
+    const turn = await sendText(engine, session, writeFileToolCall("slow.txt", "written"));
     await asked.promise;
 
     // Twice most of the grace period, with a poll of the client in between
