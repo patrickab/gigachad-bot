@@ -28,6 +28,21 @@ async def test_a_failing_run_is_logged_and_does_not_end_its_job(caplog: pytest.L
     assert [record.exc_info[0] for record in caplog.records if record.exc_info] == [ValueError]
 
 
+def test_a_repeated_failure_of_a_subject_is_logged_once_until_it_changes_or_a_success(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    failures = background.FailureLog(logging.getLogger(__name__), "%s failed: %s")
+    attempts = [("a", "gone"), ("a", "gone"), ("b", "gone"), ("a", "locked"), ("a", None), ("a", "locked")]
+
+    for subject, failure in attempts:
+        if failure is None:
+            failures.succeeded(subject)
+        else:
+            failures.failed(subject, failure)
+
+    assert caplog.messages == ["a failed: gone", "b failed: gone", "a failed: locked", "a failed: locked"]
+
+
 @pytest.mark.parametrize(("retry_seconds", "pauses"), [(None, [5, 5]), (65, [5, 65])])
 async def test_the_pause_after_a_failed_run(
     monkeypatch: pytest.MonkeyPatch, retry_seconds: float | None, pauses: list[float]

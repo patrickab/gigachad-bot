@@ -194,7 +194,7 @@ class ChatStore:
             revision = self._save_over(key, data, Revision(expected_revision))
         else:
             revision = self._on_stored_chats(lambda: self._save_over(key, data))
-        return {"status": "ok", "filename": str(filename), "revision": revision.token}
+        return {"filename": str(filename), "revision": revision.token}
 
     def _save_over(self, key: str, data: dict[str, Any] | None, expected: Revision | None = None) -> Revision:
         existing, stored_revision = self._read(key)
@@ -211,21 +211,19 @@ class ChatStore:
         self._reindex({key: payload}, [])
         return revision
 
-    def delete(self, filename: str, *, released: Released | None = None) -> dict[str, str]:
+    def delete(self, filename: str, *, released: Released) -> None:
         """Delete a chat, or a folder with every chat in it, and record in *released* what they used."""
         key = self._key(filename)
         if not self._docs.exists(key):
             raise FileNotFoundError(filename)
         if self._docs.is_dir(key):
-            if released is not None:
-                self.release_chats_under(key, self._project_slug(f"{key}/_"), released)
+            self.release_chats_under(key, self._project_slug(f"{key}/_"), released)
             self._docs.delete(key, recursive=True)
             self.invalidate_index()
         self._delete_nodes(lambda txn: {key: self._read_for(txn, key)}, released)
-        return {"status": "ok"}
 
-    def cascade_delete(self, filename: str, *, released: Released | None = None) -> dict[str, Any]:
-        """Delete a chat and all its descendants, and record in *released* what they used."""
+    def cascade_delete(self, filename: str, *, released: Released) -> list[str]:
+        """Delete a chat and all its descendants, record in *released* what they used and return their file names."""
         root = self._key(filename)
         if not self._docs.exists(root):
             raise FileNotFoundError(filename)
@@ -235,14 +233,14 @@ class ChatStore:
             return {root: chat, **(self._descendants(txn, chat) if chat else {})}
 
         deleted = self._delete_nodes(conversation, released)
-        return {"status": "ok", "deleted": [self._rel(key) for key in deleted]}
+        return [self._rel(key) for key in deleted]
 
     def release_chats_under(self, directory: str, slug: str | None, released: Released) -> None:
         """Record in *released* what the chats stored under the storage key *directory* use. To be called before they are deleted."""
         for meta in self._metas(directory, _is_chat_key).values():
             _record_released(released, slug, meta)
 
-    def _delete_nodes(self, read_nodes: Callable[[ChatTxn], dict[str, Chat | None]], released: Released | None) -> list[str]:
+    def _delete_nodes(self, read_nodes: Callable[[ChatTxn], dict[str, Chat | None]], released: Released) -> list[str]:
         """Delete the chats *read_nodes* finds, also from their parents and project tabs, and return their keys."""
 
         def delete() -> tuple[dict[str, Chat | None], dict[str, str | None]]:
@@ -254,10 +252,9 @@ class ChatStore:
             return nodes, slugs
 
         nodes, slugs = self._on_stored_chats(delete)
-        if released is not None:
-            for key, chat in nodes.items():
-                if chat:
-                    _record_released(released, slugs[key], _tree_meta(chat.as_dict()))
+        for key, chat in nodes.items():
+            if chat:
+                _record_released(released, slugs[key], _tree_meta(chat.as_dict()))
         return list(nodes)
 
     def _stage_deletion(self, txn: ChatTxn, nodes: dict[str, Chat | None], slugs: dict[str, str | None]) -> None:
@@ -330,7 +327,7 @@ class ChatStore:
         new_path = self._rel(self._stage_move(txn, src, chat, dst_dir))
         new_paths[self._rel(src)] = new_path
         self._commit(txn)
-        return {"status": "ok", "new_path": new_path, "new_paths": new_paths}
+        return {"new_path": new_path, "new_paths": new_paths}
 
     def _stage_move(self, txn: ChatTxn, source: str, chat: Chat, directory: str) -> str:
         """Move *chat* from *source* to a free key in *directory* and return that key."""
@@ -388,18 +385,18 @@ class ChatStore:
         txn.writes[parent_key] = parent.as_dict()
         self._stage_new(txn, child_key, child)
         self._commit(txn)
-        return {"status": "ok", "child_file": child_filename, "chat_id": child_chat_id}
+        return {"child_file": child_filename, "chat_id": child_chat_id}
 
-    def merge(self, child_file: str, *, released: Released | None = None) -> dict[str, Any]:
+    def merge(self, child_file: str, *, released: Released) -> None:
         """Fold a branch back into its parent, which also takes over the branch's own children, and delete it.
 
         - The parent keeps its messages and gains the branch's from where the two histories differ
         - Raises ParentDiverged when the parent went on after the branch point
         - Raises ValueError and changes nothing when a chat it would rewrite cannot be read
         """
-        return self._on_stored_chats(lambda: self._merge(child_file, released))
+        self._on_stored_chats(lambda: self._merge(child_file, released))
 
-    def _merge(self, child_file: str, released: Released | None) -> dict[str, Any]:
+    def _merge(self, child_file: str, released: Released) -> None:
         child_key = self._key(child_file)
         if not self._docs.exists(child_key):
             raise FileNotFoundError(child_file)
@@ -441,9 +438,7 @@ class ChatStore:
         parent.children = [c for c in parent.children if c.get("chat_id") != child.chat_id]
         txn.writes[parent_key] = parent.as_dict()
         self._commit(txn)
-        if released is not None:
-            _record_released(released, self._project_slug(child_key), _tree_meta(child.as_dict()))
-        return {"status": "ok"}
+        _record_released(released, self._project_slug(child_key), _tree_meta(child.as_dict()))
 
     def list_histories(self) -> dict[str, list[str]]:
         """Every chat outside a project, those with a leading `_` included."""

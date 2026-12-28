@@ -2,6 +2,7 @@ import pytest
 
 from lib.content.chat_store import ChatStore
 from lib.content.project_store import ProjectStore
+from lib.content.references import Released
 from tests.support.database import clean_database_fixture, data_store_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
 
 
@@ -73,7 +74,7 @@ def test_a_merge_keeps_the_messages_of_both_sides_once(
     save(child, child_after)
     grandchild = chat_store.branch(child, 2)
 
-    chat_store.merge(child)
+    chat_store.merge(child, released=Released())
 
     parent = chat_store.load("root.json")
     assert parent["messages"] == [message for text in merged for message in pair(text)]

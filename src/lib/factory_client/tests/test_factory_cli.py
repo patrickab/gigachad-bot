@@ -67,22 +67,12 @@ async def test_actions_are_the_catalogue_of_factory_actions(use_cli):
 @pytest.mark.parametrize("code", factory_cli.FACTORY_ERROR_CODES)
 async def test_a_refusal_on_stdout_is_its_code_message_and_detail(use_cli, code):
     document = json.dumps({"error": {"code": code, "message": "it went wrong", "detail": {"force": True}}})
-    # As the real CLI: only `--call` prints the document, any other mode a line on stderr without the detail.
-    use_cli(f"""echo 'factory: busy: other' >&2; [ "$3" = --call ] && echo '{document}'; exit 1""")
+    use_cli(f"echo '{document}'; exit 1")
 
     with pytest.raises(factory_cli.FactoryCallError) as refused:
         await factory_cli.factory_call("tasks.remove", {})
 
     assert (refused.value.code, refused.value.message, refused.value.detail) == (code, "it went wrong", {"force": True})
-
-
-async def test_a_refusal_only_on_stderr_is_read_from_its_last_refusal_line(use_cli):
-    use_cli('echo "factory: busy: earlier" >&2; echo "factory: refused: task 6f1c has unmerged work" >&2; echo "x" >&2; exit 1')
-
-    with pytest.raises(factory_cli.FactoryCallError) as refused:
-        await factory_cli.factory_call("tasks.remove", {})
-
-    assert (refused.value.code, refused.value.message, refused.value.detail) == ("refused", "task 6f1c has unmerged work", None)
 
 
 @pytest.mark.parametrize(

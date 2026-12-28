@@ -5,6 +5,7 @@ import pytest
 
 from lib.assistant.sandbox_files import FILES_LOCK, SandboxFiles
 from lib.content.chat_store import ChatStore
+from lib.content.references import Released
 from lib.foundation.file_lock import async_file_lock
 from lib.storage.asset_store import AssetStore
 from lib.storage.postgres_data_store import PostgresDataStore
@@ -41,6 +42,6 @@ async def test_a_stored_figure_goes_with_the_last_chat_that_shows_it(data_store:
     await files.delete_unused_assets({sha256})
     assert assets.stat(key) is not None
 
-    ChatStore(data_store=data_store).delete("c.json")
+    ChatStore(data_store=data_store).delete("c.json", released=Released())
     await files.delete_unused_assets({sha256})
     assert assets.stat(key) is None

@@ -70,10 +70,6 @@ class SessionListing:
     header: SessionHeader
     updated_at: datetime
 
-    @property
-    def is_archived(self) -> bool:
-        return is_archived_session_file(self.path)
-
 
 @dataclass(frozen=True)
 class SessionTranscript:
@@ -195,10 +191,6 @@ def _search_session_file(session_id: str, roots: Iterable[Path]) -> Path | None:
         elif _has_session_id(path, session_id):
             return path
     return next((path for path in unnamed_files if _has_session_id(path, session_id)), None)
-
-
-def is_archived_session_file(path: Path) -> bool:
-    return ARCHIVE_DIRECTORY_NAME in path.parts
 
 
 def is_engine_file(listing: SessionListing, roots: Iterable[Path]) -> bool:

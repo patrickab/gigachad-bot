@@ -65,7 +65,7 @@ class Plugin:
 
 
 @dataclass(frozen=True)
-class Page:
+class PluginPage:
     kind: Literal["tsx", "html"]
     # Compiled CommonJS for `tsx`, the document for `html`
     source: str
@@ -114,15 +114,15 @@ def get_plugin(project: str, name: str) -> Plugin:
     return plugin
 
 
-def read_page(plugin: Plugin) -> Page:
+def read_page(plugin: Plugin) -> PluginPage:
     """The plugin's page, a React one compiled. Blocks on the compiler."""
     if (plugin.folder / PAGE_FILE).is_file():
         try:
-            return Page("tsx", compile_page(plugin.folder / PAGE_FILE))
+            return PluginPage("tsx", compile_page(plugin.folder / PAGE_FILE))
         except PageError as error:
             raise PluginFailed(str(error)) from error
     try:
-        return Page("html", (plugin.folder / HTML_PAGE_FILE).read_text())
+        return PluginPage("html", (plugin.folder / HTML_PAGE_FILE).read_text())
     except FileNotFoundError:
         raise PluginNotFound(f"{plugin.title} has no page") from None
 

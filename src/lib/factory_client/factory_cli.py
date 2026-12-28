@@ -4,7 +4,6 @@ import asyncio
 from dataclasses import dataclass
 import json
 import os
-import re
 import signal
 from typing import Any, Literal, cast
 
@@ -20,8 +19,6 @@ FactoryErrorCode = Literal["invalid", "not_found", "busy", "refused", "failed"]
 FACTORY_ERROR_CODES: tuple[FactoryErrorCode, ...] = ("invalid", "not_found", "busy", "refused", "failed")
 # `tasks.start` creates a worktree and runs its `after_create` hooks (10 min each) before it answers.
 FACTORY_CALL_TIMEOUT_SECONDS = 900.0
-
-STDERR_REFUSAL_LINE = re.compile(r"^factory: ([a-z_]+): (.*)$")
 
 
 class FactoryCliMissing(RuntimeError):
@@ -159,17 +156,16 @@ class _Refusal:
 
 
 def _refusal(run: _CliRun) -> _Refusal | None:
-    """The refusal printed as JSON on stdout, else as a line on stderr."""
+    """The refusal printed as JSON on stdout."""
     try:
         document = json.loads(run.stdout)
     except ValueError:
         document = None
     error = document.get("error") if isinstance(document, dict) else None
-    if isinstance(error, dict) and isinstance(error.get("code"), str) and isinstance(error.get("message"), str):
-        detail = error.get("detail")
-        return _Refusal(error["code"], error["message"], detail if isinstance(detail, dict) else None)
-    matches = [match for line in run.stderr.splitlines() if (match := STDERR_REFUSAL_LINE.match(line))]
-    return _Refusal(code=matches[-1][1], message=matches[-1][2]) if matches else None
+    if not (isinstance(error, dict) and isinstance(error.get("code"), str) and isinstance(error.get("message"), str)):
+        return None
+    detail = error.get("detail")
+    return _Refusal(error["code"], error["message"], detail if isinstance(detail, dict) else None)
 
 
 async def _answer_from_cli(args: list[str], *, stdin: str | None = None, extra_env: dict[str, str] | None = None) -> Any:  # noqa: ANN401 - the core's JSON

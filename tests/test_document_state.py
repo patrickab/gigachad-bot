@@ -490,7 +490,7 @@ def remove(alice, slug, path):
     """`DELETE /api/documents` for *path* of project *slug*, answering what it removed."""
     return route.remove_document(
         slug, str(path), alice.projects, References(alice.docs, alice.assets), DiskFiles(mounted_roots(), alice.scope),
-    )["removed"]
+    ).removed
 
 
 def deleted_changes(alice):

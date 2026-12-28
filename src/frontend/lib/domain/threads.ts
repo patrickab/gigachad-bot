@@ -54,7 +54,7 @@ export type PendingMessage = Schemas["PendingMessage"]
 export type ContextBreakdown = Schemas["ContextBreakdown"]
 
 /** A status line a tool server set on a thread. */
-export type ToolStatusLine = Schemas["StatusLineView"]
+export type ToolStatusLine = Schemas["StatusLine"]
 
 /** A tool server's notice; `id` is unique per notice. */
 export interface ToolNotice {
@@ -212,7 +212,7 @@ export function threadTurnKey(firstItem: ThreadItem): string {
 }
 
 /** Tool output for people, which the agent never reads; `at` is an ISO time. */
-export type UiPart = Omit<Schemas["UiPartView"], "content"> & { content: Json }
+export type UiPart = Omit<Schemas["UiPart"], "content"> & { content: Json }
 
 /** What a backend older than this page leaves out of a thread's summary. */
 type FieldsUnknownToOlderBackends = "agent" | "harnessSessionId" | "isSupervisor"
@@ -290,7 +290,7 @@ export type ThreadServerFrame =
   | { type: "decided_changed" }
 
 /** A secret an agent asked for, open until the user answers or declines it. */
-export type OpenSecretRequest = Schemas["SecretRequestView"]
+export type OpenSecretRequest = Schemas["SecretRequest"]
 
 const DEFAULT_THINKING = "medium"
 

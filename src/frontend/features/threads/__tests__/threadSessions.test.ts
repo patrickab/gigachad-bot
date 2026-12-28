@@ -152,11 +152,11 @@ describe("threadOfSession", () => {
 })
 
 describe("useSessionRows", () => {
-  it("reads the threads of the asked cwd", async () => {
-    backend.threads = [thread("in-cwd", "2026-01-02T00:00:00Z")]
-    const { result } = renderHook(() => useSessionRows({ cwd: "/work/repo" }))
-    await waitFor(() => expect(result.current.rows.map((row) => row.key)).toEqual(["in-cwd"]))
-    expect(backend.queries).toEqual(["/api/threads?cwd=%2Fwork%2Frepo"])
+  it("reads every thread, newest first", async () => {
+    backend.threads = [thread("older", "2026-01-01T00:00:00Z"), thread("newer", "2026-01-02T00:00:00Z", { archived: true, cwd: "/work/other" })]
+    const { result } = renderHook(() => useSessionRows())
+    await waitFor(() => expect(result.current.rows.map((row) => row.key)).toEqual(["newer", "older"]))
+    expect(backend.queries).toEqual(["/api/threads"])
   })
 })
 

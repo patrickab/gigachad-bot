@@ -138,15 +138,15 @@ function turnsFrom(items: TranscriptItem[], turn: TurnId): TurnId[] {
   return index < 0 ? [] : turns.slice(index)
 }
 
-function removeTurn(thread: FakeThread, body: { turn: TurnId; dryRun?: boolean }): Response {
+function removeTurn(thread: FakeThread, body: { turn: TurnId }): Response {
   const droppedTurns = turnsFrom(thread.items, body.turn)
   if (droppedTurns.length === 0) return json({ detail: `unknown turn ${body.turn}` }, 404)
-  if (!body.dryRun) thread.items = thread.items.filter((item) => !droppedTurns.includes(item.turn))
+  thread.items = thread.items.filter((item) => !droppedTurns.includes(item.turn))
   return json({ droppedTurns })
 }
 
 function threadRoute(thread: FakeThread, rest: string, method: string, body: unknown): Response {
-  if (method === "POST" && rest === "/remove-turn") return removeTurn(thread, body as { turn: TurnId; dryRun?: boolean })
+  if (method === "POST" && rest === "/remove-turn") return removeTurn(thread, body as { turn: TurnId })
   if (method === "POST") return NO_CONTENT()
   switch (rest) {
     case "/pending": return json([])

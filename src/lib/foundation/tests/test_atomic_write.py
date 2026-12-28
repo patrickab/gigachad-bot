@@ -16,7 +16,7 @@ def test_write_leaves_the_whole_content_and_no_temporary_file(tmp_path: Path):
     target = tmp_path / "state.json"
     target.write_bytes(b"old")
 
-    assert write_atomically(target, b"new content") is True
+    write_atomically(target, b"new content")
 
     assert target.read_bytes() == b"new content"
     assert [path.name for path in tmp_path.iterdir()] == ["state.json"]
@@ -59,31 +59,17 @@ def test_asked_mode_is_the_targets_mode(tmp_path: Path, mode: int):
     assert stat.S_IMODE(target.stat().st_mode) == mode
 
 
-def test_failure_before_the_rename_keeps_the_old_content(tmp_path: Path):
+def test_a_failed_rename_keeps_the_old_content(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
     target = tmp_path / "models.json"
     target.write_bytes(b"old")
 
-    def failing_check() -> bool:
-        raise RuntimeError("check failed")
+    def failing_replace(source: Path, destination: Path) -> None:
+        raise OSError("rename failed")
 
-    with pytest.raises(RuntimeError, match="check failed"):
-        write_atomically(target, b"new", unless=failing_check)
+    monkeypatch.setattr(atomic_write.os, "replace", failing_replace)
+
+    with pytest.raises(OSError, match="rename failed"):
+        write_atomically(target, b"new")
 
     assert target.read_bytes() == b"old"
     assert [path.name for path in tmp_path.iterdir()] == ["models.json"]
-
-
-def test_unless_skips_the_rename_after_the_content_is_written(tmp_path: Path):
-    target = tmp_path / "config.yaml"
-    target.write_bytes(b"old")
-    staged_contents = []
-
-    def record_staged_content() -> bool:
-        staged_contents.extend(path.read_bytes() for path in tmp_path.iterdir() if path != target)
-        return True
-
-    assert write_atomically(target, b"new", unless=record_staged_content) is False
-
-    assert staged_contents == [b"new"]
-    assert target.read_bytes() == b"old"
-    assert [path.name for path in tmp_path.iterdir()] == ["config.yaml"]

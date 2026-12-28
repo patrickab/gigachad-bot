@@ -22,12 +22,11 @@ def image_suffix(filename: str, content_type: str | None) -> str:
     return suffix
 
 
-def store_image(filename: str, suffix: str, content: bytes, now: datetime, directory: Path | None = None) -> Path:
-    """Store the image under a new name built from *filename*, in `IMAGES_DIRECTORY` by default, and return its path."""
-    target = directory or IMAGES_DIRECTORY
+def store_image(filename: str, suffix: str, content: bytes, now: datetime) -> Path:
+    """Store the image in `IMAGES_DIRECTORY` under a new name built from *filename*, and return its path."""
     # Nothing a path or an `@` mention in the text splits on.
     stem = re.sub(r"[^\w.-]+", "_", Path(filename).stem)[:60].strip("._") or "image"
-    target.mkdir(parents=True, exist_ok=True)
-    path = target / f"{now:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}-{stem}{suffix}"
+    IMAGES_DIRECTORY.mkdir(parents=True, exist_ok=True)
+    path = IMAGES_DIRECTORY / f"{now:%Y%m%d-%H%M%S}-{uuid.uuid4().hex[:8]}-{stem}{suffix}"
     path.write_bytes(content)
     return path

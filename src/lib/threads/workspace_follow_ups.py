@@ -477,7 +477,6 @@ async def _advance_wake(pool: ConnectionPool, thread_id: str, wake: _Wake, step:
         return
     try:
         thread = await engine.get_thread(thread_id)
-        await engine.require_move(thread_id)
     except engine.EngineUnavailable as exc:  # nothing was opened yet, so waiting for the engine costs nothing
         log.warning("Thread %s is not woken yet: %s", thread_id, exc)
         return
