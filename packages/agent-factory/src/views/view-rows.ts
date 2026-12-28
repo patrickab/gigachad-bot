@@ -1,6 +1,6 @@
 /**
- * The factory tree and the agents table: the one view model every surface renders (the Pi widget builds both from the
- * looks it holds, `waves.list` answers the table). Pure: raw numbers, nested rows; formatting, widths and open state are the
+ * The factory tree and the agents table: the Pi widget builds both from the looks it holds and alone draws the tree,
+ * `waves.list` answers the table. Pure: raw numbers, nested rows; formatting, widths and open state are the
  * surface's. Contract `factory-tree`.
  *
  * - Three groups: `now` (work at it or waiting for a ruling), `plans` (the brainstorm, then open plans and open waves
@@ -20,9 +20,10 @@ import { scrub } from "./agent-view.ts";
 import { neverStarting, slotWait } from "./cards.ts";
 import { type AgentRow, type AgentRun, type AgentTable, type AgentType, type BrainstormLook, type GraphNode, type PlanView, TASK_ROLES, type TaskRole, type Tier, type TypeTotal, type Unknown, type WaveStage, type WaveView, type Window, type WorkspaceView } from "../answers.ts";
 import { recordGraph } from "../plan/brainstorm-graph.ts";
+import { mergedGoals } from "../plan/plan-store.ts";
 import type { MapReport } from "../agents/map-use.ts";
 import type { WaveLook } from "../wave/wave-views.ts";
-import { kiloTokens, splitTitle } from "../base/util.ts";
+import { kiloTokens, short, splitTitle } from "../base/util.ts";
 import { addDoneTasks, byType, cost, doneTasks, perTask, sumKnown, taskCost, taskCount, unknownRuns, type DoneTasks, type PerTask, type PlanTasks } from "../agents/metrics.ts";
 import { waveFinal, type EndedFold } from "../wave/wave-record.ts";
 import { RECENT_WAVES_MS } from "../wave/wave-store.ts";
@@ -130,7 +131,7 @@ function titleFields(title: string): Pick<TreeRow, "prefix" | "description"> {
   return { prefix, description: text };
 }
 
-/** The token column: output tokens of all the agent's own calls, every round (`AgentRun.usage`). */
+/** What an agent's row takes from the agents table's; `context` is its output tokens over every round (`AgentRun.usage`). */
 function agentNumbers(agent: AgentRow): Pick<TreeRow, "time" | "context" | "tier" | "cost" | "status" | "type"> {
   return { time: agent.time, context: agent.usage?.output ?? null, tier: agent.agent?.tier ?? null, cost: agent.usage?.cost ?? null, status: agent.status, type: agent.type };
 }
@@ -218,7 +219,7 @@ function waveRow(wave: TreeWave, tags: ReadonlyMap<string, string>, now: number)
   const { view, began, ended } = wave;
   const rejections = view.reviews.filter((review) => review.verdict === "rejected").length;
   const isQueued = view.stage === "queued";
-  const waveNames = (ids: readonly string[]) => ids.map((id) => rowText(tags.get(id) ?? id.slice(0, 8))).join(", ");
+  const waveNames = (ids: readonly string[]) => ids.map((id) => rowText(tags.get(id) ?? short(id))).join(", ");
   const unstartable = neverStarting(view);
   const facts = [
     isQueued && view.after.length > 0 ? `after ${waveNames(view.after)}` : "",
@@ -278,7 +279,7 @@ function waveStep({ view, agents }: TreeWave): string {
 /** A wave as the groups and plans read it, looked or known only by its fold. */
 interface WaveEntry {
   plan: string | null;
-  specifications: readonly string[];
+  specifications: string[];
   stage: WaveStage;
   createdAt: string;
   /** null while it is not final. */
@@ -469,7 +470,6 @@ function planMap(stores: readonly string[], maps: Readonly<Record<string, MapRep
 
 function planRow(plan: Plan, maps: Readonly<Record<string, MapReport>>): TreeRow {
   const specifications = new Set(plan.waves.filter((wave) => wave.stage !== "cancelled").flatMap((wave) => wave.specifications));
-  const delivered = new Set(plan.waves.filter((wave) => wave.stage === "merged").flatMap((wave) => wave.specifications));
   const repositories = [...new Set(plan.stores.map((store) => store.slice(0, store.indexOf("/"))))];
   const oldestFirst = [...plan.waves].sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const isServing = (wave: WaveEntry) => wave.specifications.length > 0;
@@ -482,7 +482,7 @@ function planRow(plan: Plan, maps: Readonly<Record<string, MapReport>>): TreeRow
     type: "plan",
     mark,
     time: plan.time,
-    count: { done: delivered.size, total: specifications.size, of: "specifications" },
+    count: { done: mergedGoals(plan.waves).size, total: specifications.size, of: "specifications" },
     name: rowText(plan.identity.name),
     description: rowText(repositories.join(", ")),
     cost: plan.cost,

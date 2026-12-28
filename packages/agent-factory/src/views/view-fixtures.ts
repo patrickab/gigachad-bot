@@ -1,7 +1,7 @@
 /**
  * Fixture views for the tests of the agent view and the cards: one full view per action, as `callAction` answers it.
- * - `answerSamples` builds the published samples of `answers.ts` through the factory's own pure functions;
- *   `scripts/answer-samples.ts` writes them to `answer-samples.ts`, so a change here needs that script run again
+ * - `answerSamples` builds the published samples of `answers.ts`, most through the factory's own pure functions; the
+ *   samples of workspaces, `figures.export` and `reviews.*` are typed by hand. `scripts/answer-samples.ts` writes them to `answer-samples.ts`, so a change here needs that script run again
  * - `regeneratedShapes` keeps `answer-shapes.json`, the samples' key paths, from losing a break unless its version was raised
  * - Every sample is deterministic (fixed ids and clock) and JSON-safe
  * - `sessionTree` alone reads the state files of the test that calls it
