@@ -253,7 +253,7 @@ export function useNeovimTerminal(document: NeovimDocument | null, save: (text: 
         }
         const message = JSON.parse(event.data)
         if (message.type === "exit") exitCode = message.code
-        if (message.type === "yank") { copyText(message.content); return }
+        if (message.type === "yank") { copyText(message.content).catch(() => {}); return } // No button to show a failure on
         if (message.type === "written") { settleWrites(message.error, message.path); return }
         if (message.type === "unsaved") {
           setUnsaved((current) => {

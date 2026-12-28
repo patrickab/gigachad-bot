@@ -402,13 +402,46 @@ test("the connection passes setAgent to the engine; /engine/call refuses it but 
   expect([injected.status, refused.status]).toEqual([200, 400]);
 });
 
+test("sendOnce gets its image bytes and waits for the turn-start refresh; sentTurn passes without one", async () => {
+  const calls: Call[] = [];
+  const answering = (method: string, answer: unknown) => async (...args: unknown[]) => {
+    calls.push({ method, args });
+    return answer;
+  };
+  const engine = fakeEngine(calls, new FakeEventStream(), {
+    sendOnce: answering("sendOnce", { turn: "turn-1", isRepeat: false }),
+    sentTurn: answering("sentTurn", null),
+  });
+  const bridge = createEngineBridge({ connect: async () => engine });
+  const threadConfig = async (thread: string) => {
+    await Bun.sleep(5);
+    calls.push({ method: "refresh", args: [thread] });
+  };
+  const toolServer = { latestGrant: () => undefined } as unknown as RunningToolServer;
+  bridge.serveTools(toolServer, { records: { threadConfig, createThreadConfig: async () => true, hasPlugins: async () => false } as never });
+  const address = serve(bridge);
+  const call = async (method: string, ...args: unknown[]) =>
+    (await fetch(`http://${address}/engine/call`, { method: "POST", body: JSON.stringify({ method, args }) })).json();
+  const image = { type: "image", mimeType: "image/png" };
+
+  const sentBefore = await call("sentTurn", "session-1", "message-1");
+  const sent = await call("sendOnce", "session-1", { message: [{ ...image, data: Buffer.from([7, 8]).toString("base64") }], key: "message-1" });
+
+  expect([sentBefore, sent]).toEqual([{ result: null }, { result: { turn: "turn-1", isRepeat: false } }]);
+  expect(calls).toEqual([
+    { method: "sentTurn", args: ["session-1", "message-1"] },
+    { method: "refresh", args: ["session-1"] },
+    { method: "sendOnce", args: ["session-1", { message: [{ ...image, data: new Uint8Array([7, 8]) }], key: "message-1" }] },
+  ]);
+});
+
 const THREAD_READS = [
   "getSession", "transcript", "checkpoints", "contextUsage", "contextBreakdown", "pendingDialogs", "pendingMessages",
-  "sessionUsage",
+  "sessionUsage", "sentTurn",
 ];
 const THREADLESS_READS = ["harnesses", "list", "search", "awaitTurn"];
 const THREAD_CHANGES = [
-  "send", "interrupt", "archive", "pin", "setVisibility", "rename", "rewind", "setModel", "runCommand", "removeTurn", "fork", "deleteSession",
+  "send", "sendOnce", "interrupt", "archive", "pin", "setVisibility", "rename", "rewind", "setModel", "runCommand", "removeTurn", "fork", "deleteSession",
   "requireDeletable", "injectContext", "btw", "handoff", "takeBackPending", "steerPending",
 ];
 const CONNECTION_ONLY_CHANGES = ["setAgent"];

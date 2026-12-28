@@ -56,7 +56,7 @@
  * not create is refused `conflict` before the refresh and the engine.
  *
  * Turn-start refresh: once `serveTools` also named the backend's thread
- * records, every `send`, `injectContext`, `runCommand` and `commands` (each may start the thread's agent process; `commands` lists them
+ * records, every `send`, `sendOnce`, `injectContext`, `runCommand` and `commands` (each may start the thread's agent process; `commands` lists them
  * from a short-lived one) first awaits `threadSetup.ts`'s refresh, also when the tool server calls them through
  * `connection`: the thread's place is resolved again and applied through `Engine.setAgent` only when its config
  * version changed. The refresh never fails the call. A definition reaches the engine only through `createSession` and
@@ -96,7 +96,7 @@ import { configVersionStore, createThreadSetup, runnableThinking, type ConfigVer
 import { openThreadsStore } from "./threadsStore.ts";
 
 /** Engine methods that may start a thread's agent process, which loads the thread's current definition. */
-const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "injectContext", "runCommand", "commands", "btw", "handoff"]);
+const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "sendOnce", "injectContext", "runCommand", "commands", "btw", "handoff"]);
 
 /**
  * Engine methods served by `POST /engine/call`: all but `events`, `image` and `close`, which have their own routes.
@@ -106,7 +106,7 @@ const CALLABLE_METHOD_NAMES: readonly (keyof Engine)[] = [
   "harnesses", "createSession", "getSession", "list", "search", "archive", "pin", "setVisibility", "rename", "send", "interrupt",
   "awaitTurn", "sessionUsage", "transcript", "contextUsage", "checkpoints", "rewind", "fork", "setModel", "commands", "runCommand",
   "pendingDialogs", "answerDialog", "deleteSession", "requireDeletable", "pendingMessages", "takeBackPending", "steerPending", "removeTurn", "contextBreakdown", "moveSession",
-  "injectContext", "btw", "handoff",
+  "injectContext", "btw", "handoff", "sendOnce", "sentTurn",
 ];
 const CALLABLE_METHODS: ReadonlySet<string> = new Set(CALLABLE_METHOD_NAMES);
 
@@ -680,7 +680,7 @@ function invoke(engine: Engine, method: string, args: unknown[]): Promise<unknow
 
 /** The engine's arguments from their JSON forms: base64 image data becomes bytes. */
 function decodeArguments(method: string, args: unknown[]): unknown[] {
-  if (method === "send") return [args[0], withImageBytes(args[1]), ...args.slice(2)];
+  if (method === "send" || method === "sendOnce") return [args[0], withImageBytes(args[1]), ...args.slice(2)];
   return args;
 }
 

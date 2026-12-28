@@ -1,4 +1,5 @@
 // The drawing attach dialog: a confirmed drawing becomes a chat attachment, or goes to the OCR panel as an image.
+// - The dialog closes only once the drawing was handed on; until then a failure shows in it
 "use client"
 
 import { useState } from "react"
@@ -35,18 +36,11 @@ export function DrawingAttach({ mode, chatId, slug, onClose, onAttach, onUpload 
         <LazyDrawingCanvas
           chatId={chatId}
           slug={slug}
-          onConfirm={(att) => {
-            onClose()
-
+          onConfirm={async (att) => {
             // OCR drawings go to the OCR panel instead of being attached directly
-            if (mode === "ocr") {
-              fetchBytes(att.url)
-                .then(blobToDataUrl)
-                .then(setOcrImage)
-                .catch(() => {})
-            } else {
-              onAttach(att)
-            }
+            if (mode === "ocr") setOcrImage(await blobToDataUrl(await fetchBytes(att.url)))
+            else onAttach(att)
+            onClose()
           }}
           onClose={onClose}
         />

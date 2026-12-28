@@ -138,15 +138,17 @@ async def start_thread(
 
 
 @asynccontextmanager
-async def place_for_turn(pool: ConnectionPool, thread_id: str, starter: TurnStarter) -> AsyncIterator[TurnPlace | None]:
+async def place_for_turn(
+    pool: ConnectionPool, thread_id: str, starter: TurnStarter, message_key: str | None = None
+) -> AsyncIterator[TurnPlace | None]:
     """`thread_workspaces.place_for_turn`, with the spares given up when the thread's next worktree finds no room."""
     async with AsyncExitStack() as held:
         try:
-            place = await held.enter_async_context(thread_workspaces.place_for_turn(pool, thread_id, starter))
+            place = await held.enter_async_context(thread_workspaces.place_for_turn(pool, thread_id, starter, message_key))
         except _NO_ROOM:
             if not await _give_up_all(pool):
                 raise
-            place = await held.enter_async_context(thread_workspaces.place_for_turn(pool, thread_id, starter))
+            place = await held.enter_async_context(thread_workspaces.place_for_turn(pool, thread_id, starter, message_key))
         yield place
 
 

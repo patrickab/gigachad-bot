@@ -156,6 +156,8 @@ export class FakeEngine implements Engine {
   contextBreakdown = unsupported<Engine["contextBreakdown"]>("contextBreakdown");
   setAgent = unsupported<Engine["setAgent"]>("setAgent");
   moveSession = unsupported<Engine["moveSession"]>("moveSession");
+  sendOnce = unsupported<Engine["sendOnce"]>("sendOnce");
+  sentTurn = unsupported<Engine["sentTurn"]>("sentTurn");
   btw = unsupported<Engine["btw"]>("btw");
   injectContext = unsupported<Engine["injectContext"]>("injectContext");
 

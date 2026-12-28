@@ -6,7 +6,7 @@ import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput
 import {
   addDocument, loadFileViewerText, uploadFile, allDocumentsResource, projectDocumentsResource,
 } from "@/lib/client"
-import { attachToComposer } from "@/features/chat/attachToComposer"
+import { attachFailure, attachToComposer } from "@/features/chat/attachToComposer"
 import { architectureSource, isArchitecturePath } from "@/lib/domain/architecturePaths"
 import { renderCanvasTextToJpeg } from "@/lib/canvasRender"
 import type { ProjectDocument } from "@/lib/domain/projects"
@@ -44,9 +44,9 @@ export function useProjectDocuments({
 
   const handleDocumentSelect = useCallback(async (path: string) => {
     setDocumentOpen(false)
-    setAttachError("")
     // Canvas docs are attached as a rendered JPEG of their saved content, which leaves their windows out
     if (path.endsWith(".canvas")) {
+      setAttachError("")
       try {
         const picture = await renderCanvasTextToJpeg(await loadFileViewerText(path))
         if (!picture) throw new Error("it holds no ink, text or images")
@@ -56,10 +56,10 @@ export function useProjectDocuments({
         chatInputRef.current?.addAttachment(att)
         if (picture.isMissingWindows) setAttachError(`The picture of ${baseName(path)} is attached, its windows are left out`)
       } catch (cause) {
-        setAttachError(`Could not attach ${baseName(path)}: ${errorMessage(cause, "unknown error")}`)
+        setAttachError(attachFailure(path, cause))
       }
     } else {
-      await attachToComposer(chatInputRef, track, path)
+      await attachToComposer(chatInputRef, track, path, setAttachError)
     }
   }, [chatInputRef, track, chatId, projectSlug])
 
@@ -84,7 +84,13 @@ export function useProjectDocuments({
 
   // The project's catalog change updates its list, a failed add leaves it as it was.
   const handleAddDocToProject = useCallback(async (path: string) => {
-    if (projectSlug) await addDocument(projectSlug, path).catch(() => {})
+    if (!projectSlug) return
+    setAttachError("")
+    try {
+      await addDocument(projectSlug, path)
+    } catch (cause) {
+      setAttachError(`Could not add ${baseName(path)} to the project: ${errorMessage(cause, "unknown error")}`)
+    }
   }, [projectSlug])
 
   useEventListener("window", "keydown", (e) => {
@@ -100,8 +106,10 @@ export function useProjectDocuments({
     setDocumentOpen,
     projectDocuments,
     allDocuments,
-    /** Why the last canvas or architecture was not attached, or what a canvas picture leaves out, else empty. */
+    /** Why the last file was not attached or added to the project, or what a canvas picture leaves out, else empty. */
     attachError,
+    /** Tell a failure of the tab's other ways to attach there too. */
+    setAttachError,
     /** Absent while the project has no architecture sources to attach. */
     handleAttachArchitecture: architectureSources.length > 0 ? handleAttachArchitecture : undefined,
     openDocuments,

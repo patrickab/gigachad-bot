@@ -408,4 +408,22 @@ describe("ArchitectureWindow", () => {
     expect(getByText("backend/backend.c4 declares no view yet.")).toBeTruthy()
     expect(getByText("backend/backend.c4:3: Could not resolve 'db'")).toBeTruthy()
   })
+
+  it("shows an unreadable layout with its file and saves no positions over it", async () => {
+    const { getByText } = await open({
+      ...workspace,
+      model: {
+        ...workspace.model,
+        views: workspace.model.views.map((view) => ({ ...view, manual: false })),
+        unreadableLayouts: [{ view: "backend", file: ".likec4/backend.likec4.snap", reason: "node 1 has no valid id, position or size" }],
+      },
+    })
+    expect(getByText(/\.likec4\/backend\.likec4\.snap.*node 1 has no valid id/)).toBeTruthy()
+    expect(api.applyArchitectureOperations).not.toHaveBeenCalled()
+  })
+
+  it("reports no layout when the answer lacks the list of unreadable ones", async () => {
+    const { queryByText } = await open()
+    expect(queryByText(/cannot be read/)).toBeNull()
+  })
 })
