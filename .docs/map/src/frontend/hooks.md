@@ -4,7 +4,7 @@ Reusable React hooks of the web frontend: loading, saving, following files, inpu
 
 Screens on desktop and phone need the same behaviour in many places: dropping answers that arrive too late, saving after a pause, reacting when an agent edits an open file, closing only the innermost overlay on Escape. Each hook solves one such problem once, so the feature views and shared components do not each repeat its pitfalls. Hooks that need backend data reach it through the frontend's data layer in `lib/client`, which also holds the data that several views share.
 
-Most hooks stand alone, and a few build on others. File following (`useFollowFiles.ts`) joins the disk watch with the backend's change feed and the changes this device announces itself, and tells the file editing hook (`useRootFileDocument.ts`) and the LaTeX build hook (`useLatexBuild.ts`) what changed. The editing hook then shows the new text unless there are unsaved edits, and runs its saves and the reads of followed changes one at a time, so an older save never lands after a newer one; a reload the editor itself asks for runs outside that order. The build hook starts a new build, or queues one follow-up while a build runs. The open questions of agents (`useOpenAsks.ts`) are one shared read for every view of them. Beyond the calling component, state lives in the page-wide stack of Escape layers, in browser storage and, for those questions, in a store of their own module.
+Most hooks stand alone, and a few build on others. File following (`useFollowFiles.ts`) joins the disk watch with the backend's change feed and the changes this device announces itself, and tells the file editing hook (`useRootFileDocument.ts`) and the LaTeX build hook (`useLatexBuild.ts`) what changed. The editing hook then shows the new text unless there are unsaved edits, and runs the saves and reads of one file, reloads included, one at a time, so an older save never lands after a newer one. The build hook starts a new build, or queues one follow-up while a build runs. The open questions of agents (`useOpenAsks.ts`) are one shared read for every view of them. Beyond the calling component, state lives in the page-wide stack of Escape layers, in browser storage and, for those questions, in a store of their own module.
 
 ## Boundaries
 
@@ -60,7 +60,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useResetOnChange.ts`](hooks/useResetOnChange.ts.md)       | React hooks that reset a component's state during render when a value changes or a dialog opens |
 | [`useResource.ts`](hooks/useResource.ts.md)                 | React hooks that subscribe components to shared backend data and trigger its first load |
 | [`useRootFileDocument.ts`](hooks/useRootFileDocument.ts.md) | React hook that loads, edits, saves and follows one backend-served file for an editor |
-| [`useSelectionAction.ts`](hooks/useSelectionAction.ts.md)   | React hook that tracks the text selected inside a container, for a floating action beside the selection |
+| [`useSelectionAction.ts`](hooks/useSelectionAction.ts.md)   | React hooks that track the text selected inside a container, for a floating action beside the selection |
 | [`useSmoothText.ts`](hooks/useSmoothText.ts.md)             | Makes streamed text grow steadily on screen instead of jumping each time a new piece arrives. |
 | [`useSpeechInput.ts`](hooks/useSpeechInput.ts.md)           | React hook for dictation: records the microphone and turns speech into text in an input field |
 | [`useStore.ts`](hooks/useStore.ts.md)                       | React hook that subscribes a component to a small shared store, or to one part of its value |
@@ -69,7 +69,7 @@ Most hooks stand alone, and a few build on others. File following (`useFollowFil
 | [`useThemeName.ts`](hooks/useThemeName.ts.md)               | React hook that tells components whether the light or dark theme is active |
 | [`useTopLayer.ts`](hooks/useTopLayer.ts.md)                 | Lifts an open menu into the browser's top layer so no floating view covers it. |
 | [`useTwoFingerGesture.ts`](hooks/useTwoFingerGesture.ts.md) | React hook for two-finger pinch zoom and pan, shared by the drawing canvas, diagrams, plots and the phone's PDF view |
-| [`useUndoRedoKeys.ts`](hooks/useUndoRedoKeys.ts.md)         | React hook that binds the usual undo and redo keyboard shortcuts on the window |
+| [`useUndoRedoKeys.ts`](hooks/useUndoRedoKeys.ts.md)         | React hook that binds the usual undo and redo keyboard shortcuts for a view |
 | [`useViewportReframe.ts`](hooks/useViewportReframe.ts.md)   | React hook that keeps a canvas view centred on the same point when its frame resizes or its host zooms |
 | [`useWheelGestures.ts`](hooks/useWheelGestures.ts.md)       | The wheel of every surface that pans and zooms: diagrams and the drawing canvas. |
 

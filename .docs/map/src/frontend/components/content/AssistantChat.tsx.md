@@ -10,21 +10,20 @@ Consumes:
 
 Provides:
 - A multi-turn chat whose state lives in the calling component, separate from the view that draws it
-- A one-question stream that reports a failure as the text's last line or as a separate error, as the caller chooses
+- A one-question stream that returns a failure as a separate error and keeps in its text what arrived
 - At most one reply streams at a time per chat; a send during streaming is ignored
 
 Invariants:
 - A running stream is aborted when its owner unmounts, and an abort is never reported as an error
 - A failed reply offers no host actions: its text is partial, so applying it would damage a document
-- With errors kept out of the text, the one-question stream never writes the error into what the host applies
-- The history sent excludes the new user message, which travels separately
+- The one-question stream never writes the error into the text the host applies
 
 State:
 - Messages live in React state only and are lost when the owner unmounts
 
 Facts:
 - A stream that ends without `done` counts as failed, like an `error` event or a lost connection
-- The error line here is worded `**Error:**`, unlike the one the chats write, so this file takes failures over from the shared stream
+- The multi-turn chat's error line is worded `**Error:**`, unlike the one the chats write, so this file takes failures over from the shared stream
 - A failed reply's text, error line included, goes to the model as history with the next turn
 - A reply the user stopped is not failed: its partial text still offers the host's actions
 - In the message list, a reply stopped before any text stays a lone `…`

@@ -8,11 +8,11 @@ Consumes:
 - The presence of Tauri's injected globals, which decides for the desktop app
 
 Provides:
-- The contract both platforms fulfil: feature support, server origin, mode, external links, notifications, file picking
+- The contract both platforms fulfil: server origin, mode, external links, notifications, file picking
 - A synchronous server origin: null in the browser and in an app without a chosen server
 
 Invariants:
-- Modules reach `@tauri-apps/*`, `__TAURI__` and `__TAURI_INTERNALS__` only inside this folder, which eslint enforces; the inline head script in `app/layout.tsx` is a string eslint does not see and reads the Tauri globals itself
+- Modules reach `@tauri-apps/*`, `__TAURI__` and `__TAURI_INTERNALS__` only inside this folder, which eslint enforces
 - Setting origin or mode restarts the desktop app, so callers can act only on a refusal
 
 State:
@@ -21,7 +21,7 @@ State:
 Facts:
 - Importing this module in the desktop app has side effects: it installs link and zoom handlers and may start an app update
 - Without a `window` (static prerender) the browser platform is used
-- Every feature counts as supported on both platforms today; the backend's own checks still apply on top
+- A click on a notification runs no handler in the desktop app, and it cannot close one
 
 ## Directory
 

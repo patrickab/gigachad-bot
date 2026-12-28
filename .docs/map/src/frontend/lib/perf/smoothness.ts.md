@@ -1,6 +1,24 @@
 # `src/frontend/lib/perf/smoothness.ts`
 
-Records how smoothly the page runs: long frames, dropped frames, slow inputs and memory (contract browser-records).
+Records how smoothly the page runs: long frames, dropped frames, slow inputs and memory.
+
+The browser's share of the performance records: what the user feels beyond single interactions. A bounded number of records is kept per minute, and what the browser cannot measure is left out.
+
+Consumes:
+- Browser performance observers and animation frames, and the buffer of page records
+
+Provides:
+- Records of the areas long frame, frames, slow input and memory
+
+Invariants:
+- Recording starts before sending does, so a page that gets hidden hands over its minute before it sends
+- Strings in a record's detail must match the backend's pattern, which refuses the whole batch otherwise
+
+State:
+- The open minute's frame intervals and records, in module memory
+
+Facts:
+- The display rate is read from the frames themselves (the low tenth of the intervals), so a minute in which nearly every second frame is dropped throughout passes for a display of half the rate
 
 ## Directory
 

@@ -10,7 +10,7 @@ Consumes:
 Provides:
 - One shared workspace state per thread, which a mutation's answer can replace
 - A poll that runs while at least one caller watches; every new watcher reads at once
-- The ids of threads with unmerged work, and a fresh check of one thread that falls back to the last answer after 3 s
+- The ids of threads with unmerged work and of threads whose subagents still work, and a fresh check of one thread's unmerged work that falls back to the last answer after 3 s
 
 Invariants:
 - The poll waits for a read under way and aborts it only when it is older than the hung-request bound, or on a slow host no answer would ever arrive
@@ -19,8 +19,8 @@ State:
 - One poll with its watcher count per watched thread, in module memory
 
 Facts:
-- The poll is per thread, one request each: every 2 s while a landing, review, follow-up or preview start is under way, else every 10 s, also after a failed first read
-- A thread without a workspace is read when a watch starts, but not polled
+- The poll is per thread, one request each: every 2 s while a landing, review, review summary, full test run, follow-up or preview start is under way, else every 10 s, also after a failed first read
+- A thread without a workspace is read when a watch starts, but not polled, so only a new watch notices one created later
 - A landed or released workspace is still polled every 10 s, because the next message replaces it
 - An unchanged answer notifies nobody, so the poll schedules its next read itself
 - Visibility is not considered here: the React binding stops watching while the page is hidden or the tab is behind another

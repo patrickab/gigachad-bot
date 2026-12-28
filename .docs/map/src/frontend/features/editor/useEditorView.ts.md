@@ -9,10 +9,10 @@ Consumes:
 
 Provides:
 - The current view, defaulted once per document when its text first loads and then left to the user
-- The styles that make an artifact's figure fill its container
 
 Facts:
 - A .plot.json file starts rendered before its text is loaded, also one that holds no figure
+- The caller has to pass no content until the text of the given path is loaded, or another document's text picks the default view
 
 ## Directory
 

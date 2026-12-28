@@ -7,7 +7,7 @@ Lets a user with host access run commands beside a tab, in the folder the tab wo
 Consumes:
 - The backend's terminal socket: binary frames are terminal data, text frames are JSON messages
 - The tab's working directory, read when the shell starts
-- The platform's terminal feature and the login's host access; without either nothing opens
+- The login's host access; without it nothing opens
 
 Provides:
 - Hiding the window keeps the shell running; closing the tab or `exit` ends it
