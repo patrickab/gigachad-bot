@@ -6,8 +6,8 @@ It gathers the data and actions of projects, chats, documents and mounted code f
 
 Consumes:
 - The tab in front, for highlighting rows
-- Branch, project, undo-delete and memory viewer contexts
-- Host access, which gates the memory and zettelkasten buttons, session inbox, plugins and adding file mounts
+- Branch, project and undo-delete contexts
+- Host access, which gates the session inbox, plugins and adding file mounts
 
 Provides:
 - Requests to open items, start chats and select projects through the shell's callbacks
@@ -20,10 +20,10 @@ State:
 - Expanded rows are stored per device in two stores: workspace rows and folders on disk
 
 Facts:
+- Opening a stored document in the workbench moves it to disk, and the lists learn its new path from the backend's change event for the project's files, not from the sidebar
 - Every effect here runs again with each opening, so an effect that must run while the sidebar is closed does not belong here
 - Every hook's data is read in the one component, so any list that changes identity rebuilds and re-renders all rows
 - Plugins are polled every 10 seconds, because agents write them as folders on disk that no change event reports
-- Opening a stored file in the workbench moves it to disk, so a rename looks the file up by name when the row's path is gone
 
 ## Directory
 

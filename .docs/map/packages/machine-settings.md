@@ -1,10 +1,10 @@
 # `packages/machine-settings`
 
-Package that answers what differs per machine, such as its name and core limits, from one optional settings file.
+Package that answers what differs per machine, such as its core limits, and whether it is short of CPU or memory.
 
-It gives programs in different languages the same answer: TypeScript code imports it, and the command `scripts/machine-settings.sh` prints its values for shell and any other caller. Every value has a fallback, a fixed default or one derived from the hardware, so a machine without the file works; only the tailnet (the private network the machine is reached through) stays unset.
+It gives programs in different languages the same answer: TypeScript code imports it, and the command `scripts/machine-settings.sh` prints its answers for shell and any other caller. Every setting of the one optional file has a fallback, a fixed default or one derived from the hardware, so a machine without the file works; only the tailnet (the private network the machine is reached through) stays unset.
 
-Each call reads the file again and checks it against the one declaration of the entries. A file with any fault is refused whole, with a message that names the file and the entry.
+Each call reads the file again and checks it against the one declaration of the entries. A file with any fault is refused whole, with a message that names the file and the entry. The package also holds the one rule for when a machine is scarce: more load than its cores, or less free memory than the setting at which unused apps are stopped.
 
 ## Boundaries
 

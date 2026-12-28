@@ -1,6 +1,22 @@
 # `packages/harness-bridge/src/pi/providerLogins.ts`
 
-The login kinds over Pi's model providers (contracts `sign-in`, `pi-provider-logins`, `claude-account`): `provider`,…
+Signs the owner in to Pi's model providers, and to a further Claude subscription whose login goes to the caller.
+
+Consumes:
+- Pi's `ModelRuntime` over the agent dir's `auth.json` and `models.json`, loaded on first use
+
+Provides:
+- The login kinds `provider` and `claude`
+
+Invariants:
+- Pi's SDK is never loaded at import: every engine client loads this module
+- Pi's error texts can quote the pasted code or a token endpoint's reply: they only choose a sentence and are never passed on, set as `cause` or logged
+
+Facts:
+- A runtime is built per call, so a login made in a terminal Pi shows at the next `list`
+- The `claude` sign-in runs over a credential store in memory, so `auth.json` is neither read nor written
+- Which ways a subscription signs in is listed by hand, since Pi tells them only once a sign-in runs
+- Providers that only `models.json` defines are left out, for which Pi would make up a sign-in with a key
 
 ## Directory
 

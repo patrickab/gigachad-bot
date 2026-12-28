@@ -10,7 +10,7 @@
 
 | Name                            | Description |
 | ------------------------------- | --- |
-| [`page.tsx`](files/page.tsx.md) | The phone's files channel `/m/files` (contract mobile-ui): the mounted folders and projects, with `?path=` one folder,… |
+| [`page.tsx`](files/page.tsx.md) | The phone's files page: the mounted folders and projects, one folder or one project's documents |
 
 ## Imports from
 

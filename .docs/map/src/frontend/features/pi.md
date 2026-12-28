@@ -36,7 +36,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`BtwPanel.tsx`](pi/BtwPanel.tsx.md)                                 | File panel tab for `/btw` side questions: the current question with its answer and follow-ups, earlier ones collapsed. |
 | [`ContextUsagePopover.tsx`](pi/ContextUsagePopover.tsx.md)           | Popover on the top bar's context readout that breaks down what fills a thread's context window. |
 | [`FactoryCard.tsx`](pi/FactoryCard.tsx.md)                           | Draws a factory card, the collapsible event the agent factory posts into a transcript about a task, wave or plan. |
-| [`FactoryNoticeRows.tsx`](pi/FactoryNoticeRows.tsx.md)               | The factory's notices that woke a thread (`contextInjected` items of its tool server, read by… |
+| [`FactoryNoticeRows.tsx`](pi/FactoryNoticeRows.tsx.md)               | The one transcript row for factory notices that arrived together, opening to what each of them says. |
 | [`FactoryNotices.tsx`](pi/FactoryNotices.tsx.md)                     | Shows the agent factory's notices in a session's transcript, as a factory event card or as plain text. |
 | [`FactoryTool.tsx`](pi/FactoryTool.tsx.md)                           | Shows an agent's calls to the agent factory in the transcript as readable rows or cards. |
 | [`FoldedContext.tsx`](pi/FoldedContext.tsx.md)                       | Works out which conversation turns an agent folded out of its context and draws the row that stands in for them |
@@ -64,7 +64,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`ThreadTranscript.tsx`](pi/ThreadTranscript.tsx.md)                 | Draws an agent thread's conversation as turn cards: prompts, answers, tool calls and notices, for every harness. |
 | [`ThreadView.tsx`](pi/ThreadView.tsx.md)                             | The complete view of one agent thread on any harness: header, conversation and composer, in a tab or a side panel. |
 | [`ThreadWidgets.tsx`](pi/ThreadWidgets.tsx.md)                       | Shows the HTML widgets and files an agent presents to the user, as transcript rows and tabs of the file panel. |
-| [`ThreadWorkspaceControls.tsx`](pi/ThreadWorkspaceControls.tsx.md)   | Branch button in a thread's composer row: shows where the session is, its workspace's state and review, merge, rename. |
+| [`ThreadWorkspaceControls.tsx`](pi/ThreadWorkspaceControls.tsx.md)   | Branch button in a thread's composer row: shows where the session is and how its work gets to the target branch. |
 | [`VideoPreview.tsx`](pi/VideoPreview.tsx.md)                         | Shows the video frames a model was given for a pasted video, with their times and the file's metadata |
 | [`WorktreeNote.tsx`](pi/WorktreeNote.tsx.md)                         | The note in the composer row of a session that works in the main checkout because its repository gives no worktrees:… |
 | [`ZettelkastenEdit.tsx`](pi/ZettelkastenEdit.tsx.md)                 | The link below a file change in a Pi transcript whose file is a zettelkasten note: a new note is shown by its card… |

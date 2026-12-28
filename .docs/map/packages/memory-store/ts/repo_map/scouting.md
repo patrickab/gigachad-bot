@@ -25,10 +25,10 @@ A pass measures its files with Repomix and splits them into groups near a token 
 
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
-| [`directory-views.ts`](scouting/directory-views.ts.md) | What a scout that writes or checks overviews is shown of a directory: its view text, the text's estimated tokens and… |
+| [`directory-views.ts`](scouting/directory-views.ts.md) | Prepares what a scout that writes or checks overviews is shown of each directory, and groups directories by size. |
 | [`job-log.ts`](scouting/job-log.ts.md)                 | The append-only log of agent jobs in a map's store, each open until its result is filled in. |
-| [`measure.ts`](scouting/measure.ts.md)                 | Measure: how many Repomix tokens each of the given files is, and whether a path lies in a run's scope. |
-| [`pack.ts`](scouting/pack.ts.md)                       | Packs a group's files for a scout: a header of each file's repo-map content hash, then Repomix's xml pack, delivered as… |
+| [`measure.ts`](scouting/measure.ts.md)                 | Measures how many tokens each file takes, to group files for scouts, and applies a run's path scope. |
+| [`pack.ts`](scouting/pack.ts.md)                       | Writes the files a scout (read-only agent) is to read as parts small enough for one read each. |
 | [`report-block.ts`](scouting/report-block.ts.md)       | Reads the JSON block a map scout ends its report with and checks the values in it. |
 | [`report-lines.ts`](scouting/report-lines.ts.md)       | The lines every scouting pass words alike in the listing of a dry run and in the report of a run (pure). |
 | [`scout-rounds.ts`](scouting/scout-rounds.ts.md)       | Starts the factory's scouts for a pass, waits for them, checks what each did and retries missed work once. |

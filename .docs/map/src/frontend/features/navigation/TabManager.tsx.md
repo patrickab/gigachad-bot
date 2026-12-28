@@ -13,14 +13,15 @@ Consumes:
 
 Provides:
 - A stable per-tab context with that tab's state and actions, and a separate one for the chrome bound to the front tab
-- Item placement: switch to a tab already holding the file, else a new tab beside a LaTeX workbench for images, else the tab holding that LaTeX project, else the front tab; a busy tab and an agent chat receiving a workbench item get a new tab instead
+- Item placement: switch to a tab already holding the item, else a new tab beside a LaTeX workbench for images, else the tab holding that LaTeX project, else the front tab; a busy tab and an agent chat receiving a workbench item get a new tab instead
 - A chat shown in the tab the caller names; another chat resets the tab's enabled tools
+- Open tabs follow moved chats, projects and files
 - An announcement when the last tab holding a file lets go of it
 - Tab shortcuts: Alt+T opens, Alt+W closes, Tab and Shift+Tab cycle outside text fields and file trees
 - The start of `switch_tab` (which it also ends), `open_session`, `return_session`, `open_chat`, `open_file`, `open_diff` (a folder diff) and `open_board`; the views end all but the first
 
 Invariants:
-- The front tab id always names an open tab: a missing one throws
+- The active tab id always names an open tab: tabs and active id are one store and are set together
 - At least one tab is always open
 - Content shown once stays mounted until its tab closes or shows another chat
 - Each tab's action set must stay stable while the tab shows the same chat: consumers use the actions as effect dependencies
@@ -28,10 +29,11 @@ Invariants:
 - Restoring saved tabs, removing a deleted file's tab and following a move or rename start no record
 
 State:
-- Open tabs and the front tab in sessionStorage under `gigachad:tabs`
+- Open tabs and the active tab in sessionStorage under `gigachad:tabs`, suffixed per preview
 - Mode labels, last activity and which tabs were shown so far in memory only
 
 Facts:
+- A restored tab not shown yet (and not busy) is only its `Tab` record, so whatever must hold for every tab works on the tabs, never inside their content
 - A running record holds back the sending of all records for up to 60 s, so starting one for something opened cancels the earlier ones of sessions, chats, files, diffs and boards
 - An item whose view ends no record (a plugin, a changelog, an architecture, a task) starts at most `switch_tab`
 - Hidden tabs are kept with `display: none`, so showing one lays its subtree out again

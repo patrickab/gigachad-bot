@@ -1,6 +1,16 @@
 # `packages/harness-bridge/src/pi/wire/sourceFingerprint.ts`
 
-The fingerprint of the sources a Pi service runs: `service/main.ts` takes it at the service's start, `client.ts`…
+Fingerprints the sources a Pi service runs, to tell a service from other sources apart.
+
+Provides:
+- A content hash over this package's whole `src` and the launch's extra modules
+
+Invariants:
+- Imports Node modules only: the service loads it before the sources it fingerprints
+
+Facts:
+- Installed packages and files an extra module imports are not covered
+- A checkout elsewhere with equal sources has the same fingerprint
 
 ## Directory
 

@@ -1,24 +1,21 @@
 # `src/frontend/features/mobile/MobileScreen.tsx`
 
-The frame of the phone's screens: header with back link, title and connection state, scrolling body, bottom navigation.
+The frame of the phone's screens: header with back link and title, scrolling body and bottom navigation
 
 Consumes:
-- The data layer's aggregate connection state
-- The browser platform the data layer needs before its first request
-- The user's settings load, which no settings provider starts under `/m`
+- The data layer, which `MobileClient.tsx` configures
+- The user settings and backend config loads at app start
 
 Provides:
-- Configures the shared data layer for the phone UI when its module loads, then turns performance recording on
-- Loads the user's settings with the first screen of an app start; a failed load leaves the cached ones
+- Back returns to the phone screen before this one, else to the screen one level up
 - The bottom navigation between the root lists on screens without a back link
 
 Invariants:
-- A phone page that makes requests must render this frame, or the data layer is not configured before them; the `/m` entry page only redirects and does without
-- Touch targets are at least 44 px
+- No `SettingsProvider` runs under `/m`, so this frame loads the user settings itself, and the backend config, without which the thread socket does not open
+- Touch targets of the header and navigation are at least 44 px
 
 Facts:
-- The data layer setup is an import side effect; making it lazy or moving it into an effect lets requests run first
-- A tap on the nav's Factory link from another screen starts `open_board`, which the factory home ends
+- A tap on the navigation's Factory link from another screen starts the `open_board` timing, which the factory home ends
 
 ## Directory
 
