@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/panel/InsightCharts.tsx`
 
-Small charts of the factory's analytics page: bars, box plots, stacked bars and a trend
+Charts and small shared parts of the factory's analytics page: bars, box plots, stacked bars and a trend
 
 Consumes:
 - Rows and points that the analytics views have already mapped from the factory's figures
@@ -8,6 +8,7 @@ Consumes:
 Provides:
 - Charts in which a null value reads as unknown or not recorded and is not drawn as 0
 - The shared wording and formatting of missing values and shares for the analytics views
+- The chart line, time or value axis, labelled figure, text toggle and note style the views build their own parts from
 
 Invariants:
 - The charts know nothing of the `insights` answer: the views map it onto rows and points
