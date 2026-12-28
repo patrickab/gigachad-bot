@@ -1,5 +1,4 @@
 // @vitest-environment node
-// Tests of the document model a brainstorm card opens into.
 import type { BrainstormRecordName, GraphNodeKind } from "agent-factory/answers"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
@@ -9,7 +8,6 @@ import {
   documentHeadings, documentOf, OVERVIEW_TAB, resolvedTab, type IdeaDocument, type PlanDocument,
 } from "../brainstormDocument"
 
-// Every fixture is an element of the published `brainstorm.get` sample with only the fields its case is about overridden.
 const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
 const sampleItem = <R extends BrainstormRecordName>(record: R): BrainstormItem<R> => {
   const [item] = SAMPLE.logs[record].items
@@ -39,7 +37,7 @@ const graphNode = (kind: string, id: string, from: string[], fields: Partial<Bra
 type AnyItem = BrainstormItem<BrainstormRecordName>
 const RECORDS = Object.keys(SAMPLE.logs) as BrainstormRecordName[]
 
-/** The sample with these logs, one record node per item, plus `extraNodes`. */
+/** The sample with these logs and one record node per item. */
 function brainstormOf(items: Partial<Record<BrainstormRecordName, AnyItem[]>>, extraNodes: BrainstormGraphNode[] = []): Brainstorm {
   const logs = Object.fromEntries(RECORDS.map((record) => [record, { seq: 1, items: items[record] ?? [] }])) as Brainstorm["logs"]
   const recordNodes = RECORDS.flatMap((record) => (items[record] ?? []).map((item) => graphNode(record, item.id, item.from ?? [])))

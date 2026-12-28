@@ -1,7 +1,3 @@
-// Tests of the "Decided for you" list: one line per entry with and without an alternative, and an overrule posting the entry's
-// id, correction and decider, after which the re-read entry shows overruled with its delivery state. Over fake factory and
-// thread sockets: the list reads on showing and on each announcement of its entries, never on time alone, and nothing while
-// it, its app tab or the page is hidden.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { DecidedEntry, Overrule } from "@/lib/domain/decisions"

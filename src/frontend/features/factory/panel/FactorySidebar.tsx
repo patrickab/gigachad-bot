@@ -1,29 +1,18 @@
-// The factory overview: a repository's plans, waves and tasks as list or graph, a tool of the left sidebar. What is clicked opens as a page beside the tab.
-// - `FactorySidebar` is the tool: the release row (./FactoryRelease), the switches, the brainstorm and "Decided for you"
-// - `FactoryBrainstorm` is the flat overview (contract brainstorm-overview): the Decide section (./DecideInbox), then the groups Planning, Building
-//   and Landed of idea and plan cards, with the repo's fast-lane tasks (./fastLaneCards) as cards of Building and Landed, or the plan graph (./planGraph)
-//   - Documents and waves open through `onOpenItem` (./FactoryItemPage), agents through `useAgentWindow`
-//   - Everything is read only while `isShown`; the last answers stay in place meanwhile
-//   - The answer may name ended plans that are not loaded (contract plans-view-slim): whatever opens one loads it (./UnloadedPlan)
-//   - A failed edit's message stays with its card (./cardRuns)
-//   - Group toggles last per device, section toggles while mounted
-// - Local narrows the list, the graph and Decide to the session's own records; a session without a brainstorm has none and sees all.
-//   An ask stays listed unless another session asked it: asks of waves and tasks name no session and must not go unseen
-// - Tree or Graph and Local or Global are device settings; an answer without `work` has neither switch nor graph
-//   - The graph loads when it first shows and then stays mounted, hidden, so Tree keeps its camera
+// The factory overview: a repository's ideas, plans and fast-lane tasks as a grouped list (Tree) or as the plan graph (Graph),
+// all of them (Global) or the session's own (Local), between what the owner has to decide and what was decided for them.
+// Both switches and the open groups are kept per device, the other toggles while mounted.
 "use client"
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
 import { ChevronRight } from "lucide-react"
+import { useUnchangedValue } from "@/components/diagram/useUnchangedItems"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { ElevationProvider } from "@/components/ui/ElevatedContainer"
 import { LIBRARY_CLASS } from "@/components/ui/Library"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { ROW_SWITCH_CLASSES, ViewSwitch } from "@/components/ui/ViewSwitch"
 import { useTabActive } from "@/contexts/TabContext"
-import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { useOpenAsks } from "@/hooks/useOpenAsks"
-import { FACTORY_VIEWS } from "@/lib/client"
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import type { WorkNode } from "agent-factory/answers"
 import { readStorage, writeStorage } from "@/lib/storage"
@@ -42,10 +31,9 @@ import { brainstormOverview, emptySection, OVERVIEW_SECTIONS, type OverviewCard,
 import { useAgentWindow } from "./agentWindow"
 import { fastLaneSections, shownTaskIds, type FastLaneCard, type FastLaneSections } from "./fastLaneCards"
 import { LazyPlanGraph } from "./planGraph/LazyPlanGraph"
-import { useBrainstorm } from "./useBrainstorm"
+import { useBrainstorm, type BrainstormData } from "./useBrainstorm"
 import { useFastLaneTasks } from "./useFastLaneTasks"
 
-/** localStorage key of the owner's open and closed Plans groups. */
 const PLAN_GROUPS_STORAGE_KEY = DEVICE_SETTINGS.factoryPlanGroups.key
 const SECTION_CLASS = "flex w-full min-w-0 items-center gap-1 rounded px-1 py-0.5 text-left text-xs text-ink-muted hover:text-ink"
 
@@ -55,14 +43,12 @@ type PlanView = (typeof PLAN_VIEWS)[number][0]
 
 type PlanGroup = "planning" | "building" | "landed"
 
-/** The Plans groups in display order. */
 const PLAN_GROUPS: readonly { key: PlanGroup; title: string }[] = [
   { key: "planning", title: "Planning" },
   { key: "building", title: "Building" },
   { key: "landed", title: "Landed" },
 ]
 
-/** The group listing each overview section; a new section fails to compile until it has one. */
 const GROUP_OF_SECTION: Record<OverviewSectionKey, PlanGroup> = {
   needsYou: "planning", ideas: "planning", parked: "planning", building: "building", landed: "landed",
 }
@@ -70,7 +56,6 @@ const GROUP_OF_SECTION: Record<OverviewSectionKey, PlanGroup> = {
 /** A group's sections show as their own collapsible sections inside it; the others' cards show directly. */
 const GROUPS_WITH_SECTIONS: ReadonlySet<PlanGroup> = new Set(["planning"])
 
-/** The fast-lane cards each section lists besides the brainstorm's; the others list none. */
 const FAST_LANE_SECTIONS: Partial<Record<OverviewSectionKey, keyof FastLaneSections>> = { building: "building", landed: "landed" }
 
 /** A section with the fast-lane cards listed after its brainstorm cards. */
@@ -78,14 +63,13 @@ interface ListedSection { section: OverviewSection; fastLaneCards: FastLaneCard[
 
 type GroupOpenOverrides = Partial<Record<PlanGroup, boolean>>
 
-/** Whether a group the owner has not toggled shows open: Building always, Planning when it has cards, Landed never. */
 function isPlanGroupOpenAtFirst(group: PlanGroup, cardCount: number): boolean {
   if (group === "building") return true
   if (group === "planning") return cardCount > 0
   return false
 }
 
-/** The owner's stored group toggles; none when nothing or something unreadable is stored. */
+/** The owner's stored toggles; what is unreadable counts as not stored. */
 function readStoredGroupOverrides(): GroupOpenOverrides {
   const stored = readStorage(PLAN_GROUPS_STORAGE_KEY)
   if (stored === null) return {}
@@ -102,16 +86,15 @@ function readStoredGroupOverrides(): GroupOpenOverrides {
   }
 }
 
-/** One entry of a section's list: a brainstorm card or a fast-lane card. */
 type ListedCard = { kind: "overview"; card: OverviewCard } | { kind: "fastLane"; card: FastLaneCard }
 
-/** When an entry landed: a plan's last span end, a fast-lane task's merge; null for the rest. */
+/** Null for an entry without a landing time. */
 function landedMsOf(entry: ListedCard): number | null {
   if (entry.kind === "fastLane") return entry.card.landedMs
   return entry.card.kind === "plan" ? entry.card.tree.summary.span?.endedMs ?? null : null
 }
 
-/** A section's cards: brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed last. */
+/** Brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed last. */
 export function listedCards({ section, fastLaneCards }: ListedSection): ListedCard[] {
   const entries: ListedCard[] = [
     ...section.cards.map((card) => ({ kind: "overview" as const, card })),
@@ -124,7 +107,7 @@ export function listedCards({ section, fastLaneCards }: ListedSection): ListedCa
 const cardCountOf = (listed: readonly ListedSection[]): number =>
   listed.reduce((count, { section, fastLaneCards }) => count + section.cards.length + fastLaneCards.length, 0)
 
-/** The factory of `repo` for the session `origin`. */
+/** The factory overview of the brainstorm's repository, read only while `isShown`. */
 export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, pages, ...items }: {
   brainstormRef: BrainstormRef
   /** Whether the session itself plans; else the repository's plans show in full. */
@@ -145,12 +128,11 @@ export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnI
   const [planScope, setPlanScope] = useDeviceSetting(DEVICE_SETTINGS.factoryPlanScope)
   const [planView, setPlanView] = useDeviceSetting(DEVICE_SETTINGS.factoryPlanView)
   const ownIds = useMemo(() => (origin === null || !hasBrainstorm ? null : new Set([origin, ...otherOwnIds])), [origin, hasBrainstorm, otherOwnIds])
-  // The answer FactoryBrainstorm keeps current; hidden, this reader starts no read of its own
-  const { answer } = useFactoryRead(FACTORY_VIEWS.plansPanel.brainstorm(brainstormRef.repo), { isShown: false })
+  const brainstorm = useBrainstorm(brainstormRef, origin, isShown)
   return (
     <div className={cn(LIBRARY_CLASS, "flex-col")}>
       <FactoryReleaseRow isShown={isShown}>
-        {answer?.work !== undefined && <ViewSwitch label="Show plans as" value={planView} onChange={setPlanView} options={PLAN_VIEWS} {...ROW_SWITCH_CLASSES} />}
+        {brainstorm.brainstorm?.work !== undefined && <ViewSwitch label="Show plans as" value={planView} onChange={setPlanView} options={PLAN_VIEWS} {...ROW_SWITCH_CLASSES} />}
         {ownIds !== null && <ViewSwitch label="Plans of" value={planScope} onChange={setPlanScope} options={PLAN_SCOPES} {...ROW_SWITCH_CLASSES} />}
         <span className="ml-auto flex items-center">{pages}</span>
       </FactoryReleaseRow>
@@ -159,7 +141,7 @@ export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnI
       <SidePanelScroll className="grid grid-cols-[minmax(0,1fr)] px-2 py-2" scrollerRef={scroller}>
         <div className="flex min-h-full min-w-0 flex-col gap-3">
           {/* Keyed by repository so nothing carries over to another brainstorm */}
-          <ElevationProvider base={2}><FactoryBrainstorm key={brainstormRef.repo} {...items} brainstormRef={brainstormRef} origin={origin} scrollerRef={scroller}
+          <ElevationProvider base={2}><FactoryBrainstorm key={brainstormRef.repo} {...items} repo={brainstormRef.repo} brainstorm={brainstorm} scrollerRef={scroller}
             shownOwnerIds={planScope === "local" ? ownIds : null} view={planView} isShown={isShown} /></ElevationProvider>
           {planHere}
           <DecidedForYouSection origin={origin} isShown={isShown} />
@@ -169,7 +151,6 @@ export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnI
   )
 }
 
-/** A section's title row, with its count when given, opening and closing its content. */
 function SectionToggle({ title, count, isOpen, onToggle, children }: {
   title: string
   count?: number
@@ -191,7 +172,7 @@ function SectionToggle({ title, count, isOpen, onToggle, children }: {
 
 const NO_IDS: readonly string[] = []
 
-/** The "Decided for you" section below the Plans panel's content: hidden without entries or a read error, closed at first. */
+/** Draws nothing without entries or a read error. */
 function DecidedForYouSection({ origin, isShown }: { origin: string | null; isShown: boolean }) {
   const decided = useDecidedForYou(origin, isShown)
   const [isOpen, setIsOpen] = useState(false)
@@ -205,18 +186,16 @@ function DecidedForYouSection({ origin, isShown }: { origin: string | null; isSh
   )
 }
 
-/** Whether one of the sessions `ownerIds` owns the card's record; a record older than the owner field has none. */
 const isOwnedBy = (card: OverviewCard, ownerIds: ReadonlySet<string>): boolean =>
   ((card.kind === "idea" ? card.idea : card.plan).sessions ?? []).some((session) => ownerIds.has(session))
 
-/** The ids of the listed plans `ownerIds` own (null: of all); the same set until its content changes, as the graph lays out anew for another. */
-function useShownPlanIds(cards: readonly OverviewCard[], ownerIds: ReadonlySet<string> | null): ReadonlySet<string> {
+/** The plans of `cards` that `ownerIds` own; null: every plan. */
+function planIdsOwnedBy(cards: readonly OverviewCard[], ownerIds: ReadonlySet<string> | null): ReadonlySet<string> {
   const shownPlans = cards.filter((card) => card.kind === "plan" && (ownerIds === null || isOwnedBy(card, ownerIds)))
-  const idsAsText = JSON.stringify(shownPlans.map((card) => card.id))
-  return useMemo(() => new Set(JSON.parse(idsAsText) as string[]), [idsAsText])
+  return new Set(shownPlans.map((card) => card.id))
 }
 
-/** Tell the performance records that the plans are in front, and end `open_plans` once they are drawn. */
+/** Tells the performance records that the plans are in front, and ends `open_plans` once they are drawn. */
 function usePlansRecords({ isInFront, entryCount, isDrawn, hasFailed }: {
   isInFront: boolean
   /** Undefined until the brainstorm is read. */
@@ -236,9 +215,9 @@ function usePlansRecords({ isInFront, entryCount, isDrawn, hasFailed }: {
 }
 
 interface FactoryBrainstormProps {
-  brainstormRef: BrainstormRef
-  /** The session the owner's changes are made from. */
-  origin: string | null
+  repo: string
+  brainstorm: BrainstormData
+  /** The scrolling element around the overview. */
   scrollerRef: RefObject<HTMLDivElement | null>
   /** Opens a plan's or idea's document, or the page of a wave or task. */
   onOpenItem: (target: DocumentTarget, title: string) => void
@@ -247,23 +226,19 @@ interface FactoryBrainstormProps {
   /** A decision to expand and scroll to, once the brainstorm is read; `onRevealed` tells that it was. */
   revealDecisionId?: string | null
   onRevealed?: () => void
-  /** The list and the graph show only what these sessions own; null: everything. */
+  /** Narrows everything shown to what these sessions own; null: everything. */
   shownOwnerIds?: ReadonlySet<string> | null
   /** `graph` falls back to the list while the answer has no `work`. */
   view?: PlanView
-  /** False while mounted but hidden: the brainstorm, the fast-lane tasks and the open asks are then not read. */
+  /** False while mounted but hidden: the fast-lane tasks and the open asks are then not read. */
   isShown?: boolean
 }
 
-/**
- * The read error, the Decide inbox and the brainstorm's groups of cards or plan graph.
- * `scrollerRef` is the scrolling element around it.
- */
+/** The Decide inbox, then the brainstorm's groups of cards or its plan graph. */
 export function FactoryBrainstorm({
-  brainstormRef, origin, scrollerRef, onOpenItem, selectedId = null, revealDecisionId = null, onRevealed, shownOwnerIds = null, view = "tree", isShown = true,
+  repo, brainstorm, scrollerRef, onOpenItem, selectedId = null, revealDecisionId = null, onRevealed, shownOwnerIds = null, view = "tree", isShown = true,
 }: FactoryBrainstormProps) {
   const openAgentWindow = useAgentWindow()
-  const brainstorm = useBrainstorm(brainstormRef, origin, isShown)
   const cardRuns = useCardRuns()
   const [sectionOpenOverrides, setSectionOpenOverrides] = useState<Partial<Record<OverviewSectionKey, boolean>>>({})
   const [groupOpenOverrides, setGroupOpenOverrides] = useState<GroupOpenOverrides>(readStoredGroupOverrides)
@@ -273,7 +248,7 @@ export function FactoryBrainstorm({
   const pendingRevealDecisionId = useRef<string | null>(null)
   const answer = brainstorm.brainstorm
   const sections = useMemo(() => (answer === null ? [] : brainstormOverview(answer)), [answer])
-  const { tasks: fastLaneTasks, readAtMs } = useFastLaneTasks(brainstormRef.repo, isShown)
+  const { tasks: fastLaneTasks, readAtMs } = useFastLaneTasks(repo, isShown)
   const allCards = useMemo(() => sections.flatMap((section) => section.cards), [sections])
   const fastLane = useMemo(
     () => fastLaneSections(
@@ -284,6 +259,7 @@ export function FactoryBrainstorm({
   const { asks, markAnswered } = useOpenAsks({ isShown })
   const decisions = useMemo(() => (shownOwnerIds === null ? decisionItems(allCards, asks) : decisionItems(
     allCards.filter((card) => isOwnedBy(card, shownOwnerIds)),
+    // Asks of waves and tasks name no session and must not go unseen
     asks.filter(({ asker }) => !asker.session || shownOwnerIds.has(asker.session)),
   )), [allCards, asks, shownOwnerIds])
   const listedSections = useMemo(() => OVERVIEW_SECTIONS.flatMap((key): ListedSection[] => {
@@ -295,24 +271,27 @@ export function FactoryBrainstorm({
     const fastLaneCards = fastLaneKey === undefined ? [] : fastLane[fastLaneKey]
     return section.cards.length + fastLaneCards.length > 0 ? [{ section, fastLaneCards }] : []
   }), [sections, fastLane, shownOwnerIds])
-  const shownPlanIds = useShownPlanIds(allCards, shownOwnerIds)
+  const shownPlanIds = useUnchangedValue(useMemo(() => planIdsOwnedBy(allCards, shownOwnerIds), [allCards, shownOwnerIds]))
   const isTabActive = useTabActive()
   const [isGraphDrawn, setIsGraphDrawn] = useState(false)
   const markGraphDrawn = useCallback(() => setIsGraphDrawn(true), [])
   const [prunedForSections, setPrunedForSections] = useState(sections)
   if (answer !== null && prunedForSections !== sections) {
-    // Adjusting state during render, not in an effect, so a message never paints for a card already gone.
+    // During render, not in an effect, so a message never paints for a card already gone
     setPrunedForSections(sections)
     cardRuns.keepOnly(new Set(sections.flatMap((section) => section.cards.map((card) => card.id))))
   }
   const isLoading = answer === null && brainstorm.readError === null && !brainstorm.isMissing
-  const work = answer?.work
+  // The plan graph lays out anew for each new object it is given
+  const work = useUnchangedValue(answer?.work)
+  const graphNodes = useUnchangedValue(answer?.graph.nodes)
+  const settledPlans = useUnchangedValue(answer?.settledPlans)
   const { loadPlan } = brainstorm
-  const settledPlans = answer?.settledPlans
   const unloadedPlans = useMemo(() => (settledPlans === undefined ? null : { settledById: settledPlans, loadPlan }), [settledPlans, loadPlan])
   const decisionsByNodeId = useDecisionsByNodeId(decisions, allCards, work)
   const shownView: PlanView = work === undefined ? "tree" : view
   const isGraphShown = shownView === "graph"
+  // Once visited the graph stays mounted, so its camera survives the list
   if (isGraphShown && isShown && !isGraphVisited) setIsGraphVisited(true)
   usePlansRecords({
     isInFront: isShown && isTabActive,
@@ -417,12 +396,11 @@ export function FactoryBrainstorm({
             )
           })}
         </div>
-      {work !== undefined && isGraphVisited && (
-        // The surface needs a definite height, which a box grown inside a scrolling column only gives to positioned content.
-        // It reaches over the panel's padding to its edges
+      {work !== undefined && graphNodes !== undefined && isGraphVisited && (
+        // A box grown inside a scrolling column gives a definite height, which the surface needs, only to positioned content
         <div hidden={!isGraphShown} className={cn("relative -mx-2 -mb-3 mt-1 min-h-96 grow", !isGraphShown && "hidden")}>
           <div className="absolute inset-0">
-            <LazyPlanGraph work={work} graphNodes={answer?.graph.nodes ?? []} shownPlanIds={shownPlanIds} selectedId={selectedId} onOpen={openNode}
+            <LazyPlanGraph work={work} graphNodes={graphNodes} shownPlanIds={shownPlanIds} selectedId={selectedId} onOpen={openNode}
               decisionsByNodeId={decisionsByNodeId} unloadedPlans={unloadedPlans} onDrawn={markGraphDrawn} />
           </div>
         </div>

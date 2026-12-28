@@ -1,17 +1,17 @@
-// Opens an agent's page by its factory handle (`coder:<taskId>`, `orchestrator:<waveId>`, ...).
-// - Provided by the app shell with `openAgent` (../snapAgentView); `null` means no place to open one (the phone), so callers show no factory UI
-// - Here because the Pi tab and the factory overview both open agents, and the overview imports neither features/pi nor the rest of features/factory
+// Opens an agent's page from anywhere below the app shell.
 "use client"
 
 import { createContext, useContext } from "react"
 
-/** Names the kind of an agent's page, for who asks which agent is on screen. */
+/** The kind under which an agent's page is known to the snap views. */
 export const AGENT_VIEW = { kind: "factory-agent" }
 
+/** Takes the factory's handle of the agent: `coder:<taskId>`, `orchestrator:<waveId>`, ... */
 export type OpenAgentWindow = (handle: string) => void
 
 export const AgentWindowContext = createContext<OpenAgentWindow | null>(null)
 
+/** Null where there is no place to open an agent's page, as on the phone. */
 export function useAgentWindow(): OpenAgentWindow | null {
   return useContext(AgentWindowContext)
 }

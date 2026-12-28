@@ -1,29 +1,6 @@
-// The Brainstorm tab's flat cards (contract brainstorm-overview) and the record pieces its documents (BrainstormDocument.tsx) reuse.
-// - A card is its title row, its refusal, a one-line link to its open questions in the Decide inbox (./DecideInbox.tsx, the
-//   questions' only full showing in the list) and, for a plan, its PlanTree
-//   (the plan's title row is the tree's root row, its dot in a 12 px box the tree's guide starts from; refusal and link sit below it);
-//   deeper content (texts, decisions, points, feedback, the chain) lives in the document only (contract brainstorm-document)
-// - A card's title opens its document, a specification branch's title in the tree its plan's document on that specification's tab, an idea's plan
-//   reference the plan's document (`onOpenDocument`); nothing opens in place
-// - Every record row edits in place: texts with a reason (InlineText), rename (the core moves a plan's specifications), delete at once,
-//   without a confirm; the accent dot is only the model's `needsYou`
-// - An in-place editor never overwrites a text written while it was open: when its field changed since it was opened, it saves on the
-//   seq of the item as opened, which the factory refuses, again on every retry until it is reopened. A change of other fields only
-//   saves on the current seq (`saveText`)
-// - Every open question line, wherever drawn (a document, the Decide inbox), has its Answer field (contract brainstorm-owner-actions):
-//   Enter records the answer as one `add` of a decision from the question and its `ideaIds`; Shift+Enter a newline, Esc clears,
-//   blur keeps the draft. Not InlineText, which saves on blur and would record a decision when focus merely leaves.
-//   `AnswerField` itself only sends
-// - A plan not yet started shows its approval controls on the title row, never behind hover (contract brainstorm-owner-actions):
-//   the architect switch (fixed once approved) and Approve / Withdraw approval; a parked plan shows neither
-// - `actions.run` is bound to the card by the caller, so every action of a card or its document reports a refusal to that card id;
-//   `RefusalNotice` draws it with a Dismiss
-// - A text field an old item lacks edits as empty
-// - A plan that is not loaded shows its figures; opening its tree loads it (./UnloadedPlan)
-// - An idea's agents show as AgentLine rows below its lines, a document task line's in place of a link; a plan's agents are rows of its
-//   PlanTree. Rows open the agent's page by handle (contract agent-window); nothing here opens the factory task page.
-//   Without a window host (`useAgentWindow` null) AgentLine rows do not show and tree rows are inert
-// Consumes the cards of ./brainstormOverview, EDITABLE_FIELDS of lib/domain/brainstorm.ts, the edits of `useBrainstorm`, ./agentWindow.
+// The cards of ideas, plans and fast-lane tasks in the factory overview, and the editable record pieces they share with a document.
+// An editor never overwrites a text that someone else wrote while it was open: it then saves on the `seq` it was opened at, which the
+// factory refuses until the editor is reopened. A change of other fields only does not stand in its way.
 "use client"
 
 import { useState, type KeyboardEvent, type ReactNode } from "react"
@@ -52,18 +29,16 @@ import { formatCost } from "@/lib/domain/factory"
 import { UnloadedPlan } from "./UnloadedPlan"
 import type { BrainstormData } from "./useBrainstorm"
 
-/** What a card reaches: the brainstorm and its edits, `run` (shows a failed edit on this card, answers success), plan details, documents. */
 export interface OverviewActions {
   brainstorm: BrainstormData
+  /** Answers whether `action` succeeded; a failure shows on the card these actions belong to. */
   run: (action: () => Promise<unknown>) => Promise<boolean>
   onOpenPlanDetail: (store: string) => void
-  /** Shows the document `target` in place of the list. */
   onOpenDocument: (target: DocumentTarget) => void
   /** Expands the Decide inbox's item `decisionId` and scrolls it into view. */
   onShowDecision: (decisionId: string) => void
 }
 
-/** A record a card, document or line edits. */
 export type RecordEntry = { [R in EditableRecordKind]: { record: R; item: BrainstormItem<R> } }[EditableRecordKind]
 type AnyChanges = Partial<BrainstormFields[EditableRecordKind]>
 type TextField = { field: PropertyKey; label: string; isLines: boolean }
@@ -100,9 +75,10 @@ export const recordOf = (card: OverviewCard): RecordEntry =>
 const edit = (entry: RecordEntry, changes: AnyChanges, actions: OverviewActions, reason?: string) =>
   actions.run(() => actions.brainstorm.edit(entry.record, entry.item, changes, reason))
 
-/** What an editor saves: `entry` as shown now and `opened` as it was when the editor opened. */
 interface TextSave {
+  /** The record as shown now. */
   entry: RecordEntry
+  /** The record as it was when the editor opened. */
   opened: RecordEntry
   field: PropertyKey
   isLines: boolean
@@ -126,7 +102,7 @@ export function Dot({ dot, className }: { dot: OverviewDot; className?: string }
   )
 }
 
-/** Rename and delete of a record: `editor` replaces its row while it is renamed; delete acts at once. */
+/** `editor` replaces the record's row while it is renamed, else false; `purge` deletes at once, without asking. */
 function useRecordEditing(entry: RecordEntry, actions: OverviewActions): { editor: ReactNode; rename: () => void; purge: () => void } {
   const [renameOpened, setRenameOpened] = useState<RecordEntry | null>(null)
   const editor = renameOpened !== null && (
@@ -137,7 +113,7 @@ function useRecordEditing(entry: RecordEntry, actions: OverviewActions): { edito
   return { editor, rename: () => setRenameOpened(entry), purge: () => void actions.run(() => actions.brainstorm.purge(entry.record, entry.item.id)) }
 }
 
-/** A record's row with its hover buttons (`extraButtons` first, then rename and delete). */
+/** A record's row, with buttons to rename and delete it on hover. */
 export function RecordRow({ entry, actions, extraButtons, className, children }: {
   entry: RecordEntry
   actions: OverviewActions
@@ -176,7 +152,7 @@ function TextEditor({ entry, text, isLabelled, actions }: { entry: RecordEntry; 
   )
 }
 
-/** A record's text fields, edited in place; a specification's carry their labels (Today, Requirements, Constraints). */
+/** A record's text fields, edited in place. */
 export function RecordTexts({ entry, actions }: { entry: RecordEntry; actions: OverviewActions }) {
   const texts: readonly TextField[] = EDITABLE_FIELDS[entry.record].texts
   const isLabelled = texts.length > 1
@@ -185,7 +161,7 @@ export function RecordTexts({ entry, actions }: { entry: RecordEntry; actions: O
   ))
 }
 
-/** A lines field (a specification's today, requirements, constraints) as a list; its Edit button edits it in place with a reason. */
+/** A field of several lines as a list, edited in place as one text. */
 export function LinesField({ entry, field, label, actions }: { entry: RecordEntry; field: PropertyKey; label: string; actions: OverviewActions }) {
   const [opened, setOpened] = useState<RecordEntry | null>(null)
   const lines = (fieldOf(entry, field) as string[] | undefined) ?? []
@@ -209,12 +185,11 @@ export function LinesField({ entry, field, label, actions }: { entry: RecordEntr
   )
 }
 
-/** A link to the document `target`. */
 export function DocumentLink({ target, title, actions }: { target: DocumentTarget; title: string; actions: OverviewActions }) {
   return <button type="button" className={LINK_CLASS} onClick={() => actions.onOpenDocument(target)}>{title}</button>
 }
 
-/** Splits an answer into a decision's title (first non-blank line) and text (the rest); null for a blank answer. */
+/** The answer's first non-blank line as title, the rest as text; null for a blank answer. */
 function answerDecision(answer: string): { title: string; text: string } | null {
   const lines = answer.split("\n")
   const titleIndex = lines.findIndex((line) => line.trim() !== "")
@@ -231,8 +206,8 @@ export function answerQuestion(line: QuestionLine, actions: Pick<OverviewActions
 }
 
 /**
- * An answer field: Enter sends the draft, Esc clears it, leaving keeps it; the draft clears once `onSend` answers true.
- * `choices`: option letters drawn as one-click buttons sending `(<letter>)`, followed by the draft when there is one.
+ * Enter sends the draft, Esc clears it, leaving keeps it; it clears once `onSend` answers true.
+ * Each letter of `choices` is a button that sends `(<letter>)`, followed by the draft when there is one.
  */
 export function AnswerField({ onSend, choices = [], size = "dense" }: {
   onSend: (answer: string) => Promise<boolean>; choices?: readonly string[]; size?: ControlSize
@@ -279,7 +254,6 @@ export function AnswerField({ onSend, choices = [], size = "dense" }: {
   )
 }
 
-/** An open question: its title, full text and answer field, always shown, since it waits on the owner. */
 export function OpenQuestion({ line, isWaitingOnOwner, actions }: { line: QuestionLine; isWaitingOnOwner: boolean; actions: OverviewActions }) {
   const entry: RecordEntry = { record: "question", item: line.question }
   return (
@@ -296,7 +270,7 @@ export function OpenQuestion({ line, isWaitingOnOwner, actions }: { line: Questi
   )
 }
 
-/** A specification's stage: a button to the plan detail once the plan started, plain text before; nothing without a stage. */
+/** The stage, which opens the plan's detail once the plan started; nothing without a stage. */
 export function SpecificationStage({ line, actions }: { line: SpecificationLine; actions: OverviewActions }) {
   const { detailStore, stage } = line
   if (stage === "") return null
@@ -308,7 +282,7 @@ export function SpecificationStage({ line, actions }: { line: SpecificationLine;
   )
 }
 
-/** A specification line: dot, title (opening the plan `planId`'s document on its tab), stage and repository. */
+/** A line whose title opens the specification's tab in the document of its plan `planId`. */
 export function SpecificationLineView({ line, planId, actions }: { line: SpecificationLine; planId: string; actions: OverviewActions }) {
   const entry: RecordEntry = { record: "specification", item: line.specification }
   const openTab = () => actions.onOpenDocument({ documentId: planId, tab: line.specification.id })
@@ -324,14 +298,14 @@ export function SpecificationLineView({ line, planId, actions }: { line: Specifi
   )
 }
 
-/** One AgentLine per agent, each opening its window; nothing without a window host. */
+/** Nothing where no agent page can open. */
 export function AgentRows({ agents }: { agents: readonly AgentEntry[] }) {
   const openAgentWindow = useAgentWindow()
   if (openAgentWindow === null) return null
   return agents.map(({ handle, ...agent }) => <AgentLine key={handle} {...agent} onOpen={() => openAgentWindow(handle)} />)
 }
 
-/** A task: its agents' rows; its dot and title while it has none. */
+/** The task's agents, or the task itself while it has none. */
 export function TaskLineView({ task }: { task: TaskLine }) {
   if (task.agents.length > 0) return <AgentRows agents={task.agents} />
   return (
@@ -359,7 +333,6 @@ function planFacts(card: PlanCard): string {
 
 const cardFacts = (card: OverviewCard) => card.kind === "idea" ? ideaFacts(card) : planFacts(card)
 
-/** A card's numbers: an idea's decided and open counts, a plan's progress, open points and cost. */
 export function CardFacts({ card }: { card: OverviewCard }) {
   const facts = cardFacts(card)
   return facts ? <span className={cn(FAINT_CLASS, "tabular-nums")}>{facts}</span> : null
@@ -368,7 +341,7 @@ export function CardFacts({ card }: { card: OverviewCard }) {
 /** Shown where the factory can be read but not changed (`BrainstormData.isReadOnly`). */
 export const READ_ONLY_HINT = "Send a first message in this chat to approve, answer or edit here."
 
-/** Park or Unpark: an idea has one of them always, a plan where the factory offers it. */
+/** An idea can always be parked or unparked, a plan where the factory offers it. */
 function parkActionOf(card: OverviewCard, actions: OverviewActions): RowAction | null {
   const ideaAction = card.kind === "idea" && card.idea.parked === "yes" ? "unpark" : "park"
   const parkAction = card.kind === "idea" ? ideaAction : card.parkAction
@@ -385,7 +358,7 @@ export function ParkToggle({ card, actions }: { card: OverviewCard; actions: Ove
   return action && <TreeActionButton {...action} />
 }
 
-/** A not yet started plan's architect switch and approval button; the architect is read at the start, so approval fixes it. */
+/** The architect switch and approval button of a plan not started yet; approval fixes the switch. */
 export function ApprovalControls({ card, actions }: { card: PlanCard; actions: OverviewActions }) {
   const { plan, isApproved, isParked } = card
   const entry: RecordEntry = { record: "plan", item: plan }
@@ -404,7 +377,6 @@ export function ApprovalControls({ card, actions }: { card: PlanCard; actions: O
   )
 }
 
-/** The core's message for a card's last failed action, with a Dismiss. */
 export function RefusalNotice({ refusal, onDismiss }: { refusal: string; onDismiss: () => void }) {
   return (
     <div className="flex min-w-0 items-start gap-1">
@@ -414,7 +386,6 @@ export function RefusalNotice({ refusal, onDismiss }: { refusal: string; onDismi
   )
 }
 
-/** The wrapping line below an unstarted plan's title: its facts and approval controls, so that they never narrow its name. */
 function PlanApprovalLine({ card, actions }: { card: PlanCard; actions: OverviewActions }) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 pl-[18px]">
@@ -424,7 +395,6 @@ function PlanApprovalLine({ card, actions }: { card: PlanCard; actions: Overview
   )
 }
 
-/** The wrapping line below an idea's title: its facts and plan references, so that many plans never narrow the title. */
 function IdeaFactsLine({ card, actions }: { card: IdeaCard; actions: OverviewActions }) {
   if (ideaFacts(card) === "" && card.plans.length === 0) return null
   return (
@@ -437,7 +407,6 @@ function IdeaFactsLine({ card, actions }: { card: IdeaCard; actions: OverviewAct
   )
 }
 
-/** A one-line link to an item of the Decide inbox, in place of the full question on a card. */
 function DecideLink({ label, onShow }: { label: string; onShow: () => void }) {
   return (
     <div className={ROW_CLASS}>
@@ -447,7 +416,7 @@ function DecideLink({ label, onShow }: { label: string; onShow: () => void }) {
   )
 }
 
-/** One idea or plan: its title row (the title opens its document; a plan's is its tree's root row), an unstarted plan's approval line, its refusal, a link to its open questions in the Decide inbox (below a plan's root row), a plan's tree, an idea's agents. */
+/** One idea or plan; its title opens its document, its open questions lead to the Decide inbox. */
 export function OverviewCardView({ card, isShown, refusal, onDismissRefusal, actions }: {
   card: OverviewCard
   /** Its document is on screen beside the list. */
@@ -493,8 +462,7 @@ export function OverviewCardView({ card, isShown, refusal, onDismissRefusal, act
   )
 }
 
-/** A fast-lane task's card, like a plan card: its title with "fast lane", state and cost, then its task as a one-agent tree (the
- * coder's row, same columns). A coder's question is the supervisor's, so the card links to no Decide row. */
+/** A fast-lane task, drawn like a plan. A coder's question is the supervisor's, so nothing here leads to the Decide inbox. */
 export function FastLaneCardView({ card }: { card: FastLaneCard }) {
   const viewAction = useTreeViewAction()
   const header = {

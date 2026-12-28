@@ -1,7 +1,5 @@
-// The page of one entry of the factory overview (./FactorySidebar): a plan's or idea's document with where the plan stands, or a wave or task that has none.
-// - The document is ./BrainstormDocument; what the plan graph knows (state, links, agents, open decisions) comes from ./planGraph
-// - Reads the same shared answers as the overview, only while `isShown`
-// - A plan is approved and parked in its document, as on its card
+// The page of one entry of the factory overview: a plan's or idea's document, and the state, links, agents and open decisions
+// of a plan, wave or task. Kept current only while `isShown`.
 "use client"
 
 import { useMemo, useState } from "react"
@@ -35,11 +33,9 @@ export function FactoryItemPage({ brainstormRef, origin, itemId, tab = OVERVIEW_
   origin: string | null
   /** The id of a plan, idea, wave or task. */
   itemId: string
-  /** The part of its document that shows. */
   tab?: DocumentTab
   onSelectTab: (tab: DocumentTab) => void
   isShown?: boolean
-  /** The chat a document's selected text is discussed with. */
   discussion?: PlanDiscussion | null
   onOpenItem: (target: DocumentTarget, title: string) => void
   onShowDecision: (decisionId: string) => void
@@ -73,7 +69,6 @@ export function FactoryItemPage({ brainstormRef, origin, itemId, tab = OVERVIEW_
   if (answer === null || (document === null && !node)) return <p className="px-4 py-3 text-xs text-ink-faint">This entry is gone.</p>
 
   const open = (target: DocumentTarget) => {
-    // The page of this document is already here
     if (target.documentId === itemId) return onSelectTab(target.tab)
     onOpenItem(target, nodes.find(({ id }) => id === target.documentId)?.title ?? cards.find(({ id }) => id === target.documentId)?.title ?? "")
   }
@@ -89,7 +84,6 @@ export function FactoryItemPage({ brainstormRef, origin, itemId, tab = OVERVIEW_
     <PlanGraphDetails key={node.id} work={work} node={node} factsById={factsById} nowMs={nowMs} onSelect={openNode}
       renderDecisions={renderDecisions} hasTitle={document === null} unloadedPart={unloadedPart} />
   )
-  // Named by its plan where it is only a part of one
   const place = [node ? KIND_LABELS[node.kind] : "Idea", plan && plan.id !== itemId ? plan.title : null].filter(Boolean).join(" of ")
   return (
     <div className="flex h-full min-h-0 flex-col bg-surface">

@@ -1,5 +1,4 @@
 // @vitest-environment node
-// Tests of the brainstorm's overview model: its cards and sections from the factory's answer.
 import type { BrainstormRecordName, GraphNodeKind, WorkAction } from "agent-factory/answers"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
@@ -8,7 +7,6 @@ import {
 } from "@/lib/domain/brainstorm"
 import { brainstormOverview, type IdeaCard, type OverviewCard, type PlanCard } from "../brainstormOverview"
 
-// Every fixture is an element of the published `brainstorm.get` sample with only the fields its case is about overridden.
 const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
 const sampleItem = <R extends BrainstormRecordName>(record: R): BrainstormItem<R> => {
   const [item] = SAMPLE.logs[record].items
@@ -16,7 +14,7 @@ const sampleItem = <R extends BrainstormRecordName>(record: R): BrainstormItem<R
   return item
 }
 const SAMPLE_NODE = SAMPLE.graph.nodes[0]
-// The sample's point and feedback logs are empty: their items carry the sample's meta and the fields the frontend reads.
+// The sample has no points and feedback to start from
 const { seq, at, by } = sampleItem("idea")
 const META = { seq, at, by }
 
@@ -41,7 +39,7 @@ const graphNode = (kind: string, id: string, from: string[], fields: Partial<Bra
 type AnyItem = BrainstormItem<BrainstormRecordName>
 const RECORDS = Object.keys(SAMPLE.logs) as BrainstormRecordName[]
 
-/** The sample with these logs and one record node per item (status from `statuses`) but those of `idsWithoutNode`, plus `extraNodes`. */
+/** The sample with these logs and one record node per item but those of `idsWithoutNode`. */
 function brainstormOf(
   items: Partial<Record<BrainstormRecordName, AnyItem[]>>, extraNodes: BrainstormGraphNode[] = [], statuses: Record<string, BrainstormStatus> = {},
   idsWithoutNode: string[] = [],
@@ -54,7 +52,7 @@ function brainstormOf(
   return { ...SAMPLE, repo: "/home/me/git/gigachad-bot", logs, graph: { nodes: [...recordNodes, ...extraNodes], roots: [] } }
 }
 
-/** Every field the frontend reads per editable record; keyed by them so a field added to the narrowing must be named here. */
+/** Every field the frontend reads per editable record. */
 const READ_FIELDS: { [R in EditableRecordKind]: Record<keyof BrainstormFields[R], true> } = {
   idea: { title: true, text: true, priority: true, parked: true, from: true },
   question: { title: true, text: true, from: true },
