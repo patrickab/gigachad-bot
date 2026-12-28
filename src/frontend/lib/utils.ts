@@ -7,11 +7,6 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
 }
 
-/** `950`, `12k`, `48.2k`: the token figure of a context readout. */
-export function compactTokens(tokens: number): string {
-  return tokens >= 1000 ? `${(tokens / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(tokens)
-}
-
 /** Classes of a context readout, by tokens whatever the window: bold past 200k, yellow past 400k. */
 export function contextTone(tokens: number | null): string {
   if (tokens === null || tokens <= 200_000) return ""
@@ -56,12 +51,13 @@ export function compactElapsed(thenMs: number, nowMs: number): string {
   return hours < 24 ? `${hours}h` : `${Math.floor(hours / 24)}d`
 }
 
-/** `950`, `11.5k`, `388k`, `1.05M`: three significant digits at most. */
+/** `950`, `11.5k`, `388k`, `1.05M`, `1.23B`: three significant digits at most. */
 export function formatCount(value: number): string {
   const scale = (n: number, unit: string) => `${Number(n.toPrecision(3))}${unit}`
   if (value < 1_000) return String(value)
   if (value < 999_500) return scale(value / 1_000, "k")
-  return scale(value / 1_000_000, "M")
+  if (value < 999_500_000) return scale(value / 1_000_000, "M")
+  return scale(value / 1_000_000_000, "B")
 }
 
 export function toggled<T>(set: ReadonlySet<T>, value: T): Set<T> {
