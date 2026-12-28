@@ -39,10 +39,11 @@ tldr: {review}
 tldr means: focus on what matters most, find the true signal, simplify and clarify, reduce it to the most crucial aspect.
 The reader follows several agents at once and skims this between other work. The full text is one click away, so leave detail out.
 
-- Summary: the review in one short sentence
+- Summary: the review in one short sentence: what goes wrong at worst, without listing or counting findings
 - Translate every finding, none left out, each under its own id
 - Problem: what is wrong, 1 sentence, 2 only if needed
 - Implications: what the user or developer notices because of it, one entry of 1 sentence. For separate consequences 2 or 3 entries
+- An implication is what happens, never what someone might have expected or done
 - At most 20 words per sentence, in plain and specific language: clear, not quotable
 - Test every word: would the reader decide differently without it? If not, cut it
 - Say what goes wrong in terms of behavior. Name a function or file only when the sentence makes no sense without it, then in backticks
@@ -58,7 +59,7 @@ class StoredTranslation(BaseModel):
     answer: str
     request: str
     contract: str
-    model: str | None
+    model: str
     usd: float | None
     seconds: float
     at: str
