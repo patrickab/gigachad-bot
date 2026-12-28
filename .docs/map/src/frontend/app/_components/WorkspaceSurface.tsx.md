@@ -7,7 +7,7 @@ Each kind of item needs its own controls in the top bar and its own rules for ru
 Consumes:
 - The tab's shown item and settings from the tab context
 - The chat, already rendered, from the tab's content
-- The platform's features (LaTeX, notebooks) and the user's host access
+- The user's host access
 - The table of item kinds
 - The layout of the main area, tab root and tab stack, to run a canvas under the sidebars
 
@@ -32,7 +32,7 @@ Facts:
 - A canvas with an absolute path and an architecture get no share button
 - The sidebar insets are first written in a layout effect, before the canvas places its camera
 - When the bar's controls cover the chat column even collapsed, it becomes a card
-- LaTeX items open as plain documents where the platform hosts no LaTeX workbench, notebooks likewise without Jupyter
+- A notebook document opens its workbench; LaTeX and notebook items open the same way in the browser and the desktop app
 - A closed (put away) document view takes its top bar actions along
 - The chat and harness choice share one model dropdown
 

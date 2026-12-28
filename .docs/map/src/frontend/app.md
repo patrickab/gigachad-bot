@@ -2,7 +2,7 @@
 
 The web frontend's pages by address: the main app, the phone UI, the presentation window and share links.
 
-Each page gives a part of the app its address and, apart from `/m`, which forwards to the sessions list, puts together views that are built in the frontend's features. The root layout wraps every page: before the first paint, its inline scripts apply the theme saved in the browser (dark without one) and load the user's colour scheme from the backend, if it has one. The global stylesheet turns the theme into the colours components use, while the scheme sets the colours of markdown and code. The main page `/` then sets up access to the backend and hands over to the app shell in `_components`, which joins sidebar, tabs, chats and editors into one window. The phone pages, the presentation window and share links do not pass through the main page, so each sets up its backend access itself, the phone pages in their common layout. A desktop app without a chosen server sends no request and asks for the server address first.
+Each page gives a part of the app its address and, apart from `/m`, which forwards to the sessions list, puts together views that are built in the frontend's features. The root layout wraps every page: before the first paint, its inline scripts apply the theme saved in the browser (dark without one) and load the user's colour scheme from the backend, if it has one; the frontend's shared code writes both scripts, so they follow the app's own rules. The global stylesheet turns the theme into the colours components use, while the scheme sets the colours of markdown and code. The main page `/` then sets up access to the backend and hands over to the app shell in `_components`, which joins sidebar, tabs, chats and editors into one window. The phone pages, the presentation window and share links do not pass through the main page, so each sets up its backend access itself, the phone pages through the frame of their screens. A desktop app without a chosen server sends no request and asks for the server address first.
 
 ## Boundaries
 
@@ -12,8 +12,7 @@ Each page gives a part of the app its address and, apart from `/m`, which forwar
 ## Where to change
 
 - Add a theme colour, for dark and light; most existing values are set in `src/frontend/packages/chat-ui/src/palette.css`: `src/frontend/app/globals.css`
-- Fix a wrong theme or a colour flash while a page loads: `src/frontend/app/layout.tsx`
-- Change how the backend address is chosen: the layout's head script repeats those rules: `src/frontend/app/layout.tsx`
+- Add or reorder a script that runs before the first paint; the theme and stylesheet scripts themselves come from `src/frontend/lib`: `src/frontend/app/layout.tsx`
 - Change how opening an item leads to a tab, or which view a tab shows: `src/frontend/app/_components`
 
 ## Parent

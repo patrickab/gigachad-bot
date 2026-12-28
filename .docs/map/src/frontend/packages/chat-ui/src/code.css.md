@@ -3,7 +3,7 @@
 Styles of code blocks, mermaid diagrams and mind maps in chat and documents.
 
 Consumes:
-- The host's color, radius and font tokens, among them `--divider` and `--danger`, which its header list leaves out
+- The host's color, radius and font tokens
 - Shiki's `.line` spans and its `--shiki-dark` variable
 - The copy button's `data-outcome` attribute
 
@@ -16,9 +16,8 @@ Invariants:
 - Block margins stay in the `utilities` layer with a single class, so the markdown styles' first- and last-child rules can still zero them
 
 Facts:
-- The inline style Shiki puts on its `<pre>` sets only custom properties, so the `!important` box and font rules on that `<pre>` have no inline style to beat
-- Token backgrounds are forced transparent because the host's global Shiki rules would repaint them
-- The host styles every `pre` as a card; these rules undo that inside a code block
+- The card look of `pre` in `app/globals.css` leaves out everything inside `.gc-code`: the block itself is the card, and these rules do not reset radius or shadow
+- The box and font of the code's `<pre>` are set here without `!important`
 
 ## Directory
 

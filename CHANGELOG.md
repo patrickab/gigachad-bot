@@ -2,6 +2,19 @@
 
 # 2026-12-28
 
+## test(factory): a leftover runner fails only the test that left it
+
+*Interactive session*
+
+- Factory test runs no longer jam the queue for 20 minutes and more when one test leaves a background run behind: only that test fails, and the error names what was left
+
+<details><summary>What changed</summary>
+
+- `packages/agent-factory/src/workspace/runner-test-kit.ts` forgets a runner that does not end within 20 s after its test, so later tests of the file neither wait for it nor fail
+- Why a runner sometimes stays is still open
+
+</details>
+
 ## docs(eval): performance and factory evaluation follow one short standard
 
 *Brainstorm plan shared-eval*

@@ -50,6 +50,7 @@ Facts:
 - A rewind forgets that the agent was told it reads the main checkout, so it is told again
 - A route that answers a summary must pass it through `user_threads.with_records`, else its `role` and `agent` are not the record's
 - A factory session whose threads have no file answers 404 with its own sentence; with only some missing the answer is `complete: false`
+- The configuration route answers with `exclude_unset`, so `agent` and `issues` are set explicitly there: the schema promises them
 
 ## Directory
 

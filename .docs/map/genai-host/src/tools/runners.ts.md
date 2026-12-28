@@ -1,6 +1,20 @@
 # `genai-host/src/tools/runners.ts`
 
-The `request_gpu_runner`, `request_cpu_runner` and `request_ci_runner` tools of gigachad's MCP tool server: a place for…
+The agent tools that reserve a place for a job on one of the user's machines and tell the agent how to run it there.
+
+Consumes:
+- The backend's POST /runners
+- scripts/machine-job.sh
+
+Provides:
+- `request_gpu_runner`, `request_cpu_runner` and `request_ci_runner`
+
+Invariants:
+- `RunnerRequest` must match what src/lib/machine_sync/machines.py reads
+- The answer names commands of scripts/machine-job.sh, which the agent runs in the `terminal` tool
+
+Facts:
+- No tool releases a reservation: the session ends with its job, an idle one by itself
 
 ## Directory
 

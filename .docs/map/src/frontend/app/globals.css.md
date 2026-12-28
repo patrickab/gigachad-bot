@@ -7,7 +7,7 @@ Components take their colours from role tokens (named by purpose, such as ink fo
 Consumes:
 - The colour palette and scheme of `packages/chat-ui`
 - The `light` and `glass` classes on `<html>`, set before hydration
-- The font variables and `--highlight-opacity` set by the root layout
+- The font variables and the highlighter opacity `--highlight-opacity` set by the root layout
 - Attributes set by components, such as `data-phase` on tabs and `data-chat-column`
 
 Provides:
@@ -28,6 +28,7 @@ Facts:
 - Tailwind scans Streamdown's compiled output through `@source` lines
 - Off-screen conversation turns skip layout through `content-visibility`, except the end turn
 - Glass blur is `none` without the `glass` class
+- A `pre` looks like a card, except inside a code block (`.gc-code`) or the details of a tool call, which are cards themselves
 
 ## Directory
 
