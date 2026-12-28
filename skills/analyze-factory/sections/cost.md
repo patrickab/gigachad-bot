@@ -3,54 +3,62 @@
 **Why did the cost per merged task change?** Go in this order:
 
 1. Which role moved, and by more agents or dearer ones:
-   ```bash
-   jq -r --slurpfile i insights.json '{recent: $i[0].summary.recentTasks, before: $i[0].summary.baselineTasks} as $merged
-     | ["role", "period", "$/merged", "agents/merged", "$/agent", "turns/agent"],
-       (group_by([.role, .period])[] | length as $n | $merged[.[0].period] as $m | (map(.cost // 0) | add) as $c
-        | [.[0].role, .[0].period] + ([$c / $m, $n / $m, $c / $n, (map(.figures.turns // 0) | add) / $n] | map(. * 100 | round / 100)))
-     | @tsv' agents.json | column -t -s "$(printf '\t')"
+   ```python
+   cost, merged = pl.col("cost").sum(), pl.col("periodMerged").first()
+   print(agents.drop_nulls("period").group_by("role", "period").agg(
+       pl.len(), cost_known=pl.col("cost").count(), cost_per_merged=cost / merged, agents_per_merged=pl.len() / merged,
+       cost_per_agent=cost / pl.len(), turns_per_agent=field("figures.turns").sum() / pl.len(),
+   ).sort("role", "period"))
    ```
 2. Is it lasting? Lasting is most days above the days before, not one dear day:
-   ```bash
-   jq -r '.summary.days[-14:][] | [.day, .tasks, (.costPerTask * 100 | round / 100)] | @tsv' insights.json
+   ```python
+   print(waves.drop_nulls("cost").group_by(day=pl.col("beganAt").dt.date()).agg(
+       pl.col("mergedTasks").sum(), cost_per_merged=pl.col("cost").sum() / pl.col("mergedTasks").sum(),
+   ).filter(pl.col("mergedTasks") > 0).sort("day").tail(14))
    ```
-3. Price or volume? `$/weighted` is dollars per million tokens weighted by their usual price ratio (input 1, cache write 1.25, cache read 0.1, output 5). The same before and after means volume. The last columns say which tokens, per merged task:
-   ```bash
-   jq -r --slurpfile i insights.json '{recent: $i[0].summary.recentTasks, before: $i[0].summary.baselineTasks} as $merged
-     | def sum(f): map(f // 0) | add;
-     ["role", "model", "period", "agents", "$/agent", "$/weighted", "weighted:read", "write", "output"],
-       (map(select(.figures and .model)) | group_by([.role, .model, .period])[] | select(length >= 10) | length as $n | $merged[.[0].period] as $m
-        | (sum(.figures.input.cacheRead) * 0.1) as $r | (sum(.figures.input.cacheWrite) * 1.25) as $w | (sum(.figures.output.total) * 5) as $o
-        | [.[0].role, (.[0].model | split("/")[-1]), .[0].period, $n, (sum(.cost) / $n * 100 | round / 100),
-           (sum(.cost) / ($r + $w + $o + sum(.figures.input.uncached)) * 1e8 | round / 100)] + ([$r, $w, $o] | map(. / $m | round)))
-     | @tsv' agents.json | column -t -s "$(printf '\t')"
+3. Price or volume? `per_weighted` is dollars per million tokens weighted by their usual price ratio (input 1, cache write 1.25, cache read 0.1, output 5). The same before and after means volume. The last columns say which tokens, per merged task:
+   ```python
+   cost, merged = pl.col("cost").sum(), pl.col("periodMerged").first()
+   read, write = field("figures.input.cacheRead").sum() * 0.1, field("figures.input.cacheWrite").sum() * 1.25
+   output, uncached = field("figures.output.total").sum() * 5, field("figures.input.uncached").sum()
+   print(agents.drop_nulls(["period", "figures", "model"]).group_by("role", pl.col("model").str.split("/").list.last(), "period").agg(
+       pl.len(), cost_per_agent=cost / pl.len(), per_weighted=cost / (read + write + output + uncached) * 1e6,
+       read=read / merged, write=write / merged, output=output / merged,
+   ).filter(pl.col("len") >= 10).sort("role", "model", "period"))
    ```
    - Dollars per weighted token rose: price, another model
    - Cache reads: turns or context size, `context.md`. Cache writes: large new content or an expired cache, `context.md`. Output: more or larger work, or `rework.md`
 4. Go into the role that moved most:
    - **Coder:** larger tasks or dearer agents? Changed lines and turns are medians. Then `rework.md` and `tools.md`
-     ```bash
-     jq -r 'def median(f): map(f) | map(select(. != null)) | sort | .[length / 2 | floor];
-       map(select(.role == "coder" and .figures)) | group_by([.tier, .period])[]
-       | [.[0].tier, .[0].period, length, ((map(.cost // 0) | add) / length * 100 | round / 100), median(.coder.linesChanged), median(.figures.turns)] | @tsv' agents.json
+     ```python
+     print(agents.drop_nulls(["period", "figures"]).filter(pl.col("role") == "coder").group_by("tier", "period").agg(
+         pl.len(), cost_per_agent=pl.col("cost").sum() / pl.len(), lines_changed=field("coder.linesChanged").median(),
+         turns=field("figures.turns").median(),
+     ).sort("tier", "period"))
      ```
    - **Reviewer:** the final review of a wave the user sees drives the running app in a browser, the others only read
-     ```bash
-     jq -r --slurpfile i insights.json '{recent: $i[0].summary.recentTasks, before: $i[0].summary.baselineTasks} as $merged
-       | map(select(.role == "reviewer" and .figures)) | group_by([.period, (.figures.tools.browser != null)])[]
-       | (map(.cost // 0) | add) as $c | [.[0].period, (if .[0].figures.tools.browser then "browser" else "reading" end), length]
-         + ([$c / $merged[.[0].period], $c / length, (map(.figures.turns) | add) / length] | map(. * 100 | round / 100)) | @tsv' agents.json
+     ```python
+     used_browser = field("figures.tools").list.eval(pl.element().struct.field("tool") == "browser").list.any()
+     cost = pl.col("cost").sum()
+     print(agents.drop_nulls(["period", "figures"]).filter(pl.col("role") == "reviewer").group_by("period", used_browser=used_browser).agg(
+         pl.len(), cost_per_merged=cost / pl.col("periodMerged").first(), cost_per_agent=cost / pl.len(),
+         turns_per_agent=field("figures.turns").mean(),
+     ).sort("period", "used_browser"))
      ```
    - **Orchestrator:** `orchestration.md`
-5. Read a wave whole: `factory insights '{"wave":"<tag>"}'`. The dearest per task first (`summary.costliest` holds outliers per task, against the median wave), then the dearest in total:
+5. Read a wave whole: `factory insights '{"wave":"<tag>"}'`. The dearest per task (outliers against the median wave):
    ```bash
-   jq -r '.summary.costliest[] | .tag + ": " + .figure' insights.json
-   jq -r '.summary.from as $f | [.measures[] | select(.startedAt != null and .startedAt >= $f and .cost)] | sort_by(-.cost)[:5][] | [.tag, .cost, .orchestratorCost, .reviewCost] | @tsv' insights.json
+   factory insights --json | jq -r '.summary.costliest[] | .tag + ": " + .figure'
+   ```
+   The dearest in total:
+   ```python
+   print(waves.filter(pl.col("period") == "recent").drop_nulls("cost").sort("cost", descending=True).head(5)
+       .select("tag", "cost", "orchestratorCost", "reviewCost"))
    ```
 
 **Misleads**
 - What stands out under a role's model names only the dearest and the cheapest model. The most used one can lie between them and is missing: use step 3
-- One reviewer and one orchestrator exist per wave, so their `$/agent` grows with the tasks in it. Compare them per merged task
+- One reviewer and one orchestrator exist per wave, so their `cost_per_agent` grows with the tasks in it. Compare them per merged task
 - A dear model gets the hard tasks: its cost per task is no model comparison. Changed lines tell size, not difficulty
 - More, smaller tasks lower the cost per task without saving anything. Check tasks per wave in `planning.md`
 

@@ -16,3 +16,7 @@ They hold guidance needed only for some tasks, so that it need not fill every th
 | [`analyze-performance/`](skills/analyze-performance.md) | ? |
 | [`gigachad-latex/`](skills/gigachad-latex.md)           | ? |
 | [`gigachad-plugin/`](skills/gigachad-plugin.md)         | Skill that teaches coding agents to write a gigachad plugin: a page with live data for one project. |
+
+## Imports from
+
+- [`perf/`](perf.md)

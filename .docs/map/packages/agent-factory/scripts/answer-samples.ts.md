@@ -12,13 +12,14 @@ Consumes:
 Provides:
 - `src/answer-samples.ts`, typed so that the type check verifies each sample
 - `src/answer-shapes.json`, the key paths of each answer
+- `src/figures-export-sample.json`, the `figures.export` sample as plain JSON for readers outside TypeScript
 
 Invariants:
 - The generated module imports only the published answer types, a closed set the answers test holds it to
 - The type list in the generated text names every key of the samples: the actions and `brainstorm.get slim`, a second sample of one action
 
 State:
-- Overwrites the two generated files in `src/`
+- Overwrites the three generated files in `src/`
 
 Facts:
 - The answers test fails after a change of a sample answer until this script has run; after a removed or retyped path it goes on failing until that answer's version is raised too

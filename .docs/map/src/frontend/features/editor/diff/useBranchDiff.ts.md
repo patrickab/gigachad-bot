@@ -4,6 +4,7 @@ Loads a branch's diff for a view and runs the review comments on it.
 
 Consumes:
 - The caller's read of the branch's changes and the caller's target for a review
+- The stored review notes the caller holds
 
 Provides:
 - The parsed files, read when first enabled and when the revision changes, not on a timer

@@ -47,7 +47,7 @@ An adapter's own tests pass in a subject: how to connect, which harness and mode
 | [`resourceUsage.ts`](conformance/resourceUsage.ts.md)       | Conformance suite: resource usage (`resourceUsage`) on a harness with the capability; `capabilities.ts` checks the… |
 | [`runHooks.ts`](conformance/runHooks.ts.md)                 | Conformance tests for callbacks on a run: at its end, on token usage and before tool calls that can write. |
 | [`sessionDeletion.ts`](conformance/sessionDeletion.ts.md)   | Conformance tests for deleting a session while a turn runs, and what must survive the deletion. |
-| [`sessionListing.ts`](conformance/sessionListing.ts.md)     | Conformance tests for finding sessions: listing, paging, filtering, archiving, pinning and searching. |
+| [`sessionListing.ts`](conformance/sessionListing.ts.md)     | Conformance tests for finding sessions: listing, paging, filtering, searching, renaming and their flags. |
 | [`setAgent.ts`](conformance/setAgent.ts.md)                 | Conformance tests for replacing the agent definition of an existing session. |
 | [`statusItems.ts`](conformance/statusItems.ts.md)           | Conformance tests for the status lines a harness sets, changes and clears in a session. |
 | [`stepHooks.ts`](conformance/stepHooks.ts.md)               | Conformance tests for the hook that lets a consumer continue or stop an agent after each tool step. |
