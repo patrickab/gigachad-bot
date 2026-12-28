@@ -8,58 +8,77 @@ import sys
 
 import polars as pl
 from polars.testing import assert_frame_equal
+from psycopg.types.json import Jsonb
+from psycopg_pool import ConnectionPool
 import pytest
 
+from lib.factory_client.factory_workspaces import WorkspaceFinding, WorkspaceReview
+from lib.threads import workspace_reviews
+from lib.threads.workspace_reviews import FixReport
 from perf.factory_records import AGENTS, GATES, REVIEWS, TASKS, WAVES, Table, scan
+from perf.review_records import REVIEW_FINDINGS, REVIEW_TEXTS, TRANSLATIONS, WORKSPACE_REVIEWS, WORKSPACE_ROUNDS
+from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 
 REPOSITORY = Path(__file__).resolve().parents[1]
-SAMPLE = json.loads((REPOSITORY / "packages/agent-factory/src/figures-export-sample.json").read_text())
+FACTORY_SOURCE = REPOSITORY / "packages/agent-factory/src"
+SAMPLE = json.loads((FACTORY_SOURCE / "figures-export-sample.json").read_text())
+FINDINGS_SAMPLE = json.loads((FACTORY_SOURCE / "review-findings-sample.json").read_text())
+TEXTS_SAMPLE = json.loads((FACTORY_SOURCE / "review-texts-sample.json").read_text())
 TABLES = (WAVES, TASKS, AGENTS, REVIEWS, GATES)
 RELEASE = "a" * 40
 ACTION = "figures.export"
+FINDINGS_ACTION = "reviews.findings"
+TEXTS_ACTION = "reviews.texts"
 
-# Answers from the files beside it and logs the params of each export call.
+# Answers each action from its file beside it, only the asked ids of texts, and logs the params of each call.
 STAND_IN = """#!{python}
 import json, sys
 from pathlib import Path
 folder = Path(__file__).parent
-if sys.argv[1] == "actions":
+action = sys.argv[1]
+if action == "actions":
     print((folder / "actions.json").read_text())
     sys.exit()
+params = json.load(sys.stdin)
 with (folder / "calls.jsonl").open("a") as calls:
-    calls.write(sys.stdin.read() + "\\n")
-answer = json.loads((folder / "answer.json").read_text())
+    calls.write(json.dumps([action, params]) + "\\n")
+answer = json.loads((folder / (action + ".json")).read_text())
+if "ids" in params and "result" in answer:
+    texts = answer["result"]["texts"]
+    answer["result"]["texts"] = [text for text in texts if text["id"] in params["ids"]]
 print(json.dumps(answer))
 sys.exit(1 if "error" in answer else 0)
 """
 
 
 class Factory:
-    """A stand-in factory CLI that answers the sample until told otherwise."""
+    """A stand-in factory CLI that answers the samples until told otherwise."""
 
     def __init__(self, folder: Path) -> None:
         self.folder = folder
         self.cli = folder / "factory"
         self.cli.write_text(STAND_IN.format(python=sys.executable))
         self.cli.chmod(0o755)
-        self.knows([ACTION])
+        self.knows([ACTION, FINDINGS_ACTION, TEXTS_ACTION])
         self.answers(SAMPLE)
+        self.answers(FINDINGS_SAMPLE, FINDINGS_ACTION)
+        self.answers(TEXTS_SAMPLE, TEXTS_ACTION)
 
     def knows(self, actions: list[str]) -> None:
         (self.folder / "actions.json").write_text(json.dumps({action: {} for action in actions}))
 
-    def answers(self, result: dict[str, object]) -> None:
-        (self.folder / "answer.json").write_text(json.dumps({"result": result}))
+    def answers(self, result: dict[str, object], action: str = ACTION) -> None:
+        (self.folder / f"{action}.json").write_text(json.dumps({"result": result}))
 
-    def refuses(self, code: str, message: str) -> None:
-        (self.folder / "answer.json").write_text(json.dumps({"error": {"code": code, "message": message}}))
+    def refuses(self, code: str, message: str, action: str = ACTION) -> None:
+        (self.folder / f"{action}.json").write_text(json.dumps({"error": {"code": code, "message": message}}))
 
-    def asked(self) -> list[dict[str, str]]:
-        """Return the params of the export calls since the last look."""
+    def asked(self, action: str = ACTION) -> list[dict[str, str]]:
+        """Return the params of the action's calls since the last look at any action."""
         calls = self.folder / "calls.jsonl"
-        params = [json.loads(line) for line in calls.read_text().splitlines()]
+        logged_calls = [json.loads(line) for line in calls.read_text().splitlines()]
         calls.unlink()
-        return params
+        return [params for called_action, params in logged_calls if called_action == action]
 
 
 @pytest.fixture
@@ -188,7 +207,8 @@ def test_an_answer_of_another_release_brings_an_export_of_everything(factory: Fa
 
 def assert_skipped(run: subprocess.CompletedProcess[str]) -> None:
     assert run.returncode == 0, run.stderr
-    assert len(run.stdout.splitlines()) == 1
+    factory_lines = [line for line in run.stdout.splitlines() if "GIGACHAD_DATABASE_URL" not in line]
+    assert len(factory_lines) == 1
     assert all(frame.is_empty() for frame in stored_rows().values())
 
 
@@ -237,3 +257,146 @@ def test_an_unknown_enum_value_is_kept_as_text(factory: Factory) -> None:
     export_successfully()
 
     assert scan(GATES).collect()["kind"].to_list() == ["a_new_kind"]
+
+
+TEXT_TABLES = (REVIEW_FINDINGS, REVIEW_TEXTS, WORKSPACE_ROUNDS, TRANSLATIONS)
+THREAD = "thread"
+WORKSPACE = "workspace"
+FINDING = WorkspaceFinding(id="f1", file="a.py", line=1, severity="high", claim="It breaks", failing_scenario=None, fix=None)
+TRANSLATION = {
+    "answer": "{}", "request": "tldr", "contract": "finding_translation", "model": "cheap", "usd": None, "seconds": 1.5,
+    "at": "2025-01-02T10:00:00+00:00",
+}
+
+
+@pytest.fixture
+def pool(postgres_pool: ConnectionPool, database_url: str, clean_database: None, monkeypatch: pytest.MonkeyPatch) -> ConnectionPool:
+    """The database the export reads, with one ended and translated review round and a running one."""
+    monkeypatch.setenv("GIGACHAD_DATABASE_URL", database_url)
+    with postgres_pool.connection() as connection:
+        connection.execute("INSERT INTO agent_threads (thread_id, user_id) VALUES (%s, %s)", (THREAD, create_user(postgres_pool)))
+    review = WorkspaceReview(state="done", verdict="changes", findings=[FINDING], has_brief=False, reviewed_tree="tree")
+    workspace_reviews.record_start(postgres_pool, WORKSPACE, THREAD)
+    workspace_reviews.record_end(postgres_pool, WORKSPACE, review)
+    with postgres_pool.connection() as connection:
+        connection.execute("UPDATE workspace_reviews SET translation = %s", (Jsonb(TRANSLATION),))
+    workspace_reviews.record_start(postgres_pool, WORKSPACE, THREAD)
+    return postgres_pool
+
+
+def text_files(factory: Factory) -> dict[str, int]:
+    """Return when each text table's file was written."""
+    return {path.name: path.stat().st_mtime_ns for path in (factory.folder / "records" / "texts").glob("*.parquet")}
+
+
+def test_a_second_run_asks_for_no_text_it_has_and_rewrites_no_text_table(factory: Factory, pool: ConnectionPool) -> None:
+    texts = [text for text in TEXTS_SAMPLE["texts"] if text["id"] != "review-2"]
+    factory.answers(TEXTS_SAMPLE | {"texts": texts}, TEXTS_ACTION)
+    export_successfully()
+    asked_first = {review_id for call in factory.asked(TEXTS_ACTION) for review_id in call["ids"]}
+    written = text_files(factory)
+
+    export_successfully("--all")
+
+    run_reviews = {review["id"] for review in SAMPLE["reviews"] if review["scope"] != "unchanged"}
+    assert asked_first == run_reviews | {review["id"] for review in SAMPLE["workspaceReviews"]}
+    asked_again = {review_id for call in factory.asked(TEXTS_ACTION) for review_id in call["ids"]}
+    assert asked_again == asked_first - {text["id"] for text in texts}
+    assert written.keys() == {f"{table.name}.parquet" for table in TEXT_TABLES}
+    assert text_files(factory) == written
+
+
+def test_more_texts_than_one_call_answers_are_fetched_in_several(factory: Factory) -> None:
+    reviews = [SAMPLE["reviews"][0] | {"id": f"review-{number}", "scope": None} for number in range(120)]
+    factory.answers(SAMPLE | {"reviews": reviews, "workspaceReviews": []})
+    texts = [TEXTS_SAMPLE["texts"][0] | {"id": review["id"]} for review in reviews]
+    factory.answers(TEXTS_SAMPLE | {"texts": texts}, TEXTS_ACTION)
+
+    export_successfully()
+
+    assert [len(call["ids"]) for call in factory.asked(TEXTS_ACTION)] == [50, 50, 20]
+    assert scan(REVIEW_TEXTS).collect().height == 120
+
+
+def test_a_round_deleted_from_the_database_keeps_its_stored_rows(factory: Factory, pool: ConnectionPool) -> None:
+    export_successfully()
+    with pool.connection() as connection:
+        connection.execute("DELETE FROM agent_threads")
+
+    export_successfully()
+
+    [stored_round] = scan(WORKSPACE_ROUNDS).collect().to_dicts()
+    assert (stored_round["workspace"], stored_round["number"], stored_round["tree"]) == (WORKSPACE, 1, "tree")
+    assert (stored_round["findings"], stored_round["answers"]) == (["f1"], None)
+    [translation] = scan(TRANSLATIONS).collect().to_dicts()
+    assert translation["at"] == datetime.fromisoformat(TRANSLATION["at"])
+    assert {field: translation[field] for field in TRANSLATION if field != "at"} == {
+        field: value for field, value in TRANSLATION.items() if field != "at"
+    }
+    assert translation["commit"] is not None
+
+
+def test_a_users_later_answer_to_a_stored_round_replaces_it(factory: Factory, pool: ConnectionPool) -> None:
+    answer = {"finding": "f1", "answer": "rejected", "reason": "Meant so"}
+    workspace_reviews.record_fix(pool, WORKSPACE, FixReport.model_validate({"summary": "Done", "findings": [answer]}))
+    export_successfully()
+    ruling = {"finding": "f1", "must_fix": True, "reason": "It breaks"}
+    report = {"summary": "Done", "findings": [answer | {"answer": "fixed"}], "user_rulings": [ruling]}
+    workspace_reviews.record_fix(pool, WORKSPACE, FixReport.model_validate(report))
+
+    export_successfully()
+
+    [stored_round] = scan(WORKSPACE_ROUNDS).collect().to_dicts()
+    assert stored_round["answers"] == [answer | {"answer": "fixed"}]
+    assert stored_round["rulings"] == [{"finding": "f1", "mustFix": True, "reason": "It breaks"}]
+
+
+def test_a_factory_without_the_new_actions_and_a_missing_database_still_store_the_figures(factory: Factory) -> None:
+    factory.knows([ACTION])
+    factory.answers({name: rows for name, rows in SAMPLE.items() if name != "workspaceReviews"})
+    for action in (FINDINGS_ACTION, TEXTS_ACTION):
+        factory.refuses("invalid", f'unknown action "{action}"', action)
+
+    run = run_export()
+
+    assert run.returncode == 0, run.stderr
+    assert len([line for line in run.stdout.splitlines() if line.startswith("Skipped")]) == 4
+    assert not any(frame.is_empty() for frame in stored_rows().values())
+    assert not text_files(factory)
+
+
+def break_database(factory: Factory, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("GIGACHAD_DATABASE_URL", f"postgresql:///none?host={factory.folder}")
+
+
+BROKEN_PARTS = {
+    "figures": (lambda factory, _: factory.refuses("failed", "broken", ACTION), [*TABLES, WORKSPACE_REVIEWS, REVIEW_TEXTS]),
+    "findings": (lambda factory, _: factory.refuses("failed", "broken", FINDINGS_ACTION), [REVIEW_FINDINGS]),
+    "texts": (lambda factory, _: factory.refuses("failed", "broken", TEXTS_ACTION), [REVIEW_TEXTS]),
+    "database": (break_database, [WORKSPACE_ROUNDS, TRANSLATIONS]),
+}
+
+
+@pytest.mark.parametrize(("break_part", "missing_tables"), BROKEN_PARTS.values(), ids=BROKEN_PARTS.keys())
+def test_a_failing_part_leaves_the_others_stored(
+    factory: Factory, pool: ConnectionPool, monkeypatch: pytest.MonkeyPatch, break_part: object, missing_tables: list[Table]
+) -> None:
+    break_part(factory, monkeypatch)
+
+    run = run_export()
+
+    assert run.returncode == 1
+    empty_tables = {table.name for table in (*TABLES, WORKSPACE_REVIEWS, *TEXT_TABLES) if scan(table).collect().is_empty()}
+    assert empty_tables == {table.name for table in missing_tables}
+
+
+def test_the_export_after_a_failed_part_asks_for_everything(factory: Factory) -> None:
+    export_successfully()
+    factory.refuses("failed", "broken", FINDINGS_ACTION)
+    assert run_export().returncode == 1
+    factory.answers(FINDINGS_SAMPLE, FINDINGS_ACTION)
+    factory.asked()
+
+    export_successfully()
+
+    assert factory.asked(FINDINGS_ACTION) == [{}]

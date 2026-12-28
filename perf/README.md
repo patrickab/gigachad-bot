@@ -119,7 +119,7 @@ One folder for all instances of the machine: `$GIGACHAD_PERF_DIR`, else `${XDG_S
 
 ## Factory records
 
-What the agent factory did: one row per finished wave, task, agent, review and gate run. They are not performance records:
+What the agent factory did: one row per finished wave, task, agent, review and gate run, and [what its reviews read and said](#reviews-and-translations). They are not performance records:
 
 - They are **kept for good**: no age or size limit, and `perf.compact` never touches them. A wave the factory forgets stays here
 - They lie apart, in `$GIGACHAD_FACTORY_RECORDS_DIR`, else `${XDG_STATE_HOME:-~/.local/state}/gigachad-bot/factory-records`, readable by the user only. `GIGACHAD_PERF_DIR` does not move them
@@ -127,8 +127,9 @@ What the agent factory did: one row per finished wave, task, agent, review and g
 
 **Export**: `uv run python -m perf.factory_export` (the backend runs it at start and hourly, never in a preview)
 
-- It asks for what ended since 7 days before the newest stored wave; for everything with `--all`, when nothing is stored, or after the factory's release changed
-- It exits 0 with one line when no factory is installed or its release lacks `figures.export`; any other failure exits non-zero and leaves the stored rows whole
+- It asks for what ended since 7 days before the newest stored wave; for everything with `--all`, when nothing is stored, or after the factory's release changed or a part failed
+- What it cannot ask it skips with one line and exit 0: no factory installed, an action its release lacks, `GIGACHAD_DATABASE_URL` unset as by hand
+- Any other failure leaves the stored rows whole and the other parts their turn, then exits non-zero
 
 **Read** through `perf.factory_records` only; the files are no interface:
 
@@ -142,6 +143,26 @@ sizes()  # per table: rows, bytes, oldest and newest row, bytes_per_week
 - Every row has `at` (when what it tells of ended), `release` (the factory release that computed it) and `exportedAt`
 - Join on `wave`, or on `task` (a task's id). Null means unknown, never 0
 - `bytes_per_week` is the growth over the last 4 weeks, null for a table that does not reach back that far
+
+### Reviews and translations
+
+Reviews are kept to be judged and run again. The tables are declared in `perf.review_records` and read with the same `scan`:
+
+| Table | One row per | Holds | From |
+|---|---|---|---|
+| `WORKSPACE_REVIEWS` | review of a workspace | model, cost, time, verdict, as `REVIEWS` for waves | factory |
+| `REVIEW_FINDINGS` | finding, at the review that raised it | the finding; for waves also answers, settlements, ruling, point | factory |
+| `REVIEW_TEXTS` | review that a reviewer ran | its prompt, patch and report | factory |
+| `WORKSPACE_ROUNDS` | ended review round of a workspace | what the agent, the reviewer and the user made of its findings | app's database |
+| `TRANSLATIONS` | translated round | request and raw answer of the cheap model, its cost and time | app's database |
+
+- All but `WORKSPACE_REVIEWS` lie in `texts/`: they **contain prompts and code**
+- **Deleting a session or a wave does not delete their rows here**, although its rounds and translations leave the database
+- `finding_outcomes()` tells for every finding, of waves and workspaces alike, the last answer, settlement and ruling; null where nobody said anything
+- Figures stand in the figure tables alone: join `REVIEW_TEXTS.id` and `REVIEW_FINDINGS.review` with the `id` of `REVIEWS` or `WORKSPACE_REVIEWS`
+- A `tree` names the code a review judged. It lies in the git of the reviewed repository on this machine only, kept by the ref `refs/factory/reviewed/<tree>`: `git ls-tree -r <tree>`, `git show <tree>:<path>`. Reviews from before that ref existed may have lost theirs
+- `TRANSLATIONS.commit` is the app's commit that stored the row; its schema named in `contract` is the one the answer had to fit
+- A text is fetched once; a finding, round or translation is written again only when it changed
 
 ## Reports over time
 
