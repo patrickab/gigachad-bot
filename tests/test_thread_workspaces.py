@@ -1,3 +1,5 @@
+"""Tests how agent threads are bound to factory workspaces: their turns, follow-ups and what the agent is told."""
+
 import asyncio
 from contextlib import nullcontext
 from datetime import timedelta
@@ -10,6 +12,7 @@ from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 from uuid import UUID
 
+from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
 import pytest
 
@@ -1510,7 +1513,19 @@ def test_a_task_told_with_a_refused_send_is_not_told_again(client, folders, fake
     assert sum("Build the chart." in text for text in fake_engine.added + fake_engine.injected) == 1
 
 
-def test_a_move_back_the_agent_did_not_hear_of_is_told_with_the_next_message(client, folders, fake_engine, factory):
+def _remove_turn(client: TestClient, monkeypatch: pytest.MonkeyPatch, thread_id: str) -> None:
+    async def remove_turn(_thread_id: str, turn: str, *_args: object) -> list[str]:
+        return [turn]
+
+    monkeypatch.setattr(engine, "remove_turn", remove_turn)
+    body = {"turn": "t1", "restoreFiles": False}
+    assert client.post(f"/api/threads/{thread_id}/remove-turn", json=body).status_code == 200
+
+
+@pytest.mark.parametrize("is_turn_removed", [False, True], ids=["kept", "after a removed turn"])
+def test_a_move_back_the_agent_did_not_hear_of_is_told_with_the_next_message(
+    client, folders, fake_engine, factory, monkeypatch, is_turn_removed
+):
     thread_id = _start(client, folders)
     factory.view["state"] = "landing"
     _send(client, thread_id, "what merges?")
@@ -1518,6 +1533,8 @@ def test_a_move_back_the_agent_did_not_hear_of_is_told_with_the_next_message(cli
     fake_engine.inject_failure = engine.EngineUnreached("down")
     assert _send(client, thread_id, "go on").status_code != 204
     fake_engine.inject_failure = None
+    if is_turn_removed:
+        _remove_turn(client, monkeypatch, thread_id)
     _send(client, thread_id, "go on")
     _send(client, thread_id, "and more")
 
@@ -1526,15 +1543,10 @@ def test_a_move_back_the_agent_did_not_hear_of_is_told_with_the_next_message(cli
 
 
 def test_a_session_is_told_again_that_it_reads_after_a_turn_was_removed(client, folders, fake_engine, factory, monkeypatch):
-    async def remove_turn(_thread_id: str, turn: str, *_args: object) -> list[str]:
-        return [turn]
-
-    monkeypatch.setattr(engine, "remove_turn", remove_turn)
     thread_id = _start(client, folders)
     factory.end("landed")
     _send(client, thread_id, "what changed?")
-    body = {"turn": "t1", "restoreFiles": False}
-    assert client.post(f"/api/threads/{thread_id}/remove-turn", json=body).status_code == 200
+    _remove_turn(client, monkeypatch, thread_id)
     _send(client, thread_id, "and why?")
 
     assert ["You now read the main checkout" in text for text in fake_engine.added] == [True, True]

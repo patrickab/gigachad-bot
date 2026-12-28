@@ -10,10 +10,10 @@ import {
   writeTestOverview,
 } from "../module-map/test-support.ts";
 import {
-  groupDirectories,
   readDirectoryViewTexts,
   type SizedDirectory,
 } from "./directory-views.ts";
+import { groupUpToTarget } from "./split.ts";
 
 beforeEach(() => {
   setTestEnvironment("MEMORY_STORE_ROOT", createTemporaryDirectory());
@@ -21,7 +21,7 @@ beforeEach(() => {
 
 afterEach(cleanUpTestWorld);
 
-test("groupDirectories keeps path order, opens a run before exceeding the target and leaves an oversized directory alone", () => {
+test("groupUpToTarget keeps path order, opens a run before exceeding the target and leaves an oversized directory alone", () => {
   const directories: SizedDirectory[] = [
     { path: "a", tokens: 40 },
     { path: "b", tokens: 50 },
@@ -31,11 +31,11 @@ test("groupDirectories keeps path order, opens a run before exceeding the target
     { path: "f", tokens: 90 },
   ];
 
-  const runs = groupDirectories(directories, 100);
+  const runs = groupUpToTarget(directories, 100);
 
   expect(runs.map((run) => run.map((directory) => directory.path))).toEqual([["a", "b"], ["c"], ["d"], ["e", "f"]]);
   expect(runs.flat()).toEqual(directories);
-  expect(groupDirectories([], 100)).toEqual([]);
+  expect(groupUpToTarget([], 100)).toEqual([]);
 });
 
 test("a directory's view text holds its files' notes, its subdirectories, its imports and its overview's version", async () => {
