@@ -1,6 +1,22 @@
 # `genai-host/src/factoryCli.ts`
 
-Runs one agent-factory action through its command line, for the callers in genai-host.
+Runs actions of the agent factory through its command line, for factory grants and finding explainers.
+
+genai-host imports no factory code, so the command line is its way into the factory.
+
+Consumes:
+- The `factory` command: AGENT_FACTORY_CLI, else `factory` on PATH
+
+Provides:
+- The action's result, or a `FactoryCliError` with the factory's code, `unavailable` when the command gave no answer
+
+Invariants:
+- The command is resolved anew per call, the same way as in src/lib/factory_client/factory_cli.py
+- The child gets `env: process.env`: without it Bun passes on variables this process removed, so the perf instance that recording removed would reach the factory's agents and tests
+- No error message quotes the command's stdout, which can hold a token
+
+Facts:
+- A call is given up after 30 seconds, because a grants call blocks a thread start
 
 ## Directory
 

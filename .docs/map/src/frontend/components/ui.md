@@ -8,7 +8,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 
 ## Boundaries
 
-- Imports nothing from `features/` or `app/`: only shared contexts, hooks, `lib/` and the chat-ui package; the message box's formulas use their own, looser copy of the math rule in `src/frontend/components/content/markdown/math.ts`
+- Imports nothing from `features/` or `app/`; the message box's formulas take their single-dollar rule and KaTeX loading from `src/frontend/components/content/markdown`
 - Some state that several features read is defined here and supplied from outside: the top bar's fit is measured by `top-bar/TopBar.tsx` and provided by the app shell
 - Any feature, app page or content viewer of the frontend may use these parts
 - The data table's props are a contract with plugins already written: add to them, never rename
@@ -30,7 +30,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
-| [`composerEditor/`](ui/composerEditor.md)              | Editor extensions for the message box: markdown colours, rendered formulas and typing aids while a draft is written. |
+| [`composerEditor/`](ui/composerEditor.md)              | Editor extensions for markdown text fields: colours, rendered formulas and typing aids while text is written. |
 | [`file-tree/`](ui/file-tree.md)                        | The shared tree widget for projects, files, sessions and diffs, with its open branches and in-place renaming. |
 | [`snap-view/`](ui/snap-view.md)                        | ? |
 | [`top-bar/`](ui/top-bar.md)                            | ? |
@@ -45,8 +45,8 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`ConnectionStatus.tsx`](ui/ConnectionStatus.tsx.md)   | Small status line telling the user the backend connection is connecting, reconnecting or offline. |
 | [`ContainerCard.tsx`](ui/ContainerCard.tsx.md)         | A collapsible card in a board column that groups other cards, with title, progress, description and meta line. |
 | [`DataTable.tsx`](ui/DataTable.tsx.md)                 | Sortable, filterable table over plain records, offered to plugin pages as their table. |
-| [`Dialog.tsx`](ui/Dialog.tsx.md)                       | The shell of small centered dialogs: dimmed backdrop, animated card and an icon-and-title header. |
-| [`Disclosure.tsx`](ui/Disclosure.tsx.md)               | A row with a chevron that opens and closes the content below it. |
+| [`Dialog.tsx`](ui/Dialog.tsx.md)                       | A yes/no question in a small dialog window, asked before a destructive action. |
+| [`Disclosure.tsx`](ui/Disclosure.tsx.md)               | The app's fold-out row with a chevron, and a static row that lines up with it. |
 | [`DocumentLoadState.tsx`](ui/DocumentLoadState.tsx.md) | The loading placeholder and the load error with Retry that document views show. |
 | [`EditorPage.tsx`](ui/EditorPage.tsx.md)               | The page of one entry that is edited in place, beside its list: a memory topic, a scheduled task. |
 | [`ElevatedContainer.tsx`](ui/ElevatedContainer.tsx.md) | A surface that gets a brighter fill the deeper it is nested, giving cards and panels consistent depth. |
@@ -54,7 +54,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`ErrorText.tsx`](ui/ErrorText.tsx.md)                 | Small red line for an error message, announced to screen readers; nothing when there is no error. |
 | [`Field.tsx`](ui/Field.tsx.md)                         | A form control with a small caption above it, in a regular and a compact spacing. |
 | [`FindBar.tsx`](ui/FindBar.tsx.md)                     | The app's find bar on Ctrl+F (Cmd+F), in place of the browser's: which the desktop app does not have. |
-| [`FloatingWindow.tsx`](ui/FloatingWindow.tsx.md)       | A large modal window floating over the app, and the animated panel that gives floating windows their look. |
+| [`FloatingWindow.tsx`](ui/FloatingWindow.tsx.md)       | The app's modal window with its shared header, and the animated panel that gives floating windows their look. |
 | [`IconButton.tsx`](ui/IconButton.tsx.md)               | The app's small square icon-only button with hover, focus and disabled looks. |
 | [`InlineConfirm.tsx`](ui/InlineConfirm.tsx.md)         | One-line yes/no question shown in place of a dialog, e.g. before deleting a row. |
 | [`InlineText.tsx`](ui/InlineText.tsx.md)               | Text the user edits in place: click to edit, Enter or leaving saves, Escape cancels. |

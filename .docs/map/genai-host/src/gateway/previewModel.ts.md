@@ -2,22 +2,24 @@
 
 Pins a genai-host's chat completions and agent threads to one model from the environment, so review previews stay cheap.
 
-A review preview runs its own genai-host on the shared Pi setup. The pin forces its chat completions and its agent engine onto one model without changing that setup.
+A review preview runs its own genai-host on the shared Pi setup. The pin puts its model calls on one cheap model without changing that setup, apart from models a person picks in a model menu there.
 
 Consumes:
 - GIGACHAD_PREVIEW_MODEL in the form <provider>/<model id>, read once at start
 - The completion bridge, asked whether it serves that model
 
 Provides:
-- The pinned model for the HTTP gateway and the engine bridge, undefined when nothing is pinned
+- The pinned model for the HTTP gateway, the engine bridge and the cheap questions, undefined when nothing is pinned
 
 Invariants:
-- Unset or empty: the bridge is not asked, so no Pi runtime is created
+- An unset or empty pin asks the bridge nothing, so no Pi runtime is created
 - A set value the bridge does not serve makes loading the module fail, so genai-host does not start instead of falling back
 
+State:
+- Picked models, in picked-models.json under GIGACHAD_TOOLS_STATE_DIR, in memory without it
+
 Facts:
-- The check is a top-level await: every module importing this one waits for it, and a catalogue that cannot be read also stops the start
-- A changed variable takes effect only after a restart
+- The check is a top-level await: every module importing this one waits for it
 
 ## Directory
 
