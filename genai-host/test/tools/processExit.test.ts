@@ -137,6 +137,14 @@ describe("an exit the engine cannot take now", () => {
     expect(engine.injectedKeys).toEqual([expect.any(String)]);
   });
 
+  test("refused as unavailable again and again by an engine that answers: the report ends", async () => {
+    const { engine, harness } = await terminalWithoutEngine("unavailable");
+    await waitFor("the last try", () => engine.refusedCount >= 5 || undefined);
+    await Bun.sleep(20 * POLL_INTERVAL_MS);
+    await harness.processTools.poll();
+    expect(engine.refusedCount).toBe(5);
+  });
+
   test("a refusal that a repeat cannot change ends the report", async () => {
     let refusedCount = 0;
     const injectContext = async () => {
