@@ -723,6 +723,9 @@ thread-workspaces).
       the same brief. It counts as one of the three reviews, and after the third, or with the merge on hold, the user decides
     - Approved: it fixes what is left, then the merge follows by itself, with the gates
     - Before it goes on it reports each finding as fixed, rejected or left open (`report_fixes`), which the popover links to the finding
+    - A finding the next review does not settle stays open under its id, and the popover shows the reviewer's reason. One the agent
+      had rejected and whose severity rejects needs the user's decision: the popover asks for it, the user answers the agent in the
+      chat, and the popover then shows the decision
     - An approval holds until the worktree or the target changes: asked for again after a called-off merge, the merge follows
       without a new review
   - **Going on by itself**: a task the user wants merged in several steps runs through without them. With each review the agent

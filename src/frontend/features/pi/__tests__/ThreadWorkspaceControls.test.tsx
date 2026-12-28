@@ -5,6 +5,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { ApiError, threadWorkspaceResource } from "@/lib/client"
+import { SEVERITIES } from "@/lib/domain/severities"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 
 const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), retryThreadWorkspace: vi.fn(), renameThreadWorkspace: vi.fn() }))
@@ -177,6 +178,58 @@ describe("ThreadWorkspaceControls", () => {
     fireEvent.mouseLeave(item("It waits for the save"))
     fireEvent.mouseEnter(item("Typo in header"))
     expect(faint()).toEqual(["The dialog closes too early", "It waits for the save"])
+  })
+
+  it("shows a finding the agent left open as open in the fix step, neither rejected nor fixed", async () => {
+    const [round] = FIXED
+    const leftOpen = { ...round.findings[0], answer: "left_open" as const, note: "Needs a new dependency" }
+    await renderControls({ ...OPEN, review_rounds: [{ ...round, findings: [leftOpen] }] })
+    openDetails()
+    const fixLine = await screen.findByRole("button", { name: /^Fix/ })
+    expect(fixLine).toHaveTextContent(/^Fix1 open2:00$/)
+    fireEvent.click(fixLine)
+    expect(screen.getByText("Needs a new dependency", { exact: false }).closest("[data-finding]")).toHaveTextContent(/^Left open: Needs a new dependency$/)
+  })
+
+  const [firstRound] = FIXED
+  const REJECTED = { ...firstRound.findings[0], severity: SEVERITIES[0], answer: "rejected" as const, note: "The save is instant" }
+  const KEPT_OPEN = { ...REJECTED, answer: null, note: null, kept_open_because: "A slow disk delays it" }
+
+  it.each<{ name: string; finding: Partial<typeof firstRound.findings[number]>; workspace?: ThreadWorkspace; needsDecision: boolean; decision: string | null }>([
+    { name: "kept open", finding: {}, needsDecision: false, decision: null },
+    { name: "disputed", finding: { is_disputed: true }, needsDecision: true, decision: null },
+    { name: "disputed, but merged", finding: { is_disputed: true }, workspace: LANDED, needsDecision: false, decision: null },
+    { name: "to be fixed", finding: { ruling: { must_fix: true, reason: "Users lose text" } }, needsDecision: false, decision: "You decided to fix it: Users lose text" },
+    { name: "waived", finding: { ruling: { must_fix: false, reason: "Rare enough" } }, needsDecision: false, decision: "You decided not to fix it: Rare enough" },
+  ])("shows how a carried-over finding stands: $name", async ({ finding, workspace = OPEN, needsDecision, decision }) => {
+    const carriedOver = { ...KEPT_OPEN, ...finding }
+    await renderControls({
+      ...workspace,
+      review_rounds: [{ ...firstRound, findings: [REJECTED] }, { ...firstRound, number: 2, summary: null, findings: [carriedOver], fix: null, fixed_at: null }],
+    })
+    openDetails()
+    await screen.findByRole("dialog", { name: "Workspace" })
+    const reviewLine = screen.getAllByRole("button", { name: /^Review.*3:07/ })[1]
+    expect(reviewLine.textContent?.includes("needs your decision")).toBe(needsDecision)
+    fireEvent.click(reviewLine)
+    const entry = screen.getByText("The dialog closes too early").closest("[data-finding]")!
+    expect(entry).toHaveTextContent("Still open for the reviewer: A slow disk delays it")
+    expect(entry.textContent?.includes("Needs your decision")).toBe(needsDecision)
+    expect(entry.textContent?.match(/You decided.*/)?.[0] ?? null).toBe(decision)
+  })
+
+  it("links a carried-over finding to its rejection in the round before", async () => {
+    await renderControls({
+      ...OPEN,
+      review_rounds: [{ ...firstRound, findings: [REJECTED, firstRound.findings[1]] }, { ...firstRound, number: 2, findings: [KEPT_OPEN], fix: null, fixed_at: null }],
+    })
+    openDetails()
+    await screen.findByRole("dialog", { name: "Workspace" })
+    for (const line of screen.getAllByRole("button", { name: /^Review.*3:07/ })) fireEvent.click(line)
+    const item = (text: string) => screen.getByText(text, { exact: false }).closest("[data-finding]")!
+    fireEvent.mouseEnter(item("A slow disk delays it"))
+    expect(item("The save is instant")).not.toHaveAttribute("data-faint")
+    expect(item("The name is right")).toHaveAttribute("data-faint")
   })
 
   it("shows a finding's whole text and path on a click", async () => {
