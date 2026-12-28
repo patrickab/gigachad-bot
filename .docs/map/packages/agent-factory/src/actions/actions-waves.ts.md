@@ -2,7 +2,7 @@
 
 Actions on waves, groups of tasks built on one branch: declare, extend, inspect, retry, change, message, cancel
 
-A wave is reviewed and merged once as a whole; it is given its tasks, or a goal from which its orchestrator agent works them out. The file checks parameters, hands over to the wave steps and shapes the answers. The list action also carries the session overview: tree, costs, agents and brainstorm.
+A wave is reviewed and merged once as a whole; it is given its tasks, or a goal from which its orchestrator agent works them out. The file checks parameters, hands over to the wave steps and shapes the answers. The list action also carries the session overview: waves, orchestrators, plans, agents with their costs, brainstorm and open workspaces.
 
 Consumes:
 - The wave domain's steps, one per operation

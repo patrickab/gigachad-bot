@@ -9,7 +9,7 @@ Consumes:
 - The plan's memory store: contracts and the list of scouts with their report paths; the index of the waves around this one is fetched by the runner and passed in
 - The repository map at the wave's base: its index goes into the system prompt, the views of the directories the goal names into the brief
 - The wave's log, its sync records and its coders' sessions, for what the orchestrator was not told yet
-- The `orchestration_done`, `wave_changelog` and `rule_on_findings` contracts of `agent-definitions/contracts`, the closing's check and recorder of `orchestration-closing.ts` and the rulings' check of `finding-rulings.ts`
+- The `orchestration_done`, `wave_changelog` and `rule_on_findings` contracts of `agent-definitions/contracts` and the closing's recorder of `orchestration-closing.ts`
 - The settings stored with the wave when it was declared, for its tier and models: a later change of the repository's settings does not reach it
 - The output notice rule of `task/output-limits.ts`, applied to a thread between two steps
 - The recorded commands of the wave, read only while a task's session says it is running, for the tests its coder repeats slowly without a pass
@@ -23,7 +23,7 @@ Provides:
 - A relay turn given its wave's standstill reads why, on which tasks, what helps and which waves wait, and records that standstill as told
 - The changelog entry of a reviewed wave, empty when the orchestrator gave no usable one, and its Markdown summary for the user, absent when it gave none; the summary alone where the caller says the repository keeps no changelog
 - The list of untold items, which also tells the runner whether a relay turn has something to say
-- The pool messages no settled turn was given (`waitingPoolMessages`), which confirms on the way those a turn was given and those the log holds as `message` events
+- The pool messages no settled turn was given (`waitingPoolMessages`), which confirms on the way those a turn was given
 - One `orchestrator_turn` run fact per launched turn, the changelog question asked outside the conversation included: what woke it, its own usage, whether it changed or told something
 
 Invariants:
@@ -47,7 +47,7 @@ Facts:
 - Planning turns and rulings on a block or the wave require a call of `orchestration_done`, a turn on disputed findings one of `rule_on_findings` and a changelog turn one of `wave_changelog`; on a relay turn the closing is optional, asked for only when the plan or its `plan_complete` changed
 - A closing is checked as it is handed over and recorded once the turn ended; a refused one goes back to the thread, and after the refusal limit the turn settles without a closing
 - A turn that lacks a required hand-over is asked for it once, then settles without it
-- A thread started without the contract's tool hands over by a JSON text instead
+- A turn that is to hand over on a thread started without the contract's tool ends failed
 - Entry and summary are asked in one question outside the conversation, answered in the shape of `wave_changelog`, without the turn lock or a launch event, so later turns pay nothing for it; a normal turn runs only when that gives no answer and a changelog is kept, and it asks for the entry alone
 - A changelog turn does not wait for a rate limit to reset, so that a used-up limit holds up no merge
 - A thread created without a step hook gets no output notice
@@ -55,12 +55,10 @@ Facts:
 - The coder's report is told whole; of a done task whose coder wrote on after its hand-over, both that hand-over and the final message
 - A report over the limit loses its middle, as what a hand-over leaves open stands at its beginning; the turn names the file with the whole text, because the orchestrator has no action that shows a task's messages
 - A handoff's time is that of the first hand-over since the coder's last question, so later rounds do not restart how long it has waited
-- A wave's brief names the unmerged waves whose commits its branch holds; one an earlier release started holds their changes in one stack commit, which the brief says because git log does not show their commits
-- A session that ran on a Pi process has no thread: a turn other than planning opens the new one with the last brief.md as written, whose task states may be old
+- A wave's brief names the built, unmerged waves of its repository whose commits its branch holds
 - A report of a repeated test is given only while its task is running: one whose streak or task ended before a turn was told is dropped
 - The brief holds no text of another wave's contracts or goal, unless this wave lists the contract itself: the agent reads them on demand
 - A relay turn of a wave not yet building logs no `orchestrated` event, though an accepted closing's decisions are stored: its orchestrating turn is still to come
-- A pool message handed over to an older runner as a `message` event is told from the log only: its confirmation may have been lost, so the pools can still offer it
 - A turn whose agent never started (engine unreachable, start refused) leaves no run fact, although its launch event is in the wave's log
 - Where a changelog is kept, a question that fails is followed by a changelog turn, so one entry can leave two run facts
 - When the session cannot be read after a turn, its fact has unknown usage and calls; the turn itself goes on

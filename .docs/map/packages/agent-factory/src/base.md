@@ -35,7 +35,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`card.ts`](base/card.ts.md)                                     | Defines the card: the one data shape in which every factory event is shown to people and clients. |
 | [`config.ts`](base/config.ts.md)                                 | Reads and checks a repository's factory.yaml and its role prompts, the rules a factory task is held to. |
 | [`control-group.ts`](base/control-group.ts.md)                   | Reads from Linux control groups how much CPU and memory the factory's processes use, and names those groups |
-| [`decision-ask.ts`](base/decision-ask.ts.md)                     | Defines how an agent asks its supervisor for a decision: the fields, their validation and the plain-text form. |
+| [`decision-ask.ts`](base/decision-ask.ts.md)                     | Defines the fields of a structured question an agent asks for a decision, and checks them. |
 | [`dependency-checkouts.ts`](base/dependency-checkouts.ts.md)     | Gives a wave's worktrees read-only checkouts of the other repositories its plan depends on. |
 | [`draft.ts`](base/draft.ts.md)                                   | Drafts a first factory.yaml for a repository from the shipped template. |
 | [`engine.ts`](base/engine.ts.md)                                 | Connects a factory process to the machine's Pi engine, the service that runs agent threads. |

@@ -397,7 +397,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── card.ts                       Defines the card: the one data shape in which every factory event is shown to people and clients.
 │   │   │   │   ├── config.ts                     Reads and checks a repository's factory.yaml and its role prompts, the rules a factory task is held to.
 │   │   │   │   ├── control-group.ts              Reads from Linux control groups how much CPU and memory the factory's processes use, and names those groups
-│   │   │   │   ├── decision-ask.ts               Defines how an agent asks its supervisor for a decision: the fields, their validation and the plain-text form.
+│   │   │   │   ├── decision-ask.ts               Defines the fields of a structured question an agent asks for a decision, and checks them.
 │   │   │   │   ├── dependency-checkouts.ts       Gives a wave's worktrees read-only checkouts of the other repositories its plan depends on.
 │   │   │   │   ├── draft.ts                      Drafts a first factory.yaml for a repository from the shipped template.
 │   │   │   │   ├── engine.ts                     Connects a factory process to the machine's Pi engine, the service that runs agent threads.
@@ -1755,7 +1755,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── FactoryRelease.tsx        Shows that the running factory is behind its master branch, with a button to promote it
 │   │   │   │   │   ├── FactorySidebar.tsx        The factory overview of a session: plans as a list or graph, what to decide and what was decided
 │   │   │   │   │   ├── InsightBlockers.tsx       Analytics views of what holds the agent factory up: failed tool calls, waiting time per role and the error log
-│   │   │   │   │   ├── InsightCharts.tsx         Small charts of the factory's analytics page: bars, box plots, stacked bars and a trend
+│   │   │   │   │   ├── InsightCharts.tsx         Charts and small shared parts of the factory's analytics page: bars, box plots, stacked bars and a trend
 │   │   │   │   │   ├── InsightContext.tsx        Analytics views of what fills each agent role's context and what orchestrating the work costs
 │   │   │   │   │   ├── InsightHandOvers.tsx      The analytics page's hand-overs (contract hand-over-figures): per role, how the turns that hand over a result went.
 │   │   │   │   │   ├── InsightRuntime.tsx        Analytics views of where the factory's running time went and how many agents worked in parallel

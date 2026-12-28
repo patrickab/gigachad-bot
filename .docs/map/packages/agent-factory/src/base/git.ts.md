@@ -12,10 +12,12 @@ Consumes:
 Provides:
 - Snapshots of a working tree as a tree or commit without touching its index, branch or files: untracked files included by default, on request exactly the files of the index with their working tree edits, one deleted only on disk kept as staged unless it is unmerged
 - A task's base: the stack commit it started on while the branch builds on it, it is not on the target and no merge brought in newer target commits; else the merge base, for a conflict task with its conflicting commit merged in and the markers left
+- The latest commit of the target branch that a head holds
 - The merge base of a branch and its target, a tree for a branch with a stack commit in its history, against which the predecessors' changes are none of the branch's
 - Diffs with lockfiles last and renames listed as two paths
 - A patch id that ignores line numbers: a rebase keeps it unless the lines around the change differ
 - Trees put together without a worktree: a merge with its conflicts, a tree with named files taken from another commit, deletions included, or a commit or tree with a caller's own change made in a scratch index
+- A merge without conflicts that takes one side's lines where both conflict, and that side's whole file where one side deleted it
 - The folders a factory release runs on: its package and its `workspace:` dependencies, direct and transitive, as a pathspec
 - A commit of two sides merged with conflict markers left, where factory.yaml in conflict is the first side's whole
 
@@ -36,7 +38,7 @@ Facts:
 - The release pathspec follows only `dependencies` with a `workspace:` version, not dev or optional ones, and throws for one that is no workspace member
 - Workspace patterns are understood only as a folder or `<folder>/*`
 - Whether a task's stack commit still exists is asked only after the ancestry check failed: a pruned one answers null, any other failure throws
-- A merge that prefers one side's lines still reports a file one side deleted and the other changed, and its tree holds the changed version whichever side is preferred
+- The bare tree merge, also when it prefers one side's lines, reports a file one side deleted and the other changed, and its tree holds the changed version whichever side is preferred
 - A conflict task's base is made anew on each call once its branch left the commit it started on: its tree is stable, its id is not
 
 ## Directory

@@ -2,6 +2,21 @@
 
 # 2026-12-28
 
+## chore(factory): run the landing checks as one gate
+
+*Interactive session*
+
+- Work lands sooner: the factory's landing checks now wait for processor cores once instead of twice
+- The desktop app is still built before landing whenever a change affects it
+- The factory report of 28 December is corrected: reviewers' larger context comes mostly from their newer model
+
+<details><summary>What changed</summary>
+
+- `merge_gates` in `factory.yaml` is the single `factory/gates.sh --reuse --with-changed-desktop`
+- The next factory round also measures reviewer context by model and wave size, and has notes on what else can move its figures
+
+</details>
+
 ## docs(perf): report the first agent factory round of 2026-12-28
 
 *Interactive session*

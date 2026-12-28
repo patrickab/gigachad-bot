@@ -5,11 +5,13 @@ Ready-made example data for the factory's tests, and the sample answers that gua
 Tests take tasks, waves, plans, agents, proofs and workspaces from here. The same fixtures make one full sample answer for each of ten published actions, and a second one of the slim brainstorm. From these a shape file is derived that catches a breaking change of an answer whose version was not raised.
 
 Consumes:
-- The factory's own pure builders (tree, agents table, brainstorm and work graphs, insights), so samples match real answers
+- The factory's own pure builders (agents table, brainstorm and work graphs, insights), so most samples match real answers
 - The answer versions
+- For the factory tree of a session: the state files of the test that asks for it
 
 Provides:
 - Default views with overridable fields for tests
+- The factory tree of a session as its Pi panel draws it, also over all its waves
 - One sample each of the wave list, brainstorm (whole and slim), brainstorm details, plan, insights, one workspace, the workspace list, the figures export and the two review exports; the other published answers, `map.agentView` among them, have none
 - The rule that regenerates the shape file
 
@@ -19,13 +21,13 @@ Invariants:
 
 Facts:
 - After a change here run `scripts/answer-samples.ts`: it writes `answer-samples.ts`, `answer-shapes.json` and the JSON samples of the figures and review exports
+- The samples of workspaces, `figures.export` and the review exports are typed by hand, so no builder keeps them like real answers
 - Sample values fix the committed types: a workspace's `releasesAt` is a string here although the factory answers null
 - Agents, commands and optional objects in the samples carry known figures on purpose: a path sampled only as null is committed as null, and a value there later counts as retyped
 - The figures export sample pairs a merged, covered wave where the figures are known with a cancelled, uncovered one where those that may be unknown are null
 - The review export samples use the review ids of the figures export sample, among them its workspace reviews, and include a review with no recorded text
 - Only the first wave of the insights sample has wake-ups, machine facts and kept task times; the second shows how a wave kept before them reads, with one launch by an earlier release so that the sample's comparison has a wave on both sides
-- The tree sample leaves workspace rows out on purpose, since the shape of the `now` rows is taken from wave rows
-- A wave that stands still is in the wave list's `waves` alone, not in its tree or plan
+- A wave that stands still is in the wave list's `waves` alone, not in its plan
 - The insights sample's standstill figure is written in by hand, since neither of its waves stood still and its key paths would be missing from the shape
 - A single workspace answer carries no version field; its version is taken from the version table
 - The slim and the details sample come from the brainstorm sample with its building plan marked done, since the whole sample has no ended plan; its plan nodes there wait for nothing, else the slim answer would keep a wave of the ended plan and its committed shape hold more than plans

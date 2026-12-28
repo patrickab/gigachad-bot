@@ -9,8 +9,6 @@ Consumes:
 - From its caller: how to wake a supervisor session, the engine to look up and inject into a session, and where errors go
 - The notifier's decision whether a notice starts a turn
 - The pool messages waiting for posts, and which session supervises a post, both asked through `notify/supervisor-inbox.ts`
-- The handover of waiting pool messages to a live wave runner of an older release (`wave/older-messages.ts`), which says whether it handed any over
-- The takeover of messages an older release stored by plan name (`notify/older-plan-messages.ts`)
 
 Provides:
 - One delivery per look that claimed notices: their briefs whole for the agent, one line of limited length for the transcript; notices of made retries get a delivery of their own
@@ -19,8 +17,7 @@ Provides:
 - Delivery to engine sessions only while their own process is gone, no binding exists and the engine knows the session
 - A pool message is a wake of its own that starts a turn, keyed by the message, in the order they came; one that failed holds back the later ones of its look
 - A closed session gets a delivery record while a pool message waits for it, so that an engine session without a process is woken; not while a live process delivers any message to that session
-- A poke of the wave of an orchestrator for whom a waking message waits; a plain message pokes nothing, unless it was handed over to a live runner of an older release
-- The repetition of the takeover of an older release's messages: at the start of each look at waiting messages
+- A poke of the wave of an orchestrator for whom a waking message waits; a plain message pokes nothing
 - A coder's waiting message signals its live runner or starts one for a task at rest that it takes up (`wave/coder-delivery.ts`), on arrival and at each look
 
 Invariants:
@@ -28,8 +25,6 @@ Invariants:
 - Starts and stops run one after another, so a removal during a start is applied by the next pass
 - Claims of notices are given back only after a `conflict`, where the engine added nothing; a pool message is given back after any failure, as its key keeps the engine from adding it twice
 - A delivery record is dropped once nothing of the session is open or the engine does not know the session
-- The handover comes before the poke, both when a message arrives and at each look, so that an older runner finds the message in its log
-- The takeover runs before the waiting posts are read, so the same look serves what it posted; its failure is reported and does not keep the look from running
 
 State:
 - In memory: one notifier per served session, and the briefs of the look being sent
@@ -40,6 +35,7 @@ Facts:
 - The transcript line must stay within the tool server's limit for wake lines, or the wake is refused
 - A wake already begun when the binding goes is not called back
 - A session whose file went stays listed until its notifier has stopped, so stopping the whole delivery meanwhile waits for it too
+- A supervisor whose workspace is outside a git repository gets no repository, silently; any other failure to find it is reported, and plans' waves without a declaring session then give it no notice
 - Engine session delivery watches no repository, so origin-less plan waves stay with the supervisors open there
 - The look at waiting messages runs 5 s after the start, the last arrived message or the 60 s tick, so that an open session's own notifier takes the message first; it delivers nothing to a session itself
 - A post whose supervisor cannot be found out is reported as an error at each look; the other posts are still served
