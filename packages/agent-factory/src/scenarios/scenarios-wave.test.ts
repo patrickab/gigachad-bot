@@ -2,7 +2,7 @@
 import { expect } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { events, scenario, verdict, write, writesNamed } from "./scenario-kit.ts";
+import { events, scenario, verdict, waveTask, write, writesNamed } from "./scenario-kit.ts";
 import { readWave } from "../wave/wave-store.ts";
 import { readRunFacts } from "../base/run-facts.ts";
 
@@ -125,7 +125,7 @@ scenario(
         { key: "y", title: "feat: edit b", request: "EDIT b.txt", after: ["x"], review: true },
       ],
     });
-    const taskOf = async (key: string) => (await c.act("waves.get", { id: wave.id })).wave.tasks.find((task: { key: string }) => task.key === key);
+    const taskOf = (key: string) => waveTask(c, wave.id, key);
     await c.until(async () => (await readWave(wave.id)).fold.tasks.some((task) => task.key === "y" && task.started));
     expect((await taskOf("x")).state).not.toBe("done");
     writeFileSync(join(c.dir, "release"), "");

@@ -2,7 +2,7 @@
 import { expect } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { askSupervisor, bash, scenario, verdict, write, type Case, type Script } from "./scenario-kit.ts";
+import { askSupervisor, bash, scenario, verdict, waveTask, write, type Case, type Script } from "./scenario-kit.ts";
 
 /**
  * Task x writes `a.txt` and `b.txt`; the target gets a conflicting `a.txt` once x merged into the wave's central branch, while
@@ -31,7 +31,7 @@ async function startConflicting(c: Case, conflictMet: PromiseWithResolvers<void>
     { key: "y", title: "feat: nothing", request: "HOLD" },
   ];
   const { wave } = await c.act("waves.start", { tag: "s6", title: "feat: wave", request: "review", tasks });
-  const stateOf = async (key: string) => (await c.act("waves.get", { id: wave.id })).wave.tasks.find((task: { key: string }) => task.key === key)?.state;
+  const stateOf = async (key: string) => (await waveTask(c, wave.id, key))?.state;
   await c.until(async () => (await stateOf("x")) === "done");
   writeFileSync(join(c.repo, "a.txt"), "main\n");
   c.git("commit", "--quiet", "-am", "main's a");
@@ -60,7 +60,7 @@ const askingConflict = conflicting(false);
 scenario("S6 a cancelled conflict task blocks the wave, its central branch and the target stay", askingConflict.script, async (c) => {
   const wave = await startConflicting(c, askingConflict.conflictMet);
   await c.wait({ wave: wave.id });
-  const asking = (await c.act("waves.get", { id: wave.id })).wave.tasks.find((task: { key: string }) => task.key === "conflict-1");
+  const asking = await waveTask(c, wave.id, "conflict-1");
   expect(asking.state).toBe("waiting_answer");
   const main = c.git("rev-parse", "main");
   await c.act("tasks.cancel", { id: asking.taskId });
