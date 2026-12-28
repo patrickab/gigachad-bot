@@ -11,6 +11,7 @@
  *     - an explainer: every finding real, rated and explained
  *     - another call with `writes` is an overviews scout, any other a notes scout
  *   - A writing scout of the kind `stillRunningKind` writes its pages, but is never seen to end
+ *   - It lists that it takes typed answers: a scout asked by a contract hands over a value, the explainer a JSON block
  *   - A scout asked for findings reports one, titled "Found by <kind of scout>"
  * - repo-map's store root (MEMORY_STORE_ROOT) and the system temp directory (TMPDIR) point into the test's world
  */
@@ -31,6 +32,7 @@ import {
   playFactory,
   playRepomix,
   runningScoutReply,
+  typedAnswer,
   writeExecutable,
   writeScoutNotes,
   writeScoutOverview,
@@ -640,8 +642,8 @@ async function playScout({ params }: FactoryCall): Promise<FactoryReply> {
   const listPath = /`([^`]*known-findings\.txt)`/.exec(params.task)?.[1];
   const scoutKind = exploringKind ?? (isCheckScout(params) ? `check-${pageKind}` : pageKind);
   knownFindingsByKind.set(scoutKind, listPath === undefined ? null : readFileSync(listPath, "utf8"));
-  if (exploringKind !== undefined) return finishedScoutReply({ report: exploringReport(exploringKind, params) });
-  if (isCheckScout(params)) return finishedScoutReply({ report: await checkReport(`check-${pageKind}`, params) });
+  if (exploringKind !== undefined) return finishedScoutReply(exploringAnswer(exploringKind, params));
+  if (isCheckScout(params)) return finishedScoutReply(typedAnswer(await checkAnswer(`check-${pageKind}`, params)));
 
   factoryCalls.push(pageKind);
   if (pageKind === "overviews") await writeScoutOverviews(params, new Set(omittedPaths));
@@ -650,12 +652,12 @@ async function playScout({ params }: FactoryCall): Promise<FactoryReply> {
   return finishedScoutReply({ usage: { cost: 0.5 } });
 }
 
-async function checkReport(kind: string, params: ScoutParams): Promise<string> {
+async function checkAnswer(kind: string, params: ScoutParams): Promise<Record<string, unknown>> {
   const listedPaths = listedItemsOf(params);
   factoryCalls.push([kind, ...listedPaths].join(" "));
   const pages = [];
   for (const path of listedPaths) if (!omittedPaths.includes(path)) pages.push(await verdictOf(path));
-  return blockReport({ pages, documentation: [], ...findingsBy(kind, params) });
+  return { pages, documentation: [], ...findingsBy(kind, params) };
 }
 
 async function verdictOf(path: string): Promise<Record<string, unknown>> {
@@ -666,20 +668,23 @@ async function verdictOf(path: string): Promise<Record<string, unknown>> {
   return { path, verdict: "corrected", errors: [error], absolutes: [] };
 }
 
-function exploringReport(kind: ExploringScoutKind, params: ScoutParams): string {
+/** What the scout leaves: an omitted one a blank report alone. */
+function exploringAnswer(kind: ExploringScoutKind, params: ScoutParams): { report: string; answer?: unknown } {
+  const nothing = { report: "" };
   const isOmitted = (item: string) => omittedPaths.includes(item);
   const items = kind === "decoupling" ? listedItemsOf(params) : kind === "explain" ? givenFindingIds(params) : [];
   factoryCalls.push([kind, ...items].join(" "));
   switch (kind) {
     case "workflow-list":
-      return isOmitted(kind) ? "" : blockReport({ workflows: [{ name: "Load", description: "Loads.", paths: ["src/a.ts"] }] });
+      return isOmitted(kind) ? nothing : typedAnswer({ workflows: [{ name: "Load", description: "Loads.", paths: ["src/a.ts"] }] });
     case "workflow":
-      return isOmitted("Load") ? "" : blockReport(findingsBy(kind, params));
+      return isOmitted("Load") ? nothing : typedAnswer(findingsBy(kind, params));
     case "decoupling":
-      return items.some(isOmitted) ? "" : blockReport(findingsBy(kind, params));
+      return items.some(isOmitted) ? nothing : typedAnswer(findingsBy(kind, params));
     case "explain": {
       const explainedIds = items.filter((id) => !isOmitted(id));
-      return blockReport({ findings: explainedIds.map((id) => ({ id, outcome: "real", reason: "Seen.", gain: "high", complexity: "small", explanation: EXPLANATION })) });
+      const outcomes = explainedIds.map((id) => ({ id, outcome: "real", reason: "Seen.", gain: "high", complexity: "small", explanation: EXPLANATION }));
+      return { report: blockReport({ findings: outcomes }) };
     }
   }
 }
@@ -689,7 +694,7 @@ function givenFindingIds(params: ScoutParams): string[] {
   return params.task.split("\n", 1)[0]!.match(/finding-\d+/g)!;
 }
 
-/** The report's list of findings, for a scout that is asked for one. */
+/** The answer's list of findings, for a scout that is asked for one. */
 function findingsBy(kind: string, params: ScoutParams): Record<string, unknown> {
   if (!params.task.includes('"findings"')) return {};
   const finding = {
@@ -704,15 +709,21 @@ function writeFactoryOfSeparateProcesses(): void {
   writeExecutable(
     join(binDirectory, "factory"),
     `#!${process.execPath}
-import { blockReport, finishedScoutReply, holdingVerdict, isCheckScout, listedItemsOf, writeScoutNotes, writeScoutOverviews } from ${JSON.stringify(testSupportPath)};
+import {
+  finishedScoutReply, holdingVerdict, isCheckScout, listedItemsOf, START_LISTING, typedAnswer, writeScoutNotes, writeScoutOverviews,
+} from ${JSON.stringify(testSupportPath)};
 
 if (process.argv[2] === "scouts.get") process.exit(1);
+if (process.argv[2] === "actions") {
+  console.log(JSON.stringify(START_LISTING));
+  process.exit(0);
+}
 const params = JSON.parse(await Bun.stdin.text());
-let report = null;
-if (isCheckScout(params)) report = blockReport({ pages: listedItemsOf(params).map(holdingVerdict), documentation: [] });
+let left = {};
+if (isCheckScout(params)) left = typedAnswer({ pages: listedItemsOf(params).map(holdingVerdict), documentation: [] });
 else if (params.params.writes === undefined) await writeScoutNotes(params, new Set());
 else await writeScoutOverviews(params, new Set());
-console.log(JSON.stringify(finishedScoutReply({ report }).answer));
+console.log(JSON.stringify(finishedScoutReply(left).answer));
 `,
   );
 }

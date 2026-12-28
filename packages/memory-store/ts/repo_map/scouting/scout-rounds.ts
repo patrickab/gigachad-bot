@@ -6,6 +6,8 @@
  *   and a ScoutPass, whose `prepare` writes the delivery and whose `missedOf` checks through repo-map
  *   - `scouts.start` without `wait` answers at once; `scouts.get` with `wait` answers after at most 15 minutes, also for
  *     a scout that still runs, so it is repeated until the scout ended or SCOUT_TIME_LIMIT_MS is over
+ *   - `actions scouts.start --json` lists the params a start takes. It is asked once per `runScoutJobs`, and only when a
+ *     request names a contract for its answer: without `answer` among them the request ends with the rules for a JSON block
  * - Provides `runScoutJobs` to the notes, overviews and check passes and to the exploring passes; the last two also use
  *   `awaitScout` for a scout started earlier, and `mapWithConcurrency` to keep the limit when they await several
  * - Invariants:
@@ -18,9 +20,11 @@
  *   - Retries start only after every first run returned and was checked; a retry delivers into
  *     `<deliveryDirectory>-retry`; nothing written is ever undone
  *   - Every request of a round is prepared before its first scout starts, so a `prepare` error fails before any scout runs
- *   - `scouts.start` takes the scout's type, its task and that type's params; `writes` is among them exactly when the
- *     request carries it, and an explainer's params name the repository alone
+ *   - `scouts.start` takes the scout's type, its task, the name of its answer's contract and that type's params;
+ *     `writes` is among those exactly when the request carries it, and an explainer's params name the repository alone
  */
+import type { AgentContract } from "agent-definitions/contracts";
+import { jsonBlockRules } from "../../plugin-kit.ts";
 import type { ScoutRun } from "./types.ts";
 
 export const MAX_CONCURRENT_SCOUTS = 4;
@@ -29,9 +33,13 @@ export const SCOUT_TIME_LIMIT_MS = 60 * 60 * 1000;
 const FINAL_SCOUT_STATES = ["done", "failed", "cancelled"];
 const UNKNOWN_SCOUT_CODE = "not_found";
 
-/** What one scout is asked for. concern: its task. role: its type, default scout. writes and length (of the report, default brief): of a scout only. */
+/**
+ * What one scout is asked for. concern: its task, without a word on the form of a typed answer. answer: the contract of that
+ * answer, default none. role: its type, default scout. writes and length (of the report, default brief): of a scout only.
+ */
 export interface ScoutRequest {
   concern: string;
+  answer?: AgentContract<unknown>;
   writes?: string[];
   length?: "brief" | "normal" | "full";
   role?: "scout" | "explainer";
@@ -82,6 +90,8 @@ interface FactoryScout {
   interrupted: boolean;
   usage: { cost?: number } | null;
   report: string | null;
+  /** Absent from an older factory. */
+  answer?: unknown;
 }
 
 /** The parts of the factory's `--call` answer this module reads. */
@@ -90,10 +100,17 @@ interface FactoryAnswer {
   error?: { code: string; message: string };
 }
 
+/** The parts of the factory's listing of `scouts.start` this module reads. */
+interface StartListing {
+  params: { properties: { answer?: unknown } };
+}
+
 /** The params of `scouts.start`, sent as JSON on stdin. */
 interface ScoutStartParams {
   type: NonNullable<ScoutRequest["role"]>;
   task: string;
+  /** The name of a contract. */
+  answer?: string;
   /** The params of the type. */
   params: {
     repo: string;
@@ -116,7 +133,9 @@ interface CommandOutput {
 
 /** One scout per job, checked; then one retry per job with missed paths whose scout ended, for those paths only, checked again. Outcomes in job order. */
 export async function runScoutJobs(pass: ScoutPass, jobs: readonly ScoutJob[]): Promise<JobOutcome[]> {
-  const firstAttempts = await runScoutRound(pass, jobs);
+  let listing: Promise<boolean> | undefined;
+  const takesTypedAnswers = (): Promise<boolean> => (listing ??= listsTypedAnswers(pass.factoryCommand));
+  const firstAttempts = await runScoutRound(pass, jobs, takesTypedAnswers);
 
   const needsRetry = (attempt: ScoutAttempt) => attempt.missed.length > 0 && !attempt.run.mayStillRun;
   const retriedJobIndices = jobs.flatMap((_, jobIndex) => (needsRetry(firstAttempts[jobIndex]) ? [jobIndex] : []));
@@ -124,7 +143,7 @@ export async function runScoutJobs(pass: ScoutPass, jobs: readonly ScoutJob[]): 
     paths: firstAttempts[jobIndex].missed,
     deliveryDirectory: `${jobs[jobIndex].deliveryDirectory}-retry`,
   }));
-  const retryAttempts = await runScoutRound(pass, retryJobs);
+  const retryAttempts = await runScoutRound(pass, retryJobs, takesTypedAnswers);
   const retryAttemptByJobIndex = new Map(retriedJobIndices.map((jobIndex, retryIndex) => [jobIndex, retryAttempts[retryIndex]]));
 
   return jobs.map((job, jobIndex) => {
@@ -141,9 +160,18 @@ export function awaitScout(factoryCommand: string, scoutId: string): Promise<Sco
 }
 
 /** Prepares every job, then runs its scouts at most MAX_CONCURRENT_SCOUTS at once; attempts in job order. */
-async function runScoutRound(pass: ScoutPass, jobs: readonly ScoutJob[]): Promise<ScoutAttempt[]> {
+async function runScoutRound(
+  pass: ScoutPass,
+  jobs: readonly ScoutJob[],
+  takesTypedAnswers: () => Promise<boolean>,
+): Promise<ScoutAttempt[]> {
   const requests: ScoutRequest[] = [];
-  for (const job of jobs) requests.push(await pass.prepare(job.paths, job.deliveryDirectory));
+  for (const job of jobs) {
+    const request = await pass.prepare(job.paths, job.deliveryDirectory);
+    const { answer } = request;
+    const needsJsonBlock = answer !== undefined && !(await takesTypedAnswers());
+    requests.push(needsJsonBlock ? askingForJsonBlock(request, answer) : request);
+  }
   const jobIndices = jobs.map((_, jobIndex) => jobIndex);
   return mapWithConcurrency(jobIndices, MAX_CONCURRENT_SCOUTS, async (jobIndex) => {
     const { paths } = jobs[jobIndex];
@@ -151,6 +179,10 @@ async function runScoutRound(pass: ScoutPass, jobs: readonly ScoutJob[]): Promis
     const missed = await pass.missedOf(paths, run);
     return { run, missed };
   });
+}
+
+function askingForJsonBlock(request: ScoutRequest, contract: AgentContract<unknown>): ScoutRequest {
+  return { ...request, answer: undefined, concern: [request.concern, ...jsonBlockRules(contract)].join("\n") };
 }
 
 async function runScout(pass: ScoutPass, paths: readonly string[], request: ScoutRequest): Promise<ScoutRun> {
@@ -163,9 +195,9 @@ async function runScout(pass: ScoutPass, paths: readonly string[], request: Scou
 }
 
 function startParamsOf(request: ScoutRequest, repositoryDir: string): ScoutStartParams {
-  const { concern: task, role: type = "scout", length = "brief", writes } = request;
+  const { concern: task, answer, role: type = "scout", length = "brief", writes } = request;
   const params = type === "explainer" ? { repo: repositoryDir } : { repo: repositoryDir, length, writes };
-  return { type, task, params };
+  return { type, task, answer: answer?.name, params };
 }
 
 /** Waits until the scout ended; gives up once `deadlineMs` (epoch) is over or a wait fails. */
@@ -193,6 +225,7 @@ function endedRun(scout: FactoryScout): ScoutRun {
     failure,
     costDollars: scout.usage?.cost ?? null,
     report: failure === null ? scout.report : null,
+    answer: failure === null ? (scout.answer ?? null) : null,
     mayStillRun: false,
   };
 }
@@ -204,7 +237,18 @@ function failureOf(scout: FactoryScout): string | null {
 }
 
 function failedRun(scoutId: string | null, failure: string, mayStillRun: boolean): ScoutRun {
-  return { scoutId, failure, costDollars: null, report: null, mayStillRun };
+  return { scoutId, failure, costDollars: null, report: null, answer: null, mayStillRun };
+}
+
+/** Whether `scouts.start` takes the name of an answer's contract; any other outcome of the listing counts as an older factory. */
+async function listsTypedAnswers(factoryCommand: string): Promise<boolean> {
+  try {
+    const { exitCode, stdout } = await runFactoryCommand(factoryCommand, ["actions", "scouts.start", "--json"], "");
+    const { params } = JSON.parse(stdout) as StartListing;
+    return exitCode === 0 && params.properties.answer !== undefined;
+  } catch {
+    return false;
+  }
 }
 
 /** The scout a factory call answers, or why it answered none. */
@@ -215,7 +259,7 @@ async function callFactory(
 ): Promise<FactoryScout | FailedCall> {
   let output: CommandOutput;
   try {
-    output = await runFactoryCommand(factoryCommand, action, params);
+    output = await runFactoryCommand(factoryCommand, [action, "-", "--call"], JSON.stringify(params));
   } catch (error) {
     return { failure: `cannot start ${factoryCommand}: ${(error as Error).message}`, code: null };
   }
@@ -225,15 +269,11 @@ async function callFactory(
   return answer?.result?.scout ?? { failure: `factory printed no parsable answer: ${output.stdout.trim()}`, code: null };
 }
 
-async function runFactoryCommand(
-  factoryCommand: string,
-  action: string,
-  params: ScoutStartParams | ScoutWaitParams,
-): Promise<CommandOutput> {
-  const factory = Bun.spawn([factoryCommand, action, "-", "--call"], {
+async function runFactoryCommand(factoryCommand: string, args: readonly string[], input: string): Promise<CommandOutput> {
+  const factory = Bun.spawn([factoryCommand, ...args], {
     // env: the current process.env, so a PATH changed at run time is the one that finds the command
     env: process.env,
-    stdin: new Blob([JSON.stringify(params)]),
+    stdin: new Blob([input]),
     stdout: "pipe",
     stderr: "pipe",
   });

@@ -232,7 +232,7 @@ function recordedPass(
       return { concern: [brief, ...retryLines(findingIds, reasons)].join("\n"), role: "explainer" };
     },
     jobOf: (findingIds) => ({ kind: "explain", findingIds: [...findingIds], commit }),
-    accept: (job, answer, scoutId) => applyAnswer(exploration, store, job, answer, scoutId),
+    accept: (job, { report }, scoutId) => applyAnswer(exploration, store, job, report, scoutId),
   };
 }
 
