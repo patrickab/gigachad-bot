@@ -1005,6 +1005,8 @@ async def test_open_file_frame_scrolls_to_its_line_and_leader_v_answers_a_forwar
 
 
 SHIFT_ENTER, CTRL_ENTER = b"\x1b[13;2u", b"\x1b[13;5u"  # what the browser sends, Neovim reads them as <S-CR> and <C-CR>
+# Also read by the frontend's tests of the notebook text
+NOTEBOOK_TEXT_CASES = json.loads((Path(__file__).parent / "support" / "notebook_text_cases.json").read_text())
 NOTEBOOK_TEXT = "# %%\nimport os\nx = 1\n\n# %% [markdown]\n# # Title\n\n# %%\nprint(os.sep)\n"
 
 
@@ -1054,6 +1056,33 @@ def test_only_a_notebook_text_beside_a_notebook_under_the_file_roots_gets_a_buff
     expected = (tmp_path / "project").resolve() / named if named else None
     assert neovim_route.notebook_buffer(roots, str(tmp_path / path)) == expected
     assert neovim_route.notebook_buffer(roots, "project/nb.ipynb.py") is None  # relative
+
+
+@pytest.mark.parametrize("case", NOTEBOOK_TEXT_CASES["extensions"], ids=lambda case: repr(case["extension"]))
+def test_the_extensions_the_browser_gives_a_notebook_text_are_accepted(tmp_path, case):
+    (tmp_path / "nb.ipynb").write_text("{}")
+    buffer_name = neovim_route.notebook_buffer(mounted_roots(tmp_path), f"{tmp_path}/nb.ipynb{case['extension']}")
+    assert (buffer_name is not None) == case["isAccepted"]
+
+
+@requires_nvim
+async def test_a_cell_starts_at_the_same_lines_as_in_the_browser(neovim_home, tmp_path):
+    cases = NOTEBOOK_TEXT_CASES["cellMarkers"]
+    # A cell magic hides the diagnostics of its cell, so the line after each case is reported only when the case starts a cell
+    lines = [line for case in cases for line in ("# %%", "%%bash", case["line"], "echo")]
+    report_every_line = """
+        local buffer, namespace = vim.api.nvim_get_current_buf(), vim.api.nvim_create_namespace("test")
+        vim.api.nvim_buf_set_lines(buffer, 0, -1, false, ...)
+        local diagnostics = {}
+        for row = 0, vim.api.nvim_buf_line_count(buffer) - 1 do diagnostics[row + 1] = { lnum = row, col = 0, message = "error" } end
+        vim.diagnostic.set(namespace, buffer, diagnostics)
+        return vim.tbl_map(function(diagnostic) return diagnostic.lnum end, vim.diagnostic.get(buffer))
+    """
+    async with _notebook_text(neovim_home, _notebook(tmp_path)[1]) as session:
+        reported_rows = await session._rpc.request("nvim_exec_lua", report_every_line, [lines])
+
+    starting = [case["line"] for index, case in enumerate(cases) if index * 4 + 3 in reported_rows]
+    assert starting == [case["line"] for case in cases if case["startsCell"]]
 
 
 @requires_nvim

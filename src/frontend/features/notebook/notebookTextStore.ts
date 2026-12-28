@@ -1,37 +1,31 @@
-/**
- * The notebook as one plain text (percent format, `notebookText.ts`) for Neovim, held per Neovim session.
- *
- * - The Jupyter model stays the single source of truth, the text is its projection without outputs
- * - The model is watched only while it is bound and a follower listens
- */
+/** Keeps the plain text of an open notebook in step with Neovim: hands out every change of the notebook and applies what Neovim saves. */
 import { notebookOf, type SharedNotebookLike } from "./notebookSync"
 import { applyNotebookText, cellAtLine, modelText } from "./notebookText"
 
 /** Quiet time after a model change before followers get the new text. */
 export const NOTEBOOK_TEXT_DELAY_MS = 150
 
-/** A buffer extension the backend accepts. */
+/** The extensions the backend accepts (`_NOTEBOOK_TEXT` of routes/neovim.py, tests/support/notebook_text_cases.json). */
 const EXTENSION = /^\.[A-Za-z0-9]{1,8}$/
 
 export interface NotebookTextState {
-  /** `metadata.language_info.file_extension` when it matches /^\.[A-Za-z0-9]{1,8}$/, else ".py". Fixed while bound. */
+  /** The extension of the notebook's language, ".py" when it names none the backend accepts. Fixed while bound. */
   readonly extension: string
-  /** The text last handed to Neovim: at bind, by a handout to followers, by `save`. */
+  /** The text last handed to Neovim. */
   readonly text: string
 }
 
 export interface NotebookTextStore {
-  /** React (`useSyncExternalStore`): called after every change of `state()`. */
   subscribe(onChange: () => void): () => void
   /** Null while no model is bound. The same object until it changes. */
   state(): NotebookTextState | null
-  /** Bind the notebook's model. `persist` writes it at once, false when that failed. `run` runs the cell at an index. Returns the unbind. */
+  /** Bind the notebook's model, returns the unbind. `persist` resolves false when writing the file failed, `run` runs the cell at an index. */
   bind(model: SharedNotebookLike, persist: () => Promise<boolean>, run: (index: number) => void): () => void
-  /** Hand every change of the model's text to `push`, debounced by NOTEBOOK_TEXT_DELAY_MS. Returns the stop. */
+  /** Hand every change of the notebook's text that Neovim did not make to `push`, returns the stop. */
   follow(push: (text: string) => void): () => void
-  /** Apply Neovim's text to the model, persist, resolve with the stored text. */
+  /** Apply Neovim's text to the notebook and store it, resolves with the stored text. Refused when the notebook changed since the text was handed out. */
   save(text: string): Promise<string>
-  /** Run the cell holding the 1-based `line` of the text the last `save` resolved with. */
+  /** Run the cell at the 1-based `line` of the text last saved. */
   runAt(line: number): void
 }
 
@@ -64,7 +58,6 @@ export function createNotebookTextStore(): NotebookTextStore {
     binding.state = { ...binding.state, text }
     notify()
   }
-  // Hand the model's text to the followers when it is not the one they last got
   const handOut = () => {
     clearTimeout(timer)
     if (!bound) return
@@ -77,8 +70,7 @@ export function createNotebookTextStore(): NotebookTextStore {
     clearTimeout(timer)
     timer = setTimeout(handOut, NOTEBOOK_TEXT_DELAY_MS)
   }
-  // Watch the bound model's updates exactly while someone follows
-  const watch = () => {
+  const watchWhileFollowed = () => {
     const target = bound && followers.size > 0 ? bound.model : null
     if (target === watched) return
     clearTimeout(timer)
@@ -97,36 +89,36 @@ export function createNotebookTextStore(): NotebookTextStore {
       const binding = { model, persist, run, state: { extension: extensionOf(model), text: modelText(model) } }
       bound = binding
       saved = null
-      watch()
+      watchWhileFollowed()
       notify()
       return () => {
         if (bound !== binding) return
         bound = null
         saved = null
         clearTimeout(timer)
-        watch()
+        watchWhileFollowed()
         notify()
       }
     },
     follow(push) {
       followers.add(push)
-      watch()
+      watchWhileFollowed()
       handOut()
       return () => {
         followers.delete(push)
-        watch()
+        watchWhileFollowed()
       }
     },
     async save(edited) {
       const binding = bound
       if (!binding) throw new Error("The notebook is not loaded")
-      // The model moved on since the text was handed out: applying it would silently revert that change
+      // Applying the text would silently revert the newer change
       if (modelText(binding.model) !== binding.state.text) {
         handOut()
         throw new Error("The notebook changed, write again")
       }
       applyNotebookText(binding.model, edited)
-      // Before the persist: the update it caused is no news to Neovim, which saved it
+      // Before the persist, so the change is not handed back to Neovim, which made it
       setText(binding, modelText(binding.model))
       if (!(await binding.persist())) throw new Error("Saving the notebook failed")
       const stored = modelText(binding.model)
