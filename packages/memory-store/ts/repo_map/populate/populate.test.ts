@@ -685,14 +685,10 @@ function writeFactoryOfSeparateProcesses(): void {
     join(binDirectory, "factory"),
     `#!${process.execPath}
 import {
-  finishedScoutReply, holdingVerdict, isCheckScout, listedItemsOf, START_LISTING, typedAnswer, writeScoutNotes, writeScoutOverviews,
+  finishedScoutReply, holdingVerdict, isCheckScout, listedItemsOf, typedAnswer, writeScoutNotes, writeScoutOverviews,
 } from ${JSON.stringify(testSupportPath)};
 
 if (process.argv[2] === "scouts.get") process.exit(1);
-if (process.argv[2] === "actions") {
-  console.log(JSON.stringify(START_LISTING));
-  process.exit(0);
-}
 const params = JSON.parse(await Bun.stdin.text());
 let left = {};
 if (isCheckScout(params)) left = typedAnswer({ pages: listedItemsOf(params).map(holdingVerdict), documentation: [] });
