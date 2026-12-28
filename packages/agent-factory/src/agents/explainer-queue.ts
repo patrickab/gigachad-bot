@@ -19,9 +19,9 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { MemoryStoreError } from "memory-store";
 import {
-  applyExplainerReport, explainerBrief, finishCleanUp, leftToCleanUp, listExplorations, MAX_CLEANED_TOGETHER, MAX_EXPLAINED_TOGETHER, parseExplainerReport,
+  applyExplainerReport, explainerBrief, finishCleanUp, leftToCleanUp, listExplorations, MAX_CLEANED_TOGETHER, MAX_EXPLAINED_TOGETHER, readExplainerAnswer,
   readFindings, readReportedFindings, recordExplainFailure, REPORTED_EXPLORATION, requestedCleanUp, waitingForExplanation,
-  type ExplainerReport, type ExplainerRun, type Finding,
+  type AgentAnswer, type ExplainerReport, type ExplainerRun, type Finding,
 } from "memory-store/exploration";
 import { errorText, ifMissing, writeAtomic } from "../base/util.ts";
 
@@ -52,8 +52,8 @@ export interface ExplainerAgent {
   headCommit(): Promise<string>;
   /** Starts it on `brief` and answers its id, by which a later process finds it. */
   start(brief: string): Promise<string>;
-  /** Its whole answer once it ended; rejects saying why there is none. */
-  answer(id: string): Promise<string>;
+  /** What it left once it ended; rejects saying why there is nothing. */
+  answer(id: string): Promise<AgentAnswer>;
 }
 
 export interface Clock {
@@ -238,7 +238,7 @@ async function runOutcome(
       id = await agent.start(await explainerBrief(current.run));
       await writeQueueRecord(dir, { ...record, current: { ...current, agent: id } });
     }
-    return { agent: id, report: parseExplainerReport(await agent.answer(id)) };
+    return { agent: id, report: readExplainerAnswer(await agent.answer(id)) };
   } catch (error) {
     return { agent: id, failure: errorText(error) };
   }
