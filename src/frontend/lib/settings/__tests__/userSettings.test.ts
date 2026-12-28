@@ -1,5 +1,6 @@
+// Per-user settings against a faked API: what is shown, cached and stored, also when saves and loads cross.
 import { act, renderHook, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { fetchUserSettings, updateUserSettings } from "@/lib/client"
 import { startupThemeScript } from "@/lib/theme/startupTheme"
 import { loadUserSettings, setUserSetting, useUserSetting, useUserSettingsReady } from "../userSettings"
@@ -13,20 +14,10 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
 const cache = () => JSON.parse(localStorage.getItem("user-settings") ?? "null")
 
 beforeEach(() => {
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => { stored.set(key, value) },
-    removeItem: (key: string) => { stored.delete(key) },
-    key: (index: number) => [...stored.keys()][index] ?? null,
-    get length() { return stored.size },
-  })
   document.documentElement.className = ""
   vi.mocked(fetchUserSettings).mockReset().mockResolvedValue({})
   vi.mocked(updateUserSettings).mockReset().mockImplementation(async (changes) => changes)
 })
-
-afterEach(() => { vi.unstubAllGlobals() })
 
 describe("user settings", () => {
   it("gives the default until set, then the value, stored on the server and in the cache", async () => {
@@ -77,11 +68,11 @@ describe("user settings", () => {
   })
 
   it("keeps a change made while the load is in flight", async () => {
-    let answer: (value: object) => void = () => {}
-    vi.mocked(fetchUserSettings).mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    const answer = Promise.withResolvers<Awaited<ReturnType<typeof fetchUserSettings>>>()
+    vi.mocked(fetchUserSettings).mockReturnValue(answer.promise)
     const loaded = loadUserSettings()
     setUserSetting("plan_tree_view", "timeline")
-    answer({ plan_tree_view: "figures", neovim: true })
+    answer.resolve({ plan_tree_view: "figures", neovim: true })
     await loaded
     expect(cache()).toEqual({ plan_tree_view: "timeline", neovim: true })
   })
@@ -98,13 +89,13 @@ describe("user settings", () => {
   })
 
   it("drops a change whose save failed while the load is in flight", async () => {
-    let answer: (value: object) => void = () => {}
-    vi.mocked(fetchUserSettings).mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    const answer = Promise.withResolvers<Awaited<ReturnType<typeof fetchUserSettings>>>()
+    vi.mocked(fetchUserSettings).mockReturnValue(answer.promise)
     vi.mocked(updateUserSettings).mockRejectedValueOnce(new Error("offline"))
     const loaded = loadUserSettings()
     await act(async () => setUserSetting("plan_tree_view", "timeline"))
     expect(updateUserSettings).toHaveBeenCalledOnce()
-    answer({ plan_tree_view: "figures" })
+    answer.resolve({ plan_tree_view: "figures" })
     await loaded
     expect(cache()).toEqual({ plan_tree_view: "figures" })
   })
@@ -130,13 +121,13 @@ describe("user settings", () => {
   })
 
   it("keeps a change still being stored over a load that starts meanwhile", async () => {
-    let answerStore: (value: object) => void = () => {}
-    vi.mocked(updateUserSettings).mockReturnValue(new Promise((resolve) => { answerStore = resolve }))
+    const store = Promise.withResolvers<Awaited<ReturnType<typeof updateUserSettings>>>()
+    vi.mocked(updateUserSettings).mockReturnValue(store.promise)
     await act(async () => setUserSetting("diff_layout", "split"))
     vi.mocked(fetchUserSettings).mockResolvedValue({ diff_layout: "unified" })
     await loadUserSettings()
     expect(cache()).toEqual({ diff_layout: "split" })
-    await act(async () => answerStore({ diff_layout: "split" }))
+    await act(async () => store.resolve({ diff_layout: "split" }))
     await loadUserSettings()
     expect(cache()).toEqual({ diff_layout: "unified" })
   })

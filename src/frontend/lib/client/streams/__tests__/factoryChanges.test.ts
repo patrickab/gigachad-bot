@@ -62,8 +62,12 @@ describe("observeFactoryChanges", () => {
   })
 
   it("never overlaps a listener's runs: notices meanwhile become one more run after its rest", async () => {
-    const finish: (() => void)[] = []
-    const listener = vi.fn(() => new Promise<void>((resolve) => { finish.push(resolve) }))
+    const runs: PromiseWithResolvers<void>[] = []
+    const listener = vi.fn(() => {
+      const run = Promise.withResolvers<void>()
+      runs.push(run)
+      return run.promise
+    })
     const notice = () => latestSocket().receive({ type: "factory_changed" })
     const stop = observeFactoryChanges(listener)
     latestSocket().open()
@@ -74,13 +78,13 @@ describe("observeFactoryChanges", () => {
     notice()
     expect(listener).toHaveBeenCalledTimes(1)
 
-    finish[0]()
+    runs[0].resolve()
     await vi.advanceTimersByTimeAsync(REST_MS - 1)
     expect(listener).toHaveBeenCalledTimes(1)
     await vi.advanceTimersByTimeAsync(1)
     expect(listener).toHaveBeenCalledTimes(2)
 
-    finish[1]()
+    runs[1].resolve()
     await vi.advanceTimersByTimeAsync(60_000)
     expect(listener).toHaveBeenCalledTimes(2)
     stop()
