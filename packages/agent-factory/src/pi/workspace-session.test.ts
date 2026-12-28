@@ -5,6 +5,7 @@
  */
 import { expect, mock, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
+
 import { join } from "node:path";
 import type { ExtensionContext, TurnEndEvent } from "@earendil-works/pi-coding-agent";
 import { callAction } from "../actions/namespaces.ts";
@@ -15,6 +16,7 @@ import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { syncMovedTarget } from "../workspace/target-moved-runner.ts";
 import { landWorkspace } from "../workspace/workspace-land.ts";
 import { findWorkspace, isTurnRunning, updateWorkspace } from "../workspace/workspaces.ts";
+import { commit } from "../wave/wave-test-kit.ts";
 import { createWorkspaceSession } from "./workspace-session.ts";
 
 const runners = useInProcessRunners();
@@ -30,12 +32,6 @@ async function openWorkspace(): Promise<{ repo: string; id: string; path: string
   return { repo, id, path: path! };
 }
 
-function commitTo(repo: string, file: string, text: string): void {
-  writeFileSync(join(repo, file), text);
-  git(repo, "add", "-A");
-  git(repo, "commit", "--quiet", "-m", `edit ${file}`);
-}
-
 test("a running turn keeps outside syncs away, syncs at its step, and lets them in again once it rests", async () => {
   const { repo, path } = await openWorkspace();
   const ctx = contextIn(path);
@@ -43,14 +39,14 @@ test("a running turn keeps outside syncs away, syncs at its step, and lets them 
   await session.sessionStart(ctx);
   await session.agentStart(ctx);
 
-  commitTo(repo, "b.txt", "b\n");
+  commit(repo, "b.txt", "b\n", "edit b");
   await syncMovedTarget(repo, "main");
   expect(existsSync(join(path, "b.txt"))).toBe(false);
   expect(await session.turnEnd(stepEnd, ctx)).toBeUndefined();
   expect(existsSync(join(path, "b.txt"))).toBe(true);
 
   await session.rest();
-  commitTo(repo, "c.txt", "c\n");
+  commit(repo, "c.txt", "c\n", "edit c");
   await syncMovedTarget(repo, "main");
   expect(existsSync(join(path, "c.txt"))).toBe(true);
 });
@@ -61,7 +57,7 @@ test("a conflict at the last step carries the run on", async () => {
   const session = createWorkspaceSession();
   await session.agentStart(ctx);
   writeFileSync(join(path, "a.txt"), "workspace a\n");
-  commitTo(repo, "a.txt", "target a\n");
+  commit(repo, "a.txt", "target a\n", "edit a");
 
   const result = await session.turnEnd(stepEnd, ctx);
   await session.rest();
@@ -133,7 +129,7 @@ test("the last of two sessions to rest catches up with a move both turns kept aw
   const [origin, fork] = [createWorkspaceSession(), createWorkspaceSession()];
   await origin.agentStart(contextOf("origin"));
   await fork.agentStart(contextOf("fork"));
-  commitTo(repo, "b.txt", "b\n");
+  commit(repo, "b.txt", "b\n", "edit b");
   await origin.turnEnd(stepEnd, contextOf("origin"));
   await fork.turnEnd(stepEnd, contextOf("fork"));
   expect(existsSync(join(path, "b.txt"))).toBe(false);
@@ -150,7 +146,7 @@ test("a turn that ended aborted catches up once it rests", async () => {
   const ctx = contextIn(path);
   const session = createWorkspaceSession();
   await session.agentStart(ctx);
-  commitTo(repo, "b.txt", "b\n");
+  commit(repo, "b.txt", "b\n", "edit b");
   await session.turnEnd({ ...stepEnd, outcome: "aborted" } as unknown as TurnEndEvent, ctx);
 
   await session.rest();

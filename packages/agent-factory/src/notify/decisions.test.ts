@@ -17,6 +17,7 @@ import { writeTask } from "../task/tasks.ts";
 import { pendingNotices, taskNotice, type NoticeWave } from "./notify.ts";
 import { appendWaveEvent, createWave, readWave } from "../wave/wave-store.ts";
 import { useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
+import { declaration } from "../wave/wave-test-kit.ts";
 
 useInProcessPools();
 useCoreFixture();
@@ -29,7 +30,7 @@ async function writeWave(origin: string | null, goal?: string): Promise<string> 
   waveCount += 1;
   const id = `52000000-${RUN}-4000-8000-${String(waveCount).padStart(12, "0")}`;
   const repo = makeRepo(true, `repo-orchestrate-${waveCount}`);
-  await createWave({ id, repo, tag: `orchestrate/w${waveCount}`, plan: null, title: "feat: Wave", request: "review it", branch: `main-orchestrate-${waveCount}`, target: "main", base: "abc", origin, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, goal });
+  await createWave(declaration(id, { repo, tag: `orchestrate/w${waveCount}`, plan: null, origin, goal }));
   return id;
 }
 

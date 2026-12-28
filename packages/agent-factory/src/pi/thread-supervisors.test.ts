@@ -11,8 +11,8 @@ import { join } from "node:path";
 import type { WakeContext } from "harness-bridge/tools";
 import { pendingMessages } from "../agents/message-client.ts";
 import { caseSerial, caseTests, restoreEnv, until } from "../base/base-test-kit.ts";
-import { TASK_ENTRY } from "../task/core-test-kit.ts";
-import { writeTask } from "../task/tasks.ts";
+import { TASK_ENTRY, writeSession } from "../task/core-test-kit.ts";
+import { writeTask, type TaskRecord } from "../task/tasks.ts";
 import { EngineError, type InjectedContext, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
 import { deliveryRecordPath, readDeliveryRecord, supervisorBindingPath, type DeliveryRecord, type SupervisorBinding } from "../agents/tool-server.ts";
 import { postMessage } from "../agents/message-client.ts";
@@ -23,6 +23,7 @@ import { claimMessages } from "../notify/supervisor-inbox.ts";
 import { coderSeat } from "../wave/coder-seat.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, createWave } from "../wave/wave-store.ts";
+import { declaration } from "../wave/wave-test-kit.ts";
 import * as cliCalls from "../actions/factory-call.ts";
 import { startNotifier } from "../actions/notifier.ts";
 import { startEngineSessionDelivery, startMessageReactions, startThreadSupervisors, type MessageReactions } from "../actions/thread-supervisors.ts";
@@ -59,17 +60,16 @@ const BLOCKED = { type: "custom", customType: "factory-state", data: { state: "b
 /** A task started by `origin` whose session holds `entries`. */
 async function taskOf(n: number, origin: string, entries: readonly object[]): Promise<void> {
   const sessionDir = join(process.env.PI_CODING_AGENT_DIR!, "factory", "sessions", "repo");
-  const sessionId = `session-${caseSerial()}-${n}`;
-  mkdirSync(sessionDir, { recursive: true });
-  writeFileSync(join(sessionDir, `2026-01-01T00-00-00-000Z_${sessionId}.jsonl`), [TASK_ENTRY, ...entries].map((entry) => `${JSON.stringify(entry)}\n`).join(""));
-  await writeTask({ id: taskId(n), repo: join(scratch, "repo"), branch: `task-${n}`, title: `task ${n}`, sessionId, sessionDir, createdAt: "2026-01-01T00:00:00.000Z", tag: "team/a", plan: null, wave: null, origin });
+  const record: TaskRecord = { id: taskId(n), repo: join(scratch, "repo"), branch: `task-${n}`, title: `task ${n}`, sessionId: `session-${caseSerial()}-${n}`, sessionDir, createdAt: "2026-01-01T00:00:00.000Z", tag: "team/a", plan: null, wave: null, origin };
+  writeSession(record, [TASK_ENTRY, ...entries]);
+  await writeTask(record);
 }
 
 const blockedTaskOf = (n: number, origin: string): Promise<void> => taskOf(n, origin, [BLOCKED]);
 
 /** A merged wave of a plan, declared by `origin`: its notice only informs. */
 async function mergedPlanWaveOf(n: number, origin: string): Promise<void> {
-  await createWave({ id: taskId(n), repo: join(scratch, "repo"), tag: `p/w${n}`, plan: "repo/p", title: `wave ${n}`, request: "", branch: `wave-${n}`, target: "main", base: "0".repeat(40), contracts: [], origin, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+  await createWave(declaration(taskId(n), { repo: join(scratch, "repo"), tag: `p/w${n}`, plan: "repo/p", origin }));
   await appendWaveEvent(taskId(n), { kind: "stage", stage: "merged", reason: null });
 }
 
