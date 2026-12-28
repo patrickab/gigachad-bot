@@ -9,7 +9,8 @@
 //   not use it: `lifecycle.test.ts`, `openElsewhere.test.ts`, and `moveSession.test.ts`, where a Pi left behind is found
 // Works with `ServiceSettings.processDirectory` of `src/pi/service/server.ts`.
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readFile, symlink, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, mkdtemp, readFile, symlink } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
@@ -30,7 +31,8 @@ type Directories = { agentDir: string; stateDir: string };
 export async function startQuietService({ agentDir, stateDir, piCommand = fakePiNativeCommand() }: Directories & { piCommand?: string[] }): Promise<void> {
   const processDirectory = processDirectoryOf(stateDir);
   await mkdir(processDirectory, { recursive: true });
-  await writeFile(join(processDirectory, "uptime"), "0 0");
+  const uptimeFile = join(processDirectory, "uptime");
+  if (!existsSync(uptimeFile)) await symlink("/proc/uptime", uptimeFile);
   process.env.BUN_GC_TIMER_DISABLE = "1";
   const connection = await connectService({ agentDir, stateDir, piCommand, processDirectory });
   await connection.close();
@@ -51,8 +53,16 @@ export async function showProcess(stateDir: string, pid: number): Promise<void> 
  * Runs `action` while an orphaned stand-in for a terminal Pi in `workspace` holds the session file `file` by argv, seen
  * by the quiet service of `stateDir`.
  */
-export async function whileTerminalPiHolds(
+export function whileTerminalPiHolds(
   { file, workspace, stateDir }: { file: string; workspace: string; stateDir: string },
+  action: () => Promise<void>,
+): Promise<void> {
+  return whileTerminalPiRuns({ piArguments: ["--session", file], workspace, stateDir }, action);
+}
+
+/** Runs `action` while such a stand-in runs in `workspace` with `piArguments`; without any it names no session. */
+export async function whileTerminalPiRuns(
+  { piArguments = [], workspace, stateDir }: { piArguments?: string[]; workspace: string; stateDir: string },
   action: () => Promise<void>,
 ): Promise<void> {
   const piProgram = join(await mkdtemp(`${stateDir}-stand-in-`), "pi");
@@ -60,7 +70,7 @@ export async function whileTerminalPiHolds(
   // Started through a shell that exits at once: the stand-in is no descendant of the test or the service.
   const { stdout } = await execFileAsync(
     "sh",
-    ["-c", '"$@" </dev/null >/dev/null 2>&1 & echo $!', "sh", piProgram, "-e", STAND_IN_CODE, "--session", file],
+    ["-c", '"$@" </dev/null >/dev/null 2>&1 & echo $!', "sh", piProgram, "-e", STAND_IN_CODE, ...piArguments],
     { cwd: workspace },
   );
   const standInPid = Number(stdout.trim());

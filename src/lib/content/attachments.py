@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from lib.content import extract_queue
 from lib.content.attachment_materialize import (
     OnMarkdown,
+    extraction_lock,
     is_library_pdf,
     materialize,
     replace_library_pdf,
@@ -243,8 +244,10 @@ class ChatUploads:
         return pdf_path
 
     def _store_parsed(self, filename: str, pdf_path: Path, md_path: Path, images_dir: Path) -> AttachResult:
-        if is_library_pdf(self._assets, filename, pdf_path.read_bytes()):
-            store_library_output(self._assets, pdf_path.stem, md_path, images_dir)
+        content = pdf_path.read_bytes()
+        with extraction_lock(filename):
+            if is_library_pdf(self._assets, filename, content):
+                store_library_output(self._assets, pdf_path.stem, md_path, images_dir)
         return AttachResult(name=filename, mime=mime_for(filename), parsedMd=md_path.read_text(encoding="utf-8"))
 
     def stored_key(self, filename: str) -> str | None:

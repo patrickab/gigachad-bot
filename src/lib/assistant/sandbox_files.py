@@ -16,14 +16,15 @@ from typing import Any
 
 from lib.content.chat_store import ChatStore
 from lib.content.sandbox_store import SandboxStore
+from lib.foundation.file_lock import async_file_lock
 from lib.storage.asset_store import AssetStore
 from lib.storage.data_store import DataStore, StorageNotFoundError
 from lib.storage.storage_namespace import DEFAULT_SANDBOX_SCOPE, sandbox_asset
 
 PLOTLY_MEDIA_TYPE = "application/vnd.plotly.v1+json"
 _SCOPES = (DEFAULT_SANDBOX_SCOPE, "workspace_agent", "sandbox_plot")
-# Serializes stores against garbage collection in this process: both leave the event loop between store reads and writes.
-_files_lock = asyncio.Lock()
+# Keeps every backend worker from storing a file while another deletes the unused ones.
+FILES_LOCK = "sandbox-files"
 
 
 class SandboxFiles:
@@ -46,7 +47,7 @@ class SandboxFiles:
             if not self._assets.list(key):
                 self._assets.write("sandbox", key, content, mime=mime)
 
-        async with _files_lock:
+        async with async_file_lock(FILES_LOCK):
             await asyncio.to_thread(store)
         return key
 
@@ -56,20 +57,20 @@ class SandboxFiles:
         if not chat_id:
             raise ValueError("chat_id must not be empty")
         for scope in _SCOPES:
-            async with _files_lock:
+            async with async_file_lock(FILES_LOCK):
                 # Store IO blocks on Postgres, so it runs off the event loop.
                 shas = await asyncio.to_thread(SandboxStore(self._data_store, scope=scope).delete_chat_state, chat_id)
-                await self._delete_unused(shas)
+                await asyncio.to_thread(self._delete_unused, shas)
 
     async def delete_unused_assets(self, shas: set[str]) -> None:
         """Delete the files among *shas* that no sandbox record names and no stored chat shows."""
-        async with _files_lock:
-            await self._delete_unused(shas)
+        async with async_file_lock(FILES_LOCK):
+            await asyncio.to_thread(self._delete_unused, shas)
 
-    async def _delete_unused(self, shas: set[str]) -> None:
+    def _delete_unused(self, shas: set[str]) -> None:
         if not shas:
             return
-        for sha256 in await asyncio.to_thread(self._unused, shas):
+        for sha256 in self._unused(shas):
             with suppress(StorageNotFoundError):
                 self._assets.delete(sandbox_asset(sha256))
 

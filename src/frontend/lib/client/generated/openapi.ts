@@ -1506,7 +1506,7 @@ export interface paths {
          *       a named one answers 404 instead
          *     - Engine down answers 503 before any link changes
          *     - A PDF answers where its extracted text is, or that the extraction is pending (G3)
-         *     - Two tabs opening a file at once share one new thread
+         *     - Two tabs opening a file at once share one new thread, also when different workers serve them
          */
         post: operations["post_chat_api_workbench_chat_post"];
         delete?: never;

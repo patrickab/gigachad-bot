@@ -77,7 +77,7 @@ def effects(monkeypatch, tmp_path: Path) -> list[str]:
         monkeypatch.setattr(engine, name, call)
 
     changes = ("send", "interrupt", "set_model", "set_pinned", "rename_thread", "set_archived", "delete_thread", "command")
-    for name in (*changes, "answer_dialog"):
+    for name in (*changes, "require_deletable", "answer_dialog"):
         fake_engine(name)
     fake_engine("inject", "t1")
     fake_engine("rewind")
