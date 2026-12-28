@@ -1,10 +1,4 @@
-/**
- * @vitest-environment node
- *
- * Tests for the api.ts HTTP-helper refactor: post/put/patch/del/fileForm
- * are not exported, so we assert behavior through the exported endpoints that
- * use them. We stub global `fetch` and inspect the resulting URL + RequestInit.
- */
+// @vitest-environment node
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 
 import * as api from "../api"
@@ -49,9 +43,9 @@ describe("api.ts — fileForm helper", () => {
     const form = init.body as FormData
     expect(form.get("file")).toBeInstanceOf(File)
     expect((form.get("file") as File).name).toBe("x.pdf")
-    // JSON helpers must NOT set Content-Type on FormData (browser sets the boundary).
+    // The browser sets it, with the boundary
     expect(new Headers(init.headers).get("Content-Type")).toBeNull()
-    // A hung backend (the dev reloader keeps its socket) must not hang a chip forever.
+    // A hung backend must not hang the upload forever
     expect(init.signal).toBeInstanceOf(AbortSignal)
   })
 

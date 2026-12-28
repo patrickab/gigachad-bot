@@ -1,9 +1,4 @@
-// Raw HTML tags the markdown renderer shows as text: tags its sanitizer would drop, and allowed tags left unpaired.
-// - Without it `<skill>` vanishes (the sanitizer strips unknown elements) and a lone `<b>` bolds the rest of a paragraph
-// - A `<details>` with its summary may stay open: its end is still streaming in, the browser closes it
-// - Tags pair across the sibling `html` nodes of one markdown parent: remark splits `<b>x</b>` into two inline nodes
-// - Only the `<` is escaped, as `&lt;`: rehype-raw (Streamdown's default chain) turns it back into text
-// - LaTeXMarkdown.tsx passes the tag names of Streamdown's sanitize schema, so both agree on what is allowed
+// Shows raw HTML tags as text that would otherwise vanish (`<skill>`) or format the rest of a paragraph (a lone `<b>`).
 
 const TAG = /<(\/?)([a-zA-Z][\w-]*)(?:\s[^<>]*)?>/g
 const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"])
@@ -54,6 +49,7 @@ function literalTagsOf(tags: TagToken[], allowedTags: ReadonlySet<string>): Set<
   }
   open.forEach((unclosed) => {
     const next = tags[tags.indexOf(unclosed) + 1]
+    // Its end may still be streaming in, the browser closes it
     const isOpenToggle = unclosed.name === "details" && next?.name === "summary" && !literal.has(next) && !open.includes(next)
     if (!isOpenToggle) literal.add(unclosed)
   })
@@ -68,7 +64,10 @@ function escapeAt(value: string, tagStarts: number[]): string {
   return escaped
 }
 
-/** `htmlValues`, one markdown parent's raw HTML in order, with every tag that must show as text escaped. */
+/**
+ * `htmlValues` with every tag that must show as text escaped.
+ * They are all raw HTML of one markdown parent, in order: remark splits `<b>x</b>` into two of them.
+ */
 export function escapeLiteralTags(htmlValues: string[], allowedTags: ReadonlySet<string>): string[] {
   const tags = htmlValues.flatMap(tagsOf)
   const literal = literalTagsOf(tags, allowedTags)

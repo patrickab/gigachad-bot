@@ -37,6 +37,7 @@ Invariants:
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](../features/factory/panel/useBrainstorm.ts.md)
 - [`src/frontend/features/memory/useMemoryLibrary.ts`](../features/memory/useMemoryLibrary.ts.md)
 - [`src/frontend/features/navigation/SidebarContext.tsx`](../features/navigation/SidebarContext.tsx.md)
+- [`src/frontend/features/navigation/TabManager.tsx`](../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/factory/FactoryOverview.tsx`](../features/pi/factory/FactoryOverview.tsx.md)
 - [`src/frontend/features/pi/factory/ThreadItemPage.tsx`](../features/pi/factory/ThreadItemPage.tsx.md)
@@ -51,14 +52,14 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useStore`](#interface-useStore) | function | ×25 | ×40 | `select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds,… | `src/frontend/hooks/useStore.ts:7-10` |
+| [`useStore`](#interface-useStore) | function | ×26 | ×41 | `select` must return a primitive or a reference the value holds, never a new object. | `src/frontend/hooks/useStore.ts:8-11` |
 
 <a id="interface-useStore"></a>
 
-**`useStore`** · `src/frontend/hooks/useStore.ts:7-10` · function · ×25 files · ×40 uses
+**`useStore`** · `src/frontend/hooks/useStore.ts:8-11` · function · ×26 files · ×41 uses
 
 ```ts
 export function useStore<T, S = T>(store: Pick<Store<T>, "get" | "subscribe">, select: (value: T) => S = (value) => value as unknown as S): S
 ```
 
-`select(value)` of `store`, re-rendering when it changes. `select` returns a primitive or a reference the value holds, never a new object.
+`select` must return a primitive or a reference the value holds, never a new object.

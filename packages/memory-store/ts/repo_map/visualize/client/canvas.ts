@@ -1,34 +1,6 @@
 /**
- * The centre canvas (region `#canvas`): the repository as nested circles on an infinite canvas with semantic zoom,
- * its legend (which doubles as the state filter), the imports switch, the fit control and focus mode.
- *
- * - Own Canvas2D renderer: force-graph missed 60 fps with semantic zoom at a large TypeScript monorepo's size (about 6,300 nodes)
- *   and its layout was neither stable nor order independent. Draws only on demand (one frame per change), culls what
- *   lies outside the view and batches circles and edges per colour
- * - Layout: canvas-lib.ts's circle packing, computed once per topology; a reload with the same nodes and edges keeps
- *   the layout and the camera and only takes the new states
- * - Semantic zoom: a directory is open while its circle is drawn at least `OPEN_RADIUS_PX` large; a folded directory
- *   stands for everything below it (`refold`). Because the open set only grows with the zoom, its size identifies it
- *   and folding reruns only when that count changes
- * - Imports fold coarser than nodes: a directory's imports resolve to its content only once its children lie
- *   `EDGE_CHILD_SPACING_PX` apart on screen, else they end at the directory's circle; one weighted edge per pair.
- *   A frame draws at most `EDGE_BUDGET` of them (heaviest first). Long lines are what a frame cannot afford in number
- * - Highlight: the selection (else the hovered node) shows what it imports (filled arrowheads, ring on the circle) and
- *   what imports it (open arrowheads, ring just outside), in two colours named in the legend; a selection dims
- *   everything else. A directory stands for the files below it. No dashes: SwiftShader rasterises dashed lines and
- *   rings so slowly that a hub's neighbourhood took 50-100 ms a frame. The highlight's imports are aggregated at
- *   the node fold, so a neighbour folded in a cluster lights up the cluster
- * - Focus mode: only the selection's neighbourhood up to `focusHops` (canvas-lib.ts `neighbourhood`) and the
- *   directories around it are drawn and hit; the view fits it into the rows the controls and the legend leave free.
- *   The layout never changes, so leaving focus mode or clearing the selection shows the whole map as it was
- * - Highlighted imports are capped per direction at `HIGHLIGHT_EDGE_BUDGET`, nearest hops first, so a hub's
- *   neighbourhood stays in the hundreds of lines; the highlight is recomputed only when the fold, the origin, the hop
- *   count or the filter changes, never per frame
- * - Labels are drawn in screen space at a fixed size, chosen by `selectLabels` so they never overlap
- * - Driven only by app events: `repository` forgets the layout and camera; `graph` lays out or updates the states;
- *   `selection` marks the node and, unless the canvas itself selected it, moves the camera to it; `theme` re-reads
- *   the colours. A click on a node is `app.select(id, "canvas")`, on empty canvas `app.select(null, "canvas")`
- * - Wheel with Ctrl held is never handled (page zoom is the browser's); F fits outside text fields, without modifiers
+ * The map canvas: draws the repository as nested circles that open while zooming in, with the legend, which filters by
+ * state, the imports switch and a focus mode that shows only the selection's neighbourhood.
  */
 import type { FileState } from "../../index.ts";
 import { STATE_COLORS, STATE_LABELS, STATE_ORDER } from "../client-lib.ts";
@@ -57,27 +29,24 @@ import {
 } from "./canvas-lib.ts";
 import { $, insertHtml } from "./dom.ts";
 
-// --- Constants ---------------------------------------------------------------------
-
-/** A directory opens into its files and subdirectories once its circle is drawn this large (radius, CSS px). */
+/** A directory opens once its circle has this radius on screen. */
 const OPEN_RADIUS_PX = 170;
-/** A directory's imports resolve to its content once its children lie this far apart on screen (CSS px, on average). */
+/** A directory's imports resolve to its content once its children lie this far apart on screen, on average. */
 const EDGE_CHILD_SPACING_PX = 50;
-/** At most this many edges a frame outside the highlight: the heaviest, so the structure stays. */
+/** Per frame, outside the highlight; the heaviest are kept. */
 const EDGE_BUDGET = 1500;
-/** At most this many highlighted edges a frame per direction: the nearest hops first. */
+/** Per frame and direction; the nearest hops are kept. */
 const HIGHLIGHT_EDGE_BUDGET = 300;
 /** Opacity of what lies outside the selection's neighbourhood. */
 const DIMMED_ALPHA = 0.16;
-/** While a selection dims the map, its other edges are only context: the heaviest this many. */
+/** Takes the place of EDGE_BUDGET while a selection dims the map. */
 const DIMMED_EDGE_BUDGET = 400;
 const FOCUS_HOPS = { initial: 1, min: 1, max: 6 };
-/** Fitting focus mode widens the frame to the clusters folded at its zoom at most this often. */
 const FOCUS_FIT_ROUNDS = 4;
-/** What imports the selection is ringed this far outside its circle (CSS px), so a node reached both ways shows two rings. */
+/** Outside the circle, so that a node reached both ways shows two rings. */
 const IMPORTER_RING_OFFSET_PX = 2.5;
 const FIT_PADDING_PX = 28;
-/** Zooming out stops at this share of the fitted scale; zooming in at a fixed scale (world units are CSS px at 1). */
+/** Zooming out stops at this share of the fitted scale. */
 const MIN_SCALE_OF_FIT = 0.4;
 const MAX_SCALE = 40;
 const WHEEL_ZOOM_PER_PIXEL = 0.0015;
@@ -92,9 +61,9 @@ const CAMERA_ANIMATION_MS = 450;
 const FOCUS_SHARE_OF_VIEW = 0.42;
 /** ...and a file is drawn at least this large (radius, CSS px). */
 const FOCUS_MIN_FILE_RADIUS_PX = 6;
-/** Circles drawn smaller than this are drawn as squares: much cheaper, indistinguishable at that size. */
+/** Smaller circles are drawn as squares: much cheaper and no visible difference. */
 const TINY_RADIUS_PX = 1.5;
-/** Width grows with the imports an edge stands for; lines up to `thinMax` are drawn at `base` in one path. */
+/** Lines up to `thinMax` are drawn at `base` in one path. */
 const EDGE_WIDTH_PX = { base: 0.6, perDoubling: 0.5, max: 3.5, thinMax: 1.2, highlightedMin: 1.6 };
 const ARROW = { lengthPx: 6, minEdgeLengthPx: 24, outlinePx: 1.4 };
 const RING_WIDTH_PX = { directory: 1.2, folded: 1.2, neighbour: 1.6, selected: 2.4 };
@@ -115,8 +84,6 @@ const LABEL = {
 };
 const LABEL_PRIORITY = { selected: 4e9, hovered: 3e9, neighbour: 2e9, directory: 1e6 };
 
-// --- State ------------------------------------------------------------------------------
-
 interface Camera {
   /** The world point at the view's centre. */
   x: number;
@@ -131,19 +98,19 @@ interface CameraAnimation {
   startTime: number;
 }
 
-/** What the current zoom and filter draw: computed by `refold`, read by every frame. */
+/** What the current zoom and filter draw. */
 interface FoldedView {
   openDirectoryCount: number;
   edgeOpenDirectoryCount: number;
   representative: Int32Array;
-  /** Aggregated over the edge fold, heaviest first: an end may be an open directory. */
+  /** Heaviest first; an end may be an open directory. */
   edges: AggregatedEdge[];
   files: number[];
   foldedDirectories: number[];
   openDirectories: number[];
 }
 
-/** Bits of `Highlight.roles`: what a drawn node is to the highlight's origin. */
+/** Bits: what a drawn node is to the highlight's origin. */
 const ROLE = { origin: 1, imports: 2, importedBy: 4, context: 8 } as const;
 const DIRECTION_ROLES: Record<NeighbourDirection, number> = {
   imports: ROLE.imports,
@@ -151,15 +118,14 @@ const DIRECTION_ROLES: Record<NeighbourDirection, number> = {
   both: ROLE.imports | ROLE.importedBy,
 };
 
-/** The hovered or selected node's neighbourhood as one folded view draws it. */
 interface Highlight {
   /** The drawn node it starts from; -1 for none. */
   origin: number;
   neighbourhood: Neighbourhood | null;
   view: FoldedView;
-  /** Per node index, `ROLE` bits of the drawn nodes; open directories around them are `context`. */
+  /** `ROLE` bits by node index. */
   roles: Uint8Array;
-  /** Aggregated between drawn nodes, nearest hops first. */
+  /** Nearest hops first. */
   importsEdges: AggregatedEdge[];
   importedByEdges: AggregatedEdge[];
   /** A selection dims what has no role; in focus mode that is not drawn at all. */
@@ -204,7 +170,7 @@ let isNodeShown = new Uint8Array();
 let shownImports: IndexEdge[] = [];
 let view: FoldedView | null = null;
 let highlight: Highlight | null = null;
-/** Built from the imports the filter shows; a neighbourhood is cached until origin, hops or adjacency change. */
+/** Of the imports the filter shows. */
 let adjacency: ImportAdjacency = { imported: [], importers: [] };
 let neighbourhoodCache: { origin: number; hops: number; adjacency: ImportAdjacency; result: Neighbourhood } | null = null;
 let isFocusMode = false;
@@ -223,8 +189,6 @@ let hoveredIndex = -1;
 let drawnLabels: DrawnLabel[] = [];
 const textWidthCache = new Map<string, number>();
 let isFrameRequested = false;
-
-// --- Mount and events ----------------------------------------------------------------------
 
 export function mountCanvas(canvasRegion: HTMLElement, explorerApp: ExplorerApp): void {
   app = explorerApp;
@@ -269,8 +233,6 @@ function handleEvent(event: ExplorerEvent): void {
   }
 }
 
-// --- Document ------------------------------------------------------------------------------------
-
 function clearCanvas(): void {
   layout = null;
   isInitialPlacementPending = false;
@@ -284,7 +246,7 @@ function clearCanvas(): void {
   requestFrame();
 }
 
-/** A new topology is laid out anew; the same one keeps layout and camera and takes the new states. */
+/** The same nodes and edges keep the layout and the camera. */
 function showDocument(graph: MapGraph): void {
   const newSignature = topologySignature(graph);
   if (layout !== null && newSignature === signature) {
@@ -312,7 +274,6 @@ function placeInitialCamera(): void {
   else moveCameraTo(selectedIndex, false);
 }
 
-/** Which nodes pass the legend's state filter, and the imports between shown files. */
 function applyFilter(): void {
   if (layout === null) return;
   const { nodes, preorder } = layout;
@@ -340,7 +301,6 @@ function openDirectoryFlags(currentLayout: CanvasLayout, order: OpeningOrder, op
   return flags;
 }
 
-/** Folds the tree for the current zoom: who stands for whom, the aggregated edges and the lists every frame draws. */
 function refold(currentLayout: CanvasLayout, openCount: number, edgeOpenCount: number): FoldedView {
   const flags = openDirectoryFlags(currentLayout, nodeOpening, openCount);
   const representative = representatives(currentLayout, (directory) => flags[directory] === 1);
@@ -365,7 +325,7 @@ function refold(currentLayout: CanvasLayout, openCount: number, edgeOpenCount: n
   return folded;
 }
 
-/** By count, descending; ties keep their order, so the edges a frame's budget keeps do not flicker. */
+/** Ties keep their order, so that the edges within a frame's budget do not flicker. */
 function heaviestFirst(edges: AggregatedEdge[]): AggregatedEdge[] {
   return edges.sort((first, second) => second.count - first.count);
 }
@@ -373,12 +333,11 @@ function heaviestFirst(edges: AggregatedEdge[]): AggregatedEdge[] {
 function currentView(currentLayout: CanvasLayout): FoldedView {
   const openCount = openedCount(nodeOpening, camera.scale);
   const edgeOpenCount = openedCount(edgeOpening, camera.scale);
+  // The open set only grows with the zoom, so its size identifies it
   const isUnchanged = view !== null && view.openDirectoryCount === openCount && view.edgeOpenDirectoryCount === edgeOpenCount;
   if (!isUnchanged) view = refold(currentLayout, openCount, edgeOpenCount);
   return view!;
 }
-
-// --- Selection and highlight --------------------------------------------------------------------
 
 function selectedLayoutIndex(): number {
   const selectedId = app.state.selectedId;
@@ -407,7 +366,7 @@ function currentNeighbourhood(origin: number, hops: number): Neighbourhood {
   return result;
 }
 
-/** The highlight of the selection (dimming the rest), else of the hovered node; focus mode widens it to `focusHops`. */
+/** The selection's, else the hovered node's. */
 function currentHighlight(currentLayout: CanvasLayout, folded: FoldedView): Highlight {
   const selectedIndex = selectedLayoutIndex();
   const isDimming = selectedIndex !== -1;
@@ -455,7 +414,7 @@ function buildHighlight(
   };
 }
 
-/** Marks every directory above a node with a role as `context`, so focus mode keeps the circles around it. */
+/** Gives every directory above a node with a role the role `context`. */
 function markContext(currentLayout: CanvasLayout, roles: Uint8Array): void {
   const withRole: number[] = [];
   roles.forEach((role, index) => {
@@ -467,8 +426,6 @@ function markContext(currentLayout: CanvasLayout, roles: Uint8Array): void {
     }
   }
 }
-
-// --- Camera -------------------------------------------------------------------------------------------
 
 function fitScale(): number {
   if (layout === null || viewWidth === 0) return 1;
@@ -495,10 +452,7 @@ function fitCamera(isAnimated: boolean): void {
   setCamera({ x: root.x, y: root.y, scale: fitScale() }, isAnimated);
 }
 
-/**
- * Frames the selection and everything its focus neighbourhood reaches; a selection without neighbours as usual.
- * At the fitted zoom some of them fold into larger clusters, so the frame is widened to those until it holds.
- */
+/** Frames the selection and its neighbourhood, or the selection alone when it has none. */
 function fitFocus(isAnimated: boolean): void {
   const selectedIndex = selectedLayoutIndex();
   if (layout === null || viewWidth === 0 || selectedIndex === -1) return;
@@ -509,6 +463,7 @@ function fitFocus(isAnimated: boolean): void {
   }
   const framedNodes = [selectedIndex, ...reached.keys()];
   let frame = cameraFraming(framedNodes);
+  // Zoomed out to fit, nodes fold into larger clusters: widen the frame to those until it holds
   for (let round = 0; round < FOCUS_FIT_ROUNDS; round += 1) {
     const flags = openDirectoryFlags(layout, nodeOpening, openedCount(nodeOpening, frame.scale));
     const representative = representatives(layout, (directory) => flags[directory] === 1);
@@ -567,7 +522,6 @@ function setCamera(target: Camera, isAnimated: boolean): void {
   requestFrame();
 }
 
-/** Moves the camera along the running animation; scale is interpolated in log space, so zooming feels even. */
 function advanceAnimation(now: number): void {
   if (animation === null) return;
   const progress = Math.min(1, (now - animation.startTime) / CAMERA_ANIMATION_MS);
@@ -576,6 +530,7 @@ function advanceAnimation(now: number): void {
   camera = {
     x: from.x + (to.x - from.x) * eased,
     y: from.y + (to.y - from.y) * eased,
+    // In log space, so that zooming feels even
     scale: from.scale * (to.scale / from.scale) ** eased,
   };
   if (progress === 1) animation = null;
@@ -600,8 +555,6 @@ function toScreenX(worldX: number): number {
 function toScreenY(worldY: number): number {
   return (worldY - camera.y) * camera.scale + viewHeight / 2;
 }
-
-// --- Input -----------------------------------------------------------------------------------------------
 
 function bindControls(): void {
   $(".canvas-controls", region).addEventListener("click", (event) => {
@@ -704,8 +657,8 @@ function bindPointer(): void {
   surface.addEventListener("wheel", wheel, { passive: false });
 }
 
-/** Wheel without Ctrl zooms around the pointer; with Ctrl it is left to the browser's page zoom. */
 function wheel(event: WheelEvent): void {
+  // Left to the browser's page zoom
   if (event.ctrlKey) return;
   event.preventDefault();
   animation = null;
@@ -745,7 +698,7 @@ function setHovered(index: number): void {
   requestFrame();
 }
 
-/** The drawn node under a view point: a label, then a file, a folded directory, an open directory's ring; -1 for none. */
+/** The drawn node under a view point; -1 for none. */
 function hitTest(screenX: number, screenY: number): number {
   if (layout === null || view === null) return -1;
   const drawn = highlight?.view === view ? highlight : view;
@@ -765,8 +718,6 @@ function hitTest(screenX: number, screenY: number): number {
   return ringsHit.reduce((deepest, index) => (deepest === -1 || nodes[index]!.depth > nodes[deepest]!.depth ? index : deepest), -1);
 }
 
-// --- Drawing ----------------------------------------------------------------------------------------------
-
 function cssVariable(name: string): string {
   return getComputedStyle(document.body).getPropertyValue(name).trim();
 }
@@ -784,7 +735,6 @@ function readThemeColors(): ThemeColors {
   };
 }
 
-/** The backing store follows the region's size and the device pixel ratio; a hidden region draws nothing. */
 function fitSurfaceToRegion(): void {
   viewWidth = region.clientWidth;
   viewHeight = region.clientHeight;
@@ -851,7 +801,7 @@ function drawFrame(now: number): void {
   drawLabels(layout, { openDirectories, foldedDirectories, files }, shown);
 }
 
-/** Draws the nodes without a role faint while a selection dims, then the rest at full strength. */
+/** Draws nodes without a role faint while a selection dims the map. */
 function drawDimmable(shown: Highlight, indices: readonly number[], draw: (indices: readonly number[]) => void): void {
   if (!shown.isDimming) {
     draw(indices);
@@ -880,7 +830,7 @@ function circleIntersects(node: LayoutNode, bounds: WorldBounds): boolean {
   return node.x + node.radius >= bounds.left && node.x - node.radius <= bounds.right && node.y + node.radius >= bounds.top && node.y - node.radius <= bounds.bottom;
 }
 
-/** One path per state: filling or stroking it once is far cheaper than per circle. */
+/** One path per state, because filling it once is far cheaper than per circle. */
 function pathsByState(): Record<FileState, Path2D> {
   return { stale: new Path2D(), check: new Path2D(), unexplored: new Path2D(), current: new Path2D() };
 }
@@ -895,8 +845,8 @@ function addCircle(path: Path2D, node: LayoutNode): void {
   path.arc(node.x, node.y, node.radius, 0, 2 * Math.PI);
 }
 
-/** Open directories: a faint disc per nesting level, so depth shows, and a ring in the directory's state colour. */
 function drawOpenDirectories(currentLayout: CanvasLayout, indices: readonly number[]): void {
+  // One path per nesting level: overlapping discs of one path would not add up to show the depth
   const discsByDepth = new Map<number, Path2D>();
   const rings = pathsByState();
   for (const index of indices) {
@@ -916,7 +866,6 @@ function drawOpenDirectories(currentLayout: CanvasLayout, indices: readonly numb
   }
 }
 
-/** Folded directories: a tinted disc in the directory's state colour, its area the weight of what it holds. */
 function drawFoldedDirectories(currentLayout: CanvasLayout, indices: readonly number[]): void {
   const discs = pathsByState();
   for (const index of indices) addCircle(discs[currentLayout.nodes[index]!.state], currentLayout.nodes[index]!);
@@ -944,18 +893,13 @@ function edgeWidthPx(count: number): number {
 
 interface EdgeStyle {
   color: string;
-  /** At most this many edges in view are drawn, the first ones of the list. */
+  /** Of the edges in view, the first ones of the list are drawn. */
   budget: number;
-  /** Drawn at least `EDGE_WIDTH_PX.highlightedMin` wide. */
   isHighlighted: boolean;
-  /** Outlined arrowheads instead of filled ones; dashes would be the obvious style but cost several frames each. */
+  /** Outlined arrowheads instead of filled ones. No dashes: software rendering draws dashed lines and rings too slowly. */
   hasOpenArrows: boolean;
 }
 
-/**
- * Aggregated imports from circle edge to circle edge. Thin lines share one path; a wide line is stroked on its own,
- * since a wide translucent path of many crossing lines costs several times as much to raster.
- */
 function drawEdges(currentLayout: CanvasLayout, edges: readonly AggregatedEdge[], visible: WorldBounds, style: EdgeStyle): void {
   const thinLines = new Path2D();
   const arrows = new Path2D();
@@ -976,6 +920,7 @@ function drawEdges(currentLayout: CanvasLayout, edges: readonly AggregatedEdge[]
       addEdge(thinLines, arrows, source, target);
       continue;
     }
+    // Stroked on its own: one wide translucent path of many crossing lines is far slower
     const wideLine = new Path2D();
     addEdge(wideLine, arrows, source, target);
     context.lineWidth = widthPx / camera.scale;
@@ -1013,10 +958,7 @@ function addEdge(lines: Path2D, arrows: Path2D, source: LayoutNode, target: Layo
 }
 
 
-/**
- * The selection (or hover) ring, and on the drawn nodes it reaches a ring per direction: on the circle for what it
- * imports, just outside for what imports it. Dashed rings would read better but cost tens of ms with hundreds of them.
- */
+/** Rings the origin, on their circles the nodes it imports and just outside them the nodes that import it. */
 function drawRings(currentLayout: CanvasLayout, shown: Highlight, drawnNodes: readonly number[]): void {
   const { origin, roles } = shown;
   const importsRings = new Path2D();
@@ -1047,7 +989,6 @@ interface VisibleNodes {
   files: readonly number[];
 }
 
-/** Labels in screen space at a fixed size: candidates by importance, then only those that overlap no better one. */
 function drawLabels(currentLayout: CanvasLayout, visibleNodes: VisibleNodes, shown: Highlight): void {
   const { origin, roles } = shown;
   const candidates: DrawnLabel[] = [];
@@ -1056,7 +997,7 @@ function drawLabels(currentLayout: CanvasLayout, visibleNodes: VisibleNodes, sho
     if (index === hoveredIndex) return LABEL_PRIORITY.hovered;
     return (roles[index]! & (ROLE.imports | ROLE.importedBy)) !== 0 ? LABEL_PRIORITY.neighbour : 0;
   };
-  // Dimmed nodes go unlabelled: faint text reads poorly and text is a large share of a frame's raster time.
+  // Dimmed nodes go unlabelled: faint text reads poorly and is slow to draw
   const isDimmed = (index: number): boolean => shown.isDimming && roles[index] === 0 && index !== hoveredIndex;
   const directoryFont = `600 ${LABEL.directorySizePx}px ${LABEL.font}`;
   const fileFont = `400 ${LABEL.fileSizePx}px ${LABEL.font}`;

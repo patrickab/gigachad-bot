@@ -59,12 +59,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatSession`](#interface-ChatSession) | interface | ×1 | ×2 |  | `src/frontend/features/mobile/chat/useChatSession.ts:35-47` |
-| [`useChatSession`](#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:82-206` |
+| [`ChatSession`](#interface-ChatSession) | interface | ×1 | ×2 |  | `src/frontend/features/mobile/chat/useChatSession.ts:26-38` |
+| [`useChatSession`](#interface-useChatSession) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/useChatSession.ts:73-199` |
 
 <a id="interface-ChatSession"></a>
 
-**`ChatSession`** · `src/frontend/features/mobile/chat/useChatSession.ts:35-47` · interface · ×1 files · ×2 uses
+**`ChatSession`** · `src/frontend/features/mobile/chat/useChatSession.ts:26-38` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface ChatSession
@@ -72,7 +72,7 @@ export interface ChatSession
 
 <a id="interface-useChatSession"></a>
 
-**`useChatSession`** · `src/frontend/features/mobile/chat/useChatSession.ts:82-206` · function · ×1 files · ×1 uses
+**`useChatSession`** · `src/frontend/features/mobile/chat/useChatSession.ts:73-199` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatSession(historyFile: string): ChatSession

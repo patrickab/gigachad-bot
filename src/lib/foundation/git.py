@@ -1,11 +1,6 @@
-"""One way to run git: captured output, a timeout, and a locale-independent environment.
+"""Runs git with captured output, a timeout and messages in English, and answers what a folder's repository is.
 
-Commands that only read a checkout never lock or rewrite its index, so they cannot fail a commit an agent makes meanwhile.
-Each command is recorded as `child.git` under its subcommand alone, never with its arguments (contract perf-records).
-`snapshot_tree` turns a folder's files as they are into a tree, on an index of its own.
-
-`remembered_main_checkout` keeps answers for the life of the process and compares each with the folder's current git dir,
-so thread lists (``file_roots``) start no git for repositories they know.
+Commands that only read a checkout never lock its index, so they cannot fail a commit made meanwhile.
 """
 
 from __future__ import annotations
@@ -32,7 +27,6 @@ _GLOBAL_OPTIONS_WITH_VALUE = frozenset({"-c", "-C", "--git-dir", "--work-tree", 
 
 
 def _subcommand(args: tuple[str, ...]) -> str:
-    """The git subcommand among *args*, past any global options."""
     remaining = iter(args)
     for argument in remaining:
         if argument in _GLOBAL_OPTIONS_WITH_VALUE:
@@ -52,10 +46,11 @@ def run_git(
     errors: str | None = None,
     stdin: str | None = None,
 ) -> subprocess.CompletedProcess:
-    """Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment, *stdin* as its input.
+    """Run git in *directory*, with *env* added to the inherited environment.
 
     *errors* is how text output that is not UTF-8 is decoded, as for `bytes.decode`: by default it raises.
     """
+    # Only the subcommand is recorded: arguments may hold paths and messages.
     with perf.measure("child.git", _subcommand(args)):
         return subprocess.run(
             ["git", *_NO_INDEX_REFRESH_ON_DIFF, "-C", str(directory), *args],
@@ -75,7 +70,7 @@ def git_text(
     env: Mapping[str, str] | None = None,
     errors: str | None = None,
 ) -> str:
-    """Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else stdout)."""
+    """What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError."""
     try:
         return run_git(directory, *args, timeout=timeout, env=env, errors=errors).stdout
     except subprocess.CalledProcessError as exc:
@@ -85,11 +80,9 @@ def git_text(
 
 
 def snapshot_tree(folder: Path) -> str:
-    """Tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included.
+    """The git tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included.
 
-    - Staged in a scratch copy of the index: the folder's own index and files stay untouched, no repository hook runs
-    - Untracked nested repositories are left out: git refuses one without a commit and stages one with a commit as a gitlink
-    - Any git failure raises GitError
+    The folder's index and files stay untouched and no hook runs. Untracked nested repositories are left out.
     """
     index = Path(git_text(folder, "rev-parse", "--path-format=absolute", "--git-path", "index").strip())
     with tempfile.TemporaryDirectory(prefix="git-snapshot-") as scratch:
@@ -105,7 +98,7 @@ def snapshot_tree(folder: Path) -> str:
 
 
 def _untracked_repositories(folder: Path, env: Mapping[str, str]) -> list[str]:
-    """Untracked folders below *folder* that are git repositories of their own, at any depth."""
+    # `git add` refuses such a repository without a commit and stages one with a commit as a gitlink.
     # Bytes: text mode would turn a carriage return in a path into a newline.
     try:
         listing = run_git(
@@ -118,7 +111,6 @@ def _untracked_repositories(folder: Path, env: Mapping[str, str]) -> list[str]:
 
 
 def git_ok(directory: Path, *args: str) -> bool:
-    """Whether ``git -C directory *args`` succeeds, e.g. a ``rev-parse --verify`` probe."""
     try:
         git_text(directory, *args)
     except GitError:
@@ -127,10 +119,9 @@ def git_ok(directory: Path, *args: str) -> bool:
 
 
 def main_checkout(directory: Path) -> Path | None:
-    """The primary checkout of the repository whose work tree holds *directory*, None outside a work tree.
+    """The clone whose worktree holds *directory*, the same for every worktree of a repository; None outside a work tree.
 
-    - A linked worktree maps to the clone it branched off, so every worktree of a repository shares one answer
-    - A repository without a `.git` folder (bare clone, separate git dir) has no primary checkout: its own top answers
+    A repository without a `.git` folder (bare clone, separate git dir) has no such clone: the worktree's own top answers.
     """
     try:
         answer = git_text(directory, "rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel")
@@ -141,15 +132,14 @@ def main_checkout(directory: Path) -> Path | None:
     return common.parent if common.name == ".git" else Path(top)
 
 
-# Per folder the git dir its answer was given for and the primary checkout. Only `remembered_main_checkout` uses it.
+# Per folder the git dir its answer was given for, and the answer.
 _remembered_checkouts: dict[Path, tuple[Path, Path]] = {}
 
 
 def remembered_main_checkout(directory: Path) -> Path | None:
-    """`main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer.
+    """`main_checkout` without starting git for a *directory* it answered before, while that belongs to the same git dir.
 
-    - Failures are not remembered: a timeout must not hide a repository until the worker restarts
-    - An edited `core.bare` or `core.worktree` goes unnoticed
+    A later change of `core.bare` or `core.worktree` goes unnoticed.
     """
     if not os.path.isdir(directory):
         return None
@@ -159,7 +149,7 @@ def remembered_main_checkout(directory: Path) -> Path | None:
         return main_checkout(directory)
     if git_dir is None:
         return None
-    # git skips a marker without a valid git dir and answers for a repository further up
+    # Git skips a marker without a valid git dir and answers for a repository further up.
     is_valid_git_dir = (git_dir / "HEAD").is_file()
     if not is_valid_git_dir:
         return main_checkout(directory)
@@ -168,6 +158,7 @@ def remembered_main_checkout(directory: Path) -> Path | None:
     if remembered is not None and remembered[0] == git_dir:
         return remembered[1]
     checkout = main_checkout(directory)
+    # A failure is not remembered: a timeout must not hide a repository until the process ends.
     if checkout is not None:
         _remembered_checkouts[directory] = (git_dir, checkout)
     return checkout
@@ -185,7 +176,7 @@ def _nearest_git_dir(directory: Path) -> Path | None:
 
 
 def repository_top(directory: Path) -> Path | None:
-    """The top of the work tree holding *directory*, None outside one."""
+    """The top of the work tree that holds *directory*, None outside one."""
     try:
         return Path(git_text(directory, "rev-parse", "--show-toplevel").strip())
     except GitError:

@@ -7,11 +7,15 @@ Consumes:
 
 Provides:
 - The active and earlier threads of a path, and which of them still have to be told a moved path
+- Changes that survive concurrent writers: a conflicting write is read again and reapplied, `StorageConflictError` only after repeated conflicts
+
+Invariants:
+- Every write is guarded by the revision read, `ABSENT` for the first one, as that alone excludes other backend workers
 
 Facts:
-- The names say session but every id is an agent thread id; old stored values may be a bare id or a Pi session id
-- Missing or malformed links read as empty without a revision, so the next write is unguarded and replaces the file
-- The in-process lock does not exclude the other backend workers on that first write
+- The stored field of a file's thread ids is named `sessions` while the code calls them threads; renaming it would lose stored links
+- A stored value may be a bare id instead of an object, and linked ids are not checked here
+- Missing links read as empty; a malformed file or one that is no mapping raises `ValueError` and stays as it is
 
 ## Directory
 
@@ -36,41 +40,40 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionLinks`](#interface-SessionLinks) | class | ×2 | ×3 | One user's thread links (`WORKBENCH_CHATS`). | `src/lib/content/workbench_links.py:65-167` |
-| [`Link`](#interface-Link) | class | ×1 | ×2 | The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path. | `src/lib/content/workbench_links.py:40-62` |
-| [`owe_new_paths`](#interface-owe_new_paths) | function | ×1 | ×1 | The stored links *after* a relocation, every file whose path changed owing each of its sessions the new path (`moved`). | `src/lib/content/workbench_links.py:198-205` |
+| [`ThreadLinks`](#interface-ThreadLinks) | class | ×2 | ×3 | One user's thread links. Changes of other writers are kept. | `src/lib/content/workbench_links.py:52-150` |
+| [`Link`](#interface-Link) | class | ×1 | ×2 | The threads of one file: the active one (None: a new one starts), all in the order they were linked, and in `moved`… | `src/lib/content/workbench_links.py:27-49` |
+| [`owe_new_paths`](#interface-owe_new_paths) | function | ×1 | ×1 | The stored links *after* a relocation, with every thread of a file whose path changed still to be told the new one. | `src/lib/content/workbench_links.py:181-185` |
 
-<a id="interface-SessionLinks"></a>
+<a id="interface-ThreadLinks"></a>
 
-**`SessionLinks`** · `src/lib/content/workbench_links.py:65-167` · class · ×2 files · ×3 uses
+**`ThreadLinks`** · `src/lib/content/workbench_links.py:52-150` · class · ×2 files · ×3 uses
 
 ```python
-class SessionLinks
+class ThreadLinks
 ```
 
-One user's thread links (`WORKBENCH_CHATS`).
+One user's thread links. Changes of other writers are kept.
 
-Every change rereads the links and retries when another process wrote them meanwhile, raising
-`StorageConflictError` only when they keep changing.
+- Raises `StorageConflictError` when others keep changing the links during a change
+- Raises `ValueError` for unreadable stored links and leaves them as they are
 
 <a id="interface-Link"></a>
 
-**`Link`** · `src/lib/content/workbench_links.py:40-62` · class · ×1 files · ×2 uses
+**`Link`** · `src/lib/content/workbench_links.py:27-49` · class · ×1 files · ×2 uses
 
 ```python
 class Link
 ```
 
-The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path.
+The threads of one file: the active one (None: a new one starts), all in the order they were linked, and in `moved`
+those still to be told the file's new path.
 
 <a id="interface-owe_new_paths"></a>
 
-**`owe_new_paths`** · `src/lib/content/workbench_links.py:198-205` · function · ×1 files · ×1 uses
+**`owe_new_paths`** · `src/lib/content/workbench_links.py:181-185` · function · ×1 files · ×1 uses
 
 ```python
 def owe_new_paths(before: object, after: object) -> object
 ```
 
-The stored links *after* a relocation, every file whose path changed owing each of its sessions the new path (`moved`).
-
-A session told its file's path earlier would edit the old one, so its next message names the file again
+The stored links *after* a relocation, with every thread of a file whose path changed still to be told the new one.

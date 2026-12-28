@@ -1,12 +1,7 @@
-// The login kinds over Pi's model providers (contracts `sign-in`, `pi-provider-logins`, `claude-account`): `provider`,
-// signing in to and out of them, and `claude`, signing in to a further Claude subscription.
-// - Consumes Pi's `ModelRuntime` over the agent dir's `auth.json` and `models.json`. A runtime is built per call, so a
-//   login made in a terminal Pi shows at the next `list`; Pi stores one under its own file lock.
-// - Provides `providerLogins` and `claudeAccountLogin`, which signs in over a credential store in memory, so `auth.json`
-//   is neither read nor written, and hands the login to its caller's `store`. Pi's SDK loads with the first call, never
-//   with the import: every engine client imports this module through `harness-bridge/pi`.
-// - Trap: Pi's error texts can quote the pasted code or a token endpoint's raw reply. They only choose one of the
-//   sentences of `refusal`, and are neither passed on, set as a `cause` nor logged.
+// The sign-ins to Pi's model providers, stored in Pi's login file, and to a further Claude subscription, whose login
+// goes to the caller instead.
+
+// Pi's SDK is imported on first use only: every engine client loads this module.
 import { join } from "node:path";
 
 import type { AuthEvent, AuthPrompt, AuthType, Credential, CredentialStore, OAuthCredential, Provider } from "@earendil-works/pi-ai";
@@ -30,7 +25,7 @@ const CLAUDE_PROVIDER = { id: "anthropic", name: "Anthropic" };
 const CLAUDE_PAGE_MESSAGE =
   "Sign in and paste the code the page shows. The page takes the account your browser is signed in to: for another one, copy the link into a private window.";
 
-/** The ways Pi signs in to a provider's subscription, which Pi itself tells only once a sign-in runs; others: browser only. */
+// Pi tells these only once a sign-in runs; other providers: browser only.
 const SUBSCRIPTION_METHODS: Record<string, LoginMethod[]> = {
   "github-copilot": ["device_code"],
   "kimi-coding": ["device_code"],
@@ -40,20 +35,18 @@ const SUBSCRIPTION_METHODS: Record<string, LoginMethod[]> = {
   radius: ["browser", "device_code"],
 };
 
-/**
- * The options by which Pi's sign-ins ask for the way that `method` already names, the preferred first. `copy_code`
- * shows a code on the service's page, so it needs no callback to this machine.
- */
+// Pi's answers to "which way?", preferred first: `copy_code` needs no callback to this machine.
 const OPTIONS_OF_METHOD: Record<LoginMethod, string[]> = {
   key: [],
   browser: ["copy_code", "browser"],
   device_code: ["device_code", "device-code"],
 };
 
-/** Pi's one question of a sign-in with a key that a blank answer answers: Bedrock's wait for its credential chain. */
+// Bedrock's wait for its credential chain, the one question of a sign-in with a key that takes a blank answer.
 const CONFIRMATION_MESSAGE = /press Enter to continue/i;
 
-/** What the owner reads for a failure of Pi's sign-in, by what its error text says. */
+// Pi's error texts can quote the pasted code or a token endpoint's reply: they only choose a sentence here, and are
+// neither passed on, set as a `cause` nor logged.
 const REFUSALS: [cause: RegExp, sentence: (label: string) => string][] = [
   [/state mismatch/i, () => "This code or address belongs to another sign-in. Start again and use the page shown then"],
   [
@@ -79,6 +72,7 @@ export function providerLogins({ agentDir = piAgentDir() }: { agentDir?: string 
   return {
     kind: KIND,
 
+    // A runtime per call, so that a login made in a terminal Pi shows at the next `list`.
     async list() {
       const { readStoredCredential } = await import("@earendil-works/pi-coding-agent");
       const runtime = await createRuntime(true); // The refresh is what fills in the state of each provider
@@ -108,7 +102,7 @@ export function providerLogins({ agentDir = piAgentDir() }: { agentDir?: string 
   };
 }
 
-/** Kind `claude`, one login `account`: signs in to a further Claude subscription and hands the login to `store`. */
+/** Signs in to a further Claude subscription and hands the login to `store`; Pi's own login file stays untouched. */
 export function claudeAccountLogin(store: (credential: OAuthCredential) => Promise<void>): LoginKind {
   return {
     kind: CLAUDE_KIND,
@@ -144,13 +138,13 @@ export function claudeAccountLogin(store: (credential: OAuthCredential) => Promi
   };
 }
 
-/** A runtime over `credentials` that knows Pi's own providers only and reads none of the agent dir's files. */
+/** Knows Pi's own providers only and reads none of the agent dir's files. */
 async function createDetachedRuntime(credentials: CredentialStore): Promise<ModelRuntime> {
   const { ModelRuntime } = await import("@earendil-works/pi-coding-agent");
   return ModelRuntime.create({ credentials, modelsPath: null, allowModelNetwork: false, refreshOnCreate: false });
 }
 
-/** Signs `runtime` in to `provider`, rejecting with `SignInRefused` or the signal's abort. */
+/** Rejects with `SignInRefused` or the signal's abort. */
 async function signInThroughPi(
   runtime: ModelRuntime,
   provider: { id: string; name: string },
@@ -170,7 +164,7 @@ async function signInThroughPi(
   }
 }
 
-/** Pi's own providers, without those only `models.json` defines, for which Pi would make up a sign-in with a key. */
+// Without those only `models.json` defines, for which Pi would make up a sign-in with a key.
 async function piProviders(): Promise<readonly Provider[]> {
   const { InMemoryCredentialStore } = await import("@earendil-works/pi-ai");
   const runtime = await createDetachedRuntime(new InMemoryCredentialStore());
@@ -207,7 +201,7 @@ function isEnded(credential: Credential | undefined): boolean {
   return credential?.type === "oauth" && credential.expires <= Date.now() && !credential.refresh;
 }
 
-/** Pi's view of `interaction`. A question for the way to sign in is answered from `method`, any other goes to the owner. */
+/** A question for the way to sign in is answered from `method`, any other goes to the owner. */
 function piInteraction(method: LoginMethod, interaction: SignInInteraction): Parameters<ModelRuntime["login"]>[2] {
   return {
     signal: interaction.signal,
@@ -227,7 +221,7 @@ function piInteraction(method: LoginMethod, interaction: SignInInteraction): Par
   };
 }
 
-/** Whether a blank answer would have Pi store a login that lacks something. A subscription's question may be optional. */
+/** Whether a blank answer would have Pi store a login that lacks something. */
 function isRequired(prompt: AuthPrompt, method: LoginMethod): boolean {
   if (prompt.type === "secret") return true;
   return method === "key" && prompt.type === "text" && !CONFIRMATION_MESSAGE.test(prompt.message);
@@ -256,7 +250,7 @@ function signInInfo(event: AuthEvent): SignInInfo {
   }
 }
 
-/** Why Pi's sign-in failed, in words that quote neither an answer nor the service's reply. */
+/** Why Pi's sign-in failed, quoting neither an answer nor the service's reply. */
 function refusal(cause: unknown, label: string): string {
   const words = errorTexts(cause);
   const known = REFUSALS.find(([pattern]) => pattern.test(words));

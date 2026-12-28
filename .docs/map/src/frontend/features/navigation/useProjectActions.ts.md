@@ -39,14 +39,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useProjectActions`](#interface-useProjectActions) | function | ×2 | ×2 | Rename, archive and delete of sidebar projects. `renameProjectTo` rejects with the reason, e.g. a taken name. | `src/frontend/features/navigation/useProjectActions.ts:10-31` |
+| [`useProjectActions`](#interface-useProjectActions) | function | ×2 | ×2 |  | `src/frontend/features/navigation/useProjectActions.ts:10-32` |
 
 <a id="interface-useProjectActions"></a>
 
-**`useProjectActions`** · `src/frontend/features/navigation/useProjectActions.ts:10-31` · function · ×2 files · ×2 uses
+**`useProjectActions`** · `src/frontend/features/navigation/useProjectActions.ts:10-32` · function · ×2 files · ×2 uses
 
 ```ts
 export function useProjectActions(onProjectRenamed?: (oldSlug: string, newSlug: string) => void)
 ```
-
-Rename, archive and delete of sidebar projects. `renameProjectTo` rejects with the reason, e.g. a taken name.

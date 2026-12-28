@@ -1,6 +1,4 @@
-// Floating per-tab login shells on the backend host (xterm over the terminal WebSocket), opened by `t` or `openAgentTerminal`.
-// - Offered only where the platform hosts a terminal (`platform.hasFeature`) and the login has host access
-// - Works with `terminalSlot` (the xterm instance and its socket) and `tabWorkingDirectory` (where a shell starts)
+// Floating login shells on the backend host, one per tab. One can also show the running processes of an agent thread.
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useState } from "react"
@@ -11,12 +9,11 @@ import { usePlainKeys } from "@/hooks/usePlainKeys"
 import { tabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { terminalSessionUrl } from "@/lib/client"
 import { copyText } from "@/lib/copyText"
-import { platform } from "@/lib/platform"
 import { retryImport } from "@/lib/retryImport"
 import { TERMINAL_FONT_SIZE, shellTheme } from "./terminalTheme"
 import { POLICY_VIOLATION, openWhenVisible, useTerminalSlot, type TerminalHandle } from "./terminalSlot"
 
-/** Window event that opens the active tab's terminal on an agent thread's running processes, detail: the thread's id. */
+/** Detail: the thread's id. */
 const OPEN_AGENT_TERMINAL_EVENT = "open-agent-terminal"
 
 /** Open the active tab's terminal on the running processes of agent thread `threadId`. */
@@ -27,19 +24,17 @@ export function openAgentTerminal(threadId: string) {
 /** A second Esc this soon hides the window even while a program (vim, less) took the first one. */
 const DOUBLE_ESCAPE_MS = 400
 
-/** Processed output is reported in steps of this size, well below the backend's limit of 1 MB on its way. */
+/** Processed output is reported in steps of this size: the backend pauses the program at 1 MB without a report. */
 const PROCESSED_REPORT_BYTES = 128 * 1024
 
-/** A bare Esc, the key that leaves the terminal. */
 function isLeaveKey(event: KeyboardEvent): boolean {
   return event.key === "Escape" && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey && !event.isComposing
 }
 
-/** Run one backend login shell for tab `tabId`, in the tab's working directory as it is when the shell starts. A new `sessionKey` starts a new one.
+/** Run a login shell in the working directory tab `tabId` has now, or show the running processes of agent thread `threadId`.
  *
- * - With `threadId` it shows that agent thread's running processes instead; the backend says why when it cannot
- * - `onExit` follows the shell's `exit`
- * - `onLeave` follows an Esc at the shell's prompt, or a double Esc while a program runs (the program gets the first one)
+ * - The shell lives until this unmounts, `exit` ends it or another `sessionKey` replaces it
+ * - `onLeave` follows an Esc at the shell's prompt, or a double Esc while a program runs, which gets the first one
  */
 function useShellSession(tabId: string, sessionKey: number, threadId: string | null, onExit: () => void, onLeave: () => void) {
   const [terminal, setTerminal] = useState<TerminalHandle | null>(null)
@@ -71,7 +66,10 @@ function useShellSession(tabId: string, sessionKey: number, threadId: string | n
       xterm.parser.registerOscHandler(52, (data) => {
         const payload = data.slice(data.indexOf(";") + 1)
         if (payload === "?") return true
-        try { copyText(new TextDecoder().decode(Uint8Array.from(atob(payload), (char) => char.charCodeAt(0)))) } catch { /* malformed payload */ }
+        try {
+          const text = new TextDecoder().decode(Uint8Array.from(atob(payload), (char) => char.charCodeAt(0)))
+          copyText(text).catch(() => {}) // No button to show a failure on
+        } catch { /* malformed payload */ }
         return true
       })
       let exited = false
@@ -146,12 +144,11 @@ function useShellSession(tabId: string, sessionKey: number, threadId: string | n
   return { terminal, failure }
 }
 
-/** Show `terminal` here. Keys stop at this element, so app shortcuts never steal them. */
 function ShellTerminalSlot({ terminal, failure, onRestart }: { terminal: TerminalHandle | null; failure: string | null; onRestart: () => void }) {
   const slotRef = useTerminalSlot(terminal)
 
   return (
-    <div ref={slotRef} data-terminal className="relative min-h-0 flex-1 overflow-hidden">
+    <div ref={slotRef} data-owns-keys className="relative min-h-0 flex-1 overflow-hidden">
       {failure && (
         <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-paper text-xs text-ink-faint">
           <span>{failure}</span>
@@ -164,7 +161,7 @@ function ShellTerminalSlot({ terminal, failure, onRestart }: { terminal: Termina
   )
 }
 
-/** One tab's shell: `sessionKey` names its run, the window shows while `shown`. Unmounting hangs the shell up. */
+/** One tab's shell, running also while its window is not `shown`. Unmounting hangs it up. */
 function TabShell({ tabId, sessionKey, threadId, shown, onExit, onHide, onRestart }: {
   tabId: string
   sessionKey: number
@@ -186,25 +183,24 @@ function TabShell({ tabId, sessionKey, threadId, shown, onExit, onHide, onRestar
   )
 }
 
-/** A tab's shell: `key` names its run (a restart counts up), `visible` whether its window is open while the tab is frontmost. */
 interface TabShellState {
+  /** Names its run: a restart counts up. */
   key: number
+  /** Whether its window is open while the tab is frontmost. */
   visible: boolean
   /** The agent thread whose running processes it shows, null for a login shell */
   threadId: string | null
 }
 
-/** Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal.
+/** The floating login shells of all tabs, for logins with host access.
  *
- * - A shell starts in the tab's working directory (`useTabWorkingDirectory`: the Pi session, factory task or workbench file the tab shows), else in the home directory
- * - `t` outside a text field opens the active tab's shell, 2/3 of the screen wide and high. Another tab shows its own shell, or none
- * - Esc at the prompt or a click beside it hides it, the shell keeps running and `t` shows it again. While a program runs (vim,
- *   less) Esc is the program's, a double Esc hides the window
- * - `exit` ends the shell and closes the window, closing its tab hangs it up
- * - `openAgentTerminal(threadId)` replaces it with the thread's running processes (their tmux session), `t` then shows them again
+ * - `t` outside a text field opens the active tab's shell. It starts in the folder of the session, task or file the tab shows, else in the home directory
+ * - Esc at the prompt or a click beside the window hides it. The shell keeps running and `t` shows it again
+ * - `exit` or closing the tab ends the shell
+ * - `openAgentTerminal` replaces it with the thread's running processes
  */
 export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | null; tabIds: readonly string[] }) {
-  const isTerminalOffered = useHostAccess() && platform.hasFeature("terminal")
+  const isTerminalOffered = useHostAccess()
   const [shells, setShells] = useState<ReadonlyMap<string, TabShellState>>(new Map())
   // Shells of closed tabs leave the state here, their windows already unmounted with the tab
   const update = useCallback((tabId: string, change: (shell: TabShellState | undefined) => TabShellState | undefined) => {

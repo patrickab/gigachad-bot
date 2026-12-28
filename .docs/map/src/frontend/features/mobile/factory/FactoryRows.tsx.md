@@ -1,6 +1,6 @@
 # `src/frontend/features/mobile/factory/FactoryRows.tsx`
 
-The rows of the phone's factory: a wave with its progress and a task, each leading to its own screen. Used by the…
+The rows of the phone's factory: a wave with its progress and a task, each leading to its own screen.
 
 ## Directory
 
@@ -26,14 +26,14 @@ The rows of the phone's factory: a wave with its progress and a task, each leadi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveRow`](#interface-WaveRow) | function | ×2 | ×5 |  | `src/frontend/features/mobile/factory/FactoryRows.tsx:25-42` |
-| [`isWaveFinal`](#interface-isWaveFinal) | constant | ×2 | ×5 |  | `src/frontend/features/mobile/factory/FactoryRows.tsx:16` |
-| [`TaskRow`](#interface-TaskRow) | function | ×1 | ×3 |  | `src/frontend/features/mobile/factory/FactoryRows.tsx:44-56` |
-| [`waveTone`](#interface-waveTone) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryRows.tsx:18-23` |
+| [`WaveRow`](#interface-WaveRow) | function | ×2 | ×5 |  | `src/frontend/features/mobile/factory/FactoryRows.tsx:24-41` |
+| [`isWaveFinal`](#interface-isWaveFinal) | constant | ×2 | ×5 |  | `src/frontend/features/mobile/factory/FactoryRows.tsx:15` |
+| [`TaskRow`](#interface-TaskRow) | function | ×1 | ×3 |  | `src/frontend/features/mobile/factory/FactoryRows.tsx:43-55` |
+| [`waveTone`](#interface-waveTone) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/FactoryRows.tsx:17-22` |
 
 <a id="interface-WaveRow"></a>
 
-**`WaveRow`** · `src/frontend/features/mobile/factory/FactoryRows.tsx:25-42` · function · ×2 files · ×5 uses
+**`WaveRow`** · `src/frontend/features/mobile/factory/FactoryRows.tsx:24-41` · function · ×2 files · ×5 uses
 
 ```tsx
 export function WaveRow({ wave }: { wave: FactoryWaveRow })
@@ -41,7 +41,7 @@ export function WaveRow({ wave }: { wave: FactoryWaveRow })
 
 <a id="interface-isWaveFinal"></a>
 
-**`isWaveFinal`** · `src/frontend/features/mobile/factory/FactoryRows.tsx:16` · constant · ×2 files · ×5 uses
+**`isWaveFinal`** · `src/frontend/features/mobile/factory/FactoryRows.tsx:15` · constant · ×2 files · ×5 uses
 
 ```tsx
 export const isWaveFinal
@@ -49,7 +49,7 @@ export const isWaveFinal
 
 <a id="interface-TaskRow"></a>
 
-**`TaskRow`** · `src/frontend/features/mobile/factory/FactoryRows.tsx:44-56` · function · ×1 files · ×3 uses
+**`TaskRow`** · `src/frontend/features/mobile/factory/FactoryRows.tsx:43-55` · function · ×1 files · ×3 uses
 
 ```tsx
 export function TaskRow({ task }: { task: FactoryTask })
@@ -57,7 +57,7 @@ export function TaskRow({ task }: { task: FactoryTask })
 
 <a id="interface-waveTone"></a>
 
-**`waveTone`** · `src/frontend/features/mobile/factory/FactoryRows.tsx:18-23` · function · ×1 files · ×1 uses
+**`waveTone`** · `src/frontend/features/mobile/factory/FactoryRows.tsx:17-22` · function · ×1 files · ×1 uses
 
 ```tsx
 export function waveTone(wave: FactoryWaveRow): StatusTone

@@ -44,16 +44,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RawFileView`](#interface-RawFileView) | function | ×3 | ×4 | Image and PDF render from the raw file URL, the way the file finder previews them. | `src/frontend/features/editor/RawFileView.tsx:16-34` |
+| [`RawFileView`](#interface-RawFileView) | function | ×3 | ×4 | `onShown` is called once the image or a page is drawn, `onLoadFailed` only for an image that could not be read. | `src/frontend/features/editor/RawFileView.tsx:11-29` |
 
 <a id="interface-RawFileView"></a>
 
-**`RawFileView`** · `src/frontend/features/editor/RawFileView.tsx:16-34` · function · ×3 files · ×4 uses
+**`RawFileView`** · `src/frontend/features/editor/RawFileView.tsx:11-29` · function · ×3 files · ×4 uses
 
 ```tsx
 export function RawFileView({ path, kind, onShown, onLoadFailed }: { path: string; kind: "image" | "pdf"; onShown?: () => void; onLoadFailed?: () => void })
 ```
 
-Image and PDF render from the raw file URL, the way the file finder previews them.
-
-- `onShown` is called once the image or a page is drawn, `onLoadFailed` once an image could not be read
+`onShown` is called once the image or a page is drawn, `onLoadFailed` only for an image that could not be read.

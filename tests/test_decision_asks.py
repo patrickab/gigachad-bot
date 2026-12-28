@@ -1,5 +1,3 @@
-"""Decision asks and "Decided for you" over `/api/decisions` (contract decision-asks-api), with a fake factory and engine."""
-
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -41,8 +39,6 @@ WORKSPACE = {
 
 
 class FakeFactory:
-    """`factory_call` answering `decisions.list` and taking messages, or refusing them with `refusal`."""
-
     def __init__(self) -> None:
         self.calls: list[tuple[str, dict[str, Any]]] = []
         self.refusal: str | None = None
@@ -63,7 +59,7 @@ class FakeFactory:
 
 
 class FakeEngine:
-    """The engine's idle threads by id with their harness session id, taking injected texts or refusing them with `refusal`."""
+    """An engine whose threads are all idle."""
 
     def __init__(self) -> None:
         self.session_by_thread: dict[str, str | None] = {}
@@ -335,7 +331,6 @@ OVERRULE_SUMMARY = "You overruled: Kept the old API"
 
 
 def _overrule_delivery(client) -> tuple[str, str | None]:
-    """Overrule the session's decision; the stored delivery and its error."""
     assert client.post("/api/decisions/decided/overrule", json=OVERRULE).status_code == 200
     entries = client.get("/api/decisions/decided", params={"origin": SESSION}).json()["entries"]
     [overrule] = [entry["overrule"] for entry in entries if entry["id"] == OVERRULE["id"]]

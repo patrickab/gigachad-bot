@@ -1,12 +1,9 @@
-/**
- * Tests of the viewer's document builder: ids, states, summaries, edges, sort order, the read of a real repository and
- * the read by name; the search index of a snapshot and the node id to view request rule.
- */
 import { afterEach, expect, test } from "bun:test";
 import { rmSync } from "node:fs";
-import { resolveStore, type FileInterface, type FileNote, type FileView, type Overview, type RepositorySnapshot } from "../index.ts";
+import { readMapViews, readRepository, resolveStore, type FileInterface, type FileNote, type FileView, type Overview, type RepositorySnapshot } from "../index.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
-import { graphOf, readMapGraph, readRepositoryGraph, RepositoryNotFoundError, searchIndexOf, viewRequestOf } from "./graph.ts";
+import { appendOverview } from "../pages/overviews.ts";
+import { graphOf, readMapGraph, readNodePage, readRepositoryGraph, RepositoryNotFoundError, searchIndexOf, viewRequestOf } from "./graph.ts";
 
 afterEach(cleanUpTestWorld);
 
@@ -19,7 +16,6 @@ function overview(text: string, stale: Overview["stale"] = []): Overview {
   return { text, parts, version: "v1", author: { role: "coder", id: "c-1" }, time: "2024-01-01T00:00:00.000Z", stale };
 }
 
-/** Files at the root, in a folder and in a nested folder; directories without, with a current and with a stale overview. */
 const snapshot: RepositorySnapshot = {
   files: [
     { ...fileView("README.md"), summary: "Readme.", status: { state: "current" } },
@@ -29,7 +25,7 @@ const snapshot: RepositorySnapshot = {
   ],
   directories: [
     { path: "", overview: null },
-    { path: "src", overview: overview("About src.\nMore lines.") },
+    { path: "src", overview: overview("About src.\n\nMore lines.") },
     { path: "src/lib", overview: overview("About lib.", [{ kind: "file_added", path: "src/lib/c.ts" }]) },
   ],
   interfaces: [],
@@ -178,6 +174,24 @@ test("readMapGraph names the repository by its store and holds its files", async
   expect(graph.nodes.map((node) => node.id)).toEqual(["/", "README.md", "src/", "src/a.ts", "src/b.ts"]);
   expect(graph.edges).toContainEqual({ kind: "imports", source: "src/a.ts", target: "src/b.ts" });
   expect(graph.nodes.find((node) => node.id === "src/b.ts")).toMatchObject({ bytes: "export const b = 1;\n".length });
+});
+
+test("a directory with a free-prose overview has the summary of the map views, and its page and search text hold the whole text", async () => {
+  const repositoryDir = createCommittedRepository();
+  const store = await resolveStore(repositoryDir, { store: "repo", root: createTemporaryDirectory() });
+  const prose = `The source of the app,\nwhich ${"does a great many things ".repeat(20)}until the last word.\n\nA second paragraph.`;
+  await appendOverview(store, { directory: "src", base: null, author: { role: "coder", id: "c-1" }, text: prose, baseline: { files: {}, children: {} } });
+
+  const graph = await readMapGraph(repositoryDir, store);
+  const [view] = await readMapViews(repositoryDir, { directories: ["src"], detail: "summary" }, store);
+  const page = await readNodePage(repositoryDir, "src/", store);
+  const searchIndex = searchIndexOf(await readRepository(repositoryDir, store), "repo");
+
+  const { summary } = graph.nodes.find((node) => node.id === "src/")!;
+  expect(summary).toStartWith("The source of the app, which does");
+  expect(view).toMatchObject({ summary });
+  expect(page).toMatchObject({ summary, full: { overview: { text: prose } } });
+  expect(searchIndex.entries.find((entry) => entry.id === "src/")).toEqual({ id: "src/", summary, text: prose });
 });
 
 test("readRepositoryGraph answers the graph of the repository recorded under that name", async () => {

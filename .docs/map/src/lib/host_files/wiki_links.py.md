@@ -1,6 +1,6 @@
 # `src/lib/host_files/wiki_links.py`
 
-Obsidian-style markdown to standard markdown: `![[embed]]`, `[[link]]` and relative images point at mounted files.
+Turns Obsidian-style markdown into standard markdown: `![[embed]]`, `[[link]]` and relative images point at mounted…
 
 ## Directory
 
@@ -19,11 +19,11 @@ Obsidian-style markdown to standard markdown: `![[embed]]`, `[[link]]` and relat
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resolve_wiki_content`](#interface-resolve_wiki_content) | function | ×1 | ×2 | Rewrite the wiki links of *content*, read at *source_path*, against *roots*; *contains* admits a resolved path. | `src/lib/host_files/wiki_links.py:143-180` |
+| [`resolve_wiki_content`](#interface-resolve_wiki_content) | function | ×1 | ×2 | Rewrite the wiki links of *content*, read at *source_path*, against *roots*; *contains* admits a resolved path. | `src/lib/host_files/wiki_links.py:140-177` |
 
 <a id="interface-resolve_wiki_content"></a>
 
-**`resolve_wiki_content`** · `src/lib/host_files/wiki_links.py:143-180` · function · ×1 files · ×2 uses
+**`resolve_wiki_content`** · `src/lib/host_files/wiki_links.py:140-177` · function · ×1 files · ×2 uses
 
 ```python
 def resolve_wiki_content(content: str, source_path: str, roots: Iterable[Path], contains: Callable[[Path], bool]) -> str

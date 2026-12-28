@@ -64,13 +64,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`checkNotes`](#interface-checkNotes) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:97-99` |
-| [`checkOverviews`](#interface-checkOverviews) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:101-103` |
-| [`planCheck`](#interface-planCheck) | function | ×1 | ×1 | What a check would do with the map as it is now; scouts an aborted run left open are not waited for. | `packages/memory-store/ts/repo_map/checks/check-pass.ts:106-116` |
+| [`checkNotes`](#interface-checkNotes) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:77-79` |
+| [`checkOverviews`](#interface-checkOverviews) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:81-83` |
+| [`planCheck`](#interface-planCheck) | function | ×1 | ×1 | What a check would do with the map as it is now; scouts an aborted run left open are not waited for. | `packages/memory-store/ts/repo_map/checks/check-pass.ts:86-96` |
 
 <a id="interface-checkNotes"></a>
 
-**`checkNotes`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:97-99` · function · ×1 files · ×1 uses
+**`checkNotes`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:77-79` · function · ×1 files · ×1 uses
 
 ```ts
 export function checkNotes(options: CheckPassOptions): Promise<CheckOutcome>
@@ -78,7 +78,7 @@ export function checkNotes(options: CheckPassOptions): Promise<CheckOutcome>
 
 <a id="interface-checkOverviews"></a>
 
-**`checkOverviews`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:101-103` · function · ×1 files · ×1 uses
+**`checkOverviews`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:81-83` · function · ×1 files · ×1 uses
 
 ```ts
 export function checkOverviews(options: CheckPassOptions): Promise<CheckOutcome>
@@ -86,7 +86,7 @@ export function checkOverviews(options: CheckPassOptions): Promise<CheckOutcome>
 
 <a id="interface-planCheck"></a>
 
-**`planCheck`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:106-116` · function · ×1 files · ×1 uses
+**`planCheck`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:86-96` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planCheck(kind: PageKind, options: PlanOptions): Promise<CheckPlan>

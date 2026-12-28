@@ -56,105 +56,64 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SidePanelScroll`](#interface-SidePanelScroll) | function | ×9 | ×18 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:207-286` |
-| [`SidePanel`](#interface-SidePanel) | function | ×5 | ×10 | A sidebar card floating at the `side` edge of the window, the app's one sidebar shape. | `src/frontend/components/ui/SidePanel.tsx:135-187` |
-| [`SIDEBAR_CARD_CLASS`](#interface-SIDEBAR_CARD_CLASS) | constant | ×2 | ×2 | Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the… | `src/frontend/components/ui/SidePanel.tsx:33` |
-| [`SIDE_CARD_INSET_PX`](#interface-SIDE_CARD_INSET_PX) | constant | ×1 | ×1 | Where an open card lies, as distances to the window's edges (`mt-3.5`, `mb-5` and the gutter below), for shapes that… | `src/frontend/components/ui/SidePanel.tsx:19` |
-| [`PanelSheet`](#interface-PanelSheet) | interface | ×0 | ×0 | The panel as a bottom sheet of a flex column: `height` in px, `onDismiss` runs when its top edge was pulled down. | `src/frontend/components/ui/SidePanel.tsx:30` |
-| [`SIDEBAR_LINE_CLASS`](#interface-SIDEBAR_LINE_CLASS) | constant | ×0 | ×0 | The thin line between a sidebar's sections. | `src/frontend/components/ui/SidePanel.tsx:196` |
+| [`SidePanelScroll`](#interface-SidePanelScroll) | function | ×9 | ×18 | The vertical scroll area of a sidebar; its thumb shows while hovered or scrolling and takes no width. `className`… | `src/frontend/components/ui/SidePanel.tsx:187-267` |
+| [`SidePanel`](#interface-SidePanel) | function | ×5 | ×10 | A sidebar card at the `side` edge of the window, or a sheet at the bottom of its column. Scrolling content goes in a… | `src/frontend/components/ui/SidePanel.tsx:138-177` |
+| [`SIDEBAR_CARD_CLASS`](#interface-SIDEBAR_CARD_CLASS) | constant | ×2 | ×2 | Look of a sidebar card, for every floating card that should read as one. | `src/frontend/components/ui/SidePanel.tsx:54` |
+| [`SIDE_CARD_INSET_PX`](#interface-SIDE_CARD_INSET_PX) | constant | ×1 | ×1 | Distances of an open card to the window's edges: `mt-3.5`, `mb-5` and the gutter. | `src/frontend/components/ui/SidePanel.tsx:14` |
+| [`SIDEBAR_LINE_CLASS`](#interface-SIDEBAR_LINE_CLASS) | constant | ×0 | ×0 |  | `src/frontend/components/ui/SidePanel.tsx:184` |
 
 <a id="interface-SidePanelScroll"></a>
 
-**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:207-286` · function · ×9 files · ×18 uses
+**`SidePanelScroll`** · `src/frontend/components/ui/SidePanel.tsx:187-267` · function · ×9 files · ×18 uses
 
 ```tsx
 export function SidePanelScroll({ className, hasTopLine = true, scrollerRef: outerScrollerRef, children }: {
   className?: string
+  /** Off where nothing lies above the content in the card. */
   hasTopLine?: boolean
   scrollerRef?: Ref<HTMLDivElement>
   children: ReactNode
 })
 ```
 
-The vertical scroll area of a sidebar, without the native scrollbar.
-
-- Content is cut at its edges: at the top by a thin line, unless `hasTopLine` is false (nothing above it in the card), at the bottom by
-  the card or the line of the section below
-- A thin overlay thumb shows while hovered or scrolling and can be dragged, it takes no width from the content
-- `className` styles the scrolling element (padding, gaps)
-- `scrollerRef` receives the scrolling element, e.g. to save and restore `scrollTop`
+The vertical scroll area of a sidebar; its thumb shows while hovered or scrolling and takes no width. `className` styles the scrolling element.
 
 <a id="interface-SidePanel"></a>
 
-**`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:135-187` · function · ×5 files · ×10 uses
+**`SidePanel`** · `src/frontend/components/ui/SidePanel.tsx:138-177` · function · ×5 files · ×10 uses
 
 ```tsx
-export function SidePanel({ side, open, width, onWidthChange, maxWidth = MAX_WIDTH, onShut, sheet, label, className, children, ref }: {
-  side: Side
-  open: boolean
-  /** Open width in px. */
-  width: number
-  onWidthChange?: (width: number) => void
-  maxWidth?: number
-  /** Runs once the closing animation ended, when the content can no longer be seen. */
-  onShut?: () => void
-  /** Set: a bottom sheet instead of a side card, `side`, `width` and `onWidthChange` then do nothing. */
-  sheet?: PanelSheet
-  /** Accessible name of the panel landmark. */
-  label?: string
-  className?: string
-  children: ReactNode
-  ref?: Ref<HTMLElement>
-})
+export function SidePanel({ open, onShut, label, className, children, ref, ...placement }: SidePanelProps)
 ```
 
-A sidebar card floating at the `side` edge of the window, the app's one sidebar shape.
+A sidebar card at the `side` edge of the window, or a sheet at the bottom of its column. Scrolling content goes in a `SidePanelScroll`.
 
-- Opens and closes by easing its width, the gutter to the edge and its opacity follow, the content slides with the edge
-- Stays mounted while closed (state, scroll position and Neovim survive), then inert and hidden from assistive tech;
-  `onShut` lets the owner stop costly content once it can no longer be seen
-- `onWidthChange` makes the inner edge a drag handle between `MIN_WIDTH` and `maxWidth`, the owner keeps the width
-- `sheet` lays it out as a bottom sheet as wide as its parent; it may come and go, the content stays mounted.
-  Its top 44 px pull it down: what is to be pressed there needs `relative z-20`
-- Scrolling content goes in a `SidePanelScroll`
-- An area of its own for the find bar (`lib/findInPage.ts`)
+The content stays mounted while the panel is closed, then inert, and when `side` changes.
 
 <a id="interface-SIDEBAR_CARD_CLASS"></a>
 
-**`SIDEBAR_CARD_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:33` · constant · ×2 files · ×2 uses
+**`SIDEBAR_CARD_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:54` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const SIDEBAR_CARD_CLASS
 ```
 
-Look of a sidebar card, shared by every floating card that should read as a sidebar (the picker's finder too): the cards' fill, the panel shadow.
+Look of a sidebar card, for every floating card that should read as one.
 
 <a id="interface-SIDE_CARD_INSET_PX"></a>
 
-**`SIDE_CARD_INSET_PX`** · `src/frontend/components/ui/SidePanel.tsx:19` · constant · ×1 files · ×1 uses
+**`SIDE_CARD_INSET_PX`** · `src/frontend/components/ui/SidePanel.tsx:14` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const SIDE_CARD_INSET_PX
 ```
 
-Where an open card lies, as distances to the window's edges (`mt-3.5`, `mb-5` and the gutter below), for shapes that preview one.
-
-<a id="interface-PanelSheet"></a>
-
-**`PanelSheet`** · `src/frontend/components/ui/SidePanel.tsx:30` · interface · ×0 files · ×0 uses
-
-```tsx
-export interface PanelSheet
-```
-
-The panel as a bottom sheet of a flex column: `height` in px, `onDismiss` runs when its top edge was pulled down.
+Distances of an open card to the window's edges: `mt-3.5`, `mb-5` and the gutter.
 
 <a id="interface-SIDEBAR_LINE_CLASS"></a>
 
-**`SIDEBAR_LINE_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:196` · constant · ×0 files · ×0 uses
+**`SIDEBAR_LINE_CLASS`** · `src/frontend/components/ui/SidePanel.tsx:184` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const SIDEBAR_LINE_CLASS
 ```
-
-The thin line between a sidebar's sections.

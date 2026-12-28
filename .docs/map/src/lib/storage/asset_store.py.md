@@ -1,6 +1,6 @@
 # `src/lib/storage/asset_store.py`
 
-PostgreSQL storage for binary application state (uploads, PDFs, drawings).
+Stores the app's binary content (uploads, PDFs, drawings) in PostgreSQL, addressed by a logical path.
 
 ## Directory
 
@@ -38,23 +38,23 @@ PostgreSQL storage for binary application state (uploads, PDFs, drawings).
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssetStore`](#interface-AssetStore) | class | ×17 | ×61 | A binary asset store permanently scoped to one authenticated user. | `src/lib/storage/asset_store.py:51-186` |
-| [`Asset`](#interface-Asset) | class | ×5 | ×11 |  | `src/lib/storage/asset_store.py:40-48` |
-| [`ASSET_KINDS`](#interface-ASSET_KINDS) | constant | ×0 | ×0 |  | `src/lib/storage/asset_store.py:27` |
+| [`AssetStore`](#interface-AssetStore) | class | ×17 | ×64 | One user's binary assets. | `src/lib/storage/asset_store.py:45-177` |
+| [`Asset`](#interface-Asset) | class | ×5 | ×11 |  | `src/lib/storage/asset_store.py:34-42` |
+| [`ASSET_KINDS`](#interface-ASSET_KINDS) | constant | ×0 | ×0 |  | `src/lib/storage/asset_store.py:21` |
 
 <a id="interface-AssetStore"></a>
 
-**`AssetStore`** · `src/lib/storage/asset_store.py:51-186` · class · ×17 files · ×61 uses
+**`AssetStore`** · `src/lib/storage/asset_store.py:45-177` · class · ×17 files · ×64 uses
 
 ```python
 class AssetStore
 ```
 
-A binary asset store permanently scoped to one authenticated user.
+One user's binary assets.
 
 <a id="interface-Asset"></a>
 
-**`Asset`** · `src/lib/storage/asset_store.py:40-48` · class · ×5 files · ×11 uses
+**`Asset`** · `src/lib/storage/asset_store.py:34-42` · class · ×5 files · ×11 uses
 
 ```python
 class Asset
@@ -62,7 +62,7 @@ class Asset
 
 <a id="interface-ASSET_KINDS"></a>
 
-**`ASSET_KINDS`** · `src/lib/storage/asset_store.py:27` · constant · ×0 files · ×0 uses
+**`ASSET_KINDS`** · `src/lib/storage/asset_store.py:21` · constant · ×0 files · ×0 uses
 
 ```python
 ASSET_KINDS

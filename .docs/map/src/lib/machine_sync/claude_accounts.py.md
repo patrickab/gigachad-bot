@@ -42,27 +42,27 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AccountRefused`](#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:106-107` |
-| [`ProfileUnavailable`](login_sync.py.md#interface-ProfileUnavailable) | re-export | ×2 | ×2 | from src/lib/machine_sync/login_sync.py | `src/lib/machine_sync/claude_accounts.py:40` |
-| [`AccountUnknown`](#interface-AccountUnknown) | class | ×1 | ×1 | No parked login has this name. | `src/lib/machine_sync/claude_accounts.py:102-103` |
-| [`ClaudeAccounts`](#interface-ClaudeAccounts) | class | ×1 | ×1 |  | `src/lib/machine_sync/claude_accounts.py:83-85` |
-| [`LimitWatch`](#interface-LimitWatch) | class | ×0 | ×0 | Moves Pi to another account when the one it uses has reached its limit. | `src/lib/machine_sync/claude_accounts.py:225-317` |
-| [`Relief`](#interface-Relief) | class | ×0 | ×0 | What a call that reached the limit does next: repeat with `key` until `until`, or without one on Pi's login. | `src/lib/machine_sync/claude_accounts.py:88-99` |
-| [`accounts`](#interface-accounts) | function | ×0 | ×0 |  | `src/lib/machine_sync/claude_accounts.py:125-129` |
-| [`add_login`](#interface-add_login) | function | ×0 | ×0 | Park a newly signed in login, or have Pi use it when it has none or an older one of the same account. | `src/lib/machine_sync/claude_accounts.py:172-189` |
-| [`can_lend`](#interface-can_lend) | function | ×0 | ×0 | Whether a refused call would get an API key now: all accounts are used up and a key has credit left. | `src/lib/machine_sync/claude_accounts.py:449-453` |
-| [`leave_used_up_forever`](#interface-leave_used_up_forever) | function | ×0 | ×0 | Keep Pi off used-up accounts while it is this host's *turn*, in one backend process at a time. | `src/lib/machine_sync/claude_accounts.py:320-334` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/machine_sync/claude_accounts.py:59` |
-| [`look_and_answer`](#interface-look_and_answer) | function | ×0 | ×0 | Have *watch* look and note the outcome for `relieve`. | `src/lib/machine_sync/claude_accounts.py:337-355` |
-| [`look_for_other_host`](#interface-look_for_other_host) | function | ×0 | ×0 | What this host finds now that a call was refused on another one; None unless it may switch accounts. | `src/lib/machine_sync/claude_accounts.py:456-464` |
-| [`relieve`](#interface-relieve) | function | ×0 | ×0 | Find a call that Anthropic refused for its limit another way: another account, else an API key with credit left. | `src/lib/machine_sync/claude_accounts.py:377-397` |
-| [`remove`](#interface-remove) | function | ×0 | ×0 | Forget the parked login *name*, on every host. | `src/lib/machine_sync/claude_accounts.py:201-208` |
-| [`switch`](#interface-switch) | function | ×0 | ×0 | Have Pi use the parked login *name* and park the one it used. | `src/lib/machine_sync/claude_accounts.py:141-169` |
-| [`while_active`](#interface-while_active) | function | ×0 | ×0 | Hold off a switch during the block, which acts for *name*: refused when Pi uses another account. | `src/lib/machine_sync/claude_accounts.py:133-138` |
+| [`AccountRefused`](#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:97-98` |
+| [`AccountUnknown`](#interface-AccountUnknown) | class | ×1 | ×1 | No parked login has this name. | `src/lib/machine_sync/claude_accounts.py:93-94` |
+| [`ClaudeAccounts`](#interface-ClaudeAccounts) | class | ×1 | ×1 |  | `src/lib/machine_sync/claude_accounts.py:74-76` |
+| [`ProfileUnavailable`](login_sync.py.md#interface-ProfileUnavailable) | re-export | ×1 | ×1 | from src/lib/machine_sync/login_sync.py | `src/lib/machine_sync/claude_accounts.py:33` |
+| [`LimitWatch`](#interface-LimitWatch) | class | ×0 | ×0 | Moves Pi to another account when the one it uses has reached its limit. | `src/lib/machine_sync/claude_accounts.py:265-365` |
+| [`Relief`](#interface-Relief) | class | ×0 | ×0 | What a call that reached the limit does next: repeat with `key` until `until`, or without one on Pi's login. | `src/lib/machine_sync/claude_accounts.py:79-90` |
+| [`accounts`](#interface-accounts) | function | ×0 | ×0 |  | `src/lib/machine_sync/claude_accounts.py:116-121` |
+| [`add_login`](#interface-add_login) | function | ×0 | ×0 | Park a newly signed in login, or have Pi use it when it has none or an older one of the same account. | `src/lib/machine_sync/claude_accounts.py:167-190` |
+| [`can_lend`](#interface-can_lend) | function | ×0 | ×0 | Whether a refused call would get an API key now: all accounts are used up and a key has credit left. | `src/lib/machine_sync/claude_accounts.py:494-498` |
+| [`leave_used_up_forever`](#interface-leave_used_up_forever) | function | ×0 | ×0 | Keep Pi off used-up accounts while it is this host's *turn*, in one backend process at a time. | `src/lib/machine_sync/claude_accounts.py:368-379` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/machine_sync/claude_accounts.py:54` |
+| [`look_and_answer`](#interface-look_and_answer) | function | ×0 | ×0 | Have *watch* look and note the outcome for the calls that wait for it. | `src/lib/machine_sync/claude_accounts.py:382-400` |
+| [`look_for_other_host`](#interface-look_for_other_host) | function | ×0 | ×0 | What this host finds now that a call was refused on another one; None unless it may switch accounts. | `src/lib/machine_sync/claude_accounts.py:501-507` |
+| [`relieve`](#interface-relieve) | function | ×0 | ×0 | Find a call that Anthropic refused for its limit another way: another account, else an API key with credit left. | `src/lib/machine_sync/claude_accounts.py:422-442` |
+| [`remove`](#interface-remove) | function | ×0 | ×0 | Forget the parked login *name*, on every host. | `src/lib/machine_sync/claude_accounts.py:241-248` |
+| [`switch`](#interface-switch) | function | ×0 | ×0 | Have Pi use the parked login *name* and park the one it used. | `src/lib/machine_sync/claude_accounts.py:133-164` |
+| [`while_active`](#interface-while_active) | function | ×0 | ×0 | Hold off a switch during the block; raises `AccountRefused` when Pi uses another account than *name*. | `src/lib/machine_sync/claude_accounts.py:125-130` |
 
 <a id="interface-AccountRefused"></a>
 
-**`AccountRefused`** · `src/lib/machine_sync/claude_accounts.py:106-107` · class · ×2 files · ×2 uses
+**`AccountRefused`** · `src/lib/machine_sync/claude_accounts.py:97-98` · class · ×2 files · ×2 uses
 
 ```python
 class AccountRefused(Exception)
@@ -70,15 +70,9 @@ class AccountRefused(Exception)
 
 The change is not possible with the logins as they are; the text says why.
 
-<a id="interface-ProfileUnavailable"></a>
-
-**`ProfileUnavailable`** · `src/lib/machine_sync/claude_accounts.py:40` · re-export · ×2 files · ×2 uses
-
-Defined in [`src/lib/machine_sync/login_sync.py`](login_sync.py.md#interface-ProfileUnavailable)
-
 <a id="interface-AccountUnknown"></a>
 
-**`AccountUnknown`** · `src/lib/machine_sync/claude_accounts.py:102-103` · class · ×1 files · ×1 uses
+**`AccountUnknown`** · `src/lib/machine_sync/claude_accounts.py:93-94` · class · ×1 files · ×1 uses
 
 ```python
 class AccountUnknown(Exception)
@@ -88,15 +82,21 @@ No parked login has this name.
 
 <a id="interface-ClaudeAccounts"></a>
 
-**`ClaudeAccounts`** · `src/lib/machine_sync/claude_accounts.py:83-85` · class · ×1 files · ×1 uses
+**`ClaudeAccounts`** · `src/lib/machine_sync/claude_accounts.py:74-76` · class · ×1 files · ×1 uses
 
 ```python
 class ClaudeAccounts(BaseModel)
 ```
 
+<a id="interface-ProfileUnavailable"></a>
+
+**`ProfileUnavailable`** · `src/lib/machine_sync/claude_accounts.py:33` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/lib/machine_sync/login_sync.py`](login_sync.py.md#interface-ProfileUnavailable)
+
 <a id="interface-LimitWatch"></a>
 
-**`LimitWatch`** · `src/lib/machine_sync/claude_accounts.py:225-317` · class · ×0 files · ×0 uses
+**`LimitWatch`** · `src/lib/machine_sync/claude_accounts.py:265-365` · class · ×0 files · ×0 uses
 
 ```python
 class LimitWatch
@@ -106,7 +106,7 @@ Moves Pi to another account when the one it uses has reached its limit.
 
 <a id="interface-Relief"></a>
 
-**`Relief`** · `src/lib/machine_sync/claude_accounts.py:88-99` · class · ×0 files · ×0 uses
+**`Relief`** · `src/lib/machine_sync/claude_accounts.py:79-90` · class · ×0 files · ×0 uses
 
 ```python
 class Relief(BaseModel)
@@ -116,7 +116,7 @@ What a call that reached the limit does next: repeat with `key` until `until`, o
 
 <a id="interface-accounts"></a>
 
-**`accounts`** · `src/lib/machine_sync/claude_accounts.py:125-129` · function · ×0 files · ×0 uses
+**`accounts`** · `src/lib/machine_sync/claude_accounts.py:116-121` · function · ×0 files · ×0 uses
 
 ```python
 def accounts(pool: ConnectionPool) -> ClaudeAccounts
@@ -124,7 +124,7 @@ def accounts(pool: ConnectionPool) -> ClaudeAccounts
 
 <a id="interface-add_login"></a>
 
-**`add_login`** · `src/lib/machine_sync/claude_accounts.py:172-189` · function · ×0 files · ×0 uses
+**`add_login`** · `src/lib/machine_sync/claude_accounts.py:167-190` · function · ×0 files · ×0 uses
 
 ```python
 def add_login(pool: ConnectionPool, raw_login: object) -> None
@@ -132,9 +132,11 @@ def add_login(pool: ConnectionPool, raw_login: object) -> None
 
 Park a newly signed in login, or have Pi use it when it has none or an older one of the same account.
 
+While Anthropic does not say whose login it is, it is kept without a name, which `accounts` finds until it expires.
+
 <a id="interface-can_lend"></a>
 
-**`can_lend`** · `src/lib/machine_sync/claude_accounts.py:449-453` · function · ×0 files · ×0 uses
+**`can_lend`** · `src/lib/machine_sync/claude_accounts.py:494-498` · function · ×0 files · ×0 uses
 
 ```python
 def can_lend(pool: ConnectionPool) -> bool
@@ -144,7 +146,7 @@ Whether a refused call would get an API key now: all accounts are used up and a 
 
 <a id="interface-leave_used_up_forever"></a>
 
-**`leave_used_up_forever`** · `src/lib/machine_sync/claude_accounts.py:320-334` · function · ×0 files · ×0 uses
+**`leave_used_up_forever`** · `src/lib/machine_sync/claude_accounts.py:368-379` · function · ×0 files · ×0 uses
 
 ```python
 async def leave_used_up_forever(pool: ConnectionPool, turn: RenewalTurn) -> None
@@ -152,11 +154,9 @@ async def leave_used_up_forever(pool: ConnectionPool, turn: RenewalTurn) -> None
 
 Keep Pi off used-up accounts while it is this host's *turn*, in one backend process at a time.
 
-Looks every `_REGULAR_LOOKS_APART`, and at once when `relieve` asks.
-
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/machine_sync/claude_accounts.py:59` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/machine_sync/claude_accounts.py:54` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -164,17 +164,17 @@ log
 
 <a id="interface-look_and_answer"></a>
 
-**`look_and_answer`** · `src/lib/machine_sync/claude_accounts.py:337-355` · function · ×0 files · ×0 uses
+**`look_and_answer`** · `src/lib/machine_sync/claude_accounts.py:382-400` · function · ×0 files · ×0 uses
 
 ```python
 def look_and_answer(pool: ConnectionPool, watch: LimitWatch) -> None
 ```
 
-Have *watch* look and note the outcome for `relieve`.
+Have *watch* look and note the outcome for the calls that wait for it.
 
 <a id="interface-look_for_other_host"></a>
 
-**`look_for_other_host`** · `src/lib/machine_sync/claude_accounts.py:456-464` · function · ×0 files · ×0 uses
+**`look_for_other_host`** · `src/lib/machine_sync/claude_accounts.py:501-507` · function · ×0 files · ×0 uses
 
 ```python
 async def look_for_other_host(pool: ConnectionPool) -> claude_api_keys.Finding | None
@@ -182,11 +182,9 @@ async def look_for_other_host(pool: ConnectionPool) -> claude_api_keys.Finding |
 
 What this host finds now that a call was refused on another one; None unless it may switch accounts.
 
-Never asks further hosts, so no question goes in circles.
-
 <a id="interface-relieve"></a>
 
-**`relieve`** · `src/lib/machine_sync/claude_accounts.py:377-397` · function · ×0 files · ×0 uses
+**`relieve`** · `src/lib/machine_sync/claude_accounts.py:422-442` · function · ×0 files · ×0 uses
 
 ```python
 async def relieve(pool: ConnectionPool) -> Relief
@@ -196,7 +194,7 @@ Find a call that Anthropic refused for its limit another way: another account, e
 
 <a id="interface-remove"></a>
 
-**`remove`** · `src/lib/machine_sync/claude_accounts.py:201-208` · function · ×0 files · ×0 uses
+**`remove`** · `src/lib/machine_sync/claude_accounts.py:241-248` · function · ×0 files · ×0 uses
 
 ```python
 def remove(pool: ConnectionPool, name: str) -> None
@@ -206,7 +204,7 @@ Forget the parked login *name*, on every host.
 
 <a id="interface-switch"></a>
 
-**`switch`** · `src/lib/machine_sync/claude_accounts.py:141-169` · function · ×0 files · ×0 uses
+**`switch`** · `src/lib/machine_sync/claude_accounts.py:133-164` · function · ×0 files · ×0 uses
 
 ```python
 def switch(pool: ConnectionPool, name: str) -> None
@@ -214,12 +212,14 @@ def switch(pool: ConnectionPool, name: str) -> None
 
 Have Pi use the parked login *name* and park the one it used.
 
+When *name* cannot be renewed, everything stays as it was and `AccountRefused` is raised.
+
 <a id="interface-while_active"></a>
 
-**`while_active`** · `src/lib/machine_sync/claude_accounts.py:133-138` · function · ×0 files · ×0 uses
+**`while_active`** · `src/lib/machine_sync/claude_accounts.py:125-130` · function · ×0 files · ×0 uses
 
 ```python
 def while_active(pool: ConnectionPool, name: str) -> Iterator[None]
 ```
 
-Hold off a switch during the block, which acts for *name*: refused when Pi uses another account.
+Hold off a switch during the block; raises `AccountRefused` when Pi uses another account than *name*.

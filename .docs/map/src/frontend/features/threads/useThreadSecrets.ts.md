@@ -39,12 +39,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSecrets`](#interface-useThreadSecrets) | function | ×2 | ×2 |  | `src/frontend/features/threads/useThreadSecrets.ts:24-77` |
-| [`ThreadSecrets`](#interface-ThreadSecrets) | interface | ×0 | ×0 |  | `src/frontend/features/threads/useThreadSecrets.ts:15-22` |
+| [`useThreadSecrets`](#interface-useThreadSecrets) | function | ×2 | ×2 |  | `src/frontend/features/threads/useThreadSecrets.ts:18-73` |
+| [`ThreadSecrets`](#interface-ThreadSecrets) | interface | ×0 | ×0 |  | `src/frontend/features/threads/useThreadSecrets.ts:9-16` |
 
 <a id="interface-useThreadSecrets"></a>
 
-**`useThreadSecrets`** · `src/frontend/features/threads/useThreadSecrets.ts:24-77` · function · ×2 files · ×2 uses
+**`useThreadSecrets`** · `src/frontend/features/threads/useThreadSecrets.ts:18-73` · function · ×2 files · ×2 uses
 
 ```ts
 export function useThreadSecrets(threadId: ThreadId): ThreadSecrets
@@ -52,7 +52,7 @@ export function useThreadSecrets(threadId: ThreadId): ThreadSecrets
 
 <a id="interface-ThreadSecrets"></a>
 
-**`ThreadSecrets`** · `src/frontend/features/threads/useThreadSecrets.ts:15-22` · interface · ×0 files · ×0 uses
+**`ThreadSecrets`** · `src/frontend/features/threads/useThreadSecrets.ts:9-16` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadSecrets

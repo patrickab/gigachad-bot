@@ -1,8 +1,5 @@
 // The content of every open view, rendered once in `SnapContentLayer` and shown by the `SnapSlot` of the frame it lies in.
-// - Each content lives in a host element of its own that moves from slot to slot: it never remounts, so a page keeps its state, its scroll place and its focus
-// - `moveBefore` moves an embedded page without reloading it; browsers without it fall back to `append`, which reloads that page
-// - Between two slots a host waits in the hidden parking element
-// - Events bubble through React to the layer, not to the frame: the content raises its window itself
+// It moves between frames without remounting; only a browser without `moveBefore` then reloads embedded pages.
 "use client"
 
 import { createContext, memo, useCallback, useContext, useEffect, useLayoutEffect, useRef, type ReactNode } from "react"
@@ -17,9 +14,10 @@ import { snapViewKind } from "./defineSnapView"
 import { openViews, placeView, type OpenView } from "./openViews"
 
 const hosts = new Map<string, HTMLElement>()
+/** Holds the content of views no slot shows. */
 let parking: HTMLElement | null = null
 
-/** The element that holds the content of view `id`, made on first use by its slot or its content. */
+/** The element that holds the content of view `id`, made on first use. */
 function hostOf(id: string): HTMLElement {
   let host = hosts.get(id)
   if (!host) {
@@ -33,7 +31,7 @@ function hostOf(id: string): HTMLElement {
 
 function moveInto(parent: HTMLElement, host: HTMLElement) {
   if (host.parentElement === parent) return
-  // `moveBefore` throws for an element that is not on the page yet
+  // Unlike `append`, `moveBefore` keeps an embedded page loaded, but throws for an element that is not on the page yet
   if ("moveBefore" in parent && host.isConnected && parent.isConnected) (parent as HTMLElement & { moveBefore: (node: Node, child: Node | null) => void }).moveBefore(host, null)
   else parent.append(host)
 }
@@ -69,7 +67,7 @@ export function SnapSlot({ id, isFront = false, className }: { id: string; isFro
   return <div ref={ref} className={className ?? "relative min-h-0 flex-1"} />
 }
 
-/** Tells what `children` read whether the view `id` can be seen. Its own component: a tab switch renders only who asks. */
+/** Its own component, so that a tab switch does not render the content anew. */
 function ContentShown({ id, children }: { id: string; children: ReactNode }) {
   return <ContentShownContext value={useIsContentShown(id)}>{children}</ContentShownContext>
 }
@@ -83,7 +81,7 @@ const SnapContent = memo(function SnapContent({ view }: { view: OpenView }) {
     hosts.delete(id)
   }, [id])
   return createPortal(
-    // Capture: a press inside raises the window before the content takes the pointer
+    // The content is no child of its window, so it raises that itself, before it handles the press
     <KeyScope name={id} className="flex min-h-0 flex-1 flex-col" onPointerDownCapture={() => { if (view.dockedIn === null) placeView(id) }}>
       <ContentShown id={id}><ErrorBoundary resetLabel="Try again">{snapViewKind(view.kind)?.render?.(view)}</ErrorBoundary></ContentShown>
     </KeyScope>,
@@ -91,14 +89,12 @@ const SnapContent = memo(function SnapContent({ view }: { view: OpenView }) {
   )
 })
 
-/** How many mounted components render the content of each view a tab owns. */
+/** How many mounted components render the content of each view that a tab renders itself. */
 const owners = new Map<string, number>()
 
 /**
  * Content of the view `id` that the calling tab renders itself, so it keeps the tab's contexts and state wherever it shows.
- *
- * - The tab renders a `SnapSlot` for it too, which shows it while no frame does
- * - `isInFrame` tells whether one does: only then it is a box with its own keys
+ * The tab also renders a `SnapSlot` for the time no frame shows it; `isInFrame` tells whether one does.
  */
 export function OwnSnapContent({ id, isInFrame, children }: { id: string; isInFrame: boolean; children: ReactNode }) {
   // A frame's slot outlives the content while the tab prepares another document: the new host goes into it
@@ -117,14 +113,13 @@ export function OwnSnapContent({ id, isInFrame, children }: { id: string; isInFr
     }
   }, [id])
   return createPortal(
-    <KeyScope name={id} isBox={isInFrame} className="flex min-h-0 flex-1 flex-col" onPointerDownCapture={() => { if (openViews.get().some((view) => view.id === id && view.dockedIn === null)) placeView(id) }}>
+    <KeyScope name={id} hasOwnKeys={isInFrame} className="flex min-h-0 flex-1 flex-col" onPointerDownCapture={() => { if (openViews.get().some((view) => view.id === id && view.dockedIn === null)) placeView(id) }}>
       {children}
     </KeyScope>,
     hostOf(id),
   )
 }
 
-/** The place for controls in the bar of each view that has one. */
 const controlPlaces = createStore<ReadonlyMap<string, HTMLElement>>(new Map())
 
 /** Where a frame's bar shows the controls of view `id`. */
@@ -151,21 +146,21 @@ export function InSnapBar({ id, children }: { id: string; children: ReactNode })
 const openNothing = () => {}
 const OpenItemContext = createContext<(item: WorkspaceItem) => void>(openNothing)
 
-/** Gives the views that fill a tab what `SnapContentLayer` gives the others. */
+/** Lets `useOpenItem` work in views that fill a tab. */
 export const OpenItemProvider = OpenItemContext.Provider
 
-/** Shows an item in the tabs, for a view's content, which lies outside of them. */
+/** Shows an item in the tabs, for the content of a view. */
 export function useOpenItem(): (item: WorkspaceItem) => void {
   return useContext(OpenItemContext)
 }
 
-/** The content of every open view. Rendered once, inside the providers the views need. */
+/** The content of every open view. Render it once, inside the providers the views need. */
 export function SnapContentLayer({ onOpenItem = openNothing }: { onOpenItem?: (item: WorkspaceItem) => void }) {
   const views = useStore(openViews)
   return (
     <OpenItemContext value={onOpenItem}>
       <div ref={(element) => { parking = element }} hidden />
-      {/* In a fixed order: the stacking order changes with every press */}
+      {/* In a fixed order, since the stacking order changes with every press */}
       {views.filter((view) => !view.owner).sort((first, second) => first.id < second.id ? -1 : 1).map((view) => <SnapContent key={view.id} view={view} />)}
     </OpenItemContext>
   )

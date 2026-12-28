@@ -32,11 +32,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`download`](#interface-download) | function | ×1 | ×1 |  | `packages/agent-catalogues/src/marketplaces/download.ts:21-40` |
+| [`download`](#interface-download) | function | ×1 | ×1 |  | `packages/agent-catalogues/src/marketplaces/download.ts:14-34` |
 
 <a id="interface-download"></a>
 
-**`download`** · `packages/agent-catalogues/src/marketplaces/download.ts:21-40` · function · ×1 files · ×1 uses
+**`download`** · `packages/agent-catalogues/src/marketplaces/download.ts:14-34` · function · ×1 files · ×1 uses
 
 ```ts
 export async function download(offer: Offer, marketplaceCopy: string, signal?: AbortSignal): Promise<LoadedContent>

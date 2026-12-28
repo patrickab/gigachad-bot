@@ -1,6 +1,4 @@
-// The markdown editing every CodeMirror markdown field shares: a composer's draft (ComposerEditor.tsx) and an open block of a rendered text (components/content/markdown/BlockLayer.tsx).
-// - List and pair editing (`markdownEditing`, `Prec.high`: a host's own keys go to `Prec.highest`), highlighting, live math, undo
-// - Code fences highlight the languages of `CODE_LANGUAGES`, each package loaded on its first fence
+// The markdown editing every CodeMirror markdown field shares: list and pair editing, highlighting, live math and undo.
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands"
 import { LanguageDescription, type LanguageSupport } from "@codemirror/language"
 import type { Extension } from "@codemirror/state"
@@ -10,7 +8,6 @@ import { liveMath } from "./liveMath"
 import { markdownEditing } from "./markdownEditing"
 import { draftMarkdown } from "./markdownLanguage"
 
-/** A code-fence language, matched by its name, an alias or a file extension, its package loaded on first use. */
 function codeLanguage(name: string, alias: string[], extensions: string[], load: () => Promise<LanguageSupport>): LanguageDescription {
   return LanguageDescription.of({ name, alias, extensions, load })
 }
@@ -32,6 +29,7 @@ const CODE_LANGUAGES: LanguageDescription[] = [
   codeLanguage("PHP", ["php"], ["php"], () => import("@codemirror/lang-php").then((module) => module.php())),
 ]
 
+/** Its keys run at `Prec.high`: a field's own keys need `Prec.highest` to come first. */
 export const MARKDOWN_DRAFT: Extension[] = [
   draftMarkdown(CODE_LANGUAGES),
   // Grammarly rewrites the editor's DOM behind CodeMirror's back

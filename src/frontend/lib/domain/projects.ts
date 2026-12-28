@@ -1,5 +1,4 @@
-// Project wire types (aliases of the backend's schema, a few fields narrowed for the UI) and project lookups.
-// - Narrowed: a kanban card's `state` (a plain string on the wire) and a document's `children` (untyped on the wire)
+// Project types as the backend answers them, and the lookup of a file's display name.
 import type { components } from "@/lib/client/generated/openapi"
 import type { FileTreeNode } from "@/lib/domain/files"
 
@@ -22,12 +21,11 @@ export type KanbanCard = Schemas["KanbanCard"] & { state: KanbanColumnId }
 export type ProjectData = Omit<Schemas["ProjectData"], "kanban"> & { kanban: KanbanCard[] }
 
 /**
- * A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has none).
- * `folder` is its folder on disk: `linked_root`, what the user linked, else the mount named like its slug.
+ * `file_names` holds the display names the project gives its files, by path. `folder` is its folder on disk:
+ * `linked_root`, what the user linked, else the mount named like its slug.
  */
 export type ProjectListItem = Schemas["ProjectListItem"]
 
-/** What a display-name lookup reads of a listed project. */
 type ProjectDisplayNames = { slug: string; file_names?: ProjectListItem["file_names"] }
 
 /** The display name project `slug` gives its file `path`, undefined when it has none. */

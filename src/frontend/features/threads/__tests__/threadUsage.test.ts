@@ -1,4 +1,3 @@
-// A thread's usage readout against a fake backend: ended turns join the sums once, without a further `/usage` read.
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 import { liveThread } from "@/lib/client"
@@ -17,7 +16,6 @@ const COMPLETED: TurnResult = { status: "completed", usage: TURN_USAGE }
 let threadCount = 0
 let threadId = ""
 let cursor = 0
-/** What the backend answers `/usage` with, and how often it was asked. */
 let backendUsage = READ_USAGE
 let usageReads = 0
 

@@ -1,6 +1,6 @@
 # `src/frontend/app/m/factory/page.tsx`
 
-The phone's factory channel `/m/factory` (contract mobile-ui): one repository's tasks, waves and supervisors.
+The phone's factory page, `/m/factory`.
 
 ## Directory
 

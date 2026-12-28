@@ -2,23 +2,25 @@
 
 React hooks that subscribe components to shared backend data and trigger its first load
 
-The data layer keeps shared data such as lists in resources outside React. These hooks connect components to them, so many consumers share one read and one live value, and decide how a failed first load is shown.
+The data layer keeps shared data such as lists in resources outside React. These hooks connect components to them, so many consumers share one read and one live value; which hook a caller picks decides how a failed first load is shown.
 
 Consumes:
 - The data layer's resources and resource families, which hold the value and notify subscribers
-- The startup read mechanism, which limits a labelled read's time, repeats its first failure once by itself and shows the next one in a shared banner with retry
+- The startup read mechanism, which shows a labelled read's failure in a shared banner with retry and limits its time
 
 Provides:
-- Load-once access: one read serves every consumer while the value is missing
+- Load-once access while the value is missing, as separate hooks for labelled startup reads and for quiet reads
+- The `State` variants also say why a single value could not be read; of the family hooks only the quiet `State` one does, by key
 - Load-on-mount access: every mount reads again and gets its own error text and retry
 - Several members of a family as one value that keeps its identity while no member changed
 
 Invariants:
-- A first read waits until the change feed holds its position, so no later change is missed
+- Load-once reads of the quiet kind wait until the change feed holds its head, so no later change is missed
 - The family snapshot must stay the same object while nothing changed, as the subscription compares by identity
 
 Facts:
-- A null label means a quiet read: its failure shows nowhere, and it is read again when stale data is revalidated, the hook is enabled again or another consumer mounts
+- A failed quiet read reaches no banner: the value stays missing until the stale data is revalidated or the hook is enabled again
+- A family member's error entry is not removed by a later successful load, so read it only for a member without a value
 - The on-mount variant skips the wait for the change feed
 - Family members that are not loaded are absent from the result, not present as undefined
 
@@ -50,6 +52,7 @@ Facts:
 - [`src/frontend/features/mobile/files/DiskFileScreen.tsx`](../features/mobile/files/DiskFileScreen.tsx.md)
 - [`src/frontend/features/mobile/files/FileBrowser.tsx`](../features/mobile/files/FileBrowser.tsx.md)
 - [`src/frontend/features/mobile/new/NewSession.tsx`](../features/mobile/new/NewSession.tsx.md)
+- [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](../features/mobile/sessions/SessionsScreen.tsx.md)
 - [`src/frontend/features/mobile/workbench/WorkbenchList.tsx`](../features/mobile/workbench/WorkbenchList.tsx.md)
 - [`src/frontend/features/navigation/BranchContext.tsx`](../features/navigation/BranchContext.tsx.md)
 - [`src/frontend/features/navigation/ClaudeAccounts.tsx`](../features/navigation/ClaudeAccounts.tsx.md)
@@ -77,24 +80,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useResource`](#interface-useResource) | function | ×19 | ×23 | `resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:46-48` |
-| [`useResourceOnMount`](#interface-useResourceOnMount) | function | ×19 | ×32 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:51-70` |
-| [`useResourceFamily`](#interface-useResourceFamily) | function | ×4 | ×4 | Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while… | `src/frontend/hooks/useResource.ts:95-101` |
-| [`useResourceState`](#interface-useResourceState) | function | ×3 | ×3 | `resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:39-43` |
-
-<a id="interface-useResource"></a>
-
-**`useResource`** · `src/frontend/hooks/useResource.ts:46-48` · function · ×19 files · ×23 uses
-
-```ts
-export function useResource<T>(label: string | null, resource: Resource<T>, enabled = true): T | undefined
-```
-
-`resource`'s value, undefined until loaded. Loads while `enabled` and still unloaded.
+| [`useResourceOnMount`](#interface-useResourceOnMount) | function | ×20 | ×33 | `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds,… | `src/frontend/hooks/useResource.ts:64-83` |
+| [`useQuietResource`](#interface-useQuietResource) | function | ×11 | ×14 | The value of `useQuietResourceState`. | `src/frontend/hooks/useResource.ts:59-61` |
+| [`useResource`](#interface-useResource) | function | ×8 | ×8 | `resource`'s value, undefined until loaded, by a startup read. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:47-49` |
+| [`useResourceState`](#interface-useResourceState) | function | ×3 | ×3 | `resource`'s value, undefined until loaded, and why its startup read failed. Loads while `enabled` and still unloaded. | `src/frontend/hooks/useResource.ts:40-44` |
+| [`useQuietResourceFamily`](#interface-useQuietResourceFamily) | function | ×2 | ×2 | The values of `useQuietResourceFamilyState`. | `src/frontend/hooks/useResource.ts:150-152` |
+| [`useQuietResourceFamilyState`](#interface-useQuietResourceFamilyState) | function | ×1 | ×1 | Like `useResourceFamily`, loading by a quiet read. `errors` says by key why a member without a value could not be read. | `src/frontend/hooks/useResource.ts:140-147` |
+| [`useQuietResourceState`](#interface-useQuietResourceState) | function | ×1 | ×1 | `resource`'s value, undefined until loaded, by a quiet read, and why that read failed. Loads while `enabled` and still… | `src/frontend/hooks/useResource.ts:52-56` |
+| [`useResourceFamily`](#interface-useResourceFamily) | function | ×1 | ×1 | Loaded values of `family`'s members under `keys`, the same object while none changed. Loads by a startup read while… | `src/frontend/hooks/useResource.ts:133-137` |
 
 <a id="interface-useResourceOnMount"></a>
 
-**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:51-70` · function · ×19 files · ×32 uses
+**`useResourceOnMount`** · `src/frontend/hooks/useResource.ts:64-83` · function · ×20 files · ×33 uses
 
 ```ts
 export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undefined; error: string | null; retry: () => void }
@@ -102,22 +99,74 @@ export function useResourceOnMount<T>(resource: Resource<T>): { value: T | undef
 
 `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds, `retry` loads again.
 
-<a id="interface-useResourceFamily"></a>
+<a id="interface-useQuietResource"></a>
 
-**`useResourceFamily`** · `src/frontend/hooks/useResource.ts:95-101` · function · ×4 files · ×4 uses
+**`useQuietResource`** · `src/frontend/hooks/useResource.ts:59-61` · function · ×11 files · ×14 uses
 
 ```ts
-export function useResourceFamily<T>(label: string | null, family: ResourceFamily<T>, keys: readonly string[], enabled = true): Readonly<Record<string, T>>
+export function useQuietResource<T>(resource: Resource<T>, enabled = true): T | undefined
 ```
 
-Values of `family`'s members under `keys`, the loaded ones only, the same object while none changed. Loads while `enabled` and one is unloaded.
+The value of `useQuietResourceState`.
+
+<a id="interface-useResource"></a>
+
+**`useResource`** · `src/frontend/hooks/useResource.ts:47-49` · function · ×8 files · ×8 uses
+
+```ts
+export function useResource<T>(label: string, resource: Resource<T>, enabled = true): T | undefined
+```
+
+`resource`'s value, undefined until loaded, by a startup read. Loads while `enabled` and still unloaded.
 
 <a id="interface-useResourceState"></a>
 
-**`useResourceState`** · `src/frontend/hooks/useResource.ts:39-43` · function · ×3 files · ×3 uses
+**`useResourceState`** · `src/frontend/hooks/useResource.ts:40-44` · function · ×3 files · ×3 uses
 
 ```ts
-export function useResourceState<T>(label: string | null, resource: Resource<T>, enabled = true): { value: T | undefined; error: string | null }
+export function useResourceState<T>(label: string, resource: Resource<T>, enabled = true): { value: T | undefined; error: string | null }
 ```
 
-`resource`'s value, undefined until loaded, and why its first read failed. Loads while `enabled` and still unloaded.
+`resource`'s value, undefined until loaded, and why its startup read failed. Loads while `enabled` and still unloaded.
+
+<a id="interface-useQuietResourceFamily"></a>
+
+**`useQuietResourceFamily`** · `src/frontend/hooks/useResource.ts:150-152` · function · ×2 files · ×2 uses
+
+```ts
+export function useQuietResourceFamily<T>(family: ResourceFamily<T>, keys: readonly string[], enabled = true): Readonly<Record<string, T>>
+```
+
+The values of `useQuietResourceFamilyState`.
+
+<a id="interface-useQuietResourceFamilyState"></a>
+
+**`useQuietResourceFamilyState`** · `src/frontend/hooks/useResource.ts:140-147` · function · ×1 files · ×1 uses
+
+```ts
+export function useQuietResourceFamilyState<T>(
+  family: ResourceFamily<T>, keys: readonly string[], enabled = true,
+): { values: Readonly<Record<string, T>>; errors: Readonly<Record<string, string>> }
+```
+
+Like `useResourceFamily`, loading by a quiet read. `errors` says by key why a member without a value could not be read.
+
+<a id="interface-useQuietResourceState"></a>
+
+**`useQuietResourceState`** · `src/frontend/hooks/useResource.ts:52-56` · function · ×1 files · ×1 uses
+
+```ts
+export function useQuietResourceState<T>(resource: Resource<T>, enabled = true): { value: T | undefined; error: string | null }
+```
+
+`resource`'s value, undefined until loaded, by a quiet read, and why that read failed. Loads while `enabled` and still unloaded.
+
+<a id="interface-useResourceFamily"></a>
+
+**`useResourceFamily`** · `src/frontend/hooks/useResource.ts:133-137` · function · ×1 files · ×1 uses
+
+```ts
+export function useResourceFamily<T>(label: string, family: ResourceFamily<T>, keys: readonly string[], enabled = true): Readonly<Record<string, T>>
+```
+
+Loaded values of `family`'s members under `keys`, the same object while none changed. Loads by a startup read while `enabled` and one is unloaded.

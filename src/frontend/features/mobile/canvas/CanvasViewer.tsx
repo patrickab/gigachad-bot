@@ -1,11 +1,4 @@
-// The phone's read-only canvas (`/m/canvas`): the whole document full screen, panned with one finger, zoomed with two.
-// - Draws strokes and highlights, page and image frames, text notes, and each attachment window as a tile with its kind and name;
-//   a document, PDF or architecture tile opens its file view, a nested canvas with a file opens that canvas
-// - An image frame that does not load shows the shared missing state (`MissingFile`)
-// - The camera is one CSS transform over a memoised content layer, so a pan frame re-renders no content
-// - A pan takes pointer capture only once the finger has moved, so a tap still reaches a tile; a click right after a pan
-//   is swallowed so a pan ending on a tile does not open it
-// - No drawing: the desktop editor owns every edit
+// The phone's read-only canvas, panned with one finger and zoomed with two. Attached files show as tiles that open them.
 "use client"
 
 import Link from "next/link"
@@ -39,16 +32,15 @@ const KIND_ICON: Record<AttachmentKind, LucideIcon> = {
 }
 
 /** Where tapping an attachment tile leads, null for an inline nested canvas, which has no file. */
-function attachmentHref(attachment: CanvasAttachment): string | null {
+function attachmentHref(attachment: CanvasAttachment, canvasKey: string): string | null {
   if (!attachment.path) return null
   const fileKind = FILE_KIND[attachment.kind]
-  return fileKind ? fileHref(fileKind, attachment.path) : canvasHref(attachment.path)
+  return fileKind ? fileHref(fileKind, attachment.path, canvasHref(canvasKey)) : canvasHref(attachment.path)
 }
 
 interface Pan { pointerId: number; startX: number; startY: number; camera: Camera; isMoving: boolean }
 
-/** One canvas, read-only, fitted to the screen on first show. */
-export function CanvasViewer({ document }: { document: CanvasDocument }) {
+export function CanvasViewer({ canvasKey, document }: { canvasKey: string; document: CanvasDocument }) {
   const surfaceRef = useRef<HTMLDivElement>(null)
   const [camera, setCamera] = useState<Camera | null>(null)
   const cameraRef = useRef(camera)
@@ -90,6 +82,7 @@ export function CanvasViewer({ document }: { document: CanvasDocument }) {
     const deltaY = event.clientY - pan.startY
     if (!pan.isMoving && Math.hypot(deltaX, deltaY) < PAN_THRESHOLD_PX) return
     if (!pan.isMoving) {
+      // Captured only once moving, so that a tap still reaches a tile
       pan.isMoving = true
       wasPanned.current = true
       event.currentTarget.setPointerCapture(event.pointerId)
@@ -110,6 +103,7 @@ export function CanvasViewer({ document }: { document: CanvasDocument }) {
       onPointerMove={movePan}
       onPointerUp={endPointer}
       onPointerCancel={endPointer}
+      // A pan ending on a tile must not open it
       onClickCapture={(event) => {
         if (!wasPanned.current) return
         event.preventDefault()
@@ -121,20 +115,19 @@ export function CanvasViewer({ document }: { document: CanvasDocument }) {
           className="absolute left-0 top-0 origin-top-left"
           style={{ transform: `translate(${camera.x}px, ${camera.y}px) scale(${camera.scale})` }}
         >
-          <CanvasContent document={document} />
+          <CanvasContent canvasKey={canvasKey} document={document} />
         </div>
       )}
     </div>
   )
 }
 
-/** Everything on the canvas in canvas units: frames under the ink, then attachments and text notes above it. */
-const CanvasContent = memo(function CanvasContent({ document }: { document: CanvasDocument }) {
+const CanvasContent = memo(function CanvasContent({ canvasKey, document }: { canvasKey: string; document: CanvasDocument }) {
   return (
     <>
       {document.frames.map((frame) => <FrameView key={frame.id} frame={frame} />)}
       <StrokeLayer strokes={document.strokes} />
-      {document.attachments.map((attachment) => <AttachmentTile key={attachment.id} attachment={attachment} />)}
+      {document.attachments.map((attachment) => <AttachmentTile key={attachment.id} canvasKey={canvasKey} attachment={attachment} />)}
       {document.texts.map((note) => <TextNote key={note.id} note={note} />)}
     </>
   )
@@ -157,7 +150,7 @@ function FrameView({ frame }: { frame: CanvasFrame }) {
   return <div className="pointer-events-none absolute aspect-[794/1123] rounded-md border border-divider bg-surface-elevated" style={position} />
 }
 
-/** Highlights share one translucent group under the pen ink, as on the desktop canvas. */
+// Highlights share one translucent group under the pen ink, as on the desktop canvas
 function StrokeLayer({ strokes }: { strokes: StrokeData[] }) {
   const { highlights, pen } = splitHighlights(strokes)
   const paths = (layer: StrokeData[]) => layer.map((stroke) => {
@@ -172,9 +165,9 @@ function StrokeLayer({ strokes }: { strokes: StrokeData[] }) {
   )
 }
 
-function AttachmentTile({ attachment }: { attachment: CanvasAttachment }) {
+function AttachmentTile({ canvasKey, attachment }: { canvasKey: string; attachment: CanvasAttachment }) {
   const Icon = KIND_ICON[attachment.kind]
-  const href = attachmentHref(attachment)
+  const href = attachmentHref(attachment, canvasKey)
   // Labels scale with the window, so a tile reads the same at any zoom that shows it whole
   const labelSize = Math.max(attachment.width / 16, 12)
   const style = { left: attachment.x, top: attachment.y, width: attachment.width, height: attachmentHeight(attachment), fontSize: labelSize }

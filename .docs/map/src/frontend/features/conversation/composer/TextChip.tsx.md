@@ -1,6 +1,6 @@
 # `src/frontend/features/conversation/composer/TextChip.tsx`
 
-One staged text chip of the message box, with its peek and editor.
+One staged text of the message box as a chip: hovering its label peeks at the text, a click edits it.
 
 ## Directory
 
@@ -20,17 +20,12 @@ One staged text chip of the message box, with its peek and editor.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TextChip`](#interface-TextChip) | function | ×1 | ×1 | One staged text chip above the composer (`composerChips`), drawn like an attachment chip. | `src/frontend/features/conversation/composer/TextChip.tsx:16-58` |
+| [`TextChip`](#interface-TextChip) | function | ×1 | ×1 |  | `src/frontend/features/conversation/composer/TextChip.tsx:10-52` |
 
 <a id="interface-TextChip"></a>
 
-**`TextChip`** · `src/frontend/features/conversation/composer/TextChip.tsx:16-58` · function · ×1 files · ×1 uses
+**`TextChip`** · `src/frontend/features/conversation/composer/TextChip.tsx:10-52` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TextChip({ chip, onChange, onRemove }: { chip: ComposerChip; onChange: (text: string) => void; onRemove: () => void })
 ```
-
-One staged text chip above the composer (`composerChips`), drawn like an attachment chip.
-
-- Hovering the label peeks at the text like an attachment
-- Clicking it opens an editor above the chip, Esc or clicking outside closes it

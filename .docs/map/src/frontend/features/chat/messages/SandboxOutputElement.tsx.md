@@ -32,11 +32,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SandboxOutputElement`](#interface-SandboxOutputElement) | constant | ×1 | ×1 |  | `src/frontend/features/chat/messages/SandboxOutputElement.tsx:83` |
+| [`SandboxOutputElement`](#interface-SandboxOutputElement) | constant | ×1 | ×1 |  | `src/frontend/features/chat/messages/SandboxOutputElement.tsx:80` |
 
 <a id="interface-SandboxOutputElement"></a>
 
-**`SandboxOutputElement`** · `src/frontend/features/chat/messages/SandboxOutputElement.tsx:83` · constant · ×1 files · ×1 uses
+**`SandboxOutputElement`** · `src/frontend/features/chat/messages/SandboxOutputElement.tsx:80` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const SandboxOutputElement

@@ -45,7 +45,6 @@ Facts:
 - [`src/frontend/hooks/usePlainKeys.ts`](../../hooks/usePlainKeys.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/copyText.ts`](../../lib/copyText.ts.md)
-- [`src/frontend/lib/platform/index.ts`](../../lib/platform/index.ts.md)
 - [`src/frontend/lib/retryImport.ts`](../../lib/retryImport.ts.md)
 
 ## Imported by
@@ -57,29 +56,27 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ShellTerminals`](#interface-ShellTerminals) | function | ×1 | ×1 | Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal. | `src/frontend/features/editor/ShellTerminal.tsx:206-248` |
-| [`openAgentTerminal`](#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on the running processes of agent thread `threadId`. | `src/frontend/features/editor/ShellTerminal.tsx:23-25` |
+| [`ShellTerminals`](#interface-ShellTerminals) | function | ×1 | ×1 | The floating login shells of all tabs, for logins with host access. | `src/frontend/features/editor/ShellTerminal.tsx:202-244` |
+| [`openAgentTerminal`](#interface-openAgentTerminal) | function | ×1 | ×1 | Open the active tab's terminal on the running processes of agent thread `threadId`. | `src/frontend/features/editor/ShellTerminal.tsx:20-22` |
 
 <a id="interface-ShellTerminals"></a>
 
-**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:206-248` · function · ×1 files · ×1 uses
+**`ShellTerminals`** · `src/frontend/features/editor/ShellTerminal.tsx:202-244` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | null; tabIds: readonly string[] })
 ```
 
-Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal.
+The floating login shells of all tabs, for logins with host access.
 
-- A shell starts in the tab's working directory (`useTabWorkingDirectory`: the Pi session, factory task or workbench file the tab shows), else in the home directory
-- `t` outside a text field opens the active tab's shell, 2/3 of the screen wide and high. Another tab shows its own shell, or none
-- Esc at the prompt or a click beside it hides it, the shell keeps running and `t` shows it again. While a program runs (vim,
-  less) Esc is the program's, a double Esc hides the window
-- `exit` ends the shell and closes the window, closing its tab hangs it up
-- `openAgentTerminal(threadId)` replaces it with the thread's running processes (their tmux session), `t` then shows them again
+- `t` outside a text field opens the active tab's shell. It starts in the folder of the session, task or file the tab shows, else in the home directory
+- Esc at the prompt or a click beside the window hides it. The shell keeps running and `t` shows it again
+- `exit` or closing the tab ends the shell
+- `openAgentTerminal` replaces it with the thread's running processes
 
 <a id="interface-openAgentTerminal"></a>
 
-**`openAgentTerminal`** · `src/frontend/features/editor/ShellTerminal.tsx:23-25` · function · ×1 files · ×1 uses
+**`openAgentTerminal`** · `src/frontend/features/editor/ShellTerminal.tsx:20-22` · function · ×1 files · ×1 uses
 
 ```tsx
 export function openAgentTerminal(threadId: string)

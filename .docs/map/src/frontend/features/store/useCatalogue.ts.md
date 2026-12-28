@@ -28,17 +28,15 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCatalogue`](#interface-useCatalogue) | function | ×1 | ×1 | What `search` answers for `query` and `filter`, null until the first answer or error is in. | `src/frontend/features/store/useCatalogue.ts:49-105` |
+| [`useCatalogue`](#interface-useCatalogue) | function | ×1 | ×1 | `catalogue` is null until the first answer or error is in; an error stands beside the entries loaded before it.… | `src/frontend/features/store/useCatalogue.ts:44-100` |
 
 <a id="interface-useCatalogue"></a>
 
-**`useCatalogue`** · `src/frontend/features/store/useCatalogue.ts:49-105` · function · ×1 files · ×1 uses
+**`useCatalogue`** · `src/frontend/features/store/useCatalogue.ts:44-100` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCatalogue(search: StoreTab["search"], query: string, filter: string | undefined)
 ```
 
-What `search` answers for `query` and `filter`, null until the first answer or error is in.
-
-- `error` stands beside the entries loaded before it
-- `refresh` keeps its identity and always repeats the search shown now, also when an earlier entry's action calls it late
+`catalogue` is null until the first answer or error is in; an error stands beside the entries loaded before it.
+`refresh` keeps its identity and repeats the search shown now, also when called late.

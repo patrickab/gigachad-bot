@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/architecture/ArchitectureNodeCard.css`
 
-What a zoomed out card shows of its text, the title's line limit and the controls around an architecture card. The…
+The text and the controls of an architecture card, whose sizes come as variables from ArchitectureNodeCard.tsx. The…
 
 ## Directory
 

@@ -36,25 +36,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`chatToolRun`](#interface-chatToolRun) | function | ×1 | ×1 | `record` as a Pi tool call and run, built once per record. | `src/frontend/features/chat/toolRun.tsx:23-40` |
-| [`ChatToolRun`](#interface-ChatToolRun) | interface | ×0 | ×0 | The chat's tool call as Pi's row reads it: the call, its run (the full record in `run.result.details`) and its stage… | `src/frontend/features/chat/toolRun.tsx:12-16` |
+| [`chatToolRun`](#interface-chatToolRun) | function | ×1 | ×1 |  | `src/frontend/features/chat/toolRun.tsx:20-37` |
+| [`ChatToolRun`](#interface-ChatToolRun) | interface | ×0 | ×0 | `run.result.details` holds the full record. | `src/frontend/features/chat/toolRun.tsx:11-15` |
 
 <a id="interface-chatToolRun"></a>
 
-**`chatToolRun`** · `src/frontend/features/chat/toolRun.tsx:23-40` · function · ×1 files · ×1 uses
+**`chatToolRun`** · `src/frontend/features/chat/toolRun.tsx:20-37` · function · ×1 files · ×1 uses
 
 ```tsx
 export function chatToolRun(record: ToolCallRecord): ChatToolRun
 ```
 
-`record` as a Pi tool call and run, built once per record.
-
 <a id="interface-ChatToolRun"></a>
 
-**`ChatToolRun`** · `src/frontend/features/chat/toolRun.tsx:12-16` · interface · ×0 files · ×0 uses
+**`ChatToolRun`** · `src/frontend/features/chat/toolRun.tsx:11-15` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ChatToolRun
 ```
 
-The chat's tool call as Pi's row reads it: the call, its run (the full record in `run.result.details`) and its stage timeline.
+`run.result.details` holds the full record.

@@ -1,7 +1,7 @@
 /**
  * Starts a factory task without an interactive session, and sends its session more messages.
- * - `launchTask`: the task's branch, its start command, the detached runner with it, the `TaskRecord`, the wait until it
- *   wrote its first state. A failing or aborted step undoes the earlier ones, through git only
+ * - `launchTask`: the task's branch, its start command, the `TaskRecord`, the detached runner, the wait until it wrote its
+ *   first state. A failing or aborted step undoes the earlier ones, through git only; the error names what stays
  * - `sendCommand` and `messageTask` reach the session through a new runner that takes over the task lock, or through
  *   the inbox of a live one. `messageTask` carries the factory's own words, and to runners of an older release every
  *   message (`wave/older-coders.ts`); what agents, supervisors and the owner say waits in the coder's pool
@@ -29,9 +29,9 @@ import { isFinal, parseStartPayload, type StartPayload } from "./state.ts";
 import type { TaskAgents } from "../answers.ts";
 import { lockRunner, startRunner, unlockFile } from "../base/lock.ts";
 import { onPath, stopProcesses, type RunnerEnv } from "../base/spawn.ts";
-import { isHeldByPi, lockTask, removeTask, systemUser, taskLockPath, taskLogPath, tasksDir, taskStart, writeTask, writeTaskStart, type ContractStamp, type TaskRecord } from "./tasks.ts";
+import { endTaskLaunch, isHeldByPi, lockTask, lockTaskForLaunch, removeTask, systemUser, taskLockPath, taskLogPath, tasksDir, taskStart, writeTask, writeTaskStart, type ContractStamp, type TaskRecord } from "./tasks.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { errorLine, errorText, FactoryError, isBusy, oneLine, outputTail, short } from "../base/util.ts";
+import { attemptUndo, errorLine, errorText, FactoryError, isBusy, oneLine, outputTail, short, withLeftovers } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 
 /** A coder's thinking level unless its task names one: not Pi's own default, which a user may set high for their own sessions. */
@@ -85,14 +85,18 @@ export async function worktreeOfBranch(repo: string, branch: string): Promise<st
   return undefined;
 }
 
-/** Best effort: removes the worktree at `path` and deletes `branch`, the task's own branch, when given. */
-async function removeTaskWorktree(repo: string, path: string | undefined, branch: string | undefined): Promise<void> {
-  if (path !== undefined) await removeWorktree(runCommand, repo, path).catch(() => undefined);
-  else await runCommand(["git", "worktree", "prune"], { cwd: repo });
-  if (branch !== undefined && (await localBranchExists(repo, branch))) await runCommand(["git", "branch", "-D", branch], { cwd: repo });
+/** Removes the worktree at `path` and deletes `branch`, the task's own branch; returns what stayed, with why. */
+async function removeTaskWorktree(repo: string, path: string | undefined, branch: string): Promise<string[]> {
+  const leftovers: string[] = [];
+  if (path === undefined) await attemptUndo(leftovers, `the stale worktree notes of ${repo}`, () => git(runCommand, repo, ["worktree", "prune"]));
+  else await attemptUndo(leftovers, `the worktree ${path}`, () => removeWorktree(runCommand, repo, path));
+  await attemptUndo(leftovers, `the branch ${branch} in ${repo}`, async () => {
+    if (await localBranchExists(repo, branch)) await git(runCommand, repo, ["branch", "-D", branch]);
+  });
+  return leftovers;
 }
 
-/** The new worktree's path. A failure removes what the attempt left (a worktree on `name`, the branch `name`). */
+/** The new worktree's path. A failure removes what the attempt left (a worktree on `name`, the branch `name`) and names what stays. */
 export async function createWorktree(exec: Exec, repo: string, name: string, base: string): Promise<string> {
   try {
     const agentWorktree = onPath("agent-worktree");
@@ -107,8 +111,7 @@ export async function createWorktree(exec: Exec, repo: string, name: string, bas
     await git(exec, repo, ["worktree", "add", "-b", name, path, base]);
     return path;
   } catch (error) {
-    await removeTaskWorktree(repo, await worktreeOfBranch(repo, name), name).catch(() => undefined);
-    throw error;
+    throw withLeftovers(error, await removeTaskWorktree(repo, await worktreeOfBranch(repo, name), name));
   }
 }
 
@@ -245,23 +248,26 @@ export async function launchTask(input: LaunchInput): Promise<TaskRecord> {
       ...(input.role === undefined ? {} : { role: input.role }),
       ...(input.from === undefined || input.from.length === 0 ? {} : { from: [...input.from] }),
     };
-    // The record only once its runner holds the task: a record without a state and without a runner reads interrupted.
-    await lockTask(id);
+    // Before the record, which without a state, a runner or a launch reads interrupted.
+    await lockTaskForLaunch(id);
     const command = startCommand(startPayload);
     await writeTaskStart(id, command);
-    await sendCommand(record, command, input.env);
+    // Before the runner, which reads it first.
     await writeTask(record);
+    await sendCommand(record, command, input.env).finally(() => endTaskLaunch(id));
     // A runner whose `pi` exits before it answers (missing, broken, no plugin) leaves a task without any state.
     await requireRunnerStarted(record, 0, input.signal);
     if (aborted()) throw new Error("the start was aborted");
     return record;
   } catch (error) {
+    const leftovers: string[] = [];
     if (record !== undefined) {
-      await stopRunners(record).catch(() => undefined);
-      await removeTask(id).catch(() => undefined);
+      const started = record;
+      await attemptUndo(leftovers, `the runner of task ${short(id)}`, () => stopRunners(started));
+      await attemptUndo(leftovers, `the files of task ${short(id)} (with its record it stays as an interrupted task)`, () => removeTask(id));
     }
-    await removeTaskWorktree(repo, undefined, name).catch(() => undefined);
-    throw aborted() ? new Error("the start was aborted") : error;
+    leftovers.push(...(await removeTaskWorktree(repo, undefined, name)));
+    throw withLeftovers(aborted() ? new Error("the start was aborted") : error, leftovers);
   }
 }
 
@@ -466,8 +472,10 @@ export async function unmergedWork(record: TaskRecord, target: string | undefine
  */
 export async function deleteTask(record: TaskRecord): Promise<void> {
   const { branch } = record;
-  await removeTaskWorktree(record.repo, undefined, branch);
-  if (await localBranchExists(record.repo, branch)) throw new Error(`${record.repo}: the branch ${branch} could not be deleted`);
+  const leftovers = await removeTaskWorktree(record.repo, undefined, branch);
+  if (await localBranchExists(record.repo, branch)) throw withLeftovers(new Error(`${record.repo}: the branch ${branch} could not be deleted`), leftovers);
+  // The branch is gone, so the removal stands.
+  if (leftovers.length > 0) console.error(`factory: removing task ${short(record.id)} left over: ${leftovers.join("; ")}`);
   await removeTask(record.id);
   await rm(taskInboxPath(record.id), { force: true });
   await rm(inboxReadPath(taskInboxPath(record.id)), { force: true });

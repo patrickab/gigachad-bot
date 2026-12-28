@@ -1,11 +1,11 @@
-"""The stored figures of a chat's plots: one file per figure, gone with the last chat that shows it."""
-
+import asyncio
 import json
 
 import pytest
 
-from lib.assistant.sandbox_files import SandboxFiles
+from lib.assistant.sandbox_files import FILES_LOCK, SandboxFiles
 from lib.content.chat_store import ChatStore
+from lib.foundation.file_lock import async_file_lock
 from lib.storage.asset_store import AssetStore
 from lib.storage.postgres_data_store import PostgresDataStore
 from tests.support.database import (  # noqa: F401
@@ -14,6 +14,16 @@ from tests.support.database import (  # noqa: F401
     database_url_fixture,
     postgres_pool_fixture,
 )
+
+
+async def test_storing_a_figure_waits_for_another_worker_that_clears_files(data_store: PostgresDataStore) -> None:
+    assets = AssetStore(data_store._scope)
+    async with async_file_lock(FILES_LOCK):
+        storing = asyncio.create_task(SandboxFiles(data_store, assets).store_figure({"data": []}))
+        finished, _ = await asyncio.wait({storing}, timeout=0.5)
+        assert not finished
+
+    assert assets.stat(await storing) is not None
 
 
 @pytest.mark.parametrize("name", ["show_plot", "sandbox_plot"])

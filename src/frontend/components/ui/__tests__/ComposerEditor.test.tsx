@@ -1,22 +1,22 @@
-// Tests the composer editor with its extensions wired in, through a minimal owner like the composers: one editor across
-// edits, one-step undo of pairing, line breaks and list continuation, submit keys, the owner's keys before
-// it, and command tokens from `commandNames`.
+// Tests the composer editor through a minimal owner that holds its draft.
 import { useState } from "react"
 import { cleanup, render } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { ComposerEditor } from "@/components/ui/ComposerEditor"
-import { composerEditor, draftText, pressKey, typeInto, typeKeys } from "./composerDriver"
+import { composerEditor, draftCaret, draftText, pressKey, typeInto, typeKeys } from "./composerDriver"
 
 interface OwnerProps {
-  /** The draft at start, outside the undo history. */
   draft?: string
   onSend?: (text: string) => void
   /** Like an open completion menu: takes Enter before the editor's own keys. */
   menuTakesEnter?: () => void
   commandNames?: readonly string[]
+  label?: string
+  placeholder?: string
+  disabled?: boolean
 }
 
-function Owner({ draft = "", onSend = () => {}, menuTakesEnter, commandNames }: OwnerProps) {
+function Owner({ draft = "", onSend = () => {}, menuTakesEnter, commandNames, label = "Message", placeholder, disabled }: OwnerProps) {
   const [value, setValue] = useState(draft)
   const takeEnter = (event: KeyboardEvent) => {
     const isMenuEnter = menuTakesEnter !== undefined && event.key === "Enter" && !event.ctrlKey && !event.altKey
@@ -25,7 +25,9 @@ function Owner({ draft = "", onSend = () => {}, menuTakesEnter, commandNames }: 
   }
   return (
     <ComposerEditor
-      label="Message"
+      label={label}
+      placeholder={placeholder}
+      disabled={disabled}
       value={value}
       onChange={setValue}
       onSubmit={() => onSend(value)}
@@ -48,6 +50,23 @@ describe("composer editing", () => {
 
     expect(composerEditor("Message")).toBe(editor)
     expect(draftText(editor)).toBe("hell")
+  })
+
+  it("keeps text, caret and undo when its props change while a draft is written", () => {
+    const { rerender } = render(<Owner draft="kept " placeholder="Ask the first model" />)
+    const editor = composerEditor("Message")
+    typeInto(editor, "kept - see $x^2$", 7)
+
+    rerender(<Owner placeholder="Ask the second model" commandNames={["compact"]} label="Second message" disabled />)
+    rerender(<Owner placeholder="Ask the second model" commandNames={["compact"]} label="Second message" />)
+
+    expect(composerEditor("Second message")).toBe(editor)
+    expect(draftText(editor)).toBe("kept - see $x^2$")
+    expect(draftCaret(editor)).toBe(7)
+    undo(editor)
+    expect(draftText(editor)).toBe("kept ")
+    undo(editor)
+    expect(draftText(editor)).toBe("kept ")
   })
 
   it("inserts a line break on Shift+Enter, submits on Enter, Ctrl+Enter and Alt+Enter", () => {

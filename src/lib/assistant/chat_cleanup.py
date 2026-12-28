@@ -1,4 +1,4 @@
-"""Release what deleted chats leave behind once a store deletion committed: uploads, derived data, sandbox state."""
+"""Deletes what deleted chats leave behind: uploads, derived data and sandbox files."""
 
 import asyncio
 from collections.abc import Callable
@@ -11,16 +11,14 @@ log = logging.getLogger(__name__)
 
 
 class ChatCleanup:
-    """Runs a chat-deleting store call, then releases what it deleted and clears each deleted chat's sandbox state."""
-
     def __init__(self, references: References, sandbox: SandboxFiles) -> None:
         self._references = references
         self._sandbox = sandbox
 
     async def after[T](self, run: Callable[[Released], T]) -> T:
-        """Run *run* in a thread with a `Released` it records its deletions in, then release them after it committed.
+        """Run *run*, which deletes chats and records them in the `Released` it gets, then clean up after them.
 
-        A failing *run* releases nothing. Sandbox failures are logged, not raised, because the chats are already gone.
+        A failing *run* cleans up nothing. A failure with sandbox files is only logged: the chats are gone by then.
         """
         released = Released()
         result = await asyncio.to_thread(run, released)

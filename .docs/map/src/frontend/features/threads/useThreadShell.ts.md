@@ -10,7 +10,7 @@ Provides:
 - A refused run rejects with the reason
 
 Facts:
-- Nothing is returned here: the output appears in the transcript as its own part
+- Nothing is returned here: the output reaches the transcript as the thread's `shell` UI-only part
 
 ## Directory
 
@@ -28,14 +28,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadShell`](#interface-useThreadShell) | function | ×1 | ×1 | Run `command` in `threadId`'s folder; rejects with the route's message when the run is refused. | `src/frontend/features/threads/useThreadShell.ts:9-13` |
+| [`useThreadShell`](#interface-useThreadShell) | function | ×1 | ×1 | Run `command` in the thread's folder. With `context` (`!`) the agent gets the output with the next message. | `src/frontend/features/threads/useThreadShell.ts:6-10` |
 
 <a id="interface-useThreadShell"></a>
 
-**`useThreadShell`** · `src/frontend/features/threads/useThreadShell.ts:9-13` · function · ×1 files · ×1 uses
+**`useThreadShell`** · `src/frontend/features/threads/useThreadShell.ts:6-10` · function · ×1 files · ×1 uses
 
 ```ts
 export function useThreadShell(threadId: string): (command: string, context: boolean) => Promise<void>
 ```
 
-Run `command` in `threadId`'s folder; rejects with the route's message when the run is refused.
+Run `command` in the thread's folder. With `context` (`!`) the agent gets the output with the next message.

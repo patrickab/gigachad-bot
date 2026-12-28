@@ -1,21 +1,19 @@
-// Conformance suite: `list` (order, paging, filters), `archive`, `pin` and visibility (flags in `getSession` and `list`) and
-// `search` (finds a session by a word of its turn). Each test runs on sessions in workspaces of its own, so other
-// suites' sessions never show in a workspace-filtered list.
+// Conformance suite of `list`, `search`, `rename` and the archived, pinned and visibility flags. Each test uses
+// workspaces of its own, so other suites' sessions stay out of its lists.
 import { describe, expect, test } from "bun:test";
-import {
-  EngineError,
-  type AgentDefinition,
-  type Cursor,
-  type Engine,
-  type SessionId,
-  type SessionSummary,
-} from "harness-bridge";
+import type { Cursor, Engine, SessionId, SessionSummary } from "harness-bridge";
 
-import { useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import {
+  createSubjectSession,
+  EMPTY_AGENT,
+  expectAllNotFound,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceSubject,
+} from "./subject";
 
 const TEST_TIMEOUT_MS = 60_000;
 const SESSIONS_PER_WORKSPACE = 3;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const UNKNOWN_SESSION = "unknown-session" as SessionId;
 
 export function registerSessionListingSuite(subject: ConformanceSubject): void {
@@ -26,14 +24,7 @@ export function registerSessionListingSuite(subject: ConformanceSubject): void {
     async function createSessions(workspace: string, count: number): Promise<SessionSummary[]> {
       const sessions: SessionSummary[] = [];
       for (let index = 0; index < count; index++) {
-        const created = await engine().createSession({
-          agent: EMPTY_AGENT,
-          harness: subject.harness,
-          model: subject.model,
-          workspace,
-          title: `Listing ${index}`,
-        });
-        sessions.push(created);
+        sessions.push(await createSubjectSession(engine(), subject, { workspace, title: `Listing ${index}` }));
       }
       return sessions;
     }
@@ -179,21 +170,13 @@ export function registerSessionListingSuite(subject: ConformanceSubject): void {
     );
 
     test("archive, pin, setVisibility and rename of an unknown session reject not_found", async () => {
-      // Each operation starts only when awaited: a rejection never waits unhandled behind the other one.
       const operations = [
         harnessCapabilities().has("archive") && (() => engine().archive(UNKNOWN_SESSION, true)),
         harnessCapabilities().has("pin") && (() => engine().pin(UNKNOWN_SESSION, true)),
         harnessCapabilities().has("visibility") && (() => engine().setVisibility(UNKNOWN_SESSION, "hidden")),
         harnessCapabilities().has("rename") && (() => engine().rename(UNKNOWN_SESSION, "A name")),
       ].filter((operation) => operation !== false);
-      for (const operation of operations) {
-        const error = await operation().then(
-          () => undefined,
-          (rejection: unknown) => rejection,
-        );
-        expect(error).toBeInstanceOf(EngineError);
-        expect(error).toMatchObject({ code: "not_found" });
-      }
+      await expectAllNotFound(operations);
     });
 
     test(
@@ -222,7 +205,6 @@ function idsOf(sessions: SessionSummary[]): SessionId[] {
   return sessions.map((session) => session.id);
 }
 
-/** Every page of the workspace's list at one session per page. */
 async function allPages(
   engine: Engine,
   workspace: string,

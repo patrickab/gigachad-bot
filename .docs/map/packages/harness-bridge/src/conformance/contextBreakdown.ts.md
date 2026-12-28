@@ -18,6 +18,7 @@ Facts:
 - The parts are only checked to fit the used tokens when the conversation part is above zero
 - The definition never lists `browser`, which would add an MCP server to the expected ones
 - Estimated rows must name exactly the definition's tools and skills; reported rows only have to exist, as the harness names them
+- A reported context file is sized not by an arbitrary count but as the labelled `<project_instructions>` block the agent gets it in, at 4 characters per token
 
 ## Directory
 
@@ -35,11 +36,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerContextBreakdownSuite`](#interface-registerContextBreakdownSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/contextBreakdown.ts:26-191` |
+| [`registerContextBreakdownSuite`](#interface-registerContextBreakdownSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/contextBreakdown.ts:19-175` |
 
 <a id="interface-registerContextBreakdownSuite"></a>
 
-**`registerContextBreakdownSuite`** · `packages/harness-bridge/src/conformance/contextBreakdown.ts:26-191` · function · ×1 files · ×1 uses
+**`registerContextBreakdownSuite`** · `packages/harness-bridge/src/conformance/contextBreakdown.ts:19-175` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerContextBreakdownSuite(subject: ConformanceSubject): void

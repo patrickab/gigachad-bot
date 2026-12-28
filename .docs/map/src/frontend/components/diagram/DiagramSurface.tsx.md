@@ -1,6 +1,6 @@
 # `src/frontend/components/diagram/DiagramSurface.tsx`
 
-The canvas every diagram is drawn on: the app's one mount of React Flow, with its look, gestures and view controls.
+The canvas every diagram is drawn on, with React Flow's look, gestures and view controls. Load it lazily: React Flow is…
 
 ## Directory
 
@@ -27,13 +27,13 @@ The canvas every diagram is drawn on: the app's one mount of React Flow, with it
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiagramSurface`](#interface-DiagramSurface) | function | ×2 | ×3 | A diagram on a canvas to pan and zoom; fills its parent's box. | `src/frontend/components/diagram/DiagramSurface.tsx:69-131` |
-| [`DiagramSurfaceHandle`](#interface-DiagramSurfaceHandle) | interface | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramSurface.tsx:25-37` |
-| [`DiagramSurfaceProps`](#interface-DiagramSurfaceProps) | interface | ×0 | ×0 | React Flow's own props, such as its editing handlers, pass through unchanged. | `src/frontend/components/diagram/DiagramSurface.tsx:47-66` |
+| [`DiagramSurface`](#interface-DiagramSurface) | function | ×2 | ×3 | A diagram on a canvas to pan and zoom; fills its parent's box. | `src/frontend/components/diagram/DiagramSurface.tsx:64-127` |
+| [`DiagramSurfaceHandle`](#interface-DiagramSurfaceHandle) | interface | ×2 | ×2 |  | `src/frontend/components/diagram/DiagramSurface.tsx:20-33` |
+| [`DiagramSurfaceProps`](#interface-DiagramSurfaceProps) | interface | ×0 | ×0 | Every other prop goes to React Flow. | `src/frontend/components/diagram/DiagramSurface.tsx:42-61` |
 
 <a id="interface-DiagramSurface"></a>
 
-**`DiagramSurface`** · `src/frontend/components/diagram/DiagramSurface.tsx:69-131` · function · ×2 files · ×3 uses
+**`DiagramSurface`** · `src/frontend/components/diagram/DiagramSurface.tsx:64-127` · function · ×2 files · ×3 uses
 
 ```tsx
 export function DiagramSurface<FlowNode extends Node, FlowEdge extends Edge>({
@@ -45,7 +45,7 @@ A diagram on a canvas to pan and zoom; fills its parent's box.
 
 <a id="interface-DiagramSurfaceHandle"></a>
 
-**`DiagramSurfaceHandle`** · `src/frontend/components/diagram/DiagramSurface.tsx:25-37` · interface · ×2 files · ×2 uses
+**`DiagramSurfaceHandle`** · `src/frontend/components/diagram/DiagramSurface.tsx:20-33` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface DiagramSurfaceHandle<FlowNode extends Node = Node, FlowEdge extends Edge = Edge>
@@ -53,10 +53,10 @@ export interface DiagramSurfaceHandle<FlowNode extends Node = Node, FlowEdge ext
 
 <a id="interface-DiagramSurfaceProps"></a>
 
-**`DiagramSurfaceProps`** · `src/frontend/components/diagram/DiagramSurface.tsx:47-66` · interface · ×0 files · ×0 uses
+**`DiagramSurfaceProps`** · `src/frontend/components/diagram/DiagramSurface.tsx:42-61` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface DiagramSurfaceProps<FlowNode extends Node, FlowEdge extends Edge> extends Omit<ReactFlowProps<FlowNode, FlowEdge>, SurfaceOwnedProps>
 ```
 
-React Flow's own props, such as its editing handlers, pass through unchanged.
+Every other prop goes to React Flow.

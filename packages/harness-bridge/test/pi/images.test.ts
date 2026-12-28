@@ -1,13 +1,7 @@
-// Images of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: a sent image
-// reaches Pi inline with the prompt (Pi's user entry holds it), the turn's user item names it, `image` answers its
-// bytes while the Pi process runs and after the service restarted without one, and an unknown ImageId
-// rejects `not_found`.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
 import {
   EngineError,
@@ -25,8 +19,8 @@ import { stopService } from "../../src/pi/client";
 import { decodeImageId, encodeImageId } from "../../src/pi/ids";
 import { FAKE_PI_MODEL, fakePiPrompt, reply } from "../support/fakePi";
 import { connectQuietPi } from "../support/quietService";
+import { findSessionFile } from "../support/piSessions";
 
-const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -106,10 +100,8 @@ test("image rejects not_found for an unknown ImageId", async () => {
   }
 });
 
-/** The image blocks of the user message entry Pi wrote into the session file. */
 async function userEntryImages(): Promise<unknown[]> {
-  const { stdout } = await execFileAsync("find", [join(agentDir, "sessions"), "-name", `*_${session.id}.jsonl`]);
-  const lines = (await readFile(stdout.trim(), "utf8")).split("\n").filter((line) => line !== "");
+  const lines = (await readFile(await findSessionFile(agentDir, session.id), "utf8")).split("\n").filter((line) => line !== "");
   const entries = lines.map((line) => JSON.parse(line) as { type: string; message?: { role: string; content: unknown } });
   const userEntry = entries.find((entry) => entry.type === "message" && entry.message?.role === "user");
   const content = (userEntry?.message?.content ?? []) as { type: string }[];

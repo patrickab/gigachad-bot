@@ -34,6 +34,7 @@ Facts:
 ## Imports
 
 - [`genai-host/src/json.ts`](../json.ts.md)
+- [`genai-host/src/tools/browserSessions.ts`](browserSessions.ts.md)
 
 ## Imported by
 
@@ -43,16 +44,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BROWSER_STREAM_PATH`](#interface-BROWSER_STREAM_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:28` |
-| [`BrowserStreamSessions`](#interface-BrowserStreamSessions) | type | ×1 | ×1 | The part of contract session-browser's `BrowserSessions` the stream route uses. | `genai-host/src/tools/browserStream.ts:34-48` |
-| [`BrowserStreamSocketData`](#interface-BrowserStreamSocketData) | type | ×1 | ×2 | The data of one browser stream socket; its id is the control holder id it takes control with. | `genai-host/src/tools/browserStream.ts:51-70` |
-| [`createBrowserStream`](#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:106-275` |
-| [`BrowserControl`](#interface-BrowserControl) | type | ×0 | ×0 | Contract session-browser's `BrowserControl`. | `genai-host/src/tools/browserStream.ts:31` |
-| [`BrowserStream`](#interface-BrowserStream) | type | ×0 | ×0 |  | `genai-host/src/tools/browserStream.ts:75-83` |
+| [`BROWSER_STREAM_PATH`](#interface-BROWSER_STREAM_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:10` |
+| [`BrowserStreamSessions`](#interface-BrowserStreamSessions) | type | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:12-25` |
+| [`BrowserStreamSocketData`](#interface-BrowserStreamSocketData) | type | ×1 | ×2 |  | `genai-host/src/tools/browserStream.ts:27-46` |
+| [`createBrowserStream`](#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:81-249` |
+| [`BrowserStream`](#interface-BrowserStream) | type | ×0 | ×0 |  | `genai-host/src/tools/browserStream.ts:51-59` |
 
 <a id="interface-BROWSER_STREAM_PATH"></a>
 
-**`BROWSER_STREAM_PATH`** · `genai-host/src/tools/browserStream.ts:28` · constant · ×1 files · ×1 uses
+**`BROWSER_STREAM_PATH`** · `genai-host/src/tools/browserStream.ts:10` · constant · ×1 files · ×1 uses
 
 ```ts
 export const BROWSER_STREAM_PATH
@@ -60,45 +60,31 @@ export const BROWSER_STREAM_PATH
 
 <a id="interface-BrowserStreamSessions"></a>
 
-**`BrowserStreamSessions`** · `genai-host/src/tools/browserStream.ts:34-48` · type · ×1 files · ×1 uses
+**`BrowserStreamSessions`** · `genai-host/src/tools/browserStream.ts:12-25` · type · ×1 files · ×1 uses
 
 ```ts
 export type BrowserStreamSessions
 ```
 
-The part of contract session-browser's `BrowserSessions` the stream route uses.
-
 <a id="interface-BrowserStreamSocketData"></a>
 
-**`BrowserStreamSocketData`** · `genai-host/src/tools/browserStream.ts:51-70` · type · ×1 files · ×2 uses
+**`BrowserStreamSocketData`** · `genai-host/src/tools/browserStream.ts:27-46` · type · ×1 files · ×2 uses
 
 ```ts
 export type BrowserStreamSocketData
 ```
 
-The data of one browser stream socket; its id is the control holder id it takes control with.
-
 <a id="interface-createBrowserStream"></a>
 
-**`createBrowserStream`** · `genai-host/src/tools/browserStream.ts:106-275` · function · ×1 files · ×1 uses
+**`createBrowserStream`** · `genai-host/src/tools/browserStream.ts:81-249` · function · ×1 files · ×1 uses
 
 ```ts
 export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs = DEFAULT_QUIET_MS } = {}): BrowserStream
 ```
 
-<a id="interface-BrowserControl"></a>
-
-**`BrowserControl`** · `genai-host/src/tools/browserStream.ts:31` · type · ×0 files · ×0 uses
-
-```ts
-export type BrowserControl
-```
-
-Contract session-browser's `BrowserControl`.
-
 <a id="interface-BrowserStream"></a>
 
-**`BrowserStream`** · `genai-host/src/tools/browserStream.ts:75-83` · type · ×0 files · ×0 uses
+**`BrowserStream`** · `genai-host/src/tools/browserStream.ts:51-59` · type · ×0 files · ×0 uses
 
 ```ts
 export type BrowserStream

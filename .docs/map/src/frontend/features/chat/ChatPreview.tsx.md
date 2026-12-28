@@ -38,25 +38,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatPreview`](#interface-ChatPreview) | function | ×1 | ×1 | A picker preview of a chat that need not be open: its last turns read from its history, shown like its tab, read-only. | `src/frontend/features/chat/ChatPreview.tsx:46-59` |
-| [`prefetchChatPreviews`](#interface-prefetchChatPreviews) | function | ×1 | ×1 | Read the previews of the first `count` of `chats` (newest first) ahead, while the browser idles. | `src/frontend/features/chat/ChatPreview.tsx:35-43` |
+| [`ChatPreview`](#interface-ChatPreview) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatPreview.tsx:43-56` |
+| [`prefetchChatPreviews`](#interface-prefetchChatPreviews) | function | ×1 | ×1 | Read the previews of the first `count` chats ahead, while the browser idles. | `src/frontend/features/chat/ChatPreview.tsx:33-41` |
 
 <a id="interface-ChatPreview"></a>
 
-**`ChatPreview`** · `src/frontend/features/chat/ChatPreview.tsx:46-59` · function · ×1 files · ×1 uses
+**`ChatPreview`** · `src/frontend/features/chat/ChatPreview.tsx:43-56` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatPreview({ chat }: { chat: ChatListing })
 ```
 
-A picker preview of a chat that need not be open: its last turns read from its history, shown like its tab, read-only.
-
 <a id="interface-prefetchChatPreviews"></a>
 
-**`prefetchChatPreviews`** · `src/frontend/features/chat/ChatPreview.tsx:35-43` · function · ×1 files · ×1 uses
+**`prefetchChatPreviews`** · `src/frontend/features/chat/ChatPreview.tsx:33-41` · function · ×1 files · ×1 uses
 
 ```tsx
 export function prefetchChatPreviews(chats: readonly ChatListing[], count = 8): () => void
 ```
 
-Read the previews of the first `count` of `chats` (newest first) ahead, while the browser idles.
+Read the previews of the first `count` chats ahead, while the browser idles.

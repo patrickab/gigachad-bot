@@ -1,6 +1,5 @@
 // Next's recommended React, hooks, a11y and TypeScript rules, plus folder boundaries: features own their domain, shared layers never reach into features or app,
 // the data layer `lib/client` is reached only through `@/lib/client` and stays UI-free, and panels loaded on demand are never imported statically.
-// - Trap: a later block that sets the same rule replaces the options of an earlier one for the files both match, so it repeats them
 import { defineConfig, globalIgnores } from "eslint/config"
 import nextVitals from "eslint-config-next/core-web-vitals"
 import nextTypescript from "eslint-config-next/typescript"
@@ -9,13 +8,16 @@ import boundaries from "eslint-plugin-boundaries"
 // A feature's public API: files at its root or at a sub-feature root, never inside concept folders.
 const publicEntry = ["*", "*/*"]
 
-const TAURI_IMPORTS = { group: ["@tauri-apps/*"], message: "Only lib/platform may reach Tauri." }
-const TAURI_GLOBALS = [
-  { name: "__TAURI__", message: "Only lib/platform may reach Tauri." },
-  { name: "__TAURI_INTERNALS__", message: "Only lib/platform may reach Tauri." },
-]
+const TAURI_MESSAGE = "Only lib/platform may reach Tauri."
+const TAURI_IMPORTS = { group: ["@tauri-apps/*"], message: TAURI_MESSAGE }
+const TAURI_GLOBALS = ["__TAURI__", "__TAURI_INTERNALS__"].map((name) => ({ name, message: TAURI_MESSAGE }))
+const TAURI_PROPERTIES = TAURI_GLOBALS.map(({ name, message }) => ({ property: name, message }))
 
-// The data layer's boundary (contract client-data-layer): code outside `lib/client` reaches it only through `@/lib/client`
+// A later block replaces a rule's options for the files both match, so every import restriction is built here, with Tauri's.
+const restrictImports = (...patterns) => ({
+  "@typescript-eslint/no-restricted-imports": ["error", { patterns: [TAURI_IMPORTS, ...patterns] }],
+})
+
 const CLIENT_INTERNALS = { group: ["@/lib/client/*", "**/client/*"], message: "Import the data layer through @/lib/client only." }
 const LAYER_ONLY = "The data layer stays UI-free: platform needs come in through configureClient."
 
@@ -153,7 +155,7 @@ export default defineConfig([
     },
   },
   {
-    // JupyterLab and Datalayer's notebook libraries speak the Jupyter protocol and own the notebook model: `features/notebook/` is the one place that knows them (`.docs/architecture.md`, "Jupyter notebooks").
+    // The Jupyter libraries own the notebook protocol and model (`.docs/architecture.md`, "Jupyter notebooks").
     files: ["{app,components,contexts,features,hooks,lib}/**/*.{ts,tsx}"],
     ignores: ["features/notebook/**"],
     rules: {
@@ -161,7 +163,6 @@ export default defineConfig([
     },
   },
   {
-    // packages/chat-ui is standalone: nothing in it reaches this app's `@/` modules.
     files: ["packages/**/*.{ts,tsx}"],
     ignores: ["packages/**/__tests__/**"],
     rules: {
@@ -169,57 +170,43 @@ export default defineConfig([
     },
   },
   {
-    // Tauri stays behind the platform seam (contract desktop-app): the desktop app and the browser share every other line.
-    // Rules no other block sets, so they add to the Jupyter and package import restrictions instead of replacing them.
+    // The desktop app and the browser share all code outside `lib/platform`.
     files: ["**/*.{ts,tsx,mjs}"],
     ignores: ["lib/platform/**"],
     rules: {
-      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [TAURI_IMPORTS] }],
-      "no-restricted-properties": ["error",
-        { property: "__TAURI__", message: "Only lib/platform may reach Tauri." },
-        { property: "__TAURI_INTERNALS__", message: "Only lib/platform may reach Tauri." },
-      ],
+      ...restrictImports(),
+      "no-restricted-properties": ["error", ...TAURI_PROPERTIES],
       "no-restricted-globals": ["error", ...TAURI_GLOBALS],
     },
   },
   {
-    // Outside the data layer: only its entry. Repeats the Tauri rule, whose options this block replaces.
     files: ["{app,components,contexts,features,hooks,lib}/**/*.{ts,tsx}"],
     ignores: ["lib/client/**", "lib/platform/**", "lib/domain/**"],
-    rules: {
-      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [TAURI_IMPORTS, CLIENT_INTERNALS] }],
-    },
+    rules: restrictImports(CLIENT_INTERNALS),
   },
   {
-    // Repeats the block above, whose options this one replaces. Tests and code that itself loads on demand may import a panel.
+    // Tests and code that itself loads on demand may import a panel.
     files: ["{app,components,contexts,features,hooks}/**/*.{ts,tsx}"],
     ignores: ["**/__tests__/**", ...ON_DEMAND_PANELS.map((panel) => `${panel}.tsx`), "features/factory/TaskView.tsx"],
-    rules: {
-      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [TAURI_IMPORTS, CLIENT_INTERNALS, ON_DEMAND_IMPORTS] }],
-    },
+    rules: restrictImports(CLIENT_INTERNALS, ON_DEMAND_IMPORTS),
   },
   {
-    // `lib/domain` names wire shapes after the generated schema: type-only imports of it, nothing else of the layer.
+    // `lib/domain` names wire shapes after the generated schema.
     files: ["lib/domain/**/*.{ts,tsx}"],
-    rules: {
-      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [
-        TAURI_IMPORTS,
-        { regex: "^(@/lib/|(\\.\\./)+)client(?!/generated/openapi$)", message: "lib/domain may import only the generated schema types of the data layer." },
-        { group: ["@/lib/client/generated/openapi"], allowTypeImports: true, message: "lib/domain imports the generated schema with `import type` only." },
-      ] }],
-    },
+    rules: restrictImports(
+      { regex: "^(@/lib/|(\\.\\./)+)client(?!/generated/openapi$)", message: "lib/domain may import only the generated schema types of the data layer." },
+      { group: ["@/lib/client/generated/openapi"], allowTypeImports: true, message: "lib/domain imports the generated schema with `import type` only." },
+    ),
   },
   {
-    // Inside the data layer: relative imports of its own files, external packages and the UI-free shared modules only;
-    // no React, Tauri, platform or DOM-only globals. Its tests may render hooks over it.
+    // The data layer's tests may render hooks over it.
     files: ["lib/client/**/*.{ts,tsx}"],
     ignores: ["lib/client/**/__tests__/**"],
     rules: {
-      "@typescript-eslint/no-restricted-imports": ["error", { patterns: [
-        TAURI_IMPORTS,
+      ...restrictImports(
         { group: ["react", "react/*", "react-dom", "react-dom/*"], message: LAYER_ONLY },
         { regex: "^@/(?!lib/(domain/|store$|paths$))", message: `${LAYER_ONLY} Its own files import each other by relative path; of the app only lib/domain, lib/store and lib/paths.` },
-      ] }],
+      ),
       "no-restricted-globals": ["error",
         ...TAURI_GLOBALS,
         ...["window", "document", "localStorage", "sessionStorage", "navigator", "requestAnimationFrame", "cancelAnimationFrame"]
@@ -228,8 +215,8 @@ export default defineConfig([
     },
   },
   {
-    // A button needs a name: screen readers and the agents' browser tool find it by nothing else. The rule sees only part
-    // of it: a component or an expression as the child passes, so an icon-only button without `aria-label` is not caught.
+    // Screen readers and the agents' browser tool find a button by its name only.
+    // The rule passes a component or expression child, so it misses some icon buttons without `aria-label`.
     files: ["{app,components,contexts,features,hooks}/**/*.tsx"],
     ignores: ["**/__tests__/**"],
     rules: {
@@ -241,7 +228,7 @@ export default defineConfig([
     },
   },
   {
-    // A reader of the tab goes through `useTabValue`/`useTab`/`useTabId`: a raw read of the tab's context gets null in the app's chrome.
+    // A raw read of the tab's context gets null in the app's chrome.
     files: ["{app,components,contexts,features,hooks,lib}/**/*.{ts,tsx}"],
     ignores: ["contexts/TabContext.tsx"],
     rules: {

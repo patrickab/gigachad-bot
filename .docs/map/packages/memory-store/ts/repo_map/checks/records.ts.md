@@ -50,15 +50,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isChecked`](#interface-isChecked) | function | ×1 | ×1 | Whether a settled check covers `page` with the text and source it has now. | `packages/memory-store/ts/repo_map/checks/records.ts:112-119` |
-| [`readCheckLog`](#interface-readCheckLog) | function | ×1 | ×3 | The open and the settled checks, each in the order they were started. | `packages/memory-store/ts/repo_map/checks/records.ts:91-99` |
-| [`readPageStates`](#interface-readPageStates) | function | ×1 | ×2 | Every stored page of `kind` whose file or directory is in the map of the working tree now, by path. | `packages/memory-store/ts/repo_map/checks/records.ts:49-62` |
-| [`recordStartedCheck`](#interface-recordStartedCheck) | function | ×1 | ×1 | Remember a scout as open; throws when the log already holds a check of it. | `packages/memory-store/ts/repo_map/checks/records.ts:102-104` |
-| [`settleCheck`](#interface-settleCheck) | function | ×1 | ×1 | Close the started check of the scout; throws when it has no open one. | `packages/memory-store/ts/repo_map/checks/records.ts:107-109` |
+| [`isChecked`](#interface-isChecked) | function | ×1 | ×1 | Whether a settled check covers `page` with the text and source it has now. | `packages/memory-store/ts/repo_map/checks/records.ts:103-110` |
+| [`readCheckLog`](#interface-readCheckLog) | function | ×1 | ×3 | The open and the settled checks, each in the order they were started. | `packages/memory-store/ts/repo_map/checks/records.ts:82-90` |
+| [`readPageStates`](#interface-readPageStates) | function | ×1 | ×2 | Every stored page of `kind` whose file or directory is in the map of the working tree now, by path. | `packages/memory-store/ts/repo_map/checks/records.ts:40-53` |
+| [`recordStartedCheck`](#interface-recordStartedCheck) | function | ×1 | ×1 | Remember a scout as open; throws when the log already holds a check of it. | `packages/memory-store/ts/repo_map/checks/records.ts:93-95` |
+| [`settleCheck`](#interface-settleCheck) | function | ×1 | ×1 | Close the started check of the scout; throws when it has no open one. | `packages/memory-store/ts/repo_map/checks/records.ts:98-100` |
 
 <a id="interface-isChecked"></a>
 
-**`isChecked`** · `packages/memory-store/ts/repo_map/checks/records.ts:112-119` · function · ×1 files · ×1 uses
+**`isChecked`** · `packages/memory-store/ts/repo_map/checks/records.ts:103-110` · function · ×1 files · ×1 uses
 
 ```ts
 export function isChecked(page: PageState, settled: readonly SettledCheck[]): boolean
@@ -68,7 +68,7 @@ Whether a settled check covers `page` with the text and source it has now.
 
 <a id="interface-readCheckLog"></a>
 
-**`readCheckLog`** · `packages/memory-store/ts/repo_map/checks/records.ts:91-99` · function · ×1 files · ×3 uses
+**`readCheckLog`** · `packages/memory-store/ts/repo_map/checks/records.ts:82-90` · function · ×1 files · ×3 uses
 
 ```ts
 export async function readCheckLog(store: ResolvedStore): Promise<{ open: StartedCheck[]; settled: SettledCheck[] }>
@@ -78,7 +78,7 @@ The open and the settled checks, each in the order they were started.
 
 <a id="interface-readPageStates"></a>
 
-**`readPageStates`** · `packages/memory-store/ts/repo_map/checks/records.ts:49-62` · function · ×1 files · ×2 uses
+**`readPageStates`** · `packages/memory-store/ts/repo_map/checks/records.ts:40-53` · function · ×1 files · ×2 uses
 
 ```ts
 export async function readPageStates(repositoryDir: string, kind: PageKind): Promise<Map<string, PageState>>
@@ -88,7 +88,7 @@ Every stored page of `kind` whose file or directory is in the map of the working
 
 <a id="interface-recordStartedCheck"></a>
 
-**`recordStartedCheck`** · `packages/memory-store/ts/repo_map/checks/records.ts:102-104` · function · ×1 files · ×1 uses
+**`recordStartedCheck`** · `packages/memory-store/ts/repo_map/checks/records.ts:93-95` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordStartedCheck(store: ResolvedStore, { scoutId, pages, exploration }: StartedCheck): Promise<void>
@@ -98,7 +98,7 @@ Remember a scout as open; throws when the log already holds a check of it.
 
 <a id="interface-settleCheck"></a>
 
-**`settleCheck`** · `packages/memory-store/ts/repo_map/checks/records.ts:107-109` · function · ×1 files · ×1 uses
+**`settleCheck`** · `packages/memory-store/ts/repo_map/checks/records.ts:98-100` · function · ×1 files · ×1 uses
 
 ```ts
 export async function settleCheck(store: ResolvedStore, { scoutId, checked, corrections, wrongDocumentation }: SettledCheck): Promise<void>

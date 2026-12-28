@@ -37,33 +37,29 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasList`](#interface-CanvasList) | function | ×1 | ×1 | Every global and project canvas, grouped by project. | `src/frontend/features/mobile/canvas/CanvasList.tsx:31-44` |
-| [`canvasName`](#interface-canvasName) | function | ×1 | ×1 | A canvas's name as listed: its display name without the `.canvas` extension. | `src/frontend/features/mobile/canvas/CanvasList.tsx:25-28` |
-| [`isCanvasPath`](#interface-isCanvasPath) | function | ×1 | ×2 |  | `src/frontend/features/mobile/canvas/CanvasList.tsx:20-22` |
+| [`CanvasList`](#interface-CanvasList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasList.tsx:26-39` |
+| [`canvasName`](#interface-canvasName) | function | ×1 | ×1 |  | `src/frontend/features/mobile/canvas/CanvasList.tsx:21-24` |
+| [`isCanvasPath`](#interface-isCanvasPath) | function | ×1 | ×2 |  | `src/frontend/features/mobile/canvas/CanvasList.tsx:17-19` |
 
 <a id="interface-CanvasList"></a>
 
-**`CanvasList`** · `src/frontend/features/mobile/canvas/CanvasList.tsx:31-44` · function · ×1 files · ×1 uses
+**`CanvasList`** · `src/frontend/features/mobile/canvas/CanvasList.tsx:26-39` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasList()
 ```
 
-Every global and project canvas, grouped by project.
-
 <a id="interface-canvasName"></a>
 
-**`canvasName`** · `src/frontend/features/mobile/canvas/CanvasList.tsx:25-28` · function · ×1 files · ×1 uses
+**`canvasName`** · `src/frontend/features/mobile/canvas/CanvasList.tsx:21-24` · function · ×1 files · ×1 uses
 
 ```tsx
 export function canvasName(nameOrPath: string): string
 ```
 
-A canvas's name as listed: its display name without the `.canvas` extension.
-
 <a id="interface-isCanvasPath"></a>
 
-**`isCanvasPath`** · `src/frontend/features/mobile/canvas/CanvasList.tsx:20-22` · function · ×1 files · ×2 uses
+**`isCanvasPath`** · `src/frontend/features/mobile/canvas/CanvasList.tsx:17-19` · function · ×1 files · ×2 uses
 
 ```tsx
 export function isCanvasPath(path: string): boolean

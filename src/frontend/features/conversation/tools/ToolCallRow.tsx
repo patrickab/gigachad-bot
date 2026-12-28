@@ -1,12 +1,5 @@
 // Ported from kahme247/ompweb components/MessageView.tsx (MIT, Copyright (c) 2026 agegr).
-// The default tool row of the Pi transcript and the chat: status, tool and preview; expanded the input, the output and
-// the calls the tool made while it ran (`call.nestedCalls`, e.g. a codemode script's), of any tool.
-// - The input shows as what it is: a shell command, a written file or an edit as code, `code` (a codemode script,
-//   `CodemodeTool.tsx`) highlighted, any other input beyond a file's path as one `$ …` line with its
-//   full arguments behind a button
-// - A call still being written shows its command, file text or edit as far as it goes
-// - The row's frame (state, header, collapsing details) is `ToolRowFrame.tsx`
-// - Memoized by `sameRow`: a new prop must be compared there
+// The default row of a tool call: status, tool and preview; expanded the input, the output and the calls the tool made.
 "use client"
 
 import { CodeBlock } from "@gigachad/chat-ui"
@@ -34,6 +27,7 @@ import { diffStats, editPreview, parseToolDiff } from "./patch"
 import { runResultText, ToolRowFrame } from "./ToolRowFrame"
 import { WholeOutput } from "@/components/content/WholeOutput"
 import { useThemeName } from "@/hooks/useThemeName"
+import { comparePropsBy } from "@/lib/utils"
 import { nestedCallDepths, nestedCallState, type NestedCallState, type NestedToolCall } from "@/lib/domain/threads"
 import "@gigachad/chat-ui/code.css"
 
@@ -42,9 +36,8 @@ interface ToolCallRowProps {
   run?: ToolRun
   streaming?: boolean
   onOpenFile?: (path: string) => void
-  /** Label and icon in place of the raw tool name and category icon; Pi's own tools have none. */
   display?: ToolDisplay
-  /** Stage timeline beside the name, e.g. the chat's ticking stages. Compared by identity: keep it stable while the call's run is. */
+  /** Stage timeline beside the name. Compared by identity: keep it stable while the call's run is. */
   stages?: ReactNode
   /** The input as highlighted code, in place of the `$ …` line and the full input. */
   code?: { text: string; language: string }
@@ -62,10 +55,9 @@ const CATEGORY_ICONS: Record<ToolCategory, LucideIcon> = {
   other: Wrench,
 }
 
-/** What the preview text does when activated: open a workspace file, open a web page, or nothing. */
 type PreviewTarget = { kind: "file"; path: string } | { kind: "web"; url: string } | null
 
-/** Clickable target of a read/edit/write preview; other URL schemes (`local://`, ...) are not openable. */
+/** What a click on the preview of a read, edit or write opens; other URL schemes (`local://`, ...) are not openable. */
 function getPreviewTarget(call: ToolCall, canOpenFile: boolean): PreviewTarget {
   const rawPath = getToolFilePath(call)
   if (!rawPath) return null
@@ -77,36 +69,25 @@ function getPreviewTarget(call: ToolCall, canOpenFile: boolean): PreviewTarget {
   return canOpenFile ? { kind: "file", path: rawPath.replace(/:\d+$/, "") } : null
 }
 
-// Streaming re-parses tool call arguments every frame, so compare the small argument objects shallowly.
-function sameRow(prev: ToolCallRowProps, next: ToolCallRowProps): boolean {
-  return prev.call.id === next.call.id
-  && prev.call.name === next.call.name
-  && argumentsShallowEqual(prev.call.arguments, next.call.arguments)
-  && prev.run === next.run
-  && prev.streaming === next.streaming
-  && prev.onOpenFile === next.onOpenFile
-  && prev.display?.label === next.display?.label
-  && prev.display?.icon === next.display?.icon
-  && prev.stages === next.stages
-  && prev.call.nestedCalls === next.call.nestedCalls
-  && prev.code?.text === next.code?.text
-  && prev.code?.language === next.code?.language
+function isSameCall(previous: ToolCall, next: ToolCall): boolean {
+  return previous.id === next.id
+    && previous.name === next.name
+    && previous.nestedCalls === next.nestedCalls
+    && argumentsShallowEqual(previous.arguments, next.arguments)
 }
 
-/** Whether two argument objects hold the same values by identity. */
+// Streaming re-parses tool call arguments every frame, so the small argument objects are compared shallowly
 function argumentsShallowEqual(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
   if (a === b) return true
   const keysA = Object.keys(a)
   return keysA.length === Object.keys(b).length && keysA.every((key) => a[key] === b[key])
 }
 
-/** `38 lines` for the text a call writes. */
 function lineCount(text: string): string {
   const count = text === "" ? 0 : text.replace(/\n$/, "").split("\n").length
   return `${count} ${count === 1 ? "line" : "lines"}`
 }
 
-/** The number of the first line a `read` call returned. */
 function firstReadLine(call: ToolCall): number {
   const { offset } = call.arguments
   return typeof offset === "number" && offset > 0 ? offset : 1
@@ -122,7 +103,6 @@ function NestedCallIndicator({ state }: { state: NestedCallState }) {
   }
 }
 
-/** The calls the tool made, in start order: how each ended, its tool, its arguments when kept, a failure's error text. */
 function NestedCalls({ calls }: { calls: readonly NestedToolCall[] }) {
   const depths = nestedCallDepths(calls)
   return (
@@ -151,12 +131,10 @@ function NestedCalls({ calls }: { calls: readonly NestedToolCall[] }) {
   )
 }
 
-/** The input as highlighted code in the app's theme. */
 function InputCode({ code }: { code: NonNullable<ToolCallRowProps["code"]> }) {
   return <div className="pi-tool-call-code"><CodeBlock codeString={code.text} language={code.language} theme={useThemeName()} /></div>
 }
 
-/** The input as one `$ …` line, all its arguments behind a button. */
 function ArgumentsInput({ call }: { call: ToolCall }) {
   const [isExpanded, setIsExpanded] = useState(false)
   const inputId = useId()
@@ -191,16 +169,15 @@ function ArgumentsInput({ call }: { call: ToolCall }) {
   )
 }
 
-/** One collapsible activity row for a Pi tool call: status, tool, preview, outcome, result size, run time; expanded shows input, output and nested calls. */
 export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = false, onOpenFile, display, stages, code }: ToolCallRowProps) {
   const isRunning = run?.running === true
   const isError = run?.isError === true
   const isDone = run !== undefined && !isRunning
-  // Edits and tool images are always shown; a click on the header overrides that.
+  // Edits start open; a click on the header overrides that
   const [userToggled, setUserToggled] = useState<boolean | null>(null)
 
   const resultText = runResultText(run)
-  // Images are not shown here: the thread transcript (`lib/client/state/transcript.ts`) carries tool images as result images, shown outside the fold
+  // Images are not shown here but by the transcript, outside the fold
   const hasImages = run?.result?.content.some((block) => block.type === "image") ?? false
   const resultIsEmpty = resultText !== null && (resultText.trim() === "" || resultText.trim() === "(no output)")
   const category = getToolCategory(call.name)
@@ -278,4 +255,12 @@ export const ToolCallRow = memo(function ToolCallRow({ call, run, streaming = fa
       {call.nestedCalls && call.nestedCalls.length > 0 && <NestedCalls calls={call.nestedCalls} />}
     </ToolRowFrame>
   )
-}, sameRow)
+}, comparePropsBy<ToolCallRowProps>({
+  call: isSameCall,
+  run: Object.is,
+  streaming: Object.is,
+  onOpenFile: Object.is,
+  display: (previous, next) => previous?.label === next?.label && previous?.icon === next?.icon,
+  stages: Object.is,
+  code: (previous, next) => previous?.text === next?.text && previous?.language === next?.language,
+}))

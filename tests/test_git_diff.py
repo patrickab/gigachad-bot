@@ -1,5 +1,3 @@
-"""The diff viewer lists a repository's changes and builds one patch per file."""
-
 import os
 
 import pytest

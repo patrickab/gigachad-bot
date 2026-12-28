@@ -35,14 +35,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PostgresDataStore`](#interface-PostgresDataStore) | class | ×5 | ×8 | A document store permanently scoped to one authenticated user. | `src/lib/storage/postgres_data_store.py:28-349` |
+| [`PostgresDataStore`](#interface-PostgresDataStore) | class | ×5 | ×8 | One user's files. Every write and delete is logged for the user's devices. | `src/lib/storage/postgres_data_store.py:28-336` |
 
 <a id="interface-PostgresDataStore"></a>
 
-**`PostgresDataStore`** · `src/lib/storage/postgres_data_store.py:28-349` · class · ×5 files · ×8 uses
+**`PostgresDataStore`** · `src/lib/storage/postgres_data_store.py:28-336` · class · ×5 files · ×8 uses
 
 ```python
 class PostgresDataStore
 ```
 
-A document store permanently scoped to one authenticated user.
+One user's files. Every write and delete is logged for the user's devices.

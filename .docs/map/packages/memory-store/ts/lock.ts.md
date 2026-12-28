@@ -51,18 +51,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`withLock`](#interface-withLock) | function | ×5 | ×4 | Runs `act` holding the lock file `path`, after this process's earlier callers on `path`. | `packages/memory-store/ts/lock.ts:163-190` |
-| [`lockFile`](#interface-lockFile) | function | ×2 | ×1 | Takes the lock file `path` for this process; throws MemoryStoreError("busy", busy) while a live process holds it. | `packages/memory-store/ts/lock.ts:97-116` |
-| [`lockHeld`](#interface-lockHeld) | function | ×2 | ×1 | Whether the lock file's holder still runs; false for a missing, empty or unreadable file. | `packages/memory-store/ts/lock.ts:59-62` |
-| [`procAlive`](#interface-procAlive) | function | ×2 | ×1 | Liveness from `/proc`: the pid runs and its start time is `start`, which a reused pid never repeats. | `packages/memory-store/ts/lock.ts:35-37` |
-| [`procStart`](#interface-procStart) | function | ×2 | ×1 | Start time of the running process `pid` (field 22 of /proc/&lt;pid>/stat), null when it does not run. | `packages/memory-store/ts/lock.ts:24-32` |
-| [`unlockFile`](#interface-unlockFile) | function | ×2 | ×1 | Removes the lock file `path` if this process's pid is the one written in it; otherwise does nothing. | `packages/memory-store/ts/lock.ts:119-121` |
-| [`handLockFile`](#interface-handLockFile) | function | ×1 | ×0 | Passes the lock file `path` to the running process `pid`; only while this process holds it. | `packages/memory-store/ts/lock.ts:124-126` |
-| [`lockHolderPid`](#interface-lockHolderPid) | function | ×1 | ×0 | The pid the lock file names, running or not; null for a missing, unreadable or broken file. | `packages/memory-store/ts/lock.ts:53-56` |
+| [`withLock`](#interface-withLock) | function | ×5 | ×4 | Runs `act` holding the lock file `path`, after this process's earlier callers on it. | `packages/memory-store/ts/lock.ts:150-177` |
+| [`lockFile`](#interface-lockFile) | function | ×2 | ×1 | Takes the lock file `path` for this process; throws MemoryStoreError("busy", busy) while a live process holds it. | `packages/memory-store/ts/lock.ts:84-103` |
+| [`lockHeld`](#interface-lockHeld) | function | ×2 | ×1 | Whether the lock file's holder still runs; false for a missing, empty or unreadable file. | `packages/memory-store/ts/lock.ts:51-54` |
+| [`procAlive`](#interface-procAlive) | function | ×2 | ×1 | Whether `pid` still is the process that started at `start`: a reused pid is not. | `packages/memory-store/ts/lock.ts:29-31` |
+| [`procStart`](#interface-procStart) | function | ×2 | ×1 | Start time of the running process `pid`, null when it does not run. | `packages/memory-store/ts/lock.ts:18-26` |
+| [`unlockFile`](#interface-unlockFile) | function | ×2 | ×1 | Removes the lock file `path`; does nothing unless this process holds it. | `packages/memory-store/ts/lock.ts:106-108` |
+| [`handLockFile`](#interface-handLockFile) | function | ×1 | ×0 | Passes the lock file `path` to the running process `pid`; does nothing unless this process holds it. | `packages/memory-store/ts/lock.ts:111-113` |
+| [`lockHolderPid`](#interface-lockHolderPid) | function | ×1 | ×0 | The pid the lock file names, running or not; null for a missing, unreadable or broken file. | `packages/memory-store/ts/lock.ts:45-48` |
 
 <a id="interface-withLock"></a>
 
-**`withLock`** · `packages/memory-store/ts/lock.ts:163-190` · function · ×5 files · ×4 uses
+**`withLock`** · `packages/memory-store/ts/lock.ts:150-177` · function · ×5 files · ×4 uses
 
 ```ts
 export async function withLock<T>(
@@ -74,13 +74,13 @@ export async function withLock<T>(
 ): Promise<T>
 ```
 
-Runs `act` holding the lock file `path`, after this process's earlier callers on `path`.
-- Retries a lock file held by another process up to `waitMs` from the caller's turn, then rethrows busy
-- An aborted `signal` ends the wait in the queue or on the lock file with busy; `act` then never runs
+Runs `act` holding the lock file `path`, after this process's earlier callers on it.
+- Throws busy when another process still holds it `waitMs` after the caller's turn came
+- An aborted `signal` ends the wait with busy; it never stops a running `act`
 
 <a id="interface-lockFile"></a>
 
-**`lockFile`** · `packages/memory-store/ts/lock.ts:97-116` · function · ×2 files · ×1 uses
+**`lockFile`** · `packages/memory-store/ts/lock.ts:84-103` · function · ×2 files · ×1 uses
 
 ```ts
 export async function lockFile(path: string, busy: string): Promise<void>
@@ -90,7 +90,7 @@ Takes the lock file `path` for this process; throws MemoryStoreError("busy", bus
 
 <a id="interface-lockHeld"></a>
 
-**`lockHeld`** · `packages/memory-store/ts/lock.ts:59-62` · function · ×2 files · ×1 uses
+**`lockHeld`** · `packages/memory-store/ts/lock.ts:51-54` · function · ×2 files · ×1 uses
 
 ```ts
 export async function lockHeld(path: string): Promise<boolean>
@@ -100,47 +100,47 @@ Whether the lock file's holder still runs; false for a missing, empty or unreada
 
 <a id="interface-procAlive"></a>
 
-**`procAlive`** · `packages/memory-store/ts/lock.ts:35-37` · function · ×2 files · ×1 uses
+**`procAlive`** · `packages/memory-store/ts/lock.ts:29-31` · function · ×2 files · ×1 uses
 
 ```ts
 export async function procAlive(pid: number, start: string): Promise<boolean>
 ```
 
-Liveness from `/proc`: the pid runs and its start time is `start`, which a reused pid never repeats.
+Whether `pid` still is the process that started at `start`: a reused pid is not.
 
 <a id="interface-procStart"></a>
 
-**`procStart`** · `packages/memory-store/ts/lock.ts:24-32` · function · ×2 files · ×1 uses
+**`procStart`** · `packages/memory-store/ts/lock.ts:18-26` · function · ×2 files · ×1 uses
 
 ```ts
 export async function procStart(pid: number): Promise<string | null>
 ```
 
-Start time of the running process `pid` (field 22 of /proc/<pid>/stat), null when it does not run.
+Start time of the running process `pid`, null when it does not run.
 
 <a id="interface-unlockFile"></a>
 
-**`unlockFile`** · `packages/memory-store/ts/lock.ts:119-121` · function · ×2 files · ×1 uses
+**`unlockFile`** · `packages/memory-store/ts/lock.ts:106-108` · function · ×2 files · ×1 uses
 
 ```ts
 export async function unlockFile(path: string): Promise<void>
 ```
 
-Removes the lock file `path` if this process's pid is the one written in it; otherwise does nothing.
+Removes the lock file `path`; does nothing unless this process holds it.
 
 <a id="interface-handLockFile"></a>
 
-**`handLockFile`** · `packages/memory-store/ts/lock.ts:124-126` · function · ×1 files · ×0 uses
+**`handLockFile`** · `packages/memory-store/ts/lock.ts:111-113` · function · ×1 files · ×0 uses
 
 ```ts
 export async function handLockFile(path: string, pid: number): Promise<void>
 ```
 
-Passes the lock file `path` to the running process `pid`; only while this process holds it.
+Passes the lock file `path` to the running process `pid`; does nothing unless this process holds it.
 
 <a id="interface-lockHolderPid"></a>
 
-**`lockHolderPid`** · `packages/memory-store/ts/lock.ts:53-56` · function · ×1 files · ×0 uses
+**`lockHolderPid`** · `packages/memory-store/ts/lock.ts:45-48` · function · ×1 files · ×0 uses
 
 ```ts
 export async function lockHolderPid(path: string): Promise<number | null>

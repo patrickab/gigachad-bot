@@ -1,4 +1,3 @@
-/** Only files that lie in the zettelkasten as notes get a link to the note. */
 import { expect, it } from "vitest"
 import { noteNameAt } from "../ZettelkastenEdit"
 

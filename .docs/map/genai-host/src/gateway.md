@@ -2,14 +2,14 @@
 
 Serves language models to the app through an OpenAI-style HTTP API: chat completions, model list and provider quota.
 
-Clients that speak the OpenAI chat API reach the models here, whichever provider or login stands behind them. The completions themselves are run by the completion-bridge package over Pi; this directory adds the HTTP side and configures the one bridge. It also answers small one-shot chores, such as choosing a folder for a note, with a cheap model.
+Clients that speak the OpenAI chat API reach the models here, whichever provider or login stands behind them. The completions are run by the completion-bridge package over Pi; this directory adds the HTTP side and configures the one bridge. It also answers small one-shot chores, such as choosing a folder for a note, with a cheap model.
 
-A request arrives at the routes in `index.ts`, which hand its body on to the shared bridge from `completionBridge.ts`; when accounts run out, the bridge asks the backend for another Claude account or API key and reports what a key spent. The answer returns whole or as a stream: a failure before the first chunk keeps its HTTP status, a later one arrives inside the stream. In a review preview, an environment variable pins model calls to a cheap model (`previewModel.ts`), except for models the user picked in a model menu there, and genai-host refuses to start when the pinned model is not served.
+A request arrives at the routes in `index.ts`, which hand its body to the shared bridge from `completionBridge.ts`; when accounts run out, the bridge asks the backend for another Claude account or API key and reports what a key spent. A failure before the first chunk of a stream keeps its HTTP status, a later one arrives inside the stream. In a review preview, an environment variable pins model calls to a cheap model (`previewModel.ts`), except for models the user picked in a model menu there, and genai-host refuses to start when the pinned model is not served.
 
 ## Boundaries
 
 - Within genai-host, only this directory picks completion-bridge adapters
-- The agent engine layer takes its pinned preview model from here
+- The routes and the preview pin share one bridge, which server.ts closes at shutdown; the agent engine layer takes its pinned preview model from here
 
 ## Where to change
 
@@ -46,64 +46,49 @@ A request arrives at the routes in `index.ts`, which hand its body on to the sha
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PreviewPin`](gateway/previewModel.ts.md#interface-PreviewPin) | type | ×2 | ×3 |  | `genai-host/src/gateway/previewModel.ts:40-46` |
-| [`PREVIEW_MODEL`](gateway/previewModel.ts.md#interface-PREVIEW_MODEL) | constant | ×1 | ×1 | This genai-host's pinned model, undefined when not pinned. | `genai-host/src/gateway/previewModel.ts:70` |
-| [`PREVIEW_PIN`](gateway/previewModel.ts.md#interface-PREVIEW_PIN) | constant | ×1 | ×1 | This genai-host's pin, undefined when not pinned. | `genai-host/src/gateway/previewModel.ts:75-76` |
-| [`askCheapModel`](gateway/cheapModel.ts.md#interface-askCheapModel) | function | ×1 | ×1 | The cheap model's answer to `request`; rejects when there is none. | `genai-host/src/gateway/cheapModel.ts:31-37` |
-| [`completionBridge`](gateway/completionBridge.ts.md#interface-completionBridge) | constant | ×1 | ×1 | Everything runs on Pi, so a completion is billed to the account Pi is switched to, or to an API key once all are used… | `genai-host/src/gateway/completionBridge.ts:40-42` |
-| [`handleCheapAnswer`](gateway/cheapModel.ts.md#interface-handleCheapAnswer) | function | ×1 | ×1 | The answer to a `/cheap/answers` request, `undefined` for any other path. | `genai-host/src/gateway/cheapModel.ts:40-46` |
-| [`handleGateway`](gateway/index.ts.md#interface-handleGateway) | constant | ×1 | ×1 | The gateway routes of this genai-host. | `genai-host/src/gateway/index.ts:162` |
+| [`PreviewPin`](gateway/previewModel.ts.md#interface-PreviewPin) | type | ×2 | ×3 |  | `genai-host/src/gateway/previewModel.ts:29-35` |
+| [`PREVIEW_PIN`](gateway/previewModel.ts.md#interface-PREVIEW_PIN) | constant | ×1 | ×1 |  | `genai-host/src/gateway/previewModel.ts:64-65` |
+| [`askCheapModel`](gateway/cheapModel.ts.md#interface-askCheapModel) | function | ×1 | ×1 |  | `genai-host/src/gateway/cheapModel.ts:18-24` |
+| [`completionBridge`](gateway/completionBridge.ts.md#interface-completionBridge) | constant | ×1 | ×1 | Bills a completion to the account Pi is switched to, or to an API key once all accounts are used up. | `genai-host/src/gateway/completionBridge.ts:31-33` |
+| [`handleCheapAnswer`](gateway/cheapModel.ts.md#interface-handleCheapAnswer) | function | ×1 | ×1 | `POST /cheap/answers {request}` -> `{text}`; `undefined` for any other path. | `genai-host/src/gateway/cheapModel.ts:27-33` |
+| [`handleGateway`](gateway/index.ts.md#interface-handleGateway) | constant | ×1 | ×1 |  | `genai-host/src/gateway/index.ts:148` |
 
-**`PreviewPin`** · `genai-host/src/gateway/previewModel.ts:40-46` · type · ×2 files · ×3 uses
+**`PreviewPin`** · `genai-host/src/gateway/previewModel.ts:29-35` · type · ×2 files · ×3 uses
 
 ```ts
 export type PreviewPin
 ```
 
-**`PREVIEW_MODEL`** · `genai-host/src/gateway/previewModel.ts:70` · constant · ×1 files · ×1 uses
-
-```ts
-export const PREVIEW_MODEL: string | undefined
-```
-
-This genai-host's pinned model, undefined when not pinned.
-
-**`PREVIEW_PIN`** · `genai-host/src/gateway/previewModel.ts:75-76` · constant · ×1 files · ×1 uses
+**`PREVIEW_PIN`** · `genai-host/src/gateway/previewModel.ts:64-65` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PREVIEW_PIN: PreviewPin | undefined
 ```
 
-This genai-host's pin, undefined when not pinned.
-
-**`askCheapModel`** · `genai-host/src/gateway/cheapModel.ts:31-37` · function · ×1 files · ×1 uses
+**`askCheapModel`** · `genai-host/src/gateway/cheapModel.ts:18-24` · function · ×1 files · ×1 uses
 
 ```ts
 export async function askCheapModel(request: string): Promise<string>
 ```
 
-The cheap model's answer to `request`; rejects when there is none.
-
-**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:40-42` · constant · ×1 files · ×1 uses
+**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:31-33` · constant · ×1 files · ×1 uses
 
 ```ts
 export const completionBridge: CompletionBridge
 ```
 
-Everything runs on Pi, so a completion is billed to the account Pi is switched to, or to an API key once all are used up.
+Bills a completion to the account Pi is switched to, or to an API key once all accounts are used up.
 
-**`handleCheapAnswer`** · `genai-host/src/gateway/cheapModel.ts:40-46` · function · ×1 files · ×1 uses
+**`handleCheapAnswer`** · `genai-host/src/gateway/cheapModel.ts:27-33` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handleCheapAnswer(request: Request, url: URL): Promise<Response | undefined>
 ```
 
-The answer to a `/cheap/answers` request, `undefined` for any other path.
+`POST /cheap/answers {request}` -> `{text}`; `undefined` for any other path.
 
-**`handleGateway`** · `genai-host/src/gateway/index.ts:162` · constant · ×1 files · ×1 uses
+**`handleGateway`** · `genai-host/src/gateway/index.ts:148` · constant · ×1 files · ×1 uses
 
 ```ts
 export const handleGateway: GatewayHandler
 ```
-
-The gateway routes of this genai-host.

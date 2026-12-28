@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/AgentPicker.tsx`
 
-The agent in a composer's row (contract thread-agents): picked before a thread starts (`AgentPicker`), named once it…
+The agent in a composer's row: picked before a thread starts, named once it runs, with its issues. `Coding` stands for…
 
 ## Directory
 
@@ -27,25 +27,25 @@ The agent in a composer's row (contract thread-agents): picked before a thread s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentPicker`](#interface-AgentPicker) | function | ×1 | ×1 | Dropdown that picks the agent a new thread starts with; hidden without host access, which agents need. | `src/frontend/features/pi/AgentPicker.tsx:29-31` |
-| [`ThreadAgentLabel`](#interface-ThreadAgentLabel) | function | ×1 | ×1 | Names the agent of a thread: `Coding` as plain text, a chosen one opens its present issues; nothing for a thread that… | `src/frontend/features/pi/AgentPicker.tsx:86-103` |
+| [`AgentPicker`](#interface-AgentPicker) | function | ×1 | ×1 | Hidden without host access, which agents need. | `src/frontend/features/pi/AgentPicker.tsx:24-26` |
+| [`ThreadAgentLabel`](#interface-ThreadAgentLabel) | function | ×1 | ×1 | `Coding` as plain text, a chosen agent opens its issues; nothing while the thread has no name for either. | `src/frontend/features/pi/AgentPicker.tsx:82-99` |
 
 <a id="interface-AgentPicker"></a>
 
-**`AgentPicker`** · `src/frontend/features/pi/AgentPicker.tsx:29-31` · function · ×1 files · ×1 uses
+**`AgentPicker`** · `src/frontend/features/pi/AgentPicker.tsx:24-26` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AgentPicker(props: AgentPickerProps)
 ```
 
-Dropdown that picks the agent a new thread starts with; hidden without host access, which agents need.
+Hidden without host access, which agents need.
 
 <a id="interface-ThreadAgentLabel"></a>
 
-**`ThreadAgentLabel`** · `src/frontend/features/pi/AgentPicker.tsx:86-103` · function · ×1 files · ×1 uses
+**`ThreadAgentLabel`** · `src/frontend/features/pi/AgentPicker.tsx:82-99` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadAgentLabel({ threadId }: { threadId: ThreadId })
 ```
 
-Names the agent of a thread: `Coding` as plain text, a chosen one opens its present issues; nothing for a thread that has neither.
+`Coding` as plain text, a chosen agent opens its issues; nothing while the thread has no name for either.

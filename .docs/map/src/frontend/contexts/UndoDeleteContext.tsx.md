@@ -55,33 +55,29 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useUndoDelete`](#interface-useUndoDelete) | function | ×14 | ×14 | The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`. | `src/frontend/contexts/UndoDeleteContext.tsx:108-110` |
-| [`UndoDeleteProvider`](#interface-UndoDeleteProvider) | function | ×2 | ×4 | Owns the single undoable deletion and renders its notice (Undo, progress, or the refusal). | `src/frontend/contexts/UndoDeleteContext.tsx:34-105` |
-| [`DISMISSAL_WORDING`](#interface-DISMISSAL_WORDING) | constant | ×1 | ×1 |  | `src/frontend/contexts/UndoDeleteContext.tsx:15` |
+| [`useUndoDelete`](#interface-useUndoDelete) | function | ×14 | ×14 |  | `src/frontend/contexts/UndoDeleteContext.tsx:103-105` |
+| [`UndoDeleteProvider`](#interface-UndoDeleteProvider) | function | ×2 | ×4 |  | `src/frontend/contexts/UndoDeleteContext.tsx:31-101` |
+| [`DISMISSAL_WORDING`](#interface-DISMISSAL_WORDING) | constant | ×1 | ×1 |  | `src/frontend/contexts/UndoDeleteContext.tsx:14` |
 
 <a id="interface-useUndoDelete"></a>
 
-**`useUndoDelete`** · `src/frontend/contexts/UndoDeleteContext.tsx:108-110` · function · ×14 files · ×14 uses
+**`useUndoDelete`** · `src/frontend/contexts/UndoDeleteContext.tsx:103-105` · function · ×14 files · ×14 uses
 
 ```tsx
 export function useUndoDelete(): UndoDeleteContextValue
 ```
 
-The app's undoable-deletion API; must be rendered under `UndoDeleteProvider`.
-
 <a id="interface-UndoDeleteProvider"></a>
 
-**`UndoDeleteProvider`** · `src/frontend/contexts/UndoDeleteContext.tsx:34-105` · function · ×2 files · ×4 uses
+**`UndoDeleteProvider`** · `src/frontend/contexts/UndoDeleteContext.tsx:31-101` · function · ×2 files · ×4 uses
 
 ```tsx
 export function UndoDeleteProvider({ children }: { children: ReactNode })
 ```
 
-Owns the single undoable deletion and renders its notice (Undo, progress, or the refusal).
-
 <a id="interface-DISMISSAL_WORDING"></a>
 
-**`DISMISSAL_WORDING`** · `src/frontend/contexts/UndoDeleteContext.tsx:15` · constant · ×1 files · ×1 uses
+**`DISMISSAL_WORDING`** · `src/frontend/contexts/UndoDeleteContext.tsx:14` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const DISMISSAL_WORDING: RemovalWording

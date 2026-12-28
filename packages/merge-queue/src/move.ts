@@ -2,7 +2,7 @@
 import { dirname, join } from "node:path";
 import { gitCommonDir, isSuccess, MAX_STDOUT_CHARS, type CommandResult, type Commands } from "./commands.ts";
 
-/** How often a merge is tried; callers of `moveBranch` should retry as often after `target_moved`. */
+/** How often a merge is tried. */
 export const MERGE_ATTEMPTS = 3;
 
 // Older factory releases lock the same file.
@@ -16,7 +16,8 @@ const MOVE_TARGET_SCRIPT = join(import.meta.dirname, "move-target.sh");
 const REPLACE_HEAD_SCRIPT = `
 git update-ref -m "factory: render" HEAD "$2" "$1" || exit
 git read-tree -m -u "$1" "$2" && exit
-git update-ref HEAD "$1" "$2"
+git update-ref HEAD "$1" "$2" ||
+  echo "checkout $PWD: HEAD could not be put back from $2 to $1. Its uncommitted changes are still in its files, none are stashed." >&2
 exit 1`;
 
 export interface BranchMove extends Commands {
@@ -65,9 +66,13 @@ export async function runUnderMergeLock(run: LockedRun, argv: string[]): Promise
   return underMergeLock(run, await gitCommonDir(run.exec, run.cwd), argv);
 }
 
+/** The output as text: the NULs that separate paths in it become spaces. */
+function readableOutput({ output }: CommandResult): string {
+  return output.replaceAll("\0", " ");
+}
+
 function moveResult(result: CommandResult): MoveResult {
-  // PostgreSQL's jsonb rejects the NULs that separate the conflicting paths.
-  const output = result.output.replaceAll("\0", " ");
+  const output = readableOutput(result);
   if (result.exitCode === TARGET_MOVED_EXIT) return { kind: "target_moved", output };
   if (result.exitCode === CHECKOUT_COLLIDES_EXIT) {
     const files = result.stdout.split("\0").filter((path) => path !== "");
@@ -91,5 +96,5 @@ export async function moveBranch(move: BranchMove): Promise<MoveResult> {
 export async function replaceHead(input: Commands & { cwd: string; from: string; to: string }): Promise<{ kind: "replaced" } | { kind: "refused"; output: string }> {
   const gitDir = await gitCommonDir(input.exec, input.cwd);
   const result = await underMergeLock(input, gitDir, ["sh", "-c", REPLACE_HEAD_SCRIPT, "sh", input.from, input.to]);
-  return isSuccess(result) ? { kind: "replaced" } : { kind: "refused", output: result.output.replaceAll("\0", " ") };
+  return isSuccess(result) ? { kind: "replaced" } : { kind: "refused", output: readableOutput(result) };
 }

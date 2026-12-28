@@ -29,12 +29,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OpenWave`](#interface-OpenWave) | type | ×1 | ×2 |  | `src/frontend/features/factory/panel/InsightSummary.tsx:10` |
-| [`SummaryViews`](#interface-SummaryViews) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightSummary.tsx:21-59` |
+| [`OpenWave`](#interface-OpenWave) | type | ×1 | ×2 |  | `src/frontend/features/factory/panel/InsightSummary.tsx:8` |
+| [`SummaryViews`](#interface-SummaryViews) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightSummary.tsx:19-57` |
 
 <a id="interface-OpenWave"></a>
 
-**`OpenWave`** · `src/frontend/features/factory/panel/InsightSummary.tsx:10` · type · ×1 files · ×2 uses
+**`OpenWave`** · `src/frontend/features/factory/panel/InsightSummary.tsx:8` · type · ×1 files · ×2 uses
 
 ```tsx
 export type OpenWave
@@ -42,7 +42,7 @@ export type OpenWave
 
 <a id="interface-SummaryViews"></a>
 
-**`SummaryViews`** · `src/frontend/features/factory/panel/InsightSummary.tsx:21-59` · function · ×1 files · ×1 uses
+**`SummaryViews`** · `src/frontend/features/factory/panel/InsightSummary.tsx:19-57` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SummaryViews({ summary, at, onOpenWave }: { summary: InsightSummary; at: string; onOpenWave: OpenWave }): ReactNode

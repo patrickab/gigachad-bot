@@ -13,7 +13,7 @@ Provides:
 - No control at all for a model without listed levels or whose levels are still loading
 
 Invariants:
-- The fallback order must match how the gateway's Pi adapter clamps `medium`; otherwise the level shown differs from the one the model runs at
+- The fallback order must match how the gateway's Pi adapter clamps `medium`; otherwise the level shown differs from the one the model runs at. Both are tested against `packages/completion-bridge/test/reasoningLevelCases.json`
 
 Facts:
 - The listed levels can lack `medium`: DeepSeek and Z.ai models offer only levels such as off, high and max
@@ -41,13 +41,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ReasoningSelector`](#interface-ReasoningSelector) | function | ×2 | ×2 |  | `src/frontend/features/settings/ReasoningSelector.tsx:49-65` |
-| [`effectiveReasoningEffort`](#interface-effectiveReasoningEffort) | function | ×1 | ×1 | Effort actually used for the model, derived so the stored choice survives model switches. | `src/frontend/features/settings/ReasoningSelector.tsx:42-47` |
-| [`useReasoningLevels`](#interface-useReasoningLevels) | function | ×1 | ×1 | Reasoning levels `model` accepts, `[]` when it can't reason, undefined while loading. | `src/frontend/features/settings/ReasoningSelector.tsx:32-34` |
+| [`ReasoningSelector`](#interface-ReasoningSelector) | function | ×2 | ×2 |  | `src/frontend/features/settings/ReasoningSelector.tsx:45-61` |
+| [`effectiveReasoningEffort`](#interface-effectiveReasoningEffort) | function | ×1 | ×1 | The effort the model runs at; the stored choice stays as it is for the next model. | `src/frontend/features/settings/ReasoningSelector.tsx:38-43` |
+| [`useReasoningLevels`](#interface-useReasoningLevels) | function | ×1 | ×1 | `[]` when `model` can't reason, undefined while loading. | `src/frontend/features/settings/ReasoningSelector.tsx:28-30` |
 
 <a id="interface-ReasoningSelector"></a>
 
-**`ReasoningSelector`** · `src/frontend/features/settings/ReasoningSelector.tsx:49-65` · function · ×2 files · ×2 uses
+**`ReasoningSelector`** · `src/frontend/features/settings/ReasoningSelector.tsx:45-61` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ReasoningSelector({ levels, reasoningEffort, onReasoningChange, placement = "above" }: ReasoningSelectorProps)
@@ -55,24 +55,24 @@ export function ReasoningSelector({ levels, reasoningEffort, onReasoningChange, 
 
 <a id="interface-effectiveReasoningEffort"></a>
 
-**`effectiveReasoningEffort`** · `src/frontend/features/settings/ReasoningSelector.tsx:42-47` · function · ×1 files · ×1 uses
+**`effectiveReasoningEffort`** · `src/frontend/features/settings/ReasoningSelector.tsx:38-43` · function · ×1 files · ×1 uses
 
 ```tsx
 export function effectiveReasoningEffort(levels: string[] | undefined, storedEffort: string): string
 ```
 
-Effort actually used for the model, derived so the stored choice survives model switches.
+The effort the model runs at; the stored choice stays as it is for the next model.
 
- - Model can't reason -> `none`, stored effort untouched for the next reasoning model
+ - Model can't reason -> `none`
  - Level the model lacks -> `medium` if offered, else the next higher offered level, else the next lower one
- - Levels still loading -> stored effort, the backend drops unsupported params
+ - Levels still loading -> stored effort
 
 <a id="interface-useReasoningLevels"></a>
 
-**`useReasoningLevels`** · `src/frontend/features/settings/ReasoningSelector.tsx:32-34` · function · ×1 files · ×1 uses
+**`useReasoningLevels`** · `src/frontend/features/settings/ReasoningSelector.tsx:28-30` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useReasoningLevels(model: string): string[] | undefined
 ```
 
-Reasoning levels `model` accepts, `[]` when it can't reason, undefined while loading.
+`[]` when `model` can't reason, undefined while loading.

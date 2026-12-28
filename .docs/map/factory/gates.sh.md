@@ -7,7 +7,7 @@ Developers, the agent factory (which runs coding agents and merges their work) a
 
 Consumes:
 - A .venv here or in the main checkout, and node_modules at the root and in src/frontend
-- The import graph of packages/memory-store/ts/repo_map (`affected-tests`), to find the tests a change affects
+- The import graph of packages/memory-store/ts/repo_map (`affected-tests`), to find the tests a change affects and the suites whose bun or vitest configuration loads a changed file
 - Docker with the postgres image compose.yaml names, for a PostgreSQL container per run; POSTGRES_TEST_DATABASE_URL replaces it
 - `factory slot`, when the `factory` command has it: it runs the booked part and hands it FACTORY_TEST_JOBS and FACTORY_SLOT_HELD
 - factory/suite_times.py, which records a full suite's times and prints the --times report
@@ -29,7 +29,7 @@ Provides:
 Invariants:
 - Steps see only the variables passed through `env -i`; one a step needs must be added to that list
 - The owner process runs in a session of its own and without TMPDIR, else a kill of the run or another run's clean-up takes it
-- A step whose tests start reading files outside its paths needs a line in `set_reached_steps`, else --changed and --reuse skip it wrongly
+- A step whose tests start reading files outside its paths needs a line in `set_reached_steps`, else --changed and --reuse skip it wrongly; a frontend test that reads a file outside `src/frontend` without importing it also needs it in the pattern that sets `frontend_all`, else `vitest --changed` skips the test
 - A new global that the selection sets and a step reads must be added to the `declare -p` list in `run_booked_steps`
 - A new way for a test step to fail without a rerun must call `note_failure_not_rerun`, and a named test that ends without a result `note_broke_off`
 - A line import-linter prints for a problem must match the types pattern of `summary`
@@ -51,9 +51,22 @@ Facts:
 - Without a merge base, --changed and --affected run every step including desktop, although the header comment excludes desktop
 - Lint checks Python files changed against origin/master, and only against HEAD when there is no such merge base
 - --affected leaves out lint; with FACTORY_OWN_TESTS=1 only the changed test files run, plus the generated-file comparisons and tests/test_package_manifests.py the changed paths call for
+- With --changed or --affected, a suite of a package, genai-host or the frontend whose bun or vitest configuration loads a changed file before its tests runs in full; changed .py and .md files are not asked about
+- When the import graph cannot tell those test setups, every suite of packages/, genai-host and the frontend runs in full
+- A suite selected this way never adds a step the caller's named steps leave out
+- With --affected, a file that a bunfig.toml preload line names is not counted as a user of the changed files, since it would select every test of its package
 - Without FACTORY_TEST_JOBS a suite runs on every core but one, at most 10
 - The main checkout's packages are never installed here; src/c4/node_modules left by npm is deleted in any checkout
-- A change below agents/ reaches the packages step (as packages/agent-factory) and openapi
+- A .ts file below agents/ or agents/package.json (the agents' hand-over contracts) reaches types, genai-host, packages and openapi; with --changed its packages are agent-factory and those that depend on agent-definitions
+- Any other change below agents/ reaches packages and openapi (--affected adds types)
+- The packages step type-checks a package it reaches itself when the run's types step does not check it
+- The `openapi` step compares the generated API types with the backend's schema and, through scripts/sync-factory-answers.sh --check, the frontend's copies of the factory's answers
+- A change below genai-host/ or pi-extensions/ reaches types and genai-host; genai-host/test/noteLinkCases.json also reaches the frontend, whose test imports it, and genai-host/src/tools/chatTools.ts also python, whose test reads it
+- A change of a src/frontend/lib/__tests__/*Cases.json file or of features/chat/__tests__/attachedFilesCases.json, cases the frontend's and the Python tests share, reaches python besides lint, types and frontend
+- A change of src/frontend/components/content/HtmlFrame.tsx also reaches python, whose test compares its content policy with the widget page's
+- With --changed, a change under genai-host or packages, or of a .ts or .json file below perf/ or agents/, type-checks both the genai-host and the pi-extensions projects; a change under pi-extensions alone type-checks only its own project
+- --affected does not narrow the TypeScript projects and packages that types checks, unless the change reaches no step beside ty's baseline
+- The map explorer's page/zoom.ts and visualize/styles.css also reach the frontend, whose tests compare them with the web app's: a change of styles.css runs every frontend test with --changed, and one of zoom.ts type-checks the frontend
 
 ## Directory
 

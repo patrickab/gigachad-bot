@@ -1,3 +1,4 @@
+// Zoom of the scrolling PDF viewer: its steps, and keeping the zoomed spot in place.
 "use client"
 
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react"
@@ -8,7 +9,7 @@ import { isModKey } from "@/lib/utils"
 export const MIN_ZOOM = 1
 export const MAX_ZOOM = 2.5
 const ZOOM_STEP = 0.25
-// zoom steps scale the current bitmaps, pages re-rasterize once the zoom rests this long
+/** Pages draw anew once the zoom rests this long, until then their pictures scale. */
 const ZOOM_SETTLE_MS = 150
 
 interface ScrollAnchor {
@@ -21,18 +22,17 @@ interface ScrollAnchor {
 
 export interface PdfZoom {
   zoom: number
-  /** `zoom` once it rests, the zoom pages rasterize at. */
+  /** The zoom pages are drawn at: `zoom` once it rests. */
   rasterZoom: number
-  /** Zoom to `nextZoom`, keeping the client point under it (default: viewport center) fixed. */
+  /** Zooms around `point` in client coordinates, by default the viewport's center. */
   zoomAt: (nextZoom: number, point?: { x: number; y: number }) => void
-  /** Zoom one step in (1) or out (-1). */
+  /** 1 zooms in, -1 out. */
   step: (direction: 1 | -1) => void
 }
 
 /** Zoom of the pages in `scrollRef`, with Ctrl/Cmd + wheel zooming at the cursor. */
 export function usePdfZoom(scrollRef: RefObject<HTMLDivElement | null>): PdfZoom {
   const [zoom, setZoom] = useState(1)
-  // Re-rasterize once the zoom rests, until then the current bitmaps scale with it.
   const rasterZoom = useDebouncedValue(zoom, ZOOM_SETTLE_MS)
   const zoomRef = useRef(1)
   const anchorRef = useRef<ScrollAnchor | null>(null)
@@ -60,14 +60,12 @@ export function usePdfZoom(scrollRef: RefObject<HTMLDivElement | null>): PdfZoom
 
   const step = useCallback((direction: 1 | -1) => zoomAt(zoomRef.current + direction * ZOOM_STEP), [zoomAt])
 
-  // Ctrl/Cmd + wheel zooms, anchored at the cursor
   useEventListener(scrollRef, "wheel", (e) => {
     if (!isModKey(e)) return
     e.preventDefault()
     zoomAt(zoomRef.current * (e.deltaY < 0 ? 1.08 : 1 / 1.08), { x: e.clientX, y: e.clientY })
   }, { passive: false })
 
-  // Re-scroll after a zoom so the point under the cursor (or viewport center) stays put.
   useLayoutEffect(() => {
     const anchor = anchorRef.current
     if (!anchor) return

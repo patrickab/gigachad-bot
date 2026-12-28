@@ -8,7 +8,7 @@ const CATEGORIES = [
   { key: "vegetables", label: "Vegetables", items: ["Leek"] },
 ]
 
-/** The selector over `CATEGORIES` as tabs, opened by a click, with `selected` picked (none by default). */
+/** Renders the selector and opens it by a click. */
 function renderSelector({ selected, onSettings }: { selected?: string; onSettings?: () => void } = {}) {
   const onSelect = vi.fn()
   render(<PopoverSelector<string>

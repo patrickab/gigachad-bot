@@ -1,5 +1,3 @@
-"""Tests of creating, overwriting and naming files on disk inside the mounts."""
-
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 import fcntl
@@ -44,7 +42,7 @@ def test_creating_is_exclusive_and_records_one_change_keyed_by_the_resolved_path
 
 @contextmanager
 def full_disk(free_bytes: int):
-    """Let every file write of this process fail once the file holds *free_bytes*."""
+    """Every write of this process fails once the file holds *free_bytes*."""
     soft, hard = resource.getrlimit(resource.RLIMIT_FSIZE)
     resource.setrlimit(resource.RLIMIT_FSIZE, (free_bytes, hard))
     try:
@@ -120,7 +118,6 @@ def test_two_saves_of_a_file_and_its_symlink_at_once_are_merged(vault, monkeypat
     with ThreadPoolExecutor(max_workers=1) as other_thread:
 
         def write_once_the_second_save_began(path, content):
-            """Hold the first save between its read and its write until the second one is under way."""
             if threading.current_thread() is threading.main_thread():
                 second = other_thread.submit(files.write_over, str(link), "a\nb\nc changed\n", "a\nb\nc\n")
                 second.add_done_callback(lambda _: second_save_waits_or_ended.set())

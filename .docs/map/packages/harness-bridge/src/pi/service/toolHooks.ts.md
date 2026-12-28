@@ -59,41 +59,39 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:68` |
-| [`isToolApprovalRequest`](#interface-isToolApprovalRequest) | function | ×1 | ×1 | Whether `event` of `live` is the tool hook extension asking for a decision, not a dialog for the user. | `packages/harness-bridge/src/pi/service/toolHooks.ts:71-74` |
-| [`readToolGate`](#interface-readToolGate) | function | ×1 | ×1 | The session's stored tool gate; `undefined` for a session created without `beforeTool`. | `packages/harness-bridge/src/pi/service/toolHooks.ts:77-80` |
-| [`writeToolGate`](#interface-writeToolGate) | function | ×1 | ×1 | Writes the gate by rename, so a Pi process start reads all of it or none. | `packages/harness-bridge/src/pi/service/toolHooks.ts:87-89` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:44` |
+| [`isToolApprovalRequest`](#interface-isToolApprovalRequest) | function | ×1 | ×1 | Whether `event` asks for a tool decision, so it is no dialog for the user. | `packages/harness-bridge/src/pi/service/toolHooks.ts:47-50` |
+| [`readToolGate`](#interface-readToolGate) | function | ×1 | ×1 | `undefined` for a session created without `beforeTool`. | `packages/harness-bridge/src/pi/service/toolHooks.ts:53-56` |
+| [`writeToolGate`](#interface-writeToolGate) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/toolHooks.ts:62-64` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:68` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:44` · unknown · ×1 files · ×1 uses
 
 <a id="interface-isToolApprovalRequest"></a>
 
-**`isToolApprovalRequest`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:71-74` · function · ×1 files · ×1 uses
+**`isToolApprovalRequest`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:47-50` · function · ×1 files · ×1 uses
 
 ```ts
 export function isToolApprovalRequest(live: LiveSession, event: PiRecord): boolean
 ```
 
-Whether `event` of `live` is the tool hook extension asking for a decision, not a dialog for the user.
+Whether `event` asks for a tool decision, so it is no dialog for the user.
 
 <a id="interface-readToolGate"></a>
 
-**`readToolGate`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:77-80` · function · ×1 files · ×1 uses
+**`readToolGate`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:53-56` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readToolGate(stateDir: string, id: SessionId): Promise<ToolGate | undefined>
 ```
 
-The session's stored tool gate; `undefined` for a session created without `beforeTool`.
+`undefined` for a session created without `beforeTool`.
 
 <a id="interface-writeToolGate"></a>
 
-**`writeToolGate`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:87-89` · function · ×1 files · ×1 uses
+**`writeToolGate`** · `packages/harness-bridge/src/pi/service/toolHooks.ts:62-64` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeToolGate(stateDir: string, id: SessionId, gate: ToolGate): Promise<void>
 ```
-
-Writes the gate by rename, so a Pi process start reads all of it or none.

@@ -1,3 +1,4 @@
+// Tests of the diagram service's HTTP API and of how its process starts.
 import assert from 'node:assert/strict'
 import type { AddressInfo } from 'node:net'
 import { spawn, spawnSync } from 'node:child_process'
@@ -29,6 +30,17 @@ it('answers a repeated /model without parsing the workspace again', async () => 
   assert.equal(opens, 1)
   assert.equal((await post('/model', { sources: { 'bad.txt': '' } })).status, 422)
   assert.equal((await post('/model', { sources: {}, snapshots: [] })).status, 422)
+})
+
+it('refuses an /apply entry that is no object or names no known operation', async () => {
+  for (const entry of [null, 'layout', [], {}]) {
+    assert.equal((await post('/apply', { sources: {}, ops: [entry] })).status, 422, JSON.stringify(entry))
+  }
+  for (const name of ['rename', 'toString']) {
+    const answer = await post('/apply', { sources: {}, ops: [{ op: name }] })
+    assert.equal(answer.status, 422)
+    assert.deepEqual(await answer.json(), { error: `Unknown operation: ${name}` })
+  }
 })
 
 it('refuses to start without a port', () => {

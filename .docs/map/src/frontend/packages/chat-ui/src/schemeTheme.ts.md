@@ -30,12 +30,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SCHEME_THEME`](#interface-SCHEME_THEME) | constant | ×1 | ×1 |  | `src/frontend/packages/chat-ui/src/schemeTheme.ts:5` |
-| [`schemeTheme`](#interface-schemeTheme) | constant | ×1 | ×1 |  | `src/frontend/packages/chat-ui/src/schemeTheme.ts:20-33` |
+| [`SCHEME_THEME`](#interface-SCHEME_THEME) | constant | ×1 | ×1 |  | `src/frontend/packages/chat-ui/src/schemeTheme.ts:4` |
+| [`schemeTheme`](#interface-schemeTheme) | constant | ×1 | ×1 |  | `src/frontend/packages/chat-ui/src/schemeTheme.ts:19-32` |
 
 <a id="interface-SCHEME_THEME"></a>
 
-**`SCHEME_THEME`** · `src/frontend/packages/chat-ui/src/schemeTheme.ts:5` · constant · ×1 files · ×1 uses
+**`SCHEME_THEME`** · `src/frontend/packages/chat-ui/src/schemeTheme.ts:4` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SCHEME_THEME
@@ -43,7 +43,7 @@ export const SCHEME_THEME
 
 <a id="interface-schemeTheme"></a>
 
-**`schemeTheme`** · `src/frontend/packages/chat-ui/src/schemeTheme.ts:20-33` · constant · ×1 files · ×1 uses
+**`schemeTheme`** · `src/frontend/packages/chat-ui/src/schemeTheme.ts:19-32` · constant · ×1 files · ×1 uses
 
 ```ts
 export const schemeTheme: ThemeRegistration

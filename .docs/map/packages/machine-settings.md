@@ -4,7 +4,7 @@ Package that answers what differs per machine, such as its core limits, and whet
 
 It gives programs in different languages the same answer: TypeScript code imports it, and the command `scripts/machine-settings.sh` prints its answers for shell and any other caller. Every setting of the one optional file has a fallback, a fixed default or one derived from the hardware, so a machine without the file works; only the tailnet (the private network the machine is reached through) stays unset.
 
-Each call reads the file again and checks it against the one declaration of the entries. A file with any fault is refused whole, with a message that names the file and the entry. The package also holds the one rule for when a machine is scarce: more load than its cores, or less free memory than the setting at which unused apps are stopped.
+Each call reads the file again and checks it against the one declaration of the entries. A file with any fault is refused whole, with a message that names the file and the entry. The package also holds the one rule for when a machine is scarce: more load than its cores, or less free memory than the setting at which unused apps are stopped. Apart from the settings, it names the systemd slice of agents' browsers and the limits of one browser, which genai-host and the agent factory share.
 
 ## Boundaries
 
@@ -19,7 +19,7 @@ Each call reads the file again and checks it against the one declaration of the 
 
 | Name                                                 | Description |
 | ---------------------------------------------------- | --- |
-| [`src/`](machine-settings/src.md)                    | Source of the machine settings reader and its command, plus the temp-folder preload of the repository's bun tests. |
+| [`src/`](machine-settings/src.md)                    | Source of the machine settings reader, its scarcity rule, the limits of agents' browsers and a bun test preload. |
 | [`README.md`](machine-settings/README.md.md)         | ? |
 | [`bunfig.toml`](machine-settings/bunfig.toml.md)     | A temp folder of the run's own, removed with it. |
 | [`package.json`](machine-settings/package.json.md)   | ? |

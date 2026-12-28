@@ -32,14 +32,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModalBackdrop`](#interface-ModalBackdrop) | function | ×2 | ×4 | Full-screen fading overlay that centers its children in the app window and calls `onClose` when the backdrop itself is… | `src/frontend/components/ui/ModalBackdrop.tsx:8-23` |
+| [`ModalBackdrop`](#interface-ModalBackdrop) | function | ×2 | ×4 | Centers its children over the dimmed page and calls `onClose` on every click that they do not stop. `isInstant` shows… | `src/frontend/components/ui/ModalBackdrop.tsx:9-24` |
 
 <a id="interface-ModalBackdrop"></a>
 
-**`ModalBackdrop`** · `src/frontend/components/ui/ModalBackdrop.tsx:8-23` · function · ×2 files · ×4 uses
+**`ModalBackdrop`** · `src/frontend/components/ui/ModalBackdrop.tsx:9-24` · function · ×2 files · ×4 uses
 
 ```tsx
 export function ModalBackdrop({ onClose, className, isInstant = false, hidden, children }: { onClose?: () => void; className?: string; isInstant?: boolean; hidden?: boolean; children?: ReactNode })
 ```
 
-Full-screen fading overlay that centers its children in the app window and calls `onClose` when the backdrop itself is clicked. Fades instantly under reduced motion, and in at once when `isInstant`. `hidden` takes it off screen while it stays mounted.
+Centers its children over the dimmed page and calls `onClose` on every click that they do not stop. `isInstant` shows it without a fade.

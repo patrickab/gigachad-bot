@@ -1,6 +1,9 @@
+// The cards of a conversation's turns: header, preview, question and answer regions, and their actions such as copy and fork.
 import { Children, type CSSProperties, type ReactNode, type Ref } from "react"
-import { Check, ChevronDown, ChevronRight, Copy, GitFork, Wrench } from "lucide-react"
-import { useCopyFeedback } from "./useCopyFeedback.ts"
+import { ChevronDown, ChevronRight, GitFork, Wrench } from "lucide-react"
+import { CopyFailedAlert } from "./CopyFailedAlert.tsx"
+import { copyText } from "./copyText.ts"
+import { COPY_ICONS, useActionFeedback } from "./useActionFeedback.ts"
 
 const ACTION_SIZE_PX = 22
 const ACTION_GAP_PX = 4
@@ -15,7 +18,7 @@ export interface TurnPreviewTool {
   icon?: ReactNode
 }
 
-/** Card around one question and its answer. Pair with `turn.css`. */
+/** Card around one question and its answer. Needs `turn.css`. */
 export function TurnCard({ expanded, focused, ref, children }: {
   expanded: boolean
   /** Keyboard focus is on this turn. */
@@ -30,8 +33,8 @@ export function TurnCard({ expanded, focused, ref, children }: {
   )
 }
 
-/** Collapsed header: `icon` (a question that is no typed prompt), one-line label and the expand chevron. */
-export function TurnHeader({ label, icon, onExpand, ref }: { label: string; icon?: ReactNode; onExpand: () => void; ref?: Ref<HTMLButtonElement> }) {
+/** Header of a collapsed turn, a click expands it. */
+export function TurnHeader({ label, icon, onExpand, ref }: { label: string; /** Marks a question that is no typed prompt. */ icon?: ReactNode; onExpand: () => void; ref?: Ref<HTMLButtonElement> }) {
   return (
     <button type="button" ref={ref} className="gc-turn-header" aria-expanded={false} onClick={onExpand}>
       {icon && <span className="gc-turn-icon">{icon}</span>}
@@ -41,7 +44,7 @@ export function TurnHeader({ label, icon, onExpand, ref }: { label: string; icon
   )
 }
 
-/** Collapsed answer: one row per tool, then the answer in a scrollable surface that never toggles the card. */
+/** Collapsed answer: one row per tool, then the answer in a scrollable surface. A click in it does not expand the card. */
 export function TurnPreview({ tools, children }: { tools: TurnPreviewTool[]; children?: ReactNode }) {
   if (tools.length === 0 && !children) return null
   return (
@@ -70,19 +73,14 @@ export function TurnSurface({ children }: { children: ReactNode }) {
   return <div className="gc-turn-surface">{children}</div>
 }
 
-/**
- * Content and hover actions for one side of a turn.
- *
- * - `tail="text"`: the content may end in a paragraph, whose last line then also holds the actions
- * - `onCollapse`: makes the strip above the content and the chevron collapse the turn, the content stays selectable
- * - `icon` marks a question that is no typed prompt
- * - A question's actions stand under the chevron, an answer's below its content
- */
+/** Content and hover actions for one side of a turn. */
 export function TurnRegion({ role, tail = "text", actions, onCollapse, icon, children }: {
   role: TurnRole
+  /** What the content ends in. With "text" the last line of a paragraph also holds the actions. */
   tail?: "text" | "activity"
   actions?: ReactNode
   onCollapse?: () => void
+  /** Marks a question that is no typed prompt. */
   icon?: ReactNode
   children: ReactNode
 }) {
@@ -116,12 +114,12 @@ export function TurnRegion({ role, tail = "text", actions, onCollapse, icon, chi
   )
 }
 
-/** Icon button in a region's action row. */
 export function TurnAction({ label, icon, onClick, tone }: {
   label: string
   icon: ReactNode
   onClick: () => void
-  tone?: "danger"
+  /** "failed" keeps the action in sight and red. */
+  tone?: "danger" | "failed"
 }) {
   return (
     <button
@@ -139,13 +137,18 @@ export function TurnAction({ label, icon, onClick, tone }: {
   )
 }
 
-/** Copy `text` as markdown, confirmed by a check mark. */
 export function CopyAction({ text, label }: { text: string; label: string }) {
-  const { copied, copy } = useCopyFeedback(text)
-  return <TurnAction label={label} onClick={copy} icon={copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />} />
+  const { outcome, run } = useActionFeedback()
+  const CopyIcon = COPY_ICONS[outcome]
+  const hasFailed = outcome === "failed"
+  return (
+    <>
+      <TurnAction label={label} onClick={() => run(() => copyText(text))} tone={hasFailed ? "failed" : undefined} icon={<CopyIcon size={14} aria-hidden="true" />} />
+      {hasFailed && <CopyFailedAlert />}
+    </>
+  )
 }
 
-/** Start a new session or branch from this point. */
 export function ForkAction({ label, onFork }: { label: string; onFork: () => void }) {
   return <TurnAction label={label} onClick={onFork} icon={<GitFork size={14} aria-hidden="true" />} />
 }

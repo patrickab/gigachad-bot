@@ -34,25 +34,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePdfPageWindow`](#interface-usePdfPageWindow) | function | ×1 | ×1 | Which pages of the scroller hold a canvas or a placeholder, and the one-at-a-time placeholder scheduler. | `src/frontend/components/content/pdf/usePdfPageWindow.ts:35-116` |
-| [`PdfPageWindow`](#interface-PdfPageWindow) | interface | ×0 | ×0 |  | `src/frontend/components/content/pdf/usePdfPageWindow.ts:14-27` |
+| [`usePdfPageWindow`](#interface-usePdfPageWindow) | function | ×1 | ×1 | The page window of `scrollRef`. Placeholders render one at a time once `ready`, outward from the page of… | `src/frontend/components/content/pdf/usePdfPageWindow.ts:31-109` |
+| [`PdfPageWindow`](#interface-PdfPageWindow) | interface | ×0 | ×0 |  | `src/frontend/components/content/pdf/usePdfPageWindow.ts:15-28` |
 
 <a id="interface-usePdfPageWindow"></a>
 
-**`usePdfPageWindow`** · `src/frontend/components/content/pdf/usePdfPageWindow.ts:35-116` · function · ×1 files · ×1 uses
+**`usePdfPageWindow`** · `src/frontend/components/content/pdf/usePdfPageWindow.ts:31-109` · function · ×1 files · ×1 uses
 
 ```ts
 export function usePdfPageWindow(scrollRef: RefObject<HTMLDivElement | null>, ready: boolean, currentPageRef: RefObject<number>): PdfPageWindow
 ```
 
-Which pages of the scroller hold a canvas or a placeholder, and the one-at-a-time placeholder scheduler.
-
-- `ready`: the pages are laid out, placeholders may render
-- `currentPageRef`: the page placeholders render outward from
+The page window of `scrollRef`. Placeholders render one at a time once `ready`, outward from the page of `currentPageRef`.
 
 <a id="interface-PdfPageWindow"></a>
 
-**`PdfPageWindow`** · `src/frontend/components/content/pdf/usePdfPageWindow.ts:14-27` · interface · ×0 files · ×0 uses
+**`PdfPageWindow`** · `src/frontend/components/content/pdf/usePdfPageWindow.ts:15-28` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface PdfPageWindow

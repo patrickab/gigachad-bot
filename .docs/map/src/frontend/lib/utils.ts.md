@@ -7,17 +7,18 @@ Consumes:
 
 Provides:
 - Class names merged so that later Tailwind classes win over conflicting earlier ones
-- The test for keys typed into a terminal, which owns every key while focused
+- The test for keys typed into an element that takes every key while focused, such as a terminal
 - Error texts: one helper describes any thrown value, the other replaces an empty or non-error message with a fallback
 - Counts shortened to at most three significant digits, such as token counts
-- The token figure and warning tone of a context readout, for chats and agent threads
+- The token figure and warning tone of a context readout
 
 Invariants:
 - The data layer under lib/client must not import this file; the linter enforces that boundary
 
 Facts:
 - The fallback helper drops thrown values that are not errors, so their content is lost to the user
-- The warning tone follows absolute tokens, not the share of the model's window: long contexts get slow, costly and forgetful whatever the window
+- An element owns every key when it or an ancestor carries the `data-owns-keys` attribute
+- The warning tone follows absolute tokens, not the share of the model's window
 
 ## Directory
 
@@ -25,6 +26,7 @@ Facts:
 
 ## Imported by
 
+- [`src/frontend/app/_components/AppShell.tsx`](../app/_components/AppShell.tsx.md)
 - [`src/frontend/app/_components/FloatViewButton.tsx`](../app/_components/FloatViewButton.tsx.md)
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/app/_components/useTabChat.ts`](../app/_components/useTabChat.ts.md)
@@ -39,6 +41,7 @@ Facts:
 - [`src/frontend/components/diagram/DiagramDetails.tsx`](../components/diagram/DiagramDetails.tsx.md)
 - [`src/frontend/components/diagram/DiagramLine.tsx`](../components/diagram/DiagramLine.tsx.md)
 - [`src/frontend/components/diagram/DiagramSurface.tsx`](../components/diagram/DiagramSurface.tsx.md)
+- [`src/frontend/components/diagram/PictureHost.tsx`](../components/diagram/PictureHost.tsx.md)
 - [`src/frontend/components/ui/BoardColumn.tsx`](../components/ui/BoardColumn.tsx.md)
 - [`src/frontend/components/ui/CommandPicker.tsx`](../components/ui/CommandPicker.tsx.md)
 - [`src/frontend/components/ui/Composer.tsx`](../components/ui/Composer.tsx.md)
@@ -77,12 +80,15 @@ Facts:
 - [`src/frontend/features/chat/ChatPicker.tsx`](../features/chat/ChatPicker.tsx.md)
 - [`src/frontend/features/chat/ContextUsage.tsx`](../features/chat/ContextUsage.tsx.md)
 - [`src/frontend/features/chat/ToolsMenu.tsx`](../features/chat/ToolsMenu.tsx.md)
+- [`src/frontend/features/chat/attachToComposer.ts`](../features/chat/attachToComposer.ts.md)
 - [`src/frontend/features/chat/toolRenderers.tsx`](../features/chat/toolRenderers.tsx.md)
 - [`src/frontend/features/chat/useChatPersistence.ts`](../features/chat/useChatPersistence.ts.md)
 - [`src/frontend/features/chat/useChatPicker.ts`](../features/chat/useChatPicker.ts.md)
 - [`src/frontend/features/chat/useChatTurns.ts`](../features/chat/useChatTurns.ts.md)
+- [`src/frontend/features/chat/useFilePicker.ts`](../features/chat/useFilePicker.ts.md)
 - [`src/frontend/features/chat/useProjectDocuments.ts`](../features/chat/useProjectDocuments.ts.md)
 - [`src/frontend/features/conversation/ConversationColumn.tsx`](../features/conversation/ConversationColumn.tsx.md)
+- [`src/frontend/features/conversation/ConversationTurnCard.tsx`](../features/conversation/ConversationTurnCard.tsx.md)
 - [`src/frontend/features/conversation/MessageAttachments.tsx`](../features/conversation/MessageAttachments.tsx.md)
 - [`src/frontend/features/conversation/TurnRail.tsx`](../features/conversation/TurnRail.tsx.md)
 - [`src/frontend/features/conversation/composer/AttachmentChip.tsx`](../features/conversation/composer/AttachmentChip.tsx.md)
@@ -92,6 +98,7 @@ Facts:
 - [`src/frontend/features/conversation/composer/DrawingCanvas.tsx`](../features/conversation/composer/DrawingCanvas.tsx.md)
 - [`src/frontend/features/conversation/composer/useDraftAttachments.ts`](../features/conversation/composer/useDraftAttachments.ts.md)
 - [`src/frontend/features/conversation/tools/DiffView.tsx`](../features/conversation/tools/DiffView.tsx.md)
+- [`src/frontend/features/conversation/tools/ToolCallRow.tsx`](../features/conversation/tools/ToolCallRow.tsx.md)
 - [`src/frontend/features/conversation/tools/format.ts`](../features/conversation/tools/format.ts.md)
 - [`src/frontend/features/conversation/tools/patch.ts`](../features/conversation/tools/patch.ts.md)
 - [`src/frontend/features/editor/AssistedConsoleEditor.tsx`](../features/editor/AssistedConsoleEditor.tsx.md)
@@ -114,7 +121,7 @@ Facts:
 - [`src/frontend/features/editor/canvas/CanvasTextNote.tsx`](../features/editor/canvas/CanvasTextNote.tsx.md)
 - [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](../features/editor/canvas/FileCanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAttachmentWindow.tsx`](../features/editor/canvas/attachments/CanvasAttachmentWindow.tsx.md)
-- [`src/frontend/features/editor/canvas/attachments/CanvasDocumentAttachment.tsx`](../features/editor/canvas/attachments/CanvasDocumentAttachment.tsx.md)
+- [`src/frontend/features/editor/canvas/canvasFailures.tsx`](../features/editor/canvas/canvasFailures.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](../features/editor/canvas/ink/InkTools.tsx.md)
 - [`src/frontend/features/editor/canvas/useCanvasTextNotes.ts`](../features/editor/canvas/useCanvasTextNotes.ts.md)
 - [`src/frontend/features/editor/clipboardPaste.ts`](../features/editor/clipboardPaste.ts.md)
@@ -125,6 +132,7 @@ Facts:
 - [`src/frontend/features/editor/diff/useBranchDiff.ts`](../features/editor/diff/useBranchDiff.ts.md)
 - [`src/frontend/features/editor/diff/useDiffNeovim.ts`](../features/editor/diff/useDiffNeovim.ts.md)
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](../features/editor/diff/useReviewSession.ts.md)
+- [`src/frontend/features/editor/neovimSession.ts`](../features/editor/neovimSession.ts.md)
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../features/editor/pdf/PdfAssistant.tsx.md)
 - [`src/frontend/features/editor/useOcrStream.ts`](../features/editor/useOcrStream.ts.md)
@@ -140,6 +148,7 @@ Facts:
 - [`src/frontend/features/factory/TaskTimeline.tsx`](../features/factory/TaskTimeline.tsx.md)
 - [`src/frontend/features/factory/TaskView.tsx`](../features/factory/TaskView.tsx.md)
 - [`src/frontend/features/factory/WaveOutcome.tsx`](../features/factory/WaveOutcome.tsx.md)
+- [`src/frontend/features/factory/panel/AgentLine.tsx`](../features/factory/panel/AgentLine.tsx.md)
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](../features/factory/panel/BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/BrainstormDocument.tsx`](../features/factory/panel/BrainstormDocument.tsx.md)
 - [`src/frontend/features/factory/panel/DecideInbox.tsx`](../features/factory/panel/DecideInbox.tsx.md)
@@ -166,6 +175,7 @@ Facts:
 - [`src/frontend/features/latex/present/PresentationWindow.tsx`](../features/latex/present/PresentationWindow.tsx.md)
 - [`src/frontend/features/latex/present/PresenterView.tsx`](../features/latex/present/PresenterView.tsx.md)
 - [`src/frontend/features/latex/present/SlideView.tsx`](../features/latex/present/SlideView.tsx.md)
+- [`src/frontend/features/latex/useLatexTemplates.ts`](../features/latex/useLatexTemplates.ts.md)
 - [`src/frontend/features/latex/useSynctex.ts`](../features/latex/useSynctex.ts.md)
 - [`src/frontend/features/latex/useTexProject.ts`](../features/latex/useTexProject.ts.md)
 - [`src/frontend/features/memory/EditableText.tsx`](../features/memory/EditableText.tsx.md)
@@ -302,24 +312,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×153 | ×439 |  | `src/frontend/lib/utils.ts:8-10` |
-| [`errorMessage`](#interface-errorMessage) | function | ×64 | ×90 | Message of `cause` when it is an `Error` with a non-empty message, else `fallback`. | `src/frontend/lib/utils.ts:34-36` |
-| [`describeError`](#interface-describeError) | function | ×53 | ×69 | Message of an `Error`, else the string form of `error`. | `src/frontend/lib/utils.ts:29-31` |
-| [`isRecord`](#interface-isRecord) | function | ×18 | ×57 | True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON. | `src/frontend/lib/utils.ts:80-82` |
-| [`isModKey`](#interface-isModKey) | function | ×17 | ×17 | True when Ctrl or Cmd is held, the platform-neutral shortcut modifier. | `src/frontend/lib/utils.ts:46-48` |
-| [`isEditableTarget`](#interface-isEditableTarget) | function | ×8 | ×8 | True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`. | `src/frontend/lib/utils.ts:39-43` |
-| [`isTerminalKeyEvent`](#interface-isTerminalKeyEvent) | function | ×8 | ×8 | True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused. | `src/frontend/lib/utils.ts:24-26` |
-| [`compactElapsed`](#interface-compactElapsed) | function | ×5 | ×6 | Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d". | `src/frontend/lib/utils.ts:56-62` |
-| [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×3 | ×3 | Read `blob` as a `data:` URL. | `src/frontend/lib/utils.ts:85-92` |
-| [`formatCount`](#interface-formatCount) | function | ×3 | ×13 | `950`, `11.5k`, `388k`, `1.05M`: three significant digits at most. | `src/frontend/lib/utils.ts:65-70` |
-| [`isAltOnly`](#interface-isAltOnly) | function | ×3 | ×4 | True when Alt is the only modifier held, the modifier of the shell's shortcuts (Alt+T, Alt+A). | `src/frontend/lib/utils.ts:51-53` |
-| [`compactTokens`](#interface-compactTokens) | function | ×2 | ×4 | `950`, `12k`, `48.2k`: the token figure of a context readout. | `src/frontend/lib/utils.ts:13-15` |
-| [`contextTone`](#interface-contextTone) | function | ×2 | ×2 | Context readout tone, by tokens not share: long contexts get slow, costly and forgetful whatever the window. Bold past… | `src/frontend/lib/utils.ts:18-21` |
-| [`toggled`](#interface-toggled) | function | ×1 | ×2 | Copy of `set` with `value` removed when present, added otherwise. | `src/frontend/lib/utils.ts:73-77` |
+| [`cn`](#interface-cn) | function | ×155 | ×443 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`errorMessage`](#interface-errorMessage) | function | ×70 | ×95 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:31-33` |
+| [`describeError`](#interface-describeError) | function | ×55 | ×75 |  | `src/frontend/lib/utils.ts:26-28` |
+| [`isRecord`](#interface-isRecord) | function | ×18 | ×56 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:74-76` |
+| [`isModKey`](#interface-isModKey) | function | ×17 | ×17 | Whether Ctrl or Cmd is held. | `src/frontend/lib/utils.ts:42-44` |
+| [`isEditableTarget`](#interface-isEditableTarget) | function | ×8 | ×8 |  | `src/frontend/lib/utils.ts:35-39` |
+| [`isKeyOwnedByTarget`](#interface-isKeyOwnedByTarget) | function | ×8 | ×8 | True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the… | `src/frontend/lib/utils.ts:22-24` |
+| [`compactElapsed`](#interface-compactElapsed) | function | ×5 | ×6 | `now`, `5m`, `3h`, `2d`. | `src/frontend/lib/utils.ts:51-57` |
+| [`blobToDataUrl`](#interface-blobToDataUrl) | function | ×3 | ×3 |  | `src/frontend/lib/utils.ts:87-94` |
+| [`formatCount`](#interface-formatCount) | function | ×3 | ×13 | `950`, `11.5k`, `388k`, `1.05M`: three significant digits at most. | `src/frontend/lib/utils.ts:60-65` |
+| [`isAltOnly`](#interface-isAltOnly) | function | ×3 | ×4 |  | `src/frontend/lib/utils.ts:46-48` |
+| [`compactTokens`](#interface-compactTokens) | function | ×2 | ×4 | `950`, `12k`, `48.2k`: the token figure of a context readout. | `src/frontend/lib/utils.ts:11-13` |
+| [`comparePropsBy`](#interface-comparePropsBy) | function | ×2 | ×2 | A `memo` comparison whose type demands one for every prop, so a new prop cannot be left out. | `src/frontend/lib/utils.ts:81-85` |
+| [`contextTone`](#interface-contextTone) | function | ×2 | ×2 | Classes of a context readout, by tokens whatever the window: bold past 200k, yellow past 400k. | `src/frontend/lib/utils.ts:16-19` |
+| [`toggled`](#interface-toggled) | function | ×1 | ×2 |  | `src/frontend/lib/utils.ts:67-71` |
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:8-10` · function · ×153 files · ×439 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×155 files · ×443 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -327,87 +338,81 @@ export function cn(...inputs: ClassValue[])
 
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `src/frontend/lib/utils.ts:34-36` · function · ×64 files · ×90 uses
+**`errorMessage`** · `src/frontend/lib/utils.ts:31-33` · function · ×70 files · ×95 uses
 
 ```ts
 export function errorMessage(cause: unknown, fallback: string): string
 ```
 
-Message of `cause` when it is an `Error` with a non-empty message, else `fallback`.
+`fallback` unless `cause` is an `Error` with a non-empty message.
 
 <a id="interface-describeError"></a>
 
-**`describeError`** · `src/frontend/lib/utils.ts:29-31` · function · ×53 files · ×69 uses
+**`describeError`** · `src/frontend/lib/utils.ts:26-28` · function · ×55 files · ×75 uses
 
 ```ts
 export function describeError(error: unknown): string
 ```
 
-Message of an `Error`, else the string form of `error`.
-
 <a id="interface-isRecord"></a>
 
-**`isRecord`** · `src/frontend/lib/utils.ts:80-82` · function · ×18 files · ×57 uses
+**`isRecord`** · `src/frontend/lib/utils.ts:74-76` · function · ×18 files · ×56 uses
 
 ```ts
 export function isRecord<V = unknown>(value: unknown): value is Record<string, V>
 ```
 
-True for a plain object (not null, not an array), its values typed `V`: the shape check before reading parsed JSON.
+Whether `value` is an object, not null or an array; the value type `V` is not checked.
 
 <a id="interface-isModKey"></a>
 
-**`isModKey`** · `src/frontend/lib/utils.ts:46-48` · function · ×17 files · ×17 uses
+**`isModKey`** · `src/frontend/lib/utils.ts:42-44` · function · ×17 files · ×17 uses
 
 ```ts
 export function isModKey(event: { ctrlKey: boolean; metaKey: boolean }): boolean
 ```
 
-True when Ctrl or Cmd is held, the platform-neutral shortcut modifier.
+Whether Ctrl or Cmd is held.
 
 <a id="interface-isEditableTarget"></a>
 
-**`isEditableTarget`** · `src/frontend/lib/utils.ts:39-43` · function · ×8 files · ×8 uses
+**`isEditableTarget`** · `src/frontend/lib/utils.ts:35-39` · function · ×8 files · ×8 uses
 
 ```ts
 export function isEditableTarget(target: EventTarget | null, { includeSelect = false }: { includeSelect?: boolean } = {}): boolean
 ```
 
-True when `target` takes typed text: an input, a textarea, a contenteditable element, and a select with `includeSelect`.
+<a id="interface-isKeyOwnedByTarget"></a>
 
-<a id="interface-isTerminalKeyEvent"></a>
-
-**`isTerminalKeyEvent`** · `src/frontend/lib/utils.ts:24-26` · function · ×8 files · ×8 uses
+**`isKeyOwnedByTarget`** · `src/frontend/lib/utils.ts:22-24` · function · ×8 files · ×8 uses
 
 ```ts
-export function isTerminalKeyEvent(event: Event): boolean
+export function isKeyOwnedByTarget(event: Event): boolean
 ```
 
-True for key events typed into a terminal (`data-terminal`: Neovim, the shell), which owns every key while focused.
+True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the agent's browser.
 
 <a id="interface-compactElapsed"></a>
 
-**`compactElapsed`** · `src/frontend/lib/utils.ts:56-62` · function · ×5 files · ×6 uses
+**`compactElapsed`** · `src/frontend/lib/utils.ts:51-57` · function · ×5 files · ×6 uses
 
 ```ts
 export function compactElapsed(thenMs: number, nowMs: number): string
 ```
 
-Compact time from `thenMs` to `nowMs`: "now", "5m", "3h", "2d".
+`now`, `5m`, `3h`, `2d`.
 
 <a id="interface-blobToDataUrl"></a>
 
-**`blobToDataUrl`** · `src/frontend/lib/utils.ts:85-92` · function · ×3 files · ×3 uses
+**`blobToDataUrl`** · `src/frontend/lib/utils.ts:87-94` · function · ×3 files · ×3 uses
 
 ```ts
 export function blobToDataUrl(blob: Blob): Promise<string>
 ```
 
-Read `blob` as a `data:` URL.
-
 <a id="interface-formatCount"></a>
 
-**`formatCount`** · `src/frontend/lib/utils.ts:65-70` · function · ×3 files · ×13 uses
+**`formatCount`** · `src/frontend/lib/utils.ts:60-65` · function · ×3 files · ×13 uses
 
 ```ts
 export function formatCount(value: number): string
@@ -417,17 +422,15 @@ export function formatCount(value: number): string
 
 <a id="interface-isAltOnly"></a>
 
-**`isAltOnly`** · `src/frontend/lib/utils.ts:51-53` · function · ×3 files · ×4 uses
+**`isAltOnly`** · `src/frontend/lib/utils.ts:46-48` · function · ×3 files · ×4 uses
 
 ```ts
 export function isAltOnly(event: { altKey: boolean; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean }): boolean
 ```
 
-True when Alt is the only modifier held, the modifier of the shell's shortcuts (Alt+T, Alt+A).
-
 <a id="interface-compactTokens"></a>
 
-**`compactTokens`** · `src/frontend/lib/utils.ts:13-15` · function · ×2 files · ×4 uses
+**`compactTokens`** · `src/frontend/lib/utils.ts:11-13` · function · ×2 files · ×4 uses
 
 ```ts
 export function compactTokens(tokens: number): string
@@ -435,22 +438,30 @@ export function compactTokens(tokens: number): string
 
 `950`, `12k`, `48.2k`: the token figure of a context readout.
 
+<a id="interface-comparePropsBy"></a>
+
+**`comparePropsBy`** · `src/frontend/lib/utils.ts:81-85` · function · ×2 files · ×2 uses
+
+```ts
+export function comparePropsBy<Props extends object>(comparisons: PropComparisons<Props>): (previous: Props, next: Props) => boolean
+```
+
+A `memo` comparison whose type demands one for every prop, so a new prop cannot be left out.
+
 <a id="interface-contextTone"></a>
 
-**`contextTone`** · `src/frontend/lib/utils.ts:18-21` · function · ×2 files · ×2 uses
+**`contextTone`** · `src/frontend/lib/utils.ts:16-19` · function · ×2 files · ×2 uses
 
 ```ts
 export function contextTone(tokens: number | null): string
 ```
 
-Context readout tone, by tokens not share: long contexts get slow, costly and forgetful whatever the window. Bold past 200k, yellow past 400k.
+Classes of a context readout, by tokens whatever the window: bold past 200k, yellow past 400k.
 
 <a id="interface-toggled"></a>
 
-**`toggled`** · `src/frontend/lib/utils.ts:73-77` · function · ×1 files · ×2 uses
+**`toggled`** · `src/frontend/lib/utils.ts:67-71` · function · ×1 files · ×2 uses
 
 ```ts
 export function toggled<T>(set: ReadonlySet<T>, value: T): Set<T>
 ```
-
-Copy of `set` with `value` removed when present, added otherwise.

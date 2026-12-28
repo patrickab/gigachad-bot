@@ -1,6 +1,6 @@
 # `src/frontend/features/workbench/snapWorkbenchView.tsx`
 
-The workbench's document as a view that floats and snaps (`components/ui/snap-view`), while its chat fills the tab.
+The workbench's document as a view that floats and snaps, while its chat fills the tab.
 
 ## Directory
 
@@ -26,13 +26,13 @@ The workbench's document as a view that floats and snaps (`components/ui/snap-vi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`workbenchView`](#interface-workbenchView) | constant | ×2 | ×2 |  | `src/frontend/features/workbench/snapWorkbenchView.tsx:14-23` |
-| [`WorkbenchSnap`](#interface-WorkbenchSnap) | interface | ×1 | ×1 | Where a workbench's document shows: `isFramed` once it left the tab, also while it is put away. | `src/frontend/features/workbench/snapWorkbenchView.tsx:26-29` |
-| [`useWorkbenchSnap`](#interface-useWorkbenchSnap) | function | ×1 | ×1 | Where the document of the enclosing tab's workbench shows. | `src/frontend/features/workbench/snapWorkbenchView.tsx:32-36` |
+| [`workbenchView`](#interface-workbenchView) | constant | ×2 | ×2 |  | `src/frontend/features/workbench/snapWorkbenchView.tsx:12-21` |
+| [`WorkbenchSnap`](#interface-WorkbenchSnap) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/snapWorkbenchView.tsx:23-27` |
+| [`useWorkbenchSnap`](#interface-useWorkbenchSnap) | function | ×1 | ×1 |  | `src/frontend/features/workbench/snapWorkbenchView.tsx:29-33` |
 
 <a id="interface-workbenchView"></a>
 
-**`workbenchView`** · `src/frontend/features/workbench/snapWorkbenchView.tsx:14-23` · constant · ×2 files · ×2 uses
+**`workbenchView`** · `src/frontend/features/workbench/snapWorkbenchView.tsx:12-21` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const workbenchView
@@ -40,20 +40,16 @@ export const workbenchView
 
 <a id="interface-WorkbenchSnap"></a>
 
-**`WorkbenchSnap`** · `src/frontend/features/workbench/snapWorkbenchView.tsx:26-29` · interface · ×1 files · ×1 uses
+**`WorkbenchSnap`** · `src/frontend/features/workbench/snapWorkbenchView.tsx:23-27` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface WorkbenchSnap
 ```
 
-Where a workbench's document shows: `isFramed` once it left the tab, also while it is put away.
-
 <a id="interface-useWorkbenchSnap"></a>
 
-**`useWorkbenchSnap`** · `src/frontend/features/workbench/snapWorkbenchView.tsx:32-36` · function · ×1 files · ×1 uses
+**`useWorkbenchSnap`** · `src/frontend/features/workbench/snapWorkbenchView.tsx:29-33` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useWorkbenchSnap(): WorkbenchSnap
 ```
-
-Where the document of the enclosing tab's workbench shows.

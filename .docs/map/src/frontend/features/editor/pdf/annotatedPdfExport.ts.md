@@ -7,6 +7,7 @@ The viewer keeps ink apart from the PDF, so a downloaded file would lack it. Thi
 Consumes:
 - Strokes in page units with the number of their page
 - Stroke outlines as SVG paths in one fixed form: a move, one quadratic curve, then smooth quadratics
+- The highlighter opacity of `lib/drawing.ts`, which the screen's ink uses too
 
 Provides:
 - The bytes of a PDF with highlights blended under the pen ink
@@ -15,7 +16,6 @@ Provides:
 Invariants:
 - The coordinate matrix must match how pdf.js displays a page: crop box within media box, and rotation; otherwise ink lands in the wrong place
 - The matrix is taken once per page, before the page is enlarged: taken again afterwards it would shift the ink
-- The highlight opacity mirrors `.ink-highlight` in globals.css
 
 Facts:
 - Outlines are converted to exact cubic curves first, because pdf-lib reflects the control point of smooth quadratics wrongly; a change of the outline form in the drawing library breaks this conversion and the ink's bounds
@@ -41,36 +41,36 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`annotatedPdfBytes`](#interface-annotatedPdfBytes) | function | ×0 | ×0 | `pdf` with `strokes` drawn into its pages as vector paths, highlights blended under the pen ink. Pages grow to show ink… | `src/frontend/features/editor/pdf/annotatedPdfExport.ts:15-28` |
-| [`cubicPath`](#interface-cubicPath) | function | ×0 | ×0 | A stroke outline (`M`, one `Q`, then smooth `T` quadratics, `Z`) as exact cubics: pdf-lib's `T` reflects the control… | `src/frontend/features/editor/pdf/annotatedPdfExport.ts:95-103` |
-| [`pageUnitsMatrix`](#interface-pageUnitsMatrix) | function | ×0 | ×0 | Matrix from the space `drawSvgPath` draws in (x right, y up, stroke units from the displayed page's top left) to PDF… | `src/frontend/features/editor/pdf/annotatedPdfExport.ts:124-135` |
+| [`annotatedPdfBytes`](#interface-annotatedPdfBytes) | function | ×0 | ×0 | `pdf` with `strokes` drawn in. Pages grow to show ink in their margins; strokes without an existing page are dropped. | `src/frontend/features/editor/pdf/annotatedPdfExport.ts:11-25` |
+| [`cubicPath`](#interface-cubicPath) | function | ×0 | ×0 | pdf-lib reflects the control point of `T` wrongly and only approximates quadratics, so the outline is drawn as cubics | `src/frontend/features/editor/pdf/annotatedPdfExport.ts:91-99` |
+| [`pageUnitsMatrix`](#interface-pageUnitsMatrix) | function | ×0 | ×0 | From `drawSvgPath`'s space (stroke units from the displayed page's top left, y up) to PDF user space. | `src/frontend/features/editor/pdf/annotatedPdfExport.ts:119-130` |
 
 <a id="interface-annotatedPdfBytes"></a>
 
-**`annotatedPdfBytes`** · `src/frontend/features/editor/pdf/annotatedPdfExport.ts:15-28` · function · ×0 files · ×0 uses
+**`annotatedPdfBytes`** · `src/frontend/features/editor/pdf/annotatedPdfExport.ts:11-25` · function · ×0 files · ×0 uses
 
 ```ts
 export async function annotatedPdfBytes(pdf: ArrayBuffer | Uint8Array, strokes: readonly StrokeData[]): Promise<Uint8Array>
 ```
 
-`pdf` with `strokes` drawn into its pages as vector paths, highlights blended under the pen ink. Pages grow to show ink in their margins. Strokes without a page or on a missing page are dropped.
+`pdf` with `strokes` drawn in. Pages grow to show ink in their margins; strokes without an existing page are dropped.
 
 <a id="interface-cubicPath"></a>
 
-**`cubicPath`** · `src/frontend/features/editor/pdf/annotatedPdfExport.ts:95-103` · function · ×0 files · ×0 uses
+**`cubicPath`** · `src/frontend/features/editor/pdf/annotatedPdfExport.ts:91-99` · function · ×0 files · ×0 uses
 
 ```ts
 export function cubicPath(d: string): string
 ```
 
-A stroke outline (`M`, one `Q`, then smooth `T` quadratics, `Z`) as exact cubics: pdf-lib's `T` reflects the control point wrongly and draws quadratics as approximations.
+pdf-lib reflects the control point of `T` wrongly and only approximates quadratics, so the outline is drawn as cubics
 
 <a id="interface-pageUnitsMatrix"></a>
 
-**`pageUnitsMatrix`** · `src/frontend/features/editor/pdf/annotatedPdfExport.ts:124-135` · function · ×0 files · ×0 uses
+**`pageUnitsMatrix`** · `src/frontend/features/editor/pdf/annotatedPdfExport.ts:119-130` · function · ×0 files · ×0 uses
 
 ```ts
 export function pageUnitsMatrix(page: PDFPage): Matrix
 ```
 
-Matrix from the space `drawSvgPath` draws in (x right, y up, stroke units from the displayed page's top left) to PDF user space, for the visible box and rotation pdf.js displays.
+From `drawSvgPath`'s space (stroke units from the displayed page's top left, y up) to PDF user space.

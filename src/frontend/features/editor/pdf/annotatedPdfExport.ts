@@ -1,17 +1,13 @@
-// Bakes PDF annotation ink into the PDF's pages as vector paths, for the annotated PDF download.
-// - The page matrix depends on the page's boxes: take it once, before the page is enlarged for margin ink
+// Draws annotation ink into a PDF's pages as vector paths, for the annotated PDF download.
 import { BlendMode, PDFDocument, concatTransformationMatrix, popGraphicsState, pushGraphicsState, rgb, type PDFPage } from "pdf-lib"
-import { pointsBounds, splitHighlights, strokePath, type Bounds, type StrokeData } from "@/lib/drawing"
+import { HIGHLIGHT_OPACITY, pointsBounds, splitHighlights, strokePath, type Bounds, type StrokeData } from "@/lib/drawing"
 import { PAGE_UNITS, strokesByPage } from "./pdfInk"
-
-/** Highlighter look on paper, as `.ink-highlight` in globals.css. */
-const HIGHLIGHT_OPACITY = 0.4
 
 type Matrix = [number, number, number, number, number, number]
 type Point = [number, number]
 interface QuadraticCurve { start: Point; control: Point; end: Point }
 
-/** `pdf` with `strokes` drawn into its pages as vector paths, highlights blended under the pen ink. Pages grow to show ink in their margins. Strokes without a page or on a missing page are dropped. */
+/** `pdf` with `strokes` drawn in. Pages grow to show ink in their margins; strokes without an existing page are dropped. */
 export async function annotatedPdfBytes(pdf: ArrayBuffer | Uint8Array, strokes: readonly StrokeData[]): Promise<Uint8Array> {
   const document = await PDFDocument.load(pdf, { ignoreEncryption: true })
   const pages = document.getPages()
@@ -19,6 +15,7 @@ export async function annotatedPdfBytes(pdf: ArrayBuffer | Uint8Array, strokes: 
     const page = pageNumber === undefined ? undefined : pages[pageNumber - 1]
     if (!page) continue
     const { highlights, pen } = splitHighlights(pageStrokes)
+    // Taken before the page is enlarged: the matrix depends on the page's boxes
     const matrix = pageUnitsMatrix(page)
     drawStrokes(page, matrix, highlights, true)
     drawStrokes(page, matrix, pen, false)
@@ -43,7 +40,6 @@ function drawStrokes(page: PDFPage, matrix: Matrix, strokes: StrokeData[], highl
   page.pushOperators(popGraphicsState())
 }
 
-/** Enlarge the page's visible box just enough to show `strokes`, already drawn with `matrix`. Pages that show them all keep their boxes. */
 function enlargeToInk(page: PDFPage, [a, b, c, d, e, f]: Matrix, strokes: StrokeData[]) {
   const outlinePoints = strokes.flatMap((stroke) => outlineCurves(strokePath(stroke)).flatMap(extremePoints))
   const ink = pointsBounds(outlinePoints.map(([x, y]) => [a * x - c * y + e, b * x - d * y + f]))
@@ -59,7 +55,7 @@ function enlargeToInk(page: PDFPage, [a, b, c, d, e, f]: Matrix, strokes: Stroke
   page.setCropBox(enlarged.minX, enlarged.minY, enlarged.maxX - enlarged.minX, enlarged.maxY - enlarged.minY)
 }
 
-/** Part of the page a viewer shows, as pdf.js: the crop box within the media box, or the media box when they do not overlap. */
+/** The part of the page pdf.js shows. */
 function visibleBox(page: PDFPage): Bounds {
   const media = boxBounds(page.getMediaBox())
   const crop = boxBounds(page.getCropBox())
@@ -73,7 +69,7 @@ function visibleBox(page: PDFPage): Bounds {
   return isOverlapping ? visible : media
 }
 
-/** Bounds of a PDF box, whose corners may be stored in any order. */
+// A PDF box may store its corners in any order
 function boxBounds({ x, y, width, height }: { x: number; y: number; width: number; height: number }): Bounds {
   return { minX: Math.min(x, x + width), minY: Math.min(y, y + height), maxX: Math.max(x, x + width), maxY: Math.max(y, y + height) }
 }
@@ -82,7 +78,7 @@ function union(a: Bounds, b: Bounds): Bounds {
   return { minX: Math.min(a.minX, b.minX), minY: Math.min(a.minY, b.minY), maxX: Math.max(a.maxX, b.maxX), maxY: Math.max(a.maxY, b.maxY) }
 }
 
-/** The curve's ends and the points where it turns back in x or y: their bounds are the curve's. */
+/** Points whose bounds are the curve's: its ends and where it turns back in x or y. */
 function extremePoints({ start, control, end }: QuadraticCurve): Point[] {
   const turns = [0, 1]
     .map((axis) => (start[axis]! - control[axis]!) / (start[axis]! - 2 * control[axis]! + end[axis]!))
@@ -91,7 +87,7 @@ function extremePoints({ start, control, end }: QuadraticCurve): Point[] {
   return [start, end, ...turns.map((t): Point => [at(t, 0), at(t, 1)])]
 }
 
-/** A stroke outline (`M`, one `Q`, then smooth `T` quadratics, `Z`) as exact cubics: pdf-lib's `T` reflects the control point wrongly and draws quadratics as approximations. */
+// pdf-lib reflects the control point of `T` wrongly and only approximates quadratics, so the outline is drawn as cubics
 export function cubicPath(d: string): string {
   const curves = outlineCurves(d)
   if (!curves.length) return ""
@@ -102,7 +98,6 @@ export function cubicPath(d: string): string {
   return `M${curves[0]!.start.join(",")} ${cubics.join(" ")} Z`
 }
 
-/** The quadratic curves of a stroke outline, the control points of its smooth `T` curves resolved. */
 function outlineCurves(d: string): QuadraticCurve[] {
   const numbers = d.match(/-?\d*\.?\d+(?:e[-+]?\d+)?/gi)?.map(Number) ?? []
   if (numbers.length < 6 || !/^M/.test(d)) return []
@@ -120,7 +115,7 @@ function outlineCurves(d: string): QuadraticCurve[] {
 
 const fixed = (value: number) => value.toFixed(2)
 
-/** Matrix from the space `drawSvgPath` draws in (x right, y up, stroke units from the displayed page's top left) to PDF user space, for the visible box and rotation pdf.js displays. */
+/** From `drawSvgPath`'s space (stroke units from the displayed page's top left, y up) to PDF user space. */
 export function pageUnitsMatrix(page: PDFPage): Matrix {
   const { minX, minY, maxX, maxY } = visibleBox(page)
   const rotation = ((page.getRotation().angle % 360) + 360) % 360

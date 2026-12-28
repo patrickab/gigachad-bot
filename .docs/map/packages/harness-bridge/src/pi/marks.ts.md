@@ -43,26 +43,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`markNewSession`](#interface-markNewSession) | function | ×2 | ×2 | Stores the `visibility` of a session about to be created; call it before its file is written. When that write fails the… | `packages/harness-bridge/src/pi/marks.ts:52-54` |
-| [`SessionMarks`](#interface-SessionMarks) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/marks.ts:15` |
-| [`forgetMarks`](#interface-forgetMarks) | function | ×1 | ×1 | Drops every mark of `session`, as if it was never marked. | `packages/harness-bridge/src/pi/marks.ts:42-46` |
-| [`markSession`](#interface-markSession) | function | ×1 | ×1 | Sets the given marks of `session`, keeping the others. | `packages/harness-bridge/src/pi/marks.ts:32-39` |
-| [`readMarks`](#interface-readMarks) | function | ×1 | ×4 | Read the marks stored in `stateDir` once; the answer gives each session's marks, unmarked when none are known. | `packages/harness-bridge/src/pi/marks.ts:26-29` |
+| [`markNewSession`](#interface-markNewSession) | function | ×2 | ×2 | Stores the `visibility` of a session before its file is written. The mark stays if that write fails, so that a file… | `packages/harness-bridge/src/pi/marks.ts:42-44` |
+| [`SessionMarks`](#interface-SessionMarks) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/marks.ts:8` |
+| [`forgetMarks`](#interface-forgetMarks) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/marks.ts:32-36` |
+| [`markSession`](#interface-markSession) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/marks.ts:23-30` |
+| [`readMarks`](#interface-readMarks) | function | ×1 | ×4 | Reads the marks once; the returned lookup answers for every session. | `packages/harness-bridge/src/pi/marks.ts:18-21` |
 
 <a id="interface-markNewSession"></a>
 
-**`markNewSession`** · `packages/harness-bridge/src/pi/marks.ts:52-54` · function · ×2 files · ×2 uses
+**`markNewSession`** · `packages/harness-bridge/src/pi/marks.ts:42-44` · function · ×2 files · ×2 uses
 
 ```ts
 export async function markNewSession(stateDir: string, session: SessionId, visibility: SessionVisibility | undefined): Promise<void>
 ```
 
-Stores the `visibility` of a session about to be created; call it before its file is written. When that write fails the
-mark stays: one without a session is harmless, while a file left half written must not show as listed.
+Stores the `visibility` of a session before its file is written. The mark stays if that write fails, so that a file
+left half written does not show as listed.
 
 <a id="interface-SessionMarks"></a>
 
-**`SessionMarks`** · `packages/harness-bridge/src/pi/marks.ts:15` · type · ×1 files · ×1 uses
+**`SessionMarks`** · `packages/harness-bridge/src/pi/marks.ts:8` · type · ×1 files · ×1 uses
 
 ```ts
 export type SessionMarks
@@ -70,30 +70,26 @@ export type SessionMarks
 
 <a id="interface-forgetMarks"></a>
 
-**`forgetMarks`** · `packages/harness-bridge/src/pi/marks.ts:42-46` · function · ×1 files · ×1 uses
+**`forgetMarks`** · `packages/harness-bridge/src/pi/marks.ts:32-36` · function · ×1 files · ×1 uses
 
 ```ts
 export function forgetMarks(stateDir: string, session: SessionId): Promise<void>
 ```
 
-Drops every mark of `session`, as if it was never marked.
-
 <a id="interface-markSession"></a>
 
-**`markSession`** · `packages/harness-bridge/src/pi/marks.ts:32-39` · function · ×1 files · ×1 uses
+**`markSession`** · `packages/harness-bridge/src/pi/marks.ts:23-30` · function · ×1 files · ×1 uses
 
 ```ts
 export function markSession(stateDir: string, session: SessionId, marks: Partial<SessionMarks>): Promise<void>
 ```
 
-Sets the given marks of `session`, keeping the others.
-
 <a id="interface-readMarks"></a>
 
-**`readMarks`** · `packages/harness-bridge/src/pi/marks.ts:26-29` · function · ×1 files · ×4 uses
+**`readMarks`** · `packages/harness-bridge/src/pi/marks.ts:18-21` · function · ×1 files · ×4 uses
 
 ```ts
 export async function readMarks(stateDir: string): Promise<(session: SessionId) => SessionMarks>
 ```
 
-Read the marks stored in `stateDir` once; the answer gives each session's marks, unmarked when none are known.
+Reads the marks once; the returned lookup answers for every session.

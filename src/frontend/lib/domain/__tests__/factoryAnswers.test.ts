@@ -1,4 +1,3 @@
-// The factory answer parser over the release's samples and the shapes an older or newer factory sent.
 // @vitest-environment node
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import type { WavesListPart } from "agent-factory/answers"
@@ -22,7 +21,6 @@ const rowsNotArray = { ...LIST, tree: { ...LIST.tree, now: [{ ...firstRow, rows:
 type Logs = typeof BRAINSTORM.logs
 type LogItem = Logs[keyof Logs]["items"][number]
 const withoutFields = (item: LogItem, fields: string[]) => Object.fromEntries(Object.entries(item).filter(([key]) => !fields.includes(key)))
-/** The sample brainstorm with the first item of `record`'s log changed by `change`. */
 function withFirstItem(record: keyof Logs, change: (item: LogItem) => object) {
   const [firstItem, ...otherItems] = BRAINSTORM.logs[record].items
   return { ...BRAINSTORM, logs: { ...BRAINSTORM.logs, [record]: { ...BRAINSTORM.logs[record], items: [change(firstItem), ...otherItems] } } }
@@ -34,7 +32,7 @@ const planParkedNumber = withFirstItem("plan", (item) => ({ ...item, parked: 5 }
 const ideaWithoutId = withFirstItem("idea", (item) => withoutFields(item, ["id"]))
 const planWithoutFactoryPlans = withFirstItem("plan", (item) => withoutFields(item, ["factory_plans"]))
 const specificationWithoutConstraints = withFirstItem("specification", (item) => withoutFields(item, ["constraints"]))
-/** A brainstorm written before most record fields existed: every item only its meta, title and text. */
+// As written before most record fields existed
 const OLD_ITEM_KEYS = ["id", "seq", "at", "by", "title", "text"]
 const oldBrainstorm = {
   ...BRAINSTORM,
@@ -45,7 +43,6 @@ const oldBrainstorm = {
 }
 
 type GraphNodes = typeof BRAINSTORM.graph.nodes
-/** The sample brainstorm with every graph node changed by `change`. */
 const withGraphNodes = (change: (node: GraphNodes[number]) => object) =>
   ({ ...BRAINSTORM, graph: { ...BRAINSTORM.graph, nodes: BRAINSTORM.graph.nodes.map(change) } })
 const TIMED = { span: { start: "2026-01-01T10:00:00.000Z", end: "2026-01-01T11:00:00.000Z" } }
@@ -54,7 +51,7 @@ const COMMITTED = { commit: { hash: "abc1234", title: "feat: plan tree" } }
 const FOUR_TOKENS = { tokens: { input: 10, output: 5, cacheRead: 300, cacheWrite: 20 } }
 const graphWithNewFacts = withGraphNodes((node) => ({ ...node, ...TIMED, ...COMMITTED, ...FOUR_TOKENS }))
 const graphWithRunningAgent = withGraphNodes((node) => ({ ...node, ...RUNNING }))
-/** The factory installed before contract plan-tree-graph: no span, no commit, tokens input and output only. */
+// An older factory's node: no span, no commit, tokens input and output only
 const NEWER_NODE_KEYS = ["span", "commit"]
 const graphOfOlderFactory = withGraphNodes((node) => ({
   ...Object.fromEntries(Object.entries(node).filter(([key]) => !NEWER_NODE_KEYS.includes(key))), tokens: { input: 10, output: 5 },

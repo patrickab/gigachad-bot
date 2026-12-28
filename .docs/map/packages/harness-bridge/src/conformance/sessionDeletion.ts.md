@@ -34,11 +34,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerSessionDeletionSuite`](#interface-registerSessionDeletionSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/sessionDeletion.ts:41-113` |
+| [`registerSessionDeletionSuite`](#interface-registerSessionDeletionSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/sessionDeletion.ts:39-113` |
 
 <a id="interface-registerSessionDeletionSuite"></a>
 
-**`registerSessionDeletionSuite`** · `packages/harness-bridge/src/conformance/sessionDeletion.ts:41-113` · function · ×1 files · ×1 uses
+**`registerSessionDeletionSuite`** · `packages/harness-bridge/src/conformance/sessionDeletion.ts:39-113` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerSessionDeletionSuite(subject: ConformanceSubject): void

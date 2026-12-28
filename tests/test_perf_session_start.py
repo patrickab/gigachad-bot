@@ -1,5 +1,3 @@
-"""The `session` rows the backend records when a thread starts, on the fake engine of `test_spare_threads`."""
-
 import asyncio
 from collections.abc import Callable, Iterator
 import json
@@ -9,21 +7,16 @@ import pytest
 
 from lib.foundation import perf
 from lib.threads import engine, spare_threads, thread_workspaces
-from tests import test_spare_threads
 from tests.support.database import clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.spare_threads import OPUS, fake_fixture, slots_fixture, start_fixture, user_fixture  # noqa: F401
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
-
-# Assigned, not imported: ruff takes a parameter named like an imported fixture for a redefinition
-fake, slots, start, user = (
-    test_spare_threads.fake, test_spare_threads.slots, test_spare_threads.start, test_spare_threads.user
-)
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
 
 @pytest.fixture
 def recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Callable[[str], list[dict]]]:
-    """Record into a folder of the test's own; the call stops and answers the `detail` of the rows of a name."""
+    """Records from now on; calling it stops that and answers the `detail` of the `session` rows of a name."""
     directory = tmp_path / "perf"
     monkeypatch.setenv("GIGACHAD_PERF_DIR", str(directory))
     perf.start_recording("backend", "dev")
@@ -45,7 +38,7 @@ def _prepare_spare(pool) -> None:
 def _start_titled(pool, user_id) -> None:
     asyncio.run(
         spare_threads.start_thread(
-            pool, user_id, Path("/repo"), role=engine.CODING_ROLE, model=test_spare_threads.OPUS, agent=None, title="t", branch=None
+            pool, user_id, Path("/repo"), role=engine.CODING_ROLE, model=OPUS, agent=None, title="t", branch=None
         )
     )
 

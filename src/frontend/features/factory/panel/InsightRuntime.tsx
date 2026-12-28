@@ -1,9 +1,5 @@
-// The analytics page's runtime views (contract insights-metrics-ui): where a scope's wall time went, and how parallel it ran.
-// - One stacked bar of the runtime parts (`runtime.total` of the `insights` answer) in the order of RUNTIME_PARTS, each
-//   part's time on hover; `runtime.total` null (no wave of the scope recorded) reads "not recorded"
-// - Gate time expands to its kinds with runs, failed runs, queue and run time, then the gate steps summed by name
-// - Parallelism: one wave's own figures; over all waves the answer's median with its box plot, coders running not recorded
-// - Computes no figure; an unknown part or gate kind shows its raw name
+// The analytics page's runtime views: where the wall time went, the gate time by kind and step, and how parallel the waves ran.
+// An unrecorded figure reads "not recorded".
 "use client"
 
 import { useState, type ReactNode } from "react"
@@ -37,7 +33,6 @@ const formatParallelism = (value: number) => `${value.toFixed(1)}×`
 const formatCoders = (value: number) => value.toFixed(1)
 const formatPeak = (value: number) => String(value)
 
-/** Runtime breakdown with its gates, then effective parallelism. */
 export function RuntimeViews({ runtime, parallelism, isAllWaves }: {
   runtime: RuntimeBreakdown | null
   parallelism: ParallelismInsight

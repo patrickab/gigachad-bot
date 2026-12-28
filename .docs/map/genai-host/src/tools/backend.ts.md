@@ -2,7 +2,7 @@
 
 The one authenticated request function by which genai-host calls the Python backend, and the store of typed-in secrets.
 
-The agent tools run in genai-host, but threads, secrets, plugins and workspaces belong to the backend. Each caller names its own route and answer type. The file also receives the opposite direction for one case: secrets the user typed in as a value, which the backend pushes here.
+The agent tools run in genai-host, but threads, secrets, plugins and workspaces belong to the backend. The file also receives the opposite direction for one case: secrets the user typed in as a value, which the backend pushes here.
 
 Consumes:
 - The backend's /api/internal/tools routes at GIGACHAD_BACKEND_URL, authorised with genai-host's full token
@@ -14,11 +14,11 @@ Provides:
 - PUT /tools/secret-values/{requestId}, by which the backend hands over a secret answered by value
 
 Invariants:
-- No secret value is logged or put into an error message
+- No secret value may be logged or put into an error message
 - A tool's request is refused by its normalised, decoded path, so another spelling of a secret route does not get through
 
 State:
-- Secrets answered by value, by request id, in memory for the process's lifetime
+- Secrets answered by value, by request id, in memory: after a restart of genai-host such a handle no longer resolves
 
 Facts:
 - Answer types are the caller's claim: nothing checks the shape of an answer
@@ -48,94 +48,91 @@ Facts:
 - [`genai-host/src/tools/schedule.ts`](schedule.ts.md)
 - [`genai-host/src/tools/widget.ts`](widget.ts.md)
 - [`genai-host/src/tools/workspace.ts`](workspace.ts.md)
+- [`genai-host/src/tools/zettelkasten.ts`](zettelkasten.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BackendError`](#interface-BackendError) | class | ×10 | ×16 | A backend answer other than success; `status` tells the cases of the contract apart, `detail` is the backend's text… | `genai-host/src/tools/backend.ts:28-36` |
-| [`threadPath`](#interface-threadPath) | function | ×6 | ×14 | The path of a thread's `route`, e.g. `workspace/review`. | `genai-host/src/tools/backend.ts:81-83` |
-| [`BackendRequest`](#interface-BackendRequest) | type | ×5 | ×7 | Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an answer without content. | `genai-host/src/tools/backend.ts:49-53` |
-| [`createBackendRequest`](#interface-createBackendRequest) | function | ×3 | ×3 |  | `genai-host/src/tools/backend.ts:55-69` |
-| [`SecretValues`](#interface-SecretValues) | class | ×1 | ×2 | Secrets answered by value, pushed by the backend, held in memory by request id. | `genai-host/src/tools/backend.ts:93-113` |
-| [`isConnectionRefused`](#interface-isConnectionRefused) | function | ×1 | ×1 | Whether a call failed because nothing listens at the backend's address, as during its restart: it got no request. | `genai-host/src/tools/backend.ts:39-41` |
-| [`withoutSecretRoutes`](#interface-withoutSecretRoutes) | function | ×1 | ×1 | `request` refusing the routes that answer secret values: a tool gets those through `ToolDeps.secrets` only, which… | `genai-host/src/tools/backend.ts:72-78` |
-| [`BACKEND_URL`](#interface-BACKEND_URL) | constant | ×0 | ×0 |  | `genai-host/src/tools/backend.ts:20` |
+| [`BackendError`](#interface-BackendError) | class | ×10 | ×16 | A backend answer other than success; `detail` is the backend's text without the route. | `genai-host/src/tools/backend.ts:17-25` |
+| [`threadPath`](#interface-threadPath) | function | ×7 | ×15 |  | `genai-host/src/tools/backend.ts:67-69` |
+| [`BackendRequest`](#interface-BackendRequest) | type | ×5 | ×7 | Calls `path` below `/api/internal/tools` and answers its JSON, unchecked against `Answer`, undefined for no content.… | `genai-host/src/tools/backend.ts:36-40` |
+| [`createBackendRequest`](#interface-createBackendRequest) | function | ×3 | ×3 |  | `genai-host/src/tools/backend.ts:42-56` |
+| [`isConnectionRefused`](#interface-isConnectionRefused) | function | ×2 | ×2 | Whether the backend got no request because nothing listens at its address, as during its restart. | `genai-host/src/tools/backend.ts:28-30` |
+| [`SecretValues`](#interface-SecretValues) | class | ×1 | ×2 | Secrets the backend pushed by value, held in memory only: a restart of genai-host loses them. No value is ever logged. | `genai-host/src/tools/backend.ts:78-97` |
+| [`withoutSecretRoutes`](#interface-withoutSecretRoutes) | function | ×1 | ×1 | `request` refusing the routes that answer secret values: a tool gets those through `ToolDeps.secrets`, which checks its… | `genai-host/src/tools/backend.ts:59-65` |
+| [`BACKEND_URL`](#interface-BACKEND_URL) | constant | ×0 | ×0 |  | `genai-host/src/tools/backend.ts:9` |
 
 <a id="interface-BackendError"></a>
 
-**`BackendError`** · `genai-host/src/tools/backend.ts:28-36` · class · ×10 files · ×16 uses
+**`BackendError`** · `genai-host/src/tools/backend.ts:17-25` · class · ×10 files · ×16 uses
 
 ```ts
 export class BackendError extends Error
 ```
 
-A backend answer other than success; `status` tells the cases of the contract apart, `detail` is the backend's text without the route.
+A backend answer other than success; `detail` is the backend's text without the route.
 
 <a id="interface-threadPath"></a>
 
-**`threadPath`** · `genai-host/src/tools/backend.ts:81-83` · function · ×6 files · ×14 uses
+**`threadPath`** · `genai-host/src/tools/backend.ts:67-69` · function · ×7 files · ×15 uses
 
 ```ts
 export function threadPath(threadId: string, route: string): string
 ```
 
-The path of a thread's `route`, e.g. `workspace/review`.
-
 <a id="interface-BackendRequest"></a>
 
-**`BackendRequest`** · `genai-host/src/tools/backend.ts:49-53` · type · ×5 files · ×7 uses
+**`BackendRequest`** · `genai-host/src/tools/backend.ts:36-40` · type · ×5 files · ×7 uses
 
 ```ts
 export type BackendRequest
 ```
 
-Calls `path` below `/api/internal/tools` and answers its JSON, undefined for an answer without content.
-
-- `Answer` is the caller's word for what the route answers, unchecked
-- Any status but success rejects with `BackendError`
+Calls `path` below `/api/internal/tools` and answers its JSON, unchecked against `Answer`, undefined for no content.
+Any status but success rejects with `BackendError`.
 
 <a id="interface-createBackendRequest"></a>
 
-**`createBackendRequest`** · `genai-host/src/tools/backend.ts:55-69` · function · ×3 files · ×3 uses
+**`createBackendRequest`** · `genai-host/src/tools/backend.ts:42-56` · function · ×3 files · ×3 uses
 
 ```ts
 export function createBackendRequest(token: string, baseUrl: string = BACKEND_URL): BackendRequest
 ```
 
-<a id="interface-SecretValues"></a>
-
-**`SecretValues`** · `genai-host/src/tools/backend.ts:93-113` · class · ×1 files · ×2 uses
-
-```ts
-export class SecretValues
-```
-
-Secrets answered by value, pushed by the backend, held in memory by request id.
-
 <a id="interface-isConnectionRefused"></a>
 
-**`isConnectionRefused`** · `genai-host/src/tools/backend.ts:39-41` · function · ×1 files · ×1 uses
+**`isConnectionRefused`** · `genai-host/src/tools/backend.ts:28-30` · function · ×2 files · ×2 uses
 
 ```ts
 export function isConnectionRefused(error: unknown): boolean
 ```
 
-Whether a call failed because nothing listens at the backend's address, as during its restart: it got no request.
+Whether the backend got no request because nothing listens at its address, as during its restart.
+
+<a id="interface-SecretValues"></a>
+
+**`SecretValues`** · `genai-host/src/tools/backend.ts:78-97` · class · ×1 files · ×2 uses
+
+```ts
+export class SecretValues
+```
+
+Secrets the backend pushed by value, held in memory only: a restart of genai-host loses them. No value is ever logged.
 
 <a id="interface-withoutSecretRoutes"></a>
 
-**`withoutSecretRoutes`** · `genai-host/src/tools/backend.ts:72-78` · function · ×1 files · ×1 uses
+**`withoutSecretRoutes`** · `genai-host/src/tools/backend.ts:59-65` · function · ×1 files · ×1 uses
 
 ```ts
 export function withoutSecretRoutes(request: BackendRequest): BackendRequest
 ```
 
-`request` refusing the routes that answer secret values: a tool gets those through `ToolDeps.secrets` only, which checks its role.
+`request` refusing the routes that answer secret values: a tool gets those through `ToolDeps.secrets`, which checks its role.
 
 <a id="interface-BACKEND_URL"></a>
 
-**`BACKEND_URL`** · `genai-host/src/tools/backend.ts:20` · constant · ×0 files · ×0 uses
+**`BACKEND_URL`** · `genai-host/src/tools/backend.ts:9` · constant · ×0 files · ×0 uses
 
 ```ts
 export const BACKEND_URL

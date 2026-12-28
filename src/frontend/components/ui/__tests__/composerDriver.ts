@@ -1,9 +1,7 @@
-// Test helpers that type into, read and key a composer's CodeMirror editor (`ComposerEditor`), shared by every composer test.
-// Its content element is the `textbox`; typing goes through the editor's view as a user edit, so the owner's `onChange` runs.
+// Test helpers that type into, read and press keys in a composer's draft editor as a user would.
 import { act, fireEvent, screen } from "@testing-library/react"
 import { EditorView } from "@codemirror/view"
 
-/** The composer's editable element, by accessible name when given, e.g. `composerEditor("Message")`. */
 export function composerEditor(name?: string): HTMLElement {
   return screen.getByRole("textbox", name === undefined ? undefined : { name })
 }
@@ -14,7 +12,7 @@ function viewOf(editor: HTMLElement): EditorView {
   return view
 }
 
-/** Replace the whole draft with `text` as typed, caret at `caret` (default: the end). */
+/** Replaces the whole draft as one user edit, without the typing aids of `typeKeys`. */
 export function typeInto(editor: HTMLElement, text: string, caret = text.length): void {
   const view = viewOf(editor)
   act(() => {
@@ -22,7 +20,7 @@ export function typeInto(editor: HTMLElement, text: string, caret = text.length)
   })
 }
 
-/** Type `text` key by key at the selection through the editor's input handlers, as a user would (pairing, wrapping, fences). */
+/** Types `text` key by key at the selection, typing aids such as pairing included. */
 export function typeKeys(editor: HTMLElement, text: string): void {
   const view = viewOf(editor)
   act(() => {
@@ -35,22 +33,19 @@ export function typeKeys(editor: HTMLElement, text: string): void {
   })
 }
 
-/** The draft as the editor holds it. */
 export function draftText(editor: HTMLElement): string {
   return viewOf(editor).state.doc.toString()
 }
 
-/** The caret's offset in the draft. */
 export function draftCaret(editor: HTMLElement): number {
   return viewOf(editor).state.selection.main.head
 }
 
-/** Press `key` in the editor; `true` when nothing took it (its default was not prevented). */
+/** Presses `key`; true when nothing took it. */
 export function pressKey(editor: HTMLElement, key: string, modifiers: { ctrlKey?: boolean; altKey?: boolean; shiftKey?: boolean } = {}): boolean {
   return fireEvent.keyDown(editor, { key, ...modifiers })
 }
 
-/** Type `text` and send it with Enter (or Alt+Enter with `altKey`). */
 export function sendText(editor: HTMLElement, text: string, { altKey = false } = {}): void {
   typeInto(editor, text)
   pressKey(editor, "Enter", altKey ? { altKey } : {})

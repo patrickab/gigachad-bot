@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/findings/FindingActions.tsx`
 
-What a user does with findings, in the overview and on a finding's page: select, fix, dismiss and reopen them, and…
+What a user does with findings, in the overview and on a finding's page: select, fix, dismiss, reopen and clean up. A…
 
 ## Directory
 
@@ -24,21 +24,21 @@ What a user does with findings, in the overview and on a finding's page: select,
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FindingActionsContext`](#interface-FindingActionsContext) | constant | ×2 | ×4 |  | `src/frontend/features/pi/findings/FindingActions.tsx:50` |
-| [`useFindingActions`](#interface-useFindingActions) | function | ×2 | ×2 | The actions on the findings of repository `repo`, the dialog they ask in and why the last one failed. | `src/frontend/features/pi/findings/FindingActions.tsx:69-137` |
-| [`CleanUpButton`](#interface-CleanUpButton) | function | ×1 | ×1 | Starts the explainer's run over all open findings, once `isReady`: whether one runs is known. A refusal takes a line of… | `src/frontend/features/pi/findings/FindingActions.tsx:219-245` |
-| [`OpenFindingButtons`](#interface-OpenFindingButtons) | function | ×1 | ×1 | Fix and Dismiss of one open finding. | `src/frontend/features/pi/findings/FindingActions.tsx:168-175` |
-| [`ReopenButton`](#interface-ReopenButton) | function | ×1 | ×1 |  | `src/frontend/features/pi/findings/FindingActions.tsx:177-180` |
-| [`SelectFindings`](#interface-SelectFindings) | function | ×1 | ×2 | Selects all of `findings` at once, half checked while only some are. | `src/frontend/features/pi/findings/FindingActions.tsx:183-200` |
-| [`SelectionControls`](#interface-SelectionControls) | function | ×1 | ×1 | Selects every open finding of the panel, with the number selected and what can be done with those. | `src/frontend/features/pi/findings/FindingActions.tsx:203-216` |
-| [`findingKey`](#interface-findingKey) | constant | ×1 | ×4 | A finding is only unique within its exploration. | `src/frontend/features/pi/findings/FindingActions.tsx:18` |
-| [`openFindings`](#interface-openFindings) | constant | ×1 | ×1 | The panel's open findings, those of collapsed sections included. | `src/frontend/features/pi/findings/FindingActions.tsx:24` |
-| [`useFindingActionsContext`](#interface-useFindingActionsContext) | function | ×1 | ×1 |  | `src/frontend/features/pi/findings/FindingActions.tsx:52-56` |
-| [`withoutFindings`](#interface-withoutFindings) | function | ×1 | ×2 | `panel` without the open findings of `keys`. | `src/frontend/features/pi/findings/FindingActions.tsx:27-32` |
+| [`FindingActionsContext`](#interface-FindingActionsContext) | constant | ×2 | ×4 |  | `src/frontend/features/pi/findings/FindingActions.tsx:46` |
+| [`useFindingActions`](#interface-useFindingActions) | function | ×2 | ×2 |  | `src/frontend/features/pi/findings/FindingActions.tsx:63-132` |
+| [`CleanUpButton`](#interface-CleanUpButton) | function | ×1 | ×1 | Starts the explainer's run over all open findings; `isReady` says it is known whether one runs. | `src/frontend/features/pi/findings/FindingActions.tsx:211-237` |
+| [`OpenFindingButtons`](#interface-OpenFindingButtons) | function | ×1 | ×1 |  | `src/frontend/features/pi/findings/FindingActions.tsx:162-169` |
+| [`ReopenButton`](#interface-ReopenButton) | function | ×1 | ×1 |  | `src/frontend/features/pi/findings/FindingActions.tsx:171-174` |
+| [`SelectFindings`](#interface-SelectFindings) | function | ×1 | ×2 |  | `src/frontend/features/pi/findings/FindingActions.tsx:176-193` |
+| [`SelectionControls`](#interface-SelectionControls) | function | ×1 | ×1 |  | `src/frontend/features/pi/findings/FindingActions.tsx:195-208` |
+| [`findingKey`](#interface-findingKey) | constant | ×1 | ×4 | A finding is only unique within its exploration. | `src/frontend/features/pi/findings/FindingActions.tsx:15` |
+| [`openFindings`](#interface-openFindings) | constant | ×1 | ×1 | Those of collapsed sections included, which have refs alone. | `src/frontend/features/pi/findings/FindingActions.tsx:21` |
+| [`useFindingActionsContext`](#interface-useFindingActionsContext) | function | ×1 | ×1 |  | `src/frontend/features/pi/findings/FindingActions.tsx:48-52` |
+| [`withoutFindings`](#interface-withoutFindings) | function | ×1 | ×2 | `panel` without the open findings of `keys`. | `src/frontend/features/pi/findings/FindingActions.tsx:24-29` |
 
 <a id="interface-FindingActionsContext"></a>
 
-**`FindingActionsContext`** · `src/frontend/features/pi/findings/FindingActions.tsx:50` · constant · ×2 files · ×4 uses
+**`FindingActionsContext`** · `src/frontend/features/pi/findings/FindingActions.tsx:46` · constant · ×2 files · ×4 uses
 
 ```tsx
 export const FindingActionsContext
@@ -46,7 +46,7 @@ export const FindingActionsContext
 
 <a id="interface-useFindingActions"></a>
 
-**`useFindingActions`** · `src/frontend/features/pi/findings/FindingActions.tsx:69-137` · function · ×2 files · ×2 uses
+**`useFindingActions`** · `src/frontend/features/pi/findings/FindingActions.tsx:63-132` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useFindingActions({ repo, onFix, onDismissed, onReopened, readAgain }: {
@@ -60,11 +60,9 @@ export function useFindingActions({ repo, onFix, onDismissed, onReopened, readAg
 })
 ```
 
-The actions on the findings of repository `repo`, the dialog they ask in and why the last one failed.
-
 <a id="interface-CleanUpButton"></a>
 
-**`CleanUpButton`** · `src/frontend/features/pi/findings/FindingActions.tsx:219-245` · function · ×1 files · ×1 uses
+**`CleanUpButton`** · `src/frontend/features/pi/findings/FindingActions.tsx:211-237` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CleanUpButton({ repo, isReady, isRunning, onAnswered }: {
@@ -75,21 +73,19 @@ export function CleanUpButton({ repo, isReady, isRunning, onAnswered }: {
 })
 ```
 
-Starts the explainer's run over all open findings, once `isReady`: whether one runs is known. A refusal takes a line of its own in the wrapping row.
+Starts the explainer's run over all open findings; `isReady` says it is known whether one runs.
 
 <a id="interface-OpenFindingButtons"></a>
 
-**`OpenFindingButtons`** · `src/frontend/features/pi/findings/FindingActions.tsx:168-175` · function · ×1 files · ×1 uses
+**`OpenFindingButtons`** · `src/frontend/features/pi/findings/FindingActions.tsx:162-169` · function · ×1 files · ×1 uses
 
 ```tsx
 export function OpenFindingButtons({ finding }: { finding: FindingRef })
 ```
 
-Fix and Dismiss of one open finding.
-
 <a id="interface-ReopenButton"></a>
 
-**`ReopenButton`** · `src/frontend/features/pi/findings/FindingActions.tsx:177-180` · function · ×1 files · ×1 uses
+**`ReopenButton`** · `src/frontend/features/pi/findings/FindingActions.tsx:171-174` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ReopenButton({ finding }: { finding: FindingRef })
@@ -97,27 +93,23 @@ export function ReopenButton({ finding }: { finding: FindingRef })
 
 <a id="interface-SelectFindings"></a>
 
-**`SelectFindings`** · `src/frontend/features/pi/findings/FindingActions.tsx:183-200` · function · ×1 files · ×2 uses
+**`SelectFindings`** · `src/frontend/features/pi/findings/FindingActions.tsx:176-193` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SelectFindings({ findings, label, className }: { findings: readonly FindingRef[]; label: string; className?: string })
 ```
 
-Selects all of `findings` at once, half checked while only some are.
-
 <a id="interface-SelectionControls"></a>
 
-**`SelectionControls`** · `src/frontend/features/pi/findings/FindingActions.tsx:203-216` · function · ×1 files · ×1 uses
+**`SelectionControls`** · `src/frontend/features/pi/findings/FindingActions.tsx:195-208` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SelectionControls({ open }: { open: readonly FindingRef[] })
 ```
 
-Selects every open finding of the panel, with the number selected and what can be done with those.
-
 <a id="interface-findingKey"></a>
 
-**`findingKey`** · `src/frontend/features/pi/findings/FindingActions.tsx:18` · constant · ×1 files · ×4 uses
+**`findingKey`** · `src/frontend/features/pi/findings/FindingActions.tsx:15` · constant · ×1 files · ×4 uses
 
 ```tsx
 export const findingKey
@@ -127,17 +119,17 @@ A finding is only unique within its exploration.
 
 <a id="interface-openFindings"></a>
 
-**`openFindings`** · `src/frontend/features/pi/findings/FindingActions.tsx:24` · constant · ×1 files · ×1 uses
+**`openFindings`** · `src/frontend/features/pi/findings/FindingActions.tsx:21` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const openFindings
 ```
 
-The panel's open findings, those of collapsed sections included.
+Those of collapsed sections included, which have refs alone.
 
 <a id="interface-useFindingActionsContext"></a>
 
-**`useFindingActionsContext`** · `src/frontend/features/pi/findings/FindingActions.tsx:52-56` · function · ×1 files · ×1 uses
+**`useFindingActionsContext`** · `src/frontend/features/pi/findings/FindingActions.tsx:48-52` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useFindingActionsContext(): FindingActions
@@ -145,7 +137,7 @@ export function useFindingActionsContext(): FindingActions
 
 <a id="interface-withoutFindings"></a>
 
-**`withoutFindings`** · `src/frontend/features/pi/findings/FindingActions.tsx:27-32` · function · ×1 files · ×2 uses
+**`withoutFindings`** · `src/frontend/features/pi/findings/FindingActions.tsx:24-29` · function · ×1 files · ×2 uses
 
 ```tsx
 export function withoutFindings(panel: FindingsPanel, keys: ReadonlySet<string>): FindingsPanel

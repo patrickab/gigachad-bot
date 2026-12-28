@@ -1,4 +1,4 @@
-// Dotted element FQNs (`shop.api.db`): parent, name and ancestry.
+// Reads and rewrites the dotted full names (FQNs) of elements, like `shop.api.db`.
 
 export const parentOf = (fqn: string): string | null => {
   const index = fqn.lastIndexOf('.')
@@ -7,7 +7,6 @@ export const parentOf = (fqn: string): string | null => {
 
 export const nameOf = (fqn: string) => fqn.slice(fqn.lastIndexOf('.') + 1)
 
-/** The top-level element `fqn` lies under, or `fqn` itself at the top level. */
 export const topLevelOf = (fqn: string) => {
   const index = fqn.indexOf('.')
   return index === -1 ? fqn : fqn.slice(0, index)

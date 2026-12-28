@@ -1,6 +1,6 @@
 # `src/frontend/features/chat/useChatSkills.ts`
 
-The plain chat's own skills as the composer's `$<name>` suggestions. The backend runs a call when its message is sent…
+The plain chat's own skills as the composer's `$<name>` suggestions, not the skill library of agent sessions.
 
 ## Directory
 
@@ -20,14 +20,14 @@ The plain chat's own skills as the composer's `$<name>` suggestions. The backend
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useChatSkills`](#interface-useChatSkills) | function | ×1 | ×1 | What `$` offers in a chat's composer, and the names it highlights. Nothing until the skills are read, or when that… | `src/frontend/features/chat/useChatSkills.ts:12-26` |
+| [`useChatSkills`](#interface-useChatSkills) | function | ×1 | ×1 | Nothing until the skills are read, or when that fails. | `src/frontend/features/chat/useChatSkills.ts:11-25` |
 
 <a id="interface-useChatSkills"></a>
 
-**`useChatSkills`** · `src/frontend/features/chat/useChatSkills.ts:12-26` · function · ×1 files · ×1 uses
+**`useChatSkills`** · `src/frontend/features/chat/useChatSkills.ts:11-25` · function · ×1 files · ×1 uses
 
 ```ts
 export function useChatSkills(): { complete: CompleteDraft; commandNames: readonly string[] }
 ```
 
-What `$` offers in a chat's composer, and the names it highlights. Nothing until the skills are read, or when that fails.
+Nothing until the skills are read, or when that fails.

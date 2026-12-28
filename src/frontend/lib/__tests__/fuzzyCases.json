@@ -1,0 +1,32 @@
+[
+  {
+    "name": "a match in the name outranks one in the folders, whatever the case",
+    "query": "PLAN",
+    "ranked": ["notes/Plan.md", "src/deep/planner.py", "plan/other.txt"],
+    "refused": ["src/main.py"]
+  },
+  {
+    "name": "a match in the name outranks the same match spread over the path",
+    "query": "ab",
+    "ranked": ["notes/ab", "a/b"],
+    "refused": ["ba"]
+  },
+  {
+    "name": "adjacent characters outrank scattered ones",
+    "query": "ac",
+    "ranked": ["xac-longer.txt", "xaxc.txt"],
+    "refused": ["ca.txt"]
+  },
+  {
+    "name": "a word start after -, _ or a space outranks a match inside a word",
+    "query": "q",
+    "ranked": ["a-q", "aa_q", "aaa q", "xq"],
+    "refused": ["x"]
+  },
+  {
+    "name": "the shorter of two equal matches comes first",
+    "query": "main",
+    "ranked": ["main.py", "main_test.py"],
+    "refused": ["mai.py"]
+  }
+]

@@ -39,12 +39,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConsoleEditor`](#interface-ConsoleEditor) | function | ×2 | ×4 | Code editor made of a transparent textarea over a Shiki-highlighted backdrop with line numbers. | `src/frontend/features/editor/ConsoleEditor.tsx:42-138` |
-| [`InlineEditRequest`](#interface-InlineEditRequest) | interface | ×1 | ×2 | A Ctrl/Cmd+I selection: its text and offsets, and how far the editor was scrolled. | `src/frontend/features/editor/ConsoleEditor.tsx:19-24` |
+| [`ConsoleEditor`](#interface-ConsoleEditor) | function | ×2 | ×4 |  | `src/frontend/features/editor/ConsoleEditor.tsx:35-130` |
+| [`InlineEditRequest`](#interface-InlineEditRequest) | interface | ×1 | ×3 | A Ctrl/Cmd+I selection; `scrollTop` is how far the editor was scrolled. | `src/frontend/features/editor/ConsoleEditor.tsx:15-20` |
 
 <a id="interface-ConsoleEditor"></a>
 
-**`ConsoleEditor`** · `src/frontend/features/editor/ConsoleEditor.tsx:42-138` · function · ×2 files · ×4 uses
+**`ConsoleEditor`** · `src/frontend/features/editor/ConsoleEditor.tsx:35-130` · function · ×2 files · ×4 uses
 
 ```tsx
 export function ConsoleEditor({
@@ -60,14 +60,12 @@ export function ConsoleEditor({
 }: ConsoleEditorProps)
 ```
 
-Code editor made of a transparent textarea over a Shiki-highlighted backdrop with line numbers.
-
 <a id="interface-InlineEditRequest"></a>
 
-**`InlineEditRequest`** · `src/frontend/features/editor/ConsoleEditor.tsx:19-24` · interface · ×1 files · ×2 uses
+**`InlineEditRequest`** · `src/frontend/features/editor/ConsoleEditor.tsx:15-20` · interface · ×1 files · ×3 uses
 
 ```tsx
 export interface InlineEditRequest
 ```
 
-A Ctrl/Cmd+I selection: its text and offsets, and how far the editor was scrolled.
+A Ctrl/Cmd+I selection; `scrollTop` is how far the editor was scrolled.

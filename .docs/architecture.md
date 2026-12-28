@@ -59,7 +59,8 @@ change log + SSE                    |-- /v1 completion gateway
 ### Data layer
 
 - Every backend read and write goes through `src/frontend/lib/client/`; the Neovim, shell and Jupyter connections take only their address from it: `http/` (requests, SSE), `api/` (one module per backend area), `streams/` (sockets and feeds), `state/` (shared values), `urls.ts`. It holds no UI; ESLint enforces the boundary.
-- A page calls `configureClient` (`lib/clientSetup.ts`) before its first request. It is also what lets the phone UI and the desktop app reuse the layer. Tauri-aware code lives only in `lib/platform/`, except the scripts in `app/layout.tsx` that run before hydration: they repeat rules of `lib/clientSetup.ts` and `lib/settings/userSettings.ts`, so change them together.
+- A page calls `configureClient` (`lib/clientSetup.ts`) before its first request. It is also what lets the phone UI and the desktop app reuse the layer. Tauri-aware code lives only in `lib/platform/`, which `eslint.config.mjs` enforces.
+- The theme scripts of `app/layout.tsx` run before any module: they are the source text of functions in `lib/clientSetup.ts`, `lib/platform/desktop.ts` and `lib/theme/startupTheme.ts`, which the app also calls. Such a function uses only its parameters and browser globals, never an import or a constant of its file.
 - Performance records of the page (`lib/perf`): the app's page and the phone's frame turn them on, the share and presentation pages do not. Then every request carries `X-Trace-Id` and `X-Page`; views mark what the user waits for with `startInteraction` and `interactionPainted`. Records never hold user text, paths or ids.
 - User-wide values are resources (`state/resource.ts`, instances in `state/resources.ts`): one cached value, one request. A mutation sets its response or refreshes the resource, never a local copy.
 - Where fresh values come from:
@@ -155,7 +156,7 @@ Four folders in the home directory hold state, and all but the zettelkasten are 
 | Folder | Moved by | Default | Resolved by |
 | --- | --- | --- | --- |
 | Pi's agent folder, the factory's home `factory/` in it | `PI_CODING_AGENT_DIR` | `~/.pi/agent` | `pi_agent_dir()` (`src/config.py`), `piAgentDir()` (harness-bridge), `pi_agent_dir` (`deploy/lib.sh`) |
-| Zettelkasten | `ZK_ROOT` (default set in `deploy/lib.sh`) | `~/zettelkasten` | genai-host (`src/zettelkasten/store.ts`), threads editing notes |
+| Zettelkasten | `ZK_ROOT` (default set in `deploy/lib.sh`) | `~/zettelkasten` | genai-host (`src/zettelkasten/noteFile.ts`), threads editing notes |
 | Memory store | `MEMORY_STORE_ROOT` | `~/.pi/memory_store` | `memory_store_root()` (`src/config.py`), memory-store itself |
 | State folder `gigachad-bot/` | `XDG_STATE_HOME` | `~/.local/state` | `state_dir()` (`src/config.py`), `stateDir` (`genai-host/src/auth.ts`), `state_dir` (`deploy/lib.sh`) |
 
@@ -163,7 +164,7 @@ Four folders in the home directory hold state, and all but the zettelkasten are 
 - `completion-bridge` imports no harness-bridge and uses `getAgentDir` of the Pi SDK.
 
 - Stores are scoped to the authenticated user at construction. No store operation takes a user id.
-- A write is checked only when it passes the revision it read: `project.json` updates, the project catalog, prompts, model configuration, architecture, and every write and delete of a chat. Listing, branch, merge, move and delete of chats pass the revision they read themselves: after a conflict they run again on the newer chat, at most 10 times, then answer 412. A chat save is refused when its `expected_revision` is stale; without one it replaces the stored messages. Assets are unguarded: the last writer wins. A write to a mounted file replaces it whole (`lib/foundation/atomic_write.py`).
+- A write is checked only when it passes the revision it read: `project.json` updates, the project catalog, prompts, model configuration, architecture, and every write and delete of a chat. Listing, branch, merge, move and delete of chats pass the revision they read themselves: after a conflict they run again on the newer chat, at most 10 times, then answer 412. A chat save is refused when its `expected_revision` is stale; without one it replaces the stored messages. A stale revision answers 412 (`StorageConflictError`), a taken name 409 (`NameTaken`). Assets are unguarded: the last writer wins. A write to a mounted file replaces it whole (`lib/foundation/atomic_write.py`).
 - A write of a mounted file, note, project document or architecture source that names its `base`, the text it was made from, follows `text_over` (`lib/foundation/text_merge.py`): changes made since are merged in; changes to the same lines, and any change of a `.canvas` or `.ipynb` file (JSON a text merge would break), are refused (409). Without `base` it is unguarded.
 - `DataStore.apply(writes, deletes)` is atomic: one stale revision aborts the batch, that of a delete included.
 - A moved chat carries its version on (`continued`). Started again at 1, it would reach the revision an open tab read before the move, and that tab's stale save would pass.
@@ -192,7 +193,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 - `canvas_mutations` is the ordered, idempotent log, `documents` holds the materialized snapshot. Both change in one transaction under the document's row lock (`lib/content/canvas_store.py`).
 - Clients send batches with mutation ids, so a retried batch applies once, as long as its log rows exist.
 - A batch removes its canvas's log rows older than 30 days, never the newest revision's or rows older than the retention itself. A client asking to follow from below a gap gets `resync` and loads the snapshot again.
-- Accepted batches reach a signed-in page over one `WS /api/canvases/ws` for all its canvases, since one SSE connection per canvas used up the browser's six per host. A share link's guest follows its one canvas by SSE, with its secret checked per update.
+- Accepted batches reach a signed-in page over one `WS /api/canvases/ws` for all its canvases, since one SSE connection per canvas used up the browser's six per host. A share link's guest follows its one canvas by SSE, with its secret checked per update and when the link changes.
 - Canvas undo is local editing history and separate from the undo of a resource deletion.
 
 ### Renames and moves
@@ -216,7 +217,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 
 ### Share links
 
-- Only the secret's SHA-256 is stored, one link per resource. Creating again rotates, revoking deletes.
+- Only the secret's SHA-256 is stored, one link per resource. Creating again rotates, revoking deletes. Both are announced on the change channel (`UserScope.announce`), so an open guest stream ends at once on every worker.
 - The row references its resource by foreign key: it follows renames and dies with it.
 - Canvases are edited together with the owner, everything else is view-only. A new kind is an entry in `lib/content/share_links.py` plus its referencing column.
 
@@ -242,8 +243,8 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 - A mounted file is a live reference (`Attachment.vaultPath`), read again on send and on open. A missing one keeps its last text, read-only. Pasted images and drawings are snapshots.
 - Text edits save to the source first, then update the chat.
 - The PDF library is keyed by file name, its extraction by the name's stem: a different PDF with the same name, uploaded, mounted or from a project, replaces the PDF and deletes the old extraction. Attaching a mounted or project PDF, and opening a project PDF's agent chat, brings the library to that PDF first, so switching between two namesakes extracts again.
-- Extraction runs in the backend, one MinerU process per PDF (`lib/content/mineru.py`). Mounted and project PDFs share one queue per backend process; one uploaded into a chat is parsed inside the send, outside that queue.
-- A request for a PDF already waiting or being extracted joins that extraction: one parse, stored for every request.
+- Extraction runs in the backend, one MinerU process per PDF (`lib/content/mineru.py`). Mounted and project PDFs wait in a queue per backend process, and a lock lets only one of the processes parse at a time. One uploaded into a chat is parsed inside the send, outside queue and lock.
+- A request for a PDF already waiting or being extracted joins that extraction: one parse, stored for every request. A PDF that another process stored in the user's library meanwhile is not parsed again.
 - A PDF that failed in the queue is remembered by name and content hash for 10 minutes, per backend process (`lib/content/extract_queue.py`). In that time it is not queued again and the attach answer reports it as `extractionFailed`: an open PDF is attached again every few seconds and would otherwise repeat the failure without end.
 - A missing or outdated heavy jobs environment is no failure of the PDF and is not remembered: every request tries again, and while it lasts the attach answer also carries `extractionAdvice` with the install command.
 - A changed PDF drops its extraction at once. A chat attachment keeps its last text until the new one is there.
@@ -273,7 +274,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/threads/engine.py
 - Thread events resume from a cursor sent as the socket's first frame, never in the URL.
 - A transcript's images travel as ids and are fetched one by one. Only the send that attaches an image carries it as base64.
 - The store (`/library/*`, `genai-host/src/library.ts`) joins the sources of `packages/agent-catalogues`, the machine's one library of installed items (harness-bridge's `openLibrary`), the owner's own agents and connectors added by address. A new source is added in `agent-catalogues` alone.
-  - The routes and the agents a thread can choose use the same library instance (`genai-host/src/engine/agents.ts`). In a preview, marked by `GIGACHAD_PREVIEW_MODEL` or `GIGACHAD_OWN_THREADS_FILE`, it lies in `library/` below `GIGACHAD_TOOLS_STATE_DIR`, else in `~/.local/share/gigachad/library`, which development and production share.
+  - The routes and the agents a thread can choose use the same library instance (`genai-host/src/engine/agents.ts`). In a preview, marked by `FACTORY_SANDBOX_ENV` (set, even when empty), it lies in `library/` below `GIGACHAD_TOOLS_STATE_DIR`, else in `~/.local/share/gigachad/library`, which development and production share.
 - Threads of the retired engine keep their ids (`genai-host/src/engine/threadsStore.ts`): moved ones continue as a Pi session under the old id, frozen ones are read-only.
 
 ### Roles and places
@@ -299,7 +300,7 @@ browser -> /api/threads/* + WS /api/threads/ws -> lib/threads/engine.py
   - A message to a deleted session goes back to its sender. An engine that does not answer never counts as a deleted session.
   - Terminal sessions the engine does not know are remembered for 30 days after their last call.
 - **Memory**: memory-store's `user_memory` plugin owns format and rules. Only genai-host and its Pi extension use it, the memory view included (`/api/pi/memory/*` relays). No Python code touches memory.
-- **Zettelkasten**: its images lie together in `imgs`, which is no folder of notes, and notes name them from the zettelkasten's root, so moving a note breaks nothing. Only threads started in the composer (role `coding`) get its tools, not document chats, supervisors or terminal Pi. `zettelkasten_search` answers file paths as `$ZK_ROOT/...`, which agents read and edit with their own file tools. Pi's file tools expand no variables, so the Pi extension `genai-host/extensions/zettelkasten.ts` does it for them; it also marks a note they changed as unread, which a change through bash or another program does not. `zettelkasten_write` writes a new note: it returns at once and asks the thread's own model through `Engine.btw`: the whole context on cached input, no tools, nothing added to the conversation. genai-host stores the answer, so a restart meanwhile loses it; the next start clears its status line and tells the user and the agent. The `cheap` tier (`genai-host/src/gateway/cheapModel.ts`) then picks folder and tags; its failure leaves the note unsorted and untagged. The app reads and changes the files through genai-host, `/api/pi/zettelkasten/*`.
+- **Zettelkasten**: its images lie together in `imgs`, which is no folder of notes, and notes name them from the zettelkasten's root, so moving a note breaks nothing. Only threads started in the composer (role `coding`) get its tools, not document chats, supervisors or terminal Pi. `zettelkasten_search` answers file paths as `$ZK_ROOT/...`, which agents read and edit with their own file tools. Pi's file tools expand no variables, so the Pi extension `genai-host/extensions/zettelkasten.ts` does it for them; it also marks a note they changed as unread, which a change through bash or another program does not. `zettelkasten_write` writes a new note: it returns at once and asks the thread's own model through `Engine.btw`: the whole context on cached input, no tools, nothing added to the conversation. genai-host stores the answer and keeps each write under way in a state file, so the next start writes a note that a restart interrupted. The `cheap` tier (`genai-host/src/gateway/cheapModel.ts`) then picks folder and tags; its failure leaves the note unsorted and untagged. The app reads and changes the files through genai-host, `/api/pi/zettelkasten/*`.
 - **Widgets**: `show_widget` shows the user an HTML page in the thread. The pages are untrusted: served and framed in a sandbox with an opaque origin. Fetch, sockets and form posts are blocked, but scripts, styles and images load from any https address, so a page can still send data out in a URL. Each version is a UI-only part of the thread.
   - Script errors of an open widget are stored as pending context (at most three per version) and reach the agent before the next message.
 - **Shown files**: `show_preview` publishes a file inside the thread's working directory. Symlinks out of it are refused. HTML gets the same sandbox as a widget.
@@ -317,6 +318,7 @@ agent -> MCP tools -> /api/internal -/
 - MCP is only the agents' way to edit the list: a tool server cannot start anything by itself, so the backend keeps the time (`lib/threads/task_scheduler.py`).
 - **At most once**: a claim records the run and moves the next due time on in one transaction, before anything is sent. A run lost between claim and send ends as failed and is never repeated, since its prompt may have taken effect.
   - Only an engine that was out of reach gives the claim back, because then nothing was sent.
+  - A worker holds a lock while it starts a run, so a slow start is never taken for a lost one.
 - A run ends with the outcome of its turn. Until then the task starts no other run.
 - A prompt into an existing thread counts as a message of the user. Between a landing and the turn the agent planned for after it, the prompt takes that turn's place.
 - A task names its thread without a foreign key: a deleted thread has to pause the task, not delete it.
@@ -333,7 +335,7 @@ agent -> MCP tools -> /api/internal -/
 ### Workspaces
 
 - Role `coding` asks for its own worktree. In a repository registered with the factory, each thread works in its own factory workspace, forks and side questions in their opener's.
-  - A new session usually takes over a spare: a hidden thread with its worktree and a running process, kept per place used in the last 24 hours (`lib/threads/spare_threads.py`, which documents the rules). Whatever a new thread gets at its start, a spare must get too or be replaced for.
+  - A new session usually takes over a spare: a hidden thread with its worktree and a running process, kept per place used in the last 24 hours (`lib/threads/spare_threads.py`). Whatever a new thread gets at its start, a spare must get too or be replaced for.
 - A new thread starts from the branch picked in the composer, by default the one the checkout is on (`workspaces.targets`), and merges back into it. Only a landing on the repository's default branch is pushed and deployed; one on any other branch stays local.
 - A worktree's session belongs to its repository: its file lies in the repository's session folder, so `pi -r` there lists it, while the header's `cwd` names the folder it runs in: its worktree, or the main checkout while it reads ("Reading sessions" below). `moveSession` changes it.
 - What the backend still has to do for a workspace (pending review or merge, worktree request, review rounds) is stored only by `lib/threads/workspace_follow_up_store.py`, which also has the locks and decides nothing.
@@ -414,7 +416,7 @@ The factory is `packages/agent-factory`, installed as a release and run through 
 - Preview processes get a minimal environment, never the backend's. A preview starts no background work of the real factory and leaves follow-ups of other instances' threads alone.
 - "Open this page" in the Browser panel opens the user's own copy of the agent's page: genai-host reads its address and `sessionStorage`, the gate's `/preview-copy` page takes them by message from the app's origins only and goes on to the address. Afterwards the two share only the preview's data. View state that a copy should show (open tabs, windows, the scheduled tasks window) therefore belongs in `sessionStorage`.
 - All previews share the gate's origin and reuse ports: a `sessionStorage` key that names data of one database goes through `sessionKey` (`src/frontend/lib/paths.ts`), else one preview restores another's tabs.
-- A live preview's genai-host shares the machine's Pi engine: it sees the owner's real threads and may change only those it created (`GIGACHAD_OWN_THREADS_FILE`), everything else answers 409. A new route that changes a thread must use the `changes_thread` dependency.
+- A live preview's genai-host shares the machine's Pi engine: it sees the owner's real threads and may change only those it created (`GIGACHAD_OWN_THREADS_FILE`), everything else answers 409. `owned_thread` refuses every request but a GET on a foreign thread in a preview; a route that must take one uses `ThreadOpenToPreviews` and is listed in `tests/test_own_threads.py`.
 - The other kinds set `GIGACHAD_ENGINE_DIR` to a folder in their data directory: genai-host runs a Pi engine of its own there (`sessions/`, `state/`), with the owner's Pi logins and its own gateway. The service ends with genai-host's process group, so whatever ends genai-host must signal the group; the sessions stay in the folder.
 
 ## Neovim and shell
@@ -506,7 +508,8 @@ any writer -> WS /api/files/watch -> every open view follows -> Neovim merges
 - An edit reads the workspace, applies it in the LikeC4 service, parses again and commits only what changed, retrying on a lost race (`lib/content/architecture_service.py`).
 - Only changed files that already existed are revision-checked. Two devices creating or deleting the same file can overwrite each other; accepted, as one user edits one workspace.
 - On disk, files are replaced one by one: a batch is not atomic there.
-- Layouts are LikeC4's own files in `.likec4/`. An invalid one falls back to automatic layout.
+- Layouts are LikeC4's own files in `.likec4/`. An unreadable one is reported and never overwritten: its view falls back to automatic layout, and saving positions for it is refused.
+- A layout is deleted only when its view is gone from a model that parses without errors.
 - A project's `linked_root` names its clone. Only a project without one is matched by a mount folder named like its slug. Switching the mount's worktree does not move the source.
 
 ## Git
@@ -519,7 +522,8 @@ any writer -> WS /api/files/watch -> every open view follows -> Neovim merges
 ## Provider usage
 
 - `GET /api/provider-usage` relays genai-host's `/usage`: the limits of Anthropic (subscription) and Mistral (budget), when Pi holds their login. Other providers have no report.
-- A failing provider keeps its last good report for up to an hour, then shows as unavailable.
+- A failing provider keeps its last good report for up to an hour, then shows as unavailable. A report holds only for the login it was read with, so a changed login shows as unavailable at once. A renewed token counts as a new login.
+- genai-host caches its answer for a minute without looking at the login. After each write of Pi's `auth.json`, also by a switch from another host, the backend has the quotas read anew before it answers.
 - A weekly value never stands in for a missing five-hour limit.
 - `POST /api/provider-usage/reset` spends a banked Claude limit reset. It holds the account lock during the call, a request id is repeated until the claim is settled, and the backend's timeout stays above genai-host's own limits.
 

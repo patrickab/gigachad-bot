@@ -38,13 +38,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`streamOptions`](#interface-streamOptions) | function | ×1 | ×1 | Stream options: with `relief` the call runs on its API key or API budget; tool_choice degrades to auto/none, effort is… | `packages/completion-bridge/src/pi/request.ts:157-177` |
-| [`toContext`](#interface-toContext) | function | ×1 | ×1 | Translate the request's messages and tools into a pi-ai context for `model`. | `packages/completion-bridge/src/pi/request.ts:100-143` |
-| [`vibeQuotaPayload`](#interface-vibeQuotaPayload) | function | ×0 | ×0 | Mistral bills a request to the plan's Vibe Code quota instead of the exhausted API budget when its body carries… | `packages/completion-bridge/src/pi/request.ts:150-154` |
+| [`streamOptions`](#interface-streamOptions) | function | ×1 | ×1 | `tool_choice` degrades to auto or none, the effort to what the model has, and thinking drops the temperature. | `packages/completion-bridge/src/pi/request.ts:147-167` |
+| [`toContext`](#interface-toContext) | function | ×1 | ×1 |  | `packages/completion-bridge/src/pi/request.ts:96-137` |
+| [`vibeQuotaPayload`](#interface-vibeQuotaPayload) | function | ×0 | ×0 | Bills a Mistral call to the plan's Vibe quota; set here because the bridge's calls run no Pi extension | `packages/completion-bridge/src/pi/request.ts:140-144` |
 
 <a id="interface-streamOptions"></a>
 
-**`streamOptions`** · `packages/completion-bridge/src/pi/request.ts:157-177` · function · ×1 files · ×1 uses
+**`streamOptions`** · `packages/completion-bridge/src/pi/request.ts:147-167` · function · ×1 files · ×1 uses
 
 ```ts
 export function streamOptions(
@@ -55,26 +55,22 @@ export function streamOptions(
 ): ModelsSimpleStreamOptions
 ```
 
-Stream options: with `relief` the call runs on its API key or API budget; tool_choice degrades to auto/none, effort is clamped, temperature drops while thinking.
+`tool_choice` degrades to auto or none, the effort to what the model has, and thinking drops the temperature.
 
 <a id="interface-toContext"></a>
 
-**`toContext`** · `packages/completion-bridge/src/pi/request.ts:100-143` · function · ×1 files · ×1 uses
+**`toContext`** · `packages/completion-bridge/src/pi/request.ts:96-137` · function · ×1 files · ×1 uses
 
 ```ts
 export async function toContext(request: CompletionRequest, model: Model<Api>, signal: AbortSignal): Promise<Context>
 ```
 
-Translate the request's messages and tools into a pi-ai context for `model`.
-
 <a id="interface-vibeQuotaPayload"></a>
 
-**`vibeQuotaPayload`** · `packages/completion-bridge/src/pi/request.ts:150-154` · function · ×0 files · ×0 uses
+**`vibeQuotaPayload`** · `packages/completion-bridge/src/pi/request.ts:140-144` · function · ×0 files · ×0 uses
 
 ```ts
 export function vibeQuotaPayload(payload: unknown, model: Model<Api>): unknown
 ```
 
-Mistral bills a request to the plan's Vibe Code quota instead of the exhausted API budget when its body carries
-`metadata.call_source = "vibe_code"`, as the Vibe CLI sends it. The Pi extension `mistral-vibe.ts` does the same
-for Pi sessions; the bridge's calls bypass Pi's extension hooks, so it is set here.
+Bills a Mistral call to the plan's Vibe quota; set here because the bridge's calls run no Pi extension

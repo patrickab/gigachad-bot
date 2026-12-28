@@ -37,12 +37,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createAgentRegistry`](#interface-createAgentRegistry) | function | ×0 | ×0 |  | `packages/harness-bridge/src/agents/registry.ts:26-82` |
+| [`createAgentRegistry`](#interface-createAgentRegistry) | function | ×0 | ×0 | The registry reads its sources anew at each call. | `packages/harness-bridge/src/agents/registry.ts:21-77` |
 
 <a id="interface-createAgentRegistry"></a>
 
-**`createAgentRegistry`** · `packages/harness-bridge/src/agents/registry.ts:26-82` · function · ×0 files · ×0 uses
+**`createAgentRegistry`** · `packages/harness-bridge/src/agents/registry.ts:21-77` · function · ×0 files · ×0 uses
 
 ```ts
 export function createAgentRegistry(options: AgentRegistryOptions): AgentRegistry
 ```
+
+The registry reads its sources anew at each call.

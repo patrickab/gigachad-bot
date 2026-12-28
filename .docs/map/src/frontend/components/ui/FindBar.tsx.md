@@ -1,6 +1,6 @@
 # `src/frontend/components/ui/FindBar.tsx`
 
-The app's find bar on Ctrl+F (Cmd+F), in place of the browser's: which the desktop app does not have.
+The app's find bar on Ctrl/Cmd+F, in place of the browser's, everywhere but in terminals. It paints the hits of the…
 
 ## Directory
 
@@ -22,14 +22,15 @@ The app's find bar on Ctrl+F (Cmd+F), in place of the browser's: which the deskt
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FindBar`](#interface-FindBar) | function | ×1 | ×1 | Mount once per page. Enter and Shift+Enter step through the hits, Escape closes. | `src/frontend/components/ui/FindBar.tsx:63-429` |
+| [`FindBar`](#interface-FindBar) | function | ×1 | ×1 | Mount once per page. Enter and Shift+Enter step through the hits, a press elsewhere or Ctrl/Cmd+arrow changes the area,… | `src/frontend/components/ui/FindBar.tsx:55-411` |
 
 <a id="interface-FindBar"></a>
 
-**`FindBar`** · `src/frontend/components/ui/FindBar.tsx:63-429` · function · ×1 files · ×1 uses
+**`FindBar`** · `src/frontend/components/ui/FindBar.tsx:55-411` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FindBar()
 ```
 
-Mount once per page. Enter and Shift+Enter step through the hits, Escape closes.
+Mount once per page. Enter and Shift+Enter step through the hits, a press elsewhere or Ctrl/Cmd+arrow changes the area,
+Escape closes. The hits follow a changing page.

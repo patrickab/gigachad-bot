@@ -30,16 +30,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useElementSize`](#interface-useElementSize) | function | ×9 | ×10 | Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`;… | `src/frontend/hooks/useElementSize.ts:15-33` |
+| [`useElementSize`](#interface-useElementSize) | function | ×9 | ×10 | Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the… | `src/frontend/hooks/useElementSize.ts:12-31` |
 
 <a id="interface-useElementSize"></a>
 
-**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:15-33` · function · ×9 files · ×10 uses
+**`useElementSize`** · `src/frontend/hooks/useElementSize.ts:12-31` · function · ×9 files · ×10 uses
 
 ```ts
 export function useElementSize(ref: RefObject<HTMLElement | null> | HTMLElement | null, initial: Size = ZERO_SIZE): Size
 ```
 
-Rounded rendered size of the element mounted in `ref`, measured before paint and tracked with a `ResizeObserver`; `initial` until the first measurement.
-A resize commits synchronously (`flushSync`) inside the observer callback, which runs before paint: layouts derived from the size (the composer dock's lift) never show one frame stale, e.g. while zooming.
-`ref` may also be the element itself, from a callback ref kept in state.
+Rounded size of an element, `initial` until it is measured; a render with the new size shows in the same frame as the resize.

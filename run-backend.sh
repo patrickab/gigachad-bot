@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
-# Starts the backend (development or --prod) with its PostgreSQL container, C4 service, Jupyter service and plugin service; any one
-# ending stops the rest, except development's PostgreSQL container, which keeps running, and fails the script. Only a stop by
-# signal exits 0. Used by run.sh and gigachad-bot.service.
-# Also installs the environment of src/heavy_jobs, in the background: a failure is a warning.
-# Sources deploy/lib.sh and deploy/load-env.sh.
+# Starts the backend with its PostgreSQL container and its C4, Jupyter and plugin services.
+# Usage: run-backend.sh [--prod] [--tailscale]
+#
+# - Any one of them ending stops the rest and fails the script, only a stop by signal exits 0.
+#   Development's PostgreSQL container keeps running
+# - Needs POSTGRES_PASSWORD_DEV, with --prod POSTGRES_PASSWORD_PROD (~/.secrets)
+# - A caller may set GIGACHAD_UVICORN_WORKERS (--prod), GIGACHAD_SESSION_OWNER_LOGIN and GIGACHAD_PERF_INSTANCE
 set -euo pipefail
 
 root_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -61,8 +63,8 @@ postgres_is_running() {
     [[ $'\n'"$services"$'\n' == *$'\npostgres\n'* ]]
 }
 
-# Only production's: the previews and app slots of either profile keep their databases on the development server, and
-# a quick restart would find it still running while the ended run stops it.
+# Development's stays up: previews and app slots keep their databases on it, and a quick restart would find it
+# still running while the ended run stops it.
 stop_postgres() {
     if [[ "$profile" == production && "$postgres_started" == true ]]; then
         printf 'Stopping PostgreSQL container for %s\n' "$profile"
@@ -70,12 +72,10 @@ stop_postgres() {
     fi
 }
 
-# Asks each child to stop, and kills whatever is left of its tree after 10s. uvicorn's
-# worker holds the port itself, and one hung in shutdown would otherwise keep it, with
-# or without its reloader, until killed by hand.
+# Kills whole trees: a uvicorn worker hung in shutdown would otherwise keep its port.
 stop_children() {
     local pid
-    # The backend first, its shutdown may still use the others, which then stop side by side.
+    # The backend first: its shutdown may still use the others
     if [[ -n "$backend_pid" ]]; then
         stop_tree 10 "$backend_pid"
         wait "$backend_pid" 2>/dev/null || true
@@ -144,12 +144,9 @@ if [[ "$profile" == production ]]; then
     export GIGACHAD_PREVIEW_DATABASE_URL
 fi
 
-# Production sits behind Tailscale Serve, which injects the requesting login.
-# Development binds loopback only, so headerless requests are trusted as the
+# Production trusts the login Tailscale Serve injects; development, on loopback only, trusts headerless requests as the
 # local user. Set explicitly so an inherited value can never relax production.
-# The session sweep (src/lib/threads/factory_sessions.py) runs in both profiles and adopts settled terminal sessions.
-# GIGACHAD_SESSION_OWNER_LOGIN is whose threads adopted sessions become. Development defaults it to the dev user;
-# production passes through what its environment file sets and never defaults it: without it nothing is adopted there.
+# GIGACHAD_SESSION_OWNER_LOGIN owns adopted terminal sessions: production never defaults it, without it none is adopted.
 if [[ "$profile" == production ]]; then
     export GIGACHAD_ENV=production
 else
@@ -158,7 +155,6 @@ else
     export GIGACHAD_SESSION_OWNER_LOGIN="${GIGACHAD_SESSION_OWNER_LOGIN:-$GIGACHAD_DEV_USER}"
 fi
 
-# PostgreSQL comes up in the background while the services below start, the backend waits for it.
 postgres_up_pid=''
 if ! postgres_is_running; then
     printf 'Starting PostgreSQL container for %s\n' "$profile"
@@ -167,20 +163,16 @@ if ! postgres_is_running; then
     postgres_up_pid=$!
 fi
 
-# Repair manifest/lock drift only in development, then install strictly from the lock.
-# Production uses its reviewed deployment environment and never regenerates locks.
+# Production uses its reviewed environment and never regenerates locks
 if [[ "$profile" == development ]]; then
     printf 'Installing backend dependencies\n'
     sync_python_deps
 fi
-# A user unit started at boot has systemd's bare PATH, without the mise shims node lives behind. The backend runs the
-# factory CLI (src/lib/factory_client/factory_cli.py), whose runners inherit this PATH: it needs ~/.local/bin/factory, bun (linuxbrew)
-# and pi (mise), as genai-host's unit gives them.
+# A unit started at boot has a bare PATH: the factory runners the backend starts need factory, bun, node and pi
 export PATH="$root_dir/.venv/bin:$HOME/.local/share/mise/shims:$HOME/.local/bin:/home/linuxbrew/.linuxbrew/bin:$PATH"
-# The environment of PDF parsing. In the background and never stopped here: its first install downloads
-# for minutes, and without it only those jobs fail.
+# For PDF parsing, in the background and never stopped: the first install takes minutes and only those jobs need it
 install_heavy_jobs_deps "$root_dir" || printf 'warning: the environment of PDF parsing was not installed: run in %s: uv sync --locked --project src/heavy_jobs\n' "$root_dir" >&2 &
-# The host serves the UI at its own tailnet address (src/backend/ui.py): that page is as trusted as the listed ones.
+# The host serves the UI at its own tailnet address: that page is as trusted as the listed ones
 if [[ "$profile" == production && -n "${GIGACHAD_CORS_ORIGINS:-}" ]]; then
     tailnet_origin="$(machine_origin)"
     [[ -z "$tailnet_origin" ]] || export GIGACHAD_CORS_ORIGINS="$GIGACHAD_CORS_ORIGINS,$tailnet_origin"
@@ -189,20 +181,17 @@ if ! command -v node >/dev/null; then
     printf 'error: node is not on PATH (%s); the C4 service cannot start\n' "$PATH" >&2
     exit 1
 fi
-# The C4 service's packages are the root workspace's. A checkout from before it joined still has npm's own copy (npm leaves
-# .package-lock.json), which Node would take first.
+# npm's former install would shadow the workspace's packages, and not every checkout has removed it
 if [[ -e "$root_dir/src/c4/node_modules/.package-lock.json" ]]; then
     rm -rf "$root_dir/src/c4/node_modules"
 fi
 install_workspace_deps
 
-# The C4 service parses and edits LikeC4 sources for the architecture routes.
-# Loopback only, stateless, owned by this script's lifetime.
 export C4_SERVICE_URL="http://$c4_host:$c4_port"
 printf 'Starting C4 service on %s\n' "$C4_SERVICE_URL"
 C4_SERVICE_HOST="$c4_host" C4_SERVICE_PORT="$c4_port" node "$root_dir/src/c4/server.ts" &
 c4_pid=$!
-# True once the C4 service answers its health check, and exits when it died during startup.
+# The *_ready checks end the script when their service died during startup.
 c4_ready() {
     curl -sf -o /dev/null "$C4_SERVICE_URL/health" && return 0
     if ! kill -0 "$c4_pid" 2>/dev/null; then
@@ -213,9 +202,8 @@ c4_ready() {
     return 1
 }
 
-# The Jupyter service runs the one Jupyter Server and the notebooks' kernels every backend worker shares
-# (src/backend/jupyter_service.py). One process, no reload: kernels outlive backend reloads, not this script.
-# Its Unix socket sits in a folder only this user can enter (XDG_RUNTIME_DIR is missing in tmux and cron shells).
+# Jupyter runs without reload: kernels outlive backend reloads.
+# The sockets' folder is private, and not XDG_RUNTIME_DIR, which tmux and cron shells lack.
 socket_dir="$HOME/.local/share/gigachad-bot/run"
 mkdir -p "$socket_dir"
 chmod 700 "$socket_dir"
@@ -233,8 +221,6 @@ jupyter_ready() {
     return 1
 }
 
-# The plugin service runs the servers of the project plugins for every backend worker (src/backend/plugin_service.py),
-# on a socket next to the Jupyter service's. One process, no reload.
 export GIGACHAD_PLUGINS_SOCKET="$socket_dir/plugins-$profile.sock"
 printf 'Starting plugin service on %s\n' "$GIGACHAD_PLUGINS_SOCKET"
 uvicorn backend.plugin_service:app --app-dir "$root_dir/src" --uds "$GIGACHAD_PLUGINS_SOCKET" --no-access-log --timeout-graceful-shutdown 3 &
@@ -249,8 +235,7 @@ plugins_ready() {
     return 1
 }
 
-# They start side by side and the backend waits for each: it answers 503 on every architecture route while the
-# C4 service is down, so one that never gets healthy fails the unit.
+# A service that never gets healthy fails the unit: without it the backend answers its routes with errors
 if ! wait_until 300 0.1 c4_ready; then
     printf 'error: the C4 service did not become healthy within 30s\n' >&2
     exit 1
@@ -273,7 +258,7 @@ if [[ "$tailscale" == true ]]; then
     "$root_dir/deploy/tailscale-serve.sh" "$port"
 fi
 
-# Which instance's performance records the backend writes. Only here: the services above and what they run must not inherit it.
+# Set only here: the services started above and what they run must not inherit it
 perf_instance=dev
 [[ "$profile" != production ]] || perf_instance=production
 export GIGACHAD_PERF_INSTANCE="${GIGACHAD_PERF_INSTANCE:-$perf_instance}"
@@ -284,20 +269,19 @@ if [[ "$profile" == production ]]; then
     uvicorn src.backend.server:app --host "$host" --port "$port" --workers "$workers" &
 else
     printf 'Starting development backend on http://%s:%s\n' "$host" "$port"
-    # Watch only Python packages: src/ also holds frontend/ and c4/ with node_modules and .next build output.
-    # Open websockets (editor file watches, terminals) would hold a reload until the worker is killed
+    # Only the Python packages: src/ also holds node_modules and build output.
+    # Open websockets would hold a reload until the worker is killed, hence the shutdown timeout
     uvicorn src.backend.server:app --host "$host" --port "$port" --reload --reload-dir src/backend --reload-dir src/lib --timeout-graceful-shutdown 1 &
 fi
 backend_pid=$!
 
-# Any process ending takes the others down with it and fails the script, so systemd's Restart=on-failure
-# brings them all back instead of leaving a backend without its C4, Jupyter or plugin service.
+# Failing lets systemd's Restart=on-failure bring them all back together
 wait -n "$backend_pid" "$c4_pid" "$jupyter_pid" "$plugins_pid" || true
 if ! kill -0 "$backend_pid" 2>/dev/null; then
     status=0
     wait "$backend_pid" || status=$?
     backend_pid=''
-    # uvicorn with several workers exits 0 also when their startup failed. A wanted stop never gets here, it ends in interrupt.
+    # uvicorn with several workers exits 0 also when their startup failed
     ((status != 0)) || status=1
     printf 'error: the backend exited; failing with status %s so it is restarted\n' "$status" >&2
     exit "$status"

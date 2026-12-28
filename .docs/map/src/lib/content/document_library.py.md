@@ -1,6 +1,6 @@
 # `src/lib/content/document_library.py`
 
-Helpers for document metadata and storage keys.
+What the API says about a document by its path alone, and which stored document a path names.
 
 ## Directory
 
@@ -21,29 +21,25 @@ Helpers for document metadata and storage keys.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`document_meta`](#interface-document_meta) | function | ×1 | ×2 | Describe a document for the API: path (logical key, or absolute for a FileRoots reference), name, MIME. | `src/lib/content/document_library.py:19-22` |
-| [`storage_key`](#interface-storage_key) | function | ×0 | ×0 | The logical store key for an app-owned path, or None when it is not one. | `src/lib/content/document_library.py:25-43` |
+| [`document_meta`](#interface-document_meta) | function | ×1 | ×2 | Path, name and MIME type of the document at the storage key or absolute *path*. | `src/lib/content/document_library.py:10-13` |
+| [`storage_key`](#interface-storage_key) | function | ×0 | ×0 | The storage key *path* names, itself a key or an absolute path below `DOCUMENTS`. None for any other path. | `src/lib/content/document_library.py:16-29` |
 
 <a id="interface-document_meta"></a>
 
-**`document_meta`** · `src/lib/content/document_library.py:19-22` · function · ×1 files · ×2 uses
+**`document_meta`** · `src/lib/content/document_library.py:10-13` · function · ×1 files · ×2 uses
 
 ```python
 def document_meta(path: str | Path) -> dict[str, str]
 ```
 
-Describe a document for the API: path (logical key, or absolute for a FileRoots reference), name, MIME.
+Path, name and MIME type of the document at the storage key or absolute *path*.
 
 <a id="interface-storage_key"></a>
 
-**`storage_key`** · `src/lib/content/document_library.py:25-43` · function · ×0 files · ×0 uses
+**`storage_key`** · `src/lib/content/document_library.py:16-29` · function · ×0 files · ×0 uses
 
 ```python
 def storage_key(path: str | Path) -> str | None
 ```
 
-The logical store key for an app-owned path, or None when it is not one.
-
-Accepts an absolute path under ``DOCUMENTS`` or an already-logical key.
-Paths outside ``DOCUMENTS``, including FileRoots files, return
-None because they are live references with no stored copy.
+The storage key *path* names, itself a key or an absolute path below `DOCUMENTS`. None for any other path.

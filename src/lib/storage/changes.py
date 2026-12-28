@@ -1,12 +1,9 @@
-"""Per-user change log: `UserScope` (pool, user, device) writes rows, `latest_changes` and `head_cursor` read them for sync.
-
-A row gets its final `seq` at commit (trigger `publish_change`, migration 0039), so a user's changes are numbered in the
-order they become visible. Inside the writing transaction `seq` is provisional: never hand it out.
-"""
+"""The log of each user's changes, numbered in the order they become visible, from which devices sync."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass
+import json
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -16,18 +13,20 @@ if TYPE_CHECKING:
     from psycopg import Connection
     from psycopg_pool import ConnectionPool
 
+# Every committed change is announced here, by `publish_change` and `UserScope.announce`.
+CHANNEL = "gigachad_changes"
 EVENT_KEYS = ("seq", "resource_kind", "resource_key", "version", "operation", "device_id", "moved_to")
 
 
 def like_prefix(key: str) -> str:
-    """LIKE pattern for descendants of *key* with wildcards escaped. Empty key matches everything."""
+    """The LIKE pattern (escape character backslash) of all keys below *key*. An empty *key* matches everything."""
     escaped = key.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return f"{escaped}/%" if escaped else "%"
 
 
 @dataclass(frozen=True)
 class UserScope:
-    """One authenticated user (and the device acting for them) over the shared connection pool."""
+    """The user, and the device they act from, that database access is limited to."""
 
     pool: ConnectionPool
     user_id: UUID
@@ -39,13 +38,13 @@ class UserScope:
     def record(
         self, connection: Connection, *, kind: str, key: str, operation: str, version: int | None = None, moved_to: str | None = None,
     ) -> None:
-        """Insert one change row and prune the rows it supersedes. ``version`` is None for deletes, vacated sources and vault roots.
+        """Log a change in the transaction that makes it, which may record changes of one user only.
 
-        A transaction records changes of one user only: its commit locks that user's numbering, and two would deadlock.
-        ``moved_to`` is the key a renamed resource now lives under, so devices showing it can follow.
+        *version* is None when the database holds no content at *key* afterwards, *moved_to* where a renamed resource now lives.
         """
-        # Replay sends only the latest row per resource, so older rows of it carry nothing.
-        # Rows another open transaction holds are skipped, not waited for: the next write of the resource prunes them.
+        # The commit locks the user's numbering, so transactions over several users would deadlock. Only then does the row
+        # get its final `seq` (trigger `publish_change`): never return the one of this insert.
+        # A row another transaction holds is left for the resource's next write instead of waited for.
         connection.execute(
             """
             WITH superseded AS (
@@ -63,12 +62,15 @@ class UserScope:
         )
 
 
-def latest_changes(pool: ConnectionPool, user_id: UUID, since: int) -> list[dict]:
-    """Return this user's latest change per resource after `since`, oldest first, keyed by `EVENT_KEYS`.
+    def announce(self, connection: Connection, *, kind: str, key: str) -> None:
+        """Tell every backend worker about a change that devices do not sync, once the transaction commits."""
+        # `seq` 0 is below every cursor, so the sync streams pass over it.
+        event = {"user_id": str(self.user_id), "seq": 0, "resource_kind": kind, "resource_key": key}
+        connection.execute("SELECT pg_notify(%s, %s)", (CHANNEL, json.dumps(event)))
 
-    - Clients reload by resource, so superseded rows add replay size and no information
-    - `UserScope.record` prunes them, this query still collapses rows a concurrent write left behind
-    """
+
+def latest_changes(pool: ConnectionPool, user_id: UUID, since: int) -> list[dict]:
+    """The user's latest change per resource after the sequence number *since*, oldest first, keyed by `EVENT_KEYS`."""
     with pool.connection() as connection:
         rows = connection.execute(
             """
@@ -87,6 +89,6 @@ def latest_changes(pool: ConnectionPool, user_id: UUID, since: int) -> list[dict
 
 
 def head_cursor(pool: ConnectionPool, user_id: UUID) -> int:
-    """Return this user's highest change sequence, 0 before their first change."""
+    """The user's highest sequence number, 0 before their first change."""
     with pool.connection() as connection:
         return connection.execute("SELECT coalesce(max(seq), 0) FROM changes WHERE user_id = %s", (user_id,)).fetchone()[0]

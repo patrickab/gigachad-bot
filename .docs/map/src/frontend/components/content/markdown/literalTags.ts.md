@@ -31,12 +31,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`remarkLiteralTags`](#interface-remarkLiteralTags) | function | ×1 | ×1 | Remark plugin: raw HTML tags outside `allowedTags`, and unpaired allowed ones, render as literal text. | `src/frontend/components/content/markdown/literalTags.ts:82-92` |
-| [`escapeLiteralTags`](#interface-escapeLiteralTags) | function | ×0 | ×0 | `htmlValues`, one markdown parent's raw HTML in order, with every tag that must show as text escaped. | `src/frontend/components/content/markdown/literalTags.ts:72-79` |
+| [`remarkLiteralTags`](#interface-remarkLiteralTags) | function | ×1 | ×1 | Remark plugin: raw HTML tags outside `allowedTags`, and unpaired allowed ones, render as literal text. | `src/frontend/components/content/markdown/literalTags.ts:81-91` |
+| [`escapeLiteralTags`](#interface-escapeLiteralTags) | function | ×0 | ×0 | `htmlValues` with every tag that must show as text escaped. They are all raw HTML of one markdown parent, in order:… | `src/frontend/components/content/markdown/literalTags.ts:71-78` |
 
 <a id="interface-remarkLiteralTags"></a>
 
-**`remarkLiteralTags`** · `src/frontend/components/content/markdown/literalTags.ts:82-92` · function · ×1 files · ×1 uses
+**`remarkLiteralTags`** · `src/frontend/components/content/markdown/literalTags.ts:81-91` · function · ×1 files · ×1 uses
 
 ```ts
 export function remarkLiteralTags(allowedTags: string[])
@@ -46,10 +46,11 @@ Remark plugin: raw HTML tags outside `allowedTags`, and unpaired allowed ones, r
 
 <a id="interface-escapeLiteralTags"></a>
 
-**`escapeLiteralTags`** · `src/frontend/components/content/markdown/literalTags.ts:72-79` · function · ×0 files · ×0 uses
+**`escapeLiteralTags`** · `src/frontend/components/content/markdown/literalTags.ts:71-78` · function · ×0 files · ×0 uses
 
 ```ts
 export function escapeLiteralTags(htmlValues: string[], allowedTags: ReadonlySet<string>): string[]
 ```
 
-`htmlValues`, one markdown parent's raw HTML in order, with every tag that must show as text escaped.
+`htmlValues` with every tag that must show as text escaped.
+They are all raw HTML of one markdown parent, in order: remark splits `<b>x</b>` into two of them.

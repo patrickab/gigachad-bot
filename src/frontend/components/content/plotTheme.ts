@@ -1,11 +1,12 @@
+// Fits a Plotly figure to the app: its colors, layout and height, and back to the written colors on white for reports.
+
 type PlotLayout = Record<string, unknown>
 
-/** App colors a plot is themed with, read from the CSS variables. */
 export interface PlotTheme {
   isLight: boolean
-  /** Text and strong marks: the app's muted ink, since full ink glares on a dark card. */
+  /** Text and strong marks. */
   ink: string
-  /** What black becomes in a figure: the full ink, so that dark text stays readable on colored grounds. */
+  /** What black in a figure becomes. */
   strongInk: string
   /** Outlines of sliders and buttons. */
   inkFaint: string
@@ -16,9 +17,6 @@ export interface PlotTheme {
   sansFont: string
 }
 
-// A small categorical palette, not the app's monochrome ink scale: distinguishing 4-6 traces
-// needs separable hues, but stays muted (low chroma) rather than the saturated rainbow Plotly
-// defaults to, so it still reads as "this app" and not "a generic chart library".
 const COLORWAY_HUES = [250, 25, 150, 320, 200, 60]
 
 function colorwayOf({ isLight, traceLimits: [min, max] }: PlotTheme) {
@@ -28,10 +26,9 @@ function colorwayOf({ isLight, traceLimits: [min, max] }: PlotTheme) {
 
 const MODEL_SIZING_KEYS = new Set(["autosize", "height", "width"])
 
-/** A model layout entry spread as the model wrote it. */
 const entry = (value: unknown) => value as PlotLayout | undefined
 
-// Row count from `layout.grid.rows`, else the number of distinct vertical domains of y axes and 3D scenes, so stacked subplots get proportional height.
+/** How many rows of subplots a layout stacks. */
 export function subplotRowsFor(layout: PlotLayout | undefined) {
   const gridRows = entry(layout?.grid)?.rows
   if (typeof gridRows === "number" && Number.isInteger(gridRows) && gridRows > 0) return gridRows
@@ -46,12 +43,10 @@ export function subplotRowsFor(layout: PlotLayout | undefined) {
   return Math.max(1, new Set(domains).size)
 }
 
-// Per-row height: 0.6 aspect ratio clamped to 300-560px
 export function chartHeightFor(width: number, rows: number) {
   return Math.min(560, Math.max(300, Math.round(width * 0.6))) * rows
 }
 
-/** The model's layout without its sizing: sizing comes from the measured host, never from the model. */
 export function withoutModelSizing(layout: PlotLayout | undefined): PlotLayout {
   return Object.fromEntries(Object.entries(layout ?? {}).filter(([key]) => !MODEL_SIZING_KEYS.has(key)))
 }
@@ -78,7 +73,7 @@ function channels(color: string): Channels | null {
 
 const otherColors = new Map<string, Channels | null>([["white", [255, 255, 255, 1]], ["black", [0, 0, 0, 1]], ["transparent", null]])
 
-/** The channels of a color in any other notation, e.g. `crimson` or `hsl(…)`; null when the browser knows none. */
+/** The channels of a color in any other notation, e.g. `crimson` or `hsl(…)`; null for transparent and unknown ones. */
 function otherChannels(color: string) {
   const name = color.trim().toLowerCase()
   if (!otherColors.has(name)) {
@@ -143,22 +138,18 @@ function withLuminance(rgb: readonly number[], luminance: number) {
   return shown
 }
 
-/**
- * A color made for white paper on a dark card. White becomes the card, black the ink, and all between turns around with its hue.
- * Every contrast is raised to the same power, so whatever two colors stand on each other, they keep their share of it.
- * That is why no color may get a rule of its own here: a label and its box would then no longer fit together.
- */
+/** A color made for white paper on a dark card: white becomes the card, black the ink, and all between turns around with its hue. */
 function inverted(rgb: Channels, theme: PlotTheme) {
+  // One rule for all colors: with an exception for one, a label could no longer be read on its box
   const [card, ink] = [luminanceOf(channels(theme.surfaceElevated) ?? [0, 0, 0]), luminanceOf(channels(theme.strongInk) ?? [255, 255, 255])]
   const power = Math.log(Math.max(1, ink / card)) / Math.log(CONTRAST_ON_PAPER)
   return withLuminance(rgb, card * (1.05 / luminanceOf(rgb)) ** power)
 }
 
-/** Colors of a list repeat a lot, once per point. */
 const adapted = new Map<string, string>()
 const MAX_ADAPTED = 5000
 
-/** A color of a figure made for white paper in the app: turned around on a dark card, on a light one only pure black and white take the app's tones. */
+/** A color made for white paper as the app shows it. On a light card only black, white and Plotly's own text color change. */
 function adaptedColor(color: string, theme: PlotTheme) {
   const key = `${theme.isLight}|${theme.surfaceElevated}|${theme.strongInk}|${color}`
   const known = adapted.get(key)
@@ -214,7 +205,7 @@ function hasScaledMarks(trace: PlotLayout) {
 const isTextBeside = ({ textposition, mode }: PlotLayout) => /outside|top|bottom|left|right/.test(String(textposition))
   || (typeof mode === "string" && !mode.includes("markers"))
 
-/** What stays as written, but no object of the figure itself: Plotly writes the changes of buttons and frames into what it is given. */
+/** A copy of what stays as written, since Plotly writes the changes of buttons and frames into what it is given. */
 function copied<T>(part: T): T {
   if (Array.isArray(part)) return (part.some(isObject) ? part.map(copied) : part) as T
   return isObject(part) ? Object.fromEntries(Object.entries(part).map(([key, value]) => [key, copied(value)])) as T : part
@@ -267,10 +258,7 @@ const NOT_CARTESIAN = /3d$|^(surface|cone|streamtube|volume|isosurface|pie|sunbu
 /** What a script wrote of a figure. */
 export interface WrittenFigure { data?: unknown[]; layout?: PlotLayout; frames?: unknown[] }
 
-/**
- * A figure made for white paper in the colors of the app's theme.
- * Color scales and color bars stay as written, for their colors encode data, and so does all that is drawn or written on them.
- */
+/** A figure made for white paper in the app's colors. Color scales stay as written, for they encode data, and so does what stands on them. */
 export function withAppColors({ data, layout, frames }: WrittenFigure, theme: PlotTheme): WrittenFigure {
   const traces = (data ?? []).map((trace) => isObject(trace) ? trace : {})
   const standsOnField = fieldsOf(traces, layout)
@@ -303,7 +291,6 @@ function asRgb(color: string) {
   return pixel ? `rgb(${pixel[0]}, ${pixel[1]}, ${pixel[2]})` : color
 }
 
-/** The app theme from the document's CSS variables. */
 export function readPlotTheme(isLight: boolean): PlotTheme {
   const style = getComputedStyle(document.documentElement)
   return {
@@ -318,13 +305,12 @@ export function readPlotTheme(isLight: boolean): PlotTheme {
   }
 }
 
-/** The entries of a layout list (sliders, menus), each with the themed colors on top. */
 function themedControls(controls: unknown, colors: PlotLayout, ink: string) {
   if (!Array.isArray(controls)) return controls
   return controls.map((control: PlotLayout) => ({ ...control, ...colors, font: { ...entry(control.font), color: ink } }))
 }
 
-/** A layout, its colors already adapted, over themed defaults. Sizing, transparent backgrounds, axis and control colors are always themed. */
+/** A layout with adapted colors over the theme's defaults. It cannot override size, backgrounds, text, axis and control colors. */
 export function themedPlotLayout(modelLayout: PlotLayout, theme: PlotTheme, size: { width: number; height: number } | null): PlotLayout {
   const { ink, inkFaint, surfaceElevated, grid, sansFont } = theme
   const axisDefaults = { gridcolor: grid, zerolinecolor: grid, linecolor: grid }
@@ -370,7 +356,6 @@ export function themedPlotLayout(modelLayout: PlotLayout, theme: PlotTheme, size
   }
 }
 
-/** A plot outside the app, e.g. in a report: on white, whatever theme the app has. As `_paper_layout` of `plot_image.py` draws it. */
 const REPORT_THEME: PlotTheme = {
   isLight: true, ink: "#2b2926", strongInk: "#000000", inkFaint: "#a8a49c", surfaceElevated: "#ffffff", grid: "#e1dfda", traceLimits: [0, 1], sansFont: "Outfit, system-ui, sans-serif",
 }
@@ -387,7 +372,7 @@ function isSame(one: unknown, other: unknown): boolean {
   return [...keys].every((key) => isSame(one[key], other[key]))
 }
 
-/** Notes which written color each themed one stands for. */
+/** Notes in `colors` which written color each themed one stands for. */
 function collectColors(written: unknown, themed: unknown, colors: Map<string, string>) {
   if (typeof written === "string" && typeof themed === "string") {
     if (written !== themed && !colors.has(themed)) colors.set(themed, written)
@@ -418,9 +403,8 @@ function withChanges(written: unknown, given: unknown, drawn: unknown, colors: M
 }
 
 /**
- * The figure in the colors it was written in, showing what the user sees of it.
- * Plotly writes every change of the user into its own copy (zoom, camera, legend, buttons, sliders, frames), so the export takes over
- * all that differs from what it was given to draw, instead of a list of known changes.
+ * The figure on white in the colors it was written in, with every change the user made to the drawn one, such as zoom or camera.
+ * `theme` and `size` are those it was drawn with.
  */
 export function reportFigure(figure: WrittenFigure, drawn: DrawnFigure, theme: PlotTheme, size: { width: number; height: number }) {
   const written = { data: figure.data ?? [], layout: withoutModelSizing(figure.layout), frames: figure.frames }

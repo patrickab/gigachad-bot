@@ -1,9 +1,4 @@
-"""Canonical database namespaces for application-owned artifacts.
-
-These keys identify database records. They are never derived from the local
-Documents directory layout. ``PDFS`` and ``MINERU`` retain their physical names
-because those are the only artifact classes permitted to mirror to Documents.
-"""
+"""The storage keys of everything the app keeps in the database: one constant or function per kind of content."""
 
 from __future__ import annotations
 
@@ -18,25 +13,26 @@ NOTE = "note"
 ATTACHMENT = "attachment"
 GRAPH = "graph"
 PROMPT = "prompt"
-# Documents of the old memory system that may still exist; chat listings leave them out.
+# An earlier memory system's documents may still be stored here, chat listings leave them out.
 MEMORY = "memory"
 MODEL = "model"
+# Also folder names on disk, where PDFs and their extracted content are mirrored.
 PDFS = "PDFs"
 MINERU = "Mineru"
 SANDBOX = "sandbox"
 PDF_ANNOTATION = "pdf-annotation"
 WORKBENCH = "workbench"
-# Per-user Pi `document` sessions of each workbench file (`lib.content.workbench_links`).
+# The agent threads of each workbench file.
 WORKBENCH_CHATS = f"{WORKBENCH}/chats.json"
 PROJECT_JSON = "project.json"
-# The project catalog (names, slugs, archived flags), at the chat namespace root.
+# The project catalog: names, slugs, archived flags.
 META_JSON = "projects-meta.json"
 PROJECTS_META = f"{CHAT}/{META_JSON}"
 DEFAULT_SANDBOX_SCOPE = "workspace"
 
 
 def _part(value: str, label: str) -> str:
-    """Validate *value* as a single key segment (no separators)."""
+    """*value* as a single key segment. ValueError naming *label* when it is none."""
     try:
         parsed = validate_key(value)
     except InvalidStorageKey as exc:
@@ -55,24 +51,23 @@ def project_document_prefix(slug: str) -> str:
 
 
 def project_json(slug: str) -> str:
-    """Per-project state (kanban, tabs, files, linked root) in the chat namespace."""
+    """A project's state: kanban, tabs, files, linked root."""
     return f"{CHAT}/{_part(slug, 'project slug')}/{PROJECT_JSON}"
 
 
 def project_dir(slug: str) -> str:
-    """A project's directory of chats in the chat namespace. Rejects empty slugs and anything with a path separator."""
+    """A project's directory of chats. ValueError when *slug* is empty or holds a path separator."""
     if PurePosixPath(slug).name != slug or not slug:
         raise ValueError("Invalid project slug")
     return f"{CHAT}/{slug}"
 
 
 def library_pdf(name: str) -> str:
-    """A PDF in the user's shared library."""
     return f"{PDFS}/{name}"
 
 
 def pdf_stem(name: str) -> str:
-    """*name* without a case-insensitive `.pdf` suffix, the stem its MinerU output is keyed by."""
+    """*name* without its `.pdf` suffix in any case, by which its MinerU output is stored."""
     return name[:-4] if name.lower().endswith(".pdf") else name
 
 
@@ -88,12 +83,12 @@ def library_images_prefix(stem: str) -> str:
 
 
 def architecture_prefix(slug: str) -> str:
-    """One LikeC4 workspace per project: its `.c4` sources plus `.likec4/` saved layouts."""
+    """A project's LikeC4 workspace: `.c4` sources and the saved layouts in `.likec4/`."""
     return f"{GRAPH}/{_part(slug, 'project slug')}"
 
 
 def chat_upload_prefix(chat_id: str, slug: str | None = None) -> str:
-    """Attachment prefix for a chat, project-scoped when *slug* is given."""
+    """Where a chat's attachments lie, *slug* being the project it belongs to."""
     chat = _part(chat_id, "chat ID")
     if slug:
         return f"{ATTACHMENT}/project/{_part(slug, 'project slug')}/chat/{chat}"
@@ -109,10 +104,7 @@ def chat_upload(chat_id: str, name: str, slug: str | None = None) -> str:
 
 
 def upload_id(key: str) -> str | None:
-    """`<chat id>/<name>` of the chat upload at *key*, None for any other key.
-
-    It leaves out the project slug: a chat's message names the slug of upload time, also after the project was renamed.
-    """
+    """`<chat id>/<name>` of the chat upload at *key*, the same after its project was renamed. None for any other key."""
     match key.split("/"):
         case ["attachment", "chat", chat_id, *name] if name:
             return "/".join([chat_id, *name])
@@ -147,7 +139,7 @@ def sandbox_manifest_prefix(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) ->
 
 @dataclass(frozen=True)
 class SandboxKey:
-    """A parsed `sandbox/<chat_id>/<scope>/<manifests|runs>/<file>` record key."""
+    """The parts of a `sandbox/<chat_id>/<scope>/<manifests|runs>/<file>` key."""
 
     chat_id: str
     scope: str
@@ -166,10 +158,10 @@ def parse_sandbox_key(key: str) -> SandboxKey | None:
 
 
 def sandbox_asset(sha256: str) -> str:
-    """Content-addressed asset key shared across all chats."""
+    """An asset of the sandbox, one for all chats that hold the same content."""
     return f"{SANDBOX}/assets/{_part(sha256, 'asset sha256')}"
 
 
 def pdf_annotations(sha256: str) -> str:
-    """Annotation canvas of a PDF, keyed by the SHA-256 of its bytes."""
+    """The canvas with the annotations of the PDF whose bytes have this hash."""
     return f"{PDF_ANNOTATION}/{_part(sha256, 'PDF sha256')}.canvas"

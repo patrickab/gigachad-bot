@@ -1,3 +1,4 @@
+// A kanban column: a titled frame with a count over a scrolling list of cards. An empty column hides the count and dims its title.
 "use client"
 
 import type { HTMLAttributes, ReactNode } from "react"
@@ -7,16 +8,15 @@ import { cn } from "@/lib/utils"
 
 interface BoardColumnProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" | "children"> {
   title: string
-  /** `h3` announces the column title as a heading. */
   titleAs?: "span" | "h3"
   count: number
-  /** Shown right after the count, such as a second counter. */
+  /** Shown right after the count. */
   countExtra?: ReactNode
-  /** Shown before the title, such as a status dot. */
+  /** Shown before the title. */
   marker?: ReactNode
-  /** Header control on the right, such as an add button. */
+  /** Control at the header's right. */
   action?: ReactNode
-  /** Classes and handlers (drop targets) of the scrolling card list. */
+  /** Attributes of the scrolling card list. */
   bodyProps?: HTMLAttributes<HTMLDivElement>
   /** Cards, animated in and out together. */
   children: ReactNode
@@ -24,7 +24,6 @@ interface BoardColumnProps extends Omit<HTMLAttributes<HTMLDivElement>, "title" 
   footer?: ReactNode
 }
 
-/** Kanban column: an elevated frame with a quiet title, its count (hidden and the title dimmed when empty) and an optional action over a scrolling card list. */
 export function BoardColumn({ title, titleAs: Title = "span", count, countExtra, marker, action, bodyProps, children, footer, className, ...frameProps }: BoardColumnProps) {
   return (
     <ElevatedContainer {...frameProps} className={cn("flex flex-1 flex-col min-h-0 overflow-hidden rounded-2xl border", className)}>

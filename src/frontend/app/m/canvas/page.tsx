@@ -1,5 +1,4 @@
 // The phone's canvas view `/m/canvas?key=`: one canvas full screen, read-only, by stored key or disk path.
-// - `useSearchParams` needs a Suspense boundary in the static export
 "use client"
 
 import { Suspense } from "react"
@@ -38,5 +37,5 @@ function LoadedCanvas({ canvasKey }: { canvasKey: string }) {
   useFilePainted(!!document, !!error)
   if (error) return <LoadFailure message={error} onRetry={retry} />
   if (!document) return <LoadingPlaceholder />
-  return <CanvasViewer document={document} />
+  return <CanvasViewer canvasKey={canvasKey} document={document} />
 }

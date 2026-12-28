@@ -1,5 +1,3 @@
-"""The UI at the host's own address (`backend.ui`)."""
-
 import gzip
 import os
 from pathlib import Path

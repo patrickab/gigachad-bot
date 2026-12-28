@@ -28,18 +28,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FOLDER_MODE`](#interface-FOLDER_MODE) | constant | ×2 | ×3 |  | `packages/agent-catalogues/src/marketplaces/git.ts:21` |
-| [`fetchCommit`](#interface-fetchCommit) | function | ×2 | ×2 | Fetches one commit without its history into the new repository `gitDirectory`. | `packages/agent-catalogues/src/marketplaces/git.ts:71-79` |
-| [`listTree`](#interface-listTree) | function | ×2 | ×3 | Everything in a commit or tree, folders included; first itself, with the path `""`. | `packages/agent-catalogues/src/marketplaces/git.ts:82-93` |
-| [`TreeEntry`](#interface-TreeEntry) | type | ×1 | ×1 | One file, link or folder of a commit; `path` has no leading `./`. | `packages/agent-catalogues/src/marketplaces/git.ts:33` |
-| [`checkOutTree`](#interface-checkOutTree) | function | ×1 | ×1 | Writes the files of a folder's `tree` into the existing, empty `folder`. | `packages/agent-catalogues/src/marketplaces/git.ts:111-117` |
-| [`git`](#interface-git) | function | ×1 | ×1 | The output of a git command. Rejects `EngineError`: `unavailable` with git's last words when it fails, `invalid_input`… | `packages/agent-catalogues/src/marketplaces/git.ts:39-68` |
-| [`readTexts`](#interface-readTexts) | function | ×1 | ×1 | The texts of the files with these hashes, in their order. | `packages/agent-catalogues/src/marketplaces/git.ts:96-108` |
-| [`GitOptions`](#interface-GitOptions) | type | ×0 | ×0 |  | `packages/agent-catalogues/src/marketplaces/git.ts:23-30` |
+| [`FOLDER_MODE`](#interface-FOLDER_MODE) | constant | ×2 | ×3 |  | `packages/agent-catalogues/src/marketplaces/git.ts:18` |
+| [`fetchCommit`](#interface-fetchCommit) | function | ×2 | ×2 | Fetches one commit without its history into the new repository `gitDirectory`. | `packages/agent-catalogues/src/marketplaces/git.ts:68-76` |
+| [`listTree`](#interface-listTree) | function | ×2 | ×3 | Everything in a commit or tree, folders included, after its root with the path `""`. | `packages/agent-catalogues/src/marketplaces/git.ts:79-90` |
+| [`TreeEntry`](#interface-TreeEntry) | type | ×1 | ×1 | `path` has no leading `./`. | `packages/agent-catalogues/src/marketplaces/git.ts:30` |
+| [`checkOutTree`](#interface-checkOutTree) | function | ×1 | ×1 | Writes the files of `tree` into the existing, empty `folder`. | `packages/agent-catalogues/src/marketplaces/git.ts:107-113` |
+| [`git`](#interface-git) | function | ×1 | ×1 | The output of a git command. Rejects `EngineError`: `invalid_input` when the repository asks for a login, else… | `packages/agent-catalogues/src/marketplaces/git.ts:36-65` |
+| [`readTexts`](#interface-readTexts) | function | ×1 | ×1 |  | `packages/agent-catalogues/src/marketplaces/git.ts:92-104` |
+| [`GitOptions`](#interface-GitOptions) | type | ×0 | ×0 |  | `packages/agent-catalogues/src/marketplaces/git.ts:20-27` |
 
 <a id="interface-FOLDER_MODE"></a>
 
-**`FOLDER_MODE`** · `packages/agent-catalogues/src/marketplaces/git.ts:21` · constant · ×2 files · ×3 uses
+**`FOLDER_MODE`** · `packages/agent-catalogues/src/marketplaces/git.ts:18` · constant · ×2 files · ×3 uses
 
 ```ts
 export const FOLDER_MODE
@@ -47,7 +47,7 @@ export const FOLDER_MODE
 
 <a id="interface-fetchCommit"></a>
 
-**`fetchCommit`** · `packages/agent-catalogues/src/marketplaces/git.ts:71-79` · function · ×2 files · ×2 uses
+**`fetchCommit`** · `packages/agent-catalogues/src/marketplaces/git.ts:68-76` · function · ×2 files · ×2 uses
 
 ```ts
 export async function fetchCommit(
@@ -59,27 +59,27 @@ Fetches one commit without its history into the new repository `gitDirectory`.
 
 <a id="interface-listTree"></a>
 
-**`listTree`** · `packages/agent-catalogues/src/marketplaces/git.ts:82-93` · function · ×2 files · ×3 uses
+**`listTree`** · `packages/agent-catalogues/src/marketplaces/git.ts:79-90` · function · ×2 files · ×3 uses
 
 ```ts
 export async function listTree(gitDirectory: string, commitOrTree: string): Promise<TreeEntry[]>
 ```
 
-Everything in a commit or tree, folders included; first itself, with the path `""`.
+Everything in a commit or tree, folders included, after its root with the path `""`.
 
 <a id="interface-TreeEntry"></a>
 
-**`TreeEntry`** · `packages/agent-catalogues/src/marketplaces/git.ts:33` · type · ×1 files · ×1 uses
+**`TreeEntry`** · `packages/agent-catalogues/src/marketplaces/git.ts:30` · type · ×1 files · ×1 uses
 
 ```ts
 export type TreeEntry
 ```
 
-One file, link or folder of a commit; `path` has no leading `./`.
+`path` has no leading `./`.
 
 <a id="interface-checkOutTree"></a>
 
-**`checkOutTree`** · `packages/agent-catalogues/src/marketplaces/git.ts:111-117` · function · ×1 files · ×1 uses
+**`checkOutTree`** · `packages/agent-catalogues/src/marketplaces/git.ts:107-113` · function · ×1 files · ×1 uses
 
 ```ts
 export async function checkOutTree(
@@ -87,32 +87,30 @@ export async function checkOutTree(
 ): Promise<void>
 ```
 
-Writes the files of a folder's `tree` into the existing, empty `folder`.
+Writes the files of `tree` into the existing, empty `folder`.
 
 <a id="interface-git"></a>
 
-**`git`** · `packages/agent-catalogues/src/marketplaces/git.ts:39-68` · function · ×1 files · ×1 uses
+**`git`** · `packages/agent-catalogues/src/marketplaces/git.ts:36-65` · function · ×1 files · ×1 uses
 
 ```ts
 export async function git(args: string[], options: GitOptions = {}): Promise<Buffer>
 ```
 
-The output of a git command. Rejects `EngineError`: `unavailable` with git's last words when it fails, `invalid_input`
-when the repository asks for a login.
+The output of a git command. Rejects `EngineError`: `invalid_input` when the repository asks for a login, else
+`unavailable` with git's last words.
 
 <a id="interface-readTexts"></a>
 
-**`readTexts`** · `packages/agent-catalogues/src/marketplaces/git.ts:96-108` · function · ×1 files · ×1 uses
+**`readTexts`** · `packages/agent-catalogues/src/marketplaces/git.ts:92-104` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readTexts(gitDirectory: string, hashes: string[]): Promise<string[]>
 ```
 
-The texts of the files with these hashes, in their order.
-
 <a id="interface-GitOptions"></a>
 
-**`GitOptions`** · `packages/agent-catalogues/src/marketplaces/git.ts:23-30` · type · ×0 files · ×0 uses
+**`GitOptions`** · `packages/agent-catalogues/src/marketplaces/git.ts:20-27` · type · ×0 files · ×0 uses
 
 ```ts
 export type GitOptions

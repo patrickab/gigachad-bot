@@ -1,5 +1,3 @@
-"""Pi's start folders come from the stored list, a sweep brings it in line with the disk, a miss sweeps once."""
-
 from pathlib import Path
 
 import pytest

@@ -43,19 +43,19 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`TextEdit`](#interface-TextEdit) | interface | ×7 | ×17 |  | `src/c4/ops/text.ts:11-13` |
 | [`INDENT_UNIT`](#interface-INDENT_UNIT) | constant | ×3 | ×11 |  | `src/c4/ops/text.ts:15` |
-| [`indentAt`](#interface-indentAt) | constant | ×3 | ×6 |  | `src/c4/ops/text.ts:23` |
-| [`insertAt`](#interface-insertAt) | constant | ×3 | ×10 | A zero-width insertion of `text` at offset `at`. | `src/c4/ops/text.ts:18` |
-| [`appendBlockAtEof`](#interface-appendBlockAtEof) | function | ×2 | ×2 | Appends `block(keyword, lines)` to `file` (whose source is `text`), after `gap` blank lines when the file has text. | `src/c4/ops/text.ts:31-34` |
-| [`applyEdits`](#interface-applyEdits) | function | ×2 | ×2 |  | `src/c4/ops/text.ts:63-81` |
-| [`quote`](#interface-quote) | constant | ×2 | ×10 |  | `src/c4/ops/text.ts:20` |
-| [`requireTitle`](#interface-requireTitle) | function | ×2 | ×5 | The single-line title of a create or rename operation; an empty one fails with `message`. | `src/c4/ops/text.ts:49-53` |
-| [`wholeLines`](#interface-wholeLines) | function | ×2 | ×2 | Widens a span to its full lines when nothing else shares them, so deletions leave no blank line. | `src/c4/ops/text.ts:37-43` |
+| [`indentAt`](#interface-indentAt) | constant | ×3 | ×6 |  | `src/c4/ops/text.ts:22` |
+| [`insertAt`](#interface-insertAt) | constant | ×3 | ×10 |  | `src/c4/ops/text.ts:17` |
+| [`appendBlockAtEof`](#interface-appendBlockAtEof) | function | ×2 | ×2 | `gap` blank lines precede the block when the file has text. | `src/c4/ops/text.ts:30-33` |
+| [`applyEdits`](#interface-applyEdits) | function | ×2 | ×2 |  | `src/c4/ops/text.ts:61-79` |
+| [`quote`](#interface-quote) | constant | ×2 | ×10 |  | `src/c4/ops/text.ts:19` |
+| [`requireTitle`](#interface-requireTitle) | function | ×2 | ×5 |  | `src/c4/ops/text.ts:47-51` |
+| [`wholeLines`](#interface-wholeLines) | function | ×2 | ×2 | Widens a span to its full lines when nothing else shares them, so a deletion leaves no blank line. | `src/c4/ops/text.ts:36-42` |
 | [`Span`](#interface-Span) | interface | ×1 | ×3 |  | `src/c4/ops/text.ts:5-9` |
-| [`block`](#interface-block) | constant | ×1 | ×4 | A top-level `keyword { }` block holding `lines` (relative indentation), ending in a newline. | `src/c4/ops/text.ts:28` |
-| [`descriptionValue`](#interface-descriptionValue) | function | ×1 | ×3 | One line stays a quoted string; several become a dedented ''' block, one bullet per line. | `src/c4/ops/text.ts:56-61` |
-| [`indented`](#interface-indented) | constant | ×1 | ×2 | `lines` (relative indentation, "" for blank) joined, each prefixed with `indent`. | `src/c4/ops/text.ts:25` |
-| [`lineStart`](#interface-lineStart) | constant | ×1 | ×1 |  | `src/c4/ops/text.ts:22` |
-| [`singleLine`](#interface-singleLine) | constant | ×1 | ×1 | LikeC4 derives view titles from element titles and rejects newlines in them. | `src/c4/ops/text.ts:46` |
+| [`block`](#interface-block) | constant | ×1 | ×4 | A top-level `keyword { }` block, ending in a newline. | `src/c4/ops/text.ts:27` |
+| [`descriptionValue`](#interface-descriptionValue) | function | ×1 | ×3 | One line becomes a quoted string, several a ''' block. | `src/c4/ops/text.ts:54-59` |
+| [`indented`](#interface-indented) | constant | ×1 | ×2 | `lines` carry relative indentation, "" for a blank line. | `src/c4/ops/text.ts:24` |
+| [`lineStart`](#interface-lineStart) | constant | ×1 | ×1 |  | `src/c4/ops/text.ts:21` |
+| [`singleLine`](#interface-singleLine) | constant | ×1 | ×1 | LikeC4 derives view titles from element titles and rejects newlines in them. | `src/c4/ops/text.ts:45` |
 
 <a id="interface-TextEdit"></a>
 
@@ -75,7 +75,7 @@ export const INDENT_UNIT
 
 <a id="interface-indentAt"></a>
 
-**`indentAt`** · `src/c4/ops/text.ts:23` · constant · ×3 files · ×6 uses
+**`indentAt`** · `src/c4/ops/text.ts:22` · constant · ×3 files · ×6 uses
 
 ```ts
 export const indentAt
@@ -83,27 +83,25 @@ export const indentAt
 
 <a id="interface-insertAt"></a>
 
-**`insertAt`** · `src/c4/ops/text.ts:18` · constant · ×3 files · ×10 uses
+**`insertAt`** · `src/c4/ops/text.ts:17` · constant · ×3 files · ×10 uses
 
 ```ts
 export const insertAt
 ```
 
-A zero-width insertion of `text` at offset `at`.
-
 <a id="interface-appendBlockAtEof"></a>
 
-**`appendBlockAtEof`** · `src/c4/ops/text.ts:31-34` · function · ×2 files · ×2 uses
+**`appendBlockAtEof`** · `src/c4/ops/text.ts:30-33` · function · ×2 files · ×2 uses
 
 ```ts
 export function appendBlockAtEof(file: string, text: string, keyword: string, lines: string[], gap: number): TextEdit
 ```
 
-Appends `block(keyword, lines)` to `file` (whose source is `text`), after `gap` blank lines when the file has text.
+`gap` blank lines precede the block when the file has text.
 
 <a id="interface-applyEdits"></a>
 
-**`applyEdits`** · `src/c4/ops/text.ts:63-81` · function · ×2 files · ×2 uses
+**`applyEdits`** · `src/c4/ops/text.ts:61-79` · function · ×2 files · ×2 uses
 
 ```ts
 export function applyEdits(sources: Sources, edits: TextEdit[]): Sources
@@ -111,7 +109,7 @@ export function applyEdits(sources: Sources, edits: TextEdit[]): Sources
 
 <a id="interface-quote"></a>
 
-**`quote`** · `src/c4/ops/text.ts:20` · constant · ×2 files · ×10 uses
+**`quote`** · `src/c4/ops/text.ts:19` · constant · ×2 files · ×10 uses
 
 ```ts
 export const quote
@@ -119,23 +117,21 @@ export const quote
 
 <a id="interface-requireTitle"></a>
 
-**`requireTitle`** · `src/c4/ops/text.ts:49-53` · function · ×2 files · ×5 uses
+**`requireTitle`** · `src/c4/ops/text.ts:47-51` · function · ×2 files · ×5 uses
 
 ```ts
 export function requireTitle(value: string, message: string): string
 ```
 
-The single-line title of a create or rename operation; an empty one fails with `message`.
-
 <a id="interface-wholeLines"></a>
 
-**`wholeLines`** · `src/c4/ops/text.ts:37-43` · function · ×2 files · ×2 uses
+**`wholeLines`** · `src/c4/ops/text.ts:36-42` · function · ×2 files · ×2 uses
 
 ```ts
 export function wholeLines(text: string, start: number, end: number): [number, number]
 ```
 
-Widens a span to its full lines when nothing else shares them, so deletions leave no blank line.
+Widens a span to its full lines when nothing else shares them, so a deletion leaves no blank line.
 
 <a id="interface-Span"></a>
 
@@ -147,37 +143,37 @@ export interface Span
 
 <a id="interface-block"></a>
 
-**`block`** · `src/c4/ops/text.ts:28` · constant · ×1 files · ×4 uses
+**`block`** · `src/c4/ops/text.ts:27` · constant · ×1 files · ×4 uses
 
 ```ts
 export const block
 ```
 
-A top-level `keyword { }` block holding `lines` (relative indentation), ending in a newline.
+A top-level `keyword { }` block, ending in a newline.
 
 <a id="interface-descriptionValue"></a>
 
-**`descriptionValue`** · `src/c4/ops/text.ts:56-61` · function · ×1 files · ×3 uses
+**`descriptionValue`** · `src/c4/ops/text.ts:54-59` · function · ×1 files · ×3 uses
 
 ```ts
 export function descriptionValue(description: string, indent: string): string
 ```
 
-One line stays a quoted string; several become a dedented ''' block, one bullet per line.
+One line becomes a quoted string, several a ''' block.
 
 <a id="interface-indented"></a>
 
-**`indented`** · `src/c4/ops/text.ts:25` · constant · ×1 files · ×2 uses
+**`indented`** · `src/c4/ops/text.ts:24` · constant · ×1 files · ×2 uses
 
 ```ts
 export const indented
 ```
 
-`lines` (relative indentation, "" for blank) joined, each prefixed with `indent`.
+`lines` carry relative indentation, "" for a blank line.
 
 <a id="interface-lineStart"></a>
 
-**`lineStart`** · `src/c4/ops/text.ts:22` · constant · ×1 files · ×1 uses
+**`lineStart`** · `src/c4/ops/text.ts:21` · constant · ×1 files · ×1 uses
 
 ```ts
 export const lineStart
@@ -185,7 +181,7 @@ export const lineStart
 
 <a id="interface-singleLine"></a>
 
-**`singleLine`** · `src/c4/ops/text.ts:46` · constant · ×1 files · ×1 uses
+**`singleLine`** · `src/c4/ops/text.ts:45` · constant · ×1 files · ×1 uses
 
 ```ts
 export const singleLine

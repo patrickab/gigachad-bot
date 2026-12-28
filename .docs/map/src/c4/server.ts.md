@@ -26,6 +26,7 @@ State:
 
 Facts:
 - The service has no authentication: it relies on being bound to loopback
+- `/apply` refuses `ops` that is not a list, or an entry that names no known operation, before reading the sources; the other fields of an operation are not validated
 - Request bodies over 8 MB are refused
 - The newest answer stays cached even when it alone exceeds the size limit
 - It listens only when started as the main script, so tests can import the server factory without opening the port
@@ -39,6 +40,7 @@ Facts:
 - [`src/c4/layout.ts`](layout.ts.md)
 - [`src/c4/ops/apply.ts`](ops/apply.ts.md)
 - [`src/c4/ops/operation.ts`](ops/operation.ts.md)
+- [`src/c4/ops/plan.ts`](ops/plan.ts.md)
 - [`src/c4/payload.ts`](payload.ts.md)
 - [`src/c4/workspace.ts`](workspace.ts.md)
 
@@ -46,11 +48,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createC4Server`](#interface-createC4Server) | constant | ×0 | ×0 |  | `src/c4/server.ts:111-117` |
+| [`createC4Server`](#interface-createC4Server) | constant | ×0 | ×0 |  | `src/c4/server.ts:122-128` |
 
 <a id="interface-createC4Server"></a>
 
-**`createC4Server`** · `src/c4/server.ts:111-117` · constant · ×0 files · ×0 uses
+**`createC4Server`** · `src/c4/server.ts:122-128` · constant · ×0 files · ×0 uses
 
 ```ts
 export const createC4Server

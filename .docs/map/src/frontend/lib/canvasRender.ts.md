@@ -36,33 +36,31 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`imageFrameEmbeds`](#interface-imageFrameEmbeds) | function | ×2 | ×2 | Embed rects of a canvas's image frames. | `src/frontend/lib/canvasRender.ts:8-12` |
-| [`renderCanvasTextToJpeg`](#interface-renderCanvasTextToJpeg) | function | ×1 | ×1 | Rasterize saved canvas text into a JPEG without its windows, or null when it holds no ink, text or images. | `src/frontend/lib/canvasRender.ts:20-27` |
-| [`CanvasPicture`](#interface-CanvasPicture) | interface | ×0 | ×0 |  | `src/frontend/lib/canvasRender.ts:14-17` |
+| [`imageFrameEmbeds`](#interface-imageFrameEmbeds) | function | ×2 | ×2 |  | `src/frontend/lib/canvasRender.ts:6-10` |
+| [`renderCanvasTextToJpeg`](#interface-renderCanvasTextToJpeg) | function | ×1 | ×1 | Null when the canvas holds no ink, text or images. | `src/frontend/lib/canvasRender.ts:18-25` |
+| [`CanvasPicture`](#interface-CanvasPicture) | interface | ×0 | ×0 |  | `src/frontend/lib/canvasRender.ts:12-15` |
 
 <a id="interface-imageFrameEmbeds"></a>
 
-**`imageFrameEmbeds`** · `src/frontend/lib/canvasRender.ts:8-12` · function · ×2 files · ×2 uses
+**`imageFrameEmbeds`** · `src/frontend/lib/canvasRender.ts:6-10` · function · ×2 files · ×2 uses
 
 ```ts
 export function imageFrameEmbeds(frames: readonly CanvasFrame[]): EmbedRect[]
 ```
 
-Embed rects of a canvas's image frames.
-
 <a id="interface-renderCanvasTextToJpeg"></a>
 
-**`renderCanvasTextToJpeg`** · `src/frontend/lib/canvasRender.ts:20-27` · function · ×1 files · ×1 uses
+**`renderCanvasTextToJpeg`** · `src/frontend/lib/canvasRender.ts:18-25` · function · ×1 files · ×1 uses
 
 ```ts
 export async function renderCanvasTextToJpeg(text: string): Promise<CanvasPicture | null>
 ```
 
-Rasterize saved canvas text into a JPEG without its windows, or null when it holds no ink, text or images.
+Null when the canvas holds no ink, text or images.
 
 <a id="interface-CanvasPicture"></a>
 
-**`CanvasPicture`** · `src/frontend/lib/canvasRender.ts:14-17` · interface · ×0 files · ×0 uses
+**`CanvasPicture`** · `src/frontend/lib/canvasRender.ts:12-15` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CanvasPicture

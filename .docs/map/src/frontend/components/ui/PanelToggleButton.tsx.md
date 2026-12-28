@@ -21,7 +21,7 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PanelToggleButton`](#interface-PanelToggleButton) | function | ×5 | ×8 | Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
+| [`PanelToggleButton`](#interface-PanelToggleButton) | function | ×5 | ×8 |  | `src/frontend/components/ui/PanelToggleButton.tsx:9-26` |
 
 <a id="interface-PanelToggleButton"></a>
 
@@ -36,5 +36,3 @@ export function PanelToggleButton({ open, onClick, openLabel, closeLabel, side =
   side?: "left" | "right"
 })
 ```
-
-Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise.

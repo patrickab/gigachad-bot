@@ -20,7 +20,7 @@ An explainer is a read-only agent that checks findings in the code, rates them a
 
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
-| [`cli.ts`](exploration/cli.ts.md)                 | The `memory-store exploration` command: record problems in a repository, have them checked, settle and report them. |
+| [`cli.ts`](exploration/cli.ts.md)                 | The `memory-store exploration` command: record problems found in a repository, explain, settle and report them. |
 | [`explainer.ts`](exploration/explainer.ts.md)     | Words the request to the explainer agent, reads its answer and decides what that does to the findings. |
 | [`index.ts`](exploration/index.ts.md)             | Library through which many agents record, check and resolve problems found in one repository, and get a report of them. |
 | [`panel.ts`](exploration/panel.ts.md)             | Decides what the Findings panel shows of a repository's recorded problems, and dismisses findings. |
@@ -46,48 +46,48 @@ An explainer is a read-only agent that checks findings in the code, rates them a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EXPLORATION_OPTIONS`](exploration/cli.ts.md#interface-EXPLORATION_OPTIONS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/exploration/cli.ts:50-63` |
-| [`Evidence`](exploration/report-tool.ts.md#interface-Evidence) | re-export | ×1 | ×3 | from packages/memory-store/ts/exploration/report-tool.ts | `packages/memory-store/ts/exploration/index.ts:52` |
-| [`Evidence`](exploration/report-tool.ts.md#interface-Evidence) | type | ×1 | ×3 |  | `packages/memory-store/ts/exploration/report-tool.ts:20` |
-| [`Explanation`](exploration/records.ts.md#interface-Explanation) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:46` |
-| [`Explanation`](exploration/records.ts.md#interface-Explanation) | interface | ×1 | ×2 | A finding in plain words, for a person who does not know the code. | `packages/memory-store/ts/exploration/records.ts:63-73` |
-| [`FindingOutcome`](exploration/explainer.ts.md#interface-FindingOutcome) | type | ×1 | ×2 |  | `packages/memory-store/ts/exploration/explainer.ts:52` |
-| [`FindingOutcome`](exploration/explainer.ts.md#interface-FindingOutcome) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:50` |
-| [`FindingReport`](exploration/report-tool.ts.md#interface-FindingReport) | re-export | ×1 | ×5 | from packages/memory-store/ts/exploration/report-tool.ts | `packages/memory-store/ts/exploration/index.ts:52` |
-| [`FindingReport`](exploration/report-tool.ts.md#interface-FindingReport) | interface | ×1 | ×5 |  | `packages/memory-store/ts/exploration/report-tool.ts:22-28` |
-| [`REPORTED_EXPLORATION`](exploration/reported.ts.md#interface-REPORTED_EXPLORATION) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:54` |
-| [`REPORTED_EXPLORATION`](exploration/reported.ts.md#interface-REPORTED_EXPLORATION) | constant | ×1 | ×2 | The name of the exploration that holds a repository's reported findings. | `packages/memory-store/ts/exploration/reported.ts:17` |
-| [`ReportSource`](exploration/reported.ts.md#interface-ReportSource) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:54` |
-| [`ReportSource`](exploration/reported.ts.md#interface-ReportSource) | interface | ×1 | ×2 | Where a report comes from; set by the tool, never by the agent. | `packages/memory-store/ts/exploration/reported.ts:20-29` |
-| [`addFindings`](exploration/index.ts.md#interface-addFindings) | function | ×1 | ×1 | Adds `proposals` in one append, all or nothing, and answers those added. One whose title, category and places of… | `packages/memory-store/ts/exploration/index.ts:236-256` |
-| [`applyExplainerReport`](exploration/index.ts.md#interface-applyExplainerReport) | function | ×1 | ×1 | Applies every usable outcome of `report` in one append; a report applied twice changes nothing the second time. `by`… | `packages/memory-store/ts/exploration/index.ts:377-391` |
-| [`recordExplainFailure`](exploration/index.ts.md#interface-recordExplainFailure) | function | ×1 | ×1 | Adds one failure to those of `run.ids` that are still open and unexplained; nothing for a clean-up. | `packages/memory-store/ts/exploration/index.ts:394-398` |
-| [`reportFinding`](exploration/index.ts.md#interface-reportFinding) | function | ×1 | ×2 | Stores what an agent noticed in `repository`, or counts it as one more sighting of the finding it repeats. | `packages/memory-store/ts/exploration/index.ts:290-306` |
-| [`resolveFindings`](exploration/index.ts.md#interface-resolveFindings) | function | ×1 | ×1 | Marks the findings `ids` resolved, all or none, their verdicts unchanged; a resolution one has already is replaced.… | `packages/memory-store/ts/exploration/index.ts:404-426` |
-| [`runExplorationCli`](exploration/cli.ts.md#interface-runExplorationCli) | function | ×1 | ×1 | One invocation: `argv` as `memory-store` got it, its first positional `exploration`. | `packages/memory-store/ts/exploration/cli.ts:226-237` |
-| [`startExploration`](exploration/index.ts.md#interface-startExploration) | function | ×1 | ×1 | Starts the exploration at the memory_store path `exploration`; throws `refused` when it exists already. | `packages/memory-store/ts/exploration/index.ts:193-204` |
+| [`EXPLORATION_OPTIONS`](exploration/cli.ts.md#interface-EXPLORATION_OPTIONS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/exploration/cli.ts:43-56` |
+| [`Evidence`](exploration/report-tool.ts.md#interface-Evidence) | re-export | ×1 | ×3 | from packages/memory-store/ts/exploration/report-tool.ts | `packages/memory-store/ts/exploration/index.ts:32` |
+| [`Evidence`](exploration/report-tool.ts.md#interface-Evidence) | type | ×1 | ×3 |  | `packages/memory-store/ts/exploration/report-tool.ts:15` |
+| [`Explanation`](exploration/records.ts.md#interface-Explanation) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:26` |
+| [`Explanation`](exploration/records.ts.md#interface-Explanation) | interface | ×1 | ×2 | A finding in plain words, for a person who does not know the code. | `packages/memory-store/ts/exploration/records.ts:39-49` |
+| [`FindingOutcome`](exploration/explainer.ts.md#interface-FindingOutcome) | type | ×1 | ×2 |  | `packages/memory-store/ts/exploration/explainer.ts:45` |
+| [`FindingOutcome`](exploration/explainer.ts.md#interface-FindingOutcome) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:30` |
+| [`FindingReport`](exploration/report-tool.ts.md#interface-FindingReport) | re-export | ×1 | ×5 | from packages/memory-store/ts/exploration/report-tool.ts | `packages/memory-store/ts/exploration/index.ts:32` |
+| [`FindingReport`](exploration/report-tool.ts.md#interface-FindingReport) | interface | ×1 | ×5 |  | `packages/memory-store/ts/exploration/report-tool.ts:17-23` |
+| [`REPORTED_EXPLORATION`](exploration/reported.ts.md#interface-REPORTED_EXPLORATION) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:34` |
+| [`REPORTED_EXPLORATION`](exploration/reported.ts.md#interface-REPORTED_EXPLORATION) | constant | ×1 | ×2 | The name of the exploration that holds a repository's reported findings. | `packages/memory-store/ts/exploration/reported.ts:11` |
+| [`ReportSource`](exploration/reported.ts.md#interface-ReportSource) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:34` |
+| [`ReportSource`](exploration/reported.ts.md#interface-ReportSource) | interface | ×1 | ×2 | Where a report comes from, set by the program that takes it, never by the agent. | `packages/memory-store/ts/exploration/reported.ts:14-23` |
+| [`addFindings`](exploration/index.ts.md#interface-addFindings) | function | ×1 | ×1 | Adds `proposals`, all or none, and answers those added. One whose title, category and places of evidence a held finding… | `packages/memory-store/ts/exploration/index.ts:230-250` |
+| [`applyExplainerReport`](exploration/index.ts.md#interface-applyExplainerReport) | function | ×1 | ×1 | Applies every usable outcome of `report`, an `ExplainerReport`; throws `invalid` for one of another shape. `by` names… | `packages/memory-store/ts/exploration/index.ts:367-381` |
+| [`recordExplainFailure`](exploration/index.ts.md#interface-recordExplainFailure) | function | ×1 | ×1 | Adds one failure to those of `run.ids` that are still open and unexplained; nothing for a clean-up. | `packages/memory-store/ts/exploration/index.ts:384-388` |
+| [`reportFinding`](exploration/index.ts.md#interface-reportFinding) | function | ×1 | ×2 | Stores what an agent noticed in `repository`, or counts it as one more sighting of the finding it repeats. | `packages/memory-store/ts/exploration/index.ts:284-300` |
+| [`resolveFindings`](exploration/index.ts.md#interface-resolveFindings) | function | ×1 | ×1 | Marks the findings `ids` resolved, all or none; their verdicts stay and an earlier resolution is replaced. Those… | `packages/memory-store/ts/exploration/index.ts:394-416` |
+| [`runExplorationCli`](exploration/cli.ts.md#interface-runExplorationCli) | function | ×1 | ×1 | Runs one invocation; `argv` starts with `exploration`, apart from options. | `packages/memory-store/ts/exploration/cli.ts:215-226` |
+| [`startExploration`](exploration/index.ts.md#interface-startExploration) | function | ×1 | ×1 | Starts the exploration at the path `exploration` with `start`, an object of the texts `goal`, `yardstick` and… | `packages/memory-store/ts/exploration/index.ts:172-183` |
 
-**`EXPLORATION_OPTIONS`** · `packages/memory-store/ts/exploration/cli.ts:50-63` · constant · ×1 files · ×1 uses
+**`EXPLORATION_OPTIONS`** · `packages/memory-store/ts/exploration/cli.ts:43-56` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EXPLORATION_OPTIONS
 ```
 
-**`Evidence`** · `packages/memory-store/ts/exploration/index.ts:52` · re-export · ×1 files · ×3 uses
+**`Evidence`** · `packages/memory-store/ts/exploration/index.ts:32` · re-export · ×1 files · ×3 uses
 
 Defined in [`packages/memory-store/ts/exploration/report-tool.ts`](exploration/report-tool.ts.md#interface-Evidence)
 
-**`Evidence`** · `packages/memory-store/ts/exploration/report-tool.ts:20` · type · ×1 files · ×3 uses
+**`Evidence`** · `packages/memory-store/ts/exploration/report-tool.ts:15` · type · ×1 files · ×3 uses
 
 ```ts
 export type Evidence
 ```
 
-**`Explanation`** · `packages/memory-store/ts/exploration/index.ts:46` · re-export · ×1 files · ×2 uses
+**`Explanation`** · `packages/memory-store/ts/exploration/index.ts:26` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/memory-store/ts/exploration/records.ts`](exploration/records.ts.md#interface-Explanation)
 
-**`Explanation`** · `packages/memory-store/ts/exploration/records.ts:63-73` · interface · ×1 files · ×2 uses
+**`Explanation`** · `packages/memory-store/ts/exploration/records.ts:39-49` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface Explanation
@@ -95,31 +95,31 @@ export interface Explanation
 
 A finding in plain words, for a person who does not know the code.
 
-**`FindingOutcome`** · `packages/memory-store/ts/exploration/explainer.ts:52` · type · ×1 files · ×2 uses
+**`FindingOutcome`** · `packages/memory-store/ts/exploration/explainer.ts:45` · type · ×1 files · ×2 uses
 
 ```ts
 export type FindingOutcome
 ```
 
-**`FindingOutcome`** · `packages/memory-store/ts/exploration/index.ts:50` · re-export · ×1 files · ×2 uses
+**`FindingOutcome`** · `packages/memory-store/ts/exploration/index.ts:30` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/memory-store/ts/exploration/explainer.ts`](exploration/explainer.ts.md#interface-FindingOutcome)
 
-**`FindingReport`** · `packages/memory-store/ts/exploration/index.ts:52` · re-export · ×1 files · ×5 uses
+**`FindingReport`** · `packages/memory-store/ts/exploration/index.ts:32` · re-export · ×1 files · ×5 uses
 
 Defined in [`packages/memory-store/ts/exploration/report-tool.ts`](exploration/report-tool.ts.md#interface-FindingReport)
 
-**`FindingReport`** · `packages/memory-store/ts/exploration/report-tool.ts:22-28` · interface · ×1 files · ×5 uses
+**`FindingReport`** · `packages/memory-store/ts/exploration/report-tool.ts:17-23` · interface · ×1 files · ×5 uses
 
 ```ts
 export interface FindingReport
 ```
 
-**`REPORTED_EXPLORATION`** · `packages/memory-store/ts/exploration/index.ts:54` · re-export · ×1 files · ×2 uses
+**`REPORTED_EXPLORATION`** · `packages/memory-store/ts/exploration/index.ts:34` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/memory-store/ts/exploration/reported.ts`](exploration/reported.ts.md#interface-REPORTED_EXPLORATION)
 
-**`REPORTED_EXPLORATION`** · `packages/memory-store/ts/exploration/reported.ts:17` · constant · ×1 files · ×2 uses
+**`REPORTED_EXPLORATION`** · `packages/memory-store/ts/exploration/reported.ts:11` · constant · ×1 files · ×2 uses
 
 ```ts
 export const REPORTED_EXPLORATION
@@ -127,19 +127,19 @@ export const REPORTED_EXPLORATION
 
 The name of the exploration that holds a repository's reported findings.
 
-**`ReportSource`** · `packages/memory-store/ts/exploration/index.ts:54` · re-export · ×1 files · ×2 uses
+**`ReportSource`** · `packages/memory-store/ts/exploration/index.ts:34` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/memory-store/ts/exploration/reported.ts`](exploration/reported.ts.md#interface-ReportSource)
 
-**`ReportSource`** · `packages/memory-store/ts/exploration/reported.ts:20-29` · interface · ×1 files · ×2 uses
+**`ReportSource`** · `packages/memory-store/ts/exploration/reported.ts:14-23` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface ReportSource
 ```
 
-Where a report comes from; set by the tool, never by the agent.
+Where a report comes from, set by the program that takes it, never by the agent.
 
-**`addFindings`** · `packages/memory-store/ts/exploration/index.ts:236-256` · function · ×1 files · ×1 uses
+**`addFindings`** · `packages/memory-store/ts/exploration/index.ts:230-250` · function · ×1 files · ×1 uses
 
 ```ts
 export async function addFindings(
@@ -150,28 +150,24 @@ export async function addFindings(
 ): Promise<Finding[]>
 ```
 
-Adds `proposals` in one append, all or nothing, and answers those added.
-One whose title, category and places of evidence a held finding has already is skipped, so a report can be loaded twice;
-a held one resolved as fixed or obsolete does not count.
+Adds `proposals`, all or none, and answers those added. One whose title, category and places of evidence a held finding
+has already is skipped, unless that one is resolved as fixed or obsolete.
 
-**`applyExplainerReport`** · `packages/memory-store/ts/exploration/index.ts:377-391` · function · ×1 files · ×1 uses
+**`applyExplainerReport`** · `packages/memory-store/ts/exploration/index.ts:367-381` · function · ×1 files · ×1 uses
 
 ```ts
 export async function applyExplainerReport(
   run: ExplainerRun,
-  report: ExplainerReport,
+  report: unknown,
   by: string,
   options: StoreOptions = {},
 ): Promise<{ missed: UnusedOutcome[]; refused: UnusedOutcome[] }>
 ```
 
-Applies every usable outcome of `report` in one append; a report applied twice changes nothing the second time.
-`by` names the run, so give each run its own: a second clean-up report under the same name does not count as a new check.
+Applies every usable outcome of `report`, an `ExplainerReport`; throws `invalid` for one of another shape.
+`by` names the run: a report applied again under the same name changes nothing, so each run needs a name of its own.
 
-- `missed`: the given findings still without an outcome
-- `refused`: the outcomes on other findings that were not applied
-
-**`recordExplainFailure`** · `packages/memory-store/ts/exploration/index.ts:394-398` · function · ×1 files · ×1 uses
+**`recordExplainFailure`** · `packages/memory-store/ts/exploration/index.ts:384-388` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordExplainFailure(run: ExplainerRun, reason: string, by: string, options: StoreOptions = {}): Promise<void>
@@ -179,7 +175,7 @@ export async function recordExplainFailure(run: ExplainerRun, reason: string, by
 
 Adds one failure to those of `run.ids` that are still open and unexplained; nothing for a clean-up.
 
-**`reportFinding`** · `packages/memory-store/ts/exploration/index.ts:290-306` · function · ×1 files · ×2 uses
+**`reportFinding`** · `packages/memory-store/ts/exploration/index.ts:284-300` · function · ×1 files · ×2 uses
 
 ```ts
 export async function reportFinding(
@@ -192,7 +188,7 @@ export async function reportFinding(
 
 Stores what an agent noticed in `repository`, or counts it as one more sighting of the finding it repeats.
 
-**`resolveFindings`** · `packages/memory-store/ts/exploration/index.ts:404-426` · function · ×1 files · ×1 uses
+**`resolveFindings`** · `packages/memory-store/ts/exploration/index.ts:394-416` · function · ×1 files · ×1 uses
 
 ```ts
 export async function resolveFindings(
@@ -204,21 +200,22 @@ export async function resolveFindings(
 ): Promise<void>
 ```
 
-Marks the findings `ids` resolved, all or none, their verdicts unchanged; a resolution one has already is replaced.
-With `isIncluded` those it refuses are left as they are.
+Marks the findings `ids` resolved, all or none; their verdicts stay and an earlier resolution is replaced.
+Those `isIncluded` refuses are left as they are.
 
-**`runExplorationCli`** · `packages/memory-store/ts/exploration/cli.ts:226-237` · function · ×1 files · ×1 uses
+**`runExplorationCli`** · `packages/memory-store/ts/exploration/cli.ts:215-226` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runExplorationCli(argv: readonly string[], readStdin: () => Promise<string>): Promise<Output>
 ```
 
-One invocation: `argv` as `memory-store` got it, its first positional `exploration`.
+Runs one invocation; `argv` starts with `exploration`, apart from options.
 
-**`startExploration`** · `packages/memory-store/ts/exploration/index.ts:193-204` · function · ×1 files · ×1 uses
+**`startExploration`** · `packages/memory-store/ts/exploration/index.ts:172-183` · function · ×1 files · ×1 uses
 
 ```ts
-export async function startExploration(exploration: string, start: ExplorationStart, options: StoreOptions = {}): Promise<void>
+export async function startExploration(exploration: string, start: unknown, options: StoreOptions = {}): Promise<void>
 ```
 
-Starts the exploration at the memory_store path `exploration`; throws `refused` when it exists already.
+Starts the exploration at the path `exploration` with `start`, an object of the texts `goal`, `yardstick` and `repository`.
+Throws `invalid` for a wrong `start` and `refused` when the exploration exists already.

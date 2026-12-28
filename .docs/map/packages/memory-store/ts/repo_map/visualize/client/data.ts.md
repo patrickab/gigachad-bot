@@ -49,67 +49,63 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`staticDocument`](#interface-staticDocument) | constant | ×4 | ×11 | The static copy's document; undefined on the served page. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:14` |
-| [`fetchDocument`](#interface-fetchDocument) | function | ×2 | ×2 | GET `./api/&lt;route>?&lt;parameters>` as JSON; rejects for a non-2xx answer. Served page only. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:33-35` |
-| [`loadRepositories`](#interface-loadRepositories) | function | ×1 | ×1 | Every known repository as the data source lists it. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:38-41` |
-| [`loadSummary`](#interface-loadSummary) | function | ×1 | ×1 | What the start page shows of a repository: the server's summary, in a static copy that of the embedded graph. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:61-70` |
-| [`pollGraph`](#interface-pollGraph) | function | ×1 | ×1 | loadGraph for the reload loop: null when the server's graph still has `heldRevision`. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:79-85` |
-| [`PolledGraph`](#interface-PolledGraph) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/data.ts:72-76` |
-| [`loadGraph`](#interface-loadGraph) | function | ×0 | ×0 | A repository's graph document; rejects for a repository the source holds no graph of. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:44-49` |
+| [`staticDocument`](#interface-staticDocument) | constant | ×4 | ×11 | Undefined on the served page. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:8` |
+| [`fetchDocument`](#interface-fetchDocument) | function | ×2 | ×2 | Served page only; rejects for an answer that is not 2xx. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:27-29` |
+| [`loadRepositories`](#interface-loadRepositories) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/data.ts:31-34` |
+| [`loadSummary`](#interface-loadSummary) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/data.ts:52-61` |
+| [`pollGraph`](#interface-pollGraph) | function | ×1 | ×1 | Null when the server's graph still has `heldRevision`. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:70-76` |
+| [`PolledGraph`](#interface-PolledGraph) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/data.ts:63-67` |
+| [`loadGraph`](#interface-loadGraph) | function | ×0 | ×0 | Rejects for a repository the source holds no graph of. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:37-42` |
 
 <a id="interface-staticDocument"></a>
 
-**`staticDocument`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:14` · constant · ×4 files · ×11 uses
+**`staticDocument`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:8` · constant · ×4 files · ×11 uses
 
 ```ts
 export const staticDocument: StaticDocument | undefined
 ```
 
-The static copy's document; undefined on the served page.
+Undefined on the served page.
 
 <a id="interface-fetchDocument"></a>
 
-**`fetchDocument`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:33-35` · function · ×2 files · ×2 uses
+**`fetchDocument`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:27-29` · function · ×2 files · ×2 uses
 
 ```ts
 export async function fetchDocument<T>(route: string, parameters: Record<string, string>): Promise<T>
 ```
 
-GET `./api/<route>?<parameters>` as JSON; rejects for a non-2xx answer. Served page only.
+Served page only; rejects for an answer that is not 2xx.
 
 <a id="interface-loadRepositories"></a>
 
-**`loadRepositories`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:38-41` · function · ×1 files · ×1 uses
+**`loadRepositories`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:31-34` · function · ×1 files · ×1 uses
 
 ```ts
 export async function loadRepositories(): Promise<KnownRepository[]>
 ```
 
-Every known repository as the data source lists it.
-
 <a id="interface-loadSummary"></a>
 
-**`loadSummary`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:61-70` · function · ×1 files · ×1 uses
+**`loadSummary`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:52-61` · function · ×1 files · ×1 uses
 
 ```ts
 export async function loadSummary(repository: string): Promise<RepositorySummary>
 ```
 
-What the start page shows of a repository: the server's summary, in a static copy that of the embedded graph.
-
 <a id="interface-pollGraph"></a>
 
-**`pollGraph`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:79-85` · function · ×1 files · ×1 uses
+**`pollGraph`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:70-76` · function · ×1 files · ×1 uses
 
 ```ts
 export async function pollGraph(repository: string, heldRevision: string | null): Promise<PolledGraph | null>
 ```
 
-loadGraph for the reload loop: null when the server's graph still has `heldRevision`.
+Null when the server's graph still has `heldRevision`.
 
 <a id="interface-PolledGraph"></a>
 
-**`PolledGraph`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:72-76` · interface · ×0 files · ×0 uses
+**`PolledGraph`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:63-67` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface PolledGraph
@@ -117,10 +113,10 @@ export interface PolledGraph
 
 <a id="interface-loadGraph"></a>
 
-**`loadGraph`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:44-49` · function · ×0 files · ×0 uses
+**`loadGraph`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:37-42` · function · ×0 files · ×0 uses
 
 ```ts
 export async function loadGraph(repository: string): Promise<MapGraph>
 ```
 
-A repository's graph document; rejects for a repository the source holds no graph of.
+Rejects for a repository the source holds no graph of.

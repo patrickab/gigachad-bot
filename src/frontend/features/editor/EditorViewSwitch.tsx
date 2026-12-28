@@ -1,3 +1,4 @@
+// The switches between an editor's source text and its rendered view.
 import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import type { EditorView } from "./useEditorView"
 
@@ -14,7 +15,7 @@ export function ViewPills({ view, onViewChange }: { view: EditorView; onViewChan
   )
 }
 
-/** C4 "Show as" switch for tool artifacts: rendered view first, source text second. */
+/** The "Show as" switch of tool artifacts. */
 export function ShowAsToggle({ view, onViewChange }: { view: EditorView; onViewChange: (v: EditorView) => void }) {
   return (
     <ViewSwitch

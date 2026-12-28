@@ -37,18 +37,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HtmlPage`](#interface-HtmlPage) | function | ×1 | ×1 |  | `src/frontend/features/plugins/HtmlPage.tsx:37-57` |
+| [`HtmlPage`](#interface-HtmlPage) | function | ×1 | ×1 |  | `src/frontend/features/plugins/HtmlPage.tsx:36-55` |
 
 <a id="interface-HtmlPage"></a>
 
-**`HtmlPage`** · `src/frontend/features/plugins/HtmlPage.tsx:37-57` · function · ×1 files · ×1 uses
+**`HtmlPage`** · `src/frontend/features/plugins/HtmlPage.tsx:36-55` · function · ×1 files · ×1 uses
 
 ```tsx
-export function HtmlPage({ html, title, host, onChanged }: {
+export function HtmlPage({ html, title, host, subscribeToDataChanges }: {
   html: string
   title: string
   host: PluginHost
-  /** Subscribe to the plugin's data changes. */
-  onChanged: (listener: () => void) => () => void
+  subscribeToDataChanges: (listener: () => void) => () => void
 })
 ```

@@ -12,7 +12,8 @@ Provides:
 - The address without the parameter, with the rest of the query and the hash kept
 
 Facts:
-- Canvas, document, architecture, workbench, diff, factory and agent thread links open items; any other kind is ignored
+- The payload format is also written by `factory/preview_seed.py` (`open_link`): change both together
+- Canvas, document, architecture, workbench, diff, factory and agent thread links open items; any other kind except chat is ignored
 - Diff and factory items carry no project: their `path` is a disk path
 - Plain base64 is accepted too: the query parser turns its `+` into a space, which is turned back
 
@@ -33,25 +34,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`parseOpenParam`](#interface-parseOpenParam) | function | ×1 | ×1 | Parse the `open` query parameter (base64url JSON); null when absent or malformed. | `src/frontend/app/_components/deepLink.ts:51-59` |
-| [`withoutOpenParam`](#interface-withoutOpenParam) | function | ×1 | ×1 | `url`'s path, query and hash without the `open` parameter. | `src/frontend/app/_components/deepLink.ts:62-67` |
+| [`parseOpenParam`](#interface-parseOpenParam) | function | ×1 | ×1 | Null when the parameter is absent or malformed. | `src/frontend/app/_components/deepLink.ts:47-55` |
+| [`withoutOpenParam`](#interface-withoutOpenParam) | function | ×1 | ×1 | The path, query and hash of `url` without the `open` parameter. | `src/frontend/app/_components/deepLink.ts:58-63` |
 
 <a id="interface-parseOpenParam"></a>
 
-**`parseOpenParam`** · `src/frontend/app/_components/deepLink.ts:51-59` · function · ×1 files · ×1 uses
+**`parseOpenParam`** · `src/frontend/app/_components/deepLink.ts:47-55` · function · ×1 files · ×1 uses
 
 ```ts
 export function parseOpenParam(search: string): DeepLinkTarget | null
 ```
 
-Parse the `open` query parameter (base64url JSON); null when absent or malformed.
+Null when the parameter is absent or malformed.
 
 <a id="interface-withoutOpenParam"></a>
 
-**`withoutOpenParam`** · `src/frontend/app/_components/deepLink.ts:62-67` · function · ×1 files · ×1 uses
+**`withoutOpenParam`** · `src/frontend/app/_components/deepLink.ts:58-63` · function · ×1 files · ×1 uses
 
 ```ts
 export function withoutOpenParam(url: URL): string
 ```
 
-`url`'s path, query and hash without the `open` parameter.
+The path, query and hash of `url` without the `open` parameter.

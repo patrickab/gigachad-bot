@@ -29,6 +29,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/content/AppPreviewFrame.tsx`](../../components/content/AppPreviewFrame.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/controlClasses.ts`](../../components/ui/controlClasses.ts.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
@@ -45,22 +46,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PreviewPane`](#interface-PreviewPane) | function | ×1 | ×1 | A task's preview, started on demand: the task's checkout served by the backend, shown in a frame. | `src/frontend/features/factory/PreviewPane.tsx:28-98` |
+| [`PreviewPane`](#interface-PreviewPane) | function | ×1 | ×1 |  | `src/frontend/features/factory/PreviewPane.tsx:21-78` |
 | [`PREVIEW_POLL_MS`](#interface-PREVIEW_POLL_MS) | constant | ×0 | ×0 |  | `src/frontend/features/factory/PreviewPane.tsx:15` |
 
 <a id="interface-PreviewPane"></a>
 
-**`PreviewPane`** · `src/frontend/features/factory/PreviewPane.tsx:28-98` · function · ×1 files · ×1 uses
+**`PreviewPane`** · `src/frontend/features/factory/PreviewPane.tsx:21-78` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PreviewPane({ taskId }: { taskId: string })
 ```
-
-A task's preview, started on demand: the task's checkout served by the backend, shown in a frame.
-
-- Reads the preview once (`undefined` until then, `null` when none was started)
-- None or `stopped`: a start control. `starting`: read again every `PREVIEW_POLL_MS` until it is ready or failed.
-  `ready`: the frame at `url`, stop and open-in-new-tab. `failed`: the error tail and the start control
 
 <a id="interface-PREVIEW_POLL_MS"></a>
 

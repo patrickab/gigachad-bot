@@ -1,6 +1,4 @@
-// The toggles for the chat's tools, an action of the message box.
-// - The menu stays open while toggling
-// - The toggles read and write the enclosing tab's tools (`useEnabledTools`), so they need a tab context
+// The message box's menu that switches the tab's chat tools on and off; it stays open while toggling.
 "use client"
 
 import type { ReactNode } from "react"
@@ -18,8 +16,7 @@ interface ToolMenuItemProps {
   onClick: () => void
 }
 
-/** A toggle row in the composer's tool menu: icon and label on the left, a quiet check on the right when on.
- *  The check, not a tint, carries the state, so it reads on a monochrome palette. */
+// A check, not a tint, shows the state, so it reads on a monochrome palette
 function ToolMenuItem({ icon: Icon, label, active, onClick }: ToolMenuItemProps) {
   return (
     <button
@@ -35,7 +32,6 @@ function ToolMenuItem({ icon: Icon, label, active, onClick }: ToolMenuItemProps)
   )
 }
 
-/** Groups menu rows under a small tracked-out label. */
 function ToolMenuSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
@@ -45,7 +41,6 @@ function ToolMenuSection({ title, children }: { title: string; children: ReactNo
   )
 }
 
-/** Toggles for gigachad's chat tools; it stays open while toggling. */
 export function ToolsMenu({ disabled }: { disabled?: boolean }) {
   const { tools, enabledTools, toggleTool } = useEnabledTools()
   return (

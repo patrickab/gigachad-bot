@@ -49,19 +49,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Workspace`](#interface-Workspace) | class | ×6 | ×18 | One parsed workspace: LikeC4's model plus the syntax-tree nodes `ops/` edits. Dispose when done. | `src/c4/workspace.ts:25-163` |
+| [`Workspace`](#interface-Workspace) | class | ×6 | ×19 | One parsed workspace; dispose it when done. | `src/c4/workspace.ts:24-158` |
 | [`Sources`](#interface-Sources) | type | ×5 | ×9 |  | `src/c4/workspace.ts:10` |
 | [`WorkspaceError`](#interface-WorkspaceError) | interface | ×1 | ×1 |  | `src/c4/workspace.ts:12-17` |
 
 <a id="interface-Workspace"></a>
 
-**`Workspace`** · `src/c4/workspace.ts:25-163` · class · ×6 files · ×18 uses
+**`Workspace`** · `src/c4/workspace.ts:24-158` · class · ×6 files · ×19 uses
 
 ```ts
 export class Workspace
 ```
 
-One parsed workspace: LikeC4's model plus the syntax-tree nodes `ops/` edits. Dispose when done.
+One parsed workspace; dispose it when done.
 
 <a id="interface-Sources"></a>
 

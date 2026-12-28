@@ -29,22 +29,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`sortNote`](#interface-sortNote) | function | ×1 | ×1 | The tags for `note` and its folder, an existing or a new one: `named` when the user named one, "" when `ask` gave none. | `genai-host/src/zettelkasten/sortNote.ts:14-25` |
-| [`Sorting`](#interface-Sorting) | type | ×0 | ×0 |  | `genai-host/src/zettelkasten/sortNote.ts:11` |
+| [`sortNote`](#interface-sortNote) | function | ×1 | ×1 | The tags and folder for `note`: `named` unless it is "", else an existing or a new one. Without a usable answer the… | `genai-host/src/zettelkasten/sortNote.ts:11-22` |
+| [`Sorting`](#interface-Sorting) | type | ×0 | ×0 |  | `genai-host/src/zettelkasten/sortNote.ts:8` |
 
 <a id="interface-sortNote"></a>
 
-**`sortNote`** · `genai-host/src/zettelkasten/sortNote.ts:14-25` · function · ×1 files · ×1 uses
+**`sortNote`** · `genai-host/src/zettelkasten/sortNote.ts:11-22` · function · ×1 files · ×1 uses
 
 ```ts
 export async function sortNote(note: NoteText, named: string, ask: (request: string) => Promise<string>): Promise<Sorting>
 ```
 
-The tags for `note` and its folder, an existing or a new one: `named` when the user named one, "" when `ask` gave none.
+The tags and folder for `note`: `named` unless it is "", else an existing or a new one. Without a usable answer the note gets no tags and stays unsorted ("").
 
 <a id="interface-Sorting"></a>
 
-**`Sorting`** · `genai-host/src/zettelkasten/sortNote.ts:11` · type · ×0 files · ×0 uses
+**`Sorting`** · `genai-host/src/zettelkasten/sortNote.ts:8` · type · ×0 files · ×0 uses
 
 ```ts
 export type Sorting

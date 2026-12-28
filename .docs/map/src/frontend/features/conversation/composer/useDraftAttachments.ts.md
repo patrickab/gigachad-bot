@@ -25,9 +25,9 @@ Facts:
 ## Imports
 
 - [`src/frontend/features/conversation/attachments.ts`](../attachments.ts.md)
+- [`src/frontend/features/conversation/composer/draftStore.ts`](draftStore.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/types.ts`](../../../lib/domain/types.ts.md)
-- [`src/frontend/lib/storage.ts`](../../../lib/storage.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -39,35 +39,31 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StoreFile`](#interface-StoreFile) | type | ×1 | ×1 | Stores a file and resolves to its attachment. | `src/frontend/features/conversation/composer/useDraftAttachments.ts:16` |
-| [`clearDraftAttachments`](#interface-clearDraftAttachments) | function | ×1 | ×1 | Drop every draft attachment of `draftKey`. | `src/frontend/features/conversation/composer/useDraftAttachments.ts:112-114` |
-| [`moveDraftAttachments`](#interface-moveDraftAttachments) | function | ×1 | ×1 | Move the draft attachments of `from` behind those of `to`, dropping what `fitting` leaves out. | `src/frontend/features/conversation/composer/useDraftAttachments.ts:117-126` |
-| [`useDraftAttachments`](#interface-useDraftAttachments) | function | ×1 | ×1 | The composer's draft attachments: uploads in flight, intake, removal, and the full preview of one of them. `draftKey`… | `src/frontend/features/conversation/composer/useDraftAttachments.ts:129-231` |
-| [`PendingUpload`](#interface-PendingUpload) | interface | ×0 | ×0 | A file on its way to the backend, shown from the local file until its attachment replaces it. | `src/frontend/features/conversation/composer/useDraftAttachments.ts:19-22` |
+| [`StoreFile`](#interface-StoreFile) | type | ×1 | ×1 |  | `src/frontend/features/conversation/composer/useDraftAttachments.ts:12` |
+| [`clearDraftAttachments`](#interface-clearDraftAttachments) | function | ×1 | ×1 |  | `src/frontend/features/conversation/composer/useDraftAttachments.ts:77-79` |
+| [`moveDraftAttachments`](#interface-moveDraftAttachments) | function | ×1 | ×1 | Move the draft attachments of `from` behind those of `to`, dropping what `fitting` leaves out. | `src/frontend/features/conversation/composer/useDraftAttachments.ts:82-91` |
+| [`useDraftAttachments`](#interface-useDraftAttachments) | function | ×1 | ×1 | The attachments of the composer of `draftKey`, with their uploads and the preview of one of them; null keeps them in… | `src/frontend/features/conversation/composer/useDraftAttachments.ts:94-190` |
+| [`PendingUpload`](#interface-PendingUpload) | interface | ×0 | ×0 | A file on its way to the backend, shown from the local file until its attachment replaces it. | `src/frontend/features/conversation/composer/useDraftAttachments.ts:15-18` |
 
 <a id="interface-StoreFile"></a>
 
-**`StoreFile`** · `src/frontend/features/conversation/composer/useDraftAttachments.ts:16` · type · ×1 files · ×1 uses
+**`StoreFile`** · `src/frontend/features/conversation/composer/useDraftAttachments.ts:12` · type · ×1 files · ×1 uses
 
 ```ts
 export type StoreFile
 ```
 
-Stores a file and resolves to its attachment.
-
 <a id="interface-clearDraftAttachments"></a>
 
-**`clearDraftAttachments`** · `src/frontend/features/conversation/composer/useDraftAttachments.ts:112-114` · function · ×1 files · ×1 uses
+**`clearDraftAttachments`** · `src/frontend/features/conversation/composer/useDraftAttachments.ts:77-79` · function · ×1 files · ×1 uses
 
 ```ts
 export function clearDraftAttachments(draftKey: string): void
 ```
 
-Drop every draft attachment of `draftKey`.
-
 <a id="interface-moveDraftAttachments"></a>
 
-**`moveDraftAttachments`** · `src/frontend/features/conversation/composer/useDraftAttachments.ts:117-126` · function · ×1 files · ×1 uses
+**`moveDraftAttachments`** · `src/frontend/features/conversation/composer/useDraftAttachments.ts:82-91` · function · ×1 files · ×1 uses
 
 ```ts
 export function moveDraftAttachments(from: string, to: string, fitting: (attachments: Attachment[]) => Attachment[] = (all) => all): void
@@ -77,17 +73,17 @@ Move the draft attachments of `from` behind those of `to`, dropping what `fittin
 
 <a id="interface-useDraftAttachments"></a>
 
-**`useDraftAttachments`** · `src/frontend/features/conversation/composer/useDraftAttachments.ts:129-231` · function · ×1 files · ×1 uses
+**`useDraftAttachments`** · `src/frontend/features/conversation/composer/useDraftAttachments.ts:94-190` · function · ×1 files · ×1 uses
 
 ```ts
 export function useDraftAttachments(chatId: string, slug: string | null, draftKey: string | null)
 ```
 
-The composer's draft attachments: uploads in flight, intake, removal, and the full preview of one of them. `draftKey` is the one of `useComposerDraft`, null keeps them in memory only.
+The attachments of the composer of `draftKey`, with their uploads and the preview of one of them; null keeps them in memory only.
 
 <a id="interface-PendingUpload"></a>
 
-**`PendingUpload`** · `src/frontend/features/conversation/composer/useDraftAttachments.ts:19-22` · interface · ×0 files · ×0 uses
+**`PendingUpload`** · `src/frontend/features/conversation/composer/useDraftAttachments.ts:15-18` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface PendingUpload

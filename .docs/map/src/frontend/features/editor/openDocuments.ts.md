@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/openDocuments.ts`
 
-Saving the unsaved text of an open document editor before the document moves to another place, where a new editor reads…
+Saves the unsaved text of open document editors. Call `saveOpenDocument` before taking a document out of its tab or…
 
 ## Directory
 
@@ -16,12 +16,12 @@ Saving the unsaved text of an open document editor before the document moves to 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`saveOpenDocument`](#interface-saveOpenDocument) | function | ×2 | ×2 | Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is. | `src/frontend/features/editor/openDocuments.ts:22-25` |
-| [`useSavesOnMove`](#interface-useSavesOnMove) | function | ×1 | ×1 | Let `saveOpenDocument(path)` run `save`, which answers false when the text was not stored. The editor tells the user… | `src/frontend/features/editor/openDocuments.ts:8-19` |
+| [`saveOpenDocument`](#interface-saveOpenDocument) | function | ×2 | ×2 | Save what the open editors of `path` hold unsaved. False when one could not: the document then has to stay where it is. | `src/frontend/features/editor/openDocuments.ts:21-24` |
+| [`useSavesOnMove`](#interface-useSavesOnMove) | function | ×1 | ×1 | Let `saveOpenDocument(path)` run `save`, which answers false when the text was not stored and tells the user why. | `src/frontend/features/editor/openDocuments.ts:7-18` |
 
 <a id="interface-saveOpenDocument"></a>
 
-**`saveOpenDocument`** · `src/frontend/features/editor/openDocuments.ts:22-25` · function · ×2 files · ×2 uses
+**`saveOpenDocument`** · `src/frontend/features/editor/openDocuments.ts:21-24` · function · ×2 files · ×2 uses
 
 ```ts
 export async function saveOpenDocument(path: string): Promise<boolean>
@@ -31,10 +31,10 @@ Save what the open editors of `path` hold unsaved. False when one could not: the
 
 <a id="interface-useSavesOnMove"></a>
 
-**`useSavesOnMove`** · `src/frontend/features/editor/openDocuments.ts:8-19` · function · ×1 files · ×1 uses
+**`useSavesOnMove`** · `src/frontend/features/editor/openDocuments.ts:7-18` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSavesOnMove(path: string, save: () => Promise<boolean>)
 ```
 
-Let `saveOpenDocument(path)` run `save`, which answers false when the text was not stored. The editor tells the user why.
+Let `saveOpenDocument(path)` run `save`, which answers false when the text was not stored and tells the user why.

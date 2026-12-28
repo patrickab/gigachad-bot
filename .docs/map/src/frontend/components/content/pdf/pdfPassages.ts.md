@@ -1,6 +1,6 @@
 # `src/frontend/components/content/pdf/pdfPassages.ts`
 
-Passages of a PDF for `Passages`: kept per page, as only the pages near the shown one have their text in the DOM.
+Finds and reads the text passages a user comments on in a PDF, each on one page.
 
 ## Directory
 
@@ -23,7 +23,7 @@ Passages of a PDF for `Passages`: kept per page, as only the pages near the show
 | --- | --- | --- | --- | --- | --- |
 | [`PDF_SCOPES`](#interface-PDF_SCOPES) | constant | ×2 | ×2 |  | `src/frontend/components/content/pdf/pdfPassages.ts:22-31` |
 | [`readPdfPassage`](#interface-readPdfPassage) | function | ×2 | ×2 | The selected text when it lies on one page. | `src/frontend/components/content/pdf/pdfPassages.ts:34-39` |
-| [`pdfSpotsOf`](#interface-pdfSpotsOf) | function | ×1 | ×1 | The first and the last word of `range`, where SyncTeX looks up the source. | `src/frontend/components/content/pdf/pdfPassages.ts:53-61` |
+| [`pdfSpotsOf`](#interface-pdfSpotsOf) | function | ×1 | ×1 | The first and the last word of `range`, none when it lies outside the pages. | `src/frontend/components/content/pdf/pdfPassages.ts:53-61` |
 | [`PdfSpot`](#interface-PdfSpot) | interface | ×0 | ×0 | A spot on a page in PDF points from its top-left corner, with the word there. | `src/frontend/components/content/pdf/pdfPassages.ts:42` |
 
 <a id="interface-PDF_SCOPES"></a>
@@ -52,7 +52,7 @@ The selected text when it lies on one page.
 export function pdfSpotsOf(range: Range): PdfSpot[]
 ```
 
-The first and the last word of `range`, where SyncTeX looks up the source.
+The first and the last word of `range`, none when it lies outside the pages.
 
 <a id="interface-PdfSpot"></a>
 

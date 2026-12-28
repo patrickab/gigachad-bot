@@ -34,11 +34,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useUndoRedoKeys`](#interface-useUndoRedoKeys) | function | ×2 | ×2 | Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled` and only for presses whose target… | `src/frontend/hooks/useUndoRedoKeys.ts:10-31` |
+| [`useUndoRedoKeys`](#interface-useUndoRedoKeys) | function | ×2 | ×2 | Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo. Every enabled view of a key scope hears each press: with… | `src/frontend/hooks/useUndoRedoKeys.ts:12-32` |
 
 <a id="interface-useUndoRedoKeys"></a>
 
-**`useUndoRedoKeys`** · `src/frontend/hooks/useUndoRedoKeys.ts:10-31` · function · ×2 files · ×2 uses
+**`useUndoRedoKeys`** · `src/frontend/hooks/useUndoRedoKeys.ts:12-32` · function · ×2 files · ×2 uses
 
 ```ts
 export function useUndoRedoKeys(
@@ -49,4 +49,5 @@ export function useUndoRedoKeys(
 )
 ```
 
-Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled` and only for presses whose target `isOwnTarget` accepts.
+Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo.
+Every enabled view of a key scope hears each press: with several at once `isOwnTarget` must accept it in only one.

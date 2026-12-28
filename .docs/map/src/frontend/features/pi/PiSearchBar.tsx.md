@@ -28,14 +28,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SearchHitsBar`](#interface-SearchHitsBar) | function | ×1 | ×1 | Position of the shown hit (`index`, zero-based, null when it is none of them) among `count`, with previous, next and… | `src/frontend/features/pi/PiSearchBar.tsx:7-18` |
+| [`SearchHitsBar`](#interface-SearchHitsBar) | function | ×1 | ×1 | `index` is the shown hit, zero-based, null when none of the `count` hits is shown. | `src/frontend/features/pi/PiSearchBar.tsx:6-17` |
 
 <a id="interface-SearchHitsBar"></a>
 
-**`SearchHitsBar`** · `src/frontend/features/pi/PiSearchBar.tsx:7-18` · function · ×1 files · ×1 uses
+**`SearchHitsBar`** · `src/frontend/features/pi/PiSearchBar.tsx:6-17` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SearchHitsBar({ index, count, onStep, onClear }: { index: number | null; count: number; onStep: (delta: 1 | -1) => void; onClear: () => void })
 ```
 
-Position of the shown hit (`index`, zero-based, null when it is none of them) among `count`, with previous, next and clear.
+`index` is the shown hit, zero-based, null when none of the `count` hits is shown.

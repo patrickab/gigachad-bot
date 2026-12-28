@@ -27,7 +27,7 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyDocumentEditor`](#interface-LazyDocumentEditor) | constant | ×1 | ×2 | Own module, like LazyAnnotatedPdfViewer: a static import would put every document viewer and editor in the start page's… | `src/frontend/features/editor/LazyDocumentEditor.ts:6-9` |
+| [`LazyDocumentEditor`](#interface-LazyDocumentEditor) | constant | ×1 | ×2 |  | `src/frontend/features/editor/LazyDocumentEditor.ts:6-9` |
 
 <a id="interface-LazyDocumentEditor"></a>
 
@@ -36,5 +36,3 @@ Invariants:
 ```ts
 export const LazyDocumentEditor
 ```
-
-Own module, like LazyAnnotatedPdfViewer: a static import would put every document viewer and editor in the start page's bundle.

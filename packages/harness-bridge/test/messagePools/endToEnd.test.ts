@@ -1,6 +1,4 @@
-// The message pools end to end, over the package entries: the Pi engine on the fake Pi, the tool server, and outside
-// sessions that are plain HTTP clients of contract `outside-session-messages`. Each test has a consumer of its own
-// (`poolConsumer.ts`) on the one Pi service; a crash is a consumer in its own process that is killed.
+// The message pools end to end, over the package entries. Each test has a consumer of its own on the one Pi service.
 import { afterAll, afterEach, beforeAll, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -36,7 +34,6 @@ let agentDir: string;
 let stateDir: string;
 let workspace: string;
 let engine: Engine;
-/** What the consumer of the running test keeps. */
 let consumerDirectory: string;
 let consumer: PoolConsumer;
 
@@ -88,7 +85,6 @@ async function newEngineSession(): Promise<SessionId> {
 
 const newOutsideSession = () => `terminal-${crypto.randomUUID()}` as SessionId;
 
-/** A turn of `session` in which its agent calls the pools' tool. */
 async function agentCallsTool(session: SessionId, input: { [key: string]: Json }): Promise<void> {
   const text = callServerTool(SERVER_NAME, TOOL_NAME, input);
   const turn = await engine.send(session, { message: [{ type: "text", text }] });

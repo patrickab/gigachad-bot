@@ -40,26 +40,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ContextBreakdown`](../../lib/domain/threads.ts.md#interface-ContextBreakdown) | re-export | ×4 | ×8 | from src/frontend/lib/domain/threads.ts | `src/frontend/features/pi/contextUsage.ts:16` |
-| [`ContextBarSegment`](#interface-ContextBarSegment) | interface | ×1 | ×1 | A bar segment: a part, the free space, or the compaction buffer. `share` is of the whole bar, 0..1. | `src/frontend/features/pi/contextUsage.ts:98` |
-| [`ContextDetail`](#interface-ContextDetail) | interface | ×1 | ×1 | One row under a part: a skill, a context file, a tool. | `src/frontend/features/pi/contextUsage.ts:25` |
-| [`ContextPart`](#interface-ContextPart) | interface | ×1 | ×5 |  | `src/frontend/features/pi/contextUsage.ts:30-42` |
-| [`ContextPartId`](#interface-ContextPartId) | type | ×1 | ×3 |  | `src/frontend/features/pi/contextUsage.ts:18-20` |
-| [`contextBar`](#interface-contextBar) | function | ×1 | ×2 | The window as shares: every non-empty part by its tokens, then free space and the compaction buffer once the window is… | `src/frontend/features/pi/contextUsage.ts:109-128` |
-| [`contextParts`](#interface-contextParts) | function | ×1 | ×1 | The breakdown's parts in the popover's order: prompt parts, then the conversation's. Empty parts are kept, the view… | `src/frontend/features/pi/contextUsage.ts:87-95` |
-| [`formatShare`](#interface-formatShare) | function | ×1 | ×4 | `37%`, `&lt;1%` for a non-zero share under one percent, `0%`. | `src/frontend/features/pi/contextUsage.ts:131-135` |
-| [`ContextBar`](#interface-ContextBar) | interface | ×0 | ×0 |  | `src/frontend/features/pi/contextUsage.ts:100-106` |
-| [`ToolGroup`](#interface-ToolGroup) | interface | ×0 | ×0 | The tools of one origin: the harness's built-in tools (`server` null) or one MCP server's. | `src/frontend/features/pi/contextUsage.ts:28` |
+| [`ContextBreakdown`](../../lib/domain/threads.ts.md#interface-ContextBreakdown) | re-export | ×4 | ×8 | from src/frontend/lib/domain/threads.ts | `src/frontend/features/pi/contextUsage.ts:5` |
+| [`ContextBarSegment`](#interface-ContextBarSegment) | interface | ×1 | ×1 | A bar segment: a part, the free space, or the compaction buffer. `share` is of the whole bar, 0..1. | `src/frontend/features/pi/contextUsage.ts:87` |
+| [`ContextDetail`](#interface-ContextDetail) | interface | ×1 | ×1 | One row under a part: a skill, a context file, a tool. | `src/frontend/features/pi/contextUsage.ts:14` |
+| [`ContextPart`](#interface-ContextPart) | interface | ×1 | ×5 |  | `src/frontend/features/pi/contextUsage.ts:19-31` |
+| [`ContextPartId`](#interface-ContextPartId) | type | ×1 | ×3 |  | `src/frontend/features/pi/contextUsage.ts:7-9` |
+| [`contextBar`](#interface-contextBar) | function | ×1 | ×2 | The window as shares: every non-empty part by its tokens, then free space and the compaction buffer once the window is… | `src/frontend/features/pi/contextUsage.ts:98-117` |
+| [`contextParts`](#interface-contextParts) | function | ×1 | ×1 | The breakdown's parts in the popover's order: prompt parts, then the conversation's. Empty parts are kept, the view… | `src/frontend/features/pi/contextUsage.ts:76-84` |
+| [`formatShare`](#interface-formatShare) | function | ×1 | ×4 | `37%`, `&lt;1%` for a non-zero share under one percent, `0%`. | `src/frontend/features/pi/contextUsage.ts:120-124` |
+| [`ContextBar`](#interface-ContextBar) | interface | ×0 | ×0 |  | `src/frontend/features/pi/contextUsage.ts:89-95` |
+| [`ToolGroup`](#interface-ToolGroup) | interface | ×0 | ×0 | The tools of one origin: the harness's built-in tools (`server` null) or one MCP server's. | `src/frontend/features/pi/contextUsage.ts:17` |
 
 <a id="interface-ContextBreakdown"></a>
 
-**`ContextBreakdown`** · `src/frontend/features/pi/contextUsage.ts:16` · re-export · ×4 files · ×8 uses
+**`ContextBreakdown`** · `src/frontend/features/pi/contextUsage.ts:5` · re-export · ×4 files · ×8 uses
 
 Defined in [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md#interface-ContextBreakdown)
 
 <a id="interface-ContextBarSegment"></a>
 
-**`ContextBarSegment`** · `src/frontend/features/pi/contextUsage.ts:98` · interface · ×1 files · ×1 uses
+**`ContextBarSegment`** · `src/frontend/features/pi/contextUsage.ts:87` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ContextBarSegment
@@ -69,7 +69,7 @@ A bar segment: a part, the free space, or the compaction buffer. `share` is of t
 
 <a id="interface-ContextDetail"></a>
 
-**`ContextDetail`** · `src/frontend/features/pi/contextUsage.ts:25` · interface · ×1 files · ×1 uses
+**`ContextDetail`** · `src/frontend/features/pi/contextUsage.ts:14` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ContextDetail
@@ -79,7 +79,7 @@ One row under a part: a skill, a context file, a tool.
 
 <a id="interface-ContextPart"></a>
 
-**`ContextPart`** · `src/frontend/features/pi/contextUsage.ts:30-42` · interface · ×1 files · ×5 uses
+**`ContextPart`** · `src/frontend/features/pi/contextUsage.ts:19-31` · interface · ×1 files · ×5 uses
 
 ```ts
 export interface ContextPart
@@ -87,7 +87,7 @@ export interface ContextPart
 
 <a id="interface-ContextPartId"></a>
 
-**`ContextPartId`** · `src/frontend/features/pi/contextUsage.ts:18-20` · type · ×1 files · ×3 uses
+**`ContextPartId`** · `src/frontend/features/pi/contextUsage.ts:7-9` · type · ×1 files · ×3 uses
 
 ```ts
 export type ContextPartId
@@ -95,7 +95,7 @@ export type ContextPartId
 
 <a id="interface-contextBar"></a>
 
-**`contextBar`** · `src/frontend/features/pi/contextUsage.ts:109-128` · function · ×1 files · ×2 uses
+**`contextBar`** · `src/frontend/features/pi/contextUsage.ts:98-117` · function · ×1 files · ×2 uses
 
 ```ts
 export function contextBar(breakdown: ContextBreakdown): ContextBar
@@ -105,7 +105,7 @@ The window as shares: every non-empty part by its tokens, then free space and th
 
 <a id="interface-contextParts"></a>
 
-**`contextParts`** · `src/frontend/features/pi/contextUsage.ts:87-95` · function · ×1 files · ×1 uses
+**`contextParts`** · `src/frontend/features/pi/contextUsage.ts:76-84` · function · ×1 files · ×1 uses
 
 ```ts
 export function contextParts(breakdown: ContextBreakdown): ContextPart[]
@@ -115,7 +115,7 @@ The breakdown's parts in the popover's order: prompt parts, then the conversatio
 
 <a id="interface-formatShare"></a>
 
-**`formatShare`** · `src/frontend/features/pi/contextUsage.ts:131-135` · function · ×1 files · ×4 uses
+**`formatShare`** · `src/frontend/features/pi/contextUsage.ts:120-124` · function · ×1 files · ×4 uses
 
 ```ts
 export function formatShare(part: number, whole: number): string
@@ -125,7 +125,7 @@ export function formatShare(part: number, whole: number): string
 
 <a id="interface-ContextBar"></a>
 
-**`ContextBar`** · `src/frontend/features/pi/contextUsage.ts:100-106` · interface · ×0 files · ×0 uses
+**`ContextBar`** · `src/frontend/features/pi/contextUsage.ts:89-95` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ContextBar
@@ -133,7 +133,7 @@ export interface ContextBar
 
 <a id="interface-ToolGroup"></a>
 
-**`ToolGroup`** · `src/frontend/features/pi/contextUsage.ts:28` · interface · ×0 files · ×0 uses
+**`ToolGroup`** · `src/frontend/features/pi/contextUsage.ts:17` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ToolGroup

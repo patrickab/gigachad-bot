@@ -1,18 +1,7 @@
 """`/api/factory/tasks/{id}/preview*`: start, read and stop the preview of a factory task, for logins with host access.
 
-- Consumes `lib.previews.factory_preview`, which runs the `preview` processes of the `factory.yaml` in an export of the task's
-  code, `lib.previews.preview_runtime`, which keeps their state on disk and stops them, and `factory_task_ref` (the core's
-  `tasks.get`) for where that code is
-- `id` is a task id or a unique prefix of it; the preview is keyed by the full id
-- Reading and stopping by full id start no factory process, as an open preview pane polls: a task the core does not
-  know then reads as one without a preview. Only a prefix and `start` ask the core
-- Provides the preview as `Preview`: `GET` answers it or `null` when none was started, `start` answers `starting`
-  at once (or the preview that already runs), `stop` answers `stopped`. The browser polls `GET` until `ready`
-- Failures map to HTTP: the core's refusals as in `backend.routes.factory` (unknown task 404), no `preview` section 409,
-  a start or stop that fails (no free port, the database, a command that does not start, an invalid `factory.yaml`)
-  502 with its message
-
-Host code execution: `host_access_only`.
+A task is named by its id or a unique prefix of it. Without a `preview` section a start answers 409, a start or stop that
+fails answers 502 with the reason.
 """
 
 import asyncio
@@ -28,7 +17,6 @@ from lib.previews.preview_runtime import Preview, PreviewError, PreviewNotConfig
 
 router = APIRouter(prefix="/api/factory", tags=["factory"], dependencies=[host_access_only("the factory")])
 
-# The core's task ids are UUIDs; a unique prefix names one too.
 TaskId = Annotated[str, Path(pattern=r"^[0-9a-f-]{1,36}$")]
 
 FULL_TASK_ID_LENGTH = 36
@@ -40,7 +28,7 @@ _ERRORS = (
 
 
 async def _full_task_id(task_id: str) -> str:
-    """*task_id* itself when it is a full id, else the id the core finds for the prefix."""
+    # A full id asks the factory nothing, as an open preview pane polls.
     if len(task_id) == FULL_TASK_ID_LENGTH:
         return task_id
     return (await factory_task_ref(task_id)).id

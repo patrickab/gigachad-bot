@@ -36,43 +36,36 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AttachImageButton`](#interface-AttachImageButton) | function | ×2 | ×2 | The button that picks images to attach. `className` is the shape of the buttons beside it. | `src/frontend/features/factory/requestImages.tsx:42-63` |
-| [`ImageChips`](#interface-ImageChips) | function | ×2 | ×2 | The attached images by name, each removable. | `src/frontend/features/factory/requestImages.tsx:66-80` |
-| [`useRequestImages`](#interface-useRequestImages) | function | ×2 | ×2 | The images attached to a request or message, until it is sent. | `src/frontend/features/factory/requestImages.tsx:19-39` |
-| [`withImages`](#interface-withImages) | function | ×1 | ×1 | `text` followed by the stored images' paths, one per line: the core takes text only, the coder opens the paths. | `src/frontend/features/factory/requestImages.tsx:9-11` |
+| [`AttachImageButton`](#interface-AttachImageButton) | function | ×2 | ×2 |  | `src/frontend/features/factory/requestImages.tsx:38-59` |
+| [`ImageChips`](#interface-ImageChips) | function | ×2 | ×2 |  | `src/frontend/features/factory/requestImages.tsx:61-75` |
+| [`useRequestImages`](#interface-useRequestImages) | function | ×2 | ×2 | The images attached to a request or message until it is sent. | `src/frontend/features/factory/requestImages.tsx:14-36` |
+| [`withImages`](#interface-withImages) | function | ×1 | ×1 | `text` followed by the stored images' paths: the factory takes text only, the coder opens the paths. | `src/frontend/features/factory/requestImages.tsx:9-11` |
 
 <a id="interface-AttachImageButton"></a>
 
-**`AttachImageButton`** · `src/frontend/features/factory/requestImages.tsx:42-63` · function · ×2 files · ×2 uses
+**`AttachImageButton`** · `src/frontend/features/factory/requestImages.tsx:38-59` · function · ×2 files · ×2 uses
 
 ```tsx
 export function AttachImageButton({ onPick, disabled, className }: { onPick: (files: File[]) => void; disabled?: boolean; className?: string })
 ```
 
-The button that picks images to attach. `className` is the shape of the buttons beside it.
-
 <a id="interface-ImageChips"></a>
 
-**`ImageChips`** · `src/frontend/features/factory/requestImages.tsx:66-80` · function · ×2 files · ×2 uses
+**`ImageChips`** · `src/frontend/features/factory/requestImages.tsx:61-75` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ImageChips({ images, onRemove }: { images: readonly File[]; onRemove: (index: number) => void })
 ```
 
-The attached images by name, each removable.
-
 <a id="interface-useRequestImages"></a>
 
-**`useRequestImages`** · `src/frontend/features/factory/requestImages.tsx:19-39` · function · ×2 files · ×2 uses
+**`useRequestImages`** · `src/frontend/features/factory/requestImages.tsx:14-36` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useRequestImages()
 ```
 
-The images attached to a request or message, until it is sent.
-
-- `add` takes picked, pasted or dropped files and keeps the images among them
-- `attach(text)` stores them on the host and resolves to `text` with their paths (`withImages`); it rejects when a store fails
+The images attached to a request or message until it is sent.
 
 <a id="interface-withImages"></a>
 
@@ -82,4 +75,4 @@ The images attached to a request or message, until it is sent.
 export function withImages(text: string, paths: readonly string[]): string
 ```
 
-`text` followed by the stored images' paths, one per line: the core takes text only, the coder opens the paths.
+`text` followed by the stored images' paths: the factory takes text only, the coder opens the paths.

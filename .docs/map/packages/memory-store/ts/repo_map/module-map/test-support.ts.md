@@ -42,41 +42,39 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`playCommand`](#interface-playCommand) | function | ×1 | ×2 | Put a command at `path` that `play` answers within this process; only a call from this process reaches it. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:130-135` |
-| [`CommandResult`](#interface-CommandResult) | interface | ×0 | ×0 | What a command leaves when it ends. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:26-30` |
-| [`CommittedRepository`](#interface-CommittedRepository) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/module-map/test-support.ts:20-23` |
-| [`PlayedCommand`](#interface-PlayedCommand) | type | ×0 | ×0 | Plays one call of a command; a thrown error is a failing exit with the error on stderr. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:33` |
-| [`cleanUpTestWorld`](#interface-cleanUpTestWorld) | function | ×0 | ×0 | Remove every directory the helpers created and every command they play. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:205-210` |
-| [`commitAll`](#interface-commitAll) | function | ×0 | ×0 | Stage everything, commit, answer the new HEAD sha. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:123-127` |
-| [`createCommittedRepository`](#interface-createCommittedRepository) | function | ×0 | ×0 | Create a repository whose only commit holds `files` (path -> content). | `packages/memory-store/ts/repo_map/module-map/test-support.ts:76-87` |
-| [`createRepository`](#interface-createRepository) | function | ×0 | ×0 | Create a git repository in a fresh temporary directory; answer its absolute root. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:70-73` |
-| [`createTemporaryDirectory`](#interface-createTemporaryDirectory) | function | ×0 | ×0 | A fresh empty temporary directory, e.g. the memory-store root of a test; answer its absolute path. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:58-60` |
-| [`git`](#interface-git) | function | ×0 | ×0 | Run git in `root`, throw on a non-zero exit, answer trimmed stdout. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:63-67` |
-| [`writeRepositoryFile`](#interface-writeRepositoryFile) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/module-map/test-support.ts:116-120` |
+| [`playCommand`](#interface-playCommand) | function | ×1 | ×2 | Put a command at `path` that `play` answers within this process; a call from another process fails. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:123-128` |
+| [`CommandResult`](#interface-CommandResult) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/module-map/test-support.ts:20-24` |
+| [`CommittedRepository`](#interface-CommittedRepository) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/module-map/test-support.ts:15-18` |
+| [`PlayedCommand`](#interface-PlayedCommand) | type | ×0 | ×0 | Plays one call of a command; a thrown error is a failing exit with the error on stderr. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:27` |
+| [`cleanUpTestWorld`](#interface-cleanUpTestWorld) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/module-map/test-support.ts:196-201` |
+| [`commitAll`](#interface-commitAll) | function | ×0 | ×0 | Stage everything, commit, answer the new HEAD sha. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:116-120` |
+| [`createCommittedRepository`](#interface-createCommittedRepository) | function | ×0 | ×0 | Create a repository with one commit that holds `files` (path -> content). | `packages/memory-store/ts/repo_map/module-map/test-support.ts:69-80` |
+| [`createRepository`](#interface-createRepository) | function | ×0 | ×0 | Create an empty git repository; answer its absolute root. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:63-66` |
+| [`createTemporaryDirectory`](#interface-createTemporaryDirectory) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/module-map/test-support.ts:51-53` |
+| [`git`](#interface-git) | function | ×0 | ×0 | Run git in `root`, throw on a non-zero exit, answer trimmed stdout. | `packages/memory-store/ts/repo_map/module-map/test-support.ts:56-60` |
+| [`writeRepositoryFile`](#interface-writeRepositoryFile) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/module-map/test-support.ts:109-113` |
 
 <a id="interface-playCommand"></a>
 
-**`playCommand`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:130-135` · function · ×1 files · ×2 uses
+**`playCommand`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:123-128` · function · ×1 files · ×2 uses
 
 ```ts
 export function playCommand(path: string, play: PlayedCommand): void
 ```
 
-Put a command at `path` that `play` answers within this process; only a call from this process reaches it.
+Put a command at `path` that `play` answers within this process; a call from another process fails.
 
 <a id="interface-CommandResult"></a>
 
-**`CommandResult`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:26-30` · interface · ×0 files · ×0 uses
+**`CommandResult`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:20-24` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CommandResult
 ```
 
-What a command leaves when it ends.
-
 <a id="interface-CommittedRepository"></a>
 
-**`CommittedRepository`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:20-23` · interface · ×0 files · ×0 uses
+**`CommittedRepository`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:15-18` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CommittedRepository
@@ -84,7 +82,7 @@ export interface CommittedRepository
 
 <a id="interface-PlayedCommand"></a>
 
-**`PlayedCommand`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:33` · type · ×0 files · ×0 uses
+**`PlayedCommand`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:27` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlayedCommand
@@ -94,17 +92,15 @@ Plays one call of a command; a thrown error is a failing exit with the error on 
 
 <a id="interface-cleanUpTestWorld"></a>
 
-**`cleanUpTestWorld`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:205-210` · function · ×0 files · ×0 uses
+**`cleanUpTestWorld`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:196-201` · function · ×0 files · ×0 uses
 
 ```ts
 export function cleanUpTestWorld(): void
 ```
 
-Remove every directory the helpers created and every command they play.
-
 <a id="interface-commitAll"></a>
 
-**`commitAll`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:123-127` · function · ×0 files · ×0 uses
+**`commitAll`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:116-120` · function · ×0 files · ×0 uses
 
 ```ts
 export function commitAll(root: string, message: string): string
@@ -114,37 +110,35 @@ Stage everything, commit, answer the new HEAD sha.
 
 <a id="interface-createCommittedRepository"></a>
 
-**`createCommittedRepository`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:76-87` · function · ×0 files · ×0 uses
+**`createCommittedRepository`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:69-80` · function · ×0 files · ×0 uses
 
 ```ts
 export function createCommittedRepository(files: Record<string, string>): CommittedRepository
 ```
 
-Create a repository whose only commit holds `files` (path -> content).
+Create a repository with one commit that holds `files` (path -> content).
 
 <a id="interface-createRepository"></a>
 
-**`createRepository`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:70-73` · function · ×0 files · ×0 uses
+**`createRepository`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:63-66` · function · ×0 files · ×0 uses
 
 ```ts
 export function createRepository(): string
 ```
 
-Create a git repository in a fresh temporary directory; answer its absolute root.
+Create an empty git repository; answer its absolute root.
 
 <a id="interface-createTemporaryDirectory"></a>
 
-**`createTemporaryDirectory`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:58-60` · function · ×0 files · ×0 uses
+**`createTemporaryDirectory`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:51-53` · function · ×0 files · ×0 uses
 
 ```ts
 export function createTemporaryDirectory(): string
 ```
 
-A fresh empty temporary directory, e.g. the memory-store root of a test; answer its absolute path.
-
 <a id="interface-git"></a>
 
-**`git`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:63-67` · function · ×0 files · ×0 uses
+**`git`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:56-60` · function · ×0 files · ×0 uses
 
 ```ts
 export function git(root: string, ...args: string[]): string
@@ -154,7 +148,7 @@ Run git in `root`, throw on a non-zero exit, answer trimmed stdout.
 
 <a id="interface-writeRepositoryFile"></a>
 
-**`writeRepositoryFile`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:116-120` · function · ×0 files · ×0 uses
+**`writeRepositoryFile`** · `packages/memory-store/ts/repo_map/module-map/test-support.ts:109-113` · function · ×0 files · ×0 uses
 
 ```ts
 export function writeRepositoryFile(root: string, path: string, content: string): void

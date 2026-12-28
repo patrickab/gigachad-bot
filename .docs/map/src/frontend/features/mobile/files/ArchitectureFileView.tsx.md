@@ -44,14 +44,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureFileView`](#interface-ArchitectureFileView) | function | ×2 | ×1 | An architecture window's saved view, read-only, at full size. | `src/frontend/features/mobile/files/ArchitectureFileView.tsx:31-39` |
+| [`ArchitectureFileView`](#interface-ArchitectureFileView) | function | ×2 | ×1 |  | `src/frontend/features/mobile/files/ArchitectureFileView.tsx:26-34` |
 
 <a id="interface-ArchitectureFileView"></a>
 
-**`ArchitectureFileView`** · `src/frontend/features/mobile/files/ArchitectureFileView.tsx:31-39` · function · ×2 files · ×1 uses
+**`ArchitectureFileView`** · `src/frontend/features/mobile/files/ArchitectureFileView.tsx:26-34` · function · ×2 files · ×1 uses
 
 ```tsx
 export function ArchitectureFileView({ path }: { path: string })
 ```
-
-An architecture window's saved view, read-only, at full size.

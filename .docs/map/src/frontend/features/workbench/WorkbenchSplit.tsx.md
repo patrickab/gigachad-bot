@@ -44,107 +44,94 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PaneLayout`](#interface-PaneLayout) | type | ×2 | ×3 | Where the editor and the rendered file sit in their panes: same width, same top edge, `height` is the editor's. | `src/frontend/features/workbench/WorkbenchSplit.tsx:21-25` |
-| [`useWorkbenchView`](#interface-useWorkbenchView) | function | ×2 | ×2 | The view, remembered on this device for every workbench tab, and `show(side)`, which brings `side` back when the view… | `src/frontend/features/workbench/WorkbenchSplit.tsx:31-41` |
-| [`FramedViewSwitch`](#interface-FramedViewSwitch) | function | ×1 | ×1 | The switch of a framed document's bar: Neovim or the rendered file. | `src/frontend/features/workbench/WorkbenchSplit.tsx:125-129` |
-| [`PageResizeHandles`](#interface-PageResizeHandles) | function | ×1 | ×1 | Strips on both edges of a single-pane page, styled like the sidebars' resize edge,: dragging either resizes the… | `src/frontend/features/workbench/WorkbenchSplit.tsx:83-111` |
-| [`WorkbenchView`](#interface-WorkbenchView) | type | ×1 | ×2 | What the editor and rendered file split shows: one pane or both side by side. | `src/frontend/features/workbench/WorkbenchSplit.tsx:18` |
-| [`WorkbenchViewSwitch`](#interface-WorkbenchViewSwitch) | function | ×1 | ×1 | Top-bar switch between editor only, both side by side, and the rendered file only. | `src/frontend/features/workbench/WorkbenchSplit.tsx:120-122` |
-| [`usePaneLayout`](#interface-usePaneLayout) | function | ×1 | ×1 | Where Neovim and the rendered file sit in a pane of the split in `areaRef`: same width, same top edge. | `src/frontend/features/workbench/WorkbenchSplit.tsx:67-80` |
-| [`PageResize`](#interface-PageResize) | interface | ×0 | ×0 | What the page-edge handles of a single-pane view do. | `src/frontend/features/workbench/WorkbenchSplit.tsx:51-57` |
-| [`WorkbenchSide`](#interface-WorkbenchSide) | type | ×0 | ×0 | One of the split's two panes: Neovim's page or the rendered file. | `src/frontend/features/workbench/WorkbenchSplit.tsx:28` |
+| [`PaneLayout`](#interface-PaneLayout) | type | ×2 | ×3 | Shared by the editor's and the rendered page: same width and top edge, `height` is the editor's. | `src/frontend/features/workbench/WorkbenchSplit.tsx:18-22` |
+| [`useWorkbenchView`](#interface-useWorkbenchView) | function | ×2 | ×2 | The view, remembered on this device, and `show(side)` to bring a hidden side back. A framed document has its own view,… | `src/frontend/features/workbench/WorkbenchSplit.tsx:27-37` |
+| [`FramedViewSwitch`](#interface-FramedViewSwitch) | function | ×1 | ×1 | The view switch in a framed document's bar, without split. | `src/frontend/features/workbench/WorkbenchSplit.tsx:108-112` |
+| [`PageResizeHandles`](#interface-PageResizeHandles) | function | ×1 | ×1 | Strips on both edges of a single page: dragging resizes it symmetrically, a double click restores the default. | `src/frontend/features/workbench/WorkbenchSplit.tsx:68-95` |
+| [`WorkbenchView`](#interface-WorkbenchView) | type | ×1 | ×2 |  | `src/frontend/features/workbench/WorkbenchSplit.tsx:15` |
+| [`WorkbenchViewSwitch`](#interface-WorkbenchViewSwitch) | function | ×1 | ×1 |  | `src/frontend/features/workbench/WorkbenchSplit.tsx:103-105` |
+| [`usePaneLayout`](#interface-usePaneLayout) | function | ×1 | ×1 | The page layout in the split area of `areaRef`. `resize` sets a single view's page width, null in split view or a frame. | `src/frontend/features/workbench/WorkbenchSplit.tsx:52-65` |
+| [`PageResize`](#interface-PageResize) | interface | ×0 | ×0 |  | `src/frontend/features/workbench/WorkbenchSplit.tsx:45-49` |
+| [`WorkbenchSide`](#interface-WorkbenchSide) | type | ×0 | ×0 |  | `src/frontend/features/workbench/WorkbenchSplit.tsx:24` |
 
 <a id="interface-PaneLayout"></a>
 
-**`PaneLayout`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:21-25` · type · ×2 files · ×3 uses
+**`PaneLayout`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:18-22` · type · ×2 files · ×3 uses
 
 ```tsx
 export type PaneLayout
 ```
 
-Where the editor and the rendered file sit in their panes: same width, same top edge, `height` is the editor's.
+Shared by the editor's and the rendered page: same width and top edge, `height` is the editor's.
 
 <a id="interface-useWorkbenchView"></a>
 
-**`useWorkbenchView`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:31-41` · function · ×2 files · ×2 uses
+**`useWorkbenchView`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:27-37` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useWorkbenchView(isFramed = false): [WorkbenchView, (view: WorkbenchView) => void, (side: WorkbenchSide) => void]
 ```
 
-The view, remembered on this device for every workbench tab, and `show(side)`, which brings `side` back when the view hides it. A framed document has a view of its own, without the split.
+The view, remembered on this device, and `show(side)` to bring a hidden side back. A framed document has its own view, without split.
 
 <a id="interface-FramedViewSwitch"></a>
 
-**`FramedViewSwitch`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:125-129` · function · ×1 files · ×1 uses
+**`FramedViewSwitch`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:108-112` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FramedViewSwitch({ view, onChange }: { view: WorkbenchView; onChange: (view: WorkbenchView) => void })
 ```
 
-The switch of a framed document's bar: Neovim or the rendered file.
+The view switch in a framed document's bar, without split.
 
 <a id="interface-PageResizeHandles"></a>
 
-**`PageResizeHandles`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:83-111` · function · ×1 files · ×1 uses
+**`PageResizeHandles`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:68-95` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PageResizeHandles({ layout, resize }: { layout: PaneLayout; resize: PageResize })
 ```
 
-Strips on both edges of a single-pane page, styled like the sidebars' resize edge,: dragging either resizes the centered page symmetrically, a double click restores the default. Fills its positioned parent.
+Strips on both edges of a single page: dragging resizes it symmetrically, a double click restores the default.
 
 <a id="interface-WorkbenchView"></a>
 
-**`WorkbenchView`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:18` · type · ×1 files · ×2 uses
+**`WorkbenchView`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:15` · type · ×1 files · ×2 uses
 
 ```tsx
 export type WorkbenchView
 ```
 
-What the editor and rendered file split shows: one pane or both side by side.
-
 <a id="interface-WorkbenchViewSwitch"></a>
 
-**`WorkbenchViewSwitch`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:120-122` · function · ×1 files · ×1 uses
+**`WorkbenchViewSwitch`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:103-105` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorkbenchViewSwitch({ view, onChange }: { view: WorkbenchView; onChange: (view: WorkbenchView) => void })
 ```
 
-Top-bar switch between editor only, both side by side, and the rendered file only.
-
 <a id="interface-usePaneLayout"></a>
 
-**`usePaneLayout`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:67-80` · function · ×1 files · ×1 uses
+**`usePaneLayout`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:52-65` · function · ×1 files · ×1 uses
 
 ```tsx
 export function usePaneLayout(areaRef: RefObject<HTMLElement | null>, view: WorkbenchView, isFramed = false): { layout: PaneLayout; resize: PageResize | null }
 ```
 
-Where Neovim and the rendered file sit in a pane of the split in `areaRef`: same width, same top edge.
-
-- Split view: each page fills its half up to the PDF viewer's `RENDER_WIDTH` cap, centered, so opening a side panel only changes the width
-- Single view: the page may be dragged wider or narrower (`resize`, remembered on this device for both single views); without a chosen width it is the split's default
-- `height` ends `PANE_BOTTOM_PX` above the bottom, the rendered pane scrolls inside it
-- `isFramed`: the pane fills its frame without margins
+The page layout in the split area of `areaRef`. `resize` sets a single view's page width, null in split view or a frame.
 
 <a id="interface-PageResize"></a>
 
-**`PageResize`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:51-57` · interface · ×0 files · ×0 uses
+**`PageResize`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:45-49` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PageResize
 ```
 
-What the page-edge handles of a single-pane view do.
-
 <a id="interface-WorkbenchSide"></a>
 
-**`WorkbenchSide`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:28` · type · ×0 files · ×0 uses
+**`WorkbenchSide`** · `src/frontend/features/workbench/WorkbenchSplit.tsx:24` · type · ×0 files · ×0 uses
 
 ```tsx
 export type WorkbenchSide
 ```
-
-One of the split's two panes: Neovim's page or the rendered file.

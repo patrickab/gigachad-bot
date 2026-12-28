@@ -58,26 +58,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionInbox`](#interface-SessionInbox) | function | ×1 | ×1 | Lists the sessions pinned, waiting for the user, unread, running, under review or merge, with a wave at work or… | `src/frontend/features/pi/SessionInbox.tsx:86-155` |
-| [`inboxOrder`](#interface-inboxOrder) | function | ×1 | ×1 | The inbox's rows in the order the sidebar lists them, for keys that step through it. Computed when asked from what is… | `src/frontend/features/pi/SessionInbox.tsx:63-83` |
+| [`SessionInbox`](#interface-SessionInbox) | function | ×1 | ×1 | Unarchived sessions only, newest first in each group; nothing without one. | `src/frontend/features/pi/SessionInbox.tsx:79-148` |
+| [`inboxOrder`](#interface-inboxOrder) | function | ×1 | ×1 | The inbox's rows in the sidebar's order, from what is already held; a list never read is read once. | `src/frontend/features/pi/SessionInbox.tsx:56-76` |
 
 <a id="interface-SessionInbox"></a>
 
-**`SessionInbox`** · `src/frontend/features/pi/SessionInbox.tsx:86-155` · function · ×1 files · ×1 uses
+**`SessionInbox`** · `src/frontend/features/pi/SessionInbox.tsx:79-148` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem) => void })
 ```
 
-Lists the sessions pinned, waiting for the user, unread, running, under review or merge, with a wave at work or unmerged work, or changed within `INBOX_AGE_MS`, none archived, newest first in each group; nothing without one.
+Unarchived sessions only, newest first in each group; nothing without one.
 
 <a id="interface-inboxOrder"></a>
 
-**`inboxOrder`** · `src/frontend/features/pi/SessionInbox.tsx:63-83` · function · ×1 files · ×1 uses
+**`inboxOrder`** · `src/frontend/features/pi/SessionInbox.tsx:56-76` · function · ×1 files · ×1 uses
 
 ```tsx
 export async function inboxOrder(): Promise<SessionRow[]>
 ```
 
-The inbox's rows in the order the sidebar lists them, for keys that step through it.
-Computed when asked from what is already held, so nothing polls for it; only a list never read yet is read once.
+The inbox's rows in the sidebar's order, from what is already held; a list never read is read once.

@@ -36,21 +36,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`saveChat`](#interface-saveChat) | function | ×3 | ×3 | Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise.… | `src/frontend/lib/client/api/projects.ts:82-90` |
-| [`addProjectCard`](#interface-addProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:42-45` |
-| [`createProject`](#interface-createProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:25-27` |
-| [`deleteProject`](#interface-deleteProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:29-32` |
-| [`deleteProjectCard`](#interface-deleteProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:52-55` |
-| [`listProjects`](#interface-listProjects) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:13-16` |
-| [`loadProject`](#interface-loadProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:21-23` |
-| [`moveProjectCard`](#interface-moveProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:47-50` |
-| [`renameProject`](#interface-renameProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:38-40` |
-| [`setProjectArchived`](#interface-setProjectArchived) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:34-36` |
-| [`saveProjectTab`](#interface-saveProjectTab) | function | ×0 | ×0 |  | `src/frontend/lib/client/api/projects.ts:66-76` |
+| [`saveChat`](#interface-saveChat) | function | ×3 | ×3 | Save a chat to `historyFile`, as a tab of project `projectSlug` when it belongs to that one. Resolves to the chat's new… | `src/frontend/lib/client/api/projects.ts:77-85` |
+| [`addProjectCard`](#interface-addProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:40-43` |
+| [`createProject`](#interface-createProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:23-25` |
+| [`deleteProject`](#interface-deleteProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:27-30` |
+| [`deleteProjectCard`](#interface-deleteProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:50-53` |
+| [`listProjects`](#interface-listProjects) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:11-14` |
+| [`loadProject`](#interface-loadProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:19-21` |
+| [`moveProjectCard`](#interface-moveProjectCard) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:45-48` |
+| [`renameProject`](#interface-renameProject) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:36-38` |
+| [`setProjectArchived`](#interface-setProjectArchived) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/projects.ts:32-34` |
+| [`saveProjectTab`](#interface-saveProjectTab) | function | ×0 | ×0 |  | `src/frontend/lib/client/api/projects.ts:64-71` |
 
 <a id="interface-saveChat"></a>
 
-**`saveChat`** · `src/frontend/lib/client/api/projects.ts:82-90` · function · ×3 files · ×3 uses
+**`saveChat`** · `src/frontend/lib/client/api/projects.ts:77-85` · function · ×3 files · ×3 uses
 
 ```ts
 export async function saveChat(
@@ -59,12 +59,12 @@ export async function saveChat(
 ): Promise<string>
 ```
 
-Save a chat to `historyFile`: through its project's tab when it belongs to `projectSlug`, as a plain history otherwise.
+Save a chat to `historyFile`, as a tab of project `projectSlug` when it belongs to that one.
 Resolves to the chat's new revision. With an `expectedRevision` the file no longer has, rejects with an `ApiError` of status 412.
 
 <a id="interface-addProjectCard"></a>
 
-**`addProjectCard`** · `src/frontend/lib/client/api/projects.ts:42-45` · function · ×1 files · ×1 uses
+**`addProjectCard`** · `src/frontend/lib/client/api/projects.ts:40-43` · function · ×1 files · ×1 uses
 
 ```ts
 export async function addProjectCard(name: string, title: string, description: string = "", state: string = "backlog"): Promise<KanbanCard>
@@ -72,7 +72,7 @@ export async function addProjectCard(name: string, title: string, description: s
 
 <a id="interface-createProject"></a>
 
-**`createProject`** · `src/frontend/lib/client/api/projects.ts:25-27` · function · ×1 files · ×1 uses
+**`createProject`** · `src/frontend/lib/client/api/projects.ts:23-25` · function · ×1 files · ×1 uses
 
 ```ts
 export async function createProject(name: string): Promise<ProjectData>
@@ -80,7 +80,7 @@ export async function createProject(name: string): Promise<ProjectData>
 
 <a id="interface-deleteProject"></a>
 
-**`deleteProject`** · `src/frontend/lib/client/api/projects.ts:29-32` · function · ×1 files · ×1 uses
+**`deleteProject`** · `src/frontend/lib/client/api/projects.ts:27-30` · function · ×1 files · ×1 uses
 
 ```ts
 export async function deleteProject(name: string): Promise<void>
@@ -88,7 +88,7 @@ export async function deleteProject(name: string): Promise<void>
 
 <a id="interface-deleteProjectCard"></a>
 
-**`deleteProjectCard`** · `src/frontend/lib/client/api/projects.ts:52-55` · function · ×1 files · ×1 uses
+**`deleteProjectCard`** · `src/frontend/lib/client/api/projects.ts:50-53` · function · ×1 files · ×1 uses
 
 ```ts
 export async function deleteProjectCard(name: string, cardId: string): Promise<void>
@@ -96,7 +96,7 @@ export async function deleteProjectCard(name: string, cardId: string): Promise<v
 
 <a id="interface-listProjects"></a>
 
-**`listProjects`** · `src/frontend/lib/client/api/projects.ts:13-16` · function · ×1 files · ×1 uses
+**`listProjects`** · `src/frontend/lib/client/api/projects.ts:11-14` · function · ×1 files · ×1 uses
 
 ```ts
 export async function listProjects(signal?: AbortSignal): Promise<ProjectListItem[]>
@@ -104,7 +104,7 @@ export async function listProjects(signal?: AbortSignal): Promise<ProjectListIte
 
 <a id="interface-loadProject"></a>
 
-**`loadProject`** · `src/frontend/lib/client/api/projects.ts:21-23` · function · ×1 files · ×1 uses
+**`loadProject`** · `src/frontend/lib/client/api/projects.ts:19-21` · function · ×1 files · ×1 uses
 
 ```ts
 export async function loadProject(name: string): Promise<ProjectData>
@@ -112,7 +112,7 @@ export async function loadProject(name: string): Promise<ProjectData>
 
 <a id="interface-moveProjectCard"></a>
 
-**`moveProjectCard`** · `src/frontend/lib/client/api/projects.ts:47-50` · function · ×1 files · ×1 uses
+**`moveProjectCard`** · `src/frontend/lib/client/api/projects.ts:45-48` · function · ×1 files · ×1 uses
 
 ```ts
 export async function moveProjectCard(name: string, cardId: string, state: string): Promise<KanbanCard>
@@ -120,7 +120,7 @@ export async function moveProjectCard(name: string, cardId: string, state: strin
 
 <a id="interface-renameProject"></a>
 
-**`renameProject`** · `src/frontend/lib/client/api/projects.ts:38-40` · function · ×1 files · ×1 uses
+**`renameProject`** · `src/frontend/lib/client/api/projects.ts:36-38` · function · ×1 files · ×1 uses
 
 ```ts
 export function renameProject(slug: string, name: string): Promise<{ name: string; slug: string; archived: boolean }>
@@ -128,7 +128,7 @@ export function renameProject(slug: string, name: string): Promise<{ name: strin
 
 <a id="interface-setProjectArchived"></a>
 
-**`setProjectArchived`** · `src/frontend/lib/client/api/projects.ts:34-36` · function · ×1 files · ×1 uses
+**`setProjectArchived`** · `src/frontend/lib/client/api/projects.ts:32-34` · function · ×1 files · ×1 uses
 
 ```ts
 export async function setProjectArchived(slug: string, archived: boolean): Promise<void>
@@ -136,7 +136,7 @@ export async function setProjectArchived(slug: string, archived: boolean): Promi
 
 <a id="interface-saveProjectTab"></a>
 
-**`saveProjectTab`** · `src/frontend/lib/client/api/projects.ts:66-76` · function · ×0 files · ×0 uses
+**`saveProjectTab`** · `src/frontend/lib/client/api/projects.ts:64-71` · function · ×0 files · ×0 uses
 
 ```ts
 export async function saveProjectTab(name: string, filename: string, messages: Message[], opts: SaveProjectTabOptions = {}): Promise<SavedTab>

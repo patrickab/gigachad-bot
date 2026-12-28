@@ -1,10 +1,9 @@
-// The model requests Pi's session file holds, read as for a session that ran before: a retried attempt Pi omitted
-// from the model's context still counts, and a request without reported usage has none.
 import { expect, test } from "bun:test";
 import type { SessionId } from "harness-bridge";
 
+import { TURN_MARKER_TYPE } from "../../src/pi/piExtension";
 import type { PiAssistantMessage, PiEntry, PiStopReason } from "../../src/pi/sessionFile";
-import { readConversation, TURN_MARKER_TYPE } from "../../src/pi/transcriptItems";
+import { readConversation } from "../../src/pi/transcriptItems";
 
 const ASKED_AT = Date.parse("2026-01-01T00:00:00.000Z");
 const ENDED_AT = "2026-01-01T00:00:05.000Z";

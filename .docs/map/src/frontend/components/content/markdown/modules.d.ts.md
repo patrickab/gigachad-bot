@@ -1,6 +1,6 @@
 # `src/frontend/components/content/markdown/modules.d.ts`
 
-Types for the untyped Turndown plugin of `selectionToMarkdown.ts`.
+Declares the Turndown plugin that ships no types.
 
 ## Directory
 

@@ -96,7 +96,7 @@ Verdicts: keep | replace by a named Pi feature | simplify | remove. "Lines" is t
 | `src/pi/agentDir.ts` | 110 → 119 | keep | Pi has no settings or MCP-config flag; the agent dir is its only isolation (`src/config.ts:637-643`) | 0 | links the user's `bin`, so `fd` / `rg` are not downloaded again at every start (`7e9b1ad`) |
 | `src/pi/catalogue.ts` | 609 → 628 | keep | `listAll` full parse (SM:804-894), subdirectories only (SM:2002-2016); measured above | 8 | blank `session_info` name read as cleared (SM:836-838) and comment at `:14-15` corrected (`1363d25`); a turn-handled record ends its turn (`0808b61`); `updatedAt` ignores Pi's `usage` entries, index version 4 (`81616e3`) |
 | `src/pi/client.ts` | 437 | keep | no daemon or resume in Pi (AS:1508-1518) | 0 | — |
-| `src/pi/contextEdits.ts` | 319 → 318 | keep | reads pi-context-prune records, which Pi does not interpret | 1 | characters-per-token rule taken from `src/contextBreakdown.ts` (`8c75f91`) |
+| `src/pi/contextEdits.ts` | 319 → 318 | keep | reads pi-context-prune records, which Pi does not interpret | 1 | characters-per-token rule taken from `src/contextBreakdown.ts`, now `src/pi/contextBreakdown.ts` (`8c75f91`) |
 | `src/pi/definition.ts` | 225 → 236 | keep | MCP name rule `packages/mcp/src/config.ts:51, 63`; `-`/`_` clash `src/extensions/mcp/config.ts:120-122` | 0 | MCP server names checked by Pi's rule (`7e9b1ad`) |
 | `src/pi/engine.ts` | 342 → 322 | simplify | `setAgent` is a built-in group (`service/sessionMethods.ts:65`), so `SERVED_METHODS` / `notBuilt` (lines 86, 260 and 283-285 before the wave) never fired | 20 (estimate was ≈25) | dead guards removed: `SERVED_METHODS`, `notBuilt` and the capability checks before each call, since every group is built (`585722d`) |
 | `src/pi/files.ts` | new: 56 | keep | engine file helpers | −56 | the one home of `NEWLINE`, write-by-rename and read-unless-missing (`8c75f91`) |
@@ -113,7 +113,7 @@ Verdicts: keep | replace by a named Pi feature | simplify | remove. "Lines" is t
 | `src/pi/transcriptItems.ts` | 479 → 493 | keep | Pi has no turn or item model. About 12 lines restate `calculateContextTokens`, which only a runtime import would replace | 0 | a turn-handled record reads as a completed turn with zero usage (`0808b61`) |
 | `service/checkpoints.ts` | 246 | keep | `branch()` moves the leaf in memory only (SM:1629-1634); the leaf on load is the last line (SM:1124-1134) | 0 | — |
 | `service/commands.ts` | 72 | keep | thin over `get_commands` | 0 | — |
-| `service/contextEdits.ts` | 13 | keep | declares a capability only | 0 | — |
+| `service/contextEdits.ts` | 13 | removed since the audit | declared a capability only, which `wire/operations.ts` declares | 0 | — |
 | `service/contextUsage.ts` | 115 | keep | `get_session_stats.contextUsage` is an estimate over the projected context (AS:4546), a different measure | 0 | — |
 | `service/dialogs.ts` | 276 | keep | documented protocol (`docs/rpc-extension-ui.md`) | 0 | — |
 | `service/eventLog.ts` | 225 | keep | question 4 | 0 | file helpers from `files.ts`, 10 lines out and 10 in (`8c75f91`) |
@@ -136,14 +136,14 @@ Verdicts: keep | replace by a named Pi feature | simplify | remove. "Lines" is t
 | `service/sessionMethods.ts` | 155 → 156 | keep | engine registry | −1 | header comment: a group may name no method (`585722d`) |
 | `service/sessions.ts` | 554 → 581 | keep | engine session state; writes the header eagerly, which Pi loads (SM:1053-1075) | 7 | file helpers from `files.ts` (`8c75f91`); a turn's result resolves only after the session's closing `session.updated` is logged, and a failed look for outside entries no longer holds the turn's end and its writer lock (`e1b0602`) |
 | `service/setAgent.ts` | 34 → 40 | keep | engine setup store | 0 | closes the session's idle Pi process (`1f8877c`) |
-| `service/structuredOutput.ts` | 10 | keep | declares a capability only | 0 | — |
+| `service/structuredOutput.ts` | 10 | removed since the audit | declared a capability only, which `wire/operations.ts` declares | 0 | — |
 | `service/toolHooks.ts` | 239 → 244 | keep | Pi expands `file://` paths (`src/utils/paths.ts:128-130`, through `resolvePath` `:135-139`) | 8 | `writes` names the file Pi writes: `~`, `~/` and `file://` expanded as Pi does, `@` kept, a malformed URL `unknown` (`8ed1608`); file helpers from `files.ts` (`8c75f91`) |
 | `service/turnControl.ts` | 276 → 278 | keep | steer via `prompt` + `streamingBehavior`; `clear_queue` before `abort` (`docs/rpc-commands.md:128`) | 0 | a cancelled turn's waiters hear of its end after the session's announcement (`e1b0602`) |
 | `service/writerLock.ts` | 135 → 124 | keep | no session lock in Pi (SM:1208, 1218) | 11 | file helpers from `files.ts` (`8c75f91`) |
 
 `service/` = `src/pi/service/`. The audit also found duplicated helpers inside `src/pi` beyond the simplify rows: `NEWLINE = 0x0a` in three files and the write-beside-then-rename pattern in seven. `8c75f91` moved both into `src/pi/files.ts`, with a read that answers `undefined` for a missing file; no copy is left in `src/pi`. Left separate on purpose: the catalogue's index load (`catalogue.ts`), which also treats `ENOTDIR` as missing. Measured: `src/pi` counted 8,931 lines before `8c75f91` and 8,926 after it, `files.ts` included.
 
-Total: 0 lines replaced by Pi features; 24 lines saved net by the cleanup (`585722d`: 20 out of `engine.ts`, 1 comment line into `service/sessionMethods.ts`; `8c75f91`: 5), against about 35 estimated. Outside `src/pi`, `8c75f91` moved the characters-per-token rule into `src/contextBreakdown.ts` (1 line more there).
+Total: 0 lines replaced by Pi features; 24 lines saved net by the cleanup (`585722d`: 20 out of `engine.ts`, 1 comment line into `service/sessionMethods.ts`; `8c75f91`: 5), against about 35 estimated. Outside `src/pi`, `8c75f91` moved the characters-per-token rule into `src/contextBreakdown.ts`, now `src/pi/contextBreakdown.ts` (1 line more there).
 
 ## Where the engine relies on undocumented or contradicted Pi behaviour
 

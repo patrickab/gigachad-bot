@@ -1,4 +1,3 @@
-// The `review_fix_merge`, `merge_now`, `hold_merge`, `resume_merge` and `request_worktree` tools (src/tools/workspace.ts), and which roles offer them.
 import { afterEach, expect, test } from "bun:test";
 import { readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -62,7 +61,6 @@ test("merge_now answers a refusal of the backend as an error", async () => {
   expect(await callTool("merge_now")).toEqual({ isError: true, text: "still busy" });
 });
 
-/** The backend's worktree route as contract reading-session gives it, answering `response`; `requests` holds path and body of each call. */
 function fakeWorktreeRoute(response: () => Response) {
   const requests: unknown[] = [];
   const backend = Bun.serve({

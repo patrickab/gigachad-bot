@@ -36,19 +36,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HarnessItem`](#interface-HarnessItem) | type | ×2 | ×3 |  | `src/frontend/features/threads/renderers.ts:10` |
-| [`registerItemRenderer`](#interface-registerItemRenderer) | function | ×2 | ×2 | Render harness items matching `match` with `render`, ahead of every earlier registration. | `src/frontend/features/threads/renderers.ts:30-32` |
-| [`registerUiPartRenderer`](#interface-registerUiPartRenderer) | function | ×2 | ×6 | Render UI-only parts of `tool` with `render`, in place of an earlier registration of that tool. | `src/frontend/features/threads/renderers.ts:41-43` |
-| [`UiPartItem`](#interface-UiPartItem) | type | ×1 | ×1 |  | `src/frontend/features/threads/renderers.ts:11` |
-| [`renderHarnessItem`](#interface-renderHarnessItem) | function | ×1 | ×1 | `item` through the last renderer matching it, which gets `fallback` as `next`; `fallback()` without one. | `src/frontend/features/threads/renderers.ts:35-38` |
-| [`renderUiPart`](#interface-renderUiPart) | function | ×1 | ×1 | `part` through its tool's renderer, which gets `fallback` as `next`; `fallback()` without one. | `src/frontend/features/threads/renderers.ts:46-49` |
-| [`ItemMatch`](#interface-ItemMatch) | interface | ×0 | ×0 |  | `src/frontend/features/threads/renderers.ts:13-16` |
-| [`ItemRenderer`](#interface-ItemRenderer) | type | ×0 | ×0 |  | `src/frontend/features/threads/renderers.ts:18` |
-| [`UiPartRenderer`](#interface-UiPartRenderer) | type | ×0 | ×0 |  | `src/frontend/features/threads/renderers.ts:19` |
+| [`HarnessItem`](#interface-HarnessItem) | type | ×2 | ×3 |  | `src/frontend/features/threads/renderers.ts:6` |
+| [`registerItemRenderer`](#interface-registerItemRenderer) | function | ×2 | ×2 | Render harness items matching `match` with `render`, ahead of every earlier registration. | `src/frontend/features/threads/renderers.ts:28-30` |
+| [`registerUiPartRenderer`](#interface-registerUiPartRenderer) | function | ×2 | ×6 | Render the app's own output of `tool` with `render`, in place of an earlier registration. | `src/frontend/features/threads/renderers.ts:39-41` |
+| [`UiPartItem`](#interface-UiPartItem) | type | ×1 | ×1 |  | `src/frontend/features/threads/renderers.ts:7` |
+| [`renderHarnessItem`](#interface-renderHarnessItem) | function | ×1 | ×1 | `item` as its renderer draws it, `fallback()` without one. | `src/frontend/features/threads/renderers.ts:33-36` |
+| [`renderUiPart`](#interface-renderUiPart) | function | ×1 | ×1 | `part` as its renderer draws it, `fallback()` without one. | `src/frontend/features/threads/renderers.ts:44-47` |
+| [`ItemMatch`](#interface-ItemMatch) | interface | ×0 | ×0 |  | `src/frontend/features/threads/renderers.ts:9-13` |
+| [`ItemRenderer`](#interface-ItemRenderer) | type | ×0 | ×0 | Draws an item, or answers `next()` for the default display. | `src/frontend/features/threads/renderers.ts:16` |
+| [`UiPartRenderer`](#interface-UiPartRenderer) | type | ×0 | ×0 |  | `src/frontend/features/threads/renderers.ts:17` |
 
 <a id="interface-HarnessItem"></a>
 
-**`HarnessItem`** · `src/frontend/features/threads/renderers.ts:10` · type · ×2 files · ×3 uses
+**`HarnessItem`** · `src/frontend/features/threads/renderers.ts:6` · type · ×2 files · ×3 uses
 
 ```ts
 export type HarnessItem
@@ -56,7 +56,7 @@ export type HarnessItem
 
 <a id="interface-registerItemRenderer"></a>
 
-**`registerItemRenderer`** · `src/frontend/features/threads/renderers.ts:30-32` · function · ×2 files · ×2 uses
+**`registerItemRenderer`** · `src/frontend/features/threads/renderers.ts:28-30` · function · ×2 files · ×2 uses
 
 ```ts
 export function registerItemRenderer(match: ItemMatch, render: ItemRenderer): void
@@ -66,17 +66,17 @@ Render harness items matching `match` with `render`, ahead of every earlier regi
 
 <a id="interface-registerUiPartRenderer"></a>
 
-**`registerUiPartRenderer`** · `src/frontend/features/threads/renderers.ts:41-43` · function · ×2 files · ×6 uses
+**`registerUiPartRenderer`** · `src/frontend/features/threads/renderers.ts:39-41` · function · ×2 files · ×6 uses
 
 ```ts
 export function registerUiPartRenderer(tool: string, render: UiPartRenderer): void
 ```
 
-Render UI-only parts of `tool` with `render`, in place of an earlier registration of that tool.
+Render the app's own output of `tool` with `render`, in place of an earlier registration.
 
 <a id="interface-UiPartItem"></a>
 
-**`UiPartItem`** · `src/frontend/features/threads/renderers.ts:11` · type · ×1 files · ×1 uses
+**`UiPartItem`** · `src/frontend/features/threads/renderers.ts:7` · type · ×1 files · ×1 uses
 
 ```ts
 export type UiPartItem
@@ -84,27 +84,27 @@ export type UiPartItem
 
 <a id="interface-renderHarnessItem"></a>
 
-**`renderHarnessItem`** · `src/frontend/features/threads/renderers.ts:35-38` · function · ×1 files · ×1 uses
+**`renderHarnessItem`** · `src/frontend/features/threads/renderers.ts:33-36` · function · ×1 files · ×1 uses
 
 ```ts
 export function renderHarnessItem(item: HarnessItem, fallback: () => ReactNode): ReactNode
 ```
 
-`item` through the last renderer matching it, which gets `fallback` as `next`; `fallback()` without one.
+`item` as its renderer draws it, `fallback()` without one.
 
 <a id="interface-renderUiPart"></a>
 
-**`renderUiPart`** · `src/frontend/features/threads/renderers.ts:46-49` · function · ×1 files · ×1 uses
+**`renderUiPart`** · `src/frontend/features/threads/renderers.ts:44-47` · function · ×1 files · ×1 uses
 
 ```ts
 export function renderUiPart(part: UiPartItem, fallback: () => ReactNode): ReactNode
 ```
 
-`part` through its tool's renderer, which gets `fallback` as `next`; `fallback()` without one.
+`part` as its renderer draws it, `fallback()` without one.
 
 <a id="interface-ItemMatch"></a>
 
-**`ItemMatch`** · `src/frontend/features/threads/renderers.ts:13-16` · interface · ×0 files · ×0 uses
+**`ItemMatch`** · `src/frontend/features/threads/renderers.ts:9-13` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ItemMatch
@@ -112,15 +112,17 @@ export interface ItemMatch
 
 <a id="interface-ItemRenderer"></a>
 
-**`ItemRenderer`** · `src/frontend/features/threads/renderers.ts:18` · type · ×0 files · ×0 uses
+**`ItemRenderer`** · `src/frontend/features/threads/renderers.ts:16` · type · ×0 files · ×0 uses
 
 ```ts
 export type ItemRenderer
 ```
 
+Draws an item, or answers `next()` for the default display.
+
 <a id="interface-UiPartRenderer"></a>
 
-**`UiPartRenderer`** · `src/frontend/features/threads/renderers.ts:19` · type · ×0 files · ×0 uses
+**`UiPartRenderer`** · `src/frontend/features/threads/renderers.ts:17` · type · ×0 files · ×0 uses
 
 ```ts
 export type UiPartRenderer

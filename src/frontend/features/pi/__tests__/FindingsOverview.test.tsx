@@ -9,7 +9,7 @@ import { FindingPage } from "../findings/FindingPage"
 import { FindingsOverview } from "../findings/FindingsOverview"
 import { frontThread } from "../frontThread"
 
-const client = vi.hoisted(() => ({ readFindingsPanel: vi.fn(), readFindingDetails: vi.fn(), fetchPiRepositories: vi.fn(async () => [{ name: "shop", path: "/git/shop" }]) }))
+const client = vi.hoisted(() => ({ readFindingsPanel: vi.fn(), readFindingDetails: vi.fn(), fetchPiRepositories: vi.fn(async () => [{ name: "shop", path: "/git/shop", worktrees_path: "/git/worktrees/shop" }]) }))
 vi.mock("@/lib/client", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client")>(), ...client }))
 
 const OWN_IDS = ["thread-1"]

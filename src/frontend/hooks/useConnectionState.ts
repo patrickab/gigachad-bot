@@ -1,10 +1,9 @@
-// The data layer's connection health for React: what the ambient indicators show and composers block on.
+// The health of the backend connection, as React state.
 "use client"
 
 import { useEffect, useState, useSyncExternalStore } from "react"
 import { connectionState, isBackendReachable, subscribeConnectionState, type ConnectionState } from "@/lib/client"
 
-/** Pause between two reachability checks while a stream is down. */
 const RECHECK_MS = 2_000
 
 /** The aggregate state of the data layer's streams; `open` on the server and before hydration. */
@@ -12,12 +11,7 @@ export function useConnectionState(): ConnectionState {
   return useSyncExternalStore(subscribeConnectionState, connectionState, () => "open" as const)
 }
 
-/**
- * Whether the backend itself is down, not just one stream.
- *
- * The aggregate state is the worst of all streams, so a single failing one only triggers the check: the backend counts
- * as down when it also leaves a request unanswered. Nothing is polled while every stream is up.
- */
+/** Whether the backend itself is down: a stream has dropped and a request goes unanswered too. Nothing is polled while every stream is up. */
 export function useIsBackendDown(): boolean {
   const state = useConnectionState()
   // `connecting` is a page still loading, not an outage.

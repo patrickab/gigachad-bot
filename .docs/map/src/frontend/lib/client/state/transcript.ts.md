@@ -30,6 +30,7 @@ Facts:
 - Unknown item and event types are dropped without a warning, so a newer engine does not break loading; `session.deleted` changes nothing here
 - A context fold's wire range `from`/`to` is renamed to `fromItemId`/`toItemId`, for its child folds too
 - When the engine and a tool server set the same status key, the later one wins
+- A UI-only part's item id is its index among all parts, so parts are skipped while placing, not filtered out before
 
 ## Directory
 
@@ -51,18 +52,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadThreadState`](#interface-loadThreadState) | function | ×2 | ×2 | The state of a transcript read whole (`GET /items`, `GET /checkpoints`), before any event, behind an imported thread's… | `src/frontend/lib/client/state/transcript.ts:73-82` |
-| [`applyThreadEvents`](#interface-applyThreadEvents) | function | ×1 | ×1 | `state` after `events`, in order. Returns `state` itself when `events` is empty. | `src/frontend/lib/client/state/transcript.ts:123-128` |
-| [`emptyThreadState`](#interface-emptyThreadState) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/transcript.ts:44-60` |
-| [`withCheckpoints`](#interface-withCheckpoints) | function | ×1 | ×1 | `state` with the thread's checkpoints replaced, every item's `checkpointId` set from them. | `src/frontend/lib/client/state/transcript.ts:102-106` |
-| [`withEarlierItems`](#interface-withEarlierItems) | function | ×1 | ×1 | `state` with the older page `items` in front of its items; `earlier` is what that page still leaves out. | `src/frontend/lib/client/state/transcript.ts:85-99` |
-| [`withLiveProgress`](#interface-withLiveProgress) | function | ×1 | ×1 | `state` read anew, with what only events tell (the activity, a running call's output) kept from `previous`. | `src/frontend/lib/client/state/transcript.ts:63-70` |
-| [`withToolStatusLines`](#interface-withToolStatusLines) | function | ×1 | ×2 | `state` with the thread's tool-server status lines replaced and merged into `statusLines`. | `src/frontend/lib/client/state/transcript.ts:116-120` |
-| [`withUiParts`](#interface-withUiParts) | function | ×1 | ×3 | `state` with the thread's UI-only parts replaced and placed among its items. | `src/frontend/lib/client/state/transcript.ts:109-113` |
+| [`loadThreadState`](#interface-loadThreadState) | function | ×2 | ×2 | The state of a transcript just read, behind an imported thread's `history`. | `src/frontend/lib/client/state/transcript.ts:44-53` |
+| [`applyThreadEvents`](#interface-applyThreadEvents) | function | ×1 | ×1 | `state` after `events`, in order. Returns `state` itself when `events` is empty. | `src/frontend/lib/client/state/transcript.ts:94-99` |
+| [`emptyThreadState`](#interface-emptyThreadState) | function | ×1 | ×1 |  | `src/frontend/lib/client/state/transcript.ts:15-31` |
+| [`withCheckpoints`](#interface-withCheckpoints) | function | ×1 | ×1 | `state` with the thread's checkpoints replaced, every item's `checkpointId` set from them. | `src/frontend/lib/client/state/transcript.ts:73-77` |
+| [`withEarlierItems`](#interface-withEarlierItems) | function | ×1 | ×1 | `state` with the older page `items` in front of its items; `earlier` is what that page still leaves out. | `src/frontend/lib/client/state/transcript.ts:56-70` |
+| [`withLiveProgress`](#interface-withLiveProgress) | function | ×1 | ×1 | `state` read anew, with what only events tell (the activity, a running call's output) kept from `previous`. | `src/frontend/lib/client/state/transcript.ts:34-41` |
+| [`withToolStatusLines`](#interface-withToolStatusLines) | function | ×1 | ×2 | `state` with the thread's tool-server status lines replaced and merged into `statusLines`. | `src/frontend/lib/client/state/transcript.ts:87-91` |
+| [`withUiParts`](#interface-withUiParts) | function | ×1 | ×3 | `state` with the thread's UI-only parts replaced and placed among its items. | `src/frontend/lib/client/state/transcript.ts:80-84` |
 
 <a id="interface-loadThreadState"></a>
 
-**`loadThreadState`** · `src/frontend/lib/client/state/transcript.ts:73-82` · function · ×2 files · ×2 uses
+**`loadThreadState`** · `src/frontend/lib/client/state/transcript.ts:44-53` · function · ×2 files · ×2 uses
 
 ```ts
 export function loadThreadState(
@@ -70,11 +71,11 @@ export function loadThreadState(
 ): ThreadState
 ```
 
-The state of a transcript read whole (`GET /items`, `GET /checkpoints`), before any event, behind an imported thread's `history`.
+The state of a transcript just read, behind an imported thread's `history`.
 
 <a id="interface-applyThreadEvents"></a>
 
-**`applyThreadEvents`** · `src/frontend/lib/client/state/transcript.ts:123-128` · function · ×1 files · ×1 uses
+**`applyThreadEvents`** · `src/frontend/lib/client/state/transcript.ts:94-99` · function · ×1 files · ×1 uses
 
 ```ts
 export function applyThreadEvents(state: ThreadState, threadId: string, events: readonly EngineEvent[]): ThreadState
@@ -84,7 +85,7 @@ export function applyThreadEvents(state: ThreadState, threadId: string, events: 
 
 <a id="interface-emptyThreadState"></a>
 
-**`emptyThreadState`** · `src/frontend/lib/client/state/transcript.ts:44-60` · function · ×1 files · ×1 uses
+**`emptyThreadState`** · `src/frontend/lib/client/state/transcript.ts:15-31` · function · ×1 files · ×1 uses
 
 ```ts
 export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState
@@ -92,7 +93,7 @@ export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState
 
 <a id="interface-withCheckpoints"></a>
 
-**`withCheckpoints`** · `src/frontend/lib/client/state/transcript.ts:102-106` · function · ×1 files · ×1 uses
+**`withCheckpoints`** · `src/frontend/lib/client/state/transcript.ts:73-77` · function · ×1 files · ×1 uses
 
 ```ts
 export function withCheckpoints(state: ThreadState, threadId: string, checkpoints: Checkpoint[]): ThreadState
@@ -102,7 +103,7 @@ export function withCheckpoints(state: ThreadState, threadId: string, checkpoint
 
 <a id="interface-withEarlierItems"></a>
 
-**`withEarlierItems`** · `src/frontend/lib/client/state/transcript.ts:85-99` · function · ×1 files · ×1 uses
+**`withEarlierItems`** · `src/frontend/lib/client/state/transcript.ts:56-70` · function · ×1 files · ×1 uses
 
 ```ts
 export function withEarlierItems(state: ThreadState, threadId: string, items: TranscriptItem[], earlier: EarlierItems | null): ThreadState
@@ -112,7 +113,7 @@ export function withEarlierItems(state: ThreadState, threadId: string, items: Tr
 
 <a id="interface-withLiveProgress"></a>
 
-**`withLiveProgress`** · `src/frontend/lib/client/state/transcript.ts:63-70` · function · ×1 files · ×1 uses
+**`withLiveProgress`** · `src/frontend/lib/client/state/transcript.ts:34-41` · function · ×1 files · ×1 uses
 
 ```ts
 export function withLiveProgress(state: ThreadState, threadId: string, previous: ThreadState): ThreadState
@@ -122,7 +123,7 @@ export function withLiveProgress(state: ThreadState, threadId: string, previous:
 
 <a id="interface-withToolStatusLines"></a>
 
-**`withToolStatusLines`** · `src/frontend/lib/client/state/transcript.ts:116-120` · function · ×1 files · ×2 uses
+**`withToolStatusLines`** · `src/frontend/lib/client/state/transcript.ts:87-91` · function · ×1 files · ×2 uses
 
 ```ts
 export function withToolStatusLines(state: ThreadState, threadId: string, lines: ToolStatusLine[]): ThreadState
@@ -132,7 +133,7 @@ export function withToolStatusLines(state: ThreadState, threadId: string, lines:
 
 <a id="interface-withUiParts"></a>
 
-**`withUiParts`** · `src/frontend/lib/client/state/transcript.ts:109-113` · function · ×1 files · ×3 uses
+**`withUiParts`** · `src/frontend/lib/client/state/transcript.ts:80-84` · function · ×1 files · ×3 uses
 
 ```ts
 export function withUiParts(state: ThreadState, threadId: string, parts: UiPart[]): ThreadState

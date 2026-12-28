@@ -34,8 +34,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useHarnessCatalog`](#interface-useHarnessCatalog) | function | ×4 | ×5 | The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`). | `src/frontend/features/threads/threadLists.ts:13-16` |
-| [`useHarnesses`](#interface-useHarnesses) | function | ×2 | ×2 | Every harness and its models, empty until read: feeds the model picker, `capabilities` gate optional controls. | `src/frontend/features/threads/threadLists.ts:8-10` |
+| [`useHarnessCatalog`](#interface-useHarnessCatalog) | function | ×4 | ×5 | Every harness with the state of the read; `isSettled` once it answered or failed. | `src/frontend/features/threads/threadLists.ts:13-16` |
+| [`useHarnesses`](#interface-useHarnesses) | function | ×2 | ×2 | Every harness, empty until read. | `src/frontend/features/threads/threadLists.ts:8-10` |
 
 <a id="interface-useHarnessCatalog"></a>
 
@@ -45,7 +45,7 @@ Facts:
 export function useHarnessCatalog(): { harnesses: Harness[]; error: string | null; isSettled: boolean }
 ```
 
-The harness catalog with its read's state: `isSettled` once it answered a value or failed (`error`).
+Every harness with the state of the read; `isSettled` once it answered or failed.
 
 <a id="interface-useHarnesses"></a>
 
@@ -55,4 +55,4 @@ The harness catalog with its read's state: `isSettled` once it answered a value 
 export function useHarnesses(): Harness[]
 ```
 
-Every harness and its models, empty until read: feeds the model picker, `capabilities` gate optional controls.
+Every harness, empty until read.

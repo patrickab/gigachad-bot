@@ -1,9 +1,3 @@
-"""The `imported_threads` record and the original files behind it.
-
-- A record is found by thread and by its original's session id and is gone with the thread's ownership
-- Lists open only the originals of listed threads, and parse a file again only after it changed
-"""
-
 import json
 from pathlib import Path
 

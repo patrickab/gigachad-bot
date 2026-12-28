@@ -10,6 +10,7 @@ Consumes:
 Provides:
 - An abortable stream iterated event by event
 - A report of every event to the platform, for the performance records
+- `UnansweredRequestError` when no answer came: the transport's retries are used up, so a caller must not repeat the request; a plain `TypeError` means the stream broke after it was answered
 
 Facts:
 - The request starts when the stream is created, not when it is first iterated
@@ -37,13 +38,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SSEStreamResult`](#interface-SSEStreamResult) | interface | ×3 | ×3 |  | `src/frontend/lib/client/http/sse.ts:10-13` |
-| [`SSEEvent`](#interface-SSEEvent) | interface | ×1 | ×1 |  | `src/frontend/lib/client/http/sse.ts:5-8` |
-| [`createSSEStream`](#interface-createSSEStream) | function | ×1 | ×1 | POST-based SSE (EventSource cannot POST): `open` sends the request. Aborting cancels it. Iteration throws on non-2xx. | `src/frontend/lib/client/http/sse.ts:39-86` |
+| [`SSEStreamResult`](#interface-SSEStreamResult) | interface | ×3 | ×3 |  | `src/frontend/lib/client/http/sse.ts:9-12` |
+| [`SSEEvent`](#interface-SSEEvent) | interface | ×1 | ×1 |  | `src/frontend/lib/client/http/sse.ts:4-7` |
+| [`UnansweredRequestError`](#interface-UnansweredRequestError) | class | ×1 | ×1 | No answer came to the request that opens a stream: a stream that breaks once answered throws a plain `TypeError`. | `src/frontend/lib/client/http/sse.ts:15` |
+| [`createSSEStream`](#interface-createSSEStream) | function | ×1 | ×1 | Streams the events of the response `open` requests at once. Iteration throws on a non-2xx and on a broken connection. | `src/frontend/lib/client/http/sse.ts:46-93` |
 
 <a id="interface-SSEStreamResult"></a>
 
-**`SSEStreamResult`** · `src/frontend/lib/client/http/sse.ts:10-13` · interface · ×3 files · ×3 uses
+**`SSEStreamResult`** · `src/frontend/lib/client/http/sse.ts:9-12` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface SSEStreamResult
@@ -51,18 +53,28 @@ export interface SSEStreamResult
 
 <a id="interface-SSEEvent"></a>
 
-**`SSEEvent`** · `src/frontend/lib/client/http/sse.ts:5-8` · interface · ×1 files · ×1 uses
+**`SSEEvent`** · `src/frontend/lib/client/http/sse.ts:4-7` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SSEEvent
 ```
 
+<a id="interface-UnansweredRequestError"></a>
+
+**`UnansweredRequestError`** · `src/frontend/lib/client/http/sse.ts:15` · class · ×1 files · ×1 uses
+
+```ts
+export class UnansweredRequestError extends TypeError
+```
+
+No answer came to the request that opens a stream: a stream that breaks once answered throws a plain `TypeError`.
+
 <a id="interface-createSSEStream"></a>
 
-**`createSSEStream`** · `src/frontend/lib/client/http/sse.ts:39-86` · function · ×1 files · ×1 uses
+**`createSSEStream`** · `src/frontend/lib/client/http/sse.ts:46-93` · function · ×1 files · ×1 uses
 
 ```ts
 export function createSSEStream(open: (signal: AbortSignal) => Promise<Response>): SSEStreamResult
 ```
 
-POST-based SSE (EventSource cannot POST): `open` sends the request. Aborting cancels it. Iteration throws on non-2xx.
+Streams the events of the response `open` requests at once. Iteration throws on a non-2xx and on a broken connection.

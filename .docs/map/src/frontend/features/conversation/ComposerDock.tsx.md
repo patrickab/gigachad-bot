@@ -1,6 +1,6 @@
 # `src/frontend/features/conversation/ComposerDock.tsx`
 
-Floats the message box of a chat or agent thread over its conversation: at the bottom, or lifted under a greeting while…
+Floats the message box over its conversation: at the bottom, or lifted under a greeting while it is empty.
 
 ## Directory
 
@@ -20,40 +20,35 @@ Floats the message box of a chat or agent thread over its conversation: at the b
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ComposerDock`](#interface-ComposerDock) | function | ×3 | ×6 | The composer `children` floating at the bottom of `dock`'s column, with the greeting above it while lifted. The dock… | `src/frontend/features/conversation/ComposerDock.tsx:68-87` |
-| [`useComposerDock`](#interface-useComposerDock) | function | ×3 | ×3 | The layout of a conversation column's floating composer, shared by chats and Pi sessions. | `src/frontend/features/conversation/ComposerDock.tsx:39-65` |
-| [`ComposerDockLayout`](#interface-ComposerDockLayout) | interface | ×0 | ×0 | Where a conversation column's floating composer sits, from `useComposerDock`. | `src/frontend/features/conversation/ComposerDock.tsx:21-30` |
+| [`ComposerDock`](#interface-ComposerDock) | function | ×3 | ×6 | The composer `children` floating in `dock`'s column; every box in it must set `pointer-events-auto`. `animate` eases… | `src/frontend/features/conversation/ComposerDock.tsx:60-79` |
+| [`useComposerDock`](#interface-useComposerDock) | function | ×3 | ×3 | The layout of a conversation's floating composer; `empty` lifts it under the greeting and anchors the ambient backdrop… | `src/frontend/features/conversation/ComposerDock.tsx:31-57` |
+| [`ComposerDockLayout`](#interface-ComposerDockLayout) | interface | ×0 | ×0 |  | `src/frontend/features/conversation/ComposerDock.tsx:17-25` |
 
 <a id="interface-ComposerDock"></a>
 
-**`ComposerDock`** · `src/frontend/features/conversation/ComposerDock.tsx:68-87` · function · ×3 files · ×6 uses
+**`ComposerDock`** · `src/frontend/features/conversation/ComposerDock.tsx:60-79` · function · ×3 files · ×6 uses
 
 ```tsx
 export function ComposerDock({ dock, animate = false, children }: { dock: ComposerDockLayout; animate?: boolean; children: ReactNode })
 ```
 
-The composer `children` floating at the bottom of `dock`'s column, with the greeting above it while lifted. The dock takes no pointer events itself: every box in it sets `pointer-events-auto`. `animate` eases its move to the bottom (a first send).
+The composer `children` floating in `dock`'s column; every box in it must set `pointer-events-auto`. `animate` eases its move.
 
 <a id="interface-useComposerDock"></a>
 
-**`useComposerDock`** · `src/frontend/features/conversation/ComposerDock.tsx:39-65` · function · ×3 files · ×3 uses
+**`useComposerDock`** · `src/frontend/features/conversation/ComposerDock.tsx:31-57` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useComposerDock(empty: boolean): ComposerDockLayout
 ```
 
-The layout of a conversation column's floating composer, shared by chats and Pi sessions.
-
-- The turns scroll on under the composer, `paddingBottom` keeps the last one clear of it, also while the composer is hidden
-- A conversation known to be `empty` lifts the composer to just below the column's middle, under the greeting. A loading one keeps it at the bottom
-- A lifted composer anchors the ambient backdrop's scene: the horizon just below its box, the light behind the box's middle
+The layout of a conversation's floating composer; `empty` lifts it under the greeting and anchors the ambient backdrop to it.
+A conversation still loading must not count as `empty`.
 
 <a id="interface-ComposerDockLayout"></a>
 
-**`ComposerDockLayout`** · `src/frontend/features/conversation/ComposerDock.tsx:21-30` · interface · ×0 files · ×0 uses
+**`ComposerDockLayout`** · `src/frontend/features/conversation/ComposerDock.tsx:17-25` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ComposerDockLayout
 ```
-
-Where a conversation column's floating composer sits, from `useComposerDock`.

@@ -30,7 +30,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RemoteJupyterHost`](#interface-RemoteJupyterHost) | class | ×1 | ×6 | `JupyterHost` in the Jupyter service, safe to call from any thread. | `src/lib/host_programs/jupyter_service.py:56-157` |
+| [`RemoteJupyterHost`](#interface-RemoteJupyterHost) | class | ×1 | ×1 | `JupyterHost` in the Jupyter service, safe to call from any thread. | `src/lib/host_programs/jupyter_service.py:56-157` |
 | [`SOCKET_VARIABLE`](#interface-SOCKET_VARIABLE) | constant | ×0 | ×0 |  | `src/lib/host_programs/jupyter_service.py:32` |
 | [`aclose`](#interface-aclose) | function | ×0 | ×0 |  | `src/lib/host_programs/jupyter_service.py:177-181` |
 | [`host`](#interface-host) | function | ×0 | ×0 |  | `src/lib/host_programs/jupyter_service.py:169-174` |
@@ -38,7 +38,7 @@ Facts:
 
 <a id="interface-RemoteJupyterHost"></a>
 
-**`RemoteJupyterHost`** · `src/lib/host_programs/jupyter_service.py:56-157` · class · ×1 files · ×6 uses
+**`RemoteJupyterHost`** · `src/lib/host_programs/jupyter_service.py:56-157` · class · ×1 files · ×1 uses
 
 ```python
 class RemoteJupyterHost

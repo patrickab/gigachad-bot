@@ -1,17 +1,10 @@
-/**
- * The command line of the exploration plugin, reached as `memory-store exploration ...` through `ts/cli/main.ts`.
- * - `add` and `list` run the tool a finder gets from `index.ts`, so shell and tool meet the same refusals and answers
- * - `brief` and `explain` let a caller run an explainer itself: its request, then what its report does. Each `explain`
- *   stores under a name of its own, by which a report applied twice is told from a second check
- * - `settle`, `close` and `reopen` have no tool: they call the library of `index.ts`, for many findings in one append
- * - Data is one JSON object, never a flag per field: a problem holds backticks and quotes, which break in a shell
- */
+/** The command line `memory-store exploration ...`: start an exploration, add, check, close and report its findings. */
 import { randomUUID } from "node:crypto";
 import { parseArgs } from "node:util";
 import { MemoryStoreError } from "../plugin-kit.ts";
 import {
   applyExplainerReport, explainerBrief, explorationTool, isJudgementDue, leftToCleanUp, readFindings, renderOverview, renderReport, reopenFindings,
-  resolveFindings, startExploration, type ExplainerReport, type ExplainerRun, type ExplorationStart, type Resolution,
+  resolveFindings, startExploration, type ExplainerRun, type Resolution,
 } from "./index.ts";
 
 const USAGE = `usage:
@@ -93,7 +86,7 @@ async function readData({ values, readStdin }: Invocation): Promise<Record<strin
   return data as Record<string, unknown>;
 }
 
-/** Runs one call of the finder's tool on the findings; throws CommandError with the tool's refusal. */
+/** Runs the finder's tool; throws CommandError with its refusal. */
 async function callTool({ exploration, values }: Invocation, params: Record<string, unknown>): Promise<string> {
   const tool = await explorationTool(exploration, "finder", { root: values.root });
   const answer = await tool.execute("cli", { record: "finding", ...params });
@@ -102,7 +95,6 @@ async function callTool({ exploration, values }: Invocation, params: Record<stri
   return `${answerText}\n`;
 }
 
-/** Resolves every finding named and answers which; only a closed one needs no commit. */
 async function resolveNamed({ exploration, findingIds, values }: Invocation, resolution: Resolution["resolution"], done: string): Promise<string> {
   if (values.reason === undefined) throw new UsageError(`${done === "closed" ? "close" : "settle"} needs --reason <text>`);
   if (resolution !== "dropped" && values.commit === undefined) throw new UsageError("settle needs --commit <commit>");
@@ -128,8 +120,7 @@ const COMMANDS: Record<string, Command> = {
     findingIds: [0, 0], options: ["data"],
     run: async (invocation) => {
       const { exploration, values } = invocation;
-      // startExploration checks the fields itself.
-      await startExploration(exploration, (await readData(invocation)) as ExplorationStart, { root: values.root });
+      await startExploration(exploration, await readData(invocation), { root: values.root });
       return `exploration ${exploration} started\n`;
     },
   },
@@ -160,8 +151,7 @@ const COMMANDS: Record<string, Command> = {
     findingIds: [1, Infinity], options: ["commit", "clean-up", "data"],
     run: async (invocation) => {
       const run = explainerRun(invocation);
-      // applyExplainerReport checks the report itself.
-      const report = (await readData(invocation)) as unknown as ExplainerReport;
+      const report = await readData(invocation);
       const { missed, refused } = await applyExplainerReport(run, report, `explainer:${randomUUID()}`, { root: invocation.values.root });
       const unused = [
         ...missed.map(({ id, reason }) => `missed ${id}: ${reason}`),
@@ -196,7 +186,6 @@ const COMMANDS: Record<string, Command> = {
   },
 };
 
-/** `12` and `finding-12` name the same finding. */
 const findingIdOf = (argument: string): string => (/^\d+$/.test(argument) ? `finding-${argument}` : argument);
 
 function parse(argv: readonly string[]): { command: Command } & Omit<Invocation, "readStdin"> {
@@ -222,7 +211,7 @@ function parse(argv: readonly string[]): { command: Command } & Omit<Invocation,
   return { command, exploration, findingIds: findingArguments.map(findingIdOf), values };
 }
 
-/** One invocation: `argv` as `memory-store` got it, its first positional `exploration`. */
+/** Runs one invocation; `argv` starts with `exploration`, apart from options. */
 export async function runExplorationCli(argv: readonly string[], readStdin: () => Promise<string>): Promise<Output> {
   if (argv.includes("-h") || argv.includes("--help")) return { exitCode: 0, stdout: USAGE, stderr: "" };
   try {

@@ -31,11 +31,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RemoveReferenceDialog`](#interface-RemoveReferenceDialog) | function | ×1 | ×1 | Asks whether elements just removed from a saved view should leave the model too; Enter and Escape come from… | `src/frontend/features/editor/architecture/RemoveReferenceDialog.tsx:10-24` |
+| [`RemoveReferenceDialog`](#interface-RemoveReferenceDialog) | function | ×1 | ×1 |  | `src/frontend/features/editor/architecture/RemoveReferenceDialog.tsx:9-23` |
 
 <a id="interface-RemoveReferenceDialog"></a>
 
-**`RemoveReferenceDialog`** · `src/frontend/features/editor/architecture/RemoveReferenceDialog.tsx:10-24` · function · ×1 files · ×1 uses
+**`RemoveReferenceDialog`** · `src/frontend/features/editor/architecture/RemoveReferenceDialog.tsx:9-23` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RemoveReferenceDialog({ elements, onAnswer }: {
@@ -43,5 +43,3 @@ export function RemoveReferenceDialog({ elements, onAnswer }: {
   onAnswer: (remove: boolean) => void
 })
 ```
-
-Asks whether elements just removed from a saved view should leave the model too; Enter and Escape come from `useRemoveFromViewOffer`.

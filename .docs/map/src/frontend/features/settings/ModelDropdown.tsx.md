@@ -47,22 +47,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HarnessChoice`](#interface-HarnessChoice) | interface | ×3 | ×10 | An agent thread's harness and the harnesses it may switch to. | `src/frontend/features/settings/ModelDropdown.tsx:19-23` |
-| [`ModelDropdown`](#interface-ModelDropdown) | function | ×2 | ×5 |  | `src/frontend/features/settings/ModelDropdown.tsx:55-108` |
+| [`HarnessChoice`](#interface-HarnessChoice) | interface | ×3 | ×10 |  | `src/frontend/features/settings/ModelDropdown.tsx:17-21` |
+| [`ModelDropdown`](#interface-ModelDropdown) | function | ×2 | ×5 |  | `src/frontend/features/settings/ModelDropdown.tsx:50-102` |
 
 <a id="interface-HarnessChoice"></a>
 
-**`HarnessChoice`** · `src/frontend/features/settings/ModelDropdown.tsx:19-23` · interface · ×3 files · ×10 uses
+**`HarnessChoice`** · `src/frontend/features/settings/ModelDropdown.tsx:17-21` · interface · ×3 files · ×10 uses
 
 ```tsx
 export interface HarnessChoice
 ```
 
-An agent thread's harness and the harnesses it may switch to.
-
 <a id="interface-ModelDropdown"></a>
 
-**`ModelDropdown`** · `src/frontend/features/settings/ModelDropdown.tsx:55-108` · function · ×2 files · ×5 uses
+**`ModelDropdown`** · `src/frontend/features/settings/ModelDropdown.tsx:50-102` · function · ×2 files · ×5 uses
 
 ```tsx
 export function ModelDropdown({ models, pickModels, loadError, selectedModel: storedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", settingsView, harnessChoice }: ModelDropdownProps)

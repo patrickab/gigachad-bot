@@ -1,5 +1,3 @@
-// Tests of the factory's agent docs page: the map's directory tree with token subtotals (mapAgentView) and the tab over the
-// captured `map.agentView` answer (FactoryDocs): totals, kind marks, a part's text, the role switch and an unknown shape.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { MapViewPart } from "agent-factory/answers"

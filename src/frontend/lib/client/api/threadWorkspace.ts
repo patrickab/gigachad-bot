@@ -1,6 +1,5 @@
-// A thread's factory workspace and its live preview (`backend/routes/thread_workspace.py`, contract thread-workspaces).
-// - Every route but the diff answers the thread's whole `ThreadWorkspaceState`, typed by the backend's schema through `apiClient`
-// - A refusal throws `ApiError`: 409 for a thread without a workspace, the factory's `code` and `message` for its refusals
+// Calls to a thread's workspace, the branch and folder it works in, and its preview.
+// They reject with ApiError 409 for a thread without one, and with the factory's `code` and `message` for its refusals.
 import type { BranchChanges, DiffStart } from "@/lib/domain/files"
 import type { ThreadId, ThreadWorkspaceState } from "@/lib/domain/threads"
 import { apiClient, dataOf } from "../http/request"
@@ -15,12 +14,11 @@ export function readUnmergedThreads(signal?: AbortSignal): Promise<ThreadId[]> {
   return dataOf(apiClient.GET("/api/threads/unmerged", { signal }))
 }
 
-/** The ids of the user's threads whose subagents (the factory's scouts and explainers) still work, also while the thread itself is idle. */
+/** The ids of the user's threads whose background subagents still work, also while the thread itself is idle. */
 export function readSubagentThreads(signal?: AbortSignal): Promise<ThreadId[]> {
   return dataOf(apiClient.GET("/api/threads/subagents", { signal }))
 }
 
-/** Start the review of the thread's workspace. */
 export function reviewThreadWorkspace(threadId: ThreadId): Promise<ThreadWorkspaceState> {
   return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/review", { params: { path: { thread_id: threadId } } }))
 }
@@ -40,7 +38,7 @@ export function renameThreadWorkspace(threadId: ThreadId, branch: string): Promi
   return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/rename", { params: { path: { thread_id: threadId } }, body: { branch } }))
 }
 
-/** Start the preview of the thread's open workspace: the user opens it. */
+/** Start the preview of the thread's workspace because the user opens it. */
 export function selectThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceState> {
   return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/preview/select", { params: { path: { thread_id: threadId } } }))
 }
@@ -55,7 +53,7 @@ export function stopThreadPreview(threadId: ThreadId): Promise<ThreadWorkspaceSt
   return dataOf(apiClient.POST("/api/threads/{thread_id}/workspace/preview/stop", { params: { path: { thread_id: threadId } } }))
 }
 
-/** The workspace's code, uncommitted changes included, against where its branch left the target; shaped like a factory task's diff. */
+/** The workspace's code changes, uncommitted ones included, against where its branch left the target or the thread started. */
 export function readThreadWorkspaceDiff(threadId: ThreadId, since: DiffStart = "target"): Promise<BranchChanges> {
   return dataOf(apiClient.GET("/api/threads/{thread_id}/workspace/diff", { params: { path: { thread_id: threadId }, query: { since } } }))
 }

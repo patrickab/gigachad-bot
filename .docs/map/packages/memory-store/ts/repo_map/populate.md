@@ -47,40 +47,38 @@ A run first finds the files that need a note, has their size measured and divide
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DEFAULT_OVERVIEW_TARGET_TOKENS`](populate/populate.ts.md#interface-DEFAULT_OVERVIEW_TARGET_TOKENS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/populate/populate.ts:70` |
-| [`DEFAULT_TARGET_TOKENS`](populate/populate.ts.md#interface-DEFAULT_TARGET_TOKENS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/populate/populate.ts:69` |
-| [`PassName`](populate/types.ts.md#interface-PassName) | type | ×1 | ×4 | One pass of a run: writing the notes of files or the overviews of directories, checking both against the source, or an… | `packages/memory-store/ts/repo_map/populate/types.ts:19` |
-| [`PopulateOptions`](populate/populate.ts.md#interface-PopulateOptions) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/populate/populate.ts:72-88` |
-| [`PreflightError`](populate/populate.ts.md#interface-PreflightError) | class | ×1 | ×2 | A usage or preflight problem, found before any work started. | `packages/memory-store/ts/repo_map/populate/populate.ts:97` |
-| [`populate`](populate/populate.ts.md#interface-populate) | function | ×1 | ×1 | Populate the map of the repository whose worktree has the top level `repositoryDir` (absolute). | `packages/memory-store/ts/repo_map/populate/populate.ts:124-141` |
+| [`DEFAULT_OVERVIEW_TARGET_TOKENS`](populate/populate.ts.md#interface-DEFAULT_OVERVIEW_TARGET_TOKENS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/populate/populate.ts:43` |
+| [`DEFAULT_TARGET_TOKENS`](populate/populate.ts.md#interface-DEFAULT_TARGET_TOKENS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/populate/populate.ts:42` |
+| [`PassName`](populate/types.ts.md#interface-PassName) | type | ×1 | ×4 |  | `packages/memory-store/ts/repo_map/populate/types.ts:13` |
+| [`PopulateOptions`](populate/populate.ts.md#interface-PopulateOptions) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/populate/populate.ts:45-61` |
+| [`PreflightError`](populate/populate.ts.md#interface-PreflightError) | class | ×1 | ×2 | A usage or preflight problem, found before any work started. | `packages/memory-store/ts/repo_map/populate/populate.ts:70` |
+| [`populate`](populate/populate.ts.md#interface-populate) | function | ×1 | ×1 | Populate the map of the repository whose worktree has the top level `repositoryDir` (absolute). | `packages/memory-store/ts/repo_map/populate/populate.ts:96-113` |
 
-**`DEFAULT_OVERVIEW_TARGET_TOKENS`** · `packages/memory-store/ts/repo_map/populate/populate.ts:70` · constant · ×1 files · ×1 uses
+**`DEFAULT_OVERVIEW_TARGET_TOKENS`** · `packages/memory-store/ts/repo_map/populate/populate.ts:43` · constant · ×1 files · ×1 uses
 
 ```ts
 export const DEFAULT_OVERVIEW_TARGET_TOKENS
 ```
 
-**`DEFAULT_TARGET_TOKENS`** · `packages/memory-store/ts/repo_map/populate/populate.ts:69` · constant · ×1 files · ×1 uses
+**`DEFAULT_TARGET_TOKENS`** · `packages/memory-store/ts/repo_map/populate/populate.ts:42` · constant · ×1 files · ×1 uses
 
 ```ts
 export const DEFAULT_TARGET_TOKENS
 ```
 
-**`PassName`** · `packages/memory-store/ts/repo_map/populate/types.ts:19` · type · ×1 files · ×4 uses
+**`PassName`** · `packages/memory-store/ts/repo_map/populate/types.ts:13` · type · ×1 files · ×4 uses
 
 ```ts
 export type PassName
 ```
 
-One pass of a run: writing the notes of files or the overviews of directories, checking both against the source, or an exploring pass.
-
-**`PopulateOptions`** · `packages/memory-store/ts/repo_map/populate/populate.ts:72-88` · interface · ×1 files · ×2 uses
+**`PopulateOptions`** · `packages/memory-store/ts/repo_map/populate/populate.ts:45-61` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface PopulateOptions
 ```
 
-**`PreflightError`** · `packages/memory-store/ts/repo_map/populate/populate.ts:97` · class · ×1 files · ×2 uses
+**`PreflightError`** · `packages/memory-store/ts/repo_map/populate/populate.ts:70` · class · ×1 files · ×2 uses
 
 ```ts
 export class PreflightError extends Error
@@ -88,7 +86,7 @@ export class PreflightError extends Error
 
 A usage or preflight problem, found before any work started.
 
-**`populate`** · `packages/memory-store/ts/repo_map/populate/populate.ts:124-141` · function · ×1 files · ×1 uses
+**`populate`** · `packages/memory-store/ts/repo_map/populate/populate.ts:96-113` · function · ×1 files · ×1 uses
 
 ```ts
 export async function populate(repositoryDir: string, options: PopulateOptions): Promise<PopulateResult>

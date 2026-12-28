@@ -1,6 +1,6 @@
 # `src/lib/storage/postgres_pool.py`
 
-The process-wide PostgreSQL connection pool, and listening to a NOTIFY channel on a connection outside it.
+The process's PostgreSQL connection pool, which records slow statements, and listening to a NOTIFY channel.
 
 ## Directory
 
@@ -26,56 +26,55 @@ The process-wide PostgreSQL connection pool, and listening to a NOTIFY channel o
 - [`src/backend/routes/threads.py`](../../backend/routes/threads.py.md)
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
 - [`src/backend/server.py`](../../backend/server.py.md)
+- [`src/backend/sync.py`](../../backend/sync.py.md)
 - [`src/lib/threads/decision_asks.py`](../threads/decision_asks.py.md)
 - [`src/lib/threads/repository_index.py`](../threads/repository_index.py.md)
 - [`src/lib/threads/thread_owners.py`](../threads/thread_owners.py.md)
+- [`src/lib/threads/thread_secrets.py`](../threads/thread_secrets.py.md)
 - [`src/lib/threads/thread_tool_status.py`](../threads/thread_tool_status.py.md)
+- [`src/lib/threads/thread_ui_parts.py`](../threads/thread_ui_parts.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×15 | ×63 | Return the process-wide connection pool for Postgres storage. | `src/lib/storage/postgres_pool.py:111-125` |
-| [`listen`](#interface-listen) | function | ×3 | ×4 | Listen to *channel* of the pool's database on one dedicated connection; yields the payloads committed from now on. | `src/lib/storage/postgres_pool.py:137-144` |
-| [`close_postgres_pool`](#interface-close_postgres_pool) | function | ×1 | ×1 | Release database connections during backend shutdown. | `src/lib/storage/postgres_pool.py:128-133` |
-| [`COMMENTS_AND_STRINGS`](#interface-COMMENTS_AND_STRINGS) | constant | ×0 | ×0 |  | `src/lib/storage/postgres_pool.py:32` |
-| [`SLOW_MILLISECONDS`](#interface-SLOW_MILLISECONDS) | constant | ×0 | ×0 |  | `src/lib/storage/postgres_pool.py:30` |
-| [`TABLE`](#interface-TABLE) | constant | ×0 | ×0 |  | `src/lib/storage/postgres_pool.py:34-38` |
-| [`VERB`](#interface-VERB) | constant | ×0 | ×0 |  | `src/lib/storage/postgres_pool.py:33` |
+| [`get_postgres_pool`](#interface-get_postgres_pool) | function | ×15 | ×64 |  | `src/lib/storage/postgres_pool.py:105-118` |
+| [`listen`](#interface-listen) | function | ×6 | ×7 | The payloads sent to *channel* of the pool's database from now on, over a connection outside the pool. | `src/lib/storage/postgres_pool.py:129-137` |
+| [`close_postgres_pool`](#interface-close_postgres_pool) | function | ×1 | ×1 |  | `src/lib/storage/postgres_pool.py:121-125` |
+| [`COMMENTS_AND_STRINGS`](#interface-COMMENTS_AND_STRINGS) | constant | ×0 | ×0 |  | `src/lib/storage/postgres_pool.py:26` |
+| [`SLOW_MILLISECONDS`](#interface-SLOW_MILLISECONDS) | constant | ×0 | ×0 |  | `src/lib/storage/postgres_pool.py:24` |
+| [`TABLE`](#interface-TABLE) | constant | ×0 | ×0 |  | `src/lib/storage/postgres_pool.py:28-32` |
+| [`VERB`](#interface-VERB) | constant | ×0 | ×0 |  | `src/lib/storage/postgres_pool.py:27` |
 
 <a id="interface-get_postgres_pool"></a>
 
-**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:111-125` · function · ×15 files · ×63 uses
+**`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:105-118` · function · ×15 files · ×64 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
 ```
 
-Return the process-wide connection pool for Postgres storage.
-
 <a id="interface-listen"></a>
 
-**`listen`** · `src/lib/storage/postgres_pool.py:137-144` · function · ×3 files · ×4 uses
+**`listen`** · `src/lib/storage/postgres_pool.py:129-137` · function · ×6 files · ×7 uses
 
 ```python
 async def listen(pool: ConnectionPool, channel: str) -> AsyncIterator[AsyncIterator[str]]
 ```
 
-Listen to *channel* of the pool's database on one dedicated connection; yields the payloads committed from now on.
+The payloads sent to *channel* of the pool's database from now on, over a connection outside the pool.
 
 <a id="interface-close_postgres_pool"></a>
 
-**`close_postgres_pool`** · `src/lib/storage/postgres_pool.py:128-133` · function · ×1 files · ×1 uses
+**`close_postgres_pool`** · `src/lib/storage/postgres_pool.py:121-125` · function · ×1 files · ×1 uses
 
 ```python
 def close_postgres_pool() -> None
 ```
 
-Release database connections during backend shutdown.
-
 <a id="interface-COMMENTS_AND_STRINGS"></a>
 
-**`COMMENTS_AND_STRINGS`** · `src/lib/storage/postgres_pool.py:32` · constant · ×0 files · ×0 uses
+**`COMMENTS_AND_STRINGS`** · `src/lib/storage/postgres_pool.py:26` · constant · ×0 files · ×0 uses
 
 ```python
 COMMENTS_AND_STRINGS
@@ -83,7 +82,7 @@ COMMENTS_AND_STRINGS
 
 <a id="interface-SLOW_MILLISECONDS"></a>
 
-**`SLOW_MILLISECONDS`** · `src/lib/storage/postgres_pool.py:30` · constant · ×0 files · ×0 uses
+**`SLOW_MILLISECONDS`** · `src/lib/storage/postgres_pool.py:24` · constant · ×0 files · ×0 uses
 
 ```python
 SLOW_MILLISECONDS
@@ -91,7 +90,7 @@ SLOW_MILLISECONDS
 
 <a id="interface-TABLE"></a>
 
-**`TABLE`** · `src/lib/storage/postgres_pool.py:34-38` · constant · ×0 files · ×0 uses
+**`TABLE`** · `src/lib/storage/postgres_pool.py:28-32` · constant · ×0 files · ×0 uses
 
 ```python
 TABLE
@@ -99,7 +98,7 @@ TABLE
 
 <a id="interface-VERB"></a>
 
-**`VERB`** · `src/lib/storage/postgres_pool.py:33` · constant · ×0 files · ×0 uses
+**`VERB`** · `src/lib/storage/postgres_pool.py:27` · constant · ×0 files · ×0 uses
 
 ```python
 VERB

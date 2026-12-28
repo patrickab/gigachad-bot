@@ -1,5 +1,3 @@
-// What the helper records of an interaction and how it marks requests, seen where they leave the page: in `fetch`.
-// - The browser is faked at its edges only: clock, frames, the resource timing and a trusted key press, which jsdom cannot send
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { PageRecord } from "@/lib/client"
 
@@ -20,7 +18,7 @@ class FakePerformanceObserver {
   takeRecords() { return resourceTimings.splice(0) }
 }
 
-/** A trusted key press now, whose task handles it with `handle` after `delayMs` of a busy main thread. */
+/** A trusted key press, which jsdom cannot send, handled by `handle` after `delayMs` of a busy main thread. */
 function pressKey(handle: () => void, delayMs = 0) {
   const event = { type: "keydown", isTrusted: true, timeStamp: performance.now() } as KeyboardEvent
   busyMs += delayMs
@@ -126,6 +124,18 @@ it.each<{ case: string; act: () => void | Promise<unknown> }>([
   await act()
   await paint()
   expect(await sentRecords()).toEqual([])
+})
+
+it("ends an interaction with the steps already marked, and records none marked later", async () => {
+  await startRecording()
+  perf.startInteraction("open_chat")
+  perf.interactionPainted("open_chat", "first")
+  perf.endInteraction("open_chat")
+  perf.interactionPainted("open_chat", "complete")
+  await paint()
+  perf.interactionPainted("open_chat", "complete")
+  await paint()
+  expect((await sentRecords()).map(({ name }) => name)).toEqual(["open_chat.first"])
 })
 
 it("keeps waiting for the first output of a message longer than for any other step", async () => {

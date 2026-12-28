@@ -15,12 +15,12 @@
 | [`PassageCards.tsx`](passages/PassageCards.tsx.md)     | The cards at a passage: a note being written or changed, and a question with its answer streaming in. |
 | [`Passages.tsx`](passages/Passages.tsx.md)             | Lets a user ask about or comment on text selected in rendered content, on any surface. |
 | [`commentStore.ts`](passages/commentStore.ts.md)       | Keeps the comments on selected passages that wait to be sent, per recipient, across reloads. |
-| [`passage.ts`](passages/passage.ts.md)                 | A commented passage: how it is remembered, found again in a changed text, and told to an agent. Pure functions, no DOM. |
+| [`passage.ts`](passages/passage.ts.md)                 | A commented passage: how it is remembered, found again in a changed text, and told to an agent. |
 | [`passageText.ts`](passages/passageText.ts.md)         | The selected passage of rendered Markdown as the agent reads it: Markdown, with formulas and code as their source. |
-| [`shownText.ts`](passages/shownText.ts.md)             | The text a container shows, with the way between its offsets and DOM ranges: what a passage's anchor is kept against. |
-| [`sourceLines.ts`](passages/sourceLines.ts.md)         | The source lines of a passage selected in rendered Markdown, for the agent and for showing it in Neovim. |
-| [`usePassageMarks.ts`](passages/usePassageMarks.ts.md) | Highlights the commented passages of a container with the CSS Custom Highlight API: the content's DOM stays as it is,… |
-| [`useSendComments.ts`](passages/useSendComments.ts.md) | Sending every waiting comment of a recipient as one message: they leave the bar only once the message went out. |
+| [`shownText.ts`](passages/shownText.ts.md)             | The text a container shows, without the interface inside it, and the way between its offsets and DOM ranges. |
+| [`sourceLines.ts`](passages/sourceLines.ts.md)         | Finds where the source holds a passage selected in rendered Markdown. |
+| [`usePassageMarks.ts`](passages/usePassageMarks.ts.md) | Highlights the commented passages of a container and finds them again when its content changes, leaving its DOM as it… |
+| [`useSendComments.ts`](passages/useSendComments.ts.md) | Sends every waiting comment of a recipient as one message; they wait on until the agent has it. |
 
 ## Imports from
 
@@ -51,50 +51,46 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AskProps`](passages/Passages.tsx.md#interface-AskProps) | interface | ×6 | ×7 | What an ask surface draws at the passage, `AskCard` with its own way to an answer. | `src/frontend/components/content/passages/Passages.tsx:34` |
-| [`Passages`](passages/Passages.tsx.md#interface-Passages) | function | ×6 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:68-183` |
+| [`AskProps`](passages/Passages.tsx.md#interface-AskProps) | interface | ×6 | ×7 |  | `src/frontend/components/content/passages/Passages.tsx:30` |
+| [`Passages`](passages/Passages.tsx.md#interface-Passages) | function | ×6 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:62-178` |
 | [`CommentTray`](passages/CommentTray.tsx.md#interface-CommentTray) | function | ×4 | ×4 |  | `src/frontend/components/content/passages/CommentTray.tsx:15-53` |
-| [`commentsFor`](passages/commentStore.ts.md#interface-commentsFor) | function | ×4 | ×6 |  | `src/frontend/components/content/passages/commentStore.ts:32-39` |
-| [`ReadPassage`](passages/Passages.tsx.md#interface-ReadPassage) | interface | ×3 | ×3 | What a surface knows about a selected range. | `src/frontend/components/content/passages/Passages.tsx:23-29` |
-| [`commentsMessage`](passages/passage.ts.md#interface-commentsMessage) | function | ×3 | ×3 | `comments` as one message to an agent. | `src/frontend/components/content/passages/passage.ts:162-169` |
+| [`ReadPassage`](passages/Passages.tsx.md#interface-ReadPassage) | interface | ×3 | ×3 | What a surface knows about a selected range. | `src/frontend/components/content/passages/Passages.tsx:20-26` |
+| [`commentsFor`](passages/commentStore.ts.md#interface-commentsFor) | function | ×3 | ×4 |  | `src/frontend/components/content/passages/commentStore.ts:29-36` |
 | [`useSendComments`](passages/useSendComments.ts.md#interface-useSendComments) | function | ×3 | ×3 | `prepare` runs first, e.g. to save the text the lines count in; `submit` answers whether the agent has the message. | `src/frontend/components/content/passages/useSendComments.ts:10-31` |
-| [`AskCard`](passages/PassageCards.tsx.md#interface-AskCard) | function | ×2 | ×2 | Asks and shows the answer in place; another question may follow, the card stays until it is closed. | `src/frontend/components/content/passages/PassageCards.tsx:60-98` |
-| [`SelectedPassage`](passages/Passages.tsx.md#interface-SelectedPassage) | interface | ×2 | ×3 |  | `src/frontend/components/content/passages/Passages.tsx:31` |
-| [`passageText`](passages/passageText.ts.md#interface-passageText) | function | ×2 | ×2 | The text of `range`, the current selection, when it lies in `container`; a triple click's range may end at the start of… | `src/frontend/components/content/passages/passageText.ts:21-30` |
-| [`useComments`](passages/commentStore.ts.md#interface-useComments) | function | ×2 | ×2 |  | `src/frontend/components/content/passages/commentStore.ts:128-130` |
-| [`LineRange`](passages/passage.ts.md#interface-LineRange) | interface | ×1 | ×1 | 1-based and inclusive. | `src/frontend/components/content/passages/passage.ts:27` |
+| [`AskCard`](passages/PassageCards.tsx.md#interface-AskCard) | function | ×2 | ×2 | Asks and shows the answer in place; another question may follow, the card stays until it is closed. | `src/frontend/components/content/passages/PassageCards.tsx:59-97` |
+| [`SelectedPassage`](passages/Passages.tsx.md#interface-SelectedPassage) | interface | ×2 | ×3 |  | `src/frontend/components/content/passages/Passages.tsx:28` |
+| [`commentsMessage`](passages/passage.ts.md#interface-commentsMessage) | function | ×2 | ×2 | `comments` as one message to an agent: each document named once, then its comments in reading order. | `src/frontend/components/content/passages/passage.ts:151-159` |
+| [`passageText`](passages/passageText.ts.md#interface-passageText) | function | ×2 | ×2 | The Markdown of `range`, the current selection, null when it reaches out of `container`. | `src/frontend/components/content/passages/passageText.ts:21-31` |
+| [`useComments`](passages/commentStore.ts.md#interface-useComments) | function | ×2 | ×2 |  | `src/frontend/components/content/passages/commentStore.ts:124-126` |
+| [`LineRange`](passages/passage.ts.md#interface-LineRange) | interface | ×1 | ×1 | 1-based and inclusive. | `src/frontend/components/content/passages/passage.ts:22` |
 | [`PassageActions`](passages/PassageActions.tsx.md#interface-PassageActions) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/PassageActions.tsx:20-34` |
-| [`PassageAnchor`](passages/passage.ts.md#interface-PassageAnchor) | interface | ×1 | ×1 | Where a quote lies in a text, with what is needed to find it once that text changed. | `src/frontend/components/content/passages/passage.ts:17-24` |
-| [`PassageComment`](passages/passage.ts.md#interface-PassageComment) | interface | ×1 | ×1 |  | `src/frontend/components/content/passages/passage.ts:29-44` |
-| [`PassageDocument`](passages/passage.ts.md#interface-PassageDocument) | interface | ×1 | ×1 | What a comment is about, e.g. one file, one answer, one plan. | `src/frontend/components/content/passages/passage.ts:7-14` |
-| [`PassageScopes`](passages/usePassageMarks.ts.md#interface-PassageScopes) | re-export | ×1 | ×1 | from src/frontend/components/content/passages/usePassageMarks.ts | `src/frontend/components/content/passages/Passages.tsx:20` |
-| [`PassageScopes`](passages/usePassageMarks.ts.md#interface-PassageScopes) | interface | ×1 | ×1 | The parts of a container whose text is kept apart, e.g. the pages of a PDF, of which only some are drawn. | `src/frontend/components/content/passages/usePassageMarks.ts:40-44` |
-| [`SourcePlace`](passages/sourceLines.ts.md#interface-SourcePlace) | interface | ×1 | ×1 |  | `src/frontend/components/content/passages/sourceLines.ts:8` |
-| [`anchorOfLines`](passages/passage.ts.md#interface-anchorOfLines) | function | ×1 | ×1 | The whole lines `start` to `end` of `text`, null when it has none such or they are blank: nothing would find them again. | `src/frontend/components/content/passages/passage.ts:100-107` |
-| [`clearComments`](passages/commentStore.ts.md#interface-clearComments) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/commentStore.ts:81-83` |
+| [`PassageAnchor`](passages/passage.ts.md#interface-PassageAnchor) | interface | ×1 | ×1 |  | `src/frontend/components/content/passages/passage.ts:12-19` |
+| [`PassageDocument`](passages/passage.ts.md#interface-PassageDocument) | interface | ×1 | ×1 |  | `src/frontend/components/content/passages/passage.ts:3-10` |
+| [`PassageScopes`](passages/usePassageMarks.ts.md#interface-PassageScopes) | re-export | ×1 | ×1 | from src/frontend/components/content/passages/usePassageMarks.ts | `src/frontend/components/content/passages/Passages.tsx:17` |
+| [`PassageScopes`](passages/usePassageMarks.ts.md#interface-PassageScopes) | interface | ×1 | ×1 | The parts of a container whose text is kept apart, e.g. the pages of a PDF, of which only some are drawn. | `src/frontend/components/content/passages/usePassageMarks.ts:38-42` |
+| [`SourcePlace`](passages/sourceLines.ts.md#interface-SourcePlace) | interface | ×1 | ×1 |  | `src/frontend/components/content/passages/sourceLines.ts:6` |
+| [`anchorOfLines`](passages/passage.ts.md#interface-anchorOfLines) | function | ×1 | ×1 | The whole lines `start` to `end` of `text`, null when it has none such or they are blank. | `src/frontend/components/content/passages/passage.ts:94-101` |
+| [`clearComments`](passages/commentStore.ts.md#interface-clearComments) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/commentStore.ts:78-80` |
 | [`elementOf`](passages/passageText.ts.md#interface-elementOf) | constant | ×1 | ×1 |  | `src/frontend/components/content/passages/passageText.ts:5` |
-| [`holdsWordsOf`](passages/passage.ts.md#interface-holdsWordsOf) | function | ×1 | ×1 | Whether `source` can be what `shown` was made from: it holds the first, the last and most of the shown words. False… | `src/frontend/components/content/passages/passage.ts:115-120` |
-| [`linesOf`](passages/passage.ts.md#interface-linesOf) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/passage.ts:122-126` |
-| [`locate`](passages/passage.ts.md#interface-locate) | function | ×1 | ×1 | Where `text` holds the passage now, null when it is gone or no single place fits best. `currentHash`: the text's, for a… | `src/frontend/components/content/passages/passage.ts:81-97` |
-| [`moveComments`](passages/commentStore.ts.md#interface-moveComments) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/commentStore.ts:85-90` |
-| [`relocateComments`](passages/commentStore.ts.md#interface-relocateComments) | function | ×1 | ×2 | Lets waiting comments follow their files: `relocated` answers a path's new one, or the same path. | `src/frontend/components/content/passages/commentStore.ts:109-121` |
-| [`restoreComments`](passages/commentStore.ts.md#interface-restoreComments) | function | ×1 | ×3 | Puts `comments` back before those written since; one that is there again already is not doubled. | `src/frontend/components/content/passages/commentStore.ts:75-79` |
-| [`rowAndColumn`](passages/sourceLines.ts.md#interface-rowAndColumn) | function | ×1 | ×2 | A place in a text as editors count it: 0-based row and 0-based UTF-8 byte column. | `src/frontend/components/content/passages/sourceLines.ts:11-14` |
+| [`holdsWordsOf`](passages/passage.ts.md#interface-holdsWordsOf) | function | ×1 | ×1 | Whether `source` can be what `shown` was made from, judged by the words they share. False with too few words to tell by. | `src/frontend/components/content/passages/passage.ts:108-113` |
+| [`linesOf`](passages/passage.ts.md#interface-linesOf) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/passage.ts:115-119` |
+| [`locate`](passages/passage.ts.md#interface-locate) | function | ×1 | ×1 | Where `text`, whose hash is `currentHash`, holds the passage now, null when it is gone or no single place fits best. | `src/frontend/components/content/passages/passage.ts:75-91` |
+| [`moveComments`](passages/commentStore.ts.md#interface-moveComments) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/commentStore.ts:82-87` |
+| [`relocateComments`](passages/commentStore.ts.md#interface-relocateComments) | function | ×1 | ×2 | Lets waiting comments follow their files: `relocated` answers a path's new one, or the same path. | `src/frontend/components/content/passages/commentStore.ts:105-117` |
+| [`rowAndColumn`](passages/sourceLines.ts.md#interface-rowAndColumn) | function | ×1 | ×2 | A place in a text as editors count it: 0-based row and 0-based UTF-8 byte column. | `src/frontend/components/content/passages/sourceLines.ts:9-12` |
 | [`shownText`](passages/shownText.ts.md#interface-shownText) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/shownText.ts:9-22` |
-| [`sourcePlaceOf`](passages/sourceLines.ts.md#interface-sourcePlaceOf) | function | ×1 | ×1 | Where `source` holds the text of `range`, null when the rendered blocks cannot be matched to it. | `src/frontend/components/content/passages/sourceLines.ts:37-55` |
-| [`takeComments`](passages/commentStore.ts.md#interface-takeComments) | function | ×1 | ×1 | Takes every comment of `recipient`; `restore` puts them back before those written since. | `src/frontend/components/content/passages/commentStore.ts:68-72` |
-| [`updateComment`](passages/commentStore.ts.md#interface-updateComment) | function | ×1 | ×2 |  | `src/frontend/components/content/passages/commentStore.ts:53-55` |
+| [`sourcePlaceOf`](passages/sourceLines.ts.md#interface-sourcePlaceOf) | function | ×1 | ×1 | Where `source` holds the text of `range`, null when the rendered blocks cannot be matched to it. A passage not found… | `src/frontend/components/content/passages/sourceLines.ts:38-56` |
+| [`takeComments`](passages/commentStore.ts.md#interface-takeComments) | function | ×1 | ×1 | Takes every comment of `recipient`; `restore` puts them back before those written since. | `src/frontend/components/content/passages/commentStore.ts:65-69` |
+| [`updateComment`](passages/commentStore.ts.md#interface-updateComment) | function | ×1 | ×2 |  | `src/frontend/components/content/passages/commentStore.ts:50-52` |
 | [`wholeWords`](passages/shownText.ts.md#interface-wholeWords) | function | ×1 | ×1 | `range` with the words it begins and ends in taken whole. | `src/frontend/components/content/passages/shownText.ts:62-69` |
 
-**`AskProps`** · `src/frontend/components/content/passages/Passages.tsx:34` · interface · ×6 files · ×7 uses
+**`AskProps`** · `src/frontend/components/content/passages/Passages.tsx:30` · interface · ×6 files · ×7 uses
 
 ```tsx
 export interface AskProps
 ```
 
-What an ask surface draws at the passage, `AskCard` with its own way to an answer.
-
-**`Passages`** · `src/frontend/components/content/passages/Passages.tsx:68-183` · function · ×6 files · ×6 uses
+**`Passages`** · `src/frontend/components/content/passages/Passages.tsx:62-178` · function · ×6 files · ×6 uses
 
 ```tsx
 export function Passages({ root, recipient, read, documentKey, isPartial = false, scopes, onAdded, linesAt, canComment = true, isShown = true, renderAsk, onPoint }: PassagesProps)
@@ -112,13 +108,7 @@ export function CommentTray({ recipient, onSend, isSending = false, className }:
 })
 ```
 
-**`commentsFor`** · `src/frontend/components/content/passages/commentStore.ts:32-39` · function · ×4 files · ×6 uses
-
-```ts
-export function commentsFor(recipient: string): readonly PassageComment[]
-```
-
-**`ReadPassage`** · `src/frontend/components/content/passages/Passages.tsx:23-29` · interface · ×3 files · ×3 uses
+**`ReadPassage`** · `src/frontend/components/content/passages/Passages.tsx:20-26` · interface · ×3 files · ×3 uses
 
 ```tsx
 export interface ReadPassage
@@ -126,15 +116,11 @@ export interface ReadPassage
 
 What a surface knows about a selected range.
 
-**`commentsMessage`** · `src/frontend/components/content/passages/passage.ts:162-169` · function · ×3 files · ×3 uses
+**`commentsFor`** · `src/frontend/components/content/passages/commentStore.ts:29-36` · function · ×3 files · ×4 uses
 
 ```ts
-export function commentsMessage(comments: readonly PassageComment[]): string
+export function commentsFor(recipient: string): readonly PassageComment[]
 ```
-
-`comments` as one message to an agent.
-
-It never starts with a note: one starting with `/` or `!` would run as a command.
 
 **`useSendComments`** · `src/frontend/components/content/passages/useSendComments.ts:10-31` · function · ×3 files · ×3 uses
 
@@ -148,7 +134,7 @@ export function useSendComments(recipient: string, { prepare, submit, onError }:
 
 `prepare` runs first, e.g. to save the text the lines count in; `submit` answers whether the agent has the message.
 
-**`AskCard`** · `src/frontend/components/content/passages/PassageCards.tsx:60-98` · function · ×2 files · ×2 uses
+**`AskCard`** · `src/frontend/components/content/passages/PassageCards.tsx:59-97` · function · ×2 files · ×2 uses
 
 ```tsx
 export function AskCard({ answer: { answer, isStreaming, error, ask, stop }, onClose, ...card }: CardProps & { answer: PassageAnswer })
@@ -156,27 +142,35 @@ export function AskCard({ answer: { answer, isStreaming, error, ask, stop }, onC
 
 Asks and shows the answer in place; another question may follow, the card stays until it is closed.
 
-**`SelectedPassage`** · `src/frontend/components/content/passages/Passages.tsx:31` · interface · ×2 files · ×3 uses
+**`SelectedPassage`** · `src/frontend/components/content/passages/Passages.tsx:28` · interface · ×2 files · ×3 uses
 
 ```tsx
 export interface SelectedPassage extends ReadPassage
 ```
 
-**`passageText`** · `src/frontend/components/content/passages/passageText.ts:21-30` · function · ×2 files · ×2 uses
+**`commentsMessage`** · `src/frontend/components/content/passages/passage.ts:151-159` · function · ×2 files · ×2 uses
+
+```ts
+export function commentsMessage(comments: readonly PassageComment[]): string
+```
+
+`comments` as one message to an agent: each document named once, then its comments in reading order.
+
+**`passageText`** · `src/frontend/components/content/passages/passageText.ts:21-31` · function · ×2 files · ×2 uses
 
 ```ts
 export function passageText(range: Range, container: HTMLElement): string | null
 ```
 
-The text of `range`, the current selection, when it lies in `container`; a triple click's range may end at the start of whatever follows it.
+The Markdown of `range`, the current selection, null when it reaches out of `container`.
 
-**`useComments`** · `src/frontend/components/content/passages/commentStore.ts:128-130` · function · ×2 files · ×2 uses
+**`useComments`** · `src/frontend/components/content/passages/commentStore.ts:124-126` · function · ×2 files · ×2 uses
 
 ```ts
 export function useComments(recipient: string): readonly PassageComment[]
 ```
 
-**`LineRange`** · `src/frontend/components/content/passages/passage.ts:27` · interface · ×1 files · ×1 uses
+**`LineRange`** · `src/frontend/components/content/passages/passage.ts:22` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface LineRange
@@ -190,33 +184,23 @@ export interface LineRange
 export function PassageActions({ bounds, onAsk, onComment }: { bounds: DOMRect; onAsk?: () => void; onComment?: () => void })
 ```
 
-**`PassageAnchor`** · `src/frontend/components/content/passages/passage.ts:17-24` · interface · ×1 files · ×1 uses
+**`PassageAnchor`** · `src/frontend/components/content/passages/passage.ts:12-19` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PassageAnchor
 ```
 
-Where a quote lies in a text, with what is needed to find it once that text changed.
-
-**`PassageComment`** · `src/frontend/components/content/passages/passage.ts:29-44` · interface · ×1 files · ×1 uses
-
-```ts
-export interface PassageComment
-```
-
-**`PassageDocument`** · `src/frontend/components/content/passages/passage.ts:7-14` · interface · ×1 files · ×1 uses
+**`PassageDocument`** · `src/frontend/components/content/passages/passage.ts:3-10` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PassageDocument
 ```
 
-What a comment is about, e.g. one file, one answer, one plan.
-
-**`PassageScopes`** · `src/frontend/components/content/passages/Passages.tsx:20` · re-export · ×1 files · ×1 uses
+**`PassageScopes`** · `src/frontend/components/content/passages/Passages.tsx:17` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/components/content/passages/usePassageMarks.ts`](passages/usePassageMarks.ts.md#interface-PassageScopes)
 
-**`PassageScopes`** · `src/frontend/components/content/passages/usePassageMarks.ts:40-44` · interface · ×1 files · ×1 uses
+**`PassageScopes`** · `src/frontend/components/content/passages/usePassageMarks.ts:38-42` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PassageScopes
@@ -224,21 +208,21 @@ export interface PassageScopes
 
 The parts of a container whose text is kept apart, e.g. the pages of a PDF, of which only some are drawn.
 
-**`SourcePlace`** · `src/frontend/components/content/passages/sourceLines.ts:8` · interface · ×1 files · ×1 uses
+**`SourcePlace`** · `src/frontend/components/content/passages/sourceLines.ts:6` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SourcePlace extends LineRange
 ```
 
-**`anchorOfLines`** · `src/frontend/components/content/passages/passage.ts:100-107` · function · ×1 files · ×1 uses
+**`anchorOfLines`** · `src/frontend/components/content/passages/passage.ts:94-101` · function · ×1 files · ×1 uses
 
 ```ts
 export function anchorOfLines(text: string, { start, end }: LineRange): PassageAnchor | null
 ```
 
-The whole lines `start` to `end` of `text`, null when it has none such or they are blank: nothing would find them again.
+The whole lines `start` to `end` of `text`, null when it has none such or they are blank.
 
-**`clearComments`** · `src/frontend/components/content/passages/commentStore.ts:81-83` · function · ×1 files · ×1 uses
+**`clearComments`** · `src/frontend/components/content/passages/commentStore.ts:78-80` · function · ×1 files · ×1 uses
 
 ```ts
 export function clearComments(recipient: string)
@@ -250,35 +234,35 @@ export function clearComments(recipient: string)
 export const elementOf
 ```
 
-**`holdsWordsOf`** · `src/frontend/components/content/passages/passage.ts:115-120` · function · ×1 files · ×1 uses
+**`holdsWordsOf`** · `src/frontend/components/content/passages/passage.ts:108-113` · function · ×1 files · ×1 uses
 
 ```ts
 export function holdsWordsOf(source: string, shown: string): boolean
 ```
 
-Whether `source` can be what `shown` was made from: it holds the first, the last and most of the shown words. False with too few words to tell by.
+Whether `source` can be what `shown` was made from, judged by the words they share. False with too few words to tell by.
 
-**`linesOf`** · `src/frontend/components/content/passages/passage.ts:122-126` · function · ×1 files · ×1 uses
+**`linesOf`** · `src/frontend/components/content/passages/passage.ts:115-119` · function · ×1 files · ×1 uses
 
 ```ts
 export function linesOf(text: string, from: number, to: number): LineRange
 ```
 
-**`locate`** · `src/frontend/components/content/passages/passage.ts:81-97` · function · ×1 files · ×1 uses
+**`locate`** · `src/frontend/components/content/passages/passage.ts:75-91` · function · ×1 files · ×1 uses
 
 ```ts
 export function locate(text: string, { quote, before, after, at, hash }: PassageAnchor, currentHash = textHash(text)): number | null
 ```
 
-Where `text` holds the passage now, null when it is gone or no single place fits best. `currentHash`: the text's, for a caller that looks for many.
+Where `text`, whose hash is `currentHash`, holds the passage now, null when it is gone or no single place fits best.
 
-**`moveComments`** · `src/frontend/components/content/passages/commentStore.ts:85-90` · function · ×1 files · ×1 uses
+**`moveComments`** · `src/frontend/components/content/passages/commentStore.ts:82-87` · function · ×1 files · ×1 uses
 
 ```ts
 export function moveComments(from: string, to: string)
 ```
 
-**`relocateComments`** · `src/frontend/components/content/passages/commentStore.ts:109-121` · function · ×1 files · ×2 uses
+**`relocateComments`** · `src/frontend/components/content/passages/commentStore.ts:105-117` · function · ×1 files · ×2 uses
 
 ```ts
 export function relocateComments(relocated: (path: string) => string)
@@ -286,15 +270,7 @@ export function relocateComments(relocated: (path: string) => string)
 
 Lets waiting comments follow their files: `relocated` answers a path's new one, or the same path.
 
-**`restoreComments`** · `src/frontend/components/content/passages/commentStore.ts:75-79` · function · ×1 files · ×3 uses
-
-```ts
-export function restoreComments(recipient: string, comments: readonly PassageComment[])
-```
-
-Puts `comments` back before those written since; one that is there again already is not doubled.
-
-**`rowAndColumn`** · `src/frontend/components/content/passages/sourceLines.ts:11-14` · function · ×1 files · ×2 uses
+**`rowAndColumn`** · `src/frontend/components/content/passages/sourceLines.ts:9-12` · function · ×1 files · ×2 uses
 
 ```ts
 export function rowAndColumn(text: string, offset: number): [number, number]
@@ -308,15 +284,16 @@ A place in a text as editors count it: 0-based row and 0-based UTF-8 byte column
 export function shownText(root: HTMLElement): ShownText
 ```
 
-**`sourcePlaceOf`** · `src/frontend/components/content/passages/sourceLines.ts:37-55` · function · ×1 files · ×1 uses
+**`sourcePlaceOf`** · `src/frontend/components/content/passages/sourceLines.ts:38-56` · function · ×1 files · ×1 uses
 
 ```ts
 export function sourcePlaceOf(markdownRoot: HTMLElement, source: string, range: Range): SourcePlace | null
 ```
 
 Where `source` holds the text of `range`, null when the rendered blocks cannot be matched to it.
+A passage not found inside its blocks (a formula, an entity) gets the place of the whole blocks.
 
-**`takeComments`** · `src/frontend/components/content/passages/commentStore.ts:68-72` · function · ×1 files · ×1 uses
+**`takeComments`** · `src/frontend/components/content/passages/commentStore.ts:65-69` · function · ×1 files · ×1 uses
 
 ```ts
 export function takeComments(recipient: string): { comments: readonly PassageComment[]; restore: () => void }
@@ -324,7 +301,7 @@ export function takeComments(recipient: string): { comments: readonly PassageCom
 
 Takes every comment of `recipient`; `restore` puts them back before those written since.
 
-**`updateComment`** · `src/frontend/components/content/passages/commentStore.ts:53-55` · function · ×1 files · ×2 uses
+**`updateComment`** · `src/frontend/components/content/passages/commentStore.ts:50-52` · function · ×1 files · ×2 uses
 
 ```ts
 export function updateComment(recipient: string, id: string, change: Partial<Omit<PassageComment, "id">>)

@@ -1,17 +1,4 @@
-/**
- * The left sidebar (region `#sidebar`): the repository switcher, the search trigger and the repository's file tree.
- *
- * - Driven only by app events (contract explorer-client): `repositories`/`repository` refill the switcher,
- *   `repository` empties the tree, `graph` rebuilds it, `selection` opens the selection's ancestors, marks its row and
- *   scrolls it into view. A row click or Enter is `app.select(id, "tree")`; the fold control only folds
- * - Only rows of open directories exist in the DOM (sidebar-lib.ts `visibleRows`): the tree stays fluid at thousands
- *   of files. Folding re-renders the rows; moving the selection or the keyboard cursor only re-marks them
- * - A first graph load opens the root and the selection's ancestors; a reload keeps the open directories and the
- *   tree's scroll position (only the tree scrolls; the switcher and search trigger stay above it)
- * - Keyboard: the tree is one focusable element with a cursor row (aria-activedescendant); arrows move and fold,
- *   Enter selects. A key with a modifier is left alone, so Alt+Left/Right stays history navigation
- * - The open switcher menu consumes Esc (preventDefault), so client.ts does not also clear the selection
- */
+/** The left sidebar: the repository switcher, the search trigger and the file tree, which mouse and keyboard move through. */
 import type { KnownRepository } from "../../index.ts";
 import { ROOT_ID, STATE_LABELS, ancestorIds, escapeHtml, parentId } from "../client-lib.ts";
 import type { ExplorerApp, ExplorerEvent } from "./app.ts";
@@ -70,8 +57,6 @@ function handleEvent(event: ExplorerEvent): void {
   else if (event.kind === "selection") revealSelection();
 }
 
-// --- Repository switcher -----------------------------------------------------------
-
 function renderSwitcher(): void {
   const current = app.state.repository;
   const name = `<span class="sb-switcher-name">${escapeHtml(current ?? "Repositories")}</span>`;
@@ -84,7 +69,6 @@ function renderSwitcher(): void {
   insertHtml($(".sb-menu", region), startItem + `<div class="sb-menu-separator" role="separator"></div>` + items.join(""));
 }
 
-/** The current repository is marked; one that is not available is shown as such and cannot be chosen. */
 function repositoryItemHtml(repository: KnownRepository, isCurrent: boolean): string {
   const name = `<span class="sb-menu-name">${escapeHtml(repository.name)}</span>`;
   if (!repository.isAvailable) {
@@ -103,12 +87,11 @@ function handleMenuClick(event: MouseEvent): void {
 
 function closeMenuOnEscape(event: KeyboardEvent): void {
   if (event.key !== "Escape" || !switcher.open) return;
+  // Else Esc would also clear the selection
   event.preventDefault();
   switcher.open = false;
   $(".sb-switcher-current", region).focus();
 }
-
-// --- File tree ---------------------------------------------------------------------------
 
 function showGraph(isReload: boolean): void {
   const graph = app.state.graph;
@@ -127,7 +110,6 @@ function showGraph(isReload: boolean): void {
   scrollRowIntoView(selectedId);
 }
 
-/** Open the selection's ancestors, mark its row and scroll it into view. */
 function revealSelection(): void {
   const selectedId = app.state.selectedId;
   if (selectedId !== null) cursorId = selectedId;
@@ -159,7 +141,6 @@ function rowHtml(row: TreeRow, index: number): string {
   );
 }
 
-/** Mark the selection's row and the cursor's row. */
 function markRows(): void {
   const selectedId = app.state.selectedId;
   rows.forEach((row, index) => {
@@ -205,7 +186,7 @@ function moveCursor(index: number): void {
   scrollRowIntoView(cursorId);
 }
 
-/** Arrows move the cursor, Right/Left also open and close directories, Enter selects the cursor's row. */
+/** Keys with a modifier are left alone: Alt+Left/Right is the history navigation. */
 function handleTreeKey(event: KeyboardEvent): void {
   const hasModifier = event.altKey || event.ctrlKey || event.metaKey || event.shiftKey;
   if (hasModifier || rows.length === 0) return;

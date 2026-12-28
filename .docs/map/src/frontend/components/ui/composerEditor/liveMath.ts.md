@@ -39,33 +39,33 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`liveMath`](#interface-liveMath) | function | ×1 | ×1 | Render `$…$` and `$$…$$` math with KaTeX while no cursor or selection touches it, else show its coloured LaTeX. | `src/frontend/components/ui/composerEditor/liveMath.ts:179-181` |
-| [`mathRanges`](#interface-mathRanges) | function | ×1 | ×1 | Every math range of the document, outside code. | `src/frontend/components/ui/composerEditor/liveMath.ts:73-81` |
-| [`MathRange`](#interface-MathRange) | interface | ×0 | ×0 |  | `src/frontend/components/ui/composerEditor/liveMath.ts:18-23` |
+| [`liveMath`](#interface-liveMath) | function | ×1 | ×1 | Needs a markdown language in the editor. | `src/frontend/components/ui/composerEditor/liveMath.ts:172-174` |
+| [`mathRanges`](#interface-mathRanges) | function | ×1 | ×1 | The formulas outside of code, in document order. | `src/frontend/components/ui/composerEditor/liveMath.ts:66-74` |
+| [`MathRange`](#interface-MathRange) | interface | ×0 | ×0 |  | `src/frontend/components/ui/composerEditor/liveMath.ts:12-17` |
 
 <a id="interface-liveMath"></a>
 
-**`liveMath`** · `src/frontend/components/ui/composerEditor/liveMath.ts:179-181` · function · ×1 files · ×1 uses
+**`liveMath`** · `src/frontend/components/ui/composerEditor/liveMath.ts:172-174` · function · ×1 files · ×1 uses
 
 ```ts
 export function liveMath(): Extension
 ```
 
-Render `$…$` and `$$…$$` math with KaTeX while no cursor or selection touches it, else show its coloured LaTeX.
+Needs a markdown language in the editor.
 
 <a id="interface-mathRanges"></a>
 
-**`mathRanges`** · `src/frontend/components/ui/composerEditor/liveMath.ts:73-81` · function · ×1 files · ×1 uses
+**`mathRanges`** · `src/frontend/components/ui/composerEditor/liveMath.ts:66-74` · function · ×1 files · ×1 uses
 
 ```ts
 export function mathRanges(state: EditorState): MathRange[]
 ```
 
-Every math range of the document, outside code.
+The formulas outside of code, in document order.
 
 <a id="interface-MathRange"></a>
 
-**`MathRange`** · `src/frontend/components/ui/composerEditor/liveMath.ts:18-23` · interface · ×0 files · ×0 uses
+**`MathRange`** · `src/frontend/components/ui/composerEditor/liveMath.ts:12-17` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface MathRange

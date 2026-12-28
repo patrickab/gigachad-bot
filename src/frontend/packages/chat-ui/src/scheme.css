@@ -1,8 +1,5 @@
-/* Fallback copy of the oh-lucy-evening scheme (Neovim/Pi), for installs without ~/.os. Edited by hand, no generator.
-   With ~/.config/theme/palette.json present (deployed by ~/.os chezmoi), the backend's `/api/theme.css` (`lib/host_files/os_theme.py`) overrides these values live.
-   --md-*  the markdown prose roles the app's markdown.css reads, same roles as Neovim's @markup.*
-   --nb-syn-*  code roles (notebook editor), same roles as Neovim's syntax groups
-   Dark is `html:root`, light is `html.light:root`. */
+/* The color scheme of markdown prose (`--md-*`, Neovim's @markup.* roles) and code (`--nb-syn-*`, Neovim's syntax groups).
+   The backend's `/api/theme.css` overrides these values when the user has a scheme of their own. */
 
 html:root {
   --md-link: #8bb8d0;

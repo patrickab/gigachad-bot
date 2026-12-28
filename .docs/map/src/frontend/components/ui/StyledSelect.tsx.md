@@ -50,14 +50,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StyledSelect`](#interface-StyledSelect) | function | ×13 | ×16 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:27-77` |
+| [`StyledSelect`](#interface-StyledSelect) | function | ×13 | ×16 | Dropdown select with keyboard control: on the closed select the up and down arrows open the list, Home and End pick at… | `src/frontend/components/ui/StyledSelect.tsx:24-74` |
 
 <a id="interface-StyledSelect"></a>
 
-**`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:27-77` · function · ×13 files · ×16 uses
+**`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:24-74` · function · ×13 files · ×16 uses
 
 ```tsx
 export function StyledSelect({ options, value, onChange, ariaLabel = "Select option", variant = "box", className, disabled = false, quiet = false }: StyledSelectProps)
 ```
 
-Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open.
+Dropdown select with keyboard control: on the closed select the up and down arrows open the list, Home and End pick at once.

@@ -32,16 +32,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/marks.ts:23` |
-| [`markAndAnnounce`](#interface-markAndAnnounce) | function | ×1 | ×1 | Sets `change` on the session `id` and announces it as marked; also `setVisibility` of `visibility.ts`. | `packages/harness-bridge/src/pi/service/marks.ts:26-35` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/marks.ts:18` |
+| [`markAndAnnounce`](#interface-markAndAnnounce) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/marks.ts:20-29` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/marks.ts:23` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/marks.ts:18` · unknown · ×1 files · ×1 uses
 
 <a id="interface-markAndAnnounce"></a>
 
-**`markAndAnnounce`** · `packages/harness-bridge/src/pi/service/marks.ts:26-35` · function · ×1 files · ×1 uses
+**`markAndAnnounce`** · `packages/harness-bridge/src/pi/service/marks.ts:20-29` · function · ×1 files · ×1 uses
 
 ```ts
 export async function markAndAnnounce(
@@ -51,5 +51,3 @@ export async function markAndAnnounce(
   change: Partial<SessionMarks>,
 ): Promise<void>
 ```
-
-Sets `change` on the session `id` and announces it as marked; also `setVisibility` of `visibility.ts`.

@@ -10,6 +10,7 @@ Provides:
 Invariants:
 - Components read the mapped names such as `--ink`, never these variables
 - Hex and rgb values (notebook paper, chart grid) stand in for oklch where a consumer cannot parse it
+- `lib/theme/customTheme.ts` repeats the values it derives custom themes from, so a changed value must be changed there too
 
 Facts:
 - Dark surfaces are computed from a lowest level, a highest level and a split between them: change those three, not the single surfaces

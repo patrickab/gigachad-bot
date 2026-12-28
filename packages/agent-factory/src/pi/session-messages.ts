@@ -14,7 +14,7 @@ import { NOTICE_TYPE } from "./cards-tui.ts";
 
 const STORED_CHECK_INTERVAL_MS = 1_000;
 
-/** The entry of a context the engine injected; must equal `INJECTED_CONTEXT_TYPE` of harness-bridge's `src/pi/transcriptItems.ts`. */
+/** The entry of a context the engine injected; must equal `INJECTED_CONTEXT_TYPE` of harness-bridge's `src/pi/piExtension.ts`. */
 const INJECTED_CONTEXT_TYPE = "harness-bridge.injected-context";
 /** The entries whose details hold a message's key as `key`. */
 const MESSAGE_ENTRY_TYPES: readonly string[] = [NOTICE_TYPE, INJECTED_CONTEXT_TYPE];

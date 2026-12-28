@@ -37,14 +37,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadRequests`](#interface-ThreadRequests) | function | ×1 | ×1 | The thread's open dialog and secret requests as cards; nothing while none is open. | `src/frontend/features/mobile/thread/ThreadRequests.tsx:144-170` |
+| [`ThreadRequests`](#interface-ThreadRequests) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadRequests.tsx:140-166` |
 
 <a id="interface-ThreadRequests"></a>
 
-**`ThreadRequests`** · `src/frontend/features/mobile/thread/ThreadRequests.tsx:144-170` · function · ×1 files · ×1 uses
+**`ThreadRequests`** · `src/frontend/features/mobile/thread/ThreadRequests.tsx:140-166` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadRequests({ threadId }: { threadId: string })
 ```
-
-The thread's open dialog and secret requests as cards; nothing while none is open.

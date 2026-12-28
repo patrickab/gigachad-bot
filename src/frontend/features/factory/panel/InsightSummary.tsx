@@ -1,7 +1,5 @@
-// The top of the factory's analytics page: the answer's `summary` of the recent waves against those before.
-// - Every sentence and figure is the answer's (`insights-summary.ts` of the factory holds the rules); this file only lays them out
-// - A wave named by a finding or as costly opens that wave's own analytics through `onOpenWave`
-// - Without a finding it says so, or that too little ran to compare: an empty list never reads as "all is well" by itself
+// The top of the factory's analytics page: what stands out in the recent waves against those before.
+// A wave named there opens through `onOpenWave`; without a finding it says why.
 import type { ReactNode } from "react"
 import type { InsightFinding, InsightSummary, SummaryWave } from "agent-factory/answers"
 import { formatCost, formatDuration } from "@/lib/domain/factory"

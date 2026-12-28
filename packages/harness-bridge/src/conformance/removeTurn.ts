@@ -1,18 +1,14 @@
-// Conformance suite: `removeTurn` on a harness declaring `checkpoints`.
-// One session runs three file-writing turns; its tests run in order, as each removal changes it. Removal is checked
-// in the workspace's files and in the transcript, by the turns its items belong to. Each test returns early when the
-// subject's harness does not declare `checkpoints`: the capability suite covers that side. The file restore is asserted
-// only with `fileRestore`; without it a removal that would restore files must reject, and the removals run with
-// `restoreFiles: false` and leave the files as they are. Uses the `Engine` contract only.
+// Conformance suite of `removeTurn`, in the workspace's files and the transcript.
 import { beforeAll, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import type { AgentDefinition, SessionId, SessionSummary, TurnId } from "harness-bridge";
+import type { SessionId, SessionSummary, TurnId } from "harness-bridge";
 
 import {
   conversationOnlyUnlessFileRestore,
+  createSubjectSession,
   rejectionOf,
   turnsOfTranscript,
   useEngine,
@@ -21,7 +17,6 @@ import {
 } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const UNKNOWN_SESSION = "unknown-session" as SessionId;
 const UNKNOWN_TURN = "unknown-turn" as TurnId;
 
@@ -40,13 +35,7 @@ export function registerRemoveTurnSuite(subject: ConformanceSubject): void {
     let session: SessionSummary;
     let turns: TurnId[];
 
-    const newSession = async () =>
-      engine().createSession({
-        agent: EMPTY_AGENT,
-        harness: subject.harness,
-        model: subject.model,
-        workspace: await subject.workspace(),
-      });
+    const newSession = () => createSubjectSession(engine(), subject);
 
     const runTurn = async (text: string) => {
       const turn = await engine().send(session.id, { message: [{ type: "text", text }] });
@@ -66,6 +55,7 @@ export function registerRemoveTurnSuite(subject: ConformanceSubject): void {
       ];
     }, TURN_TIMEOUT_MS);
 
+    // The tests share `session` and run in order, as each removal changes it.
     test("a dry run answers the turn and every later one and changes nothing", async () => {
       if (!hasCheckpoints()) return;
       expect(await engine().removeTurn(session.id, turns[1]!, { dryRun: true })).toEqual(turns.slice(1));

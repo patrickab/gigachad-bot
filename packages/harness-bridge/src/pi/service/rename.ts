@@ -1,9 +1,4 @@
-// Operation group of a session's name: `rename` (capability `rename`).
-// - Recorded as Pi records its own `/name` (contract `pi-facts`): a `session_info` entry, so Pi's terminal shows the
-//   same name; the catalogue reads the latest one as the title and does not count it as activity
-// - Made through whoever may write the session file (`recordedChange.ts`)
-// - As in Pi, line breaks become spaces and outer blanks are dropped; a name left blank rejects `invalid_input`
-// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `RENAME_METHODS`.
+// Renames a session as Pi's own `/name` does: line breaks become spaces, and a blank name rejects `invalid_input`.
 import { EngineError } from "harness-bridge";
 
 import { OPERATIONS, RENAME_METHODS } from "../wire/operations";

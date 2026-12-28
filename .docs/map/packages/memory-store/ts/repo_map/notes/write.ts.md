@@ -28,7 +28,7 @@ Facts:
 - Confirming a moved file's note stores its text under the new path; the log of the old path is never written
 - A confirm or write is stored without text only when its text equals the last text in the log, else with it
 - Notes are checked against the working tree, never against a commit
-- The answered entry is built from what was stored, so an import without content is missing from its import list
+- The answered entry takes imports and state from the read the write was checked against, so an import without content is listed and answers `check`, as the next read does
 
 ## Directory
 
@@ -38,6 +38,7 @@ Facts:
 
 - [`packages/memory-store/ts/repo_map/module-map/module-lines.ts`](../module-map/module-lines.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](read.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/status.ts`](status.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/types.ts`](types.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/versions.ts`](versions.ts.md)
 - [`packages/memory-store/ts/repo_map/pages/page.ts`](../pages/page.ts.md)
@@ -52,38 +53,36 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`writeNote`](#interface-writeNote) | function | ×2 | ×1 | Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry. | `packages/memory-store/ts/repo_map/notes/write.ts:35-40` |
-| [`confirmNotes`](#interface-confirmNotes) | function | ×1 | ×0 | Store for each path one confirmation of the note this checkout reads against the content now; answers the entries… | `packages/memory-store/ts/repo_map/notes/write.ts:66-85` |
-| [`writeNotes`](#interface-writeNotes) | function | ×1 | ×0 | Store one new version per accepted note; answers one result per element of `write.notes`, in the given order. | `packages/memory-store/ts/repo_map/notes/write.ts:47-63` |
+| [`writeNote`](#interface-writeNote) | function | ×2 | ×1 | Store one new version of the note of `write.path` and answer its entry; throws when the note is refused. | `packages/memory-store/ts/repo_map/notes/write.ts:17-22` |
+| [`confirmNotes`](#interface-confirmNotes) | function | ×1 | ×0 | Confirm for the content now the note a read of this checkout shows for each path, and answer the entries sorted by… | `packages/memory-store/ts/repo_map/notes/write.ts:47-70` |
+| [`writeNotes`](#interface-writeNotes) | function | ×1 | ×0 | Store one new version per accepted note and answer one result per note, in the given order; a refused note blocks no… | `packages/memory-store/ts/repo_map/notes/write.ts:25-44` |
 
 <a id="interface-writeNote"></a>
 
-**`writeNote`** · `packages/memory-store/ts/repo_map/notes/write.ts:35-40` · function · ×2 files · ×1 uses
+**`writeNote`** · `packages/memory-store/ts/repo_map/notes/write.ts:17-22` · function · ×2 files · ×1 uses
 
 ```ts
 export async function writeNote(write: NoteWrite): Promise<FileEntry>
 ```
 
-Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry.
+Store one new version of the note of `write.path` and answer its entry; throws when the note is refused.
 
 <a id="interface-confirmNotes"></a>
 
-**`confirmNotes`** · `packages/memory-store/ts/repo_map/notes/write.ts:66-85` · function · ×1 files · ×0 uses
+**`confirmNotes`** · `packages/memory-store/ts/repo_map/notes/write.ts:47-70` · function · ×1 files · ×0 uses
 
 ```ts
 export async function confirmNotes(confirm: NotesConfirm): Promise<FileEntry[]>
 ```
 
-Store for each path one confirmation of the note this checkout reads against the content now; answers the entries sorted by path.
+Confirm for the content now the note a read of this checkout shows for each path, and answer the entries sorted by path; one refused path stores nothing.
 
 <a id="interface-writeNotes"></a>
 
-**`writeNotes`** · `packages/memory-store/ts/repo_map/notes/write.ts:47-63` · function · ×1 files · ×0 uses
+**`writeNotes`** · `packages/memory-store/ts/repo_map/notes/write.ts:25-44` · function · ×1 files · ×0 uses
 
 ```ts
 export async function writeNotes(write: NotesWrite): Promise<NoteWriteResult[]>
 ```
 
-Store one new version per accepted note; answers one result per element of `write.notes`, in the given order.
-
-- An invalid author or a failed read of the working tree rejects the call before anything is written
+Store one new version per accepted note and answer one result per note, in the given order; a refused note blocks no other.

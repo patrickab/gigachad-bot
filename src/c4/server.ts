@@ -1,14 +1,14 @@
-// Loopback-only JSON API for the FastAPI backend. Stateless: every request
-// carries the workspace sources and every answer is a pure function of it;
-// the backend owns storage and revisions.
+// Loopback-only JSON API through which the backend parses, lays out and edits diagrams.
+// Every request carries the workspace sources; the service stores nothing.
 import { createHash } from 'node:crypto'
 import { realpathSync } from 'node:fs'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { fileURLToPath } from 'node:url'
-import { readPins, type Snapshots } from './layout.ts'
+import { readLayouts, type Snapshots } from './layout.ts'
 import { applyOperations } from './ops/apply.ts'
 import { OperationError, type Operation } from './ops/operation.ts'
+import { isOperationName } from './ops/plan.ts'
 import { renderModel } from './payload.ts'
 import { Workspace, type Sources } from './workspace.ts'
 
@@ -44,7 +44,6 @@ function sourcesOf(body: Record<string, unknown>): Sources {
   return sources as Sources
 }
 
-/** `.likec4/<view>.likec4.snap` files: LikeC4's saved positions. */
 function snapshotsOf(body: Record<string, unknown>): Snapshots {
   const snapshots = body.snapshots ?? {}
   if (!isRecord(snapshots)) throw new OperationError('snapshots must be an object')
@@ -52,13 +51,25 @@ function snapshotsOf(body: Record<string, unknown>): Snapshots {
   return snapshots as Snapshots
 }
 
-/** Writes `payload` as JSON; a string is already JSON. */
+/** The fields of each operation stay unchecked: only the app's own backend calls this service. */
+function operationsOf(body: Record<string, unknown>): Operation[] {
+  const operations = body.ops
+  if (!Array.isArray(operations)) throw new OperationError('ops must be a list')
+  for (const operation of operations) {
+    const name = isRecord(operation) ? operation.op : undefined
+    if (!isOperationName(name)) throw new OperationError(`Unknown operation: ${name}`)
+  }
+  return operations as Operation[]
+}
+
+/** A string `payload` is sent as it is, being JSON already. */
 function send(response: ServerResponse, status: number, payload: unknown) {
   response.writeHead(status, { 'content-type': 'application/json' })
   response.end(typeof payload === 'string' ? payload : JSON.stringify(payload))
 }
 
-/** `/model` answers by SHA-256 of their request body (a parse and layout costs about a second): at most 8 and 32 MB, oldest evicted first; identical concurrent requests share one run. */
+// A parse and layout costs about a second, so `/model` answers are reused for identical request bodies.
+const MODEL_MEMO_ENTRIES = 8
 const MODEL_MEMO_BYTES = 32 * 1024 * 1024
 const modelAnswers = new Map<string, string>()
 const modelRuns = new Map<string, Promise<string>>()
@@ -67,7 +78,7 @@ async function renderAnswer(raw: Buffer): Promise<string> {
   const body = parseJson(raw)
   const workspace = await Workspace.open(sourcesOf(body))
   try {
-    return JSON.stringify(await renderModel(workspace, readPins(snapshotsOf(body))))
+    return JSON.stringify(await renderModel(workspace, readLayouts(snapshotsOf(body))))
   } finally {
     await workspace.dispose()
   }
@@ -86,7 +97,7 @@ async function modelAnswer(raw: Buffer): Promise<string> {
   let bytes = 0
   for (const text of modelAnswers.values()) bytes += text.length
   for (const oldest of modelAnswers.keys()) {
-    if (modelAnswers.size <= 8 && bytes <= MODEL_MEMO_BYTES || oldest === key) break
+    if (modelAnswers.size <= MODEL_MEMO_ENTRIES && bytes <= MODEL_MEMO_BYTES || oldest === key) break
     bytes -= modelAnswers.get(oldest)!.length
     modelAnswers.delete(oldest)
   }
@@ -100,10 +111,10 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   if (request.url === '/model') return send(response, 200, await modelAnswer(raw))
   const body = parseJson(raw)
   if (request.url === '/apply') {
-    if (!Array.isArray(body.ops)) throw new OperationError('ops must be a list')
+    const operations = operationsOf(body)
     const home = body.home ?? null
     if (home !== null && typeof home !== 'string') throw new OperationError('home must be a source file path')
-    return send(response, 200, await applyOperations(sourcesOf(body), readPins(snapshotsOf(body)), body.ops as Operation[], home))
+    return send(response, 200, await applyOperations(sourcesOf(body), readLayouts(snapshotsOf(body)), operations, home))
   }
   return send(response, 404, { error: 'Not found' })
 }
@@ -130,6 +141,6 @@ if (isEntry()) {
   const port = Number(process.env.C4_SERVICE_PORT)
   const host = process.env.C4_SERVICE_HOST ?? '127.0.0.1'
   const server = createC4Server()
-  // The port it got: C4_SERVICE_PORT=0 takes a free one.
+  // Report the port it got: C4_SERVICE_PORT=0 takes a free one.
   server.listen(port, host, () => console.log(JSON.stringify({ event: 'ready', host, port: (server.address() as AddressInfo).port })))
 }

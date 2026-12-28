@@ -1,9 +1,31 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { chmod, mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { afterEach, beforeEach, describe, expect, mock, test } from "bun:test";
+import { cpSync } from "node:fs";
+import * as fileSystem from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { editTopics } from "./edit.ts";
-import { INBOX_DESCRIPTOR, readTopic, topicTree, type EditResult, type TopicEdit } from "./topics.ts";
+import { INBOX_DESCRIPTOR, readTopic, topicLog, topicTree, type EditResult, type TopicEdit, type TopicNode } from "./topics.ts";
+
+const realFileSystem = { ...fileSystem };
+let beforeFileChange: (() => void) | undefined;
+
+function announced<Args extends unknown[], Result>(change: (...args: Args) => Result): (...args: Args) => Result {
+  return (...args) => {
+    beforeFileChange?.();
+    return change(...args);
+  };
+}
+
+mock.module("node:fs/promises", () => ({
+  ...realFileSystem,
+  chmod: announced(realFileSystem.chmod),
+  link: announced(realFileSystem.link),
+  mkdir: announced(realFileSystem.mkdir),
+  rename: announced(realFileSystem.rename),
+  rm: announced(realFileSystem.rm),
+  writeFile: announced(realFileSystem.writeFile),
+}));
 
 let directory: string;
 let root: string;
@@ -12,6 +34,7 @@ beforeEach(async () => {
   root = join(directory, "root");
 });
 afterEach(async () => {
+  beforeFileChange = undefined;
   await rm(directory, { recursive: true, force: true });
 });
 
@@ -31,7 +54,7 @@ async function exists(path: string): Promise<boolean> {
 const codes = (results: EditResult[]): (string | null)[] => results.map((result) => (result.ok ? null : result.code));
 
 describe("create and add", () => {
-  test("write the lines of the storage contract, with the actor as by and the why as reason", async () => {
+  test("write one line per change, with the actor as by and the why as reason", async () => {
     const results = await edit([
       { op: "create", topic: "work", descriptor: "Work at ACME" },
       { op: "create", topic: "work/people", descriptor: "Colleagues", pinned: true },
@@ -350,6 +373,108 @@ describe("move", () => {
       [{ op: "move", topic: "work", to: "missing/job", why: "w" }, "not_found"],
     ]);
     expect((await topicTree(undefined, { root })).map((node) => node.path)).toEqual(["home", "work"]);
+  });
+});
+
+describe("a topic move a crash interrupted", () => {
+  /** Every file of the user memory below `at` with its text, unfinished temp files left out. */
+  async function filesOf(at: string): Promise<Record<string, string>> {
+    const entries = await readdir(join(at, "user"), { recursive: true, withFileTypes: true });
+    const paths = entries.filter((entry) => entry.isFile() && !entry.name.endsWith(".tmp")).map((entry) => join(entry.parentPath, entry.name));
+    const texts = await Promise.all(paths.sort().map(async (path) => [path.slice(at.length), await readFile(path, "utf8")]));
+    return Object.fromEntries(texts);
+  }
+
+  /** Moves `work` to `archive/job`; answers a copy of the root per state a crash can leave once the move changed a file. */
+  async function crashStates(): Promise<string[]> {
+    await seed();
+    await edit([
+      { op: "create", topic: "work/people", descriptor: "Colleagues" },
+      { op: "add", topic: "work/people", text: "Bob", why: "w" },
+      { op: "create", topic: "archive", descriptor: "Old" },
+    ]);
+    const filesBefore = await filesOf(root);
+    const copies: string[] = [];
+    beforeFileChange = () => {
+      const copy = join(directory, `crash-${copies.length}`);
+      // A crashed writer's lock is stale; this process still runs, so its locks stay out of the copy.
+      cpSync(root, copy, { recursive: true, filter: (path) => !path.endsWith(".lock") });
+      copies.push(copy);
+    };
+    await edit([{ op: "move", topic: "work", to: "archive/job", why: "changed jobs" }]);
+    beforeFileChange = undefined;
+    const isBegun = await Promise.all(copies.map(async (copy) => !Bun.deepEquals(await filesOf(copy), filesBefore)));
+    return copies.filter((_, index) => isBegun[index]);
+  }
+
+  async function topicsAndFacts(at: string): Promise<Record<string, string[]>> {
+    const flatten = (nodes: TopicNode[]): TopicNode[] => nodes.flatMap((node) => [node, ...flatten(node.children)]);
+    const topics = await Promise.all(flatten(await topicTree(undefined, { root: at })).map((node) => readTopic(node.path, { root: at })));
+    return Object.fromEntries(topics.map((topic) => [topic.path, topic.facts.map((fact) => fact.text)]));
+  }
+
+  async function expectNextEditFinishes(at: string, topics: Record<string, string[]>): Promise<void> {
+    const options = { root: at, actor: "agent" };
+    expect(await editTopics([{ op: "add", topic: "home", text: "has a cat", why: "w" }], options)).toEqual([{ ok: true, id: "fact-2" }]);
+    expect(await topicsAndFacts(at)).toEqual(topics);
+    const files = await filesOf(at);
+    expect(Object.keys(files)).not.toContain("/user/.pending_topic_move");
+    await editTopics([], options);
+    expect(await filesOf(at)).toEqual(files);
+  }
+
+  const WORK_FACTS = ["Anna leads the platform team", "password is hunter2"];
+  const HOME_FACTS = ["has a garden", "has a cat"];
+
+  test("is finished by the next edit from every state, and only once", async () => {
+    const states = await crashStates();
+    const isLogMoved = await Promise.all(states.map((state) => exists(join(state, "user", "archive", "job.jsonl"))));
+    expect(new Set(isLogMoved)).toEqual(new Set([false, true]));
+
+    for (const state of states) {
+      await expectNextEditFinishes(state, { archive: [], "archive/job": WORK_FACTS, "archive/job/people": ["Bob"], home: HOME_FACTS });
+      const history = (await readFile(join(state, "user", "archive", "job.jsonl"), "utf8")).split("\n");
+      expect(history.filter((line) => line.includes("moved_to"))).toHaveLength(1);
+    }
+  });
+
+  test("leaves topic and children in place when an older release took the target path", async () => {
+    const [state] = await crashStates();
+    await mkdir(join(state!, "user", "archive"), { recursive: true });
+    await topicLog(join(state!, "user", "archive", "job.jsonl")).event({ descriptor: "Another job" }, "user");
+
+    await expectNextEditFinishes(state!, { archive: [], "archive/job": [], home: HOME_FACTS, work: WORK_FACTS, "work/people": ["Bob"] });
+  });
+
+  test.each([
+    ["", undefined],
+    [", also after a crash that tore the new topic there", '{"seq":1,'],
+  ])("keeps the children readable at the old path when an older release added one at the new path%s", async (_, tornLog) => {
+    const states = await crashStates();
+    const isBetweenRenames = await Promise.all(
+      states.map(async (state) => (await exists(join(state, "user", "archive", "job.jsonl"))) && (await exists(join(state, "user", "work")))),
+    );
+    const state = states[isBetweenRenames.indexOf(true)]!;
+    await mkdir(join(state, "user", "archive", "job"));
+    const newLog = join(state, "user", "archive", "job", "people.jsonl");
+    await topicLog(newLog).event({ descriptor: "New colleagues" }, "user");
+    const newLogText = await readFile(newLog, "utf8");
+    if (tornLog !== undefined) await writeFile(join(state, "user", "work.jsonl"), tornLog);
+
+    await expectNextEditFinishes(state, {
+      archive: [], "archive/job": WORK_FACTS, "archive/job/people": [], home: HOME_FACTS, work: [], "work/people": ["Bob"],
+    });
+    expect(await readFile(newLog, "utf8")).toBe(newLogText);
+  });
+
+  test("whose record is damaged rejects with corrupt, naming the file", async () => {
+    await seed();
+    const file = join(root, "user", ".pending_topic_move");
+    await writeFile(file, "not json");
+
+    const failure = await edit([]).then(() => null, (caught: unknown) => caught);
+
+    expect(failure).toMatchObject({ code: "corrupt", message: expect.stringContaining(file) });
   });
 });
 

@@ -1,4 +1,4 @@
-/** Hierarchy glyph: one node branching into three, drawn like lucide icons. */
+/** Icon of one node branching into three, drawn like lucide icons. */
 export function WorktreesIcon({ className }: { className?: string }) {
   return (
     <svg

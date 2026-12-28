@@ -1,6 +1,4 @@
-// Freehand input on the architecture diagram: a closed pen stroke becomes an element, the lasso selects
-// what it encloses. Samples are screen pixels, turned into flow coordinates when the stroke ends; whoever
-// takes the pointer (`onPanePointerDown`, `lassoOverlay`) has to fill the canvas box, which places the preview.
+// Freehand input on the architecture diagram: a closed pen stroke becomes an element, the lasso selects what it encloses.
 import { useCallback, useEffect, useRef, useState, type Dispatch, type PointerEvent as ReactPointerEvent, type SetStateAction } from "react"
 import { NODE_MIN_HEIGHT, NODE_MIN_WIDTH, type GraphFlowEdge, type GraphFlowInstance } from "@/features/editor/architecture/architectureFlow"
 import { trackPointer } from "@/lib/pointer"
@@ -8,20 +6,14 @@ import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { pointInPolygon, pointsBounds } from "@/lib/drawing"
 import { centre, type Point, type Rect, type RouteCard } from "@/lib/domain/edgeRouting"
 
-// Any closed loop drawn on the canvas becomes a node in its bounding box; an
-// open stroke (a line, a tick) is ignored. Every element is drawn as the same
-// box, so the loop's shape carries no meaning beyond its extent.
+/** In the points' own coordinate space. */
 const MIN_DRAW_SIZE = 30
+/** How far apart a loop's ends may be, as a share of its length. */
 const MAX_OPEN_GAP_RATIO = 0.3
 
 const boundsOf = (points: readonly Point[]) => pointsBounds(points.map(({ x, y }) => [x, y]))
 
-/**
- * The box a freehand loop encloses, in the points' own coordinate space (the
- * surface passes flow coordinates). Null for fewer than three points, an open
- * stroke (ends further apart than MAX_OPEN_GAP_RATIO of its length), or a loop
- * under MIN_DRAW_SIZE on both axes.
- */
+/** The box around a freehand loop; null for an open stroke or a loop too small to be meant. */
 export function drawnBox(points: Point[]): Rect | null {
   const bounds = points.length < 3 ? null : boundsOf(points)
   if (!bounds) return null
@@ -37,8 +29,7 @@ export function drawnBox(points: Point[]): Rect | null {
   return { x: minX, y: minY, width, height }
 }
 
-// Minimum on-screen size a drawn stroke's bounding box must reach to register,
-// independent of canvas zoom.
+/** A stroke smaller than this on the screen, at any zoom, is a tap. */
 const DRAW_MIN_SCREEN_SIZE = 30
 const isTap = (points: readonly Point[]) => {
   const bounds = boundsOf(points)
@@ -46,10 +37,8 @@ const isTap = (points: readonly Point[]) => {
 }
 
 /**
- * Pen drawing and the lasso. Drawing needs no tool: a closed pen stroke becomes
- * a node (`addDraft`). The lasso is the one opt-in tool: its loop selects the
- * nodes whose centres it encloses. Points are sampled in screen pixels and
- * converted to flow space when the stroke ends.
+ * Pen drawing, which needs no tool, and the lasso, which selects the nodes whose centres it encloses.
+ * The elements that take `onPanePointerDown` and `lassoOverlay` must fill the canvas box: `preview`, an SVG path, is placed by them.
  */
 export function useSurfaceDrawing({ flow, readOnly, cards, selectNodes, setEdges, addDraft }: {
   flow: GraphFlowInstance | null
@@ -61,11 +50,10 @@ export function useSurfaceDrawing({ flow, readOnly, cards, selectNodes, setEdges
 }) {
   const [lasso, setLasso] = useState(false)
   useEscapeLayer(() => setLasso(false), lasso)
-  // Points accumulate in a ref so every pointer sample doesn't re-render the
-  // whole surface; the preview only syncs to state once per animation frame.
+  // Screen pixels, in a ref so that the surface renders once per frame, not once per pointer sample
   const drawPointsRef = useRef<Point[]>([])
   const drawFrameRef = useRef<number | null>(null)
-  // The pointer samples of the stroke in progress, with the viewport's page offset they were taken against.
+  /** The stroke in progress; `left` and `top` are the canvas box's place on the screen. */
   const [drawPreview, setDrawPreview] = useState<{ left: number, top: number, points: Point[] } | null>(null)
   useEffect(() => () => { if (drawFrameRef.current !== null) cancelAnimationFrame(drawFrameRef.current) }, [])
   const startDraw = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
@@ -82,18 +70,20 @@ export function useSurfaceDrawing({ flow, readOnly, cards, selectNodes, setEdges
       setDrawPreview((current) => current && { ...current, points: [...drawPointsRef.current] })
     })
   }, [])
-  // Whether a gesture was a tap is judged in screen pixels, before the points
-  // are converted to flow space, so it does not change with zoom.
-  const finishDraw = useCallback((commit: boolean) => {
+  /** Ends the stroke without an effect; answers its points. */
+  const cancelDraw = useCallback(() => {
     if (drawFrameRef.current !== null) { cancelAnimationFrame(drawFrameRef.current); drawFrameRef.current = null }
     const points = drawPointsRef.current
     drawPointsRef.current = []
     setDrawPreview(null)
-    if (!commit || !flow || points.length === 0) return
+    return points
+  }, [])
+  const finishDraw = useCallback(() => {
+    const points = cancelDraw()
+    if (!flow || points.length === 0) return
     const tap = isTap(points)
     if (lasso) {
-      // A tap clears the selection; a loop selects every node whose centre it
-      // encloses, plus the connections between them, so one Delete removes the lot.
+      // A tap clears the selection
       const polygon = tap ? [] : points.map((p): [number, number] => { const at = flow.screenToFlowPosition(p); return [at.x, at.y] })
       const picked = new Set(cards.filter((card) => {
         const middle = centre(card)
@@ -101,48 +91,43 @@ export function useSurfaceDrawing({ flow, readOnly, cards, selectNodes, setEdges
       }).map((card) => card.id))
       selectNodes(picked)
       setEdges((current) => current.map((edge) => ({ ...edge, selected: picked.has(edge.source) && picked.has(edge.target) })))
-      // Leave the tool once something is caught: the overlay would otherwise
-      // swallow the drag that moves the selection.
+      // The overlay would swallow the drag that moves the selection
       if (picked.size > 0) setLasso(false)
       return
     }
-    // A tap is not a stroke: the pane click handler deselects.
     if (tap) return
     const box = drawnBox(points.map((p) => flow.screenToFlowPosition(p)))
     if (box) addDraft({ x: box.x, y: box.y, width: Math.max(NODE_MIN_WIDTH, Math.round(box.width)), height: Math.max(NODE_MIN_HEIGHT, Math.round(box.height)) })
-  }, [flow, addDraft, lasso, cards, selectNodes, setEdges])
-  // Pen draws, on the bare canvas and on any card that is not activated, which
-  // is just more paper; touch and mouse pan. Window listeners, not pointer
-  // capture: the pane still receives its click.
+  }, [cancelDraw, flow, addDraft, lasso, cards, selectNodes, setEdges])
+  // Only the pen draws, on the bare canvas and on unselected cards. Not by pointer capture, which would keep the click from the pane.
   const onPanePointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     if (readOnly || lasso || event.pointerType !== "pen" || event.button !== 0) return
     const target = event.target as Element
     const card = target.closest(".react-flow__node")
     const onCard = !!card && !card.classList.contains("selected") && !target.closest(".nodrag")
     if (!onCard && !target.classList.contains("react-flow__pane")) return
-    // Stops the pen's compatibility mousedown, which would also start React Flow's pan.
+    // Stops the pen's compatibility mousedown, which would also start React Flow's pan
     event.preventDefault()
     startDraw(event)
     trackPointer(onDrawPointerMove, (cancelled) => {
-      if (cancelled) { finishDraw(false); return }
+      if (cancelled) { cancelDraw(); return }
       const stroke = !isTap(drawPointsRef.current)
-      finishDraw(true)
+      finishDraw()
       if (!onCard || !stroke) return
-      // The stroke's closing click would otherwise activate the card it was drawn on.
+      // The click that ends the stroke must not select the card it was drawn on
       const swallow = (click: MouseEvent) => click.stopPropagation()
       window.addEventListener("click", swallow, { capture: true, once: true })
       setTimeout(() => window.removeEventListener("click", swallow, { capture: true }))
     })
-  }, [readOnly, lasso, startDraw, onDrawPointerMove, finishDraw])
-  // The lasso draws on an overlay that captures the pointer.
+  }, [readOnly, lasso, startDraw, onDrawPointerMove, finishDraw, cancelDraw])
   const lassoOverlay = {
     onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => {
       event.currentTarget.setPointerCapture(event.pointerId)
       startDraw(event)
     },
     onPointerMove: onDrawPointerMove,
-    onPointerUp: () => finishDraw(true),
-    onPointerCancel: () => finishDraw(false),
+    onPointerUp: finishDraw,
+    onPointerCancel: cancelDraw,
   }
   const preview = drawPreview && drawPreview.points.length > 1 ? `M ${drawPreview.points.map((p) => `${p.x - drawPreview.left} ${p.y - drawPreview.top}`).join(" L ")}` : null
   return { lasso, setLasso, preview, onPanePointerDown, lassoOverlay }

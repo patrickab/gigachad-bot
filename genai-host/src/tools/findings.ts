@@ -1,20 +1,6 @@
 /**
- * The `report_finding` tool of gigachad's MCP tool server: a chat reports what it noticed while working.
- *
- * - Consumes: the tool's text, schema and checks from `memory-store/report-finding`, storing and the answer from
- *   `memory-store/exploration`, both shared with the factory's agents; harness-bridge's rule for the default branch
- *   and its committed files; `../explainers.ts`, which has the factory explain what was reported
- * - Provides: `findingTools`, granted by role `coding`
- *
- * Invariants:
- * - The categories are the repository's `categories_findings` as committed on the default branch, else the defaults, and
- *   those of the chat's role file. Only that key of `factory.yaml` is checked: a mistake in another one is the factory's to refuse
- * - The listing never fails, which would take every tool of the server from the thread: categories that cannot be read
- *   are logged and the defaults shown
- * - A call is checked against what its session was last listed, kept across restarts: the committed categories may have
- *   changed since. Of the `LISTINGS_KEPT` sessions listed last; an older one, and one never listed, gets the current ones
- * - The finding's session is the engine session (the thread's id), set here and never taken from the agent
- * - The explainer is woken after the finding is stored; the answer neither waits for that nor fails by it
+ * The `report_finding` tool: an agent reports a problem it noticed, which is stored with the repository's findings.
+ * The categories are those committed in `factory.yaml` on the default branch, else the defaults, plus the role's own.
  */
 import { basename, join } from "node:path";
 import { defaultBranch, loadRole, readCommittedFile, type SessionId } from "harness-bridge";
@@ -34,9 +20,8 @@ const NOT_A_REPOSITORY = "not a git repository";
 
 export type FindingToolsOptions = {
   rolesDirectory: string;
-  /** Keeps the categories each session was listed. */
   listingsPath: string;
-  /** Has the explainer of the folder's repository look for waiting findings; never rejects. */
+  /** Must not reject. */
   wakeExplainer: (directory: string) => Promise<void>;
 };
 
@@ -63,6 +48,7 @@ export function createFindingTools(deps: ToolDeps, options: FindingToolsOptions)
   const listings = jsonFileRecord(options.listingsPath, LISTINGS_FORMAT);
 
   async function categoriesToList(role: string, session: SessionId): Promise<FindingCategories> {
+    // A listing that fails would take every tool of the server from the thread
     try {
       const folder = await deps.sessionWorkspace(session);
       if (folder !== undefined) return await chatCategories(folder, role, options.rolesDirectory);
@@ -90,6 +76,7 @@ export function createFindingTools(deps: ToolDeps, options: FindingToolsOptions)
       if (folder === undefined) {
         return { text: "gigachad knows no folder of this session, so there is no repository to report a finding for.", isError: true };
       }
+      // The committed categories may have changed since the agent was shown them
       const listed = (await listings.value()).get(session);
       const report = checkedReport(input, listed ?? (await chatCategories(folder, role, options.rolesDirectory)));
 
@@ -109,7 +96,6 @@ function listingOf(categories: FindingCategories): ToolListing {
   return { description, inputSchema: parameters as ToolListing["inputSchema"] };
 }
 
-/** Puts the listing of `session` last and drops the oldest beyond `LISTINGS_KEPT`. */
 function keepListing(listings: Listings, session: SessionId, categories: FindingCategories): void {
   listings.delete(session);
   listings.set(session, categories);
@@ -117,7 +103,6 @@ function keepListing(listings: Listings, session: SessionId, categories: Finding
   if (listings.size > LISTINGS_KEPT && oldestSession !== undefined) listings.delete(oldestSession);
 }
 
-/** The categories of a chat of `role` in `folder`, as they are now. */
 async function chatCategories(folder: string, role: string, rolesDirectory: string): Promise<FindingCategories> {
   const { categoriesFindingsAdditional } = await loadRole(join(rolesDirectory, `${role}.role.md`));
   const checkout = await checkoutOf(folder);
@@ -125,7 +110,6 @@ async function chatCategories(folder: string, role: string, rolesDirectory: stri
   return findingCategories({ repository, additional: categoriesFindingsAdditional, isFactoryAgent: false });
 }
 
-/** `categories_findings` of `factory.yaml` on the default branch; undefined without the branch, the file or the key. */
 async function committedCategories(repositoryRoot: string): Promise<FindingCategories | undefined> {
   const tip = await defaultBranch(repositoryRoot);
   if (tip === null) return undefined;
@@ -135,7 +119,7 @@ async function committedCategories(repositoryRoot: string): Promise<FindingCateg
   return declared === undefined ? undefined : checkedCategories(declared, `${FACTORY_FILE} on ${tip.branch}: categories_findings`);
 }
 
-/** The checkout holding `folder` and its HEAD (undefined before the first commit); undefined when `folder` is in no repository. */
+/** Undefined when `folder` is in no repository; `commit` is undefined before the first one. */
 async function checkoutOf(folder: string): Promise<{ root: string; commit: string | undefined } | undefined> {
   const topLevel = await git(folder, ["rev-parse", "--show-toplevel"]);
   if (topLevel.exitCode !== 0) {

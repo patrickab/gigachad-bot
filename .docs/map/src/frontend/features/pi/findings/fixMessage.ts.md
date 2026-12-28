@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/findings/fixMessage.ts`
 
-The message that asks the agent to fix findings of the findings overview, for the user to add how and to send.
+The message that asks the agent to fix findings, for the user to add how and to send. It names only their numbers: the…
 
 ## Directory
 
@@ -18,7 +18,7 @@ The message that asks the agent to fix findings of the findings overview, for th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fixMessage`](#interface-fixMessage) | function | ×1 | ×1 | One message for all `findings`, one line per exploration, as a number is only unique within its own. | `src/frontend/features/pi/findings/fixMessage.ts:6-15` |
+| [`fixMessage`](#interface-fixMessage) | function | ×1 | ×1 | One line per exploration, as a number is only unique within its own. | `src/frontend/features/pi/findings/fixMessage.ts:6-15` |
 
 <a id="interface-fixMessage"></a>
 
@@ -28,4 +28,4 @@ The message that asks the agent to fix findings of the findings overview, for th
 export function fixMessage(findings: readonly FindingRef[]): string
 ```
 
-One message for all `findings`, one line per exploration, as a number is only unique within its own.
+One line per exploration, as a number is only unique within its own.

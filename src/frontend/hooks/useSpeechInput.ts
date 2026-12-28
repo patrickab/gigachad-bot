@@ -1,17 +1,20 @@
-// Speech input: cuts the microphone stream at pauses and transcribes each segment once.
+// Dictation: records the microphone and turns the speech into text, with a live preview.
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
 import { transcribeDictation } from "@/lib/client"
 
-// voxtype reads 16 kHz mono WAV, so the browser records exactly that and the backend needs no converter
+// The backend's transcriber reads 16 kHz mono WAV only
 const SAMPLE_RATE = 16000
 const BLOCK_SAMPLES = 2048 // 128 ms
-const PAUSE_BLOCKS = 5 // ~0.6 s of silence closes a segment
+const PAUSE_BLOCKS = 5 // ~0.6 s
 const PREROLL_BLOCKS = 2 // Silence kept before speech, so its first sound is not clipped
-const MIN_SPEECH_BLOCKS = 3 // Shorter noise bursts are dropped, not transcribed
-const MAX_SEGMENT_BLOCKS = Math.round((25 * SAMPLE_RATE) / BLOCK_SAMPLES) // Speech without pauses is cut every 25 s
-// voxtype has no streaming input: the open segment is re-transcribed at this pace
+const MIN_SPEECH_BLOCKS = 3 // Shorter bursts are noise
+const MAX_SEGMENT_SECONDS = 25
+const MAX_SEGMENT_BLOCKS = Math.round((MAX_SEGMENT_SECONDS * SAMPLE_RATE) / BLOCK_SAMPLES)
+const MIN_SPEECH_LEVEL = 0.002
+const SPEECH_TO_NOISE_RATIO = 4
+const NOISE_FLOOR_RISE_PER_BLOCK = 1.02
 const PREVIEW_INTERVAL_MS = 1000
 
 // Runs in the browser's audio thread, which loads its code from a URL of its own
@@ -32,7 +35,7 @@ const BLOCK_RECORDER_SOURCE = `
   })
 `
 
-/** Records `stream` in blocks of `BLOCK_SAMPLES` mono samples, each a message of the answered port. */
+/** The returned port sends the sound of `stream` as `Float32Array` blocks of `BLOCK_SAMPLES` mono samples. */
 async function openMicrophoneBlocks(context: AudioContext, stream: MediaStream): Promise<MessagePort> {
   const moduleUrl = URL.createObjectURL(new Blob([BLOCK_RECORDER_SOURCE], { type: "text/javascript" }))
   try {
@@ -64,23 +67,20 @@ export function encodeWav(chunks: Float32Array[], sampleRate: number): Blob {
   return new Blob([view], { type: "audio/wav" })
 }
 
-/**
- * Cuts the microphone stream into segments at speech pauses, so each segment is transcribed once and its text stays.
- * Speech is a block louder than four times the noise floor, which follows the quietest recent level.
- */
+/** Cuts a microphone stream into segments of speech, at pauses or after `MAX_SEGMENT_SECONDS`. */
 export class Segmenter {
   private blocks: Float32Array[] = []
   private speechBlocks = 0
   private silentBlocks = 0
-  private floor = Infinity
+  private noiseFloor = Infinity
 
-  /** Add one block; answers the segment it closes, if any. */
+  /** Returns the segment that `block` closes, if any. */
   push(block: Float32Array): Float32Array[] | null {
     let energy = 0
     for (const sample of block) energy += sample * sample
     const level = Math.sqrt(energy / block.length)
-    this.floor = Math.min(level, this.floor * 1.02)
-    const isSpeech = level > Math.max(0.002, this.floor * 4)
+    this.noiseFloor = Math.min(level, this.noiseFloor * NOISE_FLOOR_RISE_PER_BLOCK)
+    const isSpeech = level > Math.max(MIN_SPEECH_LEVEL, this.noiseFloor * SPEECH_TO_NOISE_RATIO)
     this.blocks.push(block)
     if (!this.speechBlocks && !isSpeech) {
       if (this.blocks.length > PREROLL_BLOCKS) this.blocks.shift()
@@ -92,10 +92,10 @@ export class Segmenter {
     return null
   }
 
-  /** The open segment, empty before speech. */
+  /** The segment not closed yet, empty before speech. */
   get open(): Float32Array[] { return this.speechBlocks ? this.blocks : [] }
 
-  /** Close the open segment: answers it when it holds speech. */
+  /** Closes the open segment and returns it, null when it holds no speech. */
   flush(): Float32Array[] | null {
     const segment = this.speechBlocks >= MIN_SPEECH_BLOCKS ? this.blocks : null
     this.reset()
@@ -112,8 +112,8 @@ export class Segmenter {
 const wordKey = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}']/gu, "")
 
 /**
- * Local agreement: the words two consecutive transcripts share from the start are settled and never change again.
- * Answers the settled words (growing only) and the tentative rest of `next`.
+ * Settles the words that the transcripts `previous` and `next` of a growing recording share from the start.
+ * Settled words never change again; the rest of `next` is tentative.
  */
 export function agree(settled: string[], previous: string[], next: string[]): { settled: string[]; tentative: string[] } {
   let shared = 0
@@ -123,7 +123,6 @@ export function agree(settled: string[], previous: string[], next: string[]): { 
   return { settled: grown, tentative: next.slice(grown.length) }
 }
 
-/** What the preview shows: `settled` stays as it is, `tentative` may still change. */
 export interface DictationPreview {
   settled: string
   tentative: string
@@ -134,11 +133,11 @@ interface Recording {
   context: AudioContext
   segmenter: Segmenter
   previewTimer: number
-  // Text per closed segment: its open-segment preview until its own transcription answers
+  // One text per closed segment
   segments: string[]
   pending: Promise<void>[]
   failed: boolean
-  // The open segment's agreement state; `openId` drops answers for a segment that has closed since
+  // Of the open segment
   openId: number
   settled: string[]
   previous: string[]
@@ -155,26 +154,18 @@ function words(text: string): string[] {
   return text.split(/\s+/).filter(Boolean)
 }
 
-/**
- * Dictate into `text` through the backend's voxtype.
- *
- * - Recording runs until toggled off, `preview` meanwhile streams the transcript
- * - Each pause closes a segment that is transcribed once; its text is final
- * - On stop the last segment is transcribed and all segments are appended to `text`, then `onResult` runs
- */
-export function useSpeechInput(text: string, setText: (text: string) => void, onResult?: () => void) {
+/** Dictates until toggled off, then appends the transcript to `text`. Meanwhile `preview` streams it and `text` stays editable. */
+export function useSpeechInput(text: string, setText: (text: string) => void) {
   const [isListening, setIsListening] = useState(false)
   const [isTranscribing, setIsTranscribing] = useState(false)
   const [preview, setPreview] = useState<DictationPreview>({ settled: "", tentative: "" })
   const recordingRef = useRef<Recording | null>(null)
-  // Mirror of `text` so the transcript lands on the latest value, typed edits during dictation included
   const textRef = useRef(text)
   useEffect(() => { textRef.current = text }, [text])
 
   const isStartingRef = useRef(false)
   const isMountedRef = useRef(false)
 
-  // Unmounting mid-recording frees the microphone; `start` frees one that is granted only afterwards
   useEffect(() => {
     isMountedRef.current = true
     return () => {
@@ -190,7 +181,7 @@ export function useSpeechInput(text: string, setText: (text: string) => void, on
     })
   }, [])
 
-  /** Close a segment: its preview stands in until its own transcription answers. */
+  /** The preview stands in as the segment's text until, and unless, its own transcription answers. */
   const closeSegment = useCallback((recording: Recording, blocks: Float32Array[]) => {
     const index = recording.segments.push([...recording.settled, ...recording.tentative].join(" ")) - 1
     recording.openId++
@@ -218,12 +209,11 @@ export function useSpeechInput(text: string, setText: (text: string) => void, on
     if (spoken) {
       const current = textRef.current.trim()
       setText(current ? `${current} ${spoken}` : spoken)
-      onResult?.()
     }
     if (recording.failed) alert("Dictation failed for part of the recording: its preview text was kept.")
     setIsTranscribing(false)
     setPreview({ settled: "", tentative: "" })
-  }, [closeSegment, setText, onResult])
+  }, [closeSegment, setText])
 
   const start = useCallback(async () => {
     if (!navigator.mediaDevices?.getUserMedia) { alert("Voice input needs a secure context with microphone access."); return }
@@ -255,7 +245,6 @@ export function useSpeechInput(text: string, setText: (text: string) => void, on
       if (closed) closeSegment(recording, closed)
     }
 
-    // One preview request at a time: a slow answer skips ticks instead of queueing them
     let previewing = false
     let previewedBlocks = 0
     recording.previewTimer = window.setInterval(() => {

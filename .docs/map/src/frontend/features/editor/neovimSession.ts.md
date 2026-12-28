@@ -1,0 +1,80 @@
+# `src/frontend/features/editor/neovimSession.ts`
+
+One live Neovim session in the browser: its socket to the backend and the commands waiting for it.
+
+The app has to be able to ask Neovim for things before the session has finished opening, so a session takes such commands from the start and sends them when it can. The Neovim editor hook creates one per document and restart, and wires its output, saves and clipboard reads to the terminal and the file.
+
+Consumes:
+- The backend's Neovim WebSocket and the frames of `neovimProtocol.ts`
+
+Provides:
+- Commands that may wait (open a file, rename, new text) are sent in order once the socket is open; the others are refused until then
+- Saves asked for by the app are answered with why they failed, also when the session closes or the connection breaks
+
+Invariants:
+- Waiting commands keep their order, because a text sent before a rename must reach the buffer under its old path
+- Only texts of the same file directly after each other are reduced to the latest one
+
+State:
+- The waiting queue, the last sent size and background, and the saves under way, per session object
+
+Facts:
+- The waiting queue is not carried over to a new session: after a restart `useWorkbenchEditor.ts` shows the front file again itself
+
+## Directory
+
+- [`src/frontend/features/editor/`](../editor.md)
+
+## Imports
+
+- [`src/frontend/features/editor/neovimProtocol.ts`](neovimProtocol.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
+
+## Imported by
+
+- [`src/frontend/features/editor/NeovimEditor.tsx`](NeovimEditor.tsx.md)
+- [`src/frontend/features/editor/neovimDisplay.ts`](neovimDisplay.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`NeovimSession`](#interface-NeovimSession) | interface | ×1 | ×1 |  | `src/frontend/features/editor/neovimSession.ts:30-43` |
+| [`TerminalSize`](#interface-TerminalSize) | interface | ×1 | ×3 |  | `src/frontend/features/editor/neovimSession.ts:6` |
+| [`createNeovimSession`](#interface-createNeovimSession) | function | ×1 | ×1 | A session that is being opened: commands that may wait are sent in order once it is open, and never reach another… | `src/frontend/features/editor/neovimSession.ts:46-160` |
+| [`NeovimSessionHandlers`](#interface-NeovimSessionHandlers) | interface | ×0 | ×0 |  | `src/frontend/features/editor/neovimSession.ts:13-28` |
+
+<a id="interface-NeovimSession"></a>
+
+**`NeovimSession`** · `src/frontend/features/editor/neovimSession.ts:30-43` · interface · ×1 files · ×1 uses
+
+```ts
+export interface NeovimSession
+```
+
+<a id="interface-TerminalSize"></a>
+
+**`TerminalSize`** · `src/frontend/features/editor/neovimSession.ts:6` · interface · ×1 files · ×3 uses
+
+```ts
+export interface TerminalSize
+```
+
+<a id="interface-createNeovimSession"></a>
+
+**`createNeovimSession`** · `src/frontend/features/editor/neovimSession.ts:46-160` · function · ×1 files · ×1 uses
+
+```ts
+export function createNeovimSession(): NeovimSession
+```
+
+A session that is being opened: commands that may wait are sent in order once it is open, and never reach another session.
+
+<a id="interface-NeovimSessionHandlers"></a>
+
+**`NeovimSessionHandlers`** · `src/frontend/features/editor/neovimSession.ts:13-28` · interface · ×0 files · ×0 uses
+
+```ts
+export interface NeovimSessionHandlers
+```

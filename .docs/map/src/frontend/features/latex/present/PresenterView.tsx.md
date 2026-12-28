@@ -36,14 +36,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PresenterView`](#interface-PresenterView) | function | ×1 | ×1 | The presenter's screen: the current slide large, the next one, or a muted "End" after the last slide, small above the… | `src/frontend/features/latex/present/PresenterView.tsx:40-72` |
+| [`PresenterView`](#interface-PresenterView) | function | ×1 | ×1 |  | `src/frontend/features/latex/present/PresenterView.tsx:39-71` |
 
 <a id="interface-PresenterView"></a>
 
-**`PresenterView`** · `src/frontend/features/latex/present/PresenterView.tsx:40-72` · function · ×1 files · ×1 uses
+**`PresenterView`** · `src/frontend/features/latex/present/PresenterView.tsx:39-71` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PresenterView({ pdf, aspects, page, timerResets, audience, videoSrc }: { pdf: PdfDocument; aspects: number[]; page: number; timerResets: number; audience: AudienceWindow; videoSrc?: VideoSource })
 ```
-
-The presenter's screen: the current slide large, the next one, or a muted "End" after the last slide, small above the current slide's notes, the slide count, the time since the last timer reset and, until it is open, a button for the audience window.

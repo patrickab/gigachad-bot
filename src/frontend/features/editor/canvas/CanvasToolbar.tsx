@@ -1,4 +1,4 @@
-// The desktop canvas toolbar: add menu, ink tools, the pointer tool, view and undo/redo controls.
+// The canvas toolbar, shown in the tab's top bar when that has a place for it: add menu, tools, view and undo controls.
 "use client"
 
 import type { ReactNode } from "react"
@@ -10,7 +10,6 @@ import { InkTools, type InkSettings } from "@/features/editor/canvas/ink/InkTool
 import type { CanvasTool } from "@/features/editor/canvas/selection/useRubberBand"
 
 interface CanvasToolbarProps {
-  /** The "+" popover. */
   addMenu: ReactNode
   ink: InkSettings
   tool: CanvasTool
@@ -21,7 +20,6 @@ interface CanvasToolbarProps {
   onRedo: () => void
   canUndo: boolean
   canRedo: boolean
-  /** The live camera and the zoom of the canvas around this one, for the zoom shown. */
   camera: LiveCamera
   hostScale: number
 }
@@ -32,7 +30,6 @@ function ZoomPercent({ camera, hostScale }: { camera: LiveCamera; hostScale: num
   return <span className="px-1.5 text-[10px] text-ink-faint tabular-nums">{percent}%</span>
 }
 
-/** Drawing tools on the left, view and history controls on the right; in the tab's top bar when it has drawing and view slots. */
 export function CanvasToolbar({
   addMenu, ink, tool, onToggleTool, isErasing, selectedCount,
   onUndo, onRedo, canUndo, canRedo, camera, hostScale,
@@ -62,7 +59,6 @@ export function CanvasToolbar({
     </div>
   )
 
-  // Inline above the canvas, or portaled into the app header pills in canvas mode
   if (inTopBar) return <><InTopBar name="drawing">{drawingTools}</InTopBar><InTopBar name="view">{viewTools}</InTopBar></>
   return (
     <div className="flex items-center gap-1 shrink-0 min-w-0 px-2 py-1.5 border-b border-divider/50">

@@ -15,6 +15,7 @@ Provides:
 - One editing surface for every way a canvas is stored; nesting depth and a missing project change what it offers
 - Nested canvas windows: inline contents edit through the parent document, a referenced file opens its own collaboration
 - A collaboration-bound editor for full-screen database canvases, file-backed windows and share links, with a line and Retry while the sync status is error or offline
+- The one failed action of the canvas shown where it was taken: in the open add menu, at its window, or else on the canvas
 
 Invariants:
 - Camera state is local; every document edit goes through the change callback
@@ -28,6 +29,8 @@ Facts:
 - The line for unsaved edits lives only in the bound variant, so every view of a collaboration shows the same one
 - The line's wrapper is rendered also without the line, so the editor is not remounted when the status changes
 - The line's text must hold after a permanent refusal (revoked link, deleted canvas), where nothing retries by itself
+- The canvas's failure line takes the pointer only on its dismiss button and is invisible while ink is drawn or erased or a rubber band is dragged
+- The add menu's open state is held here, so a failure of a closed menu shows on the canvas
 - Undo and redo drop the stroke selection, because a restore can bring back or remove strokes under the highlight
 - The empty document for a nested canvas without contents must stay one shared constant: a fresh one per render would reset the nested editor's identity
 - Attachments get their own top bar scope, so nested canvases, diagrams and PDFs do not put controls into the bar this canvas uses
@@ -41,6 +44,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../../components/ui/DocumentLoadState.tsx.md)
+- [`src/frontend/components/ui/MenuPopover.tsx`](../../../components/ui/MenuPopover.tsx.md)
 - [`src/frontend/components/ui/top-bar/TopBarSlots.tsx`](../../../components/ui/top-bar/TopBarSlots.tsx.md)
 - [`src/frontend/contexts/KeyScope.tsx`](../../../contexts/KeyScope.tsx.md)
 - [`src/frontend/contexts/ProjectContext.tsx`](../../../contexts/ProjectContext.tsx.md)
@@ -56,6 +60,7 @@ Facts:
 - [`src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx`](camera/CanvasDotGrid.tsx.md)
 - [`src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`](camera/useCanvasCamera.ts.md)
 - [`src/frontend/features/editor/canvas/canvas.css`](canvas.css.md)
+- [`src/frontend/features/editor/canvas/canvasFailures.tsx`](canvasFailures.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/CanvasStrokeLayer.tsx`](ink/CanvasStrokeLayer.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/InkTools.tsx`](ink/InkTools.tsx.md)
 - [`src/frontend/features/editor/canvas/ink/useInkSurface.ts`](ink/useInkSurface.ts.md)
@@ -86,33 +91,31 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×3 | ×3 | A canvas from its collaboration, with a line and Retry while edits are not stored: full screen, a file-backed window or… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:323-347` |
-| [`CanvasEditor`](#interface-CanvasEditor) | function | ×1 | ×1 | Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera state is local, every document edit goes… | `src/frontend/features/editor/canvas/CanvasEditor.tsx:78-280` |
-| [`CanvasEditorProps`](#interface-CanvasEditorProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:42-58` |
+| [`CollaborativeCanvasEditor`](#interface-CollaborativeCanvasEditor) | function | ×3 | ×3 | A canvas synced with the server, with a warning and Retry while edits are not stored. | `src/frontend/features/editor/canvas/CanvasEditor.tsx:321-345` |
+| [`CanvasEditor`](#interface-CanvasEditor) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:73-282` |
+| [`CanvasEditorProps`](#interface-CanvasEditorProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasEditor.tsx:42-54` |
 
 <a id="interface-CollaborativeCanvasEditor"></a>
 
-**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:323-347` · function · ×3 files · ×3 uses
+**`CollaborativeCanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:321-345` · function · ×3 files · ×3 uses
 
 ```tsx
 export function CollaborativeCanvasEditor({ endpoint, className, loadFailureMessage = "Failed to load this canvas.", loadStateSize = "fill", ...props }: CollaborativeCanvasEditorProps)
 ```
 
-A canvas from its collaboration, with a line and Retry while edits are not stored: full screen, a file-backed window or a shared canvas.
+A canvas synced with the server, with a warning and Retry while edits are not stored.
 
 <a id="interface-CanvasEditor"></a>
 
-**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:78-280` · function · ×1 files · ×1 uses
+**`CanvasEditor`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:73-282` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1, isGuest = false }: CanvasEditorProps)
 ```
 
-Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera state is local, every document edit goes through `onChange`.
-
 <a id="interface-CanvasEditorProps"></a>
 
-**`CanvasEditorProps`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:42-58` · interface · ×0 files · ×0 uses
+**`CanvasEditorProps`** · `src/frontend/features/editor/canvas/CanvasEditor.tsx:42-54` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface CanvasEditorProps

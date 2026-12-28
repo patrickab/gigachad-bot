@@ -1,18 +1,11 @@
-// Swimlanes of one wave's agents on a shared time axis, grouped by role, for the analytics page's "Where the time went".
-// - Each lane is a bar from `startMs` to `endMs`, ms since the wave began (the `insights` answer's lanes); the axis runs from
-//   the wave's start to the latest lane end
-// - `endMs` null: the time at work is unknown, the lane is a tick at its start and its figure reads "unknown"
-// - Lanes keep the answer's order; roles appear in the order of their first lane
-// - A lane opens its agent page (./agentWindow) when a window host exists, else it is inert
-// - The answer records no gate runs per wave: the gate lane reads "not recorded"
-// - Own drawing in ink tones (contract insights-ui)
+// Swimlanes of one wave's agents as bars on a shared time axis since the wave began, grouped by role.
+// A lane without an end is a tick that reads "unknown"; with a window host a lane opens its agent page.
 "use client"
 
 import type { ReactNode } from "react"
 import type { AgentType, InsightLane } from "agent-factory/answers"
 import { cn } from "@/lib/utils"
 import type { OpenAgentWindow } from "./agentWindow"
-import { NOT_RECORDED } from "./InsightCharts"
 import { formatDuration } from "@/lib/domain/factory"
 
 const TICK_FRACTIONS = [0, 0.5, 1]
@@ -21,7 +14,6 @@ const FIGURE_CLASS = "w-16 shrink-0 text-right font-mono text-[12px] tabular-num
 
 type TimeAxis = { endMs: number; toPercent: (offsetMs: number) => number }
 
-/** One wave's lanes as bars on an axis of time since the wave began. */
 export function InsightSwimlanes({ lanes, openAgentWindow }: { lanes: InsightLane[]; openAgentWindow: OpenAgentWindow | null }): ReactNode {
   if (lanes.length === 0) return <p className="font-sans text-[9px] text-ink-faint">No agents in this wave.</p>
   const axis = timeAxis(lanes)
@@ -35,10 +27,6 @@ export function InsightSwimlanes({ lanes, openAgentWindow }: { lanes: InsightLan
           </div>
         </div>
       ))}
-      <div className="flex items-center gap-2 pl-2">
-        <span className={LABEL_CLASS}>gate runs</span>
-        <span className="font-sans text-[10px] text-ink-faint">{NOT_RECORDED}</span>
-      </div>
       <AxisTicks axis={axis} />
     </figure>
   )
@@ -91,7 +79,6 @@ function AxisTicks({ axis }: { axis: TimeAxis }) {
   )
 }
 
-/** The axis from the wave's start to the latest known lane end (or start). */
 function timeAxis(lanes: InsightLane[]): TimeAxis {
   const endMs = Math.max(...lanes.map((lane) => lane.endMs ?? lane.startMs))
   const toPercent = (offsetMs: number) => (endMs === 0 ? 0 : (offsetMs / endMs) * 100)

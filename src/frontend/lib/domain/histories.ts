@@ -1,5 +1,4 @@
-// Saved-chat wire shapes of `/api/chat-histories`: aliases of the backend's generated schema.
-// - `ChatHistory` narrows the schema's loose `messages` and `usage` dicts to the frontend's `Message` and `Usage`
+// Types of saved chats as `/api/chat-histories` answers them.
 import type { components } from "@/lib/client/generated/openapi"
 import type { Message, Usage } from "./types"
 
@@ -7,8 +6,8 @@ type Schemas = components["schemas"]
 
 export type ChatHistoriesResponse = Schemas["ChatHistoriesResponse"]
 
-/** `qa_count` is null when the chat's messages are malformed. */
-export type BranchMeta = Schemas["BranchMeta"]
+/** Empty for a chat that cannot be read; `qa_count` is null when its messages are malformed. */
+export type BranchMeta = Partial<Schemas["BranchMeta"]>
 
 export type BranchChild = Schemas["BranchChild"]
 

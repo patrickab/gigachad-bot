@@ -51,22 +51,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WatchMessage`](#interface-WatchMessage) | class | ×0 | ×0 |  | `src/backend/routes/file_watch.py:44-48` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/file_watch.py:39` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/file_watch.py:41` |
-| [`watch_files`](#interface-watch_files) | function | ×0 | ×0 | Refuse untrusted origins like `/api/neovim/session`, the login is the one `get_file_roots` requires. | `src/backend/routes/file_watch.py:100-119` |
+| [`WatchMessage`](#interface-WatchMessage) | class | ×0 | ×0 | Absolute paths to watch from now on. *checkouts* are folders in git repositories. | `src/backend/routes/file_watch.py:33-39` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/file_watch.py:28` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/file_watch.py:30` |
+| [`watch_files`](#interface-watch_files) | function | ×0 | ×0 |  | `src/backend/routes/file_watch.py:91-109` |
 
 <a id="interface-WatchMessage"></a>
 
-**`WatchMessage`** · `src/backend/routes/file_watch.py:44-48` · class · ×0 files · ×0 uses
+**`WatchMessage`** · `src/backend/routes/file_watch.py:33-39` · class · ×0 files · ×0 uses
 
 ```python
 class WatchMessage(BaseModel)
 ```
 
+Absolute paths to watch from now on. *checkouts* are folders in git repositories.
+
 <a id="interface-log"></a>
 
-**`log`** · `src/backend/routes/file_watch.py:39` · constant · ×0 files · ×0 uses
+**`log`** · `src/backend/routes/file_watch.py:28` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -74,7 +76,7 @@ log
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/file_watch.py:41` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/file_watch.py:30` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -82,10 +84,8 @@ router
 
 <a id="interface-watch_files"></a>
 
-**`watch_files`** · `src/backend/routes/file_watch.py:100-119` · function · ×0 files · ×0 uses
+**`watch_files`** · `src/backend/routes/file_watch.py:91-109` · function · ×0 files · ×0 uses
 
 ```python
 async def watch_files(websocket: WebSocket, roots: FileRoots = Depends(get_file_roots)) -> None
 ```
-
-Refuse untrusted origins like `/api/neovim/session`, the login is the one `get_file_roots` requires.

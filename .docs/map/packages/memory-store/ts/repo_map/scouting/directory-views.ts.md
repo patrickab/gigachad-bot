@@ -28,46 +28,42 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`depthOf`](#interface-depthOf) | function | ×2 | ×5 | The number of segments of a directory path; the root "" is 0. | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:25-27` |
-| [`estimatedTokens`](#interface-estimatedTokens) | function | ×2 | ×2 | Pure: characters / 4, rounded up. An estimate: this code has no tokenizer and calls none. | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:111-113` |
-| [`groupDirectories`](#interface-groupDirectories) | function | ×2 | ×2 | Pure: consecutive runs of `directories` (sorted by path, code unit): a directory joins the open run unless the run is… | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:116-132` |
-| [`readDirectoryViewTexts`](#interface-readDirectoryViewTexts) | function | ×2 | ×5 | The view text of each of `directories` as the map is now: path -> text. | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:95-108` |
-| [`SizedDirectory`](#interface-SizedDirectory) | interface | ×1 | ×1 | A directory of the map with the estimated tokens of its view text; path "" = the root. | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:19-22` |
-| [`parentOf`](#interface-parentOf) | function | ×1 | ×1 | The directory holding `path`; the root "" for a top-level path. | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:30-33` |
+| [`depthOf`](#interface-depthOf) | function | ×2 | ×5 |  | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:17-19` |
+| [`estimatedTokens`](#interface-estimatedTokens) | function | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:95-97` |
+| [`groupDirectories`](#interface-groupDirectories) | function | ×2 | ×2 | Groups consecutive directories up to `targetTokens`; a single larger one is a group of its own. | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:100-116` |
+| [`readDirectoryViewTexts`](#interface-readDirectoryViewTexts) | function | ×2 | ×5 | Maps each directory to its view text. | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:80-93` |
+| [`SizedDirectory`](#interface-SizedDirectory) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:11-15` |
+| [`parentOf`](#interface-parentOf) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/scouting/directory-views.ts:21-24` |
 
 <a id="interface-depthOf"></a>
 
-**`depthOf`** · `packages/memory-store/ts/repo_map/scouting/directory-views.ts:25-27` · function · ×2 files · ×5 uses
+**`depthOf`** · `packages/memory-store/ts/repo_map/scouting/directory-views.ts:17-19` · function · ×2 files · ×5 uses
 
 ```ts
 export function depthOf(directoryPath: string): number
 ```
 
-The number of segments of a directory path; the root "" is 0.
-
 <a id="interface-estimatedTokens"></a>
 
-**`estimatedTokens`** · `packages/memory-store/ts/repo_map/scouting/directory-views.ts:111-113` · function · ×2 files · ×2 uses
+**`estimatedTokens`** · `packages/memory-store/ts/repo_map/scouting/directory-views.ts:95-97` · function · ×2 files · ×2 uses
 
 ```ts
 export function estimatedTokens(text: string): number
 ```
 
-Pure: characters / 4, rounded up. An estimate: this code has no tokenizer and calls none.
-
 <a id="interface-groupDirectories"></a>
 
-**`groupDirectories`** · `packages/memory-store/ts/repo_map/scouting/directory-views.ts:116-132` · function · ×2 files · ×2 uses
+**`groupDirectories`** · `packages/memory-store/ts/repo_map/scouting/directory-views.ts:100-116` · function · ×2 files · ×2 uses
 
 ```ts
 export function groupDirectories(directories: readonly SizedDirectory[], targetTokens: number): SizedDirectory[][]
 ```
 
-Pure: consecutive runs of `directories` (sorted by path, code unit): a directory joins the open run unless the run is non-empty and adding it would exceed targetTokens.
+Groups consecutive directories up to `targetTokens`; a single larger one is a group of its own.
 
 <a id="interface-readDirectoryViewTexts"></a>
 
-**`readDirectoryViewTexts`** · `packages/memory-store/ts/repo_map/scouting/directory-views.ts:95-108` · function · ×2 files · ×5 uses
+**`readDirectoryViewTexts`** · `packages/memory-store/ts/repo_map/scouting/directory-views.ts:80-93` · function · ×2 files · ×5 uses
 
 ```ts
 export async function readDirectoryViewTexts(
@@ -76,24 +72,20 @@ export async function readDirectoryViewTexts(
 ): Promise<Map<string, string>>
 ```
 
-The view text of each of `directories` as the map is now: path -> text.
+Maps each directory to its view text.
 
 <a id="interface-SizedDirectory"></a>
 
-**`SizedDirectory`** · `packages/memory-store/ts/repo_map/scouting/directory-views.ts:19-22` · interface · ×1 files · ×1 uses
+**`SizedDirectory`** · `packages/memory-store/ts/repo_map/scouting/directory-views.ts:11-15` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SizedDirectory
 ```
 
-A directory of the map with the estimated tokens of its view text; path "" = the root.
-
 <a id="interface-parentOf"></a>
 
-**`parentOf`** · `packages/memory-store/ts/repo_map/scouting/directory-views.ts:30-33` · function · ×1 files · ×1 uses
+**`parentOf`** · `packages/memory-store/ts/repo_map/scouting/directory-views.ts:21-24` · function · ×1 files · ×1 uses
 
 ```ts
 export function parentOf(path: string): string
 ```
-
-The directory holding `path`; the root "" for a top-level path.

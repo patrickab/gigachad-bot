@@ -1,5 +1,3 @@
-"""`lib.factory_client.factory_supervisors`: the sessions that started a wave, read from the waves' logs."""
-
 import json
 import os
 from pathlib import Path

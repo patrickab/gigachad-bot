@@ -16,7 +16,8 @@ The database setup starts PostgreSQL in Docker; when no password is stored or se
 | [`compress_ui.py`](scripts/compress_ui.py.md)                   | Prepares a freshly built web UI for transfer by writing compressed copies of its files before a deploy serves it. |
 | [`dev-db-from-prod.sh`](scripts/dev-db-from-prod.sh.md)         | Replaces the development database with a copy of production's, to try things on real data. |
 | [`machine-job.sh`](scripts/machine-job.sh.md)                   | Runs a project's long job in a reserved terminal session on this or another machine and follows its log. |
-| [`machine-settings.sh`](scripts/machine-settings.sh.md)         | Shell entry that prints this machine's settings, such as its name and core count, for scripts and services. |
+| [`machine-sessions.sh`](scripts/machine-sessions.sh.md)         | shellcheck shell=bash Finds the `tmux` and `screen` sessions gigachad reserves for jobs. `machine-job.sh` and… |
+| [`machine-settings.sh`](scripts/machine-settings.sh.md)         | Shell entry that prints this machine's settings, or whether it is short of CPU or memory, for other programs. |
 | [`setup-postgres.sh`](scripts/setup-postgres.sh.md)             | Sets up the local development database: creates its password if needed and starts PostgreSQL in Docker. |
 | [`sync-factory-answers.sh`](scripts/sync-factory-answers.sh.md) | Writes the frontend's copies of the factory's answer types, samples, detail texts and action lists, or checks them. |
 

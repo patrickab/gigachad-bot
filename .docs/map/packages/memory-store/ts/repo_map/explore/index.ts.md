@@ -1,6 +1,6 @@
 # `packages/memory-store/ts/repo_map/explore/index.ts`
 
-The exploring passes of `repo-map populate`: the one list a new pass is added to.
+The exploring passes of `repo-map populate` in the order they run: the one list a new pass is added to.
 
 ## Directory
 
@@ -22,12 +22,14 @@ The exploring passes of `repo-map populate`: the one list a new pass is added to
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EXPLORING_PASSES`](#interface-EXPLORING_PASSES) | constant | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/explore/index.ts:13` |
+| [`EXPLORING_PASSES`](#interface-EXPLORING_PASSES) | constant | ×2 | ×2 | The explainers come last, so that they see what every finder of the run found | `packages/memory-store/ts/repo_map/explore/index.ts:8` |
 
 <a id="interface-EXPLORING_PASSES"></a>
 
-**`EXPLORING_PASSES`** · `packages/memory-store/ts/repo_map/explore/index.ts:13` · constant · ×2 files · ×2 uses
+**`EXPLORING_PASSES`** · `packages/memory-store/ts/repo_map/explore/index.ts:8` · constant · ×2 files · ×2 uses
 
 ```ts
 export const EXPLORING_PASSES: readonly ExploringPass[]
 ```
+
+The explainers come last, so that they see what every finder of the run found

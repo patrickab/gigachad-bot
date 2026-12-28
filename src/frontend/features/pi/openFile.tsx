@@ -1,9 +1,5 @@
-// Pi's `/files` in a thread (`pi-extensions/files.ts`): its `open-file` custom message, a `custom/open-file` harness item with
-// `details.path` (absolute), opens that file in the tab's file panel, as the old Pi tab did on its `Open file:` notice.
-// - Opens once, when the item arrives live: the items present when the thread is (re)loaded are never opened, an item
-//   already opened never again. Tracked per mounted view (`ThreadView` calls `useLiveOpenFileRequests`)
-// - In the transcript the item is a small row naming the file; a click opens it again through the transcript's
-//   `OpenFileContext` (`ThreadTranscript` provides its file links). Importing this module registers the row
+// Pi's `/files` in a thread: a file picked there opens in the tab's file panel, once, when the pick arrives live. In the transcript it
+// is a row that opens the file again. Importing this module registers the row.
 "use client"
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef } from "react"
@@ -15,7 +11,7 @@ import { isRecord } from "@/lib/utils"
 
 const OPEN_FILE_ITEM = { harness: "pi", type: "custom/open-file" }
 
-/** The transcript's file links: where the row's file opens and the folder its name is shown relative to. */
+/** Where a row's file opens and the folder its name is shown relative to. */
 export const OpenFileContext = createContext<FileLinks | null>(null)
 
 interface OpenFileRequest {
@@ -23,7 +19,6 @@ interface OpenFileRequest {
   path: string
 }
 
-/** The absolute path a Pi `custom/open-file` item asks to open, undefined for every other item. */
 function requestedPath(item: ThreadItem): string | undefined {
   const isOpenFileItem = item.kind === "harness" && item.harness === OPEN_FILE_ITEM.harness && item.type === OPEN_FILE_ITEM.type
   if (!isOpenFileItem || !isRecord(item.payload) || !isRecord(item.payload.details)) return undefined
@@ -38,13 +33,13 @@ function openFileRequests(items: readonly ThreadItem[]): OpenFileRequest[] {
   })
 }
 
-/** Open each `open-file` item of `threadId` that arrives while mounted in `openFile`, once; loaded ones never. */
+/** Opens each file picked in `threadId` while mounted, once; picks already in the loaded transcript never. */
 export function useLiveOpenFileRequests(threadId: string, openFile: (path: string) => void): void {
   const openFileRef = useRef(openFile)
   useLayoutEffect(() => { openFileRef.current = openFile }, [openFile])
   useEffect(() => {
     const { store } = liveThread(threadId)
-    /** The requests already loaded or opened; null while the thread is not loaded, so the next load sets them anew. */
+    /** Item ids of requests loaded or opened; null while the thread is not loaded. */
     let handled: Set<string> | null = null
     let earlier = store.get().thread.earlier
     const openArrivedRequests = () => {
@@ -54,7 +49,7 @@ export function useLiveOpenFileRequests(threadId: string, openFile: (path: strin
         return
       }
       const requests = openFileRequests(thread.transcript.items)
-      // An older page was loaded: its requests are old ones
+      // Requests on a page of older items are old ones
       const isPageLoaded = thread.earlier !== earlier
       earlier = thread.earlier
       if (handled === null || isPageLoaded) {

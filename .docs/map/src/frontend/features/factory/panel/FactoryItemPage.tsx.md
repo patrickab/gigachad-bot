@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/panel/FactoryItemPage.tsx`
 
-The page of one entry of the factory overview (./FactorySidebar): a plan's or idea's document with where the plan…
+The page of one entry of the factory overview, a plan, idea, wave or task: its document and state, or its plan's tree…
 
 ## Directory
 
@@ -40,11 +40,11 @@ The page of one entry of the factory overview (./FactorySidebar): a plan's or id
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryItemPage`](#interface-FactoryItemPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryItemPage.tsx:48-162` |
+| [`FactoryItemPage`](#interface-FactoryItemPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryItemPage.tsx:45-154` |
 
 <a id="interface-FactoryItemPage"></a>
 
-**`FactoryItemPage`** · `src/frontend/features/factory/panel/FactoryItemPage.tsx:48-162` · function · ×1 files · ×1 uses
+**`FactoryItemPage`** · `src/frontend/features/factory/panel/FactoryItemPage.tsx:45-154` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactoryItemPage({ brainstormRef, origin, itemId, tab = OVERVIEW_TAB, view = "details", onSelectTab, onSelectView, isShown = true, discussion = null, onOpenItem, onShowDecision }: {
@@ -53,14 +53,12 @@ export function FactoryItemPage({ brainstormRef, origin, itemId, tab = OVERVIEW_
   origin: string | null
   /** The id of a plan, idea, wave or task. */
   itemId: string
-  /** The part of its document that shows. */
   tab?: DocumentTab
   view?: DocumentView
   /** Shows the document on `tab`. */
   onSelectTab: (tab: DocumentTab) => void
   onSelectView?: (view: DocumentView) => void
   isShown?: boolean
-  /** The chat a document's selected text is discussed with. */
   discussion?: PlanDiscussion | null
   onOpenItem: (target: DocumentTarget, title: string) => void
   onShowDecision: (decisionId: string) => void

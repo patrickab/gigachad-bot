@@ -1,16 +1,21 @@
-// Conformance suite: `interrupt`, `send` while a turn runs, `steer` and `queue`.
-// Busy turns come from `subject.scenarios.busy()` and are always interrupted before their test ends. Steer and queue
-// join a slow reply instead: it ends by itself, and nothing is sent after an interrupted turn whose harness may
-// not have seen it start.
-// Tests of `steer` and `queue` pass at once when the subject's harness does not declare the capability: the capability suite
-// covers that side.
+// Conformance suite of `interrupt`, `send` while a turn runs, `steer`, `queue`, and `sendOnce` with `sentTurn`.
 import { describe, expect, test } from "bun:test";
-import type { AgentDefinition, Capability, SessionId, TurnId } from "harness-bridge";
+import type { Capability, Engine, SessionId, TurnId, UserContent } from "harness-bridge";
 
-import { rejectionOf, textMessage, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import {
+  createSubjectSession,
+  expectAllNotFound,
+  rejectionOf,
+  textMessage,
+  transcriptOf,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceSubject,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
+const KEY = "message-1";
+const IMAGE: UserContent = { type: "image", mimeType: "image/png", data: new Uint8Array([1, 2, 3]) };
 
 export function registerTurnControlSuite(subject: ConformanceSubject): void {
   describe(`${subject.name}: turn control`, () => {
@@ -18,20 +23,14 @@ export function registerTurnControlSuite(subject: ConformanceSubject): void {
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
 
     async function newSession(): Promise<SessionId> {
-      const workspace = await subject.workspace();
-      const created = await engine().createSession({
-        agent: EMPTY_AGENT,
-        harness: subject.harness,
-        model: subject.model,
-        workspace,
-      });
-      return created.id;
+      return (await createSubjectSession(engine(), subject)).id;
     }
 
     async function startBusyTurn(session: SessionId): Promise<TurnId> {
       return engine().send(session, { message: textMessage(subject.scenarios.busy()) });
     }
 
+    // Steer and queue join a slow reply: it ends by itself, and after an interrupt a harness may not have seen the turn.
     async function startSlowTurn(session: SessionId): Promise<TurnId> {
       return engine().send(session, { message: textMessage(subject.scenarios.slowReply()) });
     }
@@ -130,16 +129,128 @@ export function registerTurnControlSuite(subject: ConformanceSubject): void {
       TURN_TIMEOUT_MS,
     );
 
+    /** The turns of the session's user items, one per item. */
+    async function userTurns(reader: Engine, session: SessionId): Promise<TurnId[]> {
+      return (await transcriptOf(reader, session)).filter((item) => item.type === "user").map((item) => item.turn);
+    }
+
+    test(
+      "sendOnce repeated after its turn ended adds nothing and answers that turn",
+      async () => {
+        const session = await newSession();
+        const { turn, isRepeat } = await engine().sendOnce(session, { message: textMessage("hello"), key: KEY });
+        expect(isRepeat).toBe(false);
+        expect((await engine().awaitTurn(turn)).status).toBe("completed");
+
+        const repeat = await engine().sendOnce(session, { message: textMessage("other words"), key: KEY });
+        expect(repeat).toEqual({ turn, isRepeat: true });
+        expect((await engine().getSession(session)).status).toBe("idle");
+        expect(await userTurns(engine(), session)).toEqual([turn]);
+      },
+      TURN_TIMEOUT_MS,
+    );
+
+    test(
+      "sendOnce repeated while its turn runs answers that turn, another key rejects conflict",
+      async () => {
+        const session = await newSession();
+        const message = textMessage(subject.scenarios.busy());
+        const { turn } = await engine().sendOnce(session, { message, key: KEY });
+        try {
+          expect(await engine().sendOnce(session, { message, key: KEY })).toEqual({ turn, isRepeat: true });
+          const error = await rejectionOf(engine().sendOnce(session, { message, key: "message-2" }));
+          expect(error).toMatchObject({ code: "conflict" });
+        } finally {
+          await engine().interrupt(session);
+        }
+        expect(await userTurns(engine(), session)).toEqual([turn]);
+        expect(await engine().sentTurn(session, "message-2")).toBeNull();
+      },
+      TURN_TIMEOUT_MS,
+    );
+
+    test(
+      "sendOnce repeated on an engine started anew adds nothing and answers the first turn",
+      async () => {
+        const session = await newSession();
+        const input = { message: textMessage("hello"), key: KEY };
+        const { turn } = await engine().sendOnce(session, input);
+        await engine().awaitTurn(turn);
+
+        await subject.stopEngine();
+        const restarted = await subject.connect();
+        try {
+          expect(await restarted.sendOnce(session, input)).toEqual({ turn, isRepeat: true });
+          expect(await userTurns(restarted, session)).toEqual([turn]);
+        } finally {
+          await restarted.close();
+        }
+      },
+      TURN_TIMEOUT_MS,
+    );
+
+    test(
+      "sendOnce of the same text with two keys starts two turns",
+      async () => {
+        const session = await newSession();
+        const first = await engine().sendOnce(session, { message: textMessage("hello"), key: KEY });
+        await engine().awaitTurn(first.turn);
+        const second = await engine().sendOnce(session, { message: textMessage("hello"), key: "message-2" });
+        await engine().awaitTurn(second.turn);
+
+        expect(second.isRepeat).toBe(false);
+        expect(await userTurns(engine(), session)).toEqual([first.turn, second.turn]);
+      },
+      TURN_TIMEOUT_MS,
+    );
+
+    test(
+      "sendOnce recognises a message of images only",
+      async () => {
+        if (!isDeclared("images")) return;
+        const session = await newSession();
+        const { turn } = await engine().sendOnce(session, { message: [IMAGE], key: KEY });
+        await engine().awaitTurn(turn);
+
+        expect(await engine().sendOnce(session, { message: [IMAGE], key: KEY })).toEqual({ turn, isRepeat: true });
+        expect(await userTurns(engine(), session)).toEqual([turn]);
+      },
+      TURN_TIMEOUT_MS,
+    );
+
+    test(
+      "sentTurn answers null before the first sendOnce with the key and its turn after it",
+      async () => {
+        const session = await newSession();
+        expect(await engine().sentTurn(session, KEY)).toBeNull();
+        const { turn } = await engine().sendOnce(session, { message: textMessage("hello"), key: KEY });
+        expect(await engine().sentTurn(session, KEY)).toBe(turn);
+        expect(await engine().sentTurn(session, "message-2")).toBeNull();
+        await engine().awaitTurn(turn);
+      },
+      TURN_TIMEOUT_MS,
+    );
+
+    test("sendOnce and sentTurn reject an empty key invalid_input and an unknown session not_found", async () => {
+      const session = await newSession();
+      const unknownSession = crypto.randomUUID() as SessionId;
+      const message = textMessage("hello");
+      for (const [operation, code] of [
+        [() => engine().sendOnce(session, { message, key: "" }), "invalid_input"],
+        [() => engine().sentTurn(session, ""), "invalid_input"],
+        [() => engine().sendOnce(unknownSession, { message, key: KEY }), "not_found"],
+        [() => engine().sentTurn(unknownSession, KEY), "not_found"],
+      ] as const) {
+        expect(await rejectionOf(operation())).toMatchObject({ code });
+      }
+    });
+
     test("send and interrupt on an unknown session reject not_found", async () => {
       const unknownSession = crypto.randomUUID() as SessionId;
-      // Each operation starts only when awaited: a rejection never waits unhandled behind the other one.
-      for (const operation of [
+      await expectAllNotFound([
         () => engine().send(unknownSession, { message: textMessage("hello") }),
         () => engine().interrupt(unknownSession),
-      ]) {
-        const error = await rejectionOf(operation());
-        expect(error).toMatchObject({ code: "not_found" });
-      }
+      ]);
     });
 
     for (const delivery of ["steer", "queue"] as const) {

@@ -72,40 +72,33 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryBoard`](#interface-FactoryBoard) | function | ×1 | ×1 | Kanban board of the tasks of the repo at path `repo`: what waits on the user first, then what runs, then what is… | `src/frontend/features/factory/FactoryBoard.tsx:270-482` |
-| [`formatAge`](#interface-formatAge) | function | ×0 | ×0 | Age of a task as the card shows it: minutes under an hour, hours under a day, days under a week, then weeks. | `src/frontend/features/factory/FactoryBoard.tsx:123-130` |
+| [`FactoryBoard`](#interface-FactoryBoard) | function | ×1 | ×1 | The board of the repo at path `repo`. `tasks` lacks the older finished ones: "Show all" reads them. | `src/frontend/features/factory/FactoryBoard.tsx:248-454` |
+| [`formatAge`](#interface-formatAge) | function | ×0 | ×0 | `5min`, `3h`, `2d` or `4w`, in the largest unit that fits. | `src/frontend/features/factory/FactoryBoard.tsx:114-121` |
 
 <a id="interface-FactoryBoard"></a>
 
-**`FactoryBoard`** · `src/frontend/features/factory/FactoryBoard.tsx:270-482` · function · ×1 files · ×1 uses
+**`FactoryBoard`** · `src/frontend/features/factory/FactoryBoard.tsx:248-454` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh, onOpenTask, onOpenSession }: {
   repo: string
   tasks: FactoryTask[]
   waves: FactoryBoardWave[]
-  /** Why the last read of the tasks failed, null when it did not. */
   error: string | null
-  /** Read the tasks again, after a change this board made. */
   refresh: () => Promise<void>
   onOpenTask: (taskId: string) => void
-  /** Opens a Pi session (a wave's supervisor or reviewer) in the workspace. */
   onOpenSession: (sessionId: string) => void
 })
 ```
 
-Kanban board of the tasks of the repo at path `repo`: what waits on the user first, then what runs, then what is
-finished. A wave is a container in the column of its stage holding its done tasks (`WaveContainers`); its other tasks
-are cards in the columns of their states, naming the wave.
-
-- `tasks` lacks the older finished ones: "Show all" reads them, and is offered until pressed, since only that read tells whether there are any
+The board of the repo at path `repo`. `tasks` lacks the older finished ones: "Show all" reads them.
 
 <a id="interface-formatAge"></a>
 
-**`formatAge`** · `src/frontend/features/factory/FactoryBoard.tsx:123-130` · function · ×0 files · ×0 uses
+**`formatAge`** · `src/frontend/features/factory/FactoryBoard.tsx:114-121` · function · ×0 files · ×0 uses
 
 ```tsx
 export function formatAge(createdAt: string, now = Date.now()): string
 ```
 
-Age of a task as the card shows it: minutes under an hour, hours under a day, days under a week, then weeks.
+`5min`, `3h`, `2d` or `4w`, in the largest unit that fits.

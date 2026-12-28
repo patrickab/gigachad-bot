@@ -1,4 +1,4 @@
-"""The schema steps a starting backend applies (`lib.storage.db_schema`), against an empty database of each test's own."""
+"""How a starting backend applies the schema steps, against an empty database of each test's own."""
 
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
@@ -89,7 +89,7 @@ def test_two_workers_starting_together_apply_a_step_once(
 ):
     write_step("0001_notes.sql", "CREATE TABLE notes (id serial, text text)")
     upgrade(empty_database_url)
-    # The step waits at a gate the test holds, so the second worker starts while the first is inside it
+    # The step waits at a gate the test holds, so the second worker starts while the first is inside it.
     write_step("0002_note.sql", f"{GATE}; INSERT INTO notes (text) VALUES ('once')")
 
     with (

@@ -30,7 +30,7 @@ Opening `/m` forwards to the sessions list, the start screen, from which a saved
 | [`chat/`](m/chat.md)            | The phone page `/m/chat`: shows one saved chat as a conversation. |
 | [`document/`](m/document.md)    | The phone page `/m/document`: shows one Markdown or LaTeX document rendered, together with its chat. |
 | [`factory/`](m/factory.md)      | ? |
-| [`file/`](m/file.md)            | The phone page `/m/file`: shows a file attached to a canvas full screen, as Markdown, plot, PDF or diagram. |
+| [`file/`](m/file.md)            | The phone page `/m/file`: shows one file full screen, a canvas attachment or a file of a mounted folder. |
 | [`files/`](m/files.md)          | ? |
 | [`new/`](m/new.md)              | ? |
 | [`sessions/`](m/sessions.md)    | The phone page `/m/sessions`: the phone UI's start screen, listing agent sessions and chats together, with search. |

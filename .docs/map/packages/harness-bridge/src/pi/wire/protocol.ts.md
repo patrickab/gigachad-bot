@@ -13,6 +13,11 @@ Invariants:
 - The core methods exist in every protocol version and never change shape
 - A `Set` or `Map` is refused on the wire
 
+Facts:
+- A change to an existing method's shape, the core methods or the events of a scope raises `PROTOCOL_VERSION`, since a running service may still answer the old shape; a new method needs no raise
+- No method name is removed or renamed, also one that only tests call or that exists twice: a connected client counts a service lacking one of its methods as older and replaces it, so an older client would stop a newer service
+- A field a service from before it does not send (`sessionsDir`, `sourceFingerprint`) must stay optional for the client: a busy older service is used as it is
+
 ## Directory
 
 - [`packages/harness-bridge/src/pi/wire/`](../wire.md)
@@ -33,24 +38,24 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ServiceMethod`](#interface-ServiceMethod) | type | ×5 | ×11 | The name of a service method; its type carries the method's input and output, which no value holds. | `packages/harness-bridge/src/pi/wire/protocol.ts:29` |
-| [`LineSplitter`](#interface-LineSplitter) | class | ×4 | ×4 | Splits a stream of text chunks into complete lines, holding a partial last line until its end arrives. | `packages/harness-bridge/src/pi/wire/protocol.ts:129-138` |
-| [`CORE_METHODS`](#interface-CORE_METHODS) | constant | ×3 | ×7 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:42-48` |
-| [`ClientFrame`](#interface-ClientFrame) | type | ×3 | ×5 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:71-74` |
-| [`decodeFrameOrNull`](#interface-decodeFrameOrNull) | function | ×3 | ×3 | The frame a line holds, or `null` for a line that is no JSON. | `packages/harness-bridge/src/pi/wire/protocol.ts:88-95` |
-| [`encodeFrame`](#interface-encodeFrame) | function | ×3 | ×3 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:83-85` |
-| [`EventScope`](#interface-EventScope) | type | ×2 | ×13 | Which events a subscription gets: one session's, or the all-scope events of every session (`service/eventLog.ts`). | `packages/harness-bridge/src/pi/wire/protocol.ts:24` |
-| [`PROTOCOL_VERSION`](#interface-PROTOCOL_VERSION) | constant | ×2 | ×2 | Raised with a change to an existing method's shape, to the core methods or to which events a scope carries; a new… | `packages/harness-bridge/src/pi/wire/protocol.ts:40` |
-| [`ServiceFrame`](#interface-ServiceFrame) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:76-79` |
-| [`ServiceInfo`](#interface-ServiceInfo) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:50-60` |
-| [`decodeEngineError`](#interface-decodeEngineError) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:119-123` |
-| [`encodeEngineError`](#interface-encodeEngineError) | function | ×1 | ×2 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:114-117` |
-| [`serviceMethod`](#interface-serviceMethod) | function | ×1 | ×57 | Declares the method `name`; one without an input takes `null`, one without an output answers `void`. | `packages/harness-bridge/src/pi/wire/protocol.ts:32-34` |
-| [`EncodedEngineError`](#interface-EncodedEngineError) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:62-69` |
+| [`ServiceMethod`](#interface-ServiceMethod) | type | ×5 | ×13 | The name of a service method; its type carries the method's input and output, which no value holds. | `packages/harness-bridge/src/pi/wire/protocol.ts:19` |
+| [`LineSplitter`](#interface-LineSplitter) | class | ×4 | ×4 | Splits a stream of text chunks into its lines, holding a partial last one until its end arrives. | `packages/harness-bridge/src/pi/wire/protocol.ts:114-124` |
+| [`CORE_METHODS`](#interface-CORE_METHODS) | constant | ×3 | ×7 | Never change their shape: clients of any version replace an older service through them. | `packages/harness-bridge/src/pi/wire/protocol.ts:30-36` |
+| [`ClientFrame`](#interface-ClientFrame) | type | ×3 | ×5 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:59-62` |
+| [`decodeFrameOrNull`](#interface-decodeFrameOrNull) | function | ×3 | ×3 | The frame a line holds, or `null` for a line that is no JSON. | `packages/harness-bridge/src/pi/wire/protocol.ts:76-83` |
+| [`encodeFrame`](#interface-encodeFrame) | function | ×3 | ×3 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:71-73` |
+| [`EventScope`](#interface-EventScope) | type | ×2 | ×13 | One session's events, or the all-scope events of every session. | `packages/harness-bridge/src/pi/wire/protocol.ts:14` |
+| [`PROTOCOL_VERSION`](#interface-PROTOCOL_VERSION) | constant | ×2 | ×2 | Raised when the shape of a method or the events of a scope change; a new method needs no raise. | `packages/harness-bridge/src/pi/wire/protocol.ts:27` |
+| [`ServiceFrame`](#interface-ServiceFrame) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:64-67` |
+| [`ServiceInfo`](#interface-ServiceInfo) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:38-48` |
+| [`decodeEngineError`](#interface-decodeEngineError) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:107-111` |
+| [`encodeEngineError`](#interface-encodeEngineError) | function | ×1 | ×2 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:102-105` |
+| [`serviceMethod`](#interface-serviceMethod) | function | ×1 | ×60 | Declares the method `name`; one without an input takes `null`, one without an output answers `void`. | `packages/harness-bridge/src/pi/wire/protocol.ts:22-24` |
+| [`EncodedEngineError`](#interface-EncodedEngineError) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:50-57` |
 
 <a id="interface-ServiceMethod"></a>
 
-**`ServiceMethod`** · `packages/harness-bridge/src/pi/wire/protocol.ts:29` · type · ×5 files · ×11 uses
+**`ServiceMethod`** · `packages/harness-bridge/src/pi/wire/protocol.ts:19` · type · ×5 files · ×13 uses
 
 ```ts
 export type ServiceMethod<Input, Output>
@@ -60,26 +65,27 @@ The name of a service method; its type carries the method's input and output, wh
 
 <a id="interface-LineSplitter"></a>
 
-**`LineSplitter`** · `packages/harness-bridge/src/pi/wire/protocol.ts:129-138` · class · ×4 files · ×4 uses
+**`LineSplitter`** · `packages/harness-bridge/src/pi/wire/protocol.ts:114-124` · class · ×4 files · ×4 uses
 
 ```ts
 export class LineSplitter
 ```
 
-Splits a stream of text chunks into complete lines, holding a partial last line until its end arrives.
-- Only the new chunk is searched: searching the held part again would cost the square of a line's length
+Splits a stream of text chunks into its lines, holding a partial last one until its end arrives.
 
 <a id="interface-CORE_METHODS"></a>
 
-**`CORE_METHODS`** · `packages/harness-bridge/src/pi/wire/protocol.ts:42-48` · constant · ×3 files · ×7 uses
+**`CORE_METHODS`** · `packages/harness-bridge/src/pi/wire/protocol.ts:30-36` · constant · ×3 files · ×7 uses
 
 ```ts
 export const CORE_METHODS
 ```
 
+Never change their shape: clients of any version replace an older service through them.
+
 <a id="interface-ClientFrame"></a>
 
-**`ClientFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:71-74` · type · ×3 files · ×5 uses
+**`ClientFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:59-62` · type · ×3 files · ×5 uses
 
 ```ts
 export type ClientFrame
@@ -87,7 +93,7 @@ export type ClientFrame
 
 <a id="interface-decodeFrameOrNull"></a>
 
-**`decodeFrameOrNull`** · `packages/harness-bridge/src/pi/wire/protocol.ts:88-95` · function · ×3 files · ×3 uses
+**`decodeFrameOrNull`** · `packages/harness-bridge/src/pi/wire/protocol.ts:76-83` · function · ×3 files · ×3 uses
 
 ```ts
 export function decodeFrameOrNull<Frame extends ClientFrame | ServiceFrame>(line: string): Frame | null
@@ -97,7 +103,7 @@ The frame a line holds, or `null` for a line that is no JSON.
 
 <a id="interface-encodeFrame"></a>
 
-**`encodeFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:83-85` · function · ×3 files · ×3 uses
+**`encodeFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:71-73` · function · ×3 files · ×3 uses
 
 ```ts
 export function encodeFrame(frame: ClientFrame | ServiceFrame): string
@@ -105,28 +111,27 @@ export function encodeFrame(frame: ClientFrame | ServiceFrame): string
 
 <a id="interface-EventScope"></a>
 
-**`EventScope`** · `packages/harness-bridge/src/pi/wire/protocol.ts:24` · type · ×2 files · ×13 uses
+**`EventScope`** · `packages/harness-bridge/src/pi/wire/protocol.ts:14` · type · ×2 files · ×13 uses
 
 ```ts
 export type EventScope
 ```
 
-Which events a subscription gets: one session's, or the all-scope events of every session (`service/eventLog.ts`).
+One session's events, or the all-scope events of every session.
 
 <a id="interface-PROTOCOL_VERSION"></a>
 
-**`PROTOCOL_VERSION`** · `packages/harness-bridge/src/pi/wire/protocol.ts:40` · constant · ×2 files · ×2 uses
+**`PROTOCOL_VERSION`** · `packages/harness-bridge/src/pi/wire/protocol.ts:27` · constant · ×2 files · ×2 uses
 
 ```ts
 export const PROTOCOL_VERSION
 ```
 
-Raised with a change to an existing method's shape, to the core methods or to which events a scope carries; a new
-method needs no raise.
+Raised when the shape of a method or the events of a scope change; a new method needs no raise.
 
 <a id="interface-ServiceFrame"></a>
 
-**`ServiceFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:76-79` · type · ×2 files · ×3 uses
+**`ServiceFrame`** · `packages/harness-bridge/src/pi/wire/protocol.ts:64-67` · type · ×2 files · ×3 uses
 
 ```ts
 export type ServiceFrame
@@ -134,7 +139,7 @@ export type ServiceFrame
 
 <a id="interface-ServiceInfo"></a>
 
-**`ServiceInfo`** · `packages/harness-bridge/src/pi/wire/protocol.ts:50-60` · type · ×2 files · ×4 uses
+**`ServiceInfo`** · `packages/harness-bridge/src/pi/wire/protocol.ts:38-48` · type · ×2 files · ×4 uses
 
 ```ts
 export type ServiceInfo
@@ -142,7 +147,7 @@ export type ServiceInfo
 
 <a id="interface-decodeEngineError"></a>
 
-**`decodeEngineError`** · `packages/harness-bridge/src/pi/wire/protocol.ts:119-123` · function · ×1 files · ×1 uses
+**`decodeEngineError`** · `packages/harness-bridge/src/pi/wire/protocol.ts:107-111` · function · ×1 files · ×1 uses
 
 ```ts
 export function decodeEngineError(error: EncodedEngineError): EngineError
@@ -150,7 +155,7 @@ export function decodeEngineError(error: EncodedEngineError): EngineError
 
 <a id="interface-encodeEngineError"></a>
 
-**`encodeEngineError`** · `packages/harness-bridge/src/pi/wire/protocol.ts:114-117` · function · ×1 files · ×2 uses
+**`encodeEngineError`** · `packages/harness-bridge/src/pi/wire/protocol.ts:102-105` · function · ×1 files · ×2 uses
 
 ```ts
 export function encodeEngineError(error: EngineError): EncodedEngineError
@@ -158,7 +163,7 @@ export function encodeEngineError(error: EngineError): EncodedEngineError
 
 <a id="interface-serviceMethod"></a>
 
-**`serviceMethod`** · `packages/harness-bridge/src/pi/wire/protocol.ts:32-34` · function · ×1 files · ×57 uses
+**`serviceMethod`** · `packages/harness-bridge/src/pi/wire/protocol.ts:22-24` · function · ×1 files · ×60 uses
 
 ```ts
 export function serviceMethod<Input, Output>(name: string): ServiceMethod<Input, Output>
@@ -168,7 +173,7 @@ Declares the method `name`; one without an input takes `null`, one without an ou
 
 <a id="interface-EncodedEngineError"></a>
 
-**`EncodedEngineError`** · `packages/harness-bridge/src/pi/wire/protocol.ts:62-69` · type · ×0 files · ×0 uses
+**`EncodedEngineError`** · `packages/harness-bridge/src/pi/wire/protocol.ts:50-57` · type · ×0 files · ×0 uses
 
 ```ts
 export type EncodedEngineError

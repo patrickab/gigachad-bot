@@ -1,3 +1,4 @@
+// The PDF viewer's floating zoom buttons and light-paper toggle.
 "use client"
 
 import { useState, type Dispatch, type RefObject, type SetStateAction } from "react"
@@ -10,14 +11,10 @@ import { switchColors } from "@/lib/themeTransition"
 import { MAX_ZOOM, MIN_ZOOM, type PdfZoom } from "./usePdfZoom"
 
 const CONTROLS_PADDING = 12
-// controls show while the pointer is within this many px of them
 const CONTROLS_VICINITY = 80
 const ZOOM_PRESETS = [1, 1.25, 1.5, 1.75, 2, 2.5]
 
-/** Zoom out / preset menu / zoom in, plus the light-paper toggle, CONTROLS_PADDING px inside the page's top-right corner.
- *
- * - Shows while the pointer moves within CONTROLS_VICINITY px of it over `hostRef`, or while the zoom menu is open
- */
+/** Controls in the page's top-right corner. They show while the pointer is near them over `hostRef`, or while the zoom menu is open. */
 export function PdfZoomControls({ hostRef, zoom, topInset, pageRightGap, lightPaper, setLightPaper }: {
   hostRef: RefObject<HTMLElement | null>
   zoom: PdfZoom

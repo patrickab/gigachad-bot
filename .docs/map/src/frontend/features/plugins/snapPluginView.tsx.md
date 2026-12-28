@@ -1,6 +1,6 @@
 # `src/frontend/features/plugins/snapPluginView.tsx`
 
-?
+A plugin's page as a view that opens in a tab.
 
 ## Directory
 
@@ -20,14 +20,14 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`pluginView`](#interface-pluginView) | constant | ×1 | ×1 | A plugin's page; its `path` is the plugin's name. | `src/frontend/features/plugins/snapPluginView.tsx:8-16` |
+| [`pluginView`](#interface-pluginView) | constant | ×1 | ×1 | `path` is the plugin's name. | `src/frontend/features/plugins/snapPluginView.tsx:9-17` |
 
 <a id="interface-pluginView"></a>
 
-**`pluginView`** · `src/frontend/features/plugins/snapPluginView.tsx:8-16` · constant · ×1 files · ×1 uses
+**`pluginView`** · `src/frontend/features/plugins/snapPluginView.tsx:9-17` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const pluginView
 ```
 
-A plugin's page; its `path` is the plugin's name.
+`path` is the plugin's name.

@@ -1,10 +1,7 @@
-/**
- * The engine genai-host serves (contract threads-store, "What genai-host's engine serves from it") over an in-memory fake Pi
- * engine in place of `connectPi` and a threads store in a temp directory: moved threads under their old ids, frozen
- * threads read-only from the store, and how a missing or broken store shows.
- */
+/** The engine genai-host serves, over an in-memory fake Pi engine and a threads store in a temp directory. */
 import { afterEach, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -21,6 +18,7 @@ import {
   type TurnId,
   type TurnUsage,
 } from "harness-bridge";
+import { writeAtomically } from "../json.ts";
 import { PiThreadsEngine } from "./piThreads.ts";
 import { openThreadsStore, type ThreadsStore } from "./threadsStore.ts";
 
@@ -149,27 +147,37 @@ const CLAUDE_TRANSCRIPT: TranscriptItem[] = [
   { id: "item-2", turn: "turn-1" as TurnId, at: AT, type: "assistant", text: "Claude's answer" },
 ];
 
+const hashed = (name: string) => createHash("sha256").update(name).digest("hex");
+
+function writeJson(path: string, content: object): Promise<void> {
+  return writeAtomically(path, JSON.stringify({ version: 1, ...content }));
+}
+
 /**
  * Moved threads `old-planning` (served by `pi-planning`) and `old-gone` (its Pi session deleted), frozen threads
  * `claude-work` (claude-bare) and `pi-unstarted` (pi-bare, never got a Pi session), Pi's own `pi-terminal`.
  */
 async function populatedStore(directory = storeDirectory()): Promise<ThreadsStore> {
-  const store = openThreadsStore(directory);
-  await store.recordMovedThread("old-planning", { piSession: id("pi-planning"), title: "Planning" });
-  await store.recordMovedThread("old-gone", { piSession: id("pi-deleted"), title: "Gone" });
+  await writeJson(join(directory, "moved-threads.json"), {
+    moved: {
+      "old-planning": { piSession: "pi-planning", title: "Planning" },
+      "old-gone": { piSession: "pi-deleted", title: "Gone" },
+    },
+  });
   const claudeWork = summary("claude-work", {
     title: "Claude work",
     harness: "claude-bare" as HarnessId,
     status: "running",
     updatedAt: "2026-01-02T00:00:00.000Z",
   });
-  await store.writeFrozenThread({ summary: claudeWork, transcript: CLAUDE_TRANSCRIPT, images: new Map([[CLAUDE_IMAGE, new Uint8Array([7, 8])]]) });
   const piUnstarted = summary("pi-unstarted", { title: "Unstarted", updatedAt: "2026-01-01T00:00:00.000Z" });
-  await store.writeFrozenThread({ summary: piUnstarted, transcript: [], images: new Map() });
   // As an index written before `visibility` existed.
   const threads = [claudeWork, piUnstarted].map(({ visibility: _, ...stored }) => stored as SessionSummary);
-  await store.writeFrozenIndex({ harnesses: [{ id: "claude-bare" as HarnessId, label: "Claude" }], threads });
-  return store;
+  const frozen = join(directory, "frozen-threads");
+  await writeJson(join(frozen, "index.json"), { harnesses: [{ id: "claude-bare", label: "Claude" }], threads });
+  await writeJson(join(frozen, "transcripts", `${hashed("claude-work")}.json`), { transcript: CLAUDE_TRANSCRIPT });
+  await writeAtomically(join(frozen, "images", hashed(CLAUDE_IMAGE)), new Uint8Array([7, 8]));
+  return openThreadsStore(directory);
 }
 
 function fakePi(): FakePi {
@@ -209,6 +217,8 @@ test("a moved thread is served by its Pi session under its old id with the store
 
   const thread = await engine.getSession(id("old-planning"));
   await engine.send(id("old-planning"), { message: [{ type: "text", text: "go on" }] });
+  await engine.sendOnce(id("old-planning"), { message: [{ type: "text", text: "go on" }], key: "message-1" });
+  await engine.sentTurn(id("old-planning"), "message-1");
   const transcript = await engine.transcript(id("old-planning"));
   const threadEvents = await collected(engine.events({ session: id("old-planning") }));
   const allEvents = await collected(engine.events({ all: true }));
@@ -216,6 +226,8 @@ test("a moved thread is served by its Pi session under its old id with the store
 
   expect(thread).toMatchObject({ id: "old-planning", title: "Planning", harnessSessionId: "pi-planning" });
   expect(pi.calls.find((call) => call.method === "send")?.args[0]).toBe("pi-planning");
+  expect(pi.calls.find((call) => call.method === "sendOnce")?.args[0]).toBe("pi-planning");
+  expect(pi.calls.find((call) => call.method === "sentTurn")?.args).toEqual(["pi-planning", "message-1"]);
   expect(transcript.items[0]).toMatchObject({ text: "Pi history of pi-planning" });
   expect(threadEvents).toMatchObject([{ session: "old-planning", summary: { id: "old-planning", title: "Planning" } }]);
   expect(allEvents).toMatchObject([{ session: "old-planning" }]);
@@ -240,6 +252,7 @@ test("a frozen thread is listed, found by title and read from the store, and ref
     checkpoints: await engine.checkpoints(claudeWork),
     pendingMessages: await engine.pendingMessages(claudeWork),
     pendingDialogs: await engine.pendingDialogs(claudeWork),
+    sentTurn: await engine.sentTurn(claudeWork, "message-1"),
     whileOpen,
     afterReturn: await firstEvent,
   };
@@ -259,7 +272,7 @@ test("a frozen thread is listed, found by title and read from the store, and ref
   expect(secondPage.nextCursor).toBeNull();
   expect([...image]).toEqual([7, 8]);
   expect(unknownImageCode).toBe("not_found");
-  expect(liveState).toEqual({ checkpoints: [], pendingMessages: [], pendingDialogs: [], whileOpen: "silent", afterReturn: { value: undefined, done: true } });
+  expect(liveState).toEqual({ checkpoints: [], pendingMessages: [], pendingDialogs: [], sentTurn: null, whileOpen: "silent", afterReturn: { value: undefined, done: true } });
   expect(changeCodes).toEqual({ send: "unsupported", setModel: "unsupported", archive: "unsupported", sendToFrozenPiThread: "unsupported" });
   expect(piHarness?.capabilities).toEqual(new Set(["archive"]));
   expect(harness).toEqual({ id: "claude-bare" as HarnessId, label: "Claude", capabilities: new Set(), models: [] });
@@ -371,13 +384,13 @@ test("a rename the store could not record fails, and a retry records it", async 
   const pi = fakePi();
   const directory = storeDirectory();
   const store = await populatedStore(directory);
-  const record = store.recordMovedThread.bind(store);
-  store.recordMovedThread = () => Promise.reject(new Error("disk full"));
+  const blankTitle = store.blankMovedTitle;
+  store.blankMovedTitle = () => Promise.reject(new Error("disk full"));
   const engine = new PiThreadsEngine({ pi: pi.engine, store });
   const planning = id("old-planning");
 
   await expect(engine.rename(planning, "Roadmap")).rejects.toThrow("disk full");
-  store.recordMovedThread = record;
+  store.blankMovedTitle = blankTitle;
   await engine.rename(planning, "Roadmap");
 
   const restarted = new PiThreadsEngine({ pi: pi.engine, store: openThreadsStore(directory) });
@@ -404,10 +417,30 @@ test("a moved thread whose Pi session is gone is not found and not listed", asyn
   expect(listed).not.toContain("old-gone");
 });
 
-test("without a frozen index Pi's threads are served and an id Pi does not know is unavailable", async () => {
+test("without a frozen folder an unknown id answers not_found and the store is read once", async () => {
   const store = openThreadsStore(storeDirectory());
-  await store.recordMovedThread("old-planning", { piSession: id("pi-planning"), title: "Planning" });
+  const readIndex = store.frozenIndex;
+  let indexReadCount = 0;
+  store.frozenIndex = () => {
+    indexReadCount += 1;
+    return readIndex();
+  };
   const engine = new PiThreadsEngine({ pi: fakePi().engine, store });
+
+  const firstCode = await rejectionCode(engine.getSession(id("claude-work")));
+  const secondCode = await rejectionCode(engine.getSession(id("claude-work")));
+  const listed = await allListed(engine, 50);
+
+  expect([firstCode, secondCode]).toEqual(["not_found", "not_found"]);
+  expect(listed).toEqual(["pi-planning", "pi-terminal"]);
+  expect(indexReadCount).toBe(1);
+});
+
+test("with a frozen folder lacking its index Pi's threads are served and an id Pi does not know is unavailable", async () => {
+  const directory = storeDirectory();
+  mkdirSync(join(directory, "frozen-threads"));
+  await writeJson(join(directory, "moved-threads.json"), { moved: { "old-planning": { piSession: "pi-planning", title: "Planning" } } });
+  const engine = new PiThreadsEngine({ pi: fakePi().engine, store: openThreadsStore(directory) });
 
   const listed = await allListed(engine, 50);
   const harnesses = (await engine.harnesses()).map((harness) => String(harness.id));
@@ -422,6 +455,7 @@ test("without a frozen index Pi's threads are served and an id Pi does not know 
 
 test("a thread directory that failed to read is read again on the next use", async () => {
   const directory = storeDirectory();
+  mkdirSync(join(directory, "frozen-threads"));
   const engine = new PiThreadsEngine({ pi: fakePi().engine, store: openThreadsStore(directory) });
 
   const codeWhileMissing = await rejectionCode(engine.getSession(id("claude-work")));

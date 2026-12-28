@@ -1,8 +1,7 @@
-"""Share links over HTTP (`lib.content.share_links`).
+"""Share links over HTTP.
 
 - `/api/shares`: the owner creates, inspects and revokes the link of one of their resources
-- `/api/shared/{secret}`: whoever holds a secret reaches its one resource as its owner, without a login of their own.
-  An unknown, rotated or revoked secret gets the same 404 everywhere
+- `/api/shared/{secret}`: whoever holds the secret reaches that one resource, without a login. Any other secret answers 404
 """
 
 from __future__ import annotations
@@ -105,7 +104,8 @@ def _owner_scope(grant: ShareGrant) -> UserScope:
 
 @guest_router.get("/{secret}", response_model=SharedResource)
 def describe_shared(grant: ShareGrant = Depends(get_grant)) -> dict[str, Any]:
-    """What the link opens and how. The owner's full key stays private, only its name is shown."""
+    """What the link opens and how."""
+    # The full key would tell a guest how the owner files things.
     target = grant.target
     return {"name": PurePosixPath(target.key).name, "view": target.view}
 
@@ -143,10 +143,7 @@ async def stream_shared_canvas(
 async def _until_revoked(
     updates: AsyncGenerator[list[CanvasBatch] | None], secret: str, grant: ShareGrant,
 ) -> AsyncGenerator[list[CanvasBatch] | None]:
-    """Pass updates on while the secret still grants this canvas: a revoked or rotated link receives nothing more.
-
-    Revoking publishes no change, so an idle stream ends at the canvas's next change, before delivering it.
-    """
+    """Pass updates on for as long as the secret grants this canvas."""
     pool = get_postgres_pool()
     async with aclosing(updates):
         async for batches in updates:

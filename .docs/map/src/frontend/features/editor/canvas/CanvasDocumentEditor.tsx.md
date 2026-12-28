@@ -32,14 +32,12 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasDocumentEditor`](#interface-CanvasDocumentEditor) | function | ×0 | ×0 | Database canvas: its collaboration owns loading and saving. | `src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx:13-30` |
+| [`CanvasDocumentEditor`](#interface-CanvasDocumentEditor) | function | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx:12-29` |
 
 <a id="interface-CanvasDocumentEditor"></a>
 
-**`CanvasDocumentEditor`** · `src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx:13-30` · function · ×0 files · ×0 uses
+**`CanvasDocumentEditor`** · `src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx:12-29` · function · ×0 files · ×0 uses
 
 ```tsx
 export function CanvasDocumentEditor({ path, slug, onClose, onModeLabel }: DocumentEditorProps)
 ```
-
-Database canvas: its collaboration owns loading and saving.

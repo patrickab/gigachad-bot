@@ -1,9 +1,3 @@
-/**
- * How the `terminal` tool reports a background process that ended (contract engine-choice, "A background process that
- * ended"): a UI-only `processExit` part for people, then injected context asking the agent to react; the wake line
- * only where the engine cannot take injected context. What is reported is tested with runs recorded on disk; a lost
- * process and one started during a report are real ones in tmux. Real exits, masking, `notify` and `stop`: terminal.test.ts.
- */
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -96,6 +90,83 @@ describe("a process that ends by itself", () => {
       expect(harness.deps.publishedUiParts).toHaveLength(1);
     });
   }
+});
+
+describe("an exit the engine cannot take now", () => {
+  /** A terminal with one failed run whose injections are refused as `code` until `engine.isBack`. */
+  async function terminalWithoutEngine(code: "unavailable" | "outdated", options: { minRefusalSpanMs?: number } = {}) {
+    const engine = { isBack: false, refusedCount: 0, injectedKeys: [] as (string | undefined)[] };
+    const injectContext = async (_session: SessionId, context: InjectedContext) => {
+      if (engine.isBack) {
+        engine.injectedKeys.push(context.key);
+        return;
+      }
+      engine.refusedCount += 1;
+      throw new EngineError(code, "the engine is restarting");
+    };
+    const harness = await startTerminal({ injectContext }, [{ name: "job", exit: "3" }], options);
+    return { engine, harness };
+  }
+
+  test.each(["unavailable", "outdated"] as const)("refused as %s: arrives once on a later pass, and the user is told once", async (code) => {
+    const { engine, harness } = await terminalWithoutEngine(code);
+    await waitFor("a repeated refusal", () => engine.refusedCount >= 2 || undefined);
+    engine.isBack = true;
+    await waitFor("the injection", () => engine.injectedKeys.length > 0 || undefined);
+    await harness.processTools.poll();
+    await harness.processTools.poll();
+
+    expect(engine.injectedKeys).toEqual([expect.any(String)]);
+    expect(harness.deps.errorNotices).toHaveLength(1);
+    expect(harness.deps.publishedUiParts).toHaveLength(1);
+    expect(harness.deps.wakes).toEqual([]);
+  });
+
+  test("arrives once after a restart of genai-host", async () => {
+    const { engine, harness } = await terminalWithoutEngine("unavailable");
+    await harness.processTools.poll();
+    harness.processTools.close();
+    engine.isBack = true;
+
+    const { stateDirectory, tmuxSocketPath } = harness;
+    for (let restart = 0; restart < 2; restart += 1) {
+      const restarted = createProcessTools(harness.deps, { stateDirectory, tmuxSocketPath, pollIntervalMs: POLL_INTERVAL_MS, isolateFromService: false });
+      await restarted.poll();
+      restarted.close();
+    }
+    expect(engine.injectedKeys).toEqual([expect.any(String)]);
+  });
+
+  test("refused as unavailable again and again by an engine that answers: the report ends", async () => {
+    const { engine, harness } = await terminalWithoutEngine("unavailable");
+    await waitFor("the last try", () => engine.refusedCount >= 5 || undefined);
+    await Bun.sleep(20 * POLL_INTERVAL_MS);
+    await harness.processTools.poll();
+    expect(engine.refusedCount).toBe(5);
+  });
+
+  test("refused often but not yet for long: the report is kept", async () => {
+    const { engine, harness } = await terminalWithoutEngine("unavailable", { minRefusalSpanMs: 60_000 });
+    await waitFor("a sixth try", () => engine.refusedCount >= 6 || undefined);
+    engine.isBack = true;
+    await waitFor("the injection", () => engine.injectedKeys.length > 0 || undefined);
+    await harness.processTools.poll();
+
+    expect(engine.injectedKeys).toEqual([expect.any(String)]);
+  }, 20_000);
+
+  test("a refusal that a repeat cannot change ends the report", async () => {
+    let refusedCount = 0;
+    const injectContext = async () => {
+      refusedCount += 1;
+      throw new EngineError("invalid_input", "refused for good");
+    };
+    const harness = await startTerminal({ injectContext }, [{ name: "job", exit: "3" }]);
+    await harness.processTools.poll();
+    await Bun.sleep(3 * POLL_INTERVAL_MS);
+    await harness.processTools.poll();
+    expect(refusedCount).toBe(1);
+  });
 });
 
 /** `recordRun` for another session than the test session. */

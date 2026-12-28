@@ -29,7 +29,7 @@ State:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useArchivedDirectories`](#interface-useArchivedDirectories) | function | ×1 | ×1 | Directories of the Code section archived on this device, shared across tabs. | `src/frontend/features/navigation/useArchivedDirectories.ts:11-19` |
+| [`useArchivedDirectories`](#interface-useArchivedDirectories) | function | ×1 | ×1 |  | `src/frontend/features/navigation/useArchivedDirectories.ts:11-19` |
 
 <a id="interface-useArchivedDirectories"></a>
 
@@ -38,5 +38,3 @@ State:
 ```ts
 export function useArchivedDirectories()
 ```
-
-Directories of the Code section archived on this device, shared across tabs.

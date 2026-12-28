@@ -1,16 +1,10 @@
-// The board's waves. Consumes the rows of the factory's waves (`waves.list`), provides the column a wave's container sits in
-// (`waveColumn`) and `treeOfWaves`: the waves of one column nested in their tags' prefixes (tracks and milestones), each
-// prefix with the count of its waves, the merged ones and their summed usage.
+// Where the board shows a wave: its column, and its place in the tree of tracks and milestones its tag names.
 import type { FactoryBoardWave, FactoryUsage } from "@/lib/domain/factory"
 
-/** The board columns a wave's container sits in: Working holds only tasks. */
+/** `waiting` is the Waiting block of the Working column. */
 export type WaveColumn = "waiting" | "merging" | "finished"
 
-/**
- * The column of a wave's container, null while it has none: a building wave shows only once a task of it is done.
- * Interrupted and `blocked` (a rejected wave too, with reason `rejected`) waits, being built, reviewed,
- * merged or queued behind other waves is the wave in Merging, `merged` and `cancelled` are finished.
- */
+/** Null for a wave the board does not show: one being built without a done task (`hasDone`). */
 export function waveColumn(wave: Pick<FactoryBoardWave, "stage" | "interrupted">, hasDone: boolean): WaveColumn | null {
   if (wave.interrupted) return "waiting"
   switch (wave.stage) {
@@ -26,21 +20,21 @@ export function waveColumn(wave: Pick<FactoryBoardWave, "stage" | "interrupted">
   }
 }
 
-/** One prefix of the waves' tags: `plugin` and `plugin/m1` of `plugin/m1/w1`, the root the empty prefix. */
+/** The waves under one prefix of their tags: `plugin/m1/w1` is in `plugin/m1`, which is in `plugin`, which is in the root "". */
 export interface WaveGroup {
   name: string
-  /** The tag prefix down to this segment. */
+  /** The whole prefix. */
   path: string
   children: WaveGroup[]
-  /** The waves whose tag is `path` plus one segment. */
+  /** The waves of this group itself. */
   waves: FactoryBoardWave[]
-  /** The waves in this group and below, and the merged ones of them. */
+  /** Of this group and all below. */
   counts: { total: number; merged: number }
-  /** Summed over every wave in this group and below that has usage, null when none has. */
+  /** Of this group and all below, null when no wave has any. */
   usage: FactoryUsage | null
 }
 
-/** The last segment of a wave's tag: its name on its tasks' cards. */
+/** The last segment of the wave's tag. */
 export function waveName(wave: Pick<FactoryBoardWave, "tag">): string {
   return wave.tag.split("/").at(-1) || wave.tag
 }
@@ -59,8 +53,8 @@ function addUsage(sum: FactoryUsage | null, usage: FactoryUsage | null): Factory
   }
 }
 
-function finish(group: WaveGroup): WaveGroup {
-  const children = group.children.map(finish).sort((left, right) => byName(left.name, right.name))
+function sortedWithSums(group: WaveGroup): WaveGroup {
+  const children = group.children.map(sortedWithSums).sort((left, right) => byName(left.name, right.name))
   const waves = [...group.waves].sort((left, right) => byName(waveName(left), waveName(right)) || left.createdAt.localeCompare(right.createdAt))
   let counts = { total: waves.length, merged: waves.filter((wave) => wave.stage === "merged").length }
   let usage: FactoryUsage | null = null
@@ -72,10 +66,7 @@ function finish(group: WaveGroup): WaveGroup {
   return { ...group, children, waves, counts, usage }
 }
 
-/**
- * The waves as a tree: a group per tag prefix, nested, each wave in the group of its prefix (a one-segment tag at the
- * root). Groups and waves sort by name, numbers by value (`w2` before `w10`).
- */
+/** The root of the waves' groups. Groups and waves sort by name, numbers in it by value (`w2` before `w10`). */
 export function treeOfWaves(waves: readonly FactoryBoardWave[]): WaveGroup {
   const root: WaveGroup = { name: "", path: "", children: [], waves: [], counts: { total: 0, merged: 0 }, usage: null }
   for (const wave of waves) {
@@ -91,5 +82,5 @@ export function treeOfWaves(waves: readonly FactoryBoardWave[]): WaveGroup {
     })
     group.waves.push(wave)
   }
-  return finish(root)
+  return sortedWithSums(root)
 }

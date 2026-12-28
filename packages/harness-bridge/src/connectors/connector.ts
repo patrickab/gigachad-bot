@@ -1,8 +1,5 @@
-// The definition of a connector (contract `connectors`): an MCP server defined once and named by agents, the check of
-// unknown data as one, when two names or connections are the same, and where defined connectors come from.
-// - A definition never holds a secret; `parseConnector` answers the known fields alone
-// - No network and no login code; nothing here names a harness
-// Works with `library/`, whose library stores connectors and is a `ConnectorSource`.
+// Defines a connector, an MCP server that agents name, and checks and compares such definitions. A definition holds no
+// secret.
 import { isDeepStrictEqual } from "node:util";
 import { EngineError } from "../contract";
 import { isFilledString, isPlainObject } from "../values";
@@ -47,7 +44,7 @@ const HIGHEST_PORT = 65535;
 
 type ConnectionType = ConnectorConnection["type"];
 
-/** `value` as a connector; rejects with `EngineError` `invalid_input` naming every problem. */
+/** `value` as a connector, known fields only; throws `EngineError` `invalid_input` naming every problem. */
 export function parseConnector(value: unknown): Connector {
   if (!isPlainObject(value)) throw new EngineError("invalid_input", "A connector must be an object");
   const { name, label, description } = value;
@@ -69,7 +66,7 @@ export function sameConnection(left: Connector, right: Connector): boolean {
   return isDeepStrictEqual(comparable(left.connection), comparable(right.connection));
 }
 
-/** Whether two connector names are the same name: those that differ only in `-` and `_` are. */
+/** Names that differ only in `-` and `_` are the same. */
 export function isSameConnectorName(left: string, right: string): boolean {
   return left.replaceAll("_", "-") === right.replaceAll("_", "-");
 }
@@ -79,7 +76,7 @@ function comparable(connection: ConnectorConnection): ConnectorConnection {
   return { ...connection, env: connection.env ?? {} };
 }
 
-/** undefined: not of a known type. Otherwise the answer counts only when no problem was added. */
+/** undefined: unknown type. An answer is valid only when no problem was added. */
 function parseConnection(value: unknown, problems: string[]): ConnectorConnection | undefined {
   const type = isPlainObject(value) ? value.type : undefined;
   if (!isPlainObject(value) || (type !== "http" && type !== "stdio")) {
@@ -100,7 +97,7 @@ function parseConnection(value: unknown, problems: string[]): ConnectorConnectio
   return { type, command, args, ...(env !== undefined && { env }) } as ConnectorConnection;
 }
 
-/** The answer counts only when no problem was added. Without a `connectionType` the fit to it is not checked. */
+/** Valid only when no problem was added. */
 function parseSignIn(value: unknown, connectionType: ConnectionType | undefined, problems: string[]): ConnectorSignIn {
   const signIn = isPlainObject(value) ? value : {};
   switch (signIn.type) {

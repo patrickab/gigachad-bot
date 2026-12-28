@@ -35,14 +35,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StoreTabView`](#interface-StoreTabView) | function | ×1 | ×1 | `autoFocus` puts the focus into the search field as the tab first shows. | `src/frontend/features/store/StoreTabView.tsx:26-103` |
+| [`StoreTabView`](#interface-StoreTabView) | function | ×1 | ×1 |  | `src/frontend/features/store/StoreTabView.tsx:24-101` |
 
 <a id="interface-StoreTabView"></a>
 
-**`StoreTabView`** · `src/frontend/features/store/StoreTabView.tsx:26-103` · function · ×1 files · ×1 uses
+**`StoreTabView`** · `src/frontend/features/store/StoreTabView.tsx:24-101` · function · ×1 files · ×1 uses
 
 ```tsx
 export function StoreTabView({ tab, autoFocus }: { tab: StoreTab; autoFocus: boolean })
 ```
-
-`autoFocus` puts the focus into the search field as the tab first shows.

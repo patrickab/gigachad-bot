@@ -1,7 +1,4 @@
-/* The sidebar (client/sidebar.ts) inside #sidebar: the sticky header with the repository switcher and the search
-   trigger, then the file tree. Density follows gigachad-bot's file tree: small rows, a chevron column, small indent.
-   The region is a column (styles.css): the header stays put and only the tree scrolls, so a row scrolled into view
-   is never hidden behind the header. */
+/* The sidebar: a fixed header with the repository switcher and the search trigger, above the scrolling file tree. */
 
 .sb-header {
   --sidebar-control-height: 30px;
@@ -14,7 +11,6 @@
   padding-bottom: 8px;
 }
 
-/* Repository switcher */
 .sb-switcher {
   position: relative;
 }
@@ -114,7 +110,6 @@
   border-top: 1px solid var(--edge);
 }
 
-/* Search trigger */
 .sb-search {
   display: flex;
   align-items: center;
@@ -149,7 +144,6 @@
   color: var(--faint);
 }
 
-/* File tree */
 /* Spans the card's full width so its scrollbar sits at the card's edge */
 .sb-tree {
   flex: 1 1 auto;

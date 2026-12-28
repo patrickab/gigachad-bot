@@ -31,32 +31,30 @@ State:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`dropQueryParam`](#interface-dropQueryParam) | function | ×2 | ×2 | Take `name` out of the shown screen's address, so a reload does not apply it again. | `src/frontend/features/mobile/screenTrail.ts:42-48` |
-| [`replaceScreen`](#interface-replaceScreen) | function | ×2 | ×3 | Show `href` in the place of the current screen. Every replacing navigation between phone screens goes through here. | `src/frontend/features/mobile/screenTrail.ts:20-23` |
+| [`dropQueryParam`](#interface-dropQueryParam) | function | ×2 | ×2 | So that a reload does not apply the param again. | `src/frontend/features/mobile/screenTrail.ts:40-46` |
+| [`replaceScreen`](#interface-replaceScreen) | function | ×2 | ×3 |  | `src/frontend/features/mobile/screenTrail.ts:19-22` |
 | [`hasScreenBefore`](#interface-hasScreenBefore) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/screenTrail.ts:17` |
-| [`noteRewrittenAddress`](#interface-noteRewrittenAddress) | function | ×1 | ×1 | Note that the shown screen's address was rewritten in place. | `src/frontend/features/mobile/screenTrail.ts:37-39` |
-| [`noteScreen`](#interface-noteScreen) | function | ×1 | ×1 | Note the shown screen's address; coming back to the one before drops the left one. | `src/frontend/features/mobile/screenTrail.ts:11-15` |
-| [`useReplaceScreen`](#interface-useReplaceScreen) | function | ×1 | ×3 | `replaceScreen` for what a screen starts: does nothing once that screen was left, the user is elsewhere then. | `src/frontend/features/mobile/screenTrail.ts:26-34` |
+| [`noteRewrittenAddress`](#interface-noteRewrittenAddress) | function | ×1 | ×1 |  | `src/frontend/features/mobile/screenTrail.ts:35-37` |
+| [`noteScreen`](#interface-noteScreen) | function | ×1 | ×1 | Coming back to the screen before drops the one left. | `src/frontend/features/mobile/screenTrail.ts:11-15` |
+| [`useReplaceScreen`](#interface-useReplaceScreen) | function | ×1 | ×3 | `replaceScreen` that does nothing once the calling screen was left: the user is elsewhere then. | `src/frontend/features/mobile/screenTrail.ts:25-33` |
 
 <a id="interface-dropQueryParam"></a>
 
-**`dropQueryParam`** · `src/frontend/features/mobile/screenTrail.ts:42-48` · function · ×2 files · ×2 uses
+**`dropQueryParam`** · `src/frontend/features/mobile/screenTrail.ts:40-46` · function · ×2 files · ×2 uses
 
 ```ts
 export function dropQueryParam(name: string)
 ```
 
-Take `name` out of the shown screen's address, so a reload does not apply it again.
+So that a reload does not apply the param again.
 
 <a id="interface-replaceScreen"></a>
 
-**`replaceScreen`** · `src/frontend/features/mobile/screenTrail.ts:20-23` · function · ×2 files · ×3 uses
+**`replaceScreen`** · `src/frontend/features/mobile/screenTrail.ts:19-22` · function · ×2 files · ×3 uses
 
 ```ts
 export function replaceScreen(router: ReplacingRouter, href: string)
 ```
-
-Show `href` in the place of the current screen. Every replacing navigation between phone screens goes through here.
 
 <a id="interface-hasScreenBefore"></a>
 
@@ -68,13 +66,11 @@ export const hasScreenBefore
 
 <a id="interface-noteRewrittenAddress"></a>
 
-**`noteRewrittenAddress`** · `src/frontend/features/mobile/screenTrail.ts:37-39` · function · ×1 files · ×1 uses
+**`noteRewrittenAddress`** · `src/frontend/features/mobile/screenTrail.ts:35-37` · function · ×1 files · ×1 uses
 
 ```ts
 export function noteRewrittenAddress()
 ```
-
-Note that the shown screen's address was rewritten in place.
 
 <a id="interface-noteScreen"></a>
 
@@ -84,14 +80,14 @@ Note that the shown screen's address was rewritten in place.
 export function noteScreen(address: string)
 ```
 
-Note the shown screen's address; coming back to the one before drops the left one.
+Coming back to the screen before drops the one left.
 
 <a id="interface-useReplaceScreen"></a>
 
-**`useReplaceScreen`** · `src/frontend/features/mobile/screenTrail.ts:26-34` · function · ×1 files · ×3 uses
+**`useReplaceScreen`** · `src/frontend/features/mobile/screenTrail.ts:25-33` · function · ×1 files · ×3 uses
 
 ```ts
 export function useReplaceScreen(): (href: string) => void
 ```
 
-`replaceScreen` for what a screen starts: does nothing once that screen was left, the user is elsewhere then.
+`replaceScreen` that does nothing once the calling screen was left: the user is elsewhere then.

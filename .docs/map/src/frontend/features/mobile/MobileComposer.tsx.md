@@ -53,13 +53,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MobileComposer`](#interface-MobileComposer) | function | ×5 | ×7 |  | `src/frontend/features/mobile/MobileComposer.tsx:79-180` |
-| [`ComposerSendMode`](#interface-ComposerSendMode) | type | ×3 | ×5 | `prompt` while idle; while running the user's pick: `steer` into the turn or `followUp` after it. | `src/frontend/features/mobile/MobileComposer.tsx:22` |
-| [`MobileComposerProps`](#interface-MobileComposerProps) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/MobileComposer.tsx:30-57` |
+| [`MobileComposer`](#interface-MobileComposer) | function | ×5 | ×7 |  | `src/frontend/features/mobile/MobileComposer.tsx:67-168` |
+| [`ComposerSendMode`](#interface-ComposerSendMode) | type | ×3 | ×5 | `prompt` while idle; while running the user's pick: `steer` into the turn or `followUp` after it. | `src/frontend/features/mobile/MobileComposer.tsx:15` |
+| [`MobileComposerProps`](#interface-MobileComposerProps) | interface | ×0 | ×0 |  | `src/frontend/features/mobile/MobileComposer.tsx:23-45` |
 
 <a id="interface-MobileComposer"></a>
 
-**`MobileComposer`** · `src/frontend/features/mobile/MobileComposer.tsx:79-180` · function · ×5 files · ×7 uses
+**`MobileComposer`** · `src/frontend/features/mobile/MobileComposer.tsx:67-168` · function · ×5 files · ×7 uses
 
 ```tsx
 export function MobileComposer({
@@ -70,7 +70,7 @@ export function MobileComposer({
 
 <a id="interface-ComposerSendMode"></a>
 
-**`ComposerSendMode`** · `src/frontend/features/mobile/MobileComposer.tsx:22` · type · ×3 files · ×5 uses
+**`ComposerSendMode`** · `src/frontend/features/mobile/MobileComposer.tsx:15` · type · ×3 files · ×5 uses
 
 ```tsx
 export type ComposerSendMode
@@ -80,7 +80,7 @@ export type ComposerSendMode
 
 <a id="interface-MobileComposerProps"></a>
 
-**`MobileComposerProps`** · `src/frontend/features/mobile/MobileComposer.tsx:30-57` · interface · ×0 files · ×0 uses
+**`MobileComposerProps`** · `src/frontend/features/mobile/MobileComposer.tsx:23-45` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface MobileComposerProps

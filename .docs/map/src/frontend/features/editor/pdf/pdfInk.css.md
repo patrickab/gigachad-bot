@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/pdf/pdfInk.css`
 
-Annotation ink over PDF pages (AnnotatedPdfViewer). The highlighter's blend is `.ink-highlight` in `app/globals.css`.…
+Annotation ink over PDF pages. z-index 1 keeps a stroke that spills into the margin or the next page above that page.
 
 ## Directory
 

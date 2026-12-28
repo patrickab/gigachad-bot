@@ -7,19 +7,19 @@ Consumes:
 - The update pacing of the chat turn module, so the text appears at the pace of the side assistants
 
 Provides:
-- The text so far, a setter for corrections and whether the stream still runs
+- The text so far, a setter for corrections, whether the stream still runs and why it failed
 - A new image or model restarts the stream; clearing the image or unmounting aborts it
+- A `stop` that aborts the running stream and marks it ended, so the text no longer changes by itself
 
 Invariants:
-- A stream that was replaced or unmounted must not change the text or the running state any more
+- A stream that was stopped, replaced or unmounted must not change the text, the error or the running state any more
 
 State:
-- The output text and whether the stream has ended, local to the hook
+- The output text, whether the stream has ended and its error, local to the hook
 
 Facts:
 - A correction made during the stream is lost: the next update writes the whole streamed text again
-- An error event and a thrown error become the last line of the output, so callers cannot tell a failure from recognized text; an abort adds nothing
-- A stream that closes without `done` or an error counts as complete
+- An error event, a thrown error and a stream that closes without `done` set the error, and the text keeps what arrived before; an abort sets none
 - The old output stays until the new stream's first text, so callers clear it themselves
 
 ## Directory
@@ -42,19 +42,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useOcrStream`](#interface-useOcrStream) | function | ×1 | ×1 | Stream the LaTeX OCR of `image` with `model` into `output`. | `src/frontend/features/editor/useOcrStream.ts:21-67` |
+| [`useOcrStream`](#interface-useOcrStream) | function | ×1 | ×1 | Stream the LaTeX OCR of `image` with `model` into `output`; a new image or model restarts it. | `src/frontend/features/editor/useOcrStream.ts:21-83` |
 
 <a id="interface-useOcrStream"></a>
 
-**`useOcrStream`** · `src/frontend/features/editor/useOcrStream.ts:21-67` · function · ×1 files · ×1 uses
+**`useOcrStream`** · `src/frontend/features/editor/useOcrStream.ts:21-83` · function · ×1 files · ×1 uses
 
 ```ts
 export function useOcrStream(image: string | null, model: string)
 ```
 
-Stream the LaTeX OCR of `image` with `model` into `output`.
+Stream the LaTeX OCR of `image` with `model` into `output`; a new image or model restarts it.
 
-- A new image or model restarts the stream, the effect cleanup aborts the running one (also on unmount)
-- `streaming` holds while there is an image and its stream has not ended
-- `output` leaves out a reasoning model's `<thought>` blocks
-- Callers may edit `output` with `setOutput`, text still arriving overwrites it, an ended stream no longer does
+- `error` says why the stream failed or was cut off, `output` then holds the text up to there
+- Text still arriving overwrites edits made with `setOutput`
+- `stop` ends the stream, after which `output` no longer changes by itself

@@ -1,12 +1,6 @@
-"""Client and signed-in identity of the route tests (the backend, so only for `tests/`).
+"""Client and signed-in identity of the route tests. Imports the backend, so only for `tests/`.
 
-- FastAPI builds an included router's routes at an app's first request, about 0.2 s of CPU for the thread routes. So all
-  clients of the same routers share the built routes, and only those: app, overrides, state and cookies are the client's own
-- Built routes keep the object they look dependency overrides up in. The shared ones keep `_ServingAppOverrides`, which
-  answers with the overrides of the app that serves the current request
-- An app with overrides has FastAPI analyse every dependency anew at every request, overridden or not. Importing this module
-  makes FastAPI keep the analysis of each module-level dependency for the whole process; it only reads an analysis once it
-  is made. A function made inside another one, as most overrides are, is analysed anew: keeping it would keep its test's objects
+Importing this module makes FastAPI analyse each module-level dependency once per process, which keeps the clients fast.
 """
 
 from collections.abc import Callable, Mapping
@@ -35,7 +29,8 @@ def _is_made_in_function(call: Callable[..., Any]) -> bool:
 def _analyse_dependency_once(
     *, own_oauth_scopes: list[str] | None = None, parent_oauth_scopes: list[str] | None = None, **dependency: Any
 ) -> Dependant:
-    """FastAPI's `get_dependant`, answering a repeated call for a module-level dependency with the first one's result."""
+    """FastAPI's `get_dependant`, answering a repeated call for a module-level dependency with the first result."""
+    # Keeping the analysis of a function made in a test would keep that test's objects
     if _is_made_in_function(dependency["call"]):
         return _analyse_dependency(
             own_oauth_scopes=own_oauth_scopes, parent_oauth_scopes=parent_oauth_scopes, **dependency
@@ -51,11 +46,13 @@ def _analyse_dependency_once(
 fastapi_dependencies.get_dependant = _analyse_dependency_once
 
 _serving_app: ContextVar[FastAPI] = ContextVar("serving_app")
-# Routers compare by their routes and are unhashable. Their ids stay unique, as the kept routes hold the routers
+# By id, since routers are unhashable; the kept routes hold the routers, so no id is given twice
 _routes_by_router_ids: dict[tuple[int, ...], list[BaseRoute]] = {}
 
 
 class _ServingAppOverrides:
+    """The dependency overrides of the app that serves the current request: built routes keep one place to look them up."""
+
     @property
     def dependency_overrides(self) -> dict[Callable[..., Any], Callable[..., Any]]:
         return _serving_app.get().dependency_overrides
@@ -73,7 +70,7 @@ class _SharedRoutesApp(FastAPI):
 
 
 def _shared_routes(routers: tuple[APIRouter, ...]) -> list[BaseRoute]:
-    """The routes of *routers*, built once per process. A router's own lifespan is not carried over; no route module has one."""
+    """The routes of *routers*, built once per process, without a router's own lifespan."""
     router_ids = tuple(id(router) for router in routers)
     if router_ids not in _routes_by_router_ids:
         shared_router = APIRouter(dependency_overrides_provider=_ServingAppOverrides())
@@ -84,7 +81,6 @@ def _shared_routes(routers: tuple[APIRouter, ...]) -> list[BaseRoute]:
 
 
 def request_identity(has_host_access: bool = True) -> RequestIdentity:
-    """A fresh identity for me@example.test without a device."""
     return RequestIdentity(uuid4(), "me@example.test", None, has_host_access)
 
 
@@ -93,7 +89,7 @@ def _returning(value: Any) -> Callable[[], Any]:
 
 
 def route_client(*routers: APIRouter, overrides: Mapping[Callable[..., Any], Any] | None = None) -> TestClient:
-    """A client for *routers* mounted on a bare app, each dependency in *overrides* answering its fixed value."""
+    """A client of a bare app with *routers*, each dependency in *overrides* answering its fixed value."""
     app = _SharedRoutesApp(exception_handlers=UPSTREAM_ERRORS)
     app.router.routes.extend(_shared_routes(routers))
     for dependency, value in (overrides or {}).items():

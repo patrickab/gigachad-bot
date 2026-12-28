@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - The import path `harness-bridge` for gigachad-bot and agent-factory
-- Reading a repository's default branch and a file as committed there, also exported although the header comment does not name it
+- Reading a repository's default branch and a file as committed there
 
 Invariants:
 - No engine code is exported here; the Pi extras, their completion and the lookup of Pi's agent dir are the accepted exception
@@ -52,59 +52,59 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`agentRole`](agents/agentRole.ts.md#interface-agentRole) | re-export | ×0 | ×0 | from packages/harness-bridge/src/agents/agentRole.ts | `packages/harness-bridge/src/index.ts:9` |
-| [`completedDefinition`](places/piExtras.ts.md#interface-completedDefinition) | re-export | ×0 | ×0 | from packages/harness-bridge/src/places/piExtras.ts | `packages/harness-bridge/src/index.ts:22` |
-| [`connectorAt`](connectors/connectorAt.ts.md#interface-connectorAt) | re-export | ×0 | ×0 | from packages/harness-bridge/src/connectors/connectorAt.ts | `packages/harness-bridge/src/index.ts:12` |
-| [`copiedAgentDirFiles`](places/piExtras.ts.md#interface-copiedAgentDirFiles) | re-export | ×0 | ×0 | from packages/harness-bridge/src/places/piExtras.ts | `packages/harness-bridge/src/index.ts:22` |
-| [`defaultBranch`](places/projectFile.ts.md#interface-defaultBranch) | re-export | ×0 | ×0 | from packages/harness-bridge/src/places/projectFile.ts | `packages/harness-bridge/src/index.ts:26` |
-| [`openLibrary`](library/library.ts.md#interface-openLibrary) | re-export | ×0 | ×0 | from packages/harness-bridge/src/library/library.ts | `packages/harness-bridge/src/index.ts:16` |
-| [`readCommittedFile`](places/projectFile.ts.md#interface-readCommittedFile) | re-export | ×0 | ×0 | from packages/harness-bridge/src/places/projectFile.ts | `packages/harness-bridge/src/index.ts:26` |
-| [`resolvePlace`](places/resolvePlace.ts.md#interface-resolvePlace) | re-export | ×0 | ×0 | from packages/harness-bridge/src/places/resolvePlace.ts | `packages/harness-bridge/src/index.ts:23` |
+| [`agentRole`](agents/agentRole.ts.md#interface-agentRole) | re-export | ×0 | ×0 | from packages/harness-bridge/src/agents/agentRole.ts | `packages/harness-bridge/src/index.ts:6` |
+| [`completedDefinition`](places/piExtras.ts.md#interface-completedDefinition) | re-export | ×0 | ×0 | from packages/harness-bridge/src/places/piExtras.ts | `packages/harness-bridge/src/index.ts:19` |
+| [`connectorAt`](connectors/connectorAt.ts.md#interface-connectorAt) | re-export | ×0 | ×0 | from packages/harness-bridge/src/connectors/connectorAt.ts | `packages/harness-bridge/src/index.ts:9` |
+| [`copiedAgentDirFiles`](places/piExtras.ts.md#interface-copiedAgentDirFiles) | re-export | ×0 | ×0 | from packages/harness-bridge/src/places/piExtras.ts | `packages/harness-bridge/src/index.ts:19` |
+| [`defaultBranch`](places/projectFile.ts.md#interface-defaultBranch) | re-export | ×0 | ×0 | from packages/harness-bridge/src/places/projectFile.ts | `packages/harness-bridge/src/index.ts:23` |
+| [`openLibrary`](library/library.ts.md#interface-openLibrary) | re-export | ×0 | ×0 | from packages/harness-bridge/src/library/library.ts | `packages/harness-bridge/src/index.ts:13` |
+| [`readCommittedFile`](places/projectFile.ts.md#interface-readCommittedFile) | re-export | ×0 | ×0 | from packages/harness-bridge/src/places/projectFile.ts | `packages/harness-bridge/src/index.ts:23` |
+| [`resolvePlace`](places/resolvePlace.ts.md#interface-resolvePlace) | re-export | ×0 | ×0 | from packages/harness-bridge/src/places/resolvePlace.ts | `packages/harness-bridge/src/index.ts:20` |
 
 <a id="interface-agentRole"></a>
 
-**`agentRole`** · `packages/harness-bridge/src/index.ts:9` · re-export · ×0 files · ×0 uses
+**`agentRole`** · `packages/harness-bridge/src/index.ts:6` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/agents/agentRole.ts`](agents/agentRole.ts.md#interface-agentRole)
 
 <a id="interface-completedDefinition"></a>
 
-**`completedDefinition`** · `packages/harness-bridge/src/index.ts:22` · re-export · ×0 files · ×0 uses
+**`completedDefinition`** · `packages/harness-bridge/src/index.ts:19` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/places/piExtras.ts`](places/piExtras.ts.md#interface-completedDefinition)
 
 <a id="interface-connectorAt"></a>
 
-**`connectorAt`** · `packages/harness-bridge/src/index.ts:12` · re-export · ×0 files · ×0 uses
+**`connectorAt`** · `packages/harness-bridge/src/index.ts:9` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/connectors/connectorAt.ts`](connectors/connectorAt.ts.md#interface-connectorAt)
 
 <a id="interface-copiedAgentDirFiles"></a>
 
-**`copiedAgentDirFiles`** · `packages/harness-bridge/src/index.ts:22` · re-export · ×0 files · ×0 uses
+**`copiedAgentDirFiles`** · `packages/harness-bridge/src/index.ts:19` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/places/piExtras.ts`](places/piExtras.ts.md#interface-copiedAgentDirFiles)
 
 <a id="interface-defaultBranch"></a>
 
-**`defaultBranch`** · `packages/harness-bridge/src/index.ts:26` · re-export · ×0 files · ×0 uses
+**`defaultBranch`** · `packages/harness-bridge/src/index.ts:23` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/places/projectFile.ts`](places/projectFile.ts.md#interface-defaultBranch)
 
 <a id="interface-openLibrary"></a>
 
-**`openLibrary`** · `packages/harness-bridge/src/index.ts:16` · re-export · ×0 files · ×0 uses
+**`openLibrary`** · `packages/harness-bridge/src/index.ts:13` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/library/library.ts`](library/library.ts.md#interface-openLibrary)
 
 <a id="interface-readCommittedFile"></a>
 
-**`readCommittedFile`** · `packages/harness-bridge/src/index.ts:26` · re-export · ×0 files · ×0 uses
+**`readCommittedFile`** · `packages/harness-bridge/src/index.ts:23` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/places/projectFile.ts`](places/projectFile.ts.md#interface-readCommittedFile)
 
 <a id="interface-resolvePlace"></a>
 
-**`resolvePlace`** · `packages/harness-bridge/src/index.ts:23` · re-export · ×0 files · ×0 uses
+**`resolvePlace`** · `packages/harness-bridge/src/index.ts:20` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/harness-bridge/src/places/resolvePlace.ts`](places/resolvePlace.ts.md#interface-resolvePlace)

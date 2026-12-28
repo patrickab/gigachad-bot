@@ -1,18 +1,18 @@
-// Conformance suite: `pendingMessages` and the `pending.updated` events of a harness declaring `steer` or `queue`.
-// - Follow-ups (`queue`) are covered for every subject: a message queued behind a slow reply or a busy turn
-// - Steers only where the subject has the `holdSteer` scenario: a steer is read at once by a harness that cannot be
-//   made to hold it, so its pending state would be too short to observe. The steer is sent once the scenario's first
-//   assistant message shows: before the harness's turn starts the engine may park it as a queued turn instead
-// - Each listing is awaited as its `pending.updated` before `pendingMessages` is read, so the read never races the
-//   harness's own record of the message
-// Uses the `Engine` contract only.
+// Conformance suite of `pendingMessages` and `pending.updated`. Each listing is awaited as its event before it is read,
+// so the read cannot race the harness's own record of the message.
 import { describe, expect, test } from "bun:test";
-import type { AgentDefinition, EngineEvent, PendingMessage, SessionId } from "harness-bridge";
+import type { EngineEvent, PendingMessage, SessionId } from "harness-bridge";
 
-import { isAssistantItemAdded, readEvents, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import {
+  createSubjectSession,
+  isAssistantItemAdded,
+  readEvents,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceSubject,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const QUEUED_TEXT = "queued-pending-marker";
 const STEER_TEXT = "steer-pending-marker";
 
@@ -28,13 +28,7 @@ export function registerPendingMessageSuite(subject: ConformanceSubject): void {
     const isSteerTested = () => harnessCapabilities().has("steer") && subject.scenarios.holdSteer !== undefined;
 
     async function newSession(): Promise<SessionId> {
-      const created = await engine().createSession({
-        agent: EMPTY_AGENT,
-        harness: subject.harness,
-        model: subject.model,
-        workspace: await subject.workspace(),
-      });
-      return created.id;
+      return (await createSubjectSession(engine(), subject)).id;
     }
 
     function send(session: SessionId, text: string, delivery?: "steer" | "queue") {
@@ -105,6 +99,7 @@ export function registerPendingMessageSuite(subject: ConformanceSubject): void {
       TURN_TIMEOUT_MS,
     );
 
+    // A steer is sent once the first assistant message shows: before that the engine may park it as a queued turn.
     test(
       "an unread steer is listed with delivery steer until the harness reads it",
       async () => {
@@ -154,7 +149,6 @@ export function registerPendingMessageSuite(subject: ConformanceSubject): void {
   });
 }
 
-/** A pending message as the tests name it: its id and time are the harness's. */
 type ExpectedPending = Pick<PendingMessage, "delivery" | "text">;
 
 function pendingOf(delivery: PendingMessage["delivery"], text: string): ExpectedPending {
@@ -165,7 +159,6 @@ function isPendingEvent(event: EngineEvent): event is PendingEvent {
   return event.type === "pending.updated";
 }
 
-/** Matches a `pending.updated` whose list holds exactly `expected`, in order. */
 function isPendingList(expected: ExpectedPending[]): (event: EngineEvent) => event is PendingEvent {
   return (event): event is PendingEvent => {
     if (!isPendingEvent(event) || event.pending.length !== expected.length) return false;

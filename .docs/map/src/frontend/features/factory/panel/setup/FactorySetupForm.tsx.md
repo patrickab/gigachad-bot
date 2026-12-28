@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/panel/setup/FactorySetupForm.tsx`
 
-The form of a repository's `factory.yaml` (`config.form`, `config.save`): every key the factory knows, the main ones…
+The form of a repository's `factory.yaml`: the main keys first, the others in collapsed groups; a field's error opens…
 
 ## Directory
 
@@ -28,11 +28,11 @@ The form of a repository's `factory.yaml` (`config.form`, `config.save`): every 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactorySetupForm`](#interface-FactorySetupForm) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/setup/FactorySetupForm.tsx:28-37` |
+| [`FactorySetupForm`](#interface-FactorySetupForm) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/setup/FactorySetupForm.tsx:30-39` |
 
 <a id="interface-FactorySetupForm"></a>
 
-**`FactorySetupForm`** · `src/frontend/features/factory/panel/setup/FactorySetupForm.tsx:28-37` · function · ×2 files · ×2 uses
+**`FactorySetupForm`** · `src/frontend/features/factory/panel/setup/FactorySetupForm.tsx:30-39` · function · ×2 files · ×2 uses
 
 ```tsx
 export function FactorySetupForm({ repo, onSaved, dismiss }: FactorySetupFormProps)

@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/HostPicker.tsx`
 
-The host button (a computer icon) of a new session's composer: every host of the network (`/api/machines/hosts`), this…
+The host button of a new session's composer: opens another host's app with a copy of the draft's text, images stay…
 
 ## Directory
 
@@ -28,13 +28,13 @@ The host button (a computer icon) of a new session's composer: every host of the
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`COMPOSER_PICKER_PANEL_CLASS`](#interface-COMPOSER_PICKER_PANEL_CLASS) | constant | ×3 | ×3 |  | `src/frontend/features/pi/HostPicker.tsx:20` |
-| [`COMPOSER_PICKER_TRIGGER_CLASS`](#interface-COMPOSER_PICKER_TRIGGER_CLASS) | constant | ×3 | ×4 | Trigger and open list of every picker in a new session's composer row. | `src/frontend/features/pi/HostPicker.tsx:19` |
-| [`HostPicker`](#interface-HostPicker) | function | ×2 | ×2 |  | `src/frontend/features/pi/HostPicker.tsx:22-24` |
+| [`COMPOSER_PICKER_PANEL_CLASS`](#interface-COMPOSER_PICKER_PANEL_CLASS) | constant | ×3 | ×3 |  | `src/frontend/features/pi/HostPicker.tsx:16` |
+| [`COMPOSER_PICKER_TRIGGER_CLASS`](#interface-COMPOSER_PICKER_TRIGGER_CLASS) | constant | ×3 | ×4 |  | `src/frontend/features/pi/HostPicker.tsx:15` |
+| [`HostPicker`](#interface-HostPicker) | function | ×2 | ×2 | Hidden without host access and while there is no second host. | `src/frontend/features/pi/HostPicker.tsx:19-21` |
 
 <a id="interface-COMPOSER_PICKER_PANEL_CLASS"></a>
 
-**`COMPOSER_PICKER_PANEL_CLASS`** · `src/frontend/features/pi/HostPicker.tsx:20` · constant · ×3 files · ×3 uses
+**`COMPOSER_PICKER_PANEL_CLASS`** · `src/frontend/features/pi/HostPicker.tsx:16` · constant · ×3 files · ×3 uses
 
 ```tsx
 export const COMPOSER_PICKER_PANEL_CLASS
@@ -42,18 +42,18 @@ export const COMPOSER_PICKER_PANEL_CLASS
 
 <a id="interface-COMPOSER_PICKER_TRIGGER_CLASS"></a>
 
-**`COMPOSER_PICKER_TRIGGER_CLASS`** · `src/frontend/features/pi/HostPicker.tsx:19` · constant · ×3 files · ×4 uses
+**`COMPOSER_PICKER_TRIGGER_CLASS`** · `src/frontend/features/pi/HostPicker.tsx:15` · constant · ×3 files · ×4 uses
 
 ```tsx
 export const COMPOSER_PICKER_TRIGGER_CLASS
 ```
 
-Trigger and open list of every picker in a new session's composer row.
-
 <a id="interface-HostPicker"></a>
 
-**`HostPicker`** · `src/frontend/features/pi/HostPicker.tsx:22-24` · function · ×2 files · ×2 uses
+**`HostPicker`** · `src/frontend/features/pi/HostPicker.tsx:19-21` · function · ×2 files · ×2 uses
 
 ```tsx
 export function HostPicker(props: HostPickerProps)
 ```
+
+Hidden without host access and while there is no second host.

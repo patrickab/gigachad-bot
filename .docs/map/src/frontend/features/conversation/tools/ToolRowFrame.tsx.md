@@ -35,12 +35,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolRowFrame`](#interface-ToolRowFrame) | function | ×3 | ×6 |  | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:42-106` |
-| [`runResultText`](#interface-runResultText) | function | ×3 | ×5 | The text blocks of a run's result joined, null before it has one; a long one shortened (`WholeOutput` reads the rest). | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:16-19` |
+| [`ToolRowFrame`](#interface-ToolRowFrame) | function | ×3 | ×6 |  | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:37-101` |
+| [`runResultText`](#interface-runResultText) | function | ×3 | ×5 | The result's text, null before there is one; a long one is shortened. | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:12-15` |
 
 <a id="interface-ToolRowFrame"></a>
 
-**`ToolRowFrame`** · `src/frontend/features/conversation/tools/ToolRowFrame.tsx:42-106` · function · ×3 files · ×6 uses
+**`ToolRowFrame`** · `src/frontend/features/conversation/tools/ToolRowFrame.tsx:37-101` · function · ×3 files · ×6 uses
 
 ```tsx
 export function ToolRowFrame({ run, streaming = false, icon: Icon, category, name, preview, onPreviewClick, stages, trailing, open, onOpenChange, children }: ToolRowFrameProps)
@@ -48,10 +48,10 @@ export function ToolRowFrame({ run, streaming = false, icon: Icon, category, nam
 
 <a id="interface-runResultText"></a>
 
-**`runResultText`** · `src/frontend/features/conversation/tools/ToolRowFrame.tsx:16-19` · function · ×3 files · ×5 uses
+**`runResultText`** · `src/frontend/features/conversation/tools/ToolRowFrame.tsx:12-15` · function · ×3 files · ×5 uses
 
 ```tsx
 export function runResultText(run: ToolRun | undefined): string | null
 ```
 
-The text blocks of a run's result joined, null before it has one; a long one shortened (`WholeOutput` reads the rest).
+The result's text, null before there is one; a long one is shortened.

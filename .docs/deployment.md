@@ -360,12 +360,13 @@ Other machines, for switching hosts and for agents' jobs: [gigachad-network.md](
 
 Threads store (old threads the Pi engine serves under their old ids; contract and module `genai-host/src/engine/threadsStore.ts`):
 
-- One store for every genai-host of the host: `~/.local/state/gigachad-bot/threads` (`moved-threads.json`, `frozen-threads/`). genai-host only reads it; nothing writes it at runtime.
+- One store for every genai-host of the host: `~/.local/state/gigachad-bot/threads` (`moved-threads.json`, `frozen-threads/`). genai-host only reads it, except that renaming a moved thread blanks its stored title.
 - Moved thread: an old thread a Pi session continues. It keeps its old id as an alias of the Pi session id and is served by Pi like a native Pi thread (history, title, marks, sending, steering, models).
 - Frozen thread: an old thread of a harness Pi does not serve (e.g. `claude-bare`) or without a Pi session. Listed, searchable by title, transcript and images readable; every change is refused as read-only.
 - Thread ids stay: links, owners, thread settings and tool grants keep working.
 - genai-host reads the store at start and after its engine bridge reconnects.
-- Frozen part missing or unreadable: genai-host starts, Pi threads work, frozen threads answer `unavailable`. A broken `moved-threads.json` makes every engine call answer `unavailable`.
+- No `frozen-threads/` folder: the machine has no frozen threads.
+- `frozen-threads/` without its index, or a broken file in it: genai-host starts, Pi threads work, frozen threads answer `unavailable`. A broken `moved-threads.json` makes every engine call answer `unavailable`.
 - Thread setup versions live in genai-host's `thread-config-versions.pi.json`: every moved thread gets its setup at its first turn on Pi.
 
 A moved supervisor thread gets no factory notices:
@@ -377,23 +378,23 @@ A moved supervisor thread gets no factory notices:
 `redeploy.sh` and genai-host:
 
 - Full deploy (`redeploy.sh`, no arguments, also started by `POST /api/deploy/redeploy`): every area; each run writes a report (below). Usage error exits 2, a failed step 1.
-- Backend and preview gate each get 300 s to come up after their restart (`run-backend.sh` may need `bun install` plus 30 s per helper service). One that does not is a failed step: the areas after it are still deployed, and the run exits 1 at its end. The next run would skip them as unchanged, since production's checkout has moved.
-  - The failed service itself is not retried by the next landed run without a backend change: fix it, then restart its unit or run a full deploy.
+  - Leaves the factory release: a factory change in its range stays owed, and the next landing or catch-up promotes it.
+- Backend and preview gate each get 300 s to come up after their restart (`run-backend.sh` may need `bun install` plus 30 s per helper service). One that does not is a failed step: the areas after it are still deployed, and the run exits 1 at its end. The failed area stays owed (below), so the next run restarts it again.
 - genai-host restart for a genai-host change is deferred: the backend restarts first and never waits for genai-host.
   - Requested when `genai-host/` changed, the installed `pi --version` differs from `/health`'s, or genai-host is down.
   - Request = `systemd-run --user --unit=gigachad-bot-genai-host-restart bash redeploy.sh restart-genai-host <report file>`; one job at a time (an active unit reports `deferred genai-host: already pending`).
   - The job first restarts the Pi engine unit's keeper (no turn ends, see above), then restarts genai-host at once (it holds no agent runs: threads run in the Pi engine's unit, factory runners are the backend's) and waits up to 5 min for it to answer.
   - One pending job satisfies later requests. Without `pi` on `PATH` it fails at once.
 - A factory update restarts nothing: the backend runs the factory CLI once per call, so every call uses the release current at its start.
-- `redeploy.sh landed <gigachad|factory> <repo dir> <branch> <commit>`: deploys a landed plan (called by the factory's hook).
+- `redeploy.sh landed <gigachad|pi-context-prune> <repo dir> <branch> <commit>`: makes a landing live, called by the `after_land` hook in that repository's `factory.yaml`. For `pi-context-prune` it only runs `pi update` of the package, which applies on `/reload`; the points below are gigachad's.
   - Refuses (exit 1) unless `<commit>` is an ancestor of `<branch>` in `<repo dir>`; pushes only `<commit>:refs/heads/<branch>` to `origin`.
   - Production follows `master`: another branch is pushed and the deploy skipped.
   - Range = what production runs (prod HEAD) .. `origin/master` after a fetch, so earlier pushed commits go out too.
-  - Areas of a gigachad range, first match per path: nothing, push alone (`.docs/`, `tests/`, `src/lib/*/tests/`, `conftest.py`, `factory/`, `factory.yaml`, top-level `*.md`) · frontend (`src/frontend/`: builds the UI, a failed build keeps the former one) · genai-host (`genai-host/`) · heavy-jobs (`src/heavy_jobs/`: installs its environment, restarts nothing) · backend (everything else). Factory kind: the factory update below.
+  - Areas of the range (`deploy_areas` in `deploy/lib.sh`): nothing, push alone (`.docs/`, `tests/`, `src/lib/*/tests/`, `conftest.py`, `factory/`, `factory.yaml`, top-level `*.md`) · frontend (`src/frontend/`: builds the UI, a failed build keeps the former one; the last five builds stay for pages still open on them) · genai-host (`genai-host/`) · heavy-jobs (`src/heavy_jobs/`: installs its environment, restarts nothing) · backend (everything else: restarts the backend with its C4 service, and the preview gate) · factory (promotes the release, below).
   - Any of backend/genai-host/frontend/heavy-jobs first updates the production clone (rebase, main checkout's packages on changed lockfiles).
 - The network: every host deploys itself, nothing is copied between hosts.
   - A run that moved production tells the other hosts (`POST /api/deploy/catch-up`, Tailscale identity), each then runs `redeploy.sh catch-up`. A host that was off catches up by `gigachad-bot-catch-up.timer`.
-  - A catch-up merges `origin/master` into the main checkout's `master`, deploys the range and tells nobody. Local commits origin lacks are kept: `master` moves to the merge of both once the quick gates passed on it, else the catch-up fails and `master` stays.
+  - A catch-up merges `origin/master` into the main checkout's `master`, deploys the range and tells nobody. With nothing new and nothing owed it writes no report. Local commits origin lacks are kept: `master` moves to the merge of both once the quick gates passed on it, else the catch-up fails and `master` stays.
   - An area a run did not finish stays in `~/.local/state/gigachad-bot/deploy-owed`: every later run deploys it again, a catch-up also when nothing new landed.
   - Catch-ups that fail on the same commit wait longer each time (15, 45, 105 minutes) and end after five, until a new commit or a full `redeploy.sh`. The count is in `catch-up-tries` beside it.
   - The owner's selections (settings, model catalog and defaults, system prompts) are exchanged between the hosts by `src/lib/machine_sync/settings_sync.py`: the newest change wins. Pi's logins for Anthropic, Mistral and OpenRouter are shared too ([gigachad-network.md](gigachad-network.md)). Everything else stays on its host, other keys and logins too: a synced model answers only where its login exists.
@@ -404,12 +405,12 @@ A moved supervisor thread gets no factory notices:
   - After the switch production checks `.venv/bin/uvicorn --version`; when one fails it installs its own (`uv sync --frozen`) and reports it, and fails the run before any restart when that fails too.
 - `XDG_STATE_HOME`, `PI_CODING_AGENT_DIR` and `MEMORY_STORE_ROOT` of the caller act on the deploy when set, also on its deferred job. An agent session's private agent folder (`<agent dir>/harness-bridge/launch/<id>/agent`) counts as the user's `<agent dir>`.
 - Every mode takes `~/.local/state/gigachad-bot/deploy.lock` (waits), except `restart-genai-host`.
-- Report: `~/.local/state/gigachad-bot/deploys/<UTC time>-<full|landed>.log`, path printed first. Header `deploy <full|landed> [gigachad <branch>] <old>..<new> <time>`, then `<ran|skipped|deferred|failed> <step>: <detail>` per step (push, production clone, deps, systemd units, backend, preview gate, genai-host, frontend, heavy jobs, pi engine). The deferred job appends its lines.
+- Report: `~/.local/state/gigachad-bot/deploys/<UTC time>-<full|landed|catch-up>-<6 random characters>.log`, path printed first. Header `deploy <full|landed|catch-up> [gigachad <branch>] <old>..<new> <time>`, then `<ran|skipped|deferred|failed> <step>: <detail>` per step (push, production clone, deps, systemd units, backend, preview gate, genai-host, frontend, heavy jobs, pi engine). The deferred job appends its lines.
 - The factory runs as a promoted release, not from a checkout. The running factory is `~/.pi/agent/factory/releases/current`, moved by `bun run promote` in `packages/agent-factory` (`rollback`, `release-status` beside it; `src/release.ts`). A landing that changes the package, `packages/merge-queue/` or the agent definitions in `agents/` promotes it.
   - `~/.local/bin/factory` and `factory-mcp` point into `current`, and the backend runs the factory CLI per call (above), so a promotion reaches the next call without a restart.
   - One-time scripts are the promotion's: gigachad's own deploy runs none.
 - Failure tail: every run with a report ends its stdout with its `failed` lines and `report: <path>`, so they are in the last 10 lines the after_land hook's notice shows. An unexpected command error is recorded as `failed deploy: <command> exited <code>`.
-- Pending failures: the deferred job and a full deploy run outside the hook, so their failures go to `~/.local/state/gigachad-bot/deploy-failures.pending`; the next landed run reports each as `failed earlier deploy`, removes the file and exits 1. Until a plan lands they stay unseen.
+- Pending failures: the deferred job, a full deploy and a catch-up run outside the hook, so their failures go to `~/.local/state/gigachad-bot/deploy-failures.pending`; the next landed run reports each as `failed earlier deploy`, removes the file and exits 1. Until a plan lands they stay unseen.
 
 | Service | Development | Production |
 | --- | --- | --- |

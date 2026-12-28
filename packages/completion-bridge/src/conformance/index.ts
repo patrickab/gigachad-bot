@@ -1,7 +1,4 @@
-// Entry `completion-bridge/conformance`: registers the `bun:test` suite every `Completer` must pass.
-// - Consumes the root entry and a `ConformanceSubject` only; a fact that holds for one adapter alone does not belong here.
-// - Every test starts and closes a subject of its own and waits on what the provider or the stream does, never on a fixed time.
-// - Text may arrive in any number of chunks, and other chunks (a role, thinking blocks) may stand between them.
+// The `bun:test` suite a `Completer` must pass. It lets text arrive in any number of chunks, with other chunks between.
 import { describe, expect, test } from "bun:test";
 import {
   type Completion,
@@ -14,7 +11,7 @@ import {
   type TokenUsage,
   type ToolCall,
 } from "../index";
-import type { ConformanceSubject, ProviderCall, ProviderStep, RunningSubject } from "./subject";
+import type { ConformanceSubject, ProviderStep, RunningSubject } from "./subject";
 
 export type { ConformanceSubject, ProviderCall, ProviderStep, RunningSubject } from "./subject";
 
@@ -99,13 +96,6 @@ function expectTokenCounts(usage: TokenUsage | null | undefined): void {
   expect(usage.prompt_tokens + usage.completion_tokens).toBe(usage.total_tokens);
 }
 
-/** The provider's first call; polled because `calls` announces nothing, the test's own timeout ends the wait. */
-async function firstCall({ calls }: RunningSubject): Promise<ProviderCall> {
-  while (!calls[0]) await Bun.sleep(1);
-  return calls[0];
-}
-
-/** Register the suite for one adapter. */
 export function runConformance(subject: ConformanceSubject): void {
   const testCompleter = (name: string, steps: ProviderStep[], run: (running: RunningSubject) => Promise<void>) =>
     test(name, async () => {
@@ -235,7 +225,7 @@ export function runConformance(subject: ConformanceSubject): void {
         () => "answered",
         () => "rejected",
       );
-      const call = await firstCall(running);
+      const call = await running.firstCall;
       abort.abort();
       expect(await rejection).toBe("rejected");
       await call.cancelled;
@@ -245,7 +235,7 @@ export function runConformance(subject: ConformanceSubject): void {
       const abort = new AbortController();
       // Whether the stream is already open when the provider has said nothing is the adapter's own matter.
       const opened = openStream(running, {}, abort.signal).catch(() => undefined);
-      const call = await firstCall(running);
+      const call = await running.firstCall;
       abort.abort();
       const chunks = await opened;
       if (chunks) await collect(chunks);

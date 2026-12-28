@@ -20,7 +20,6 @@ def entries_by_key(data_store: DataStore, prefix: str = "", *, recursive: bool =
 
 @pytest.fixture(params=["postgres", "memory"])
 def any_store(request) -> DataStore:
-    """The contract both the database store and the tests' in-memory store honour."""
     return MemoryDataStore() if request.param == "memory" else request.getfixturevalue("data_store")
 
 

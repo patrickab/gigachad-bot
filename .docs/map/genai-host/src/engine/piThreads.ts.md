@@ -10,12 +10,12 @@ Consumes:
 
 Provides:
 - One engine in which moved threads answer under their old id and frozen threads can be listed, searched by title and read
-- A plain-words refusal for any attempt to continue or change a frozen thread
+- A plain-words refusal for any attempt to continue, change or delete a frozen thread
 
 Invariants:
 - Pi session ids are translated back to thread ids in summaries, search matches, events, transcripts and dialogs
-- A moved thread is never listed a second time under its Pi session id; only `harnessSessionId` keeps the Pi id
-- Lists are merged and paged here, newest first with ties by id, each thread once
+- A moved thread is never listed a second time under its Pi session id; its summary keeps Pi's `harnessSessionId`, which is how a caller learns the Pi session id
+- A frozen thread answers reads, its live state reading as empty; every other call rejects `unsupported`, `sessionUsage` included, so it never reports zeros
 - A thread directory that holds a failure is not kept, so the next call reads the store again
 - A rename blanks the stored title in memory before Pi renames and puts it back when Pi or the store fails
 - Reading the store again never replaces a title already held
@@ -26,14 +26,14 @@ State:
 - The titles of moved threads, shared by every directory it loads
 
 Facts:
-- A missing frozen index counts as unreadable, and only tests write one: on a machine without it, every call rereads the store, and a call on a thread that was not moved costs an extra session lookup
-- With the moved threads unreadable every call fails, because ids cannot be told apart
-- Each list call reads Pi's whole matching listing before it cuts a page, also when no frozen thread exists
-- A frozen thread answers checkpoints, dialogs and pending messages with an empty list; usage is refused as unsupported
-- Once the directory was read whole, a change made to the store elsewhere shows only after a restart
+- The directory is cached once read whole, so a later change to the store shows only after a restart of genai-host
+- With the moved threads unreadable every call rejects, because ids cannot be told apart
+- With the frozen threads unreadable, each call on a Pi-native thread costs an extra `getSession` and rereads the store
+- `list` merges and pages the listing itself, so each page costs a whole listing of Pi
+- A frozen thread answers checkpoints, dialogs and pending messages with an empty list and `sentTurn` with null
 - An event stream subscribes only once iterated; a frozen thread's stream stays silent and open
 - Results of `btw`, `handoff` and `awaitTurn` pass through untranslated
-- Run hooks get Pi's session ids, not thread ids
+- Run hooks reach Pi unchanged, so their callbacks see Pi's session ids
 
 ## Directory
 
@@ -51,12 +51,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiThreadsEngine`](#interface-PiThreadsEngine) | class | ×1 | ×2 |  | `genai-host/src/engine/piThreads.ts:93-405` |
-| [`PiThreadsOptions`](#interface-PiThreadsOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/piThreads.ts:74` |
+| [`PiThreadsEngine`](#interface-PiThreadsEngine) | class | ×1 | ×2 |  | `genai-host/src/engine/piThreads.ts:62-380` |
+| [`PiThreadsOptions`](#interface-PiThreadsOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/piThreads.ts:45` |
 
 <a id="interface-PiThreadsEngine"></a>
 
-**`PiThreadsEngine`** · `genai-host/src/engine/piThreads.ts:93-405` · class · ×1 files · ×2 uses
+**`PiThreadsEngine`** · `genai-host/src/engine/piThreads.ts:62-380` · class · ×1 files · ×2 uses
 
 ```ts
 export class PiThreadsEngine implements Engine
@@ -64,7 +64,7 @@ export class PiThreadsEngine implements Engine
 
 <a id="interface-PiThreadsOptions"></a>
 
-**`PiThreadsOptions`** · `genai-host/src/engine/piThreads.ts:74` · type · ×0 files · ×0 uses
+**`PiThreadsOptions`** · `genai-host/src/engine/piThreads.ts:45` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiThreadsOptions

@@ -1,18 +1,15 @@
-// What an agent loads of a repository's map (`map.agentView`), read for the factory's agent docs page (./FactoryDocs.tsx)
-// and folded into a directory tree with token subtotals.
-// - The answer is checked by the one factory answer parser (lib/domain/factoryAnswers.ts): a shape it does not know throws
-// - A part's `path` is its directory, "" the root: the always-loaded parts and the root's own view sit at the root
-// - A directory missing from the answer but named by a deeper part still gets its node, so no part is ever dropped
+// What an agent loads of a repository's map, read from the factory and folded into a directory tree with token subtotals.
 
 import type { MapAgentView, MapViewPart, MapViewRole } from "agent-factory/answers"
 import { callFactory } from "@/lib/client"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 
-/** One directory of the map: its own parts, its subdirectories, and `tokens`, the sum of every part at or below it. */
 export interface MapDirectoryNode {
+  /** "" for the root. */
   path: string
   parts: MapViewPart[]
   children: MapDirectoryNode[]
+  /** Of every part at or below it. */
   tokens: number
 }
 
@@ -37,7 +34,7 @@ function withSubtotals(node: MapDirectoryNode): MapDirectoryNode {
   return { ...node, children, tokens }
 }
 
-/** The parts as a tree of their directories, in the answer's order; the root's `tokens` is the sum of all parts. */
+/** The parts as a tree of their directories; a directory only a deeper part names gets its node too. */
 export function mapDirectoryTree(parts: readonly MapViewPart[]): MapDirectoryNode {
   const root: MapDirectoryNode = { path: ROOT_PATH, parts: [], children: [], tokens: 0 }
   const nodeByPath = new Map([[ROOT_PATH, root]])

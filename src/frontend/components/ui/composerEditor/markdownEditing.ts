@@ -1,11 +1,5 @@
-// Markdown editing keys and typing aids for the composer's CodeMirror editor.
-// - Shift+Enter (plain Enter sends, see ComposerEditor.tsx) and Tab edit lists by the shared rule (chat-ui's listEditing.ts): next item, one level out on an empty one, then out of the list
-// - Typing ` ( [ { inserts the closing counterpart, a closing character steps over the same character,
-//   the third backtick at the start of a line yields a fenced block, a selection is wrapped by ` $ ( [ { * _
-// - Traps: every edit is one transaction (one undo step); `$` is never auto-closed; nothing pairs or
-//   continues a list inside a code block
-// - Needs the markdown language (syntax tree) and `history()` in the editor; ComposerEditor.tsx wires it in,
-//   its own keys at `Prec.highest` run before this keymap at `Prec.high`
+// Typing aids for a markdown editor, all off inside code blocks: Shift+Enter and Tab edit lists, brackets and backticks
+// close themselves, a typed mark wraps the selection. Each aid is one undo step.
 import { EditorSelection, Prec, type EditorState, type Extension } from "@codemirror/state"
 import { EditorView, keymap } from "@codemirror/view"
 import { syntaxTree } from "@codemirror/language"
@@ -23,7 +17,7 @@ const FENCE_START_PATTERN = /^(\s*)``$/
 const PAIRS_BEFORE_PATTERN = /^$|^[\s)\]}`]/
 const WORD_CHARACTER_PATTERN = /\w/
 
-/** Editing keys and typing aids for markdown in the composer. */
+/** Needs a markdown language in the editor. */
 export function markdownEditing(): Extension {
   return [
     Prec.high(keymap.of([
@@ -42,7 +36,7 @@ function isInCodeBlock(state: EditorState, position: number): boolean {
   return false
 }
 
-/** The line break of a markdown field: the next item in a list, else a new line. */
+/** Starts the next item in a list, else a new line. */
 export function continueListOrBreakLine(view: EditorView): boolean {
   return continueList(view) || insertNewlineAndIndent(view)
 }
@@ -51,7 +45,6 @@ function continueList(view: EditorView): boolean {
   return editList(view, listEnter)
 }
 
-/** Applies the shared list rule to a single cursor outside of code. */
 function editList(view: EditorView, rule: (text: string, cursor: number) => TextEdit | null): boolean {
   const { state } = view
   const cursor = state.selection.main
@@ -98,7 +91,7 @@ function stepOver(view: EditorView, character: string): boolean {
   return true
 }
 
-/** Turn `` typed at the start of an otherwise empty line into a fenced block, cursor after the opening fence. */
+/** Completes the third backtick at the start of a line to a fenced block. */
 function openFence(view: EditorView, character: string): boolean {
   if (character !== "`") return false
   const cursor = view.state.selection.main.head
@@ -116,7 +109,7 @@ function openFence(view: EditorView, character: string): boolean {
   return true
 }
 
-/** Insert an opening character with its closing one, only where the pair cannot swallow following text. */
+/** Inserts an opening character with its closing one, unless text follows that belongs inside. */
 function insertPair(view: EditorView, opening: string): boolean {
   const closing = CLOSING_BY_OPENING[opening]
   if (!closing) return false

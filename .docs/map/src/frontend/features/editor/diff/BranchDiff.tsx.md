@@ -33,30 +33,27 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BranchDiff`](#interface-BranchDiff) | function | ×1 | ×1 | A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the… | `src/frontend/features/editor/diff/BranchDiff.tsx:14-21` |
-| [`BranchDiffReview`](#interface-BranchDiffReview) | type | ×0 | ×0 | The pending review comments, the open draft and what edits them, as `useBranchReview` answers them. | `src/frontend/features/editor/diff/BranchDiff.tsx:11` |
+| [`BranchDiff`](#interface-BranchDiff) | function | ×1 | ×1 | `files` is undefined while the first read runs, `root` names the branch. | `src/frontend/features/editor/diff/BranchDiff.tsx:12-18` |
+| [`BranchDiffReview`](#interface-BranchDiffReview) | type | ×0 | ×0 |  | `src/frontend/features/editor/diff/BranchDiff.tsx:9` |
 
 <a id="interface-BranchDiff"></a>
 
-**`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:14-21` · function · ×1 files · ×1 uses
+**`BranchDiff`** · `src/frontend/features/editor/diff/BranchDiff.tsx:12-18` · function · ×1 files · ×1 uses
 
 ```tsx
 export function BranchDiff({ files, root, review, renderAsk, onClose, isShown, start }: {
   files: BranchDiffFile[] | undefined; root: string; review: BranchDiffReview; renderAsk?: (props: AskProps) => ReactNode; onClose?: () => void
-  /** As in `DiffSurface`. */
   isShown?: boolean
   start?: DiffStartChoice
 })
 ```
 
-A branch's changes. `files` come parsed by `parseBranchDiff` (undefined while the first read runs), `root` names the branch.
+`files` is undefined while the first read runs, `root` names the branch.
 
 <a id="interface-BranchDiffReview"></a>
 
-**`BranchDiffReview`** · `src/frontend/features/editor/diff/BranchDiff.tsx:11` · type · ×0 files · ×0 uses
+**`BranchDiffReview`** · `src/frontend/features/editor/diff/BranchDiff.tsx:9` · type · ×0 files · ×0 uses
 
 ```tsx
 export type BranchDiffReview
 ```
-
-The pending review comments, the open draft and what edits them, as `useBranchReview` answers them.

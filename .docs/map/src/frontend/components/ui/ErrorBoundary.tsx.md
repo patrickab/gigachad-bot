@@ -33,14 +33,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorBoundary`](#interface-ErrorBoundary) | class | ×8 | ×18 | Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. | `src/frontend/components/ui/ErrorBoundary.tsx:16-46` |
+| [`ErrorBoundary`](#interface-ErrorBoundary) | class | ×8 | ×18 |  | `src/frontend/components/ui/ErrorBoundary.tsx:15-45` |
 
 <a id="interface-ErrorBoundary"></a>
 
-**`ErrorBoundary`** · `src/frontend/components/ui/ErrorBoundary.tsx:16-46` · class · ×8 files · ×18 uses
+**`ErrorBoundary`** · `src/frontend/components/ui/ErrorBoundary.tsx:15-45` · class · ×8 files · ×18 uses
 
 ```tsx
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState>
 ```
-
-Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children.

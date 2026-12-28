@@ -33,14 +33,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`exportCanvasPdf`](#interface-exportCanvasPdf) | function | ×0 | ×0 | Store a canvas's pages as `&lt;name>.pdf` in its project. No UI calls it at present: the user wants it kept for re-homing. | `src/frontend/features/editor/canvas/exportCanvasPdf.ts:8-24` |
+| [`exportCanvasPdf`](#interface-exportCanvasPdf) | function | ×0 | ×0 |  | `src/frontend/features/editor/canvas/exportCanvasPdf.ts:9-24` |
 
 <a id="interface-exportCanvasPdf"></a>
 
-**`exportCanvasPdf`** · `src/frontend/features/editor/canvas/exportCanvasPdf.ts:8-24` · function · ×0 files · ×0 uses
+**`exportCanvasPdf`** · `src/frontend/features/editor/canvas/exportCanvasPdf.ts:9-24` · function · ×0 files · ×0 uses
 
 ```ts
 export async function exportCanvasPdf(canvasDocument: CanvasDocument, slug: string, filename: string): Promise<void>
 ```
-
-Store a canvas's pages as `<name>.pdf` in its project. No UI calls it at present: the user wants it kept for re-homing.

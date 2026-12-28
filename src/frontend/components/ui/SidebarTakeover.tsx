@@ -1,8 +1,5 @@
 // Lets the view in front fill the app's left sidebar for as long as it shows, e.g. a diff with its changed files.
-// - `useSidebarTakeover` claims the sidebar for the tab in front and gives it back on leaving; `SidebarTakeoverContent` is what fills it
-// - The content stays in its view's React tree and only its DOM lies in the sidebar, so its state outlives a tab switch
-// - Open or shut belongs to the claim meanwhile: the user's own setting is untouched and holds again afterwards (features/navigation/SidebarContext.tsx)
-// - Without a sidebar around (the phone's pages, a share link) nothing can be claimed: the view shows its content itself
+// Meanwhile open or shut belongs to that view: the user's own setting holds again afterwards.
 "use client"
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react"
@@ -24,7 +21,7 @@ export interface SidebarClaim extends Shown {
 export const sidebarTakeover = createStore<SidebarClaim | null>(null)
 const mountedSidebars = createStore(0)
 
-/** Longer than a view that comes to the front needs to see that it is on screen. */
+/** The next view reports only some frames after a tab switch that it is on screen, later still when its panel grows from zero. */
 const RELEASE_DELAY_MS = 60
 let release: ReturnType<typeof setTimeout> | undefined
 
@@ -33,19 +30,19 @@ function claimSidebar(claim: SidebarClaim) {
   sidebarTakeover.set(claim)
 }
 
-/** Gives the sidebar back unless a view claims it right away: the navigation must not flash between two diffs. */
+/** Gives the sidebar back unless another view claims it right away, so the navigation does not flash between two of them. */
 function releaseSidebar(host: HTMLElement) {
   if (sidebarTakeover.get()?.host !== host) return
   clearTimeout(release)
   release = setTimeout(() => sidebarTakeover.set(null), RELEASE_DELAY_MS)
 }
 
-/** Opens a claimed sidebar on what lies under the claimed content, e.g. for a view just docked there. */
+/** Opens a claimed sidebar on what lies under the claimed content. */
 export function uncoverSidebar() {
   sidebarTakeover.get()?.show({ isOpen: true, isCovering: false })
 }
 
-/** Says that the app's sidebar is there to be claimed, for the component that draws it. */
+/** Makes the sidebar claimable while the calling component, which draws it, is mounted. */
 export function useOffersSidebar() {
   useLayoutEffect(() => {
     mountedSidebars.set(mountedSidebars.get() + 1)
@@ -53,12 +50,12 @@ export function useOffersSidebar() {
   }, [])
 }
 
-/** Whether any part of `view` can be seen: false behind another tab of its panel and in a shut one. */
+/** Whether any part of `view` can be seen. */
 function useIsOnScreen(view: RefObject<HTMLElement | null>): boolean {
   const [isOnScreen, setIsOnScreen] = useState(typeof IntersectionObserver === "undefined")
   useEffect(() => {
     if (!view.current || typeof IntersectionObserver === "undefined") return
-    // A shut panel keeps its content at the window's edge, which counts as intersecting with no area: only the ratio tells
+    // The content of a shut panel touches the window's edge, which counts as intersecting with no area
     const observer = new IntersectionObserver((entries) => {
       const { isIntersecting, intersectionRatio } = entries.at(-1)!
       setIsOnScreen(isIntersecting && intersectionRatio > 0)
@@ -69,7 +66,7 @@ function useIsOnScreen(view: RefObject<HTMLElement | null>): boolean {
   return isOnScreen
 }
 
-/** The sidebar claimed while `view` is on screen and `isInFront`, null where the app has none. With `onClose` (keep it stable) shutting the sidebar on the view's content closes the view instead of only hiding the content. */
+/** Claims the sidebar while `view` is on screen and `isInFront`; null where the app has none. With `onClose` (keep it stable) shutting the sidebar on the view's content closes the view. */
 export function useSidebarTakeover(view: RefObject<HTMLElement | null>, isInFront: boolean, onClose?: () => void): SidebarClaim | null {
   const isOnScreen = useIsOnScreen(view)
   const hasSidebar = useStore(mountedSidebars, (count) => count > 0)
@@ -99,7 +96,7 @@ export function useSidebarTakeover(view: RefObject<HTMLElement | null>, isInFron
   return hasSidebar ? claim : null
 }
 
-/** How far the parts of a claimed content out of the page were scrolled: the browser forgets it for elements it does not show. */
+/** Scroll positions of content taken out of the page, where the browser forgets them. */
 const scrollPositions = new WeakMap<HTMLElement, [Element, number][]>()
 
 function putInto(slot: HTMLElement | null, host: HTMLElement) {
@@ -112,7 +109,6 @@ function takeOut(host: HTMLElement) {
   host.remove()
 }
 
-/** The claimed content's place in the sidebar. */
 export function SidebarTakeoverSlot({ host }: { host: HTMLElement }) {
   const slot = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {

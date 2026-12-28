@@ -1,10 +1,10 @@
-// Local file links in agent answers, after kahme247/ompweb `lib/file-links.ts` (MIT, Copyright (c) 2026 agegr).
+// Finds the local files that links and inline code in agent answers name, after kahme247/ompweb `lib/file-links.ts` (MIT, Copyright (c) 2026 agegr).
 import type { Link, Nodes, Root } from "mdast"
 
 const SCHEME = /^[a-zA-Z][a-zA-Z0-9+.-]*:/
 const LINE_SUFFIX = /(?::\d+){1,2}$/
 
-/** Decode percent escapes, or keep the text as written when they are malformed or half streamed. */
+/** Keeps the text as written when its percent escapes are malformed or half streamed. */
 function decodeHref(href: string): string {
   try {
     return decodeURIComponent(href)
@@ -15,8 +15,7 @@ function decodeHref(href: string): string {
 
 /**
  * Absolute path a markdown link or inline code names, null for anything else (URLs, anchors, API paths).
- *
- * - Relative paths resolve against `base`, a trailing `:line[:col]` is dropped, `~/` becomes the home directory `base` lies in, else it stays for the file API to expand
+ * Relative paths resolve against `base`, `:line[:col]` is dropped, and `~` stays where `base` lies in no home directory.
  */
 export function resolveLocalFileHref(href: string, base: string): string | null {
   let path = decodeHref(href.split("#", 1)[0].split("?", 1)[0].trim())
@@ -37,10 +36,9 @@ export function resolveLocalFileHref(href: string, base: string): string | null 
 
 const PATH_SEGMENT = String.raw`[\w.@+~\[\]-]+`
 /**
- * Inline code that is exactly one local path, with an optional `:line[:col]`. Conservative: spaces, quotes, `?`, `#` or a scheme stay code.
- *
- * - Absolute with 2+ segments (`/var/tmp/x.png`, `/compact` stays a command), `~/` paths
- * - Relative with a directory and a letter-led extension (`src/a.ts`, `./b.md`, while `a/b` and `x/2.5` stay code)
+ * Inline code that is exactly one local path, with an optional `:line[:col]`:
+ * - absolute with 2+ segments (`/compact` stays a command), or below `~/`
+ * - relative with a directory and a letter-led extension (`a/b` and `x/2.5` stay code)
  */
 const INLINE_CODE_PATH = new RegExp(
   "^(?:"

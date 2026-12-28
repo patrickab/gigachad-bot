@@ -1,9 +1,8 @@
-"""Installs Node.js and the frontend's npm packages (`gigachad-install`) and refreshes a stale `uv.lock` (`python-lock`).
+"""Installs Node.js and the frontend's npm packages (`gigachad-install`) or refreshes a stale `uv.lock` (`python-lock`).
 
-- Runs before any package is installed: standard library only
-- Repairs a stale lock in development; production fails instead
-- The bun workspace (genai-host, packages/*, src/c4) is not its concern: `install_workspace_deps` in deploy/lib.sh
+A stale lock is repaired in development and fails in production.
 """
+# Runs before any package is installed: standard library only
 
 import argparse
 import hashlib
@@ -13,10 +12,9 @@ from pathlib import Path
 import subprocess
 import sys
 
-# Pinned so a fresh venv gets the same Node as every other checkout.
 NODE_VERSION = "26.10.0"
 
-# What `npm ci` installs from: a matching stamp in node_modules means the install is current.
+# What `npm ci` installs from; the stamp holds their digest at the last install
 NPM_INPUTS = ("package.json", "package-lock.json", ".npmrc")
 NPM_STAMP = "node_modules/.gigachad-npm-inputs.sha256"
 
@@ -30,7 +28,7 @@ def _fail_unless_repairable(result: subprocess.CompletedProcess[str], is_lock_fa
 
 
 def sync_python_lock(project_dir: Path) -> None:
-    """Refresh stale development locks without upgrading unchanged dependencies."""
+    """Refresh a stale `uv.lock` without upgrading other dependencies; in production a stale one raises."""
     result = subprocess.run(["uv", "lock", "--check"], cwd=project_dir, capture_output=True, text=True)
     if result.returncode == 0:
         return
@@ -53,17 +51,12 @@ def _npm_inputs_digest(project_dir: Path) -> str:
 
 
 def is_npm_install_current(project_dir: Path) -> bool:
-    """Check that the last successful `npm ci` used the current manifest, lock and `.npmrc`."""
     stamp = project_dir / NPM_STAMP
     return stamp.exists() and stamp.read_text() == _npm_inputs_digest(project_dir)
 
 
 def sync_npm_dependencies(project_dir: Path, npm_path: str) -> None:
-    """Install locked npm packages unless current, repairing only missing or stale development locks (one retry).
-
-    - `npm ci` rewrites node_modules (25s+ for the frontend), so an unchanged install is kept
-    - Stamp is written after a successful install and dies with node_modules
-    """
+    """Install the locked npm packages unless they are current; outside production a missing or stale lock is repaired."""
     if is_npm_install_current(project_dir):
         print(f"Locked npm dependencies up to date: {project_dir}", flush=True)
         return

@@ -22,7 +22,7 @@ The name an attachment is shown under, on chips, message tiles and previews.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useAttachmentLabel`](#interface-useAttachmentLabel) | function | ×3 | ×4 | The label of a chat attachment: the display name the tab's project gives a referenced file, else the attachment's name. | `src/frontend/features/conversation/useAttachmentLabel.ts:9-13` |
+| [`useAttachmentLabel`](#interface-useAttachmentLabel) | function | ×3 | ×4 | The display name the tab's project gives a referenced file, else the attachment's name. | `src/frontend/features/conversation/useAttachmentLabel.ts:9-13` |
 
 <a id="interface-useAttachmentLabel"></a>
 
@@ -32,4 +32,4 @@ The name an attachment is shown under, on chips, message tiles and previews.
 export function useAttachmentLabel(attachment: Attachment): string
 ```
 
-The label of a chat attachment: the display name the tab's project gives a referenced file, else the attachment's name.
+The display name the tab's project gives a referenced file, else the attachment's name.

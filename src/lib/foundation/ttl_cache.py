@@ -10,18 +10,14 @@ if TYPE_CHECKING:
 
 
 class TtlCache[T]:
-    """Holds the last computed value until it is *seconds* old. A raising compute stores nothing.
-
-    Holds no lock: concurrent misses compute in parallel and the last one stored wins. Callers that
-    must serialize the computation wrap it in their own lock.
-    """
+    """Holds the last computed value until it is *seconds* old. Threads that miss at the same time each compute."""
 
     def __init__(self, seconds: float) -> None:
         self._seconds = seconds
         self._entry: tuple[float, T] | None = None
 
     def get(self, compute: Callable[[], T], *, refresh: bool = False) -> T:
-        """The cached value, or a fresh one from *compute* when it is stale, missing or *refresh* is set."""
+        """The cached value, or a fresh one from *compute* when that is stale or missing or *refresh* is set."""
         entry = self._entry
         if not refresh and entry is not None and time.monotonic() - entry[0] < self._seconds:
             return entry[1]

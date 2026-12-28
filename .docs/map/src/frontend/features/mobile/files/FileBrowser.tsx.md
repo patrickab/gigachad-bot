@@ -9,6 +9,7 @@ Consumes:
 Provides:
 - Folder browsing with breadcrumbs, also for a folder in a worktree of a mount
 - File search whose hits come ranked from the host
+- The rule for where a file opens; a diagram's view is told the screen that listed it, so Back returns there
 - Starts `open_file` on a file row's tap, with the path its view gets, and records `search_files`
 
 Facts:
@@ -49,15 +50,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilesHome`](#interface-FilesHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:111-129` |
-| [`FolderScreen`](#interface-FolderScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:146-154` |
-| [`ProjectScreen`](#interface-ProjectScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:185-210` |
-| [`findNode`](#interface-findNode) | function | ×0 | ×0 | The node at `path` below `nodes`. | `src/frontend/features/mobile/files/FileBrowser.tsx:46-52` |
-| [`openFileHref`](#interface-openFileHref) | function | ×0 | ×0 | Where a file opens: a canvas and a diagram in their viewers, a workbench document with its preview and agent, anything… | `src/frontend/features/mobile/files/FileBrowser.tsx:39-43` |
+| [`FilesHome`](#interface-FilesHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:105-123` |
+| [`FolderScreen`](#interface-FolderScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:140-148` |
+| [`ProjectScreen`](#interface-ProjectScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:179-204` |
+| [`findNode`](#interface-findNode) | function | ×0 | ×0 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:41-47` |
+| [`openFileHref`](#interface-openFileHref) | function | ×0 | ×0 | Where a file opens: a canvas and a diagram in their viewers, a workbench document with its preview and agent, anything… | `src/frontend/features/mobile/files/FileBrowser.tsx:35-39` |
 
 <a id="interface-FilesHome"></a>
 
-**`FilesHome`** · `src/frontend/features/mobile/files/FileBrowser.tsx:111-129` · function · ×1 files · ×1 uses
+**`FilesHome`** · `src/frontend/features/mobile/files/FileBrowser.tsx:105-123` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilesHome()
@@ -65,7 +66,7 @@ export function FilesHome()
 
 <a id="interface-FolderScreen"></a>
 
-**`FolderScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:146-154` · function · ×1 files · ×1 uses
+**`FolderScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:140-148` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FolderScreen({ path }: { path: string })
@@ -73,7 +74,7 @@ export function FolderScreen({ path }: { path: string })
 
 <a id="interface-ProjectScreen"></a>
 
-**`ProjectScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:185-210` · function · ×1 files · ×1 uses
+**`ProjectScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:179-204` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProjectScreen({ slug }: { slug: string })
@@ -81,20 +82,18 @@ export function ProjectScreen({ slug }: { slug: string })
 
 <a id="interface-findNode"></a>
 
-**`findNode`** · `src/frontend/features/mobile/files/FileBrowser.tsx:46-52` · function · ×0 files · ×0 uses
+**`findNode`** · `src/frontend/features/mobile/files/FileBrowser.tsx:41-47` · function · ×0 files · ×0 uses
 
 ```tsx
 export function findNode(nodes: readonly FileTreeNode[], path: string): FileTreeNode | undefined
 ```
 
-The node at `path` below `nodes`.
-
 <a id="interface-openFileHref"></a>
 
-**`openFileHref`** · `src/frontend/features/mobile/files/FileBrowser.tsx:39-43` · function · ×0 files · ×0 uses
+**`openFileHref`** · `src/frontend/features/mobile/files/FileBrowser.tsx:35-39` · function · ×0 files · ×0 uses
 
 ```tsx
-export function openFileHref(path: string): string
+export function openFileHref(path: string, openedFrom: string): string
 ```
 
-Where a file opens: a canvas and a diagram in their viewers, a workbench document with its preview and agent, anything else in the file view.
+Where a file opens: a canvas and a diagram in their viewers, a workbench document with its preview and agent, anything else in the file view. `openedFrom` is the href of the screen that lists it.

@@ -50,37 +50,37 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`escapeHtml`](#interface-escapeHtml) | function | ×4 | ×30 | Escape a string for use as HTML text or a quoted attribute value. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:63-65` |
-| [`parentId`](#interface-parentId) | function | ×4 | ×4 | The id of the directory directly holding `id` (a node id or a path); null for the root. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:22-27` |
-| [`ROOT_ID`](#interface-ROOT_ID) | constant | ×3 | ×7 | The id of the root directory node. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:19` |
-| [`STATE_LABELS`](#interface-STATE_LABELS) | constant | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:47-52` |
-| [`ancestorIds`](#interface-ancestorIds) | function | ×3 | ×3 | The directories that must be open for the row of `id` to show, outermost first; [] for the root. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:30-34` |
-| [`RepositorySummary`](#interface-RepositorySummary) | interface | ×2 | ×4 | What the start page shows of an available repository, derived from its graph; `/api/summary` answers it. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:132-137` |
-| [`STATE_COLORS`](#interface-STATE_COLORS) | constant | ×2 | ×5 | One fixed colour per state, shared by every panel and the start page. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:40-45` |
-| [`STATE_ORDER`](#interface-STATE_ORDER) | constant | ×2 | ×5 | The order of the canvas legend and of the start page's counts: what needs attention first. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:37` |
-| [`summarizeGraph`](#interface-summarizeGraph) | function | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:147-152` |
-| [`FragmentTarget`](#interface-FragmentTarget) | interface | ×1 | ×3 | What the URL fragment names: a repository (null: the start view) and a selected node id within it. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:70-73` |
-| [`GraphLoad`](#interface-GraphLoad) | type | ×1 | ×1 | Where the load of one repository's summary stands on the start page. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:140-143` |
-| [`documentTitle`](#interface-documentTitle) | function | ×1 | ×2 | `&lt;selection> · &lt;repository> · repo-map`, `&lt;repository> · repo-map` or `repo-map`; the selection is the node id. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:123-127` |
-| [`fragmentOf`](#interface-fragmentOf) | function | ×1 | ×1 | The fragment that names `target`; a selection without repository is dropped. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:81-87` |
-| [`parseErrorNotice`](#interface-parseErrorNotice) | function | ×1 | ×1 | The page's notice of files that parsed with errors; null for none, so nothing is shown. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:155-158` |
-| [`parseFragment`](#interface-parseFragment) | function | ×1 | ×2 | What a fragment names. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:96-107` |
-| [`repositoryEntryHtml`](#interface-repositoryEntryHtml) | function | ×1 | ×2 | A start page entry: an available repository links to its graph, one that is not available shows its last path (`load`… | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:161-169` |
-| [`repositoryFragment`](#interface-repositoryFragment) | function | ×0 | ×0 | The fragment that shows a repository's graph without selection. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:118-120` |
+| [`escapeHtml`](#interface-escapeHtml) | function | ×4 | ×30 | Safe as HTML text and as a quoted attribute value. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:52-54` |
+| [`parentId`](#interface-parentId) | function | ×4 | ×4 | The id of the directory directly holding `id` (a node id or a path); null for the root. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:12-17` |
+| [`ROOT_ID`](#interface-ROOT_ID) | constant | ×3 | ×7 |  | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:9` |
+| [`STATE_LABELS`](#interface-STATE_LABELS) | constant | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:36-41` |
+| [`ancestorIds`](#interface-ancestorIds) | function | ×3 | ×3 | The directories above `id`, outermost first; [] for the root. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:20-24` |
+| [`RepositorySummary`](#interface-RepositorySummary) | interface | ×2 | ×4 |  | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:114-118` |
+| [`STATE_COLORS`](#interface-STATE_COLORS) | constant | ×2 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:29-34` |
+| [`STATE_ORDER`](#interface-STATE_ORDER) | constant | ×2 | ×5 | What needs attention first. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:27` |
+| [`summarizeGraph`](#interface-summarizeGraph) | function | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:127-132` |
+| [`FragmentTarget`](#interface-FragmentTarget) | interface | ×1 | ×3 | `repository` null is the start view. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:57-60` |
+| [`SummaryLoad`](#interface-SummaryLoad) | type | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:120-123` |
+| [`documentTitle`](#interface-documentTitle) | function | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:108-112` |
+| [`fragmentOf`](#interface-fragmentOf) | function | ×1 | ×1 | `#/&lt;repository>/&lt;node id>`, the id's slashes kept readable; a selection without repository is dropped. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:68-74` |
+| [`parseErrorNotice`](#interface-parseErrorNotice) | function | ×1 | ×1 | Null for no such file. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:135-138` |
+| [`parseFragment`](#interface-parseFragment) | function | ×1 | ×2 | The inverse of `fragmentOf`. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:83-94` |
+| [`repositoryEntryHtml`](#interface-repositoryEntryHtml) | function | ×1 | ×2 | `load` is unused for a repository that is not available. | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:141-149` |
+| [`repositoryFragment`](#interface-repositoryFragment) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client-lib.ts:104-106` |
 
 <a id="interface-escapeHtml"></a>
 
-**`escapeHtml`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:63-65` · function · ×4 files · ×30 uses
+**`escapeHtml`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:52-54` · function · ×4 files · ×30 uses
 
 ```ts
 export function escapeHtml(value: string): string
 ```
 
-Escape a string for use as HTML text or a quoted attribute value.
+Safe as HTML text and as a quoted attribute value.
 
 <a id="interface-parentId"></a>
 
-**`parentId`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:22-27` · function · ×4 files · ×4 uses
+**`parentId`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:12-17` · function · ×4 files · ×4 uses
 
 ```ts
 export function parentId(id: string): string | null
@@ -90,17 +90,15 @@ The id of the directory directly holding `id` (a node id or a path); null for th
 
 <a id="interface-ROOT_ID"></a>
 
-**`ROOT_ID`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:19` · constant · ×3 files · ×7 uses
+**`ROOT_ID`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:9` · constant · ×3 files · ×7 uses
 
 ```ts
 export const ROOT_ID
 ```
 
-The id of the root directory node.
-
 <a id="interface-STATE_LABELS"></a>
 
-**`STATE_LABELS`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:47-52` · constant · ×3 files · ×5 uses
+**`STATE_LABELS`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:36-41` · constant · ×3 files · ×5 uses
 
 ```ts
 export const STATE_LABELS: Readonly<Record<FileState, string>>
@@ -108,47 +106,43 @@ export const STATE_LABELS: Readonly<Record<FileState, string>>
 
 <a id="interface-ancestorIds"></a>
 
-**`ancestorIds`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:30-34` · function · ×3 files · ×3 uses
+**`ancestorIds`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:20-24` · function · ×3 files · ×3 uses
 
 ```ts
 export function ancestorIds(id: string): string[]
 ```
 
-The directories that must be open for the row of `id` to show, outermost first; [] for the root.
+The directories above `id`, outermost first; [] for the root.
 
 <a id="interface-RepositorySummary"></a>
 
-**`RepositorySummary`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:132-137` · interface · ×2 files · ×4 uses
+**`RepositorySummary`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:114-118` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface RepositorySummary
 ```
 
-What the start page shows of an available repository, derived from its graph; `/api/summary` answers it.
-
 <a id="interface-STATE_COLORS"></a>
 
-**`STATE_COLORS`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:40-45` · constant · ×2 files · ×5 uses
+**`STATE_COLORS`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:29-34` · constant · ×2 files · ×5 uses
 
 ```ts
 export const STATE_COLORS: Readonly<Record<FileState, string>>
 ```
 
-One fixed colour per state, shared by every panel and the start page.
-
 <a id="interface-STATE_ORDER"></a>
 
-**`STATE_ORDER`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:37` · constant · ×2 files · ×5 uses
+**`STATE_ORDER`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:27` · constant · ×2 files · ×5 uses
 
 ```ts
 export const STATE_ORDER: readonly FileState[]
 ```
 
-The order of the canvas legend and of the start page's counts: what needs attention first.
+What needs attention first.
 
 <a id="interface-summarizeGraph"></a>
 
-**`summarizeGraph`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:147-152` · function · ×2 files · ×2 uses
+**`summarizeGraph`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:127-132` · function · ×2 files · ×2 uses
 
 ```ts
 export function summarizeGraph(graph: Pick<MapGraph, "nodes">): RepositorySummary
@@ -156,84 +150,78 @@ export function summarizeGraph(graph: Pick<MapGraph, "nodes">): RepositorySummar
 
 <a id="interface-FragmentTarget"></a>
 
-**`FragmentTarget`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:70-73` · interface · ×1 files · ×3 uses
+**`FragmentTarget`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:57-60` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface FragmentTarget
 ```
 
-What the URL fragment names: a repository (null: the start view) and a selected node id within it.
+`repository` null is the start view.
 
-<a id="interface-GraphLoad"></a>
+<a id="interface-SummaryLoad"></a>
 
-**`GraphLoad`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:140-143` · type · ×1 files · ×1 uses
+**`SummaryLoad`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:120-123` · type · ×1 files · ×1 uses
 
 ```ts
-export type GraphLoad
+export type SummaryLoad
 ```
-
-Where the load of one repository's summary stands on the start page.
 
 <a id="interface-documentTitle"></a>
 
-**`documentTitle`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:123-127` · function · ×1 files · ×2 uses
+**`documentTitle`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:108-112` · function · ×1 files · ×2 uses
 
 ```ts
 export function documentTitle(target: FragmentTarget): string
 ```
 
-`<selection> · <repository> · repo-map`, `<repository> · repo-map` or `repo-map`; the selection is the node id.
-
 <a id="interface-fragmentOf"></a>
 
-**`fragmentOf`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:81-87` · function · ×1 files · ×1 uses
+**`fragmentOf`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:68-74` · function · ×1 files · ×1 uses
 
 ```ts
 export function fragmentOf(target: FragmentTarget): string
 ```
 
-The fragment that names `target`; a selection without repository is dropped.
+`#/<repository>/<node id>`, the id's slashes kept readable; a selection without repository is dropped.
 
 <a id="interface-parseErrorNotice"></a>
 
-**`parseErrorNotice`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:155-158` · function · ×1 files · ×1 uses
+**`parseErrorNotice`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:135-138` · function · ×1 files · ×1 uses
 
 ```ts
 export function parseErrorNotice(parseErrorFileCount: number): string | null
 ```
 
-The page's notice of files that parsed with errors; null for none, so nothing is shown.
+Null for no such file.
 
 <a id="interface-parseFragment"></a>
 
-**`parseFragment`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:96-107` · function · ×1 files · ×2 uses
+**`parseFragment`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:83-94` · function · ×1 files · ×2 uses
 
 ```ts
 export function parseFragment(fragment: string, openRepository: string | null = null): FragmentTarget
 ```
 
-What a fragment names.
+The inverse of `fragmentOf`.
 
-- No fragment (`location.hash` is ""): `openRepository`, the static copy's choice, without selection
-- `#/` or a fragment without the `#/` prefix: the start view
+- No fragment: `openRepository` without selection
+- `#/` or a fragment without that prefix: the start view
 - A part that does not decode stays as written, so it fails as an unknown repository or node
 
 <a id="interface-repositoryEntryHtml"></a>
 
-**`repositoryEntryHtml`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:161-169` · function · ×1 files · ×2 uses
+**`repositoryEntryHtml`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:141-149` · function · ×1 files · ×2 uses
 
 ```ts
-export function repositoryEntryHtml(repository: KnownRepository, load: GraphLoad): string
+export function repositoryEntryHtml(repository: KnownRepository, load: SummaryLoad): string
 ```
 
-A start page entry: an available repository links to its graph, one that is not available shows its last path (`load` unused).
+`load` is unused for a repository that is not available.
 
 <a id="interface-repositoryFragment"></a>
 
-**`repositoryFragment`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:118-120` · function · ×0 files · ×0 uses
+**`repositoryFragment`** · `packages/memory-store/ts/repo_map/visualize/client-lib.ts:104-106` · function · ×0 files · ×0 uses
 
 ```ts
 export function repositoryFragment(name: string): string
 ```
-
-The fragment that shows a repository's graph without selection.

@@ -40,47 +40,47 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readClipboardForPaste`](#interface-readClipboardForPaste) | function | ×1 | ×1 | What the browser clipboard pastes into the document at *path*: the plain text, else a PNG as its stored reference and a… | `src/frontend/features/editor/clipboardPaste.ts:38-49` |
-| [`storeClipboardImage`](#interface-storeClipboardImage) | function | ×1 | ×1 | Store the PNG in `imgs/` next to the document at *path*, announce what changed, resolve to the stored image. Rejects… | `src/frontend/features/editor/clipboardPaste.ts:13-20` |
-| [`storeDiagramImage`](#interface-storeDiagramImage) | function | ×1 | ×1 | Store the diagram *fence* as a PDF next to the LaTeX file at *path*, like `storePlotImage`, named after *name*. | `src/frontend/features/editor/clipboardPaste.ts:28-30` |
-| [`storePlotImage`](#interface-storePlotImage) | function | ×1 | ×1 | Store the saved plot *plot* as a still image next to the document at *path*, like `storeClipboardImage`. | `src/frontend/features/editor/clipboardPaste.ts:23-25` |
+| [`readClipboardForPaste`](#interface-readClipboardForPaste) | function | ×1 | ×1 | What the browser clipboard pastes into the document at *path*: its plain text, else a PNG, stored, as the reference to… | `src/frontend/features/editor/clipboardPaste.ts:56-67` |
+| [`storeDiagramImage`](#interface-storeDiagramImage) | function | ×1 | ×1 | Store the diagram *fence* as a PDF next to the LaTeX file at *path*, named after *name*. | `src/frontend/features/editor/clipboardPaste.ts:26-28` |
+| [`storePastedImages`](#interface-storePastedImages) | function | ×1 | ×1 | Take PNGs pasted inside `element` and store each next to the document `documentPath()` names. Other pastes stay with… | `src/frontend/features/editor/clipboardPaste.ts:44-53` |
+| [`storePlotImage`](#interface-storePlotImage) | function | ×1 | ×1 | Store the saved plot *plot* as a still image next to the document at *path*. | `src/frontend/features/editor/clipboardPaste.ts:21-23` |
 
 <a id="interface-readClipboardForPaste"></a>
 
-**`readClipboardForPaste`** · `src/frontend/features/editor/clipboardPaste.ts:38-49` · function · ×1 files · ×1 uses
+**`readClipboardForPaste`** · `src/frontend/features/editor/clipboardPaste.ts:56-67` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readClipboardForPaste(path: string): Promise<string>
 ```
 
-What the browser clipboard pastes into the document at *path*: the plain text, else a PNG as its stored reference and a newline. Rejects with a readable message.
-
-<a id="interface-storeClipboardImage"></a>
-
-**`storeClipboardImage`** · `src/frontend/features/editor/clipboardPaste.ts:13-20` · function · ×1 files · ×1 uses
-
-```ts
-export async function storeClipboardImage(path: string, image: Blob): Promise<StoredImage>
-```
-
-Store the PNG in `imgs/` next to the document at *path*, announce what changed, resolve to the stored image. Rejects with a readable message.
+What the browser clipboard pastes into the document at *path*: its plain text, else a PNG, stored, as the reference to it. Rejects with a readable message.
 
 <a id="interface-storeDiagramImage"></a>
 
-**`storeDiagramImage`** · `src/frontend/features/editor/clipboardPaste.ts:28-30` · function · ×1 files · ×1 uses
+**`storeDiagramImage`** · `src/frontend/features/editor/clipboardPaste.ts:26-28` · function · ×1 files · ×1 uses
 
 ```ts
 export async function storeDiagramImage(path: string, name: string, fence: string): Promise<StoredImage>
 ```
 
-Store the diagram *fence* as a PDF next to the LaTeX file at *path*, like `storePlotImage`, named after *name*.
+Store the diagram *fence* as a PDF next to the LaTeX file at *path*, named after *name*.
+
+<a id="interface-storePastedImages"></a>
+
+**`storePastedImages`** · `src/frontend/features/editor/clipboardPaste.ts:44-53` · function · ×1 files · ×1 uses
+
+```ts
+export function storePastedImages(element: HTMLElement, documentPath: () => string, { onStored, onFailed }: { onStored: (image: StoredImage) => void; onFailed: (message: string) => void })
+```
+
+Take PNGs pasted inside `element` and store each next to the document `documentPath()` names. Other pastes stay with the element.
 
 <a id="interface-storePlotImage"></a>
 
-**`storePlotImage`** · `src/frontend/features/editor/clipboardPaste.ts:23-25` · function · ×1 files · ×1 uses
+**`storePlotImage`** · `src/frontend/features/editor/clipboardPaste.ts:21-23` · function · ×1 files · ×1 uses
 
 ```ts
 export async function storePlotImage(path: string, plot: string): Promise<StoredImage>
 ```
 
-Store the saved plot *plot* as a still image next to the document at *path*, like `storeClipboardImage`.
+Store the saved plot *plot* as a still image next to the document at *path*.

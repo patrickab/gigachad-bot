@@ -1,8 +1,6 @@
 # `src/frontend/features/mobile/thread/TranscriptList.tsx`
 
-The scrolling transcript of an agent thread on the phone, kept smooth for thousands of items.
-
-It shows a live thread, and also a transcript that is only read, such as a factory agent's session.
+The scrolling transcript of an agent thread on the phone, kept smooth for thousands of items
 
 Consumes:
 - The live transcript of the thread: finished items, the one being streamed and the run status
@@ -15,15 +13,15 @@ Provides:
 - On a live thread the rest of the transcript is read in the background
 
 Invariants:
-- The hold is released only on a return to the bottom, not on any scroll event there: grouped steps can make a page shorter than the screen, and "Show earlier" would undo itself
+- The hold is released only on a return to the bottom, not on each scroll event there: grouped steps can make a page shorter than the screen, and "Show earlier" would undo itself
+- The row components are memoized and off-screen rows use `content-visibility: auto`, so a delta re-renders only the streaming row's content
 
 State:
 - Index of the first shown item once the reader scrolled up or asked for earlier ones; null while the newest page is followed
 
 Facts:
 - The page size counts items, not rows
-- Off-screen rows skip layout and paint through `content-visibility` instead of a virtualization library
-- The scroll height before earlier items are added must be recorded first, else the view jumps
+- The place before earlier items are added is measured from the content's end, else the view jumps
 - A resize observer keeps a following reader at the bottom, as rows get their real height only once drawn and the keyboard shrinks the view
 
 ## Directory
@@ -48,22 +46,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TranscriptItems`](#interface-TranscriptItems) | function | ×1 | ×1 | The scrolling items themselves, also for a transcript that is only read (a factory agent's session). | `src/frontend/features/mobile/thread/TranscriptList.tsx:59-198` |
-| [`TranscriptList`](#interface-TranscriptList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:35-48` |
+| [`TranscriptItems`](#interface-TranscriptItems) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:51-190` |
+| [`TranscriptList`](#interface-TranscriptList) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:28-41` |
 
 <a id="interface-TranscriptItems"></a>
 
-**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:59-198` · function · ×1 files · ×1 uses
+**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:51-190` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: TranscriptItemsProps)
 ```
 
-The scrolling items themselves, also for a transcript that is only read (a factory agent's session).
-
 <a id="interface-TranscriptList"></a>
 
-**`TranscriptList`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:35-48` · function · ×1 files · ×1 uses
+**`TranscriptList`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:28-41` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TranscriptList({ threadId }: { threadId: string })

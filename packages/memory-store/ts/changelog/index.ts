@@ -1,12 +1,6 @@
 /**
- * Library entry of the changelog plugin, published as `memory-store/changelog`: what each landing of a repository
- * changed, as an append-only log and as markdown (a `#` heading per day, a `##` heading per landing, newest first).
- * - The log is `<root>/<repository's store>/changelog.jsonl`; `renderChangelog` renders it for a reader
- * - `withLandings` adds landings to a committed changelog file's text. It never rebuilds the file from the log: a fresh
- *   clone or another machine has the file without the log
- * - A file without the plugin's marker is somebody's own: `withLandings` refuses it
- * - Texts come from models: `entryText` keeps one from breaking the headings or folding the entries below it
- * - Makes no model calls and knows no git: the caller (the factory's merge step) gives texts and commits
+ * The changelog of a repository: what each landing changed, as an append-only log and as the markdown of a committed
+ * changelog file, newest first under a heading per day. Titles, texts and commits come from the caller.
  */
 import { join } from "node:path";
 import { createMemoryStore, line, Log, MemoryStoreError, record, resolveRoot, splitPath, text, type StoreOptions } from "../plugin-kit.ts";
@@ -16,9 +10,7 @@ export type Landing = { title: string; text: string; origin: string };
 /** A landing in the log, with the commit it landed as. */
 export type LandedEntry = Landing & { commit: string };
 
-/** The longest text taken: an entry is a few bullets with details folded. */
 export const ENTRY_MAX_CHARS = 6000;
-/** First line of a changelog file this plugin writes. */
 const FILE_MARKER = "<!-- Written on every merge: do not edit by hand. -->";
 
 const LANDING_RECORD = record("landing", {
@@ -36,9 +28,8 @@ const FENCE = /^\s*(```|~~~)/;
 const INLINE_CODE = /(`+[^`]+`+)/;
 
 /**
- * A model's text as an entry's body, "" for one that is blank or longer than `ENTRY_MAX_CHARS`. Headings of the
- * levels the changelog uses become `###`; a code fence or `<details>` left open is closed;
- * an HTML comment, which left open hides all below it, shows as text. Code keeps its text.
+ * A model's text as an entry's body, "" when blank or longer than `ENTRY_MAX_CHARS`. Headings, comments and open
+ * blocks outside code are defused so that they cannot break or hide the entries below.
  */
 export function entryText(raw: string): string {
   const trimmed = raw.trim();
@@ -76,7 +67,7 @@ function dayOf(at: Date): string {
 
 /**
  * `file` (a changelog file's text, null: none yet) with `landings` (oldest first) on top of the day `at`. Throws
- * `refused` for a file this plugin did not start.
+ * `refused` for a file the changelog did not start.
  */
 export function withLandings(file: string | null, landings: readonly Landing[], at = new Date()): string {
   const [marker, ...rest] = (file ?? FILE_MARKER).split("\n");

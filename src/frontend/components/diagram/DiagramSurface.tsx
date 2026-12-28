@@ -1,9 +1,4 @@
-// The canvas every diagram is drawn on: the app's one mount of React Flow, with its look, gestures and view controls.
-// - A feature brings its cards, connections and editing handlers; useSurfaceCamera owns where the view is
-// - React Flow mounts once the box has a size; mounted earlier, inside a hidden panel, it would frame nothing
-// - Delete and Backspace are heard here, not by React Flow, which would take those pressed in another `KeyScope` too
-// - Without a card, only an editable diagram mounts it: the first card can be drawn there
-// - Load it only through a feature's Lazy module: it brings React Flow and its stylesheet along
+// The canvas every diagram is drawn on, with React Flow's look, gestures and view controls. Load it lazily: React Flow is large.
 "use client"
 
 import { useCallback, useImperativeHandle, useLayoutEffect, useRef, useState, type ReactNode, type Ref } from "react"
@@ -23,7 +18,6 @@ import { MAX_ZOOM, MIN_ZOOM, useSurfaceCamera, type DiagramFraming } from "./use
 const GRID_GAP = 22
 
 export interface DiagramSurfaceHandle<FlowNode extends Node = Node, FlowEdge extends Edge = Edge> {
-  /** Shows the whole graph. */
   fitAll: () => void
   /**
    * Pans by the least distance that brings the card fully into the box; an unknown id is ignored.
@@ -32,33 +26,34 @@ export interface DiagramSurfaceHandle<FlowNode extends Node = Node, FlowEdge ext
   reveal: (cardId: string, part?: ViewportSize) => void
   /** Call right before a change that moves cards: the card stays at its spot on the screen. Null or a card that is gone frames the graph anew. */
   hold: (cardId: string | null) => void
+  /** Runs `moveCamera` once the view has followed the resize of its box that the current render causes, if any; answers the cancel. */
+  afterResize: (moveCamera: () => void) => () => void
   /** For editing code that converts between screen and diagram; null until the box has a size and, in `view` mode, there is a card. */
   flow: ReactFlowInstance<FlowNode, FlowEdge> | null
 }
 
-/** What the surface decides itself: the camera and its gestures, what `mode` stands for, and the box around React Flow. */
 type SurfaceOwnedProps =
   | "defaultNodes" | "defaultEdges" | "onInit" | "onMoveStart" | "children" | "className" | "style" | "proOptions"
   | "viewport" | "defaultViewport" | "onViewportChange" | "fitView" | "fitViewOptions" | "minZoom" | "maxZoom"
   | "panOnDrag" | "panOnScroll" | "zoomOnScroll" | "zoomOnPinch" | "zoomOnDoubleClick" | "selectionOnDrag"
   | "nodesDraggable" | "nodesConnectable" | "nodesFocusable" | "edgesFocusable" | "elementsSelectable" | "disableKeyboardA11y" | "autoPanOnNodeFocus" | "deleteKeyCode"
 
-/** React Flow's own props, such as its editing handlers, pass through unchanged. */
+/** Every other prop goes to React Flow. */
 export interface DiagramSurfaceProps<FlowNode extends Node, FlowEdge extends Edge> extends Omit<ReactFlowProps<FlowNode, FlowEdge>, SurfaceOwnedProps> {
-  /** From `nestCards`: parents before their children. */
+  /** Parents before their children. */
   nodes: FlowNode[]
   edges: FlowEdge[]
   /** `view`: only the cards' own buttons take presses and keys. */
   mode: "view" | "edit"
-  /** The first view, see `DiagramFraming`. */
+  /** The first view. */
   framing: DiagramFraming
   /** Shows the whole graph each time this turns true, e.g. when a host maximizes the diagram. */
   autoFit?: boolean
-  /** Zoom of the canvas the diagram is embedded in; the diagram magnifies with it and keeps its centre as its box resizes. Leave it out elsewhere. */
+  /** Zoom of the canvas the diagram is embedded in: it magnifies with it and keeps its centre as its box resizes. Left out elsewhere. */
   hostScale?: number
   /** Accessible name. */
   label: string
-  /** The feature's controls, in a row above the canvas. */
+  /** Controls in a row above the canvas. */
   toolbar?: ReactNode
   /** Overlays inside the canvas box. */
   children?: ReactNode
@@ -77,6 +72,7 @@ export function DiagramSurface<FlowNode extends Node, FlowEdge extends Edge>({
 
   const isOwnKeyTarget = useIsOwnKeyTarget()
   const isTabActive = useTabActive()
+  // Not by React Flow, which would take keys pressed in another `KeyScope` too
   useEventListener("window", "keydown", (event) => {
     if ((event.key !== "Delete" && event.key !== "Backspace") || event.repeat || isModKey(event) || event.altKey || event.shiftKey) return
     if (!flow || isEditableTarget(event.target, { includeSelect: true }) || !isOwnKeyTarget(event.target)) return

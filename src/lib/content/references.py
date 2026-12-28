@@ -1,25 +1,7 @@
-"""What stored items reference, and the cleanup every delete runs to drop derived data nothing references any more.
+"""What chats, projects and canvases reference, and the cleanup after a delete of what nothing references any more.
 
-Holders of references, read from `documents.meta` so no body is scanned per delete:
-- chats: each attachment's `vaultPath`, plus the library copy `PDFs/<name>` of a PDF attachment (`ChatStore`)
-- projects: the `files` of their `project.json`
-- canvases: frame and attachment paths, nested inline canvases included (written by `CanvasMutationStore`).
-  Notes canvases always hold theirs, project canvases only while a chat, project or held canvas references them
-- chat uploads: a PDF upload holds its library copy
-- chat uploads are held by every chat whose messages show them: a branch copies its parent's messages, a merge the branch's.
-  They are compared by chat ID and file name (`upload_id`), as URLs keep the project slug and server of upload time.
-  While a stored chat cannot be read, or shows an attachment of that name without telling where it lies, an upload stays
-- sandbox files are held by every chat whose messages show them, and by sandbox records: `SandboxFiles` deletes them
-
-Derived data, deleted once unused: library PDFs `PDFs/<name>`, PDF annotation canvases `pdf-annotation/<sha256>.canvas`
-(their mutation log and share rows follow by foreign key) and project documents `project/<slug>/document/...`. MinerU
-output is never deleted. A workbench document folder `<WORKBENCH>/<kind>/<slug>/<folder>` is app-created, so releasing a
-path inside it deletes the whole folder and its chat links (`lib.content.workbench_links`) once no project references anything
-inside it. An annotation canvas stays while any stored or referenced host PDF has its hash, or a host file
-recorded in its meta `hosts` (opened with it from the file tree) still does. Host files are only hashed, never written.
-
+Cleaned up are chat uploads, library PDFs, PDF annotations, project documents and workbench folders.
 `python -m lib.content.references --dry-run` lists, per user, what earlier deletes left behind.
-The dry run also lists sandbox state of unstored chats.
 """
 
 from __future__ import annotations
@@ -40,7 +22,7 @@ import config
 from lib.content.chat_store import ChatStore
 from lib.content.sandbox_store import SandboxStore
 from lib.content.workbench import KINDS
-from lib.content.workbench_links import SessionLinks
+from lib.content.workbench_links import ThreadLinks
 from lib.storage.asset_store import Asset, AssetStore
 from lib.storage.changes import UserScope
 from lib.storage.data_store import DataStore, InvalidStorageKey, Meta, validate_key
@@ -78,7 +60,6 @@ _REMEMBERED_HOST_HASHES = 4096
 
 @lru_cache(maxsize=_REMEMBERED_HOST_HASHES)
 def _file_sha256(path: str, modified_ns: int, size_bytes: int) -> str:  # noqa: ARG001 (the cache key)
-    """SHA-256 of the file at *path*, read again only for another modification time or size. A failed read is not remembered."""
     with Path(path).open("rb") as file:
         return hashlib.file_digest(file, "sha256").hexdigest()
 
@@ -103,12 +84,12 @@ def canvas_refs(document: object) -> list[str]:
 
 
 def canvas_meta(document: object) -> Meta:
-    """The meta stored beside a canvas: its references."""
+    """The meta stored beside a canvas."""
     return {"refs": canvas_refs(document)}
 
 
 def _project_meta(project: object) -> Meta:
-    """The meta stored beside a `project.json`: its files, plain paths or `{"path", "name"}` entries."""
+    """The meta stored beside a `project.json`."""
     files = project.get("files") if isinstance(project, dict) else None
     paths = {entry.get("path") if isinstance(entry, dict) else entry for entry in files} if isinstance(files, list) else set()
     return {"refs": sorted(path for path in paths if isinstance(path, str) and path)}
@@ -131,7 +112,7 @@ def _is_host(path: str) -> bool:
 
 
 def _inside(path: Path, folder: Path) -> bool:
-    """Whether *path* is *folder* or lies inside it, compared by name."""
+    """Whether *path* is *folder* or lies inside it."""
     return path == folder or folder in path.parents
 
 
@@ -165,7 +146,7 @@ def _deletable(key: str) -> bool:
 
 
 def annotation_canvas(docs: DataStore, sha256: str, host: str | None = None) -> str:
-    """The annotation canvas key of the PDF with *sha256*, created empty on first use, recording the *host* file opened with it."""
+    """Key of the annotation canvas of the PDF with *sha256*, created on first use. It stays while the file *host* has that hash."""
     key = pdf_annotations(sha256)
     if not docs.exists(key):
         docs.write_bytes(key, b"", meta={"refs": [], "hosts": [host]} if host else None)
@@ -183,13 +164,13 @@ def annotation_canvas(docs: DataStore, sha256: str, host: str | None = None) -> 
 
 @dataclass
 class Released:
-    """What a delete let go of, cleaned up by `References.release` once the delete committed.
+    """What a delete let go of, for `References.release` once the delete committed.
 
-    - `owned` keys are the deleted item's own data and go, except an upload another chat shows
-    - `refs` go only once nothing uses them
-    - `chats` are deleted chats `(chat_id, project slug)`, whose uploads go unless a stored chat shows them
-    - `uploads` are what the deleted chats showed (`upload_id`), gone once no chat shows them and their own chat is gone too
-    - `sandbox_assets` are the SHA-256 of the sandbox files the deleted chats showed, released by `ChatCleanup`
+    - `owned`: keys of the deleted item's own data, deleted unless another chat shows them
+    - `refs`: keys and paths the item referenced, deleted once nothing uses them
+    - `chats`: the deleted chats as `(chat_id, project slug)`, whose uploads go with them unless another chat shows them
+    - `uploads`: `upload_id` of what the deleted chats showed
+    - `sandbox_assets`: SHA-256 of the sandbox files the deleted chats showed, left to `ChatCleanup`
     """
 
     owned: set[str] = field(default_factory=set)
@@ -199,7 +180,6 @@ class Released:
     sandbox_assets: set[str] = field(default_factory=set)
 
     def chat(self, chat_id: str, slug: str | None, refs: Iterable[str], uploads: Iterable[str] = ()) -> None:
-        """Record a deleted chat, the references its attachments held and the uploads it showed."""
         self.chats.append((chat_id, slug))
         self.refs.update(refs)
         self.uploads.update(uploads)
@@ -223,11 +203,7 @@ class _Usage:
 
 
 class _Holders:
-    """The stored holders of references, each read on first use and kept for one release or orphan scan.
-
-    Everything the release deletes goes into its `gone`, which `References._usage` filters by, so later rounds see
-    what a new read would.
-    """
+    """The stored holders of references, each read on first use and kept for one release or orphan scan."""
 
     def __init__(self, docs: DataStore, chats: ChatStore, assets: AssetStore) -> None:
         self._docs, self._json, self._chats, self._assets = docs, JsonDocs(docs), chats, assets
@@ -245,12 +221,11 @@ class _Holders:
 
     @cached_property
     def chat_ids(self) -> set[str]:
-        """The IDs of the stored chats."""
         return {meta["chat_id"] for meta in self.chat_metas if meta and meta["chat_id"]}
 
     @cached_property
     def _chats_showing(self) -> dict[str, list[str | None]]:
-        """The IDs of the stored chats showing each upload, once per chat file."""
+        """The IDs of the stored chats showing each upload."""
         showing: dict[str, list[str | None]] = {}
         for meta in self.chat_metas:
             for upload in meta["uploads"] if meta else ():
@@ -258,9 +233,9 @@ class _Holders:
         return showing
 
     def shows_upload(self, key: str, *, beside_own_chat: bool = False) -> bool:
-        """Whether a stored chat shows the upload at *key*, or cannot be ruled out.
+        """Whether a stored chat shows the upload at *key*, or may do so because a chat cannot be read.
 
-        *beside_own_chat* leaves out the one chat it was uploaded in: that chat is saved without the attachment only later.
+        *beside_own_chat* ignores the chat it was uploaded in, which is saved without the attachment only later.
         """
         upload = upload_id(key)
         if upload is None:
@@ -287,7 +262,7 @@ class _Holders:
 
     @cached_property
     def stored_pdfs(self) -> dict[str, str]:
-        """The SHA-256 of every PDF stored under notes and projects."""
+        """The SHA-256 of every PDF among the notes and project documents, by key."""
         return {key: sha256 for prefix in (NOTE, PROJECT) for key, sha256 in self._docs.sha256s(prefix).items() if _is_pdf(key)}
 
     @cached_property
@@ -306,13 +281,10 @@ class References:
         self._assets = assets
 
     def release(self, released: Released) -> list[str]:
-        """Delete the owned keys, the deleted chats' uploads, then each released key nothing uses any more, returning the deleted keys.
+        """Delete what *released* holds and nothing uses any more, returning the deleted keys and folders.
 
-        An upload a stored chat still shows stays.
-
-        Callers run it after their delete committed, so a failed delete never loses shared data. A failing owned
-        delete raises before anything else goes. Later failures are logged, not raised: the item itself is gone,
-        and the dry-run report lists what stayed behind.
+        - Call it only once the item's own delete committed, else shared data is lost when that fails
+        - A failure to delete an owned key is raised, any later one only logged
         """
         gone: set[str] = set()
         holders = _Holders(self._docs, self._chats, self._assets)
@@ -347,15 +319,15 @@ class References:
         return sorted(key for key in candidates if not holders.shows_upload(key))
 
     def _drop_workbench_folders(self, refs: Iterable[str], gone: set[str], holders: _Holders) -> None:
-        """Delete the workbench document folder of each released host path, with its chat link.
-
-        A folder stays while a project references anything inside it.
-        """
+        """Delete the workbench folder around each released host path, with its chats, unless a project references a file inside."""
         folders = {folder for ref in refs if _is_host(ref) and (folder := _workbench_folder(Path(ref))) is not None}
         if not folders:
             return
         reachable = self._usage(holders, gone).reachable
         dropped = [folder for folder in sorted(folders) if not any(_inside(Path(key), folder) for key in reachable if _is_host(key))]
+        if dropped:
+            # Before the folders go: a refused links file then stops the release with nothing lost.
+            ThreadLinks(self._docs).forget_inside(dropped)
         for folder in dropped:
             if folder.is_symlink() or folder.is_file():
                 folder.unlink(missing_ok=True)
@@ -364,11 +336,9 @@ class References:
             with suppress(OSError):  # the slug folder still holds other documents
                 folder.parent.rmdir()
             gone.add(str(folder))
-        if dropped:
-            SessionLinks(self._docs).forget_inside(dropped)
 
     def orphans(self) -> list[str]:
-        """Derived keys nothing uses any more, as a release of every one of them would delete them. Nothing is deleted."""
+        """The derived keys nothing uses any more."""
         candidates = {asset.logical_path for asset in self._assets.list(PDFS)}
         candidates |= {entry.key for entry in self._docs.list(PDF_ANNOTATION, recursive=True) if not entry.is_dir}
         candidates |= {e.key for e in self._docs.list(PROJECT, recursive=True) if not e.is_dir and is_project_document(e.key)}
@@ -377,7 +347,7 @@ class References:
         return sorted(gone)
 
     def orphan_uploads(self) -> list[Asset]:
-        """Chat uploads whose chat is not stored and that no stored chat shows, such as uploads of chats never saved."""
+        """Chat uploads whose chat is not stored and that no stored chat shows."""
         holders = _Holders(self._docs, self._chats, self._assets)
         return [
             asset for asset in self._assets.list(ATTACHMENT)
@@ -385,7 +355,7 @@ class References:
         ]
 
     def orphan_sandbox_chats(self) -> list[str]:
-        """Chats with sandbox records but no stored chat, such as chats never saved."""
+        """The IDs of chats that have sandbox records but are not stored."""
         chat_ids = {meta["chat_id"] for meta in self._chats.tree_metas().values() if meta}
         entries = self._docs.list(SANDBOX, recursive=True)
         sandbox_ids = {key.chat_id for entry in entries if not entry.is_dir and (key := parse_sandbox_key(entry.key))}
@@ -407,7 +377,7 @@ class References:
         return (entry.size or 0) if entry is not None and not entry.is_dir else 0
 
     def _sweep(self, pending: set[str], gone: set[str], holders: _Holders, *, dry_run: bool) -> None:
-        """Delete (or with *dry_run* only collect into *gone*) every pending key nothing uses, and what that releases in turn."""
+        """Delete every pending key nothing uses and what that releases in turn, adding all to *gone*. *dry_run* deletes nothing."""
         expanded: set[str] = set()
         # Each round sees the previous round's deletions: a deleted canvas releases what it held, a library PDF its extraction.
         while pending:
@@ -425,7 +395,8 @@ class References:
                     pending |= self._derived(key)
 
     def _usage(self, holders: _Holders, gone: set[str]) -> _Usage:
-        """What chats, projects, reachable canvases and uploads use, ignoring the keys in *gone*."""
+        """What the stored items use, ignoring the keys in *gone*."""
+        # A notes canvas always counts, a project canvas only while something references it.
         canvases = {key: refs for key, refs in holders.canvases.items() if key not in gone}
         roots = holders.roots | {ref for key, refs in canvases.items() if _under(key, NOTE) for ref in refs}
         reachable: set[str] = set()
@@ -443,7 +414,6 @@ class References:
         hashes: set[str] | None = None
 
         def pdf_hashes() -> set[str]:
-            """Hashes of every remaining stored PDF and referenced host PDF, computed on first use."""
             nonlocal hashes
             if hashes is None:
                 hashes = {a.sha256 for a in (*uploads, *library)}
@@ -459,7 +429,7 @@ class References:
         return _Usage(reachable, pdf_names, pdf_hashes, hosted)
 
     def _derived(self, key: str) -> set[str]:
-        """Keys derived from *key*, read before it is deleted: a PDF's library copy and annotations, a canvas's references."""
+        """What *key* holds: a PDF its library copy and annotations, a canvas its references. Read it before *key* is deleted."""
         name = _name(key)
         if _is_host(key):
             return {library_pdf(name), *self._annotations(self._host_hash(key))} if _is_pdf(name) else set()
@@ -485,7 +455,7 @@ class References:
         return {pdf_annotations(sha256)} if sha256 else set()
 
     def _host_hash(self, path: str) -> str | None:
-        """SHA-256 of the host file at *path*, None when it is missing or unreadable, hashed again only after its stat changed."""
+        """SHA-256 of the host file at *path*, None when it is missing or unreadable."""
         try:
             stat = Path(path).stat()
             return _file_sha256(path, stat.st_mtime_ns, stat.st_size)
@@ -493,7 +463,7 @@ class References:
             return None
 
     def _remove(self, key: str, gone: set[str], *, dry_run: bool) -> None:
-        """Delete the stored data of *key* and add it to *gone*."""
+        """Delete the stored data of *key* and add it to *gone*. *dry_run* only adds."""
         try:
             key = validate_key(key)
         except InvalidStorageKey:

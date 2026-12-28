@@ -1,13 +1,7 @@
-// A codemode script of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: on a
-// session with `extras.codemode`, the calls a scripted codemode call makes show live as items naming their parent,
-// equal to the transcript read back after the service restarted, and the script's usage counts once in the turn's
-// result and in the last `onUsage` report.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
 import type {
   AgentDefinition,
@@ -32,8 +26,8 @@ import {
   type FakePiUsage,
 } from "../support/fakePi";
 import { connectQuietPi } from "../support/quietService";
+import { findSessionFile } from "../support/piSessions";
 
-const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const CODEMODE_AGENT: AgentDefinition = {
@@ -45,12 +39,11 @@ const CODEMODE_AGENT: AgentDefinition = {
   extras: { extensions: [], codemode: true },
 };
 const TURN_TIMEOUT_MS = 30_000;
-/** How long the test watches for an `onUsage` call after the turn ended. */
 const NO_FURTHER_CALL_MS = 1_000;
 const NESTED_CALL_COUNT = 3;
 const COST_DIGITS = 9;
 
-/** Distinct values with a binary-exact cost, so a usage counted twice or not at all shows exactly. */
+// Binary-exact costs, so a usage counted twice or not at all shows exactly.
 function usageOf(input: number, output: number, costUsd: number): FakePiUsage {
   const cost = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: costUsd };
   return { input, output, cacheRead: 3, cacheWrite: 1, totalTokens: input + output + 4, cost };
@@ -58,7 +51,6 @@ function usageOf(input: number, output: number, costUsd: number): FakePiUsage {
 
 const WRITE_USAGE = usageOf(1_000, 200, 0.25);
 const SCRIPT_USAGE = usageOf(30_000, 4_000, 0.5);
-/** What the script used in all: Pi's sum on its tool result message. */
 const SCRIPT_TOTAL_USAGE: TurnUsage = {
   inputTokens: 31_000,
   outputTokens: 4_200,
@@ -151,7 +143,6 @@ async function collectUntilTurnEnded(events: AsyncIterator<EngineEvent>): Promis
   }
 }
 
-/** The items of `events` merged by id as a consumer does: first seen first, each as last announced. */
 function mergedItems(events: readonly EngineEvent[]): TranscriptItem[] {
   const itemsById = new Map<string, TranscriptItem>();
   for (const event of events) {
@@ -160,10 +151,8 @@ function mergedItems(events: readonly EngineEvent[]): TranscriptItem[] {
   return [...itemsById.values()];
 }
 
-/** The usage of each assistant message Pi wrote into the session file. */
 async function assistantUsagesOf(session: SessionId): Promise<TurnUsage[]> {
-  const { stdout } = await execFileAsync("find", [join(agentDir, "sessions"), "-name", `*_${session}.jsonl`]);
-  const lines = (await readFile(stdout.trim(), "utf8")).split("\n").filter((line) => line !== "");
+  const lines = (await readFile(await findSessionFile(agentDir, session), "utf8")).split("\n").filter((line) => line !== "");
   const entries = lines.map((line) => JSON.parse(line) as { message?: { role: string; usage: PiUsage } });
   return entries.flatMap(({ message }) => {
     if (message?.role !== "assistant") return [];

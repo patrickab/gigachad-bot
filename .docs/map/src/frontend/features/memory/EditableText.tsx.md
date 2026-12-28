@@ -29,11 +29,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EditableText`](#interface-EditableText) | function | ×1 | ×3 | Text that turns into an input on click: Enter saves, Shift+Enter adds a line when `multiline`, Esc cancels. | `src/frontend/features/memory/EditableText.tsx:13-70` |
+| [`EditableText`](#interface-EditableText) | function | ×1 | ×3 | Text that turns into an input on click: Enter saves, Shift+Enter adds a line when `multiline`, Esc cancels. | `src/frontend/features/memory/EditableText.tsx:14-71` |
 
 <a id="interface-EditableText"></a>
 
-**`EditableText`** · `src/frontend/features/memory/EditableText.tsx:13-70` · function · ×1 files · ×3 uses
+**`EditableText`** · `src/frontend/features/memory/EditableText.tsx:14-71` · function · ×1 files · ×3 uses
 
 ```tsx
 export function EditableText({ value, label, multiline = false, startEditing = false, className, onCommit, onDone }: {

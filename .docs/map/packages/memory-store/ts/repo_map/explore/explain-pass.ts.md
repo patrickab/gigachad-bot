@@ -1,6 +1,6 @@
 # `packages/memory-store/ts/repo_map/explore/explain-pass.ts`
 
-The exploring pass that has explainer agents judge each recorded finding against the source and rate or close it.
+The exploring pass that has explainer agents judge each due finding against the source and rate or close it.
 
 An exploration is a recorded search for problems in a repository; other passes record findings, this one has a second kind of agent, the explainer, check those whose judgement is due.
 
@@ -9,16 +9,15 @@ Consumes:
 - The recorded scout runs, which survive an abort and retry once
 
 Provides:
-- The findings confirmed, rejected, closed, marked duplicate or left unchecked, with reasons
+- The findings confirmed, rejected, closed or marked duplicate, and those of the scope left unchecked, each of these with its reason
 - A plan of the groups explainers would get, empty for an exploration not started yet
 
 Invariants:
 - Rounds repeat until no finding in the scope is due; a finding its explainers missed or may still hold gets no further round, so the run ends
-- A fault in an explainer's answer must be thrown as a plain error: a memory-store error is taken for a storage fault and ends the run
+- A fault in an explainer's answer refuses the report; an error while applying its outcomes ends the run
 
 Facts:
 - At most 10 findings per explainer; findings are grouped by area, then by boundary
-- The answer parser's error is rethrown as a plain Error for that reason
 - A finding shown only by commands counts for the scope by its area
 
 ## Directory
@@ -44,11 +43,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`explainPass`](#interface-explainPass) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/explain-pass.ts:49-56` |
+| [`explainPass`](#interface-explainPass) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/explain-pass.ts:37-44` |
 
 <a id="interface-explainPass"></a>
 
-**`explainPass`** · `packages/memory-store/ts/repo_map/explore/explain-pass.ts:49-56` · constant · ×1 files · ×1 uses
+**`explainPass`** · `packages/memory-store/ts/repo_map/explore/explain-pass.ts:37-44` · constant · ×1 files · ×1 uses
 
 ```ts
 export const explainPass: ExploringPass<ExplainPlan, ExplainOutcome>

@@ -9,10 +9,7 @@ Provides:
 - The set of tools the tool host serves by default, to which the host adds `intercom`
 
 Invariants:
-- A tool that a role names under the server `gigachad` must come from a module listed here or be `intercom`, otherwise the tool server refuses the grant and a new thread of that role does not start
-
-Facts:
-- `intercom` is not listed because its message pool has to be opened and closed, which the tool host does
+- A tool a role lists must come from a factory listed here, except `intercom`, whose message pool the host opens and closes
 
 ## Directory
 
@@ -38,17 +35,17 @@ Facts:
 
 ## Imported by
 
-- [`genai-host/src/tools/host.ts`](host.ts.md)
+- [`genai-host/src/server.ts`](../server.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TOOL_FACTORIES`](#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `genai-host/src/tools/index.ts:20` |
+| [`TOOL_FACTORIES`](#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `genai-host/src/tools/index.ts:18` |
 
 <a id="interface-TOOL_FACTORIES"></a>
 
-**`TOOL_FACTORIES`** · `genai-host/src/tools/index.ts:20` · constant · ×1 files · ×1 uses
+**`TOOL_FACTORIES`** · `genai-host/src/tools/index.ts:18` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_FACTORIES: readonly ToolFactory[]

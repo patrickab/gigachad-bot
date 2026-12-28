@@ -39,21 +39,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`writeFileByRename`](#interface-writeFileByRename) | function | ×7 | ×7 |  | `packages/harness-bridge/src/pi/files.ts:58-68` |
-| [`readFileUnlessMissing`](#interface-readFileUnlessMissing) | function | ×6 | ×6 | The file's text; `undefined` when it does not exist. | `packages/harness-bridge/src/pi/files.ts:79-86` |
-| [`NEWLINE`](#interface-NEWLINE) | constant | ×4 | ×6 | The byte ending each line of a JSONL file. | `packages/harness-bridge/src/pi/files.ts:16` |
-| [`readBytes`](#interface-readBytes) | function | ×3 | ×4 | Bytes `[start, end)` of `path`; fewer when the file is shorter by now. | `packages/harness-bridge/src/pi/files.ts:47-56` |
-| [`readFileUnlessMissingSync`](#interface-readFileUnlessMissingSync) | function | ×3 | ×3 | As `readFileUnlessMissing`, synchronously. | `packages/harness-bridge/src/pi/files.ts:89-96` |
-| [`FileStats`](#interface-FileStats) | type | ×2 | ×9 | What tells whether a file changed since it was read. | `packages/harness-bridge/src/pi/files.ts:19` |
-| [`fileStats`](#interface-fileStats) | function | ×2 | ×3 | The stats of the file at `path`; `null` when there is none. | `packages/harness-bridge/src/pi/files.ts:22-31` |
-| [`hasGrown`](#interface-hasGrown) | function | ×2 | ×2 | Whether the same file is larger now, as an append leaves it; a rewrite in place can too. | `packages/harness-bridge/src/pi/files.ts:42-44` |
-| [`isUnchanged`](#interface-isUnchanged) | function | ×2 | ×3 |  | `packages/harness-bridge/src/pi/files.ts:33-39` |
-| [`writeFileByRenameSync`](#interface-writeFileByRenameSync) | function | ×2 | ×2 | As `writeFileByRename`, synchronously: the content is on disk when it returns. | `packages/harness-bridge/src/pi/files.ts:71-76` |
-| [`isMissingPathError`](#interface-isMissingPathError) | function | ×1 | ×2 | Whether a path does not exist, also because a part of it is no directory. | `packages/harness-bridge/src/pi/files.ts:103-106` |
+| [`writeFileByRename`](#interface-writeFileByRename) | function | ×7 | ×7 |  | `packages/harness-bridge/src/pi/files.ts:50-60` |
+| [`readFileUnlessMissing`](#interface-readFileUnlessMissing) | function | ×6 | ×6 | `undefined` when the file does not exist. | `packages/harness-bridge/src/pi/files.ts:70-77` |
+| [`NEWLINE`](#interface-NEWLINE) | constant | ×4 | ×6 | The byte ending each line of a JSONL file. | `packages/harness-bridge/src/pi/files.ts:9` |
+| [`readBytes`](#interface-readBytes) | function | ×3 | ×4 | Bytes `[start, end)` of `path`; fewer when the file is shorter by now. | `packages/harness-bridge/src/pi/files.ts:39-48` |
+| [`readFileUnlessMissingSync`](#interface-readFileUnlessMissingSync) | function | ×3 | ×3 |  | `packages/harness-bridge/src/pi/files.ts:79-86` |
+| [`FileStats`](#interface-FileStats) | type | ×2 | ×9 |  | `packages/harness-bridge/src/pi/files.ts:11` |
+| [`fileStats`](#interface-fileStats) | function | ×2 | ×3 | `null` when there is no file at `path`. | `packages/harness-bridge/src/pi/files.ts:14-23` |
+| [`hasGrown`](#interface-hasGrown) | function | ×2 | ×2 | Whether the same file is larger now: an append, or also a rewrite in place. | `packages/harness-bridge/src/pi/files.ts:34-36` |
+| [`isUnchanged`](#interface-isUnchanged) | function | ×2 | ×3 |  | `packages/harness-bridge/src/pi/files.ts:25-31` |
+| [`writeFileByRenameSync`](#interface-writeFileByRenameSync) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/files.ts:62-67` |
+| [`isMissingPathError`](#interface-isMissingPathError) | function | ×1 | ×2 | Whether a path does not exist, also because a part of it is no directory. | `packages/harness-bridge/src/pi/files.ts:93-96` |
 
 <a id="interface-writeFileByRename"></a>
 
-**`writeFileByRename`** · `packages/harness-bridge/src/pi/files.ts:58-68` · function · ×7 files · ×7 uses
+**`writeFileByRename`** · `packages/harness-bridge/src/pi/files.ts:50-60` · function · ×7 files · ×7 uses
 
 ```ts
 export async function writeFileByRename(file: string, content: string): Promise<void>
@@ -61,17 +61,17 @@ export async function writeFileByRename(file: string, content: string): Promise<
 
 <a id="interface-readFileUnlessMissing"></a>
 
-**`readFileUnlessMissing`** · `packages/harness-bridge/src/pi/files.ts:79-86` · function · ×6 files · ×6 uses
+**`readFileUnlessMissing`** · `packages/harness-bridge/src/pi/files.ts:70-77` · function · ×6 files · ×6 uses
 
 ```ts
 export async function readFileUnlessMissing(file: string): Promise<string | undefined>
 ```
 
-The file's text; `undefined` when it does not exist.
+`undefined` when the file does not exist.
 
 <a id="interface-NEWLINE"></a>
 
-**`NEWLINE`** · `packages/harness-bridge/src/pi/files.ts:16` · constant · ×4 files · ×6 uses
+**`NEWLINE`** · `packages/harness-bridge/src/pi/files.ts:9` · constant · ×4 files · ×6 uses
 
 ```ts
 export const NEWLINE
@@ -81,7 +81,7 @@ The byte ending each line of a JSONL file.
 
 <a id="interface-readBytes"></a>
 
-**`readBytes`** · `packages/harness-bridge/src/pi/files.ts:47-56` · function · ×3 files · ×4 uses
+**`readBytes`** · `packages/harness-bridge/src/pi/files.ts:39-48` · function · ×3 files · ×4 uses
 
 ```ts
 export async function readBytes(path: string, start: number, end: number): Promise<Buffer>
@@ -91,47 +91,43 @@ Bytes `[start, end)` of `path`; fewer when the file is shorter by now.
 
 <a id="interface-readFileUnlessMissingSync"></a>
 
-**`readFileUnlessMissingSync`** · `packages/harness-bridge/src/pi/files.ts:89-96` · function · ×3 files · ×3 uses
+**`readFileUnlessMissingSync`** · `packages/harness-bridge/src/pi/files.ts:79-86` · function · ×3 files · ×3 uses
 
 ```ts
 export function readFileUnlessMissingSync(file: string): string | undefined
 ```
 
-As `readFileUnlessMissing`, synchronously.
-
 <a id="interface-FileStats"></a>
 
-**`FileStats`** · `packages/harness-bridge/src/pi/files.ts:19` · type · ×2 files · ×9 uses
+**`FileStats`** · `packages/harness-bridge/src/pi/files.ts:11` · type · ×2 files · ×9 uses
 
 ```ts
 export type FileStats
 ```
 
-What tells whether a file changed since it was read.
-
 <a id="interface-fileStats"></a>
 
-**`fileStats`** · `packages/harness-bridge/src/pi/files.ts:22-31` · function · ×2 files · ×3 uses
+**`fileStats`** · `packages/harness-bridge/src/pi/files.ts:14-23` · function · ×2 files · ×3 uses
 
 ```ts
 export async function fileStats(path: string): Promise<FileStats | null>
 ```
 
-The stats of the file at `path`; `null` when there is none.
+`null` when there is no file at `path`.
 
 <a id="interface-hasGrown"></a>
 
-**`hasGrown`** · `packages/harness-bridge/src/pi/files.ts:42-44` · function · ×2 files · ×2 uses
+**`hasGrown`** · `packages/harness-bridge/src/pi/files.ts:34-36` · function · ×2 files · ×2 uses
 
 ```ts
 export function hasGrown(previous: FileStats, current: FileStats): boolean
 ```
 
-Whether the same file is larger now, as an append leaves it; a rewrite in place can too.
+Whether the same file is larger now: an append, or also a rewrite in place.
 
 <a id="interface-isUnchanged"></a>
 
-**`isUnchanged`** · `packages/harness-bridge/src/pi/files.ts:33-39` · function · ×2 files · ×3 uses
+**`isUnchanged`** · `packages/harness-bridge/src/pi/files.ts:25-31` · function · ×2 files · ×3 uses
 
 ```ts
 export function isUnchanged(previous: FileStats, current: FileStats): boolean
@@ -139,17 +135,15 @@ export function isUnchanged(previous: FileStats, current: FileStats): boolean
 
 <a id="interface-writeFileByRenameSync"></a>
 
-**`writeFileByRenameSync`** · `packages/harness-bridge/src/pi/files.ts:71-76` · function · ×2 files · ×2 uses
+**`writeFileByRenameSync`** · `packages/harness-bridge/src/pi/files.ts:62-67` · function · ×2 files · ×2 uses
 
 ```ts
 export function writeFileByRenameSync(file: string, content: string): void
 ```
 
-As `writeFileByRename`, synchronously: the content is on disk when it returns.
-
 <a id="interface-isMissingPathError"></a>
 
-**`isMissingPathError`** · `packages/harness-bridge/src/pi/files.ts:103-106` · function · ×1 files · ×2 uses
+**`isMissingPathError`** · `packages/harness-bridge/src/pi/files.ts:93-96` · function · ×1 files · ×2 uses
 
 ```ts
 export function isMissingPathError(error: unknown): boolean

@@ -1,7 +1,3 @@
-// The phone's new-session screen: what was typed survives switching the kind and a reload, a link's text joins it once; an
-// agent starts on the user's own model and the shown branch, a refused first message reuses its thread, a picked agent goes
-// along and its own model wins over the user's last one, and a chat's first message reaches the chat's
-// screen with its files. A task whose title the factory would refuse is never sent.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { Harness } from "@/lib/domain/threads"
@@ -11,7 +7,7 @@ const backend = vi.hoisted(() => ({
   createThread: vi.fn(), startTask: vi.fn(), sendToThread: vi.fn(), fetchThreadDefaults: vi.fn(), fetchThreadBranches: vi.fn(), saveChat: vi.fn(),
   uploadFactoryImage: vi.fn(),
 }))
-const REPOSITORIES = vi.hoisted(() => [{ path: "/w/repo", name: "repo" }])
+const REPOSITORIES = vi.hoisted(() => [{ path: "/w/repo", name: "repo", worktrees_path: "/w/worktrees/repo" }])
 const HARNESSES = vi.hoisted(() => [{
   id: "pi-bare", label: "Pi", available: true, capabilities: [],
   models: [{ id: "anthropic/opus", label: "Opus", thinkingLevels: [], contextWindow: null }, { id: "openai/gpt", label: "GPT", thinkingLevels: [], contextWindow: null }],
@@ -34,7 +30,7 @@ const catalog = vi.hoisted(() => ({ isRead: true, load: vi.fn() }))
 vi.mock("@/features/threads/threadLists", () => ({ useHarnessCatalog: () => ({ harnesses: catalog.isRead ? HARNESSES : [], isSettled: catalog.isRead }) }))
 vi.mock("@/features/factory/useFactoryTasks", async (importOriginal) => ({ ...(await importOriginal<typeof import("@/features/factory/useFactoryTasks")>()), startTask: backend.startTask }))
 
-import { chatDraftKey, takeFirstModel } from "../chat/newChat"
+import { chatDraftKey } from "../chat/newChat"
 import { readDraft, updateDraft } from "../drafts"
 import { NewSession } from "../new/NewSession"
 
@@ -72,7 +68,7 @@ const field = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Me
 const type = (text: string) => fireEvent.change(field(), { target: { value: text } })
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
 
-/** Open the screen by an address, as a tap or a reload does: the page hands over what the address holds then. */
+/** Open the screen by an address, as a tap or a reload does. */
 async function open(address?: string) {
   if (address) window.history.replaceState(null, "", address)
   const text = new URL(window.location.href).searchParams.get("text") ?? ""
@@ -215,8 +211,7 @@ describe("NewSession", () => {
     press("Send")
     await waitFor(() => expect(router.replace).toHaveBeenCalled())
     const historyFile = new URL(router.replace.mock.calls[0][0] as string, "http://localhost").searchParams.get("file")!
-    expect(readDraft(chatDraftKey(historyFile))).toMatchObject({ text: "look at this", files: [file] })
-    expect(takeFirstModel(historyFile)).toBe(LAST_MODEL)
+    expect(readDraft(chatDraftKey(historyFile))).toMatchObject({ text: "look at this", files: [file], model: LAST_MODEL, isSentOnOpen: true })
   })
 
   it("does not pull the user to a started session once the screen was left, and holds the kind while it starts", async () => {

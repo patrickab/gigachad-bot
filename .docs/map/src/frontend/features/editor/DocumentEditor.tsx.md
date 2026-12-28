@@ -12,7 +12,7 @@ Provides:
 
 Invariants:
 - A canvas with an absolute path goes to the file-based canvas editor: the collaborative store only serves stored keys
-- The text, architecture and disk canvas editors are keyed by path: one kept across a path change would save its text or drawing into the other file
+- The text, architecture and disk canvas editors are keyed by path: beside the document each holds state of its one file, such as a save error or an edit not yet written
 
 Facts:
 - Images are read-only here and get only the path and the close handler
@@ -39,14 +39,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DocumentEditor`](#interface-DocumentEditor) | function | ×0 | ×0 | Route a document path to its viewer or editor: image, architecture source, canvas (file-root or collaborative), or… | `src/frontend/features/editor/DocumentEditor.tsx:19-25` |
+| [`DocumentEditor`](#interface-DocumentEditor) | function | ×0 | ×0 | Show the document at `path` in its viewer or editor. Notebooks have a view of their own, `NotebookWorkbench`. | `src/frontend/features/editor/DocumentEditor.tsx:17-24` |
 
 <a id="interface-DocumentEditor"></a>
 
-**`DocumentEditor`** · `src/frontend/features/editor/DocumentEditor.tsx:19-25` · function · ×0 files · ×0 uses
+**`DocumentEditor`** · `src/frontend/features/editor/DocumentEditor.tsx:17-24` · function · ×0 files · ×0 uses
 
 ```tsx
 export function DocumentEditor(props: DocumentEditorProps)
 ```
 
-Route a document path to its viewer or editor: image, architecture source, canvas (file-root or collaborative), or text. Notebooks open in the tab's `NotebookWorkbench`.
+Show the document at `path` in its viewer or editor. Notebooks have a view of their own, `NotebookWorkbench`.

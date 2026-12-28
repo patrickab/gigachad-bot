@@ -39,14 +39,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasFrameView`](#interface-CanvasFrameView) | function | ×1 | ×1 | A page or image frame: pointer-transparent content with a top drag band, resize corner and delete button. | `src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx:25-112` |
+| [`CanvasFrameView`](#interface-CanvasFrameView) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx:23-104` |
 
 <a id="interface-CanvasFrameView"></a>
 
-**`CanvasFrameView`** · `src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx:25-112` · function · ×1 files · ×1 uses
+**`CanvasFrameView`** · `src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx:23-104` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasFrameView({ frame: f, aspect, scale, onDragStart, onRemove, onAspect }: CanvasFrameViewProps)
 ```
-
-A page or image frame: pointer-transparent content with a top drag band, resize corner and delete button.

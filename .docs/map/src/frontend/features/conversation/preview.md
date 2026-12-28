@@ -13,7 +13,7 @@
 | [`AttachmentHoverCard.tsx`](preview/AttachmentHoverCard.tsx.md) | The peek card shown when hovering an attachment: a small scrollable preview above it. |
 | [`AttachmentPreview.tsx`](preview/AttachmentPreview.tsx.md)     | Opens the full preview of an attachment: images in a floating window, PDFs and text in the tab's file panel. |
 | [`AttachmentView.tsx`](preview/AttachmentView.tsx.md)           | The ways an attachment can be drawn: its icon, its text as formatted markdown, or the image, video or PDF itself. |
-| [`NeovimAttachment.tsx`](preview/NeovimAttachment.tsx.md)       | Opens a text attachment of a chat in Neovim, saving through the chat and closing on `:q`. |
+| [`NeovimAttachment.tsx`](preview/NeovimAttachment.tsx.md)       | A text attachment edited in Neovim, stored through the preview's `onContentChange`. |
 
 ## Imports from
 
@@ -39,11 +39,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AttachmentPreview`](preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×3 | ×3 | Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:86-94` |
-| [`useAttachmentHoverCard`](preview/AttachmentHoverCard.tsx.md#interface-useAttachmentHoverCard) | function | ×3 | ×3 | Peek at an attachment: hovering or focusing the anchor shows a scrollable preview card centered above it after a short… | `src/frontend/features/conversation/preview/AttachmentHoverCard.tsx:108-154` |
-| [`AttachmentIcon`](preview/AttachmentView.tsx.md#interface-AttachmentIcon) | function | ×2 | ×2 | Icon by mime: image, PDF, else `generic`. `size` is the Tailwind height/width pair; text files are muted unless… | `src/frontend/features/conversation/preview/AttachmentView.tsx:35-41` |
+| [`AttachmentPreview`](preview/AttachmentPreview.tsx.md#interface-AttachmentPreview) | function | ×3 | ×3 | Shows `attachment`, nothing while it is null; `onContentChange` stores edits of a text attachment. | `src/frontend/features/conversation/preview/AttachmentPreview.tsx:73-81` |
+| [`useAttachmentHoverCard`](preview/AttachmentHoverCard.tsx.md#interface-useAttachmentHoverCard) | function | ×3 | ×3 | A preview card above the hovered or focused anchor: spread `anchorProps` on the anchor, render `card` anywhere. | `src/frontend/features/conversation/preview/AttachmentHoverCard.tsx:99-145` |
+| [`AttachmentIcon`](preview/AttachmentView.tsx.md#interface-AttachmentIcon) | function | ×2 | ×2 | `size` is the Tailwind height and width pair; `genericMuted` mutes the `generic` icon. | `src/frontend/features/conversation/preview/AttachmentView.tsx:33-39` |
 
-**`AttachmentPreview`** · `src/frontend/features/conversation/preview/AttachmentPreview.tsx:86-94` · function · ×3 files · ×3 uses
+**`AttachmentPreview`** · `src/frontend/features/conversation/preview/AttachmentPreview.tsx:73-81` · function · ×3 files · ×3 uses
 
 ```tsx
 export function AttachmentPreview({ attachment, onClose, onContentChange }: {
@@ -53,27 +53,20 @@ export function AttachmentPreview({ attachment, onClose, onContentChange }: {
 })
 ```
 
-Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel.
+Shows `attachment`, nothing while it is null; `onContentChange` stores edits of a text attachment.
 
-- PDFs switch between the PDF and its rendered extraction, when MinerU produced one
-- Text attachments switch between Neovim (setting on, the default then) and rendered markdown
-- `onContentChange` stores edits of text attachments: Neovim `:w`, markdown task-list checkboxes
-
-**`useAttachmentHoverCard`** · `src/frontend/features/conversation/preview/AttachmentHoverCard.tsx:108-154` · function · ×3 files · ×3 uses
+**`useAttachmentHoverCard`** · `src/frontend/features/conversation/preview/AttachmentHoverCard.tsx:99-145` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useAttachmentHoverCard(attachment: Attachment, text?: string)
 ```
 
-Peek at an attachment: hovering or focusing the anchor shows a scrollable preview card centered above it after a short delay.
+A preview card above the hovered or focused anchor: spread `anchorProps` on the anchor, render `card` anywhere.
 
-- The card stays open while the pointer is on it, so it can be scrolled
-- Spread `anchorProps` on the element that opens the full preview, render `card` anywhere
-
-**`AttachmentIcon`** · `src/frontend/features/conversation/preview/AttachmentView.tsx:35-41` · function · ×2 files · ×2 uses
+**`AttachmentIcon`** · `src/frontend/features/conversation/preview/AttachmentView.tsx:33-39` · function · ×2 files · ×2 uses
 
 ```tsx
 export function AttachmentIcon({ mime, generic, size, genericMuted = true }: { mime: string; generic: LucideIcon; size: string; genericMuted?: boolean })
 ```
 
-Icon by mime: image, PDF, else `generic`. `size` is the Tailwind height/width pair; text files are muted unless `genericMuted` is false.
+`size` is the Tailwind height and width pair; `genericMuted` mutes the `generic` icon.

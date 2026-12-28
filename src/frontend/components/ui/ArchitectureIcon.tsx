@@ -1,4 +1,4 @@
-/** Layered-plane glyph: a gridded top layer over two plain ones, drawn like lucide icons. */
+/** Icon of layered planes, drawn like lucide icons. */
 export function ArchitectureIcon({ className }: { className?: string }) {
   return (
     <svg

@@ -17,7 +17,7 @@ normal chats -> gateway
 ```
 
 - genai-host runs no Pi session and no factory action: threads run in the Pi engine's own unit, the backend runs the factory CLI
-- Threads store (`~/.local/state/gigachad-bot/threads`, `genai-host/src/engine/threadsStore.ts`): read only by genai-host's engine, written by nothing at runtime
+- Threads store (`~/.local/state/gigachad-bot/threads`, `genai-host/src/engine/threadsStore.ts`): used only by genai-host's engine, which writes it only when a moved thread is renamed
   - Moved thread: an old thread id kept as an alias of the Pi session that continues it
   - Frozen thread: an old thread of a harness the Pi engine does not serve, or without a Pi session; listed and readable, never run or changed
 - Pi credentials are host secrets: `src/lib/host_files/host_access.py` blocks `auth.json` in Pi's agent folder (`PI_CODING_AGENT_DIR`, default `~/.pi/agent`) and the genai-host token
@@ -49,7 +49,7 @@ genai-host owns the routes (`genai-host/src/gateway/`), `packages/completion-bri
 
 - **Credentials:** `ModelRuntime.create()` from `@earendil-works/pi-coding-agent`, the same version as the installed Pi (`run-genai-host.sh` installs the SDK of `pi --version` at each start): Pi's registry, `auth.json` locking and token refresh, shared with the Pi engine's threads. `pi-ai` alone has no file-backed store. The same runtime serves `/usage`
 - **Tools:** OpenAI JSON Schema passes through unchanged, no TypeBox. `tool_choice` supports only `auto` and `none`, `required` or a named function degrade to `auto`. `temperature` is dropped while thinking is on
-- **Thinking:** `reasoning_effort` is clamped per model. `/v1/models` lists each model's `thinking_levels`. Signed `thinking_blocks` go out next to `reasoning_content` (a stream chunk with blocks only also carries `reasoning_content: ""`, LiteLLM drops it otherwise). `src/lib/assistant/toolcalling.py` must collect `delta.thinking_blocks` and send them back, else turns after a tool call run without thinking
+- **Thinking:** `reasoning_effort` is clamped per model. `/v1/models` lists each model's `thinking_levels`. Signed `thinking_blocks` go out next to `reasoning_content`. `src/lib/assistant/toolcalling.py` must collect `delta.thinking_blocks` and send them back, else turns after a tool call run without thinking
 - **Errors:** on the Pi adapter, upstream status is parsed from `pi-ai`'s error text and kept (400, 404, 429). The first stream event is awaited so an early error gets a real status. `Retry-After` is lost, `pi-ai` does not retry
 - **Models:** filtered to D13's providers, the runtime otherwise lists every provider with a key in the environment
 - **Threads:** every role loads `genai-host/extensions/gateway-provider.ts`, which registers provider `gateway` (the gateway's `/v1/models` minus providers the thread runs itself: Anthropic login, `ollama`), so threads reach other providers without their keys

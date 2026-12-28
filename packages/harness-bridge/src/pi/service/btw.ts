@@ -1,11 +1,5 @@
-// Operation group of `btw` and `handoff` (which `engine.ts` asks through `btw`): one question to the session's model with the session's whole context,
-// outside its conversation.
-// - The session's Pi process asks it (`BTW_COMMAND` of `piExtension.ts`, which says how the request reuses the prompt
-//   cache) and writes the answer to a file of its own under `<stateDir>/btw/`, read and removed here
-// - Works beside a running turn; on an idle session the Pi process is started when none runs, as `commands.ts` does.
-//   The writer lock is held for that start only: asking writes nothing to the session file, so a turn can start meanwhile
-// - A Pi process that ends while it answers (idle close, `setAgent`, a crash) gives `failed`
-// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `BTW_METHODS`.
+// Answers one question with a session's whole context without adding it to the conversation, also while a turn runs.
+// The answer is `failed` when the model calls a tool or its Pi process ends first.
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
@@ -39,7 +33,7 @@ export default btw;
 async function ask(sessions: Sessions, answersDirectory: string, input: BtwInput): Promise<BtwResult> {
   const question = `${input.text}\n\n${NO_TOOLS_NOTE}`;
   const text = input.outputSchema === undefined ? question : outputRequestPrompt(question, input.outputSchema);
-  const live = await askableSession(sessions, input.id);
+  const live = await currentPiProcessOf(sessions, input.id);
   await mkdir(answersDirectory, { recursive: true });
   const answerFile = join(answersDirectory, `${randomUUID()}.json`);
   const command: BtwCommandInput = { content: [{ type: "text", text }, ...piImagesOf(input.images)], answerFile };
@@ -53,10 +47,10 @@ async function ask(sessions: Sessions, answersDirectory: string, input: BtwInput
   }
 }
 
-/** The session's Pi process: a running turn's as it is, else one that holds the file as it now reads. */
-async function askableSession(sessions: Sessions, id: SessionId): Promise<LiveSession> {
+async function currentPiProcessOf(sessions: Sessions, id: SessionId): Promise<LiveSession> {
   const live = sessions.liveSessionOf(id);
   if (live !== undefined && sessions.runningTurnOf(id) !== undefined) return live;
+  // Taken under the writer lock, so an idle process holds the file as it now reads
   return sessions.writeThroughPi(id, async (started) => started);
 }
 

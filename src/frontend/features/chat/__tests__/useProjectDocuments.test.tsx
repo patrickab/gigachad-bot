@@ -1,14 +1,25 @@
-// Choosing a canvas in the document picker: it is attached as a picture, with a message on what it leaves out, or a message says why not.
+// The document picker's choices: a canvas is attached as a picture, with a message on what it leaves out. A failed attach or
+// add to the project is told with its cause, and the next success clears it.
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { act, cleanup, renderHook } from "@testing-library/react"
 import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
 import { useProjectDocuments } from "@/features/chat/useProjectDocuments"
 
-const { loadFileViewerText, uploadFile } = vi.hoisted(() => ({ loadFileViewerText: vi.fn(), uploadFile: vi.fn() }))
+const { loadFileViewerText, uploadFile, attachReference, addDocument } = vi.hoisted(() => ({
+  loadFileViewerText: vi.fn(), uploadFile: vi.fn(), attachReference: vi.fn(), addDocument: vi.fn(),
+}))
 vi.mock("@/lib/client", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client")>(),
   loadFileViewerText,
   uploadFile,
+  attachReference,
+  addDocument,
+}))
+// The lists are not under test
+vi.mock("@/hooks/useResource", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/hooks/useResource")>(),
+  useQuietResource: () => undefined,
+  useQuietResourceFamily: () => ({}),
 }))
 // jsdom cannot rasterize
 vi.mock("@/lib/canvasExport", () => ({ renderCanvasToJpeg: async () => new Blob(["jpeg"], { type: "image/jpeg" }) }))
@@ -34,10 +45,10 @@ const UPLOADED = { name: "board.jpg" }
 
 const addAttachment = vi.fn()
 
-function renderPicker() {
+function renderPicker(projectSlug: string | null = null) {
   const chatInputRef = { current: { addAttachment } as unknown as ChatInputHandle }
   const track = <T,>(work: () => Promise<T>) => work()
-  return renderHook(() => useProjectDocuments({ isActive: true, chatShown: true, projectSlug: null, chatId: "chat", chatInputRef, track })).result
+  return renderHook(() => useProjectDocuments({ isActive: true, chatShown: true, projectSlug, chatId: "chat", chatInputRef, track })).result
 }
 
 beforeEach(() => {
@@ -75,6 +86,20 @@ it.each([
   expect(addAttachment).toHaveBeenCalledWith(UPLOADED)
   if (notice) expect(picker.current.attachError).toContain(notice)
   else expect(picker.current.attachError).toBe("")
+})
+
+it.each([
+  { action: "attach", request: attachReference, act: "handleDocumentSelect" },
+  { action: "add to the project", request: addDocument, act: "handleAddDocToProject" },
+] as const)("tells why a document failed to $action, until one succeeds", async ({ request, act: choose }) => {
+  request.mockRejectedValueOnce(new Error("permission denied"))
+  const picker = renderPicker("frogs")
+
+  await act(() => picker.current[choose]("/repo/notes.md"))
+  expect(picker.current.attachError).toMatch(/notes\.md.*permission denied/)
+
+  await act(() => picker.current[choose]("/repo/notes.md"))
+  expect(picker.current.attachError).toBe("")
 })
 
 it("clears the message with the next choice", async () => {

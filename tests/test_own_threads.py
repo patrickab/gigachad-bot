@@ -1,13 +1,18 @@
-"""A preview changes only the threads it created (contract own-threads), over a recording engine, factory and preview."""
+"""A preview changes only the threads it created, over a recording engine, factory and preview."""
 
 import json
 from pathlib import Path
+import re
 from typing import Any
 
+from fastapi.routing import iter_route_contexts
+from fastapi.testclient import TestClient
 import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import thread_workspace, threads
+from backend.routes.deps import FOREIGN_THREAD
+from backend.server import app
 from lib.factory_client import factory_cli
 from lib.previews import workspace_preview
 from lib.previews.workspace_preview import WorkspacePreview
@@ -22,10 +27,22 @@ pytestmark = pytest.mark.usefixtures("clean_database")
 
 OWN = "own"
 FOREIGN = "foreign"
-REFUSAL = (
-    "This thread belongs to the running app: a preview can read it but not change it. Start a new thread to try something."
-)
-CHANGING_ROUTES = [
+ONE_THREAD = "/api/threads/{thread_id}"
+# They change the preview's own database and genai-host, or for a foreign thread nothing at all.
+ROUTES_OPEN_TO_PREVIEWS = {
+    ("POST", f"{ONE_THREAD}/secrets/{{request_id}}"),
+    ("POST", f"{ONE_THREAD}/widgets/{{widget_id}}/errors"),
+    ("POST", f"{ONE_THREAD}/workspace/preview/select"),
+    ("POST", f"{ONE_THREAD}/workspace/preview/keep"),
+    ("POST", f"{ONE_THREAD}/workspace/preview/stop"),
+}
+CHANGING_ROUTES = {
+    (method, route.path)
+    for route in iter_route_contexts(app.routes)
+    if route.path.startswith(ONE_THREAD)
+    for method in (route.methods or set()) - {"GET"}
+}
+VALID_CHANGES = [
     ("POST", "/send", {"text": "go"}),
     ("POST", "/shell", {"command": "true", "context": True}),
     ("POST", "/interrupt", None),
@@ -66,7 +83,7 @@ def _summary(thread_id: str, cwd: Path) -> engine.ThreadSummary:
 
 @pytest.fixture
 def effects(monkeypatch, tmp_path: Path) -> list[str]:
-    """The name of every engine, factory, shell and preview-start call, in order."""
+    """The name of every engine, factory, shell and preview-changing call, in order."""
     calls: list[str] = []
 
     def fake_engine(name: str, answer: Any = None) -> None:
@@ -77,7 +94,7 @@ def effects(monkeypatch, tmp_path: Path) -> list[str]:
         monkeypatch.setattr(engine, name, call)
 
     changes = ("send", "interrupt", "set_model", "set_pinned", "rename_thread", "set_archived", "delete_thread", "command")
-    for name in (*changes, "answer_dialog"):
+    for name in (*changes, "require_deletable", "answer_dialog"):
         fake_engine(name)
     fake_engine("inject", "t1")
     fake_engine("rewind")
@@ -128,12 +145,16 @@ def effects(monkeypatch, tmp_path: Path) -> list[str]:
     def preview_status(_workspace_id: str) -> WorkspacePreview:
         return WorkspacePreview(state="stopped", url=None, agent_url="http://127.0.0.1:8150", error=None, app=False)
 
-    def select_preview(*_args: Any) -> WorkspacePreview:
-        calls.append("preview.select")
-        return WorkspacePreview(state="starting", url=None, agent_url="http://127.0.0.1:8150", error=None, app=False)
+    def fake_preview_change(name: str) -> None:
+        def change(*_args: Any) -> WorkspacePreview:
+            calls.append(f"preview.{name}")
+            return WorkspacePreview(state="starting", url=None, agent_url="http://127.0.0.1:8150", error=None, app=False)
+
+        monkeypatch.setattr(workspace_preview, name, change)
 
     monkeypatch.setattr(workspace_preview, "status", preview_status)
-    monkeypatch.setattr(workspace_preview, "select", select_preview)
+    for name in ("select", "keep", "stop"):
+        fake_preview_change(name)
     monkeypatch.setattr(workspace_preview, "forget", lambda _workspace_id: calls.append("preview.forget"))
     return calls
 
@@ -145,8 +166,8 @@ def pool(postgres_pool, monkeypatch):
 
 
 @pytest.fixture
-def client(pool, effects, tmp_path: Path):
-    """The user's own and foreign thread, each the opener of a factory workspace."""
+def identity(pool, effects, tmp_path: Path) -> RequestIdentity:
+    """A user with the own and the foreign thread, each the opener of a factory workspace."""
     user_id = create_user(pool)
     for thread_id in (OWN, FOREIGN):
         ThreadOwners(pool, user_id).register(thread_id)
@@ -157,13 +178,24 @@ def client(pool, effects, tmp_path: Path):
                 " VALUES (%s, %s, true, 'work', %s, 'ws/work', 'master')",
                 (thread_id, f"ws-{thread_id}", str(tmp_path)),
             )
-    identity = RequestIdentity(user_id, "someone@example.test", None, has_host_access=True)
+    return RequestIdentity(user_id, "someone@example.test", None, has_host_access=True)
+
+
+@pytest.fixture
+def client(identity) -> TestClient:
     return route_client(threads.router, thread_workspace.router, overrides={get_request_identity: identity})
 
 
 @pytest.fixture
+def app_client(identity, monkeypatch) -> TestClient:
+    """A client of the whole backend, without its background work."""
+    monkeypatch.setitem(app.dependency_overrides, get_request_identity, lambda: identity)
+    return TestClient(app, base_url="http://localhost")
+
+
+@pytest.fixture
 def own_threads_file(monkeypatch, tmp_path: Path) -> Path:
-    """The switch, set to a file that lists only the own thread."""
+    """Makes the backend a preview that created only the own thread."""
     path = tmp_path / "own-threads.json"
     path.write_text(json.dumps([OWN]))
     monkeypatch.setenv("GIGACHAD_OWN_THREADS_FILE", str(path))
@@ -178,19 +210,35 @@ def _database_rows(pool) -> dict[str, list[Any]]:
         }
 
 
-@pytest.mark.parametrize(("method", "path", "body"), CHANGING_ROUTES)
-def test_a_foreign_thread_is_refused_before_any_effect(client, pool, effects, own_threads_file, method, path, body):
+def _refused_on_the_foreign_thread(client: TestClient, routes: set[tuple[str, str]]) -> set[tuple[str, str]]:
+    """Those of *routes* that answer the foreign thread with the refusal."""
+    refused = set()
+    for method, path in routes:
+        address = re.sub(r"\{[^}]+\}", "1", path.replace("{thread_id}", FOREIGN))
+        response = client.request(method, address)
+        if response.status_code == 409 and response.json()["detail"] == FOREIGN_THREAD:
+            refused.add((method, path))
+    return refused
+
+
+def test_every_changing_route_refuses_a_foreign_thread_before_any_effect(app_client, pool, effects, own_threads_file):
     rows_before = _database_rows(pool)
+    guarded_routes = CHANGING_ROUTES - ROUTES_OPEN_TO_PREVIEWS
 
-    response = client.request(method, f"/api/threads/{FOREIGN}{path}", json=body)
+    refused = _refused_on_the_foreign_thread(app_client, guarded_routes)
 
-    assert response.status_code == 409
-    assert response.json()["detail"] == REFUSAL
+    assert guarded_routes
+    assert refused == guarded_routes
     assert effects == []
     assert _database_rows(pool) == rows_before
 
 
-@pytest.mark.parametrize(("method", "path", "body"), CHANGING_ROUTES)
+def test_the_routes_open_to_previews_refuse_no_foreign_thread(app_client, own_threads_file):
+    assert CHANGING_ROUTES >= ROUTES_OPEN_TO_PREVIEWS
+    assert _refused_on_the_foreign_thread(app_client, ROUTES_OPEN_TO_PREVIEWS) == set()
+
+
+@pytest.mark.parametrize(("method", "path", "body"), VALID_CHANGES)
 def test_an_own_thread_can_be_changed(client, effects, own_threads_file, method, path, body):
     response = client.request(method, f"/api/threads/{OWN}{path}", json=body)
 
@@ -198,15 +246,16 @@ def test_an_own_thread_can_be_changed(client, effects, own_threads_file, method,
     assert effects
 
 
-def test_selecting_the_preview_of_a_foreign_thread_answers_its_state_and_starts_nothing(client, effects, own_threads_file):
+@pytest.mark.parametrize("change", ["select", "keep", "stop"])
+def test_a_change_of_a_foreign_threads_preview_answers_its_state_and_does_nothing(client, effects, own_threads_file, change):
     state = client.get(f"/api/threads/{FOREIGN}/workspace").json()
 
-    response = client.post(f"/api/threads/{FOREIGN}/workspace/preview/select")
+    response = client.post(f"/api/threads/{FOREIGN}/workspace/preview/{change}")
 
     assert response.status_code == 200
     assert response.json() == state
     assert state["preview"]["state"] == "stopped"
-    assert "preview.select" not in effects
+    assert f"preview.{change}" not in effects
 
 
 def test_selecting_the_preview_of_an_own_thread_starts_it(client, own_threads_file):

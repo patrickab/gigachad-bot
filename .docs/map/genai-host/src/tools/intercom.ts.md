@@ -14,7 +14,7 @@ Provides:
 - The lookup of one engine session that answers undefined for an unknown one, which the tool host uses too
 
 Invariants:
-- Only the engine's `not_found` reads as a session that is gone; any other failure rejects, or messages would go back to their senders
+- Only the engine's `not_found` means a session is gone; any other failure must reject, or messages would go back to their senders
 - A session the engine knows is taken off the record of callers, or its deletion would go unnoticed
 - An archived session is not listed but still counts as a member, so it gets its messages and answers
 - A state file that cannot be read rejects the opening; it is not replaced by an empty one
@@ -24,9 +24,9 @@ State:
 - intercom-callers.json: the last call of each session the engine did not know when it called; forgotten 30 days after that call
 
 Facts:
-- The viewer leads the listing because the tool shows at most 30 members and would otherwise cut it off
+- The viewer leads the listing so that the tool's limit on listed members never cuts it off
 - A caller is recorded when the tool asks for its seats, which it does at each call
-- The engine's list is read for every message text, so simultaneous reads share one
+- The engine's list covers thousands of sessions, so simultaneous reads share one
 
 ## Directory
 
@@ -44,34 +44,34 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`INTERCOM_TOOL_NAME`](#interface-INTERCOM_TOOL_NAME) | constant | ×1 | ×1 |  | `genai-host/src/tools/intercom.ts:20` |
-| [`knownSession`](#interface-knownSession) | function | ×1 | ×2 | The engine's summary of `session`, undefined when it does not know the session. | `genai-host/src/tools/intercom.ts:56-63` |
-| [`openIntercom`](#interface-openIntercom) | function | ×1 | ×1 | Opens the pool of all sessions, with its messages and callers kept in `stateDirectory`. | `genai-host/src/tools/intercom.ts:48-53` |
-
-<a id="interface-INTERCOM_TOOL_NAME"></a>
-
-**`INTERCOM_TOOL_NAME`** · `genai-host/src/tools/intercom.ts:20` · constant · ×1 files · ×1 uses
-
-```ts
-export const INTERCOM_TOOL_NAME
-```
+| [`knownSession`](#interface-knownSession) | function | ×1 | ×2 | The engine's summary of `session`, undefined when it does not know the session. | `genai-host/src/tools/intercom.ts:50-58` |
+| [`openIntercom`](#interface-openIntercom) | function | ×1 | ×1 | Rejects when the state in `stateDirectory` cannot be read. | `genai-host/src/tools/intercom.ts:37-47` |
+| [`INTERCOM_TOOL_NAME`](#interface-INTERCOM_TOOL_NAME) | constant | ×0 | ×0 |  | `genai-host/src/tools/intercom.ts:7` |
 
 <a id="interface-knownSession"></a>
 
-**`knownSession`** · `genai-host/src/tools/intercom.ts:56-63` · function · ×1 files · ×2 uses
+**`knownSession`** · `genai-host/src/tools/intercom.ts:50-58` · function · ×1 files · ×2 uses
 
 ```ts
-export async function knownSession(engine: Engine, session: SessionId): Promise<SessionSummary | undefined>
+export async function knownSession(engine: SessionLookup, session: SessionId): Promise<SessionSummary | undefined>
 ```
 
 The engine's summary of `session`, undefined when it does not know the session.
 
 <a id="interface-openIntercom"></a>
 
-**`openIntercom`** · `genai-host/src/tools/intercom.ts:48-53` · function · ×1 files · ×1 uses
+**`openIntercom`** · `genai-host/src/tools/intercom.ts:37-47` · function · ×1 files · ×1 uses
 
 ```ts
-export async function openIntercom(engine: Engine, stateDirectory: string): Promise<MessagePools>
+export async function openIntercom(engine: SessionDirectory & Pick<Engine, "injectContext">, stateDirectory: string): Promise<MessagePools>
 ```
 
-Opens the pool of all sessions, with its messages and callers kept in `stateDirectory`.
+Rejects when the state in `stateDirectory` cannot be read.
+
+<a id="interface-INTERCOM_TOOL_NAME"></a>
+
+**`INTERCOM_TOOL_NAME`** · `genai-host/src/tools/intercom.ts:7` · constant · ×0 files · ×0 uses
+
+```ts
+export const INTERCOM_TOOL_NAME
+```

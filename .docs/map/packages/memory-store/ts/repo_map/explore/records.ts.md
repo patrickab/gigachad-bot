@@ -41,14 +41,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readScoutLog`](#interface-readScoutLog) | function | ×3 | ×4 | The open and the settled scouts of `exploration`, each in the order they were started. | `packages/memory-store/ts/repo_map/explore/records.ts:37-46` |
-| [`isScoutRecorded`](#interface-isScoutRecorded) | function | ×1 | ×1 | Whether the log holds the scout, open or settled, for any exploration. | `packages/memory-store/ts/repo_map/explore/records.ts:49-52` |
-| [`recordStartedScout`](#interface-recordStartedScout) | function | ×1 | ×1 | Remember a scout as open; throws when the log already holds it, for whatever exploration. | `packages/memory-store/ts/repo_map/explore/records.ts:55-57` |
-| [`settleScout`](#interface-settleScout) | function | ×1 | ×1 | Close the started scout; throws when it is not open. | `packages/memory-store/ts/repo_map/explore/records.ts:60-62` |
+| [`readScoutLog`](#interface-readScoutLog) | function | ×3 | ×4 | The open and the settled scouts of `exploration`, each in the order they were started. | `packages/memory-store/ts/repo_map/explore/records.ts:31-40` |
+| [`isScoutRecorded`](#interface-isScoutRecorded) | function | ×1 | ×1 | Whether the scout is recorded, open or settled, for any exploration. | `packages/memory-store/ts/repo_map/explore/records.ts:43-46` |
+| [`recordStartedScout`](#interface-recordStartedScout) | function | ×1 | ×1 | Remember a scout as open; throws when the log already holds it, for whatever exploration. | `packages/memory-store/ts/repo_map/explore/records.ts:49-51` |
+| [`settleScout`](#interface-settleScout) | function | ×1 | ×1 | Close the started scout; throws when it is not open. | `packages/memory-store/ts/repo_map/explore/records.ts:54-56` |
 
 <a id="interface-readScoutLog"></a>
 
-**`readScoutLog`** · `packages/memory-store/ts/repo_map/explore/records.ts:37-46` · function · ×3 files · ×4 uses
+**`readScoutLog`** · `packages/memory-store/ts/repo_map/explore/records.ts:31-40` · function · ×3 files · ×4 uses
 
 ```ts
 export async function readScoutLog(store: ResolvedStore, exploration: string): Promise<{ open: StartedScout[]; settled: SettledScout[] }>
@@ -58,17 +58,17 @@ The open and the settled scouts of `exploration`, each in the order they were st
 
 <a id="interface-isScoutRecorded"></a>
 
-**`isScoutRecorded`** · `packages/memory-store/ts/repo_map/explore/records.ts:49-52` · function · ×1 files · ×1 uses
+**`isScoutRecorded`** · `packages/memory-store/ts/repo_map/explore/records.ts:43-46` · function · ×1 files · ×1 uses
 
 ```ts
 export async function isScoutRecorded(store: ResolvedStore, scoutId: string): Promise<boolean>
 ```
 
-Whether the log holds the scout, open or settled, for any exploration.
+Whether the scout is recorded, open or settled, for any exploration.
 
 <a id="interface-recordStartedScout"></a>
 
-**`recordStartedScout`** · `packages/memory-store/ts/repo_map/explore/records.ts:55-57` · function · ×1 files · ×1 uses
+**`recordStartedScout`** · `packages/memory-store/ts/repo_map/explore/records.ts:49-51` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordStartedScout(store: ResolvedStore, { scoutId, exploration, job }: StartedScout): Promise<void>
@@ -78,7 +78,7 @@ Remember a scout as open; throws when the log already holds it, for whatever exp
 
 <a id="interface-settleScout"></a>
 
-**`settleScout`** · `packages/memory-store/ts/repo_map/explore/records.ts:60-62` · function · ×1 files · ×1 uses
+**`settleScout`** · `packages/memory-store/ts/repo_map/explore/records.ts:54-56` · function · ×1 files · ×1 uses
 
 ```ts
 export async function settleScout(store: ResolvedStore, { scoutId, failure, workflows }: Omit<SettledScout, "exploration" | "job">): Promise<void>

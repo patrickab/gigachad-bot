@@ -1,5 +1,3 @@
-"""The preview gate lets only host logins through and reaches each preview's frontend and backend by its port in the path."""
-
 import asyncio
 import threading
 
@@ -32,15 +30,13 @@ def machine_file(tmp_path, monkeypatch) -> None:
 
 
 class _StreamedBody(httpx.AsyncByteStream):
-    """A body a preview streams, the way the gate reads it (`aiter_raw`)."""
-
     async def __aiter__(self):
         yield b"ok"
 
 
 @pytest.fixture
 def upstream(monkeypatch) -> list[httpx.Request]:
-    """Record what reaches the previews."""
+    """The requests that reached a preview."""
     monkeypatch.delenv("GIGACHAD_ENV", raising=False)
     seen: list[httpx.Request] = []
 
@@ -85,7 +81,7 @@ def test_lets_the_local_dev_login_through_without_tailnet_headers(upstream, monk
     monkeypatch.setenv("GIGACHAD_DEV_USER", "dev")
 
     assert _request("GET", "/preview/8101/", {"host": f"127.0.0.1:{GATE_PORT}"}).status_code == 200
-    # DNS rebinding: a foreign name that resolves to loopback.
+    # DNS rebinding: a foreign name that resolves to loopback
     assert _request("GET", "/preview/8101/", {"host": f"evil.example:{GATE_PORT}"}).status_code == 403
 
     monkeypatch.setenv("GIGACHAD_DEV_USER", "")
@@ -98,7 +94,7 @@ def test_lets_the_local_dev_login_through_without_tailnet_headers(upstream, monk
         ("GET", {"origin": "https://evil.example"}, 403),
         ("POST", {"origin": "https://evil.example"}, 403),
         ("POST", {"origin": "null"}, 403),
-        # The app itself, on another port of the same host.
+        # The app itself, on another port of the same host
         ("POST", {"origin": "https://gigachad-backend.tail.ts.net"}, 403),
         ("GET", {"sec-fetch-site": "cross-site", "sec-fetch-mode": "no-cors"}, 403),
         ("GET", {"sec-fetch-site": "same-site", "sec-fetch-mode": "navigate"}, 200),
@@ -155,7 +151,7 @@ def test_reports_a_stopped_preview_as_bad_gateway(monkeypatch):
 
 @pytest.fixture
 def echo_preview(monkeypatch):
-    """A preview backend whose WebSocket answers each message with its path, origin and the message. Yields its port."""
+    """The port of a preview whose WebSocket answers each message with its path, origin and the message."""
     monkeypatch.delenv("GIGACHAD_ENV", raising=False)
     loop = asyncio.new_event_loop()
     stopped = asyncio.Event()
@@ -243,7 +239,7 @@ def test_preview_urls_move_onto_the_gate(monkeypatch):
 
     assert preview_runtime.through_gate("http://127.0.0.1:8101/preview/8101") == f"https://{HOST}/preview/8101"
     assert preview_runtime.through_gate("http://127.0.0.1:8101/preview/8101/?open=abc") == f"https://{HOST}/preview/8101/?open=abc"
-    # Not a preview port, and a preview that never got a URL.
+    # Not a preview port, and a preview that never got a URL
     assert preview_runtime.through_gate(f"{BACKEND.url}/api") == f"{BACKEND.url}/api"
     assert preview_runtime.through_gate("") == ""
 

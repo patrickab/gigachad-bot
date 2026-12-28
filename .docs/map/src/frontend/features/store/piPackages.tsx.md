@@ -1,6 +1,6 @@
 # `src/frontend/features/store/piPackages.tsx`
 
-The store's tab of Pi packages: npm packages with the `pi-package` keyword (what pi.dev/packages lists), with the…
+The store's tab of Pi packages: npm packages with the `pi-package` keyword, with the commands to try and install one.…
 
 ## Directory
 
@@ -23,12 +23,12 @@ The store's tab of Pi packages: npm packages with the `pi-package` keyword (what
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PI_PACKAGES_TAB`](#interface-PI_PACKAGES_TAB) | constant | ×1 | ×1 |  | `src/frontend/features/store/piPackages.tsx:149-160` |
-| [`webUrl`](#interface-webUrl) | function | ×0 | ×0 | A repository URL as npm writes it (`git+https://….git`, `git://`, `git@host:owner/repo`) as the page a browser opens. | `src/frontend/features/store/piPackages.tsx:99-105` |
+| [`PI_PACKAGES_TAB`](#interface-PI_PACKAGES_TAB) | constant | ×1 | ×1 |  | `src/frontend/features/store/piPackages.tsx:144-155` |
+| [`webUrl`](#interface-webUrl) | function | ×0 | ×0 | The browser page of a repository URL as npm writes it: `git+https://….git`, `git://`, `git@host:owner/repo`. | `src/frontend/features/store/piPackages.tsx:95-101` |
 
 <a id="interface-PI_PACKAGES_TAB"></a>
 
-**`PI_PACKAGES_TAB`** · `src/frontend/features/store/piPackages.tsx:149-160` · constant · ×1 files · ×1 uses
+**`PI_PACKAGES_TAB`** · `src/frontend/features/store/piPackages.tsx:144-155` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const PI_PACKAGES_TAB
@@ -36,10 +36,10 @@ export const PI_PACKAGES_TAB
 
 <a id="interface-webUrl"></a>
 
-**`webUrl`** · `src/frontend/features/store/piPackages.tsx:99-105` · function · ×0 files · ×0 uses
+**`webUrl`** · `src/frontend/features/store/piPackages.tsx:95-101` · function · ×0 files · ×0 uses
 
 ```tsx
 export function webUrl(repository: string): string
 ```
 
-A repository URL as npm writes it (`git+https://….git`, `git://`, `git@host:owner/repo`) as the page a browser opens.
+The browser page of a repository URL as npm writes it: `git+https://….git`, `git://`, `git@host:owner/repo`.

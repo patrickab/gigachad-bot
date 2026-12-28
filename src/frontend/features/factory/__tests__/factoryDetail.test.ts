@@ -1,18 +1,17 @@
 // @vitest-environment node
-// Tests of the texts an orchestrator's, a reviewer's and a plan's agent page shows.
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { describe, expect, it } from "vitest"
 import { formatCost } from "@/lib/domain/factory"
 import type { FactoryOrchestrator, FactoryPlan, FactoryPlanSpecification, FactoryPlanWave, FactoryWaveDetail, FactoryWaveReview } from "@/lib/domain/factory"
-import { orchestratorDetail, planDetail, reviewerDetail } from "../factoryDetail"
+import { orchestratorDetail, planDetail, reviewerDetail, scoutDetail } from "../factoryDetail"
+import { factoryScout } from "./factoryTask"
 
-// Every fixture is the published `waves.list` or `plans.get` sample or an element of it, with only the fields its case is about overridden.
 const WAVES_SAMPLE = ANSWER_SAMPLES["waves.list"]
 const PLAN_SAMPLE = ANSWER_SAMPLES["plans.get"]
 const [SAMPLE_WAVE] = WAVES_SAMPLE.waves
 const SAMPLE_ORCHESTRATOR_AGENT = WAVES_SAMPLE.agents.rows.find((agent) => agent.type === "orchestrator")!
 
-/** The sample holds no orchestrator: one of the sample's first wave with the launch and usage of its orchestrator agent. */
+/** The sample holds no orchestrator, only its agent row. */
 const orchestrator = (overrides: Partial<FactoryOrchestrator> = {}): FactoryOrchestrator => {
   const { agent, usage, context, time } = SAMPLE_ORCHESTRATOR_AGENT
   return {
@@ -44,7 +43,7 @@ describe("orchestratorDetail", () => {
 })
 
 const usage = (cost: number) => ({ ...SAMPLE_WAVE.usage!, cost })
-/** The sample's waves hold no review: one with the launch of the sample's reviewer agent. */
+/** The sample holds no review, only the reviewer's agent row. */
 const review = (overrides: Partial<FactoryWaveReview>): FactoryWaveReview => ({
   round: 1, at: "2024-01-01T10:05:00", sessionId: null, agent: WAVES_SAMPLE.agents.rows.find((agent) => agent.type === "reviewer")!.agent!,
   verdict: "approved", status: "done", findings: [], usage: usage(0), wallMs: 0, ...overrides,
@@ -78,6 +77,17 @@ describe("reviewerDetail", () => {
       "- UI passed opens the menu\n- UI failed saves the draft · screenshot `/shots/save.jpg`: no toast",
       "**round 2 · approved** · 10:05",
     ].join("\n\n"))
+  })
+})
+
+describe("scoutDetail", () => {
+  it.each([
+    ["a finished one with its questions and report", factoryScout({ concern: " Where? ", questions: [" Which file? ", "Since when?"], report: " In a.ts.\n" }),
+      "state: done\n\n## Concern\n\nWhere?\n\n## Questions\n\n- Which file?\n- Since when?\n\n## Report\n\nIn a.ts."],
+    ["a failed one with its error", factoryScout({ concern: "Where?", state: "failed", error: "timed out\n", report: null }),
+      "state: failed\n\n## Concern\n\nWhere?\n\n## Error\n\ntimed out\n\n## Report\n\n_not written yet_"],
+  ])("writes %s", (_, scout, expected) => {
+    expect(scoutDetail(scout)).toBe(expected)
   })
 })
 

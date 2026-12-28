@@ -33,14 +33,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`toolPayload`](#interface-toolPayload) | function | ×2 | ×3 | The only place a tool name is read. Another citing tool joins the `sources` case. | `src/frontend/lib/toolCalls.ts:18-51` |
+| [`toolPayload`](#interface-toolPayload) | function | ×2 | ×3 |  | `src/frontend/lib/toolCalls.ts:13-46` |
 
 <a id="interface-toolPayload"></a>
 
-**`toolPayload`** · `src/frontend/lib/toolCalls.ts:18-51` · function · ×2 files · ×3 uses
+**`toolPayload`** · `src/frontend/lib/toolCalls.ts:13-46` · function · ×2 files · ×3 uses
 
 ```ts
 export function toolPayload(call: ToolCallRecord): ToolPayload
 ```
-
-The only place a tool name is read. Another citing tool joins the `sources` case.

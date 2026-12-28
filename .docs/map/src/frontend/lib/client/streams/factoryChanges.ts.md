@@ -43,13 +43,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryTopic`](#interface-FactoryTopic) | type | ×4 | ×6 | What a notice says changed; a wave goes by the first 8 characters of its id, a task and a session by the whole id. | `src/frontend/lib/client/streams/factoryChanges.ts:25-33` |
-| [`observeFactoryChanges`](#interface-observeFactoryChanges) | function | ×3 | ×3 | Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the… | `src/frontend/lib/client/streams/factoryChanges.ts:88-101` |
-| [`factoryChangesConnection`](#interface-factoryChangesConnection) | constant | ×0 | ×0 | The factory notice socket's connection state. | `src/frontend/lib/client/streams/factoryChanges.ts:78` |
+| [`FactoryTopic`](#interface-FactoryTopic) | type | ×4 | ×6 | What a notice says changed; a wave goes by the first 8 characters of its id, a task and a session by the whole id. | `src/frontend/lib/client/streams/factoryChanges.ts:13-21` |
+| [`observeFactoryChanges`](#interface-observeFactoryChanges) | function | ×3 | ×3 | Run `listener` after each change notice, with `topics` only after those that may concern one of them, and after a… | `src/frontend/lib/client/streams/factoryChanges.ts:74-87` |
+| [`factoryChangesConnection`](#interface-factoryChangesConnection) | constant | ×0 | ×0 |  | `src/frontend/lib/client/streams/factoryChanges.ts:65` |
 
 <a id="interface-FactoryTopic"></a>
 
-**`FactoryTopic`** · `src/frontend/lib/client/streams/factoryChanges.ts:25-33` · type · ×4 files · ×6 uses
+**`FactoryTopic`** · `src/frontend/lib/client/streams/factoryChanges.ts:13-21` · type · ×4 files · ×6 uses
 
 ```ts
 export type FactoryTopic
@@ -59,25 +59,22 @@ What a notice says changed; a wave goes by the first 8 characters of its id, a t
 
 <a id="interface-observeFactoryChanges"></a>
 
-**`observeFactoryChanges`** · `src/frontend/lib/client/streams/factoryChanges.ts:88-101` · function · ×3 files · ×3 uses
+**`observeFactoryChanges`** · `src/frontend/lib/client/streams/factoryChanges.ts:74-87` · function · ×3 files · ×3 uses
 
 ```ts
 export function observeFactoryChanges(listener: () => unknown, topics?: readonly FactoryTopic[]): () => void
 ```
 
-Run `listener` after factory change notices and after each reopen following a drop, one run at a time. Returns the unobserve.
+Run `listener` after each change notice, with `topics` only after those that may concern one of them, and after a
+reconnect. Returns the unobserve.
 
-With `topics` it runs only after notices that hold one of them or that carry no topics, and after a reopen.
-
-A listener that reads must return its promise: the next run waits for it and the rest after it. One that returns
-undefined read nothing, so the next notice runs it at once.
+A listener that reads must return its promise: runs never overlap and rest in between, so notices meanwhile become one
+run. One that returns undefined read nothing, and the next notice runs it at once.
 
 <a id="interface-factoryChangesConnection"></a>
 
-**`factoryChangesConnection`** · `src/frontend/lib/client/streams/factoryChanges.ts:78` · constant · ×0 files · ×0 uses
+**`factoryChangesConnection`** · `src/frontend/lib/client/streams/factoryChanges.ts:65` · constant · ×0 files · ×0 uses
 
 ```ts
 export const factoryChangesConnection: ConnectionStateSource
 ```
-
-The factory notice socket's connection state.

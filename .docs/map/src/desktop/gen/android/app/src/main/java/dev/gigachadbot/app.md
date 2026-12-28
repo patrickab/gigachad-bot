@@ -10,5 +10,5 @@
 
 | Name                                        | Description |
 | ------------------------------------------- | --- |
-| [`AppPlugin.kt`](app/AppPlugin.kt.md)       | What the app needs from Android itself: a restart, and its own updates. Called by src/android.rs only. |
-| [`MainActivity.kt`](app/MainActivity.kt.md) | ? |
+| [`AppPlugin.kt`](app/AppPlugin.kt.md)       | What the app needs from Android itself: a restart and its own updates. Android refuses an update signed with another… |
+| [`MainActivity.kt`](app/MainActivity.kt.md) | The app's one screen: draws edge to edge and keeps the page above the keyboard. |

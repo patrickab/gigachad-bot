@@ -30,22 +30,22 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/editor/NeovimEditor.tsx`](NeovimEditor.tsx.md)
 - [`src/frontend/features/editor/ShellTerminal.tsx`](ShellTerminal.tsx.md)
+- [`src/frontend/features/editor/neovimDisplay.ts`](neovimDisplay.ts.md)
 - [`src/frontend/features/editor/terminalSlot.ts`](terminalSlot.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TERMINAL_FONT_SIZE`](#interface-TERMINAL_FONT_SIZE) | constant | ×2 | ×2 |  | `src/frontend/features/editor/terminalTheme.ts:10` |
-| [`NERD_FONTS`](#interface-NERD_FONTS) | constant | ×1 | ×1 | Local Nerd Fonts first, so icons from the user's config render as in a terminal. "Mono" keeps icons one cell wide. | `src/frontend/features/editor/terminalTheme.ts:12` |
-| [`shellTheme`](#interface-shellTheme) | function | ×1 | ×2 | Shell colors on the black panel background (`ShellTerminal`), with light ink in light mode too. | `src/frontend/features/editor/terminalTheme.ts:57-59` |
-| [`terminalTheme`](#interface-terminalTheme) | function | ×1 | ×2 | Terminal colors of the app theme: the background `element` sits on, and the ink on it (`inkOverride` if given).… | `src/frontend/features/editor/terminalTheme.ts:37-51` |
+| [`TERMINAL_FONT_SIZE`](#interface-TERMINAL_FONT_SIZE) | constant | ×2 | ×2 |  | `src/frontend/features/editor/terminalTheme.ts:5` |
+| [`NERD_FONTS`](#interface-NERD_FONTS) | constant | ×1 | ×1 | Local Nerd Fonts first, so icons from the user's config render as in a terminal. "Mono" keeps icons one cell wide. | `src/frontend/features/editor/terminalTheme.ts:7` |
+| [`shellTheme`](#interface-shellTheme) | function | ×1 | ×2 | Colors for a shell, whose panel is black in light mode too. | `src/frontend/features/editor/terminalTheme.ts:52-54` |
+| [`terminalTheme`](#interface-terminalTheme) | function | ×1 | ×2 | Terminal colors for the background `element` sits on, with the app's ink unless `inkOverride` is given. | `src/frontend/features/editor/terminalTheme.ts:32-46` |
 
 <a id="interface-TERMINAL_FONT_SIZE"></a>
 
-**`TERMINAL_FONT_SIZE`** · `src/frontend/features/editor/terminalTheme.ts:10` · constant · ×2 files · ×2 uses
+**`TERMINAL_FONT_SIZE`** · `src/frontend/features/editor/terminalTheme.ts:5` · constant · ×2 files · ×2 uses
 
 ```ts
 export const TERMINAL_FONT_SIZE
@@ -53,7 +53,7 @@ export const TERMINAL_FONT_SIZE
 
 <a id="interface-NERD_FONTS"></a>
 
-**`NERD_FONTS`** · `src/frontend/features/editor/terminalTheme.ts:12` · constant · ×1 files · ×1 uses
+**`NERD_FONTS`** · `src/frontend/features/editor/terminalTheme.ts:7` · constant · ×1 files · ×1 uses
 
 ```ts
 export const NERD_FONTS
@@ -63,20 +63,20 @@ Local Nerd Fonts first, so icons from the user's config render as in a terminal.
 
 <a id="interface-shellTheme"></a>
 
-**`shellTheme`** · `src/frontend/features/editor/terminalTheme.ts:57-59` · function · ×1 files · ×2 uses
+**`shellTheme`** · `src/frontend/features/editor/terminalTheme.ts:52-54` · function · ×1 files · ×2 uses
 
 ```ts
 export function shellTheme(element: HTMLElement)
 ```
 
-Shell colors on the black panel background (`ShellTerminal`), with light ink in light mode too.
+Colors for a shell, whose panel is black in light mode too.
 
 <a id="interface-terminalTheme"></a>
 
-**`terminalTheme`** · `src/frontend/features/editor/terminalTheme.ts:37-51` · function · ×1 files · ×2 uses
+**`terminalTheme`** · `src/frontend/features/editor/terminalTheme.ts:32-46` · function · ×1 files · ×2 uses
 
 ```ts
 export function terminalTheme(element: HTMLElement, inkOverride?: Rgb)
 ```
 
-Terminal colors of the app theme: the background `element` sits on, and the ink on it (`inkOverride` if given). `isLight` is what Neovim gets as 'background'.
+Terminal colors for the background `element` sits on, with the app's ink unless `inkOverride` is given.

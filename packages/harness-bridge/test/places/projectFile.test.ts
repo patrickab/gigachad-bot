@@ -1,5 +1,3 @@
-// Checks `findProjectPlaceFile` and `readCommittedFile` on temp git repositories: the committed default branch decides.
-// Every git command gives its identity and ignores global/system config, so the owner's git setup never leaks in.
 import { afterAll, describe, expect, test } from "bun:test";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -24,7 +22,7 @@ async function newRepository(branch = "main", directory?: string): Promise<strin
   return repository;
 }
 
-/** Write and commit a file on the checked-out branch; answers the new commit. */
+/** Answers the new commit. */
 async function commitFile(repository: string, pathInRepo: string, text: string): Promise<string> {
   await writeText(join(repository, pathInRepo), text);
   git(repository, "add", "--", pathInRepo);

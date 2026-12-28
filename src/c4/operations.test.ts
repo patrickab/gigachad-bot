@@ -1,11 +1,11 @@
-// Tests of the diagram's operations through `applyOperations`, on real LikeC4 parses: the source text
-// they leave, the model and its errors, and saved positions.
+// Tests of the diagram's operations on real LikeC4 parses: the sources, model and saved positions they leave.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { readPins, snapshotPath, type Pins } from './layout.ts'
-import { applyOperations } from './ops/apply.ts'
+import { readLayouts, snapshotPath, type Pins, type Snapshots } from './layout.ts'
+import { applyOperations as applyToLayouts } from './ops/apply.ts'
 import { idFromTitle, titleFromName } from './ops/ids.ts'
 import { OperationError, type ApplyResult, type Operation } from './ops/operation.ts'
+import type { Sources } from './workspace.ts'
 
 const SOURCE = `specification {
   element system
@@ -38,10 +38,15 @@ views {
 }
 `
 
+/** Applies `operations` to positions given directly instead of as layout files. */
+const applyOperations = (sources: Sources, pins: Pins, operations: Operation[], home: string | null) =>
+  applyToLayouts(sources, { files: {}, pins, unreadable: [] }, operations, home)
+
+const readPins = (snapshots: Snapshots) => readLayouts(snapshots).pins
+
 const apply = (ops: Operation[], pins: Pins = {}, source = SOURCE) =>
   applyOperations({ 'model.c4': source }, pins, ops, 'model.c4')
 
-/** What saving `edited` over `before` leaves. */
 const prune = (before: string, edited: string) =>
   applyOperations({ 'model.c4': edited }, {}, [{ op: 'pruneDangling', before: { 'model.c4': before } }], 'model.c4')
 
@@ -461,6 +466,48 @@ describe('systems, modules, and views', () => {
     assert.deepEqual(Object.keys(pins), ['custom'])
     const result = await apply([], pins)
     assert.deepEqual(result.model.views.map((view) => [view.id, view.manual]), [['index', false], ['shopView', false], ['custom', true], ['filtered', false]])
+  })
+
+  describe('stored layouts an edit must not lose', () => {
+    const UNPARSABLE = '<<<<<<< ours\n{ nodes: [] }\n'
+    const BAD_NODE = "{ nodes: [{ id: 'shop', x: 'left' }], edges: [] }\n"
+    const READABLE = "{ nodes: [{ id: 'shop', x: 7, y: 7, width: 300, height: 200 }], edges: [] }\n"
+    const unrelated: Operation = { op: 'setTitle', element: 'bank', title: 'House bank' }
+    const unreadableFiles = { [snapshotPath('index')]: UNPARSABLE, [snapshotPath('custom')]: BAD_NODE }
+    const edit = (files: Snapshots, operations: Operation[], extra: Sources = {}) =>
+      applyToLayouts({ 'model.c4': SOURCE, ...extra }, readLayouts(files), operations, 'model.c4')
+
+    it('returns unreadable ones unchanged and reports them apart from the parse errors', async () => {
+      const { model, snapshots } = await edit(unreadableFiles, [unrelated])
+      assert.deepEqual(snapshots, unreadableFiles)
+      assert.deepEqual(model.errors, [])
+      assert.deepEqual(model.unreadableLayouts.map(({ view, file }) => [view, file]), [['index', snapshotPath('index')], ['custom', snapshotPath('custom')]])
+      assert.ok(model.unreadableLayouts.every(({ reason }) => reason.length > 0))
+      assert.equal(model.views.find((view) => view.id === 'index')!.manual, false)
+    })
+
+    it('returns the one of a view missing through an error in the sources unchanged', async () => {
+      const files = { [snapshotPath('hidden')]: READABLE }
+      const { model, snapshots } = await edit(files, [unrelated], { 'broken.c4': 'views {\n  viw hidden {\n    include *\n  }\n}\n' })
+      assert.ok(model.errors.length > 0)
+      assert.ok(!model.views.some((view) => view.id === 'hidden'))
+      assert.deepEqual(snapshots, files)
+      assert.deepEqual(model.unreadableLayouts, [])
+    })
+
+    it('refuses to save positions into an unreadable one, but adds an element to its view', async () => {
+      await assert.rejects(edit(unreadableFiles, [{ op: 'layout', view: 'index', nodes: {}, edges: {} }]), /\.likec4\/index\.likec4\.snap/)
+      const added = await edit(unreadableFiles, [{ op: 'addElement', parent: null, kind: 'system', title: 'Mail', layout: { view: 'custom', x: 0, y: 0 } }])
+      assert.ok(added.model.views.find((view) => view.id === 'custom')!.nodes.some((node) => node.id === 'mail'))
+      assert.deepEqual(added.snapshots, unreadableFiles)
+    })
+
+    it('drops those of a removed view, readable or not', async () => {
+      const files = { [snapshotPath('removed')]: READABLE, [snapshotPath('alsoRemoved')]: UNPARSABLE }
+      const { model, snapshots } = await edit(files, [unrelated])
+      assert.deepEqual(snapshots, {})
+      assert.deepEqual(model.unreadableLayouts, [])
+    })
   })
 
   it('places elements added to an arranged view beside it, not on top of it', async () => {

@@ -25,7 +25,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useLatestRequest`](#interface-useLatestRequest) | function | ×3 | ×5 | Only the latest of a series of requests may act: `run(request, onResult, onFailure?)` drops the answer of a request a… | `src/frontend/hooks/useLatestRequest.ts:11-32` |
+| [`useLatestRequest`](#interface-useLatestRequest) | function | ×3 | ×5 | `run` hands a request's answer or failure to its callbacks unless a later `run` or `cancel` overtook it. | `src/frontend/hooks/useLatestRequest.ts:11-32` |
 
 <a id="interface-useLatestRequest"></a>
 
@@ -35,7 +35,6 @@ Facts:
 export function useLatestRequest()
 ```
 
-Only the latest of a series of requests may act: `run(request, onResult, onFailure?)` drops the answer of a request a later `run` or `cancel()` overtook.
+`run` hands a request's answer or failure to its callbacks unless a later `run` or `cancel` overtook it.
 
-- `onResult` gets the answer, `onFailure` the failure of the latest request, neither runs for an overtaken one
-- `run` resolves whether `onResult` ran. Without `onFailure` it rejects with the request's failure, overtaken or not
+`run` resolves whether `onResult` ran. Without `onFailure` it rejects with the request's failure, overtaken or not.

@@ -1,6 +1,4 @@
-// A question about a passage, answered at the passage: by a hidden thread of its own (`open`), so the chat is untouched.
-// - `forkOf` opens it as a fork of a chat, as `/btw` does; a task's changes open a reading one in the task's folder
-// - Every further question goes to the same fork; closing the card or its view deletes it, also while it is still being made
+// A question about a passage and its answer beside it, given by a hidden thread so that the chat stays untouched.
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -17,9 +15,10 @@ function questionText({ document, text, lines, page }: SelectedPassage, question
   return `About this passage of ${document.name}${place && ` (${place})`}:\n\n${quote}\n\n${question}`
 }
 
-/** Forks the chat `threadId` answers, which a document's may have to open first. */
+/** An `open` for `ThreadAsk` that forks the chat `threadId` names. */
 export const forkOf = (threadId: () => Promise<string>) => () => threadId().then(postSideQuestion)
 
+/** Every question goes to the one thread `open` makes, which is deleted once the card closes. */
 export function ThreadAsk({ passage, isHidden, onClose, open }: AskProps & { open: () => Promise<ThreadSummary> }) {
   const [fork, setFork] = useState<ThreadSummary | null>(null)
   const [transcript, setTranscript] = useState<Transcript | undefined>()
@@ -35,7 +34,7 @@ export function ThreadAsk({ passage, isHidden, onClose, open }: AskProps & { ope
     return () => releases.forEach((release) => release())
   }, [fork])
 
-  // Best effort: a fork left behind is in no thread list
+  // A failed delete goes unshown: the fork left behind is in no thread list
   const drop = () => {
     made.current?.then((target) => deleteThread(target.threadId)).catch(() => {})
     made.current = null

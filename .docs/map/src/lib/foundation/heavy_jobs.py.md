@@ -34,23 +34,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HeavyJobsEnvironmentError`](#interface-HeavyJobsEnvironmentError) | class | ×1 | ×1 | The environment of the heavy jobs is missing or outdated, the message says how to install it. | `src/lib/foundation/heavy_jobs.py:43-44` |
-| [`MAIN_CHECKOUT_VARIABLE`](#interface-MAIN_CHECKOUT_VARIABLE) | constant | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:32` |
-| [`cancel_jobs`](#interface-cancel_jobs) | function | ×1 | ×1 | Stop every running job and refuse new ones until `reset_cancel`. | `src/lib/foundation/heavy_jobs.py:59-64` |
-| [`reset_cancel`](#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:67-68` |
-| [`run_heavy_job`](#interface-run_heavy_job) | function | ×1 | ×1 | Run *program* of `src/heavy_jobs/`, which writes the file *result*; raises `HeavyJobFailedError` when it does not. | `src/lib/foundation/heavy_jobs.py:130-164` |
-| [`should_cancel`](#interface-should_cancel) | function | ×1 | ×1 | True once shutdown has requested cancellation of running jobs. | `src/lib/foundation/heavy_jobs.py:71-73` |
-| [`CHECKOUT`](#interface-CHECKOUT) | constant | ×0 | ×0 |  | `src/lib/foundation/heavy_jobs.py:29` |
-| [`HeavyJobFailedError`](#interface-HeavyJobFailedError) | class | ×0 | ×0 | A program failed or left no result, the message ends with the end of its *output*. | `src/lib/foundation/heavy_jobs.py:47-51` |
-| [`INSTALL_COMMAND`](#interface-INSTALL_COMMAND) | constant | ×0 | ×0 |  | `src/lib/foundation/heavy_jobs.py:31` |
-| [`PROJECT`](#interface-PROJECT) | constant | ×0 | ×0 |  | `src/lib/foundation/heavy_jobs.py:30` |
-| [`environment_error`](#interface-environment_error) | function | ×0 | ×0 | What keeps a job from starting now. None also while an install is under way: a job started now waits for it. | `src/lib/foundation/heavy_jobs.py:119-127` |
-| [`heavy_jobs_python`](#interface-heavy_jobs_python) | function | ×0 | ×0 | The Python of the environment the heavy jobs run in, raises `HeavyJobsEnvironmentError` without a current one. | `src/lib/foundation/heavy_jobs.py:102-116` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/foundation/heavy_jobs.py:27` |
+| [`HeavyJobsEnvironmentError`](#interface-HeavyJobsEnvironmentError) | class | ×1 | ×1 | The environment of the heavy jobs is missing or outdated, the message says how to install it. | `src/lib/foundation/heavy_jobs.py:38-39` |
+| [`MAIN_CHECKOUT_VARIABLE`](#interface-MAIN_CHECKOUT_VARIABLE) | constant | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:27` |
+| [`cancel_jobs`](#interface-cancel_jobs) | function | ×1 | ×1 | Stop every running job and refuse new ones until `reset_cancel`. | `src/lib/foundation/heavy_jobs.py:54-59` |
+| [`reset_cancel`](#interface-reset_cancel) | function | ×1 | ×1 |  | `src/lib/foundation/heavy_jobs.py:62-63` |
+| [`run_heavy_job`](#interface-run_heavy_job) | function | ×1 | ×1 | Run *program* of `src/heavy_jobs/`, `HeavyJobFailedError` when it fails or does not write the file *result*. | `src/lib/foundation/heavy_jobs.py:125-162` |
+| [`should_cancel`](#interface-should_cancel) | function | ×1 | ×1 | Whether `cancel_jobs` ran and no `reset_cancel` since. | `src/lib/foundation/heavy_jobs.py:66-68` |
+| [`CHECKOUT`](#interface-CHECKOUT) | constant | ×0 | ×0 |  | `src/lib/foundation/heavy_jobs.py:23` |
+| [`HeavyJobFailedError`](#interface-HeavyJobFailedError) | class | ×0 | ×0 | A program failed or left no result, the message ends with the end of its *output*. | `src/lib/foundation/heavy_jobs.py:42-46` |
+| [`INSTALL_COMMAND`](#interface-INSTALL_COMMAND) | constant | ×0 | ×0 |  | `src/lib/foundation/heavy_jobs.py:25` |
+| [`PROJECT`](#interface-PROJECT) | constant | ×0 | ×0 |  | `src/lib/foundation/heavy_jobs.py:24` |
+| [`environment_error`](#interface-environment_error) | function | ×0 | ×0 | What keeps a job from starting now. None also while an install is under way, for which a job waits. | `src/lib/foundation/heavy_jobs.py:114-122` |
+| [`heavy_jobs_python`](#interface-heavy_jobs_python) | function | ×0 | ×0 | The Python that runs the heavy jobs, `HeavyJobsEnvironmentError` without a current environment. | `src/lib/foundation/heavy_jobs.py:97-111` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/foundation/heavy_jobs.py:21` |
 
 <a id="interface-HeavyJobsEnvironmentError"></a>
 
-**`HeavyJobsEnvironmentError`** · `src/lib/foundation/heavy_jobs.py:43-44` · class · ×1 files · ×1 uses
+**`HeavyJobsEnvironmentError`** · `src/lib/foundation/heavy_jobs.py:38-39` · class · ×1 files · ×1 uses
 
 ```python
 class HeavyJobsEnvironmentError(RuntimeError)
@@ -60,7 +60,7 @@ The environment of the heavy jobs is missing or outdated, the message says how t
 
 <a id="interface-MAIN_CHECKOUT_VARIABLE"></a>
 
-**`MAIN_CHECKOUT_VARIABLE`** · `src/lib/foundation/heavy_jobs.py:32` · constant · ×1 files · ×1 uses
+**`MAIN_CHECKOUT_VARIABLE`** · `src/lib/foundation/heavy_jobs.py:27` · constant · ×1 files · ×1 uses
 
 ```python
 MAIN_CHECKOUT_VARIABLE
@@ -68,7 +68,7 @@ MAIN_CHECKOUT_VARIABLE
 
 <a id="interface-cancel_jobs"></a>
 
-**`cancel_jobs`** · `src/lib/foundation/heavy_jobs.py:59-64` · function · ×1 files · ×1 uses
+**`cancel_jobs`** · `src/lib/foundation/heavy_jobs.py:54-59` · function · ×1 files · ×1 uses
 
 ```python
 def cancel_jobs() -> None
@@ -78,7 +78,7 @@ Stop every running job and refuse new ones until `reset_cancel`.
 
 <a id="interface-reset_cancel"></a>
 
-**`reset_cancel`** · `src/lib/foundation/heavy_jobs.py:67-68` · function · ×1 files · ×1 uses
+**`reset_cancel`** · `src/lib/foundation/heavy_jobs.py:62-63` · function · ×1 files · ×1 uses
 
 ```python
 def reset_cancel() -> None
@@ -86,7 +86,7 @@ def reset_cancel() -> None
 
 <a id="interface-run_heavy_job"></a>
 
-**`run_heavy_job`** · `src/lib/foundation/heavy_jobs.py:130-164` · function · ×1 files · ×1 uses
+**`run_heavy_job`** · `src/lib/foundation/heavy_jobs.py:125-162` · function · ×1 files · ×1 uses
 
 ```python
 async def run_heavy_job(
@@ -97,21 +97,23 @@ async def run_heavy_job(
 ) -> None
 ```
 
-Run *program* of `src/heavy_jobs/`, which writes the file *result*; raises `HeavyJobFailedError` when it does not.
+Run *program* of `src/heavy_jobs/`, `HeavyJobFailedError` when it fails or does not write the file *result*.
+
+The program and what it started end with the call, also when that is cancelled.
 
 <a id="interface-should_cancel"></a>
 
-**`should_cancel`** · `src/lib/foundation/heavy_jobs.py:71-73` · function · ×1 files · ×1 uses
+**`should_cancel`** · `src/lib/foundation/heavy_jobs.py:66-68` · function · ×1 files · ×1 uses
 
 ```python
 def should_cancel() -> bool
 ```
 
-True once shutdown has requested cancellation of running jobs.
+Whether `cancel_jobs` ran and no `reset_cancel` since.
 
 <a id="interface-CHECKOUT"></a>
 
-**`CHECKOUT`** · `src/lib/foundation/heavy_jobs.py:29` · constant · ×0 files · ×0 uses
+**`CHECKOUT`** · `src/lib/foundation/heavy_jobs.py:23` · constant · ×0 files · ×0 uses
 
 ```python
 CHECKOUT
@@ -119,7 +121,7 @@ CHECKOUT
 
 <a id="interface-HeavyJobFailedError"></a>
 
-**`HeavyJobFailedError`** · `src/lib/foundation/heavy_jobs.py:47-51` · class · ×0 files · ×0 uses
+**`HeavyJobFailedError`** · `src/lib/foundation/heavy_jobs.py:42-46` · class · ×0 files · ×0 uses
 
 ```python
 class HeavyJobFailedError(RuntimeError)
@@ -129,7 +131,7 @@ A program failed or left no result, the message ends with the end of its *output
 
 <a id="interface-INSTALL_COMMAND"></a>
 
-**`INSTALL_COMMAND`** · `src/lib/foundation/heavy_jobs.py:31` · constant · ×0 files · ×0 uses
+**`INSTALL_COMMAND`** · `src/lib/foundation/heavy_jobs.py:25` · constant · ×0 files · ×0 uses
 
 ```python
 INSTALL_COMMAND
@@ -137,7 +139,7 @@ INSTALL_COMMAND
 
 <a id="interface-PROJECT"></a>
 
-**`PROJECT`** · `src/lib/foundation/heavy_jobs.py:30` · constant · ×0 files · ×0 uses
+**`PROJECT`** · `src/lib/foundation/heavy_jobs.py:24` · constant · ×0 files · ×0 uses
 
 ```python
 PROJECT
@@ -145,27 +147,27 @@ PROJECT
 
 <a id="interface-environment_error"></a>
 
-**`environment_error`** · `src/lib/foundation/heavy_jobs.py:119-127` · function · ×0 files · ×0 uses
+**`environment_error`** · `src/lib/foundation/heavy_jobs.py:114-122` · function · ×0 files · ×0 uses
 
 ```python
 def environment_error() -> HeavyJobsEnvironmentError | None
 ```
 
-What keeps a job from starting now. None also while an install is under way: a job started now waits for it.
+What keeps a job from starting now. None also while an install is under way, for which a job waits.
 
 <a id="interface-heavy_jobs_python"></a>
 
-**`heavy_jobs_python`** · `src/lib/foundation/heavy_jobs.py:102-116` · function · ×0 files · ×0 uses
+**`heavy_jobs_python`** · `src/lib/foundation/heavy_jobs.py:97-111` · function · ×0 files · ×0 uses
 
 ```python
 def heavy_jobs_python(check_timeout_seconds: float | None = None) -> Path
 ```
 
-The Python of the environment the heavy jobs run in, raises `HeavyJobsEnvironmentError` without a current one.
+The Python that runs the heavy jobs, `HeavyJobsEnvironmentError` without a current environment.
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/foundation/heavy_jobs.py:27` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/foundation/heavy_jobs.py:21` · constant · ×0 files · ×0 uses
 
 ```python
 log

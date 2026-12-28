@@ -1,12 +1,11 @@
-// A branch's diff as a view works with it: `useBranchDiff` loads its files from the caller's read (parsed by ./branchPatch),
-// `useBranchReview` runs the review comments on them (./useReviewSession). The caller owns where the diff comes from and who
-// receives the review.
+// Loads a branch's diff from the caller's read and runs the review comments on it.
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
 import type { BranchChanges } from "@/lib/domain/files"
 import { errorMessage } from "@/lib/utils"
 import { parseBranchDiff, type BranchDiffFile } from "./branchPatch"
+import type { StoredReviewNotes } from "./review"
 import { useReviewSession, type ReviewTarget } from "./useReviewSession"
 import type { FilePatch } from "./useRootDiff"
 
@@ -15,9 +14,8 @@ const NO_FILES: BranchDiffFile[] = []
 /**
  * The files of the diff `read` answers, undefined until the first answer.
  *
- * - Read only while `isEnabled`: when first enabled and whenever `revision` differs from the one read last
- * - The files read last stay held while disabled and until the new ones arrive
- * - `read` has to keep its identity: a new one is another diff, read at once, and the files of the former one are dropped
+ * - Reads only while `isEnabled`, and again when `revision` changed; the files read last stay until the new ones arrive
+ * - `read` must keep its identity: a new one means another diff
  */
 export function useBranchDiff(read: () => Promise<BranchChanges>, revision: string | number, isEnabled: boolean): { files: BranchDiffFile[] | undefined; error: string } {
   const [files, setFiles] = useState<BranchDiffFile[]>()
@@ -55,10 +53,10 @@ export function useBranchDiff(read: () => Promise<BranchChanges>, revision: stri
   return { files, error }
 }
 
-/** The review of `files` as the diff views take it: comments kept under `key`, sent to `target`. */
-export function useBranchReview(key: string, files: BranchDiffFile[] | undefined, target: ReviewTarget) {
+/** The review of `files` as the diff views take it: the comments `storedNotes` holds, sent to `target`. */
+export function useBranchReview(storedNotes: StoredReviewNotes, files: BranchDiffFile[] | undefined, target: ReviewTarget) {
   const shownFiles = files ?? NO_FILES
   const patches = useMemo<Record<string, FilePatch>>(() => Object.fromEntries(shownFiles.map((file) => [file.path, file.patch])), [shownFiles])
-  const session = useReviewSession(key, target, shownFiles, patches)
+  const session = useReviewSession(storedNotes, target, shownFiles, patches)
   return { ...session, patches, canSend: target.canSend }
 }

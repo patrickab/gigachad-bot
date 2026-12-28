@@ -43,14 +43,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDiffNeovim`](#interface-useDiffNeovim) | function | ×1 | ×1 | Edit one changed file of `root` in Neovim against HEAD; `onReturn` runs when the editor closes. | `src/frontend/features/editor/diff/useDiffNeovim.ts:11-56` |
+| [`useDiffNeovim`](#interface-useDiffNeovim) | function | ×1 | ×1 | `onReturn` runs when the editor closes. | `src/frontend/features/editor/diff/useDiffNeovim.ts:10-54` |
 
 <a id="interface-useDiffNeovim"></a>
 
-**`useDiffNeovim`** · `src/frontend/features/editor/diff/useDiffNeovim.ts:11-56` · function · ×1 files · ×1 uses
+**`useDiffNeovim`** · `src/frontend/features/editor/diff/useDiffNeovim.ts:10-54` · function · ×1 files · ×1 uses
 
 ```ts
 export function useDiffNeovim(root: string, onReturn: () => void)
 ```
 
-Edit one changed file of `root` in Neovim against HEAD; `onReturn` runs when the editor closes.
+`onReturn` runs when the editor closes.

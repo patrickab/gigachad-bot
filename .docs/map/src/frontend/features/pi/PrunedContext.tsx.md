@@ -47,26 +47,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`holdInPlace`](#interface-holdInPlace) | function | ×3 | ×3 | Keeps `element` at its place on screen while content above it opens or closes, by moving its scroll container frame by… | `src/frontend/features/pi/PrunedContext.tsx:211-229` |
-| [`PrunedBox`](#interface-PrunedBox) | function | ×1 | ×4 | Pruned calls brought back while their summary is open: one dashed box per run. | `src/frontend/features/pi/PrunedContext.tsx:280-287` |
-| [`PrunedProvider`](#interface-PrunedProvider) | function | ×1 | ×2 |  | `src/frontend/features/pi/PrunedContext.tsx:174-176` |
-| [`PrunedState`](#interface-PrunedState) | interface | ×1 | ×3 | A pruned call as an answer shows it: hidden while its summary is closed, boxed while open. | `src/frontend/features/pi/PrunedContext.tsx:129-131` |
-| [`PrunedStore`](#interface-PrunedStore) | interface | ×1 | ×1 |  | `src/frontend/features/pi/PrunedContext.tsx:133-142` |
-| [`PrunedSummaryRow`](#interface-PrunedSummaryRow) | function | ×1 | ×1 | The row where a prune ran: one line while closed; open, its text and a jump to its calls, which reappear in place. | `src/frontend/features/pi/PrunedContext.tsx:232-277` |
-| [`contextTokensLabel`](#interface-contextTokensLabel) | function | ×1 | ×1 | `~12k → 800 tok`: the context before and after, both estimated. After is `keptChars` at 4 characters per token; before… | `src/frontend/features/pi/PrunedContext.tsx:69-74` |
-| [`createPrunedStore`](#interface-createPrunedStore) | function | ×1 | ×1 |  | `src/frontend/features/pi/PrunedContext.tsx:144-170` |
-| [`prunedIndex`](#interface-prunedIndex) | function | ×1 | ×1 | Every pruned call and every summary of the transcript's `turns`, with the answers (turns) its calls sit in. | `src/frontend/features/pi/PrunedContext.tsx:82-126` |
-| [`toolCallChars`](#interface-toolCallChars) | function | ×1 | ×1 | Characters a tool call sent the model: its arguments and its result. | `src/frontend/features/pi/PrunedContext.tsx:77-79` |
-| [`usePrunedStates`](#interface-usePrunedStates) | function | ×1 | ×1 | The pruned state of `callIds`, by call id; calls that were never pruned are absent. The snapshot is a string of only… | `src/frontend/features/pi/PrunedContext.tsx:182-203` |
-| [`PrunedCall`](#interface-PrunedCall) | interface | ×0 | ×0 | A pruned call: the item id of the summary that replaced it. | `src/frontend/features/pi/PrunedContext.tsx:30-32` |
-| [`PrunedIndex`](#interface-PrunedIndex) | interface | ×0 | ×0 |  | `src/frontend/features/pi/PrunedContext.tsx:50-53` |
-| [`PrunedItem`](#interface-PrunedItem) | type | ×0 | ×0 |  | `src/frontend/features/pi/PrunedContext.tsx:19` |
-| [`PrunedSummaryInfo`](#interface-PrunedSummaryInfo) | interface | ×0 | ×0 |  | `src/frontend/features/pi/PrunedContext.tsx:34-48` |
-| [`cleanSummary`](#interface-cleanSummary) | function | ×0 | ×0 | The summary's own text: pi-context-prune wraps it in a tag, heads it with its range and older ones end in a refs footer. | `src/frontend/features/pi/PrunedContext.tsx:61-63` |
+| [`holdInPlace`](#interface-holdInPlace) | function | ×3 | ×3 | Keeps `element` at its place on screen while content above it opens or closes, by moving its scroll container frame by… | `src/frontend/features/pi/PrunedContext.tsx:187-205` |
+| [`PrunedBox`](#interface-PrunedBox) | function | ×1 | ×4 |  | `src/frontend/features/pi/PrunedContext.tsx:255-262` |
+| [`PrunedProvider`](#interface-PrunedProvider) | function | ×1 | ×2 |  | `src/frontend/features/pi/PrunedContext.tsx:151-153` |
+| [`PrunedState`](#interface-PrunedState) | interface | ×1 | ×3 | A pruned call as an answer shows it: hidden while its summary is closed, boxed while open. | `src/frontend/features/pi/PrunedContext.tsx:105-108` |
+| [`PrunedStore`](#interface-PrunedStore) | interface | ×1 | ×1 |  | `src/frontend/features/pi/PrunedContext.tsx:110-119` |
+| [`PrunedSummaryRow`](#interface-PrunedSummaryRow) | function | ×1 | ×1 | The row where a prune ran: open, it shows the summary with a jump to its calls. | `src/frontend/features/pi/PrunedContext.tsx:208-253` |
+| [`contextTokensLabel`](#interface-contextTokensLabel) | function | ×1 | ×1 | The estimated context before and after, as `~12k → 800 tok`; "" when nothing is known. | `src/frontend/features/pi/PrunedContext.tsx:46-51` |
+| [`createPrunedStore`](#interface-createPrunedStore) | function | ×1 | ×1 |  | `src/frontend/features/pi/PrunedContext.tsx:121-147` |
+| [`prunedIndex`](#interface-prunedIndex) | function | ×1 | ×1 |  | `src/frontend/features/pi/PrunedContext.tsx:58-102` |
+| [`toolCallChars`](#interface-toolCallChars) | function | ×1 | ×1 | Characters a tool call sent the model: its arguments and its result. | `src/frontend/features/pi/PrunedContext.tsx:54-56` |
+| [`usePrunedStates`](#interface-usePrunedStates) | function | ×1 | ×1 | The state of the pruned ones among `callIds`, by call id. Re-renders only when one of these calls changes. | `src/frontend/features/pi/PrunedContext.tsx:158-179` |
+| [`PrunedIndex`](#interface-PrunedIndex) | interface | ×0 | ×0 |  | `src/frontend/features/pi/PrunedContext.tsx:36-41` |
+| [`PrunedItem`](#interface-PrunedItem) | type | ×0 | ×0 |  | `src/frontend/features/pi/PrunedContext.tsx:12` |
+| [`PrunedSummaryInfo`](#interface-PrunedSummaryInfo) | interface | ×0 | ×0 |  | `src/frontend/features/pi/PrunedContext.tsx:21-34` |
 
 <a id="interface-holdInPlace"></a>
 
-**`holdInPlace`** · `src/frontend/features/pi/PrunedContext.tsx:211-229` · function · ×3 files · ×3 uses
+**`holdInPlace`** · `src/frontend/features/pi/PrunedContext.tsx:187-205` · function · ×3 files · ×3 uses
 
 ```tsx
 export function holdInPlace(element: HTMLElement)
@@ -77,17 +75,15 @@ frame until the layout settles; a wheel, touch or key of the reader ends it.
 
 <a id="interface-PrunedBox"></a>
 
-**`PrunedBox`** · `src/frontend/features/pi/PrunedContext.tsx:280-287` · function · ×1 files · ×4 uses
+**`PrunedBox`** · `src/frontend/features/pi/PrunedContext.tsx:255-262` · function · ×1 files · ×4 uses
 
 ```tsx
 export function PrunedBox({ callIds, children }: { callIds: string[]; children: ReactNode })
 ```
 
-Pruned calls brought back while their summary is open: one dashed box per run.
-
 <a id="interface-PrunedProvider"></a>
 
-**`PrunedProvider`** · `src/frontend/features/pi/PrunedContext.tsx:174-176` · function · ×1 files · ×2 uses
+**`PrunedProvider`** · `src/frontend/features/pi/PrunedContext.tsx:151-153` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PrunedProvider({ store, children }: { store: PrunedStore; children: ReactNode })
@@ -95,17 +91,17 @@ export function PrunedProvider({ store, children }: { store: PrunedStore; childr
 
 <a id="interface-PrunedState"></a>
 
-**`PrunedState`** · `src/frontend/features/pi/PrunedContext.tsx:129-131` · interface · ×1 files · ×3 uses
+**`PrunedState`** · `src/frontend/features/pi/PrunedContext.tsx:105-108` · interface · ×1 files · ×3 uses
 
 ```tsx
-export interface PrunedState extends PrunedCall
+export interface PrunedState
 ```
 
 A pruned call as an answer shows it: hidden while its summary is closed, boxed while open.
 
 <a id="interface-PrunedStore"></a>
 
-**`PrunedStore`** · `src/frontend/features/pi/PrunedContext.tsx:133-142` · interface · ×1 files · ×1 uses
+**`PrunedStore`** · `src/frontend/features/pi/PrunedContext.tsx:110-119` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface PrunedStore
@@ -113,28 +109,27 @@ export interface PrunedStore
 
 <a id="interface-PrunedSummaryRow"></a>
 
-**`PrunedSummaryRow`** · `src/frontend/features/pi/PrunedContext.tsx:232-277` · function · ×1 files · ×1 uses
+**`PrunedSummaryRow`** · `src/frontend/features/pi/PrunedContext.tsx:208-253` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PrunedSummaryRow({ item }: { item: PrunedItem })
 ```
 
-The row where a prune ran: one line while closed; open, its text and a jump to its calls, which reappear in place.
+The row where a prune ran: open, it shows the summary with a jump to its calls.
 
 <a id="interface-contextTokensLabel"></a>
 
-**`contextTokensLabel`** · `src/frontend/features/pi/PrunedContext.tsx:69-74` · function · ×1 files · ×1 uses
+**`contextTokensLabel`** · `src/frontend/features/pi/PrunedContext.tsx:46-51` · function · ×1 files · ×1 uses
 
 ```tsx
 export function contextTokensLabel(freedTokens: number | null, freedChars: number, keptChars: number): string
 ```
 
-`~12k → 800 tok`: the context before and after, both estimated. After is `keptChars` at 4 characters per token; before adds
-the freed tokens as reported, else `freedChars` at that rate. "" when nothing is known.
+The estimated context before and after, as `~12k → 800 tok`; "" when nothing is known.
 
 <a id="interface-createPrunedStore"></a>
 
-**`createPrunedStore`** · `src/frontend/features/pi/PrunedContext.tsx:144-170` · function · ×1 files · ×1 uses
+**`createPrunedStore`** · `src/frontend/features/pi/PrunedContext.tsx:121-147` · function · ×1 files · ×1 uses
 
 ```tsx
 export function createPrunedStore(): PrunedStore
@@ -142,17 +137,15 @@ export function createPrunedStore(): PrunedStore
 
 <a id="interface-prunedIndex"></a>
 
-**`prunedIndex`** · `src/frontend/features/pi/PrunedContext.tsx:82-126` · function · ×1 files · ×1 uses
+**`prunedIndex`** · `src/frontend/features/pi/PrunedContext.tsx:58-102` · function · ×1 files · ×1 uses
 
 ```tsx
 export function prunedIndex(turns: readonly { items: readonly ThreadItem[] }[]): PrunedIndex
 ```
 
-Every pruned call and every summary of the transcript's `turns`, with the answers (turns) its calls sit in.
-
 <a id="interface-toolCallChars"></a>
 
-**`toolCallChars`** · `src/frontend/features/pi/PrunedContext.tsx:77-79` · function · ×1 files · ×1 uses
+**`toolCallChars`** · `src/frontend/features/pi/PrunedContext.tsx:54-56` · function · ×1 files · ×1 uses
 
 ```tsx
 export function toolCallChars(item: Extract<ThreadItem, { kind: "toolCall" }>): number
@@ -162,28 +155,17 @@ Characters a tool call sent the model: its arguments and its result.
 
 <a id="interface-usePrunedStates"></a>
 
-**`usePrunedStates`** · `src/frontend/features/pi/PrunedContext.tsx:182-203` · function · ×1 files · ×1 uses
+**`usePrunedStates`** · `src/frontend/features/pi/PrunedContext.tsx:158-179` · function · ×1 files · ×1 uses
 
 ```tsx
 export function usePrunedStates(callIds: readonly string[]): ReadonlyMap<string, PrunedState>
 ```
 
-The pruned state of `callIds`, by call id; calls that were never pruned are absent. The snapshot is a string of only these
-calls' states, so a prune or a toggle elsewhere leaves this answer's render alone.
-
-<a id="interface-PrunedCall"></a>
-
-**`PrunedCall`** · `src/frontend/features/pi/PrunedContext.tsx:30-32` · interface · ×0 files · ×0 uses
-
-```tsx
-export interface PrunedCall
-```
-
-A pruned call: the item id of the summary that replaced it.
+The state of the pruned ones among `callIds`, by call id. Re-renders only when one of these calls changes.
 
 <a id="interface-PrunedIndex"></a>
 
-**`PrunedIndex`** · `src/frontend/features/pi/PrunedContext.tsx:50-53` · interface · ×0 files · ×0 uses
+**`PrunedIndex`** · `src/frontend/features/pi/PrunedContext.tsx:36-41` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PrunedIndex
@@ -191,7 +173,7 @@ export interface PrunedIndex
 
 <a id="interface-PrunedItem"></a>
 
-**`PrunedItem`** · `src/frontend/features/pi/PrunedContext.tsx:19` · type · ×0 files · ×0 uses
+**`PrunedItem`** · `src/frontend/features/pi/PrunedContext.tsx:12` · type · ×0 files · ×0 uses
 
 ```tsx
 export type PrunedItem
@@ -199,18 +181,8 @@ export type PrunedItem
 
 <a id="interface-PrunedSummaryInfo"></a>
 
-**`PrunedSummaryInfo`** · `src/frontend/features/pi/PrunedContext.tsx:34-48` · interface · ×0 files · ×0 uses
+**`PrunedSummaryInfo`** · `src/frontend/features/pi/PrunedContext.tsx:21-34` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PrunedSummaryInfo
 ```
-
-<a id="interface-cleanSummary"></a>
-
-**`cleanSummary`** · `src/frontend/features/pi/PrunedContext.tsx:61-63` · function · ×0 files · ×0 uses
-
-```tsx
-export function cleanSummary(text: string): string
-```
-
-The summary's own text: pi-context-prune wraps it in a tag, heads it with its range and older ones end in a refs footer.

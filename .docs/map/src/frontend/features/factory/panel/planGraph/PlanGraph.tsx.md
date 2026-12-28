@@ -53,11 +53,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanGraph`](#interface-PlanGraph) | function | ×0 | ×0 | The plans of `shownPlanIds` with their waves and tasks. | `src/frontend/features/factory/panel/planGraph/PlanGraph.tsx:33-58` |
+| [`PlanGraph`](#interface-PlanGraph) | function | ×0 | ×0 | Fills its parent's box. | `src/frontend/features/factory/panel/planGraph/PlanGraph.tsx:30-55` |
 
 <a id="interface-PlanGraph"></a>
 
-**`PlanGraph`** · `src/frontend/features/factory/panel/planGraph/PlanGraph.tsx:33-58` · function · ×0 files · ×0 uses
+**`PlanGraph`** · `src/frontend/features/factory/panel/planGraph/PlanGraph.tsx:30-55` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PlanGraph({
@@ -65,4 +65,4 @@ export function PlanGraph({
 }: PlanGraphProps): ReactElement
 ```
 
-The plans of `shownPlanIds` with their waves and tasks.
+Fills its parent's box.

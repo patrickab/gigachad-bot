@@ -1,10 +1,4 @@
-// Leads the plan graph's connections through the borders of open cards: a wave can wait for a wave of another plan, while the shared
-// routing (components/diagram/useConnectionRoutes, `useFrameRoutes`) joins only cards of the same frame.
-// - Each border a connection crosses gets a port, a pair of tiny cards on both sides of it. The connection is routed in pieces from
-//   port to port, each within one frame, and drawn as one line: so it keeps clear of the cards in every frame it passes
-// - It leaves a frame on the right and enters one on the left, at the height of the wave it joins there: a straight way in where no card is between
-// - All connections of a wave share its port: they run as one line up to the border
-// Pure. Works with ./planGraphLayout, whose placed cards it takes, and ./PlanGraphSurface, which routes the pieces between the two calls.
+// Cuts plan graph connections at the borders of open cards, as routing joins only cards of one frame, and joins the pieces' routes.
 
 import type { NestableCard } from "@/components/diagram/nestedNodes"
 import type { DiagramConnection } from "@/components/diagram/useConnectionRoutes"
@@ -13,19 +7,18 @@ import type { PlacedCard } from "./planGraphLayout"
 import { partingPaths } from "./planGraphModel"
 
 export interface RoutablePieces {
-  /** The placed cards and the ports. */
+  /** The placed cards and a port on each side of every crossed border. */
   cards: NestableCard[]
-  /** Between cards of the same frame only. */
+  /** Each within one frame. */
   pieces: DiagramConnection[]
-  /** The pieces of each connection, from its source to its target. */
+  /** From source to target. */
   pieceIdsByConnection: ReadonlyMap<string, string[]>
 }
 
 type BorderSide = "left" | "right"
-/** Where the connections of `card` pass the border of `frame`, one of the cards around it. */
 interface Crossing { frame: PlacedCard; side: BorderSide; card: PlacedCard }
 
-/** Just large enough for the routing to attach a line. */
+// Just large enough for the routing to attach a line
 const PORT_SIZE = 1
 
 const crossingId = ({ frame, side, card }: Crossing) => `${side} of ${frame.id} for ${card.id}`
@@ -55,7 +48,7 @@ export function splitAtBorders(cards: readonly PlacedCard[], connections: readon
   return { cards: [...cards, ...portCards([...crossings.values()])], pieces: [...pieces.values()], pieceIdsByConnection }
 }
 
-/** The borders between a path's last card and the outside of its first one, the innermost first. */
+/** The innermost first. */
 function bordersAround(path: readonly PlacedCard[], side: BorderSide): Crossing[] {
   const card = path.at(-1)
   return card === undefined ? [] : path.slice(0, -1).reverse().map((frame) => ({ frame, side, card }))
@@ -76,7 +69,7 @@ function portCards(crossings: readonly Crossing[]): NestableCard[] {
   })
 }
 
-/** Each port at the middle of its card; where cards of several columns are level, the one next to the border keeps that height. */
+// Where cards of several columns are level, the one next to the border keeps its middle
 function portHeights(crossings: readonly Crossing[]): Map<Crossing, number> {
   const heights = new Map<Crossing, number>()
   const lowestByBorder = new Map<string, number>()
@@ -93,7 +86,7 @@ function portHeights(crossings: readonly Crossing[]): Map<Crossing, number> {
   return heights
 }
 
-/** The routes of the whole connections from those of their pieces; a connection with a piece missing is left out. */
+/** A connection with a piece missing is left out. */
 export function joinPieces(pieceIdsByConnection: RoutablePieces["pieceIdsByConnection"], pieceRoutes: Routes): Routes {
   const routes = new Map<string, Point[]>()
   for (const [id, pieceIds] of pieceIdsByConnection) {
@@ -103,5 +96,5 @@ export function joinPieces(pieceIdsByConnection: RoutablePieces["pieceIdsByConne
   return routes
 }
 
-/** Pieces meet level at a port: the line passes it without a corner. */
+// Pieces meet level at a port, so dropping both end points leaves no corner
 const joinedAtPort = (before: Point[], after: Point[]): Point[] => [...before.slice(0, -1), ...after.slice(1)]

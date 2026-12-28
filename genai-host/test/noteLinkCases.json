@@ -1,0 +1,14 @@
+[
+  { "name": "a link and one with its own text", "body": "See [[raft]] and [[paxos|the older one]].", "links": ["raft", "paxos"] },
+  { "name": "a link twice counts once", "body": "[[raft]], [[paxos]], [[raft|again]]", "links": ["raft", "paxos"] },
+  { "name": "spaces around the name do not count", "body": "[[ raft ]] [[two words | text]]", "links": ["raft", "two words"] },
+  { "name": "names with other characters", "body": "[[c++ (basics)]] [[über-größe]] [[50%]]", "links": ["c++ (basics)", "über-größe", "50%"] },
+  { "name": "no name or a line break is no link", "body": "[[]] [[two\nlines]] [[|text]] [raft]", "links": [] },
+  { "name": "code in a line", "body": "`[[raft]]` and ``a ` [[raft]]`` but [[paxos]]", "links": ["paxos"] },
+  { "name": "a single backtick is no code", "body": "a ` before [[raft]]", "links": ["raft"] },
+  { "name": "a fenced block", "body": "```mermaid\nA[[raft]]\n```\n[[paxos]]", "links": ["paxos"] },
+  { "name": "a fence of tildes that holds backticks", "body": "text\n~~~\n```\n[[raft]]\n~~~\n[[paxos]]", "links": ["paxos"] },
+  { "name": "a longer fence that holds a shorter one", "body": "````\n```\n[[raft]]\n```\n````\n[[paxos]]", "links": ["paxos"] },
+  { "name": "an unclosed fence runs to the end", "body": "[[paxos]]\n```\n[[raft]]\n\n[[raft]]", "links": ["paxos"] },
+  { "name": "backticks within a line open no block", "body": "text ``` text\n[[raft]]", "links": ["raft"] }
+]

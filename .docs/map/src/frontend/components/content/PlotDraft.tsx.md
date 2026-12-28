@@ -1,6 +1,6 @@
 # `src/frontend/components/content/PlotDraft.tsx`
 
-The draft of a plot as the image its model got (tool `show_plot`), in the call that drew it; the whole image opens in a…
+A plot draft as the image the model saw, kept small; a click opens the full image in a new tab.
 
 ## Directory
 
@@ -19,11 +19,11 @@ The draft of a plot as the image its model got (tool `show_plot`), in the call t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlotDraft`](#interface-PlotDraft) | function | ×2 | ×2 |  | `src/frontend/components/content/PlotDraft.tsx:7-13` |
+| [`PlotDraft`](#interface-PlotDraft) | function | ×2 | ×2 |  | `src/frontend/components/content/PlotDraft.tsx:6-12` |
 
 <a id="interface-PlotDraft"></a>
 
-**`PlotDraft`** · `src/frontend/components/content/PlotDraft.tsx:7-13` · function · ×2 files · ×2 uses
+**`PlotDraft`** · `src/frontend/components/content/PlotDraft.tsx:6-12` · function · ×2 files · ×2 uses
 
 ```tsx
 export function PlotDraft({ url, name }: { url: string; name: string })

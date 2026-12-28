@@ -27,6 +27,9 @@ Facts:
 - A tool that throws becomes an error result for the model, not a protocol error
 - A fixed-token call must name its session, in the call's `_meta` or in the `Harness-Bridge-Session` header
 - Tool input is not checked against the tool's schema
+- A client with a fixed token that names its session only per call in `_meta`, not in the header, can wait up to 2 s on a marked call: its `initialize` and `tools/list` ids are not counted in that session's order
+- A request naming no session enters no call order, because clients sharing a fixed token could otherwise release each other's calls too early
+- A cancellation aborts nothing when two processes of one session use the same request id at once
 
 ## Directory
 
@@ -47,14 +50,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`McpServerSide`](#interface-McpServerSide) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/mcp.ts:44-54` |
-| [`RunningCalls`](#interface-RunningCalls) | class | ×1 | ×1 | The tool calls running on one tool server, by who may cancel them: token, session and JSON-RPC request id. | `packages/harness-bridge/src/tools/mcp.ts:57-84` |
-| [`handleMcpRequest`](#interface-handleMcpRequest) | function | ×1 | ×1 | Answers one `/mcp` request of an authenticated caller. | `packages/harness-bridge/src/tools/mcp.ts:93-103` |
-| [`McpCaller`](#interface-McpCaller) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/mcp.ts:35-42` |
+| [`McpServerSide`](#interface-McpServerSide) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/mcp.ts:29-39` |
+| [`RunningCalls`](#interface-RunningCalls) | class | ×1 | ×1 | The tool calls running on one tool server, across its HTTP requests: a cancel arrives as a request of its own. | `packages/harness-bridge/src/tools/mcp.ts:42-70` |
+| [`handleMcpRequest`](#interface-handleMcpRequest) | function | ×1 | ×1 |  | `packages/harness-bridge/src/tools/mcp.ts:78-88` |
+| [`McpCaller`](#interface-McpCaller) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/mcp.ts:22-27` |
 
 <a id="interface-McpServerSide"></a>
 
-**`McpServerSide`** · `packages/harness-bridge/src/tools/mcp.ts:44-54` · type · ×1 files · ×1 uses
+**`McpServerSide`** · `packages/harness-bridge/src/tools/mcp.ts:29-39` · type · ×1 files · ×1 uses
 
 ```ts
 export type McpServerSide
@@ -62,27 +65,25 @@ export type McpServerSide
 
 <a id="interface-RunningCalls"></a>
 
-**`RunningCalls`** · `packages/harness-bridge/src/tools/mcp.ts:57-84` · class · ×1 files · ×1 uses
+**`RunningCalls`** · `packages/harness-bridge/src/tools/mcp.ts:42-70` · class · ×1 files · ×1 uses
 
 ```ts
 export class RunningCalls
 ```
 
-The tool calls running on one tool server, by who may cancel them: token, session and JSON-RPC request id.
+The tool calls running on one tool server, across its HTTP requests: a cancel arrives as a request of its own.
 
 <a id="interface-handleMcpRequest"></a>
 
-**`handleMcpRequest`** · `packages/harness-bridge/src/tools/mcp.ts:93-103` · function · ×1 files · ×1 uses
+**`handleMcpRequest`** · `packages/harness-bridge/src/tools/mcp.ts:78-88` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handleMcpRequest(request: Request, caller: McpCaller, side: McpServerSide): Promise<Response>
 ```
 
-Answers one `/mcp` request of an authenticated caller.
-
 <a id="interface-McpCaller"></a>
 
-**`McpCaller`** · `packages/harness-bridge/src/tools/mcp.ts:35-42` · type · ×0 files · ×0 uses
+**`McpCaller`** · `packages/harness-bridge/src/tools/mcp.ts:22-27` · type · ×0 files · ×0 uses
 
 ```ts
 export type McpCaller

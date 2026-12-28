@@ -1,31 +1,25 @@
-// Draws a factory card (contract `cards`), the collapsible event of the agent factory about a task, wave or plan, as parsed by
-// ./factoryCard.
-// - A card's `cost` is in cents, a specification's in dollars
-// - A merged wave's summary (a text) shows whole whether the card is open or not; a plan's (sections) only in the open card
-// - The specification list aligns by CSS subgrid through every wrapper: an element added between list and cells breaks it
+// Draws a factory card, the collapsible event of the agent factory about a task, wave or plan.
 "use client"
 
 import type { ReactNode } from "react"
 import { Factory } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
-import { Disclosure } from "@/components/ui/Disclosure"
+import { Disclosure, StaticRow } from "@/components/ui/Disclosure"
 import { compactStateLabel, formatCost, formatDuration } from "@/lib/domain/factory"
 import { SEVERITIES, cardBody, splitConventionalTitle, cardPoints, type FactoryCard as Card, type FactoryCardPoints, type FactoryCardChange, type FactoryCardFinding, type FactoryCardRow, type FactoryCardSection, type FactoryCardSpecification, type FactoryCardTask, type FindingSeverity } from "./factoryCard"
 import { WaveSummary } from "./FactoryNoticeRows"
 
 interface FactoryCardProps {
   card: Card
-  /** Opens a finding's file, at its line when it names one. */
   onOpenFile?: (path: string, line?: number) => void
-  /** Controls at the title row's right (`Disclosure` actions): the view switch, a decision's link. */
+  /** Controls at the title row's right. */
   actions?: ReactNode
   className?: string
 }
 
 const countLabel = (severity: FindingSeverity, count: number) => `${count} ${severity === "blocker" && count !== 1 ? "blockers" : severity}`
 
-/** The title row's facts at its right: tag, state, `done/total`, cost, time. */
-function meta(card: Card): string {
+function titleFacts(card: Card): string {
   return [
     card.tag,
     card.state && (card.kind === "task" ? compactStateLabel(card.state) : card.state),
@@ -35,7 +29,6 @@ function meta(card: Card): string {
   ].filter(Boolean).join(" · ")
 }
 
-/** The non-null counts of a card's points, e.g. `2 fixed · 1 left · 3 open · 5 open in the plan`. */
 function pointsLine({ fixed, left, open, planOpen }: FactoryCardPoints): string {
   return [
     fixed !== null && `${fixed} fixed`,
@@ -64,7 +57,6 @@ function FindingItem({ finding, onOpenFile }: { finding: FactoryCardFinding; onO
   )
 }
 
-/** The findings of one severity behind a collapsed count. */
 function FindingGroup({ severity, findings, onOpenFile }: { severity: FindingSeverity; findings: FactoryCardFinding[]; onOpenFile?: FactoryCardProps["onOpenFile"] }) {
   return (
     <Disclosure summary={<span>{countLabel(severity, findings.length)}</span>} summaryClassName={severity === "blocker" ? "text-warning" : undefined}>
@@ -75,7 +67,6 @@ function FindingGroup({ severity, findings, onOpenFile }: { severity: FindingSev
   )
 }
 
-/** The old or new text of a changed part, with its line breaks, scrolling beyond a fixed height. */
 function ChangeText({ label, text, ink }: { label: "old" | "new"; text: string; ink: string }) {
   return <pre aria-label={label} className={`max-h-40 overflow-auto whitespace-pre-wrap break-words font-[inherit] ${ink}`}>{text}</pre>
 }
@@ -93,7 +84,7 @@ function ChangeItem({ change }: { change: FactoryCardChange }) {
   )
 }
 
-/** A title's conventional prefix and text as two grid cells; the caller's grid aligns the prefix over its list. */
+/** A title's prefix (`feat(pi)`) and text as two cells of the caller's grid, which aligns the prefixes over its list. */
 export function ConventionalTitleCells({ title }: { title: string }) {
   const { prefix, text } = splitConventionalTitle(title)
   return (
@@ -106,7 +97,7 @@ export function ConventionalTitleCells({ title }: { title: string }) {
 
 const COMMIT_LABEL = "commit"
 
-/** A row as drawn, or a run of consecutive `commit` rows (older wave-merge cards) drawn as one commit list. */
+/** A row, or a run of `commit` rows drawn as one list (cards of older factories). */
 type RowGroup = { row: FactoryCardRow } | { commits: string[] }
 
 function groupCommitRows(rows: FactoryCardRow[]): RowGroup[] {
@@ -145,7 +136,6 @@ function RowItem({ group }: { group: RowGroup }) {
 
 const DONE_STATE = "done"
 
-/** A plan card's landing commit: sha, subject, target branch. */
 function LandingLine({ landing }: { landing: NonNullable<Card["landing"]> }) {
   return (
     <p aria-label="landing" className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] gap-x-2 pl-5 text-xs text-ink-muted">
@@ -156,7 +146,6 @@ function LandingLine({ landing }: { landing: NonNullable<Card["landing"]> }) {
   )
 }
 
-/** Tasks with their commits: key, sha, the commit subject (else the task title), the state unless done. */
 function TaskList({ tasks }: { tasks: FactoryCardTask[] }) {
   return (
     <ul aria-label="tasks" className="grid grid-cols-[auto_auto_auto_minmax(0,1fr)_auto] gap-x-2 text-ink-muted">
@@ -185,10 +174,9 @@ function SpecificationBody({ specification }: { specification: FactoryCardSpecif
   )
 }
 
-/** Subgrid classes: the row takes the list's columns, so title prefixes align over all specifications. */
+// Aligns the title prefixes over all specifications: an element between list and cells that is no subgrid breaks it
 const SPECIFICATION_ROW = "col-span-full grid grid-cols-subgrid"
 
-/** A plan's specifications, each closed to its title and cost (dollars); opened, its goal and tasks. */
 function SpecificationList({ specifications }: { specifications: FactoryCardSpecification[] }) {
   return (
     <ul aria-label="specifications" className="grid grid-cols-[auto_auto_minmax(0,1fr)_auto] gap-x-2">
@@ -202,9 +190,11 @@ function SpecificationList({ specifications }: { specifications: FactoryCardSpec
         )
         return (
           <li key={specification.id} className={SPECIFICATION_ROW}>
-            <Disclosure className={SPECIFICATION_ROW} summaryClassName={SPECIFICATION_ROW} contentClassName="col-span-full" summary={summary}>
-              {hasBody ? <SpecificationBody specification={specification} /> : undefined}
-            </Disclosure>
+            {hasBody ? (
+              <Disclosure className={SPECIFICATION_ROW} summaryClassName={SPECIFICATION_ROW} contentClassName="col-span-full" summary={summary}>
+                <SpecificationBody specification={specification} />
+              </Disclosure>
+            ) : <StaticRow className={SPECIFICATION_ROW} summaryClassName={SPECIFICATION_ROW} summary={summary} />}
           </li>
         )
       })}
@@ -224,15 +214,11 @@ function PlanSummarySection({ section }: { section: FactoryCardSection }) {
 }
 
 /**
- * A factory card (contract `cards`) drawn as the factory computed it: the factory icon, the title (attention in the
- * warning ink, quiet muted), tag, state, progress, cost and time at the right; opened, its rows, its findings grouped by
- * severity and collapsed to counts, open points as a counts line under the title row, a contract's changes above its rows, its text as markdown. An attention card starts open. Nothing is derived here.
- * - A plan card: its landing commit under the title row; opened, its specifications, minors and summary sections.
- * - A merged wave's card: its summary under the title row, open or closed.
- * - A card with `tasks`: its own tasks with their commits, above the rows.
+ * A factory card as the factory computed it. An attention card starts open; a plan's landing commit, the open points and a merged
+ * wave's summary show even while it is closed.
  */
 export function FactoryCard({ card, onOpenFile, actions, className = "my-1" }: FactoryCardProps) {
-  const facts = meta(card)
+  const facts = titleFacts(card)
   const groups = SEVERITIES
     .map((severity) => ({ severity, findings: (card.findings ?? []).filter((finding) => finding.severity === severity) }))
     .filter((group) => group.findings.length > 0)
@@ -260,7 +246,7 @@ export function FactoryCard({ card, onOpenFile, actions, className = "my-1" }: F
     </>
   )
   const ink = card.tone === "attention" ? "text-warning" : undefined
-  if (!hasBody) return <Disclosure className={className} icon={Factory} summary={summary} summaryClassName={ink} actions={actions} between={headLines} />
+  if (!hasBody) return <StaticRow className={className} icon={Factory} summary={summary} summaryClassName={ink} actions={actions} between={headLines} />
   return (
     <Disclosure className={className} icon={Factory} summary={summary} summaryClassName={ink} actions={actions} between={headLines} defaultOpen={card.tone === "attention"}>
       <div className="flex flex-col gap-1 pb-1 pl-5 text-xs">

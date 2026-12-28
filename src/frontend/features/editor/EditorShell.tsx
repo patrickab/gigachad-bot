@@ -1,7 +1,8 @@
+// The full-pane frame of a document editor.
 import type { ReactNode } from "react"
 import { motion } from "framer-motion"
 
-/** Frame of a document editor: a full-pane overlay on `bg-paper`, or with `transparent` on the app background, for a surface of framed pages. */
+/** `transparent` shows the app background, for a surface of framed pages. */
 export function EditorShell({ children, transparent = false }: { children: ReactNode; transparent?: boolean }) {
   return (
     <motion.div

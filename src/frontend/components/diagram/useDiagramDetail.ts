@@ -1,5 +1,4 @@
-// How much a diagram card should show at the current zoom. DiagramSurface keeps the
-// level in a context, so a card re-renders when the level changes and not on every zoom step.
+// How much a diagram card should show at the current zoom.
 import { createContext, useContext } from "react"
 
 /**
@@ -12,7 +11,7 @@ export type DiagramDetail = "full" | "compact" | "minimal"
 const FULL_FROM_ZOOM = 0.65
 const COMPACT_FROM_ZOOM = 0.35
 
-/** `zoom` is React Flow's, which is the one on the screen also inside a canvas: that sizes the diagram's box instead of scaling it. */
+/** `zoom` is React Flow's, also in a diagram embedded in a zoomed canvas. */
 export function detailAtZoom(zoom: number): DiagramDetail {
   if (zoom >= FULL_FROM_ZOOM) return "full"
   return zoom >= COMPACT_FROM_ZOOM ? "compact" : "minimal"

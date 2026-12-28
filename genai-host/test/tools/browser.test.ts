@@ -1,14 +1,10 @@
-// The `browser` tool and its agent-browser adapter, called as the tool server calls it, with agent-browser replaced by
-// an injected runner that answers like the CLI (no Chrome, no daemon); captures are PNGs the fake writes to the given
-// `--screenshot-dir`, else to a shared folder as the CLI does.
-// harness-bridge turns `ToolResult.images` into MCP image content; these tests read the images from the result.
 import { Glob } from "bun";
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { Json, SessionId } from "harness-bridge";
 import type { Tool, ToolContext, ToolResult } from "harness-bridge/tools";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from "node:fs/promises";
+import { hostname, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { PhotonImage } from "@silvia-odwyer/photon-node";
 import { createBrowserTools } from "../../src/tools/browser";
@@ -51,11 +47,17 @@ class FakeAgentBrowser {
     this.profileDirectory = flagValue("--profile")!;
     this.screenshotDirectory = flagValue("--screenshot-dir") ?? this.sharedDirectory;
     this.commands.push(command);
-    if (command[0] === "close") this.isRunning = false;
     if (this.failing.has(command[0])) return { stdout: "", stderr: `${command[0]} went wrong`, exitCode: 1 };
+    if (command[0] === "close") return this.close();
     if (command[0] !== "--json") return { stdout: this.plainStdout, stderr: "", exitCode: 0 };
     return { stdout: JSON.stringify({ success: true, data: await this.jsonData(command.slice(1)), error: null }), stderr: "", exitCode: 0 };
   };
+
+  private close(): BrowserCommandOutput {
+    const stdout = this.isRunning ? "✓ Browser closed" : "No session running";
+    this.isRunning = false;
+    return { stdout, stderr: "", exitCode: 0 };
+  }
 
   private runningSessions(): BrowserCommandOutput {
     const names = this.isRunning ? [basename(this.profileDirectory)] : [];
@@ -97,7 +99,7 @@ let isScarce: boolean;
 let openedPreviews: string[];
 let previewError: string | null;
 
-/** The adapter as a freshly started genai-host has it, with its profiles under `profileRoot`. */
+/** The browsers as a freshly started genai-host has them. */
 function startSessions(profileRoot: string): AgentBrowser {
   return createBrowserSessions({
     runner: agentBrowser.run,
@@ -291,6 +293,58 @@ test("screenshots lie in the session's profile and are gone once the session is 
   expect(captures()).toEqual([]);
 });
 
+describe("a deleted thread", () => {
+  const profileRootEntries = () => readdir(join(directory, "profiles"));
+
+  async function startBrowser(): Promise<void> {
+    await callBrowser({ command: "open example.com" });
+    await mkdir(agentBrowser.profileDirectory, { recursive: true });
+  }
+
+  test.each([
+    ["the same genai-host", () => sessions],
+    ["a restarted genai-host", () => startSessions("profiles")],
+  ])("whose browser fails to close keeps its profile until an idle pass of %s removes both", async (_name, laterSessions) => {
+    await startBrowser();
+    agentBrowser.failing.add("close");
+    await expect(sessions.close(TEST_SESSION)).rejects.toThrow("close went wrong");
+    const later = laterSessions();
+    await expect(later.releaseIdle()).rejects.toThrow("close went wrong");
+    expect(existsSync(agentBrowser.profileDirectory)).toBe(true);
+
+    agentBrowser.failing.clear();
+    expect(await later.releaseIdle()).toEqual([basename(agentBrowser.profileDirectory)]);
+    expect(agentBrowser.isRunning).toBe(false);
+    expect(await profileRootEntries()).toEqual([]);
+    expect(await later.releaseIdle()).toEqual([]);
+  });
+
+  test("without a running browser is removed at once", async () => {
+    await startBrowser();
+    agentBrowser.restart();
+    await sessions.close(TEST_SESSION);
+    expect(await profileRootEntries()).toEqual([]);
+  });
+
+  test("whose Chrome outlived agent-browser is removed once that Chrome ended", async () => {
+    await startBrowser();
+    agentBrowser.restart();
+    const profile = agentBrowser.profileDirectory;
+    const chrome = Bun.spawn([process.execPath, "-e", "setInterval(() => {}, 1000)", `--user-data-dir=${profile}`]);
+    try {
+      await symlink(`${hostname()}-${chrome.pid}`, join(profile, "SingletonLock"));
+      await expect(sessions.close(TEST_SESSION)).rejects.toThrow();
+      expect(existsSync(profile)).toBe(true);
+
+      await chrome.exited;
+      await sessions.releaseIdle();
+      expect(await profileRootEntries()).toEqual([]);
+    } finally {
+      chrome.kill("SIGKILL");
+    }
+  });
+});
+
 test("the stream port is read anew after agent-browser restarted", async () => {
   expect(await sessions.streamPort(TEST_SESSION)).toBe(4001);
   agentBrowser.restart();
@@ -384,6 +438,17 @@ describe("idle release", () => {
     expect(await sessions.releaseIdle()).toEqual([]);
     sessions.releaseControl(TEST_SESSION, "panel-socket");
     expect(await sessions.releaseIdle()).toEqual([basename(agentBrowser.profileDirectory)]);
+  });
+
+  test("an idle browser that failed to close is closed by the next pass", async () => {
+    await callBrowser({ command: "open example.com" });
+    nowMs = IDLE_RELEASE_MS;
+    agentBrowser.failing.add("close");
+    await expect(sessions.releaseIdle()).rejects.toThrow("close went wrong");
+
+    agentBrowser.failing.clear();
+    await sessions.releaseIdle();
+    expect(agentBrowser.isRunning).toBe(false);
   });
 
   test("the next command after a release starts the browser again", async () => {

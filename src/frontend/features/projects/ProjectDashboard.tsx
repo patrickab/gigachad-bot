@@ -1,11 +1,11 @@
 // A project's kanban board: cards drag between columns, click to advance, right-click to go back.
-// - Remounted per project, so a late response never lands on another project
+// A refused move puts the card back and shows the reason until a move started after it succeeds.
 "use client"
 
 import { useCallback, useState, useRef } from "react"
 import { motion } from "framer-motion"
 import { LayoutDashboard, Plus, X } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, errorMessage } from "@/lib/utils"
 import { loadProject, addProjectCard, moveProjectCard, deleteProjectCard } from "@/lib/client"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
@@ -23,7 +23,6 @@ const COLUMNS: { id: KanbanColumnId; label: string }[] = [
   { id: "done", label: "Done" },
 ]
 
-// Click cycles forward, right-click cycles backward
 const NEXT_STATE: Record<KanbanColumnId, KanbanColumnId> = {
   backlog: "doing",
   doing: "done",
@@ -45,7 +44,6 @@ const emptyCounters = () => ({ backlog: 0, doing: 0, done: 0 })
 
 type Card = ProjectData["kanban"][number]
 
-/** `data` with card `cardId` replaced by `next(card)`. */
 const patchCard = (data: ProjectData | null, cardId: string, next: (card: Card) => Card): ProjectData | null =>
   data ? { ...data, kanban: data.kanban.map((card) => card.id === cardId ? next(card) : card) } : data
 
@@ -56,7 +54,7 @@ interface AddCardModalProps {
   defaultState: KanbanColumnId
 }
 
-/** Modal to add a card to `defaultState`. Enter submits, and a failed add keeps the dialog open with its text. */
+/** A failed add keeps the dialog open with its text. */
 function AddCardModal({ open, onClose, onAdd, defaultState }: AddCardModalProps) {
   const [title, setTitle] = useState("")
   const [desc, setDesc] = useState("")
@@ -66,7 +64,6 @@ function AddCardModal({ open, onClose, onAdd, defaultState }: AddCardModalProps)
     onClose()
   }, "Could not add the card")
 
-  // Start each opening with an empty form.
   useResetOnOpen(open, () => {
     setTitle("")
     setDesc("")
@@ -109,58 +106,55 @@ function AddCardModal({ open, onClose, onAdd, defaultState }: AddCardModalProps)
   )
 }
 
-/** Load one project's board and apply card changes to it. Remount per `slug` (via `key`) so a late response never lands on another project. */
+/** Remount per `slug` (via `key`), so a late response never lands on another project. */
 function useProjectBoard(slug: string, onLoadFailed: () => void) {
   const [projectData, setProjectData] = useState<ProjectData | null>(null)
-  // Newest board, so a change can read the card it replaces without a side effect inside a state updater.
-  const latest = useRef<ProjectData | null>(null)
-
-  const change = useCallback((next: (data: ProjectData | null) => ProjectData | null) => {
-    latest.current = next(latest.current)
-    setProjectData(latest.current)
-  }, [])
+  const [moveError, setMoveError] = useState("")
+  const refusedMoveCount = useRef(0)
 
   const load = useCallback(() => loadProject(slug), [slug])
-  useLoadWhile(true, load, (data) => change(() => data), onLoadFailed)
+  useLoadWhile(true, load, setProjectData, onLoadFailed)
 
   const addCard = useCallback(async (title: string, description: string, state: string = "backlog") => {
     const card = await addProjectCard(slug, title, description, state)
-    change((prev) => prev ? { ...prev, kanban: [...prev.kanban, card] } : prev)
-  }, [slug, change])
+    setProjectData((prev) => prev ? { ...prev, kanban: [...prev.kanban, card] } : prev)
+  }, [slug])
 
   const moveCard = useCallback(async (cardId: string, state: KanbanColumnId) => {
-    // Optimistic move; a failed call restores the card as it was.
-    const original = latest.current?.kanban.find((c) => c.id === cardId)
-    change((prev) => patchCard(prev, cardId, (card) => ({ ...card, state })))
+    const original = projectData?.kanban.find((c) => c.id === cardId)
+    const refusedMovesAtStart = refusedMoveCount.current
+    setProjectData((prev) => patchCard(prev, cardId, (card) => ({ ...card, state })))
     try {
       const updated = await moveProjectCard(slug, cardId, state)
-      change((prev) => patchCard(prev, cardId, () => updated))
-    } catch {
-      if (original) change((prev) => patchCard(prev, cardId, () => original))
+      setProjectData((prev) => patchCard(prev, cardId, () => updated))
+      // A move refused while this one ran stays told: the user may not have read it yet
+      if (refusedMoveCount.current === refusedMovesAtStart) setMoveError("")
+    } catch (cause) {
+      refusedMoveCount.current += 1
+      if (original) setProjectData((prev) => patchCard(prev, cardId, () => original))
+      setMoveError(errorMessage(cause, "Could not move the card"))
     }
-  }, [slug, change])
+  }, [slug, projectData])
 
   const deleteCard = useCallback(async (cardId: string) => {
     await deleteProjectCard(slug, cardId)
-    change((prev) => prev ? { ...prev, kanban: prev.kanban.filter((c) => c.id !== cardId) } : prev)
-  }, [slug, change])
+    setProjectData((prev) => prev ? { ...prev, kanban: prev.kanban.filter((c) => c.id !== cardId) } : prev)
+  }, [slug])
 
-  return { projectData, addCard, moveCard, deleteCard }
+  return { projectData, addCard, moveCard, moveError, deleteCard }
 }
 
-/** Kanban board for the project `slug`. Cards drag between columns, click to advance, right-click to go back. */
 export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () => void }) {
-  const { projectData, addCard, moveCard, deleteCard } = useProjectBoard(slug, onClose)
+  const { projectData, addCard, moveCard, moveError, deleteCard } = useProjectBoard(slug, onClose)
   const { schedule, pending } = useUndoDelete()
   const [addModalState, setAddModalState] = useState<KanbanColumnId | null>(null)
   const [draggedCardId, setDraggedCardId] = useState<string | null>(null)
   const [dragOverCol, setDragOverCol] = useState<KanbanColumnId | null>(null)
-  // Per-column drag-enter counter to avoid false dragLeave on child elements.
+  // Counted per column: entering a child element fires dragleave on the column
   const dragCounters = useRef<Record<string, number>>(emptyCounters())
 
   if (!projectData) return null
 
-  // Cards with a pending undoable delete are hidden
   const cardsByColumn = (col: KanbanColumnId) =>
     projectData.kanban.filter((card) => card.state === col && !pending(`card:${slug}:${card.id}`))
 
@@ -175,6 +169,7 @@ export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () 
 
       <FloatingWindow onClose={onClose} title={`${projectData.name || slug} Dashboard`} icon={LayoutDashboard}>
         <ElevationProvider base={1}>
+          <ErrorText className="px-10 pt-4">{moveError}</ErrorText>
           <div className="flex-1 p-10 pt-8 flex gap-6 overflow-hidden">
             {COLUMNS.map((col) => {
               const cards = cardsByColumn(col.id)
@@ -215,7 +210,6 @@ export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () 
                     className: "flex-1 space-y-2.5 transition-all",
                   }}
                   footer={
-                    // Placeholder showing where the dragged card will land
                     isOver && draggedCardId && (
                       <div className="w-full p-4 rounded-xl border border-dashed border-divider bg-overlay/60 h-16" />
                     )
@@ -245,9 +239,7 @@ export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () 
                           setDraggedCardId(null)
                           setDragOverCol(null)
                         }}
-                        // Click advances the card one column, cycling
                         onClick={() => moveCard(card.id, NEXT_STATE[col.id])}
-                        // Right-click moves the card back one column
                         onContextMenu={(e) => {
                           e.preventDefault()
                           moveCard(card.id, PREV_STATE[col.id])

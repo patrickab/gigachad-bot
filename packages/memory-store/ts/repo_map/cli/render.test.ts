@@ -1,4 +1,3 @@
-/** Tests of the command `repo-map render <name or path> [--out <dir>]` with its own store root; one case runs it as a process. */
 import { afterEach, expect, test } from "bun:test";
 import { existsSync, readdirSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -25,7 +24,6 @@ function runCommand(args: readonly string[], cwd: string, root: string): Promise
   return runCommandInProcess(["render", ...args], cwd, { MEMORY_STORE_ROOT: root });
 }
 
-/** Every file under `directory`, relative to it, POSIX, sorted. */
 function filesUnder(directory: string): string[] {
   const entries = readdirSync(directory, { recursive: true, withFileTypes: true });
   const files = entries.filter((entry) => entry.isFile());

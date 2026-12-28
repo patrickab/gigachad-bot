@@ -26,7 +26,8 @@ Facts:
 - [`packages/harness-bridge/src/agents/layerKinds.ts`](layerKinds.ts.md)
 - [`packages/harness-bridge/src/agents/types.ts`](types.ts.md)
 - [`packages/harness-bridge/src/contract.ts`](../contract.ts.md)
-- [`packages/harness-bridge/src/places/layerFile.ts`](../places/layerFile.ts.md)
+- [`packages/harness-bridge/src/places/frontmatter.ts`](../places/frontmatter.ts.md)
+- [`packages/harness-bridge/src/places/ownerFolders.ts`](../places/ownerFolders.ts.md)
 - [`packages/harness-bridge/src/places/types.ts`](../places/types.ts.md)
 - [`packages/harness-bridge/src/skills/skills.ts`](../skills/skills.ts.md)
 
@@ -38,13 +39,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OwnAgentSourceOptions`](#interface-OwnAgentSourceOptions) | type | ×0 | ×0 | `directory`: the agents' folder, by default the owner's; `skillLibrary`: as `readSkill` takes it. | `packages/harness-bridge/src/agents/ownAgentSource.ts:30` |
-| [`loadAgentFile`](#interface-loadAgentFile) | function | ×0 | ×0 | The agent of one file in the owner's file format. | `packages/harness-bridge/src/agents/ownAgentSource.ts:33-45` |
-| [`ownAgentSource`](#interface-ownAgentSource) | function | ×0 | ×0 |  | `packages/harness-bridge/src/agents/ownAgentSource.ts:47-73` |
+| [`OwnAgentSourceOptions`](#interface-OwnAgentSourceOptions) | type | ×0 | ×0 | `directory`: the agents' folder, by default the owner's; `skillLibrary`: as `readSkill` takes it. | `packages/harness-bridge/src/agents/ownAgentSource.ts:20` |
+| [`loadAgentFile`](#interface-loadAgentFile) | function | ×0 | ×0 | Throws `PlaceError` naming every problem of the file. | `packages/harness-bridge/src/agents/ownAgentSource.ts:23-35` |
+| [`ownAgentSource`](#interface-ownAgentSource) | function | ×0 | ×0 | The owner's agents and skills, read anew at every call. They have no versions. A listing logs and leaves out a broken… | `packages/harness-bridge/src/agents/ownAgentSource.ts:41-67` |
 
 <a id="interface-OwnAgentSourceOptions"></a>
 
-**`OwnAgentSourceOptions`** · `packages/harness-bridge/src/agents/ownAgentSource.ts:30` · type · ×0 files · ×0 uses
+**`OwnAgentSourceOptions`** · `packages/harness-bridge/src/agents/ownAgentSource.ts:20` · type · ×0 files · ×0 uses
 
 ```ts
 export type OwnAgentSourceOptions
@@ -54,18 +55,21 @@ export type OwnAgentSourceOptions
 
 <a id="interface-loadAgentFile"></a>
 
-**`loadAgentFile`** · `packages/harness-bridge/src/agents/ownAgentSource.ts:33-45` · function · ×0 files · ×0 uses
+**`loadAgentFile`** · `packages/harness-bridge/src/agents/ownAgentSource.ts:23-35` · function · ×0 files · ×0 uses
 
 ```ts
 export function loadAgentFile(path: string): GeneralAgent
 ```
 
-The agent of one file in the owner's file format.
+Throws `PlaceError` naming every problem of the file.
 
 <a id="interface-ownAgentSource"></a>
 
-**`ownAgentSource`** · `packages/harness-bridge/src/agents/ownAgentSource.ts:47-73` · function · ×0 files · ×0 uses
+**`ownAgentSource`** · `packages/harness-bridge/src/agents/ownAgentSource.ts:41-67` · function · ×0 files · ×0 uses
 
 ```ts
 export function ownAgentSource(options: OwnAgentSourceOptions = {}): AgentSource
 ```
+
+The owner's agents and skills, read anew at every call. They have no versions. A listing logs and leaves out a broken
+file; reading that one agent rejects `PlaceError`.

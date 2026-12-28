@@ -1,7 +1,5 @@
-// What the store offers and the owner installed: agents, skills and connectors (contract library-http). Host access only.
-// - Typed by the backend's schema through `apiClient`; a refusal's text is one sentence meant to be shown as it is
-// - Reading an item that is not installed and installing one download it: up to a minute and a half, then a 503
-// - Trap: the schema's `StoreEntry` only names an item, it is not the store window's `StoreEntry`
+// Calls to the store: find, read, install and remove agents, skills and connectors, for logins with host access.
+// A refusal's text can be shown as it is.
 import type { components } from "../generated/openapi"
 import { apiClient, dataOf } from "../http/request"
 
@@ -19,11 +17,12 @@ export async function fetchStoreItems(
   return dataOf(apiClient.GET("/api/library/items", { params: { query: request }, signal }))
 }
 
+/** An item that is not installed is downloaded first, which can take over a minute; ApiError 503 when it takes too long. */
 export async function fetchStoreItem({ kind, catalogue, entry }: StoreItemIdentity, signal?: AbortSignal): Promise<StoreItemDetail> {
   return dataOf(apiClient.GET("/api/library/item", { params: { query: { kind, catalogue, entry } }, signal }))
 }
 
-/** Install the item, or update it to its present version. */
+/** Install the item, or update it to its present version; as slow as `fetchStoreItem`. */
 export async function installStoreItem({ kind, catalogue, entry }: StoreItemIdentity): Promise<StoreItemDetail> {
   return dataOf(apiClient.POST("/api/library/install", { body: { kind, catalogue, entry } }))
 }

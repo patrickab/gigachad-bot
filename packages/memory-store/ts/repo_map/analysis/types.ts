@@ -37,6 +37,8 @@ export interface ImportRecord {
   wholeModule: boolean;
   /** How often each member is reached through the module's binding; only for languages that count this. */
   memberUses?: Record<string, number>;
+  /** Set for an `import type` or `export type` statement, which loads nothing at run time. */
+  isTypeOnly?: true;
 }
 
 /** A top-level definition another file can name. */

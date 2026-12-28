@@ -23,10 +23,12 @@ Facts:
 
 - [`src/frontend/lib/domain/factory.ts`](../../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
+- [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
 
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
+- [`src/frontend/features/factory/panel/DecideInbox.tsx`](DecideInbox.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../../pi/PiTopBar.tsx.md)
 
@@ -34,12 +36,43 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentLine`](#interface-AgentLine) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/AgentLine.tsx:19-31` |
+| [`AgentLine`](#interface-AgentLine) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/AgentLine.tsx:25-38` |
+| [`BUTTON_SIZE_CLASS`](#interface-BUTTON_SIZE_CLASS) | constant | ×2 | ×5 |  | `src/frontend/features/factory/panel/AgentLine.tsx:11` |
+| [`ControlSize`](#interface-ControlSize) | type | ×2 | ×4 | `press`: large enough to be a press target, for rows outside a dense list. | `src/frontend/features/factory/panel/AgentLine.tsx:10` |
+| [`FIELD_SIZE_CLASS`](#interface-FIELD_SIZE_CLASS) | constant | ×2 | ×2 | The text stays centred in its one line | `src/frontend/features/factory/panel/AgentLine.tsx:13` |
 
 <a id="interface-AgentLine"></a>
 
-**`AgentLine`** · `src/frontend/features/factory/panel/AgentLine.tsx:19-31` · function · ×3 files · ×3 uses
+**`AgentLine`** · `src/frontend/features/factory/panel/AgentLine.tsx:25-38` · function · ×3 files · ×3 uses
 
 ```tsx
-export function AgentLine({ role, name, tier, tokens, cost, onOpen }: AgentLineProps): ReactNode
+export function AgentLine({ role, name, tier, tokens, cost, onOpen, size = "dense" }: AgentLineProps): ReactNode
 ```
+
+<a id="interface-BUTTON_SIZE_CLASS"></a>
+
+**`BUTTON_SIZE_CLASS`** · `src/frontend/features/factory/panel/AgentLine.tsx:11` · constant · ×2 files · ×5 uses
+
+```tsx
+export const BUTTON_SIZE_CLASS: Record<ControlSize, string>
+```
+
+<a id="interface-ControlSize"></a>
+
+**`ControlSize`** · `src/frontend/features/factory/panel/AgentLine.tsx:10` · type · ×2 files · ×4 uses
+
+```tsx
+export type ControlSize
+```
+
+`press`: large enough to be a press target, for rows outside a dense list.
+
+<a id="interface-FIELD_SIZE_CLASS"></a>
+
+**`FIELD_SIZE_CLASS`** · `src/frontend/features/factory/panel/AgentLine.tsx:13` · constant · ×2 files · ×2 uses
+
+```tsx
+export const FIELD_SIZE_CLASS: Record<ControlSize, string>
+```
+
+The text stays centred in its one line

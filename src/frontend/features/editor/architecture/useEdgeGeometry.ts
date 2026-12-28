@@ -1,6 +1,4 @@
-// What the architecture diagram's connections need to draw and edit themselves:
-// the routes of components/diagram plus the editor's own state, the bend being
-// dragged and the edits. ArchitectureEdge reads the result through a context.
+// Where the architecture diagram's connections run, also while a bend is dragged, and the edits they may make.
 import { useCallback, useMemo, useState } from "react"
 import { useConnectionRoutes } from "@/components/diagram/useConnectionRoutes"
 import type { EdgeStyle } from "@/lib/domain/edgeRouting"
@@ -8,10 +6,6 @@ import type { DiagramEdge } from "./diagramGraph"
 import type { GraphFlowInstance, GraphFlowNode } from "./architectureFlow"
 import type { EdgeEdits, EdgeGeometry } from "./ArchitectureEdge"
 
-/**
- * Where the surface's connections run, and the edits an edge may make (absent
- * when read-only), including the bend preview of a drag in progress.
- */
 export function useEdgeGeometry({ nodes, edges, edgeStyle, flow, readOnly, onPathChange, onLabelChange }: {
   nodes: readonly GraphFlowNode[]
   edges: readonly DiagramEdge[]

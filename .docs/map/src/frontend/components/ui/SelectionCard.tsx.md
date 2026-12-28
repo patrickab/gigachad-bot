@@ -1,6 +1,6 @@
 # `src/frontend/components/ui/SelectionCard.tsx`
 
-The floating card beside the selected text, shared by the PDF assistant's question and the cards of `passages/`.
+A floating card beside the selected text, closed by Escape or a press outside.
 
 ## Directory
 
@@ -19,11 +19,11 @@ The floating card beside the selected text, shared by the PDF assistant's questi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SelectionCard`](#interface-SelectionCard) | function | ×1 | ×4 | A card at the selection's `bounds`, closed by Escape; `onPressOutside` (default: close) takes any press beside it, also… | `src/frontend/components/ui/SelectionCard.tsx:27-61` |
+| [`SelectionCard`](#interface-SelectionCard) | function | ×1 | ×4 |  | `src/frontend/components/ui/SelectionCard.tsx:22-58` |
 
 <a id="interface-SelectionCard"></a>
 
-**`SelectionCard`** · `src/frontend/components/ui/SelectionCard.tsx:27-61` · function · ×1 files · ×4 uses
+**`SelectionCard`** · `src/frontend/components/ui/SelectionCard.tsx:22-58` · function · ×1 files · ×4 uses
 
 ```tsx
 export function SelectionCard({ bounds, label, quote, onClose, onPressOutside = onClose, isHidden = false, children }: {
@@ -32,12 +32,10 @@ export function SelectionCard({ bounds, label, quote, onClose, onPressOutside = 
   /** The selected text, clipped to two lines. */
   quote: string
   onClose: () => void
+  /** Called instead of `onClose` for a press outside, also one that starts the next selection. */
   onPressOutside?: () => void
-  /** Keeps the card and what its content holds, unseen, e.g. while its tab is in the background. */
+  /** Hides the card but keeps the state of its content. */
   isHidden?: boolean
   children: ReactNode
 })
 ```
-
-A card at the selection's `bounds`, closed by Escape; `onPressOutside` (default: close) takes any press beside it, also the one
-that starts the next selection. Portaled: native key and pointer events inside must not reach the selection listeners.

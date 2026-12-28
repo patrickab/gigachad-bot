@@ -1,4 +1,3 @@
-// Tests of what stands in the place of a factory agent's transcript, read through `useTaskSession` with the session route stubbed.
 import { act, cleanup, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { NOTICE_REST_MS, type LegacySessionItems, type ThreadItem } from "@/lib/client"

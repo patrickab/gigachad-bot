@@ -56,11 +56,11 @@ Facts:
 | [`FileMeta`](#interface-FileMeta) | class | ×2 | ×14 | A listed document. A folder entry (`mime` is `inode/directory`) carries `children`, its file tree. | `src/backend/routes/schemas.py:39-45` |
 | [`OkResponse`](#interface-OkResponse) | class | ×2 | ×5 | An acknowledgement, always `{"ok": true}`. | `src/backend/routes/schemas.py:20-23` |
 | [`RootFile`](#interface-RootFile) | class | ×2 | ×7 | A file under a file root, or a worktree checkout named by its branch. | `src/backend/routes/schemas.py:79-83` |
-| [`file_meta`](#interface-file_meta) | function | ×2 | ×10 | The API description of *path*, with any `path`/`name`/`mime` field replaced by *override*. | `src/backend/routes/schemas.py:48-50` |
-| [`folder_meta`](#interface-folder_meta) | function | ×2 | ×2 | The API description of the folder entry *path* shown as *name*, with the tree of its files. | `src/backend/routes/schemas.py:53-55` |
+| [`file_meta`](#interface-file_meta) | function | ×2 | ×10 | The API description of the document at *path*, its fields replaced by those in *override*. | `src/backend/routes/schemas.py:48-50` |
+| [`folder_meta`](#interface-folder_meta) | function | ×2 | ×2 | The API description of the folder *path* shown as *name*, with the tree of its files. | `src/backend/routes/schemas.py:53-55` |
 | [`RootFileWrite`](#interface-RootFileWrite) | class | ×1 | ×1 | A save of a mounted file. `base` is the text it was made from; without it the file is overwritten unchecked. | `src/backend/routes/schemas.py:67-70` |
 | [`RootFileWritten`](#interface-RootFileWritten) | class | ×1 | ×4 | `content` is the text the file holds now, null when that is the text the save sent. | `src/backend/routes/schemas.py:73-76` |
-| [`CanvasDocument`](#interface-CanvasDocument) | class | ×0 | ×0 | The canonical v1 canvas (`lib.content.canvas_store.canonical_snapshot`); its entities stay as the client stored them. | `src/backend/routes/schemas.py:102-110` |
+| [`CanvasDocument`](#interface-CanvasDocument) | class | ×0 | ×0 | A stored canvas. Its entities are what the clients stored. | `src/backend/routes/schemas.py:102-110` |
 | [`CanvasMutationRequest`](#interface-CanvasMutationRequest) | class | ×0 | ×0 |  | `src/backend/routes/schemas.py:86-91` |
 
 <a id="interface-StatusResponse"></a>
@@ -163,7 +163,7 @@ A file under a file root, or a worktree checkout named by its branch.
 def file_meta(path: str | Path, **override: str) -> FileMeta
 ```
 
-The API description of *path*, with any `path`/`name`/`mime` field replaced by *override*.
+The API description of the document at *path*, its fields replaced by those in *override*.
 
 <a id="interface-folder_meta"></a>
 
@@ -173,7 +173,7 @@ The API description of *path*, with any `path`/`name`/`mime` field replaced by *
 def folder_meta(path: str | Path, name: str) -> FileMeta
 ```
 
-The API description of the folder entry *path* shown as *name*, with the tree of its files.
+The API description of the folder *path* shown as *name*, with the tree of its files.
 
 <a id="interface-RootFileWrite"></a>
 
@@ -203,7 +203,7 @@ class RootFileWritten(OkResponse)
 class CanvasDocument(BaseModel)
 ```
 
-The canonical v1 canvas (`lib.content.canvas_store.canonical_snapshot`); its entities stay as the client stored them.
+A stored canvas. Its entities are what the clients stored.
 
 <a id="interface-CanvasMutationRequest"></a>
 

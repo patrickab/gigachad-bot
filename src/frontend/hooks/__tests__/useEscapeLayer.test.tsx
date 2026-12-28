@@ -63,7 +63,7 @@ describe("useEscapeLayer", () => {
     const closeWindow = vi.fn()
     const layer = renderHook(() => useEscapeLayer(closeWindow))
     const terminal = document.createElement("div")
-    terminal.dataset.terminal = ""
+    terminal.dataset.ownsKeys = ""
     const terminalInput = document.body.appendChild(terminal).appendChild(document.createElement("textarea"))
 
     const escape = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })

@@ -49,14 +49,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BROWSER_TAB_ID`](#interface-BROWSER_TAB_ID) | constant | ×1 | ×3 |  | `src/frontend/features/pi/BrowserPanel.tsx:22` |
-| [`BrowserTab`](#interface-BrowserTab) | function | ×1 | ×1 | The browser as a tab of the file panel. | `src/frontend/features/pi/BrowserPanel.tsx:215-221` |
-| [`PANEL_BUTTON_CLASS`](#interface-PANEL_BUTTON_CLASS) | constant | ×1 | ×1 |  | `src/frontend/features/pi/BrowserPanel.tsx:30` |
-| [`BrowserPanel`](#interface-BrowserPanel) | function | ×0 | ×0 | The thread's browser: status and control on top, the live page below, fitted to the panel. | `src/frontend/features/pi/BrowserPanel.tsx:187-212` |
+| [`BROWSER_TAB_ID`](#interface-BROWSER_TAB_ID) | constant | ×1 | ×3 |  | `src/frontend/features/pi/BrowserPanel.tsx:12` |
+| [`BrowserTab`](#interface-BrowserTab) | function | ×1 | ×1 |  | `src/frontend/features/pi/BrowserPanel.tsx:201-207` |
+| [`PANEL_BUTTON_CLASS`](#interface-PANEL_BUTTON_CLASS) | constant | ×1 | ×1 |  | `src/frontend/features/pi/BrowserPanel.tsx:18` |
+| [`BrowserPanel`](#interface-BrowserPanel) | function | ×0 | ×0 | `onShownChange` hears whether the panel has a size: it has none in a hidden tab. | `src/frontend/features/pi/BrowserPanel.tsx:174-199` |
 
 <a id="interface-BROWSER_TAB_ID"></a>
 
-**`BROWSER_TAB_ID`** · `src/frontend/features/pi/BrowserPanel.tsx:22` · constant · ×1 files · ×3 uses
+**`BROWSER_TAB_ID`** · `src/frontend/features/pi/BrowserPanel.tsx:12` · constant · ×1 files · ×3 uses
 
 ```tsx
 export const BROWSER_TAB_ID
@@ -64,17 +64,15 @@ export const BROWSER_TAB_ID
 
 <a id="interface-BrowserTab"></a>
 
-**`BrowserTab`** · `src/frontend/features/pi/BrowserPanel.tsx:215-221` · function · ×1 files · ×1 uses
+**`BrowserTab`** · `src/frontend/features/pi/BrowserPanel.tsx:201-207` · function · ×1 files · ×1 uses
 
 ```tsx
 export function BrowserTab({ isActing, onClose, revealKey, ...props }: BrowserProps & { isActing: boolean; onClose: () => void; revealKey: string | null })
 ```
 
-The browser as a tab of the file panel.
-
 <a id="interface-PANEL_BUTTON_CLASS"></a>
 
-**`PANEL_BUTTON_CLASS`** · `src/frontend/features/pi/BrowserPanel.tsx:30` · constant · ×1 files · ×1 uses
+**`PANEL_BUTTON_CLASS`** · `src/frontend/features/pi/BrowserPanel.tsx:18` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const PANEL_BUTTON_CLASS
@@ -82,10 +80,10 @@ export const PANEL_BUTTON_CLASS
 
 <a id="interface-BrowserPanel"></a>
 
-**`BrowserPanel`** · `src/frontend/features/pi/BrowserPanel.tsx:187-212` · function · ×0 files · ×0 uses
+**`BrowserPanel`** · `src/frontend/features/pi/BrowserPanel.tsx:174-199` · function · ×0 files · ×0 uses
 
 ```tsx
 export function BrowserPanel({ browser, onShownChange, pageButton }: BrowserProps)
 ```
 
-The thread's browser: status and control on top, the live page below, fitted to the panel.
+`onShownChange` hears whether the panel has a size: it has none in a hidden tab.

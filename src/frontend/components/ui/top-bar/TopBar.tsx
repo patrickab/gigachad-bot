@@ -1,27 +1,20 @@
-/**
- * The floating single-row top bar and its control containers (`TopBarPill`, `TopBarTransparent`).
- * - `adaptive` measures the bar's left/right groups against the chat column's cards and reports a `TopBarFit`
- * - Invariant: the fit is measured from the main area's edges and collapsed widths, so it does not depend on the current fit
- */
+// The app's single-row bar floating over a workspace, and the containers for its controls.
 "use client"
 
 import { useContext, useEffect, useRef, type ReactNode, type Ref, type RefObject } from "react"
 import { NO_TOP_BAR_FIT, TopBarFitContext, type TopBarFit } from "@/components/ui/top-bar/TopBarFit"
 
-/** Horizontal padding (`px-3`) of the bar, where the left group starts and the right group ends. */
+/** The bar's `px-3`. */
 const BAR_PADDING_PX = 12
 
 function widthOf(element: Element): number {
   return element.getBoundingClientRect().width
 }
 
-/** Gap between the items of a group (`gap-3`). */
+/** A group's `gap-3`. */
 const GROUP_GAP_PX = 12
 
-/**
- * A group's width with its collapsible parts collapsed and in full. Parts marked `data-fit-ignore` (a control that is
- * invisible until hovered, like the wide mode toggle) and their gap are left out: they cover nothing the reader sees.
- */
+/** A group's width with its `TopBarExtra` parts collapsed and in full, without the controls marked `fitIgnore`. */
 function groupWidths(group: HTMLElement): { collapsed: number; full: number } {
   let visible = 0
   let natural = 0
@@ -38,15 +31,12 @@ function groupWidths(group: HTMLElement): { collapsed: number; full: number } {
   return { collapsed: width, full: width + natural }
 }
 
-/** The first turn card of the conversation under the bar that is on screen; the turns share one column, so its edges are all their edges. */
+/** The first shown turn card under the bar; all cards share its left and right edge. */
 function visibleCard(main: Element): Element | undefined {
   return [...main.querySelectorAll("[data-turn-key] > .gc-turn")].find((card) => widthOf(card) > 0)
 }
 
-/**
- * Fit of the bar's groups against the cards under it, measured from the main area's edges so it does not depend on the current fit.
- * The cards' own edges count, not the column box around them, which can reach further out than the cards.
- */
+/** The bar's fit against the cards under it, whatever fit it shows now. */
 function measureFit(header: HTMLElement, left: HTMLElement, right: HTMLElement): TopBarFit {
   const main = header.closest("main")
   const card = main && visibleCard(main)
@@ -63,8 +53,8 @@ function measureFit(header: HTMLElement, left: HTMLElement, right: HTMLElement):
   return { card: covered, left: !covered && coversLeft(l.full), right: !covered && coversRight(r.full) }
 }
 
-/** Reports the bar's fit to `onFit` whenever the bar, the main area or a collapsible part changes size, and whenever the main area's content changes (cards and controls arrive later). */
-function useBarFit(enabled: boolean, onFit: ((fit: TopBarFit) => void) | undefined, header: RefObject<HTMLElement | null>, left: RefObject<HTMLElement | null>, right: RefObject<HTMLElement | null>) {
+/** Reports the bar's fit to `onFit` whenever it changes. */
+function useBarFit(enabled: boolean, isShown: boolean, onFit: ((fit: TopBarFit) => void) | undefined, header: RefObject<HTMLElement | null>, left: RefObject<HTMLElement | null>, right: RefObject<HTMLElement | null>) {
   const last = useRef<TopBarFit>(NO_TOP_BAR_FIT)
   const report = useRef(onFit)
   useEffect(() => {
@@ -100,14 +90,9 @@ function useBarFit(enabled: boolean, onFit: ((fit: TopBarFit) => void) | undefin
       publish(measureFit(headerEl!, leftEl!, rightEl!))
     }
     for (const element of [headerEl, leftEl, rightEl]) watch(element)
-    // Controls arrive later through portals and the cards when their chat mounts, neither resizes anything the observer watches.
-    // One measurement per frame, a streaming answer mutates the main area all the time. A settled one follows, since a card
-    // that glides or fades in has not reached its place when it mounts.
+    // Cards and controls that arrive later resize nothing the observer watches
     let frame = 0
-    let settle = 0
     const schedule = () => {
-      clearTimeout(settle)
-      settle = window.setTimeout(measure, 400)
       if (frame) return
       frame = requestAnimationFrame(() => {
         frame = 0
@@ -123,41 +108,21 @@ function useBarFit(enabled: boolean, onFit: ((fit: TopBarFit) => void) | undefin
     measure()
     return () => {
       cancelAnimationFrame(frame)
-      clearTimeout(settle)
       observer.disconnect()
       mutations.disconnect()
       main?.removeEventListener("transitionend", schedule)
       main?.removeEventListener("animationend", schedule)
       window.removeEventListener("resize", schedule)
     }
-  }, [enabled, header, left, right])
+    // `isShown`: measured in the tab switcher's scaled preview, the fit would be off once the tab comes to the front
+  }, [enabled, isShown, header, left, right])
 }
 
-/** Single-row app toolbar floating over the workspace, so content scrolls on underneath it.
+/**
+ * A toolbar floating over the workspace, whose content scrolls on underneath. Every control lies in a `TopBarPill` or a `TopBarTransparent`.
  *
- * Wrap every control in one of two containers:
- * - `TopBarPill` -> solid page-colored pill, for selectors and readouts (model, reasoning, tokens)
- * - `TopBarTransparent` -> no backing, for icon toggles (sidebar expanders, wide mode)
- *
- * Examples
- * --------
- * >>> <TopBar
- * ...   left={<>
- * ...     <TopBarTransparent>{sidebarToggle}</TopBarTransparent>
- * ...     <TopBarPill><ModelDropdown … /></TopBarPill>
- * ...   </>}
- * ...   right={<TopBarPill><ChatContextUsage … /></TopBarPill>}
- * ... />
- *
- * `center` sits in the middle of the bar between two equal side columns, so it stays centered and the left and right items
- * keep their places. Only when a side outgrows its half does the middle move over. Such a bar is a size container: below 620 px its
- * gaps tighten, and its caller hides what can be spared (`@max-[620px]:hidden`), so nothing overlaps beside an open side panel.
- *
- * `adaptive` (a conversation's bar) fits the bar against the cards under it, see `TopBarFit`, and reports it to `onFit`:
- * 1. Nothing covers the column: the bar floats as it is.
- * 2. Names would: the model name and the context collapse and the pills get a brighter fill (`data-fit="compact"`).
- * 3. Even collapsed they would: the bar keeps only its pills, in full and without a card behind them (`data-fit="card"`).
- *    The surface below starts under the bar and the column clips its cards there with an edge rounded like their corners, so nothing scrolls under the controls.
+ * - `center` stays in the middle until a side outgrows its half. Such a bar is a size container, so a caller can hide controls in a narrow one
+ * - `adaptive` measures the bar against the turn cards under it and reports the `TopBarFit` to `onFit`; the caller provides it as `TopBarFitContext`
  */
 export function TopBar({ left, center, right, raised = false, adaptive = false, isShown = true, onFit }: {
   left?: ReactNode
@@ -165,17 +130,17 @@ export function TopBar({ left, center, right, raised = false, adaptive = false, 
   right?: ReactNode
   raised?: boolean
   adaptive?: boolean
-  /** Whether its tab is the one on screen: that bar is the CSS anchor `--top-bar`, which the find bar hangs below. */
+  /** Whether its tab is in front: that bar is the CSS anchor `--top-bar`. */
   isShown?: boolean
   onFit?: (fit: TopBarFit) => void
 }) {
   const headerRef = useRef<HTMLElement>(null)
   const leftRef = useRef<HTMLDivElement>(null)
   const rightRef = useRef<HTMLDivElement>(null)
-  useBarFit(adaptive, onFit, headerRef, leftRef, rightRef)
+  useBarFit(adaptive, isShown, onFit, headerRef, leftRef, rightRef)
   const fit = useContext(TopBarFitContext) ?? NO_TOP_BAR_FIT
   const state = fit.card ? "card" : fit.left || fit.right ? "compact" : "full"
-  // The bar ignores pointer events so clicks between controls reach the content beneath.
+  // Clicks between the controls reach the content beneath
   const bar = `group/topbar pointer-events-none absolute inset-x-0 top-3.5 z-40 h-10 items-center px-3 ${isShown ? "[anchor-name:--top-bar]" : ""}`
   if (center === undefined) return <header ref={headerRef} data-raised={raised} data-fit={state} className={`${bar} flex justify-between gap-3`}>
     <div ref={leftRef} className="relative z-10 flex min-w-0 items-center gap-3">{left}</div>
@@ -188,16 +153,14 @@ export function TopBar({ left, center, right, raised = false, adaptive = false, 
   </header>
 }
 
-/**
- * Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a portal slot.
- */
+/** A solid pill around selectors and readouts, hidden when empty. */
 export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean }) {
   return <div ref={ref} className="pointer-events-auto relative flex h-8.5 min-w-0 items-center gap-1 rounded-full bg-surface-elevated shadow-[var(--shadow-topbar),var(--inner-highlight)] group-data-[fit=card]/topbar:shadow-[var(--shadow-sm)] empty:hidden">
     {children}
   </div>
 }
 
-/** Place a control straight on the content without a backing. Hidden when empty. `ref` serves as a portal slot. `fitIgnore` marks one that is invisible until hovered, so `TopBar` does not count its room. */
+/** Holds icon buttons without a backing, hidden when empty. With `fitIgnore` an adaptive bar does not count its room, for a control invisible until hovered. */
 export function TopBarTransparent({ children, ref, fitIgnore = false }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; fitIgnore?: boolean }) {
   return <div ref={ref} data-fit-ignore={fitIgnore || undefined} className="pointer-events-auto flex items-center empty:hidden">{children}</div>
 }

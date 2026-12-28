@@ -1,16 +1,11 @@
-// Architecture model routes under /api/architecture, typed by the backend's schema through `apiClient`.
-// - The schema types the workspace's model loosely (the backend passes the C4 service's model through), so each answer is
-//   read as the domain's `ArchitectureWorkspace`, which mirrors the C4 service
+// Calls to the architecture routes: read and edit a project's diagram model and its source files. Every write answers the whole model.
 import type { components } from "../generated/openapi"
 import { apiClient, dataOf } from "../http/request"
 import type { ArchitectureOperation, ArchitectureWorkspace } from "@/lib/domain/architecture"
 
-// Architecture writes carry no revision. Structured operations are revalidated
-// against the server's current model: one that no longer fits is rejected with a
-// 400 and a reason. A source save without a `base` replaces the file with the
-// supplied text, whatever it held meanwhile.
 const slugPath = (slug: string) => ({ path: { slug } })
 
+/** The schema leaves the model of a workspace untyped. */
 async function asWorkspace(answer: Promise<components["schemas"]["WorkspaceResponse"]>): Promise<ArchitectureWorkspace> {
   return await answer as ArchitectureWorkspace
 }
@@ -20,15 +15,19 @@ export function readArchitecture(slug: string): Promise<ArchitectureWorkspace> {
   return asWorkspace(dataOf(apiClient.GET("/api/architecture/{slug}", { params: slugPath(slug) })))
 }
 
-/** `file` is the editing window's source, where top-level elements drawn there are written; null for ops that name their own file, e.g. creating a system. */
+/**
+ * Apply `ops` to the current model; rejects with ApiError 400 and a reason when one no longer fits it.
+ * `file` is where new top-level elements are written, null for operations that name their own file.
+ */
 export function applyArchitectureOperations(slug: string, ops: ArchitectureOperation[], file: string | null): Promise<ArchitectureWorkspace> {
   return asWorkspace(dataOf(apiClient.POST("/api/architecture/{slug}/ops", { params: slugPath(slug), body: { ops, file } })))
 }
 
 /**
  * Replaces `path` with `content`; rejected unless the model then parses without errors.
- * - With `base`, the text `content` was made from, changes the file got since are merged in; an `ApiError` of status 409
- *   when they touch the same lines, nothing is written then
+ * - With `base`, the text `content` was made from, changes the file got since are merged in; rejects with ApiError 409,
+ *   without writing, when they touch the same lines
+ * - Without `base` the file is overwritten whatever it holds
  */
 export function writeArchitectureSource(slug: string, path: string, content: string, base?: string): Promise<ArchitectureWorkspace> {
   const body = { path, content, base }

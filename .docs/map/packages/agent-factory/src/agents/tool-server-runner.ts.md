@@ -17,7 +17,7 @@ Provides:
 - `factory_message` on both servers, run in this process and seated by the session id the grant is bound to: for a supervisor gigachad's thread id
 - Answers to the message client of every other process
 - A listing per role for a tool with `listingFor`, and one thread's calls of tools marked `inOrder` in the order the model wrote them
-- Supervisor bindings, written when a supervisor grant is bound
+- Supervisor bindings, written when a supervisor grant is bound, dropped with the session's tokens or its last supervisor token
 - Delivery of notices to bound supervisor threads and to engine sessions without a process
 - A retirement that keeps urls, bound tokens, issued grants, stored messages and running calls
 - The announced end of each tool call that runs in a child, with its session: the notifiers that listen run here
@@ -26,6 +26,7 @@ Invariants:
 - Agents and supervisors have separate servers with separate tool tables: the supervisor's `factory` is not marked `inOrder`
 - Each kept port is a forwarder to the kit server's own port, so a thread's tool address survives a restart
 - For a supervisor, tokens and files use gigachad's thread id while engine calls use the engine's own id where it differs
+- Revoking a supervisor grant waits for a bind still under way before it drops the binding, so that bind cannot leave the binding behind
 - The stop of the notice deliveries and the message reactions is awaited before the control socket, the servers and the engine close: a running look still wakes through them and asks for messages here
 - The message store closes before the lock is given up, since a successor cannot open a store that is still held
 - A retiring process gives up the lock before the control socket and never unlocks again: the lock is the successor's
@@ -33,6 +34,7 @@ Invariants:
 
 State:
 - Issued but unbound grants, in memory only: retirement waits up to 60 seconds for them, any other stop loses them
+- Which grant each bound grant id names, in memory only: a successor does not know the ids, only the tokens
 - Bound tokens, ports and the message store in files under the tool server's folder
 
 Facts:

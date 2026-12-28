@@ -29,11 +29,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OpenAsks`](#interface-OpenAsks) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/OpenAsks.tsx:15-30` |
+| [`OpenAsks`](#interface-OpenAsks) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/OpenAsks.tsx:13-28` |
 
 <a id="interface-OpenAsks"></a>
 
-**`OpenAsks`** · `src/frontend/features/mobile/sessions/OpenAsks.tsx:15-30` · function · ×1 files · ×1 uses
+**`OpenAsks`** · `src/frontend/features/mobile/sessions/OpenAsks.tsx:13-28` · function · ×1 files · ×1 uses
 
 ```tsx
 export function OpenAsks()

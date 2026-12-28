@@ -35,21 +35,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Granularity`](#interface-Granularity) | constant | ×0 | ×0 |  | `src/lib/model_access/usage_report.py:53` |
-| [`PARSER_VERSION`](#interface-PARSER_VERSION) | constant | ×0 | ×0 |  | `src/lib/model_access/usage_report.py:56` |
-| [`RECORD_COLUMNS`](#interface-RECORD_COLUMNS) | constant | ×0 | ×0 |  | `src/lib/model_access/usage_report.py:240-243` |
-| [`REFRESH_SECONDS`](#interface-REFRESH_SECONDS) | constant | ×0 | ×0 |  | `src/lib/model_access/usage_report.py:238` |
-| [`TimeRange`](#interface-TimeRange) | constant | ×0 | ×0 |  | `src/lib/model_access/usage_report.py:52` |
-| [`lock`](#interface-lock) | function | ×0 | ×0 | Hold every other writer of the usage tables off until the transaction ends. | `src/lib/model_access/usage_report.py:307-309` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/model_access/usage_report.py:50` |
-| [`refresh`](#interface-refresh) | function | ×0 | ×0 | Read the session files that changed since the last refresh and rebuild the days they touch. Blocking. | `src/lib/model_access/usage_report.py:441-468` |
-| [`refresh_forever`](#interface-refresh_forever) | function | ×0 | ×0 |  | `src/lib/model_access/usage_report.py:471-472` |
-| [`replace_copies`](#interface-replace_copies) | function | ×0 | ×0 | Replace the copies of these files of another host, or with *is_restart* all of its copies, and rebuild their days. | `src/lib/model_access/usage_report.py:360-380` |
-| [`usage_report`](#interface-usage_report) | function | ×0 | ×0 | The dashboard report for `range_`, from `usage_daily` alone. Blocking: call it off the event loop. | `src/lib/model_access/usage_report.py:543-646` |
+| [`Granularity`](#interface-Granularity) | constant | ×0 | ×0 |  | `src/lib/model_access/usage_report.py:34` |
+| [`PARSER_VERSION`](#interface-PARSER_VERSION) | constant | ×0 | ×0 |  | `src/lib/model_access/usage_report.py:37` |
+| [`RECORD_COLUMNS`](#interface-RECORD_COLUMNS) | constant | ×0 | ×0 |  | `src/lib/model_access/usage_report.py:216-219` |
+| [`REFRESH_SECONDS`](#interface-REFRESH_SECONDS) | constant | ×0 | ×0 |  | `src/lib/model_access/usage_report.py:214` |
+| [`TimeRange`](#interface-TimeRange) | constant | ×0 | ×0 |  | `src/lib/model_access/usage_report.py:33` |
+| [`lock`](#interface-lock) | function | ×0 | ×0 | Hold every other writer of the usage tables off until the transaction ends. | `src/lib/model_access/usage_report.py:282-284` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/model_access/usage_report.py:31` |
+| [`refresh`](#interface-refresh) | function | ×0 | ×0 | Bring the reports up to date with this host's session files. Blocking; concurrent refreshes take turns. | `src/lib/model_access/usage_report.py:417-438` |
+| [`refresh_forever`](#interface-refresh_forever) | function | ×0 | ×0 |  | `src/lib/model_access/usage_report.py:441-442` |
+| [`replace_copies`](#interface-replace_copies) | function | ×0 | ×0 | Replace the copies of these files of another host, or with *is_restart* all of its copies. | `src/lib/model_access/usage_report.py:335-356` |
+| [`usage_report`](#interface-usage_report) | function | ×0 | ×0 | The dashboard report for *range_*, as of the last refresh. Blocking. | `src/lib/model_access/usage_report.py:510-613` |
 
 <a id="interface-Granularity"></a>
 
-**`Granularity`** · `src/lib/model_access/usage_report.py:53` · constant · ×0 files · ×0 uses
+**`Granularity`** · `src/lib/model_access/usage_report.py:34` · constant · ×0 files · ×0 uses
 
 ```python
 Granularity
@@ -57,7 +57,7 @@ Granularity
 
 <a id="interface-PARSER_VERSION"></a>
 
-**`PARSER_VERSION`** · `src/lib/model_access/usage_report.py:56` · constant · ×0 files · ×0 uses
+**`PARSER_VERSION`** · `src/lib/model_access/usage_report.py:37` · constant · ×0 files · ×0 uses
 
 ```python
 PARSER_VERSION
@@ -65,7 +65,7 @@ PARSER_VERSION
 
 <a id="interface-RECORD_COLUMNS"></a>
 
-**`RECORD_COLUMNS`** · `src/lib/model_access/usage_report.py:240-243` · constant · ×0 files · ×0 uses
+**`RECORD_COLUMNS`** · `src/lib/model_access/usage_report.py:216-219` · constant · ×0 files · ×0 uses
 
 ```python
 RECORD_COLUMNS
@@ -73,7 +73,7 @@ RECORD_COLUMNS
 
 <a id="interface-REFRESH_SECONDS"></a>
 
-**`REFRESH_SECONDS`** · `src/lib/model_access/usage_report.py:238` · constant · ×0 files · ×0 uses
+**`REFRESH_SECONDS`** · `src/lib/model_access/usage_report.py:214` · constant · ×0 files · ×0 uses
 
 ```python
 REFRESH_SECONDS
@@ -81,7 +81,7 @@ REFRESH_SECONDS
 
 <a id="interface-TimeRange"></a>
 
-**`TimeRange`** · `src/lib/model_access/usage_report.py:52` · constant · ×0 files · ×0 uses
+**`TimeRange`** · `src/lib/model_access/usage_report.py:33` · constant · ×0 files · ×0 uses
 
 ```python
 TimeRange
@@ -89,7 +89,7 @@ TimeRange
 
 <a id="interface-lock"></a>
 
-**`lock`** · `src/lib/model_access/usage_report.py:307-309` · function · ×0 files · ×0 uses
+**`lock`** · `src/lib/model_access/usage_report.py:282-284` · function · ×0 files · ×0 uses
 
 ```python
 def lock(connection: Connection) -> None
@@ -99,7 +99,7 @@ Hold every other writer of the usage tables off until the transaction ends.
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/model_access/usage_report.py:50` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/model_access/usage_report.py:31` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -107,21 +107,17 @@ log
 
 <a id="interface-refresh"></a>
 
-**`refresh`** · `src/lib/model_access/usage_report.py:441-468` · function · ×0 files · ×0 uses
+**`refresh`** · `src/lib/model_access/usage_report.py:417-438` · function · ×0 files · ×0 uses
 
 ```python
 def refresh(pool: ConnectionPool) -> None
 ```
 
-Read the session files that changed since the last refresh and rebuild the days they touch. Blocking.
-
-- The session folders are walked without a database connection
-- One transaction under an advisory lock parses and stores: concurrent refreshes (backend processes, a forced refresh
-  during the periodic one) run one after another, and a report never sees records without their daily sums
+Bring the reports up to date with this host's session files. Blocking; concurrent refreshes take turns.
 
 <a id="interface-refresh_forever"></a>
 
-**`refresh_forever`** · `src/lib/model_access/usage_report.py:471-472` · function · ×0 files · ×0 uses
+**`refresh_forever`** · `src/lib/model_access/usage_report.py:441-442` · function · ×0 files · ×0 uses
 
 ```python
 async def refresh_forever(pool: ConnectionPool) -> None
@@ -129,19 +125,19 @@ async def refresh_forever(pool: ConnectionPool) -> None
 
 <a id="interface-replace_copies"></a>
 
-**`replace_copies`** · `src/lib/model_access/usage_report.py:360-380` · function · ×0 files · ×0 uses
+**`replace_copies`** · `src/lib/model_access/usage_report.py:335-356` · function · ×0 files · ×0 uses
 
 ```python
 def replace_copies(connection: Connection, host: str, files: Mapping[str, Sequence[tuple]], *, is_restart: bool) -> None
 ```
 
-Replace the copies of these files of another host, or with *is_restart* all of its copies, and rebuild their days.
+Replace the copies of these files of another host, or with *is_restart* all of its copies.
 
-A file without records loses its copy. The caller holds `lock`.
+A file without records loses its copy.
 
 <a id="interface-usage_report"></a>
 
-**`usage_report`** · `src/lib/model_access/usage_report.py:543-646` · function · ×0 files · ×0 uses
+**`usage_report`** · `src/lib/model_access/usage_report.py:510-613` · function · ×0 files · ×0 uses
 
 ```python
 def usage_report(
@@ -149,6 +145,6 @@ def usage_report(
 ) -> dict[str, Any]
 ```
 
-The dashboard report for `range_`, from `usage_daily` alone. Blocking: call it off the event loop.
+The dashboard report for *range_*, as of the last refresh. Blocking.
 
 *host_names* names the hosts by tailnet address, this one by ''; a host without a name shows its address.

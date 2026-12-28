@@ -1,4 +1,3 @@
-// `parseConnector` and `sameConnection` of `src/connectors/connector.ts`, through the package entry.
 import { describe, expect, test } from "bun:test";
 import { EngineError, parseConnector, sameConnection, type Connector } from "../../src/index";
 

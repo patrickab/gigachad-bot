@@ -19,7 +19,6 @@ State:
 
 Facts:
 - The text and images are cleared only after the factory took the message, so a failed send keeps the draft
-- The doc comment says a merge request gets no message box, but the code always draws it
 
 ## Directory
 
@@ -44,11 +43,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentPanel`](#interface-AgentPanel) | function | ×1 | ×1 | A task's agent in the tab's file panel, beside the diff: its timeline and a message box to the coder, none for a merge… | `src/frontend/features/factory/AgentPanel.tsx:26-66` |
+| [`AgentPanel`](#interface-AgentPanel) | function | ×1 | ×1 | A message starts new rounds of a resting task, reaches a running coder as a follow-up and answers the question it waits… | `src/frontend/features/factory/AgentPanel.tsx:17-57` |
 
 <a id="interface-AgentPanel"></a>
 
-**`AgentPanel`** · `src/frontend/features/factory/AgentPanel.tsx:26-66` · function · ×1 files · ×1 uses
+**`AgentPanel`** · `src/frontend/features/factory/AgentPanel.tsx:17-57` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AgentPanel({ task, entries, timelineError, canMessage, onSent, onClose }: {
@@ -61,11 +60,4 @@ export function AgentPanel({ task, entries, timelineError, canMessage, onSent, o
 })
 ```
 
-A task's agent in the tab's file panel, beside the diff: its timeline and a message box to the coder, none for a
-merge request (no coder runs it).
-
-- The timeline comes from `entries` (the owner reads them, the diff follows them too)
-- A message goes to the core (`tasks.message`): a resting task runs new rounds, a running coder gets it as a
-  follow-up. Images (picked or pasted) are stored on the host and their paths join the text. Enter sends, Shift+Enter adds a line; disabled while `canMessage` is false (the core refuses `tasks.message`). In
-  `waiting_answer` the message answers the coder's question
-- `onSent` runs after the core took a message, so the owner reads the task again
+A message starts new rounds of a resting task, reaches a running coder as a follow-up and answers the question it waits for.

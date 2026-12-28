@@ -54,11 +54,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`mountCanvas`](#interface-mountCanvas) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas.ts:229-260` |
+| [`mountCanvas`](#interface-mountCanvas) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas.ts:193-224` |
 
 <a id="interface-mountCanvas"></a>
 
-**`mountCanvas`** · `packages/memory-store/ts/repo_map/visualize/client/canvas.ts:229-260` · function · ×1 files · ×1 uses
+**`mountCanvas`** · `packages/memory-store/ts/repo_map/visualize/client/canvas.ts:193-224` · function · ×1 files · ×1 uses
 
 ```ts
 export function mountCanvas(canvasRegion: HTMLElement, explorerApp: ExplorerApp): void

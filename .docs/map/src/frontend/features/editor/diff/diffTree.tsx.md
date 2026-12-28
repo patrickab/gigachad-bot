@@ -43,33 +43,32 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChangeSummary`](#interface-ChangeSummary) | function | ×1 | ×1 | Pull-request style totals: changed files, added and removed lines, and a bar of their shares. | `src/frontend/features/editor/diff/diffTree.tsx:116-129` |
-| [`ChangedFiles`](#interface-ChangedFiles) | constant | ×1 | ×1 | Memoized: renders again only when a prop changes, so arriving patches skip the tree. | `src/frontend/features/editor/diff/diffTree.tsx:83-113` |
-| [`LineCountLabel`](#interface-LineCountLabel) | function | ×1 | ×1 |  | `src/frontend/features/editor/diff/diffTree.tsx:30-35` |
+| [`ChangeSummary`](#interface-ChangeSummary) | function | ×1 | ×1 |  | `src/frontend/features/editor/diff/diffTree.tsx:109-122` |
+| [`ChangedFiles`](#interface-ChangedFiles) | constant | ×1 | ×1 | Memoized, the tree is costly to build: keep `files`, `onSelect` and `notesByPath` stable, else every arriving patch… | `src/frontend/features/editor/diff/diffTree.tsx:78-107` |
+| [`LineCountLabel`](#interface-LineCountLabel) | function | ×1 | ×1 |  | `src/frontend/features/editor/diff/diffTree.tsx:25-30` |
 
 <a id="interface-ChangeSummary"></a>
 
-**`ChangeSummary`** · `src/frontend/features/editor/diff/diffTree.tsx:116-129` · function · ×1 files · ×1 uses
+**`ChangeSummary`** · `src/frontend/features/editor/diff/diffTree.tsx:109-122` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChangeSummary({ files }: { files: ChangedFile[] })
 ```
 
-Pull-request style totals: changed files, added and removed lines, and a bar of their shares.
-
 <a id="interface-ChangedFiles"></a>
 
-**`ChangedFiles`** · `src/frontend/features/editor/diff/diffTree.tsx:83-113` · constant · ×1 files · ×1 uses
+**`ChangedFiles`** · `src/frontend/features/editor/diff/diffTree.tsx:78-107` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const ChangedFiles
 ```
 
-Memoized: renders again only when a prop changes, so arriving patches skip the tree.
+Memoized, the tree is costly to build: keep `files`, `onSelect` and `notesByPath` stable, else every arriving patch
+renders it again
 
 <a id="interface-LineCountLabel"></a>
 
-**`LineCountLabel`** · `src/frontend/features/editor/diff/diffTree.tsx:30-35` · function · ×1 files · ×1 uses
+**`LineCountLabel`** · `src/frontend/features/editor/diff/diffTree.tsx:25-30` · function · ×1 files · ×1 uses
 
 ```tsx
 export function LineCountLabel({ counts }: { counts: LineCounts })

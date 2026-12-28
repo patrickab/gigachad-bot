@@ -26,12 +26,12 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelSheet`](#interface-ModelSheet) | function | ×2 | ×2 |  | `src/frontend/features/mobile/ModelSheet.tsx:25-38` |
-| [`ModelGroup`](#interface-ModelGroup) | interface | ×1 | ×1 |  | `src/frontend/features/mobile/ModelSheet.tsx:10-13` |
+| [`ModelSheet`](#interface-ModelSheet) | function | ×2 | ×2 |  | `src/frontend/features/mobile/ModelSheet.tsx:24-37` |
+| [`ModelGroup`](#interface-ModelGroup) | interface | ×1 | ×1 |  | `src/frontend/features/mobile/ModelSheet.tsx:9-12` |
 
 <a id="interface-ModelSheet"></a>
 
-**`ModelSheet`** · `src/frontend/features/mobile/ModelSheet.tsx:25-38` · function · ×2 files · ×2 uses
+**`ModelSheet`** · `src/frontend/features/mobile/ModelSheet.tsx:24-37` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ModelSheet({ groups, value, label, disabled, onChange, thinking }: ModelSheetProps)
@@ -39,7 +39,7 @@ export function ModelSheet({ groups, value, label, disabled, onChange, thinking 
 
 <a id="interface-ModelGroup"></a>
 
-**`ModelGroup`** · `src/frontend/features/mobile/ModelSheet.tsx:10-13` · interface · ×1 files · ×1 uses
+**`ModelGroup`** · `src/frontend/features/mobile/ModelSheet.tsx:9-12` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ModelGroup

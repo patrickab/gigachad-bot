@@ -1,7 +1,4 @@
-// Consumer type-check fixture, checked by `bun run types` only (never run).
-// Imports from the package name `harness-bridge` alone, the way genai-host does, and proves the snapshot rule's chain:
-// resolve a place, read its provenance and layers by narrowing `PlaceSource`, compare versions, read the Pi agent dir,
-// narrow `PlaceError` by an exhaustive `code` switch, and read the `worktree` setting.
+// Only type-checked, never run: proves that a consumer can resolve and read places from the package's entry alone.
 import {
   resolvePlace,
   piAgentDir,
@@ -74,7 +71,6 @@ export async function beforeNextTurn(thread: StoredThread): Promise<ResolvedPlac
   return place.version === thread.version ? null : place;
 }
 
-/** Contract `places-worktree`: whether a thread should work in a workspace of its own. */
 export function worktreeSetting(place: ResolvedPlace, role: Role): void {
   const resolvedWorktree: boolean = place.worktree;
   const deviations: ThreadDeviations = { worktree: true };

@@ -1,9 +1,6 @@
-// Usage dashboard of the navigation chrome: tokens and cost of every harness's sessions on every host of the network.
-// - The backend sums and sorts everything (`src/lib/model_access/usage_report.py`); this only shows it
-// - A failed load keeps the last report on screen below the error
-// - The figures follow ompweb's dashboard (MIT, Copyright (c) 2026 agegr)
+// The usage dashboard: tokens and cost of the agent sessions on every host of the network, over a chosen time.
+// The figures follow ompweb's dashboard (MIT, Copyright (c) 2026 agegr)
 "use client"
-
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent } from "react"
 import { BarChart3, Loader2, RefreshCw } from "lucide-react"
@@ -29,7 +26,6 @@ const TIME_RANGES: { value: UsageTimeRange; label: string }[] = [
 const GRANULARITIES = [["daily", "Daily"], ["monthly", "Monthly"]] as const
 const METRICS = [["cost", "Cost"], ["tokens", "Tokens"]] as const
 const BREAKDOWNS = [["model", "Model"], ["day", "Day"], ["project", "Project"]] as const
-/** A block of the dashboard: an inset surface on the window, like the answer on a turn card. */
 const SECTION_CLASS = "rounded-lg bg-surface px-4 py-4"
 const HEADING_CLASS = "text-xs font-medium text-ink"
 
@@ -47,7 +43,6 @@ function formatCost(amount: number): string {
 
 const formatShare = (share: number) => `${share.toFixed(1)}%`
 
-/** Rows of name, cost, share and tokens, each over a meter of its share. */
 function ShareList({ title, rows }: {
   title: string
   rows: { key: string; name: string; note?: string; cost: number; tokens: number; share: number }[]
@@ -82,7 +77,7 @@ function Figure({ label, value, detail }: { label: string; value: string; detail
   )
 }
 
-/** Cost or tokens over time. The point under the pointer is read out in the heading row, by provider. */
+/** Cost or tokens over time. The heading row reads out the point under the pointer, by provider. */
 function UsageChart({ points, granularity }: { points: UsageReport["timeSeries"]; granularity: UsageGranularity }) {
   const [metric, setMetric] = useState<UsageMetricView>("cost")
   const [hovered, setHovered] = useState<number | null>(null)
@@ -204,7 +199,7 @@ function Report({ report }: { report: UsageReport }) {
   </div>
 }
 
-/** Content of the usage window: a fixed header over one scrolling report. */
+/** Content of the usage window. A failed load keeps the last report below the error. */
 export function UsageDashboard() {
   const [timeRange, setTimeRange] = useState<UsageTimeRange>("30d")
   const [granularity, setGranularity] = useState<UsageGranularity>("daily")

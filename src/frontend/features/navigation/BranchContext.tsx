@@ -1,4 +1,4 @@
-// The chat history list and branch metadata, with stable actions in their own context.
+// Gives the desktop app the list of saved chats, how they branch off each other, and the actions that change them.
 "use client"
 
 import { createContext, useCallback, useMemo, type ReactNode } from "react"
@@ -10,10 +10,8 @@ import type { BranchMeta } from "@/lib/domain/histories"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
 import { useResourceState } from "@/hooks/useResource"
 
-/** Chat id -> history filename. */
-type ChatIdMap = Map<string, string>
+type PathByChatId = ReadonlyMap<string, string>
 
-/** The provider's actions, all stable: their own context, so a history refresh re-renders none of their consumers. */
 interface BranchActions {
   onFileClick: (file: string, qaIndex?: number) => void
   refreshAll: () => Promise<void>
@@ -24,13 +22,14 @@ interface BranchActions {
 
 interface BranchContextValue extends BranchActions {
   branchMeta: Record<string, BranchMeta>
-  chatIdMap: ChatIdMap
+  pathByChatId: PathByChatId
   visibleRootFiles: string[]
   historiesLoading: boolean
   moveHistory: (filename: string, targetDir: string) => Promise<void>
 }
 
 const BranchContext = createContext<BranchContextValue | null>(null)
+/** Its value never changes with the histories, so their refresh re-renders none of its consumers. */
 const BranchActionsContext = createContext<BranchActions | null>(null)
 
 const NO_META: Record<string, BranchMeta> = {}
@@ -38,10 +37,9 @@ const NO_FILES: string[] = []
 
 const refreshAll = () => refresh(historiesResource)
 
-/** Owns chat history list and branch metadata. */
 export function BranchProvider({ onFileClick, onHistoriesMoved, children }: {
   onFileClick: (file: string, qaIndex?: number) => void
-  onHistoriesMoved?: (moves: ReadonlyMap<string, string>) => void
+  onHistoriesMoved?: (newPathByOldPath: ReadonlyMap<string, string>) => void
   children: ReactNode
 }) {
   const { value: histories, error } = useResourceState("Chat histories", historiesResource)
@@ -49,24 +47,20 @@ export function BranchProvider({ onFileClick, onHistoriesMoved, children }: {
   const rootFiles = histories?.files ?? NO_FILES
   const historiesLoading = histories === undefined && error === null
 
-  const chatIdMap = useMemo(() => buildChatIdMap(branchMeta), [branchMeta])
+  const pathByChatId = useMemo(() => indexByChatId(branchMeta), [branchMeta])
 
   const visibleRootFiles = useMemo(
     () => rootFiles.filter((f) => !branchMeta[f]?.parent_id),
     [rootFiles, branchMeta],
   )
   const moveHistory = useCallback(async (filename: string, targetDir: string) => {
-    const result = await apiMoveHistoryItem(filename, targetDir)
+    const moved = await apiMoveHistoryItem(filename, targetDir)
+    // An older backend that still runs answers the moved chat alone
+    const newPaths = moved.new_paths ?? { [filename]: moved.new_path }
+    // Before the lists are read: until then an open chat saves to its old path
+    onHistoriesMoved?.(new Map(Object.entries(newPaths)))
     await refreshAll()
-    const pathsByChatId = buildChatIdMap(historiesResource.get()?.branchMeta ?? NO_META)
-    const moves = new Map([[filename, result.new_path]])
-    // The store carries descendant branches and may rename files on collision.
-    for (const [oldPath, metadata] of Object.entries(branchMeta)) {
-      const newPath = metadata.chat_id ? pathsByChatId.get(metadata.chat_id) : undefined
-      if (newPath && newPath !== oldPath) moves.set(oldPath, newPath)
-    }
-    onHistoriesMoved?.(moves)
-  }, [branchMeta, onHistoriesMoved])
+  }, [onHistoriesMoved])
 
   const doCreateBranch = useCallback(async (parentFile: string, branchMessageIdx: number) => {
     const result = await apiCreateBranch(parentFile, branchMessageIdx)
@@ -93,8 +87,8 @@ export function BranchProvider({ onFileClick, onHistoriesMoved, children }: {
     cascadeDelete: doCascadeDelete,
   }), [onFileClick, doCreateBranch, doMergeBranch, doCascadeDelete])
   const value = useMemo<BranchContextValue>(() => ({
-    ...actions, branchMeta, chatIdMap, visibleRootFiles, historiesLoading, moveHistory,
-  }), [actions, branchMeta, chatIdMap, visibleRootFiles, historiesLoading, moveHistory])
+    ...actions, branchMeta, pathByChatId, visibleRootFiles, historiesLoading, moveHistory,
+  }), [actions, branchMeta, pathByChatId, visibleRootFiles, historiesLoading, moveHistory])
 
   return (
     <BranchActionsContext.Provider value={actions}>
@@ -113,28 +107,26 @@ export function useBranchActions() {
   return useRequiredContext(BranchActionsContext, "useBranchActions must be inside BranchProvider")
 }
 
-/** Index branch metadata by `chat_id` to resolve `parent_id` links back to filenames. */
-function buildChatIdMap(meta: Record<string, BranchMeta>): ChatIdMap {
-  const m = new Map<string, string>()
-  for (const [k, v] of Object.entries(meta)) {
-    if (v.chat_id) m.set(v.chat_id, k)
+function indexByChatId(branchMeta: Record<string, BranchMeta>): PathByChatId {
+  const pathByChatId = new Map<string, string>()
+  for (const [path, { chat_id }] of Object.entries(branchMeta)) {
+    if (chat_id) pathByChatId.set(chat_id, path)
   }
-  return m
+  return pathByChatId
 }
 
-/** Whether `file` is a strict ancestor of `activeFile` by walking `parent_id` links. Cycle-safe. */
-export function isAncestorOf(activeFile: string | null | undefined, file: string, meta: Record<string, BranchMeta>, chatIdMap: ChatIdMap): boolean {
-  if (!activeFile) return false
-  const ancestorChatId = meta[file]?.chat_id
+/** Whether the chat `descendant` was branched off `ancestor`, directly or through other branches. False for the chat itself. */
+export function isAncestorOf(ancestor: string, descendant: string, meta: Record<string, BranchMeta>, pathByChatId: PathByChatId): boolean {
+  const ancestorChatId = meta[ancestor]?.chat_id
   if (!ancestorChatId) return false
-  let current: string | null = activeFile
+  let current: string | null = descendant
   const visited = new Set<string>()
   while (current && !visited.has(current)) {
     visited.add(current)
     const parentId: string | null | undefined = meta[current]?.parent_id
     if (parentId === ancestorChatId) return true
     if (!parentId) break
-    current = chatIdMap.get(parentId) ?? null
+    current = pathByChatId.get(parentId) ?? null
   }
   return false
 }

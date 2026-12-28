@@ -48,12 +48,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSideQuestion`](#interface-useThreadSideQuestion) | function | ×1 | ×1 |  | `src/frontend/features/pi/useThreadSideQuestion.tsx:51-117` |
-| [`ThreadSideQuestion`](#interface-ThreadSideQuestion) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadSideQuestion.tsx:24-29` |
+| [`useThreadSideQuestion`](#interface-useThreadSideQuestion) | function | ×1 | ×1 |  | `src/frontend/features/pi/useThreadSideQuestion.tsx:45-119` |
+| [`ThreadSideQuestion`](#interface-ThreadSideQuestion) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadSideQuestion.tsx:16-21` |
 
 <a id="interface-useThreadSideQuestion"></a>
 
-**`useThreadSideQuestion`** · `src/frontend/features/pi/useThreadSideQuestion.tsx:51-117` · function · ×1 files · ×1 uses
+**`useThreadSideQuestion`** · `src/frontend/features/pi/useThreadSideQuestion.tsx:45-119` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadSideQuestion(threadId: string): ThreadSideQuestion
@@ -61,7 +61,7 @@ export function useThreadSideQuestion(threadId: string): ThreadSideQuestion
 
 <a id="interface-ThreadSideQuestion"></a>
 
-**`ThreadSideQuestion`** · `src/frontend/features/pi/useThreadSideQuestion.tsx:24-29` · interface · ×0 files · ×0 uses
+**`ThreadSideQuestion`** · `src/frontend/features/pi/useThreadSideQuestion.tsx:16-21` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ThreadSideQuestion

@@ -1,9 +1,8 @@
-// Saved positions: following renames and applying `layout` patches.
+// Changes saved positions: after renames and by `layout` operations.
 import { mapPrefix } from '../fqn.ts'
 import { edgeKey, splitEdgeKey, type Pins, type ViewPins } from '../layout.ts'
 import type { Op } from './operation.ts'
 
-/** Saved positions follow renamed and moved elements. */
 export function renamePins(pins: Pins, renames: Record<string, string>): Pins {
   if (Object.keys(renames).length === 0) return pins
   return Object.fromEntries(Object.entries(pins).map(([viewId, view]) => [viewId, {

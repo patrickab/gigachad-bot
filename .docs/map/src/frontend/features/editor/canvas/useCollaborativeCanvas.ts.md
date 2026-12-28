@@ -52,23 +52,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCollaborativeCanvas`](#interface-useCollaborativeCanvas) | function | ×2 | ×2 | Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge the revision holding a batch; the… | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:85-256` |
-| [`CollaborativeCanvas`](#interface-CollaborativeCanvas) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:25-31` |
+| [`useCollaborativeCanvas`](#interface-useCollaborativeCanvas) | function | ×2 | ×2 |  | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:69-240` |
+| [`CollaborativeCanvas`](#interface-CollaborativeCanvas) | interface | ×0 | ×0 |  | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:17-23` |
 
 <a id="interface-useCollaborativeCanvas"></a>
 
-**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:85-256` · function · ×2 files · ×2 uses
+**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:69-240` · function · ×2 files · ×2 uses
 
 ```ts
 export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeCanvas
 ```
 
-Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge
-the revision holding a batch; the gapless stream is the single source of content.
-
 <a id="interface-CollaborativeCanvas"></a>
 
-**`CollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:25-31` · interface · ×0 files · ×0 uses
+**`CollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:17-23` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CollaborativeCanvas

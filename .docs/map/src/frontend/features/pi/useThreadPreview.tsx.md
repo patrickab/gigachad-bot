@@ -43,22 +43,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadPreview`](#interface-useThreadPreview) | function | ×1 | ×1 | The thread's preview; both parts show nothing for a thread without one. | `src/frontend/features/pi/useThreadPreview.tsx:113-123` |
-| [`ThreadPreview`](#interface-ThreadPreview) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadPreview.tsx:103-110` |
+| [`useThreadPreview`](#interface-useThreadPreview) | function | ×1 | ×1 | The thread's preview; every part shows nothing for a thread without one. | `src/frontend/features/pi/useThreadPreview.tsx:100-110` |
+| [`ThreadPreview`](#interface-ThreadPreview) | interface | ×0 | ×0 |  | `src/frontend/features/pi/useThreadPreview.tsx:90-97` |
 
 <a id="interface-useThreadPreview"></a>
 
-**`useThreadPreview`** · `src/frontend/features/pi/useThreadPreview.tsx:113-123` · function · ×1 files · ×1 uses
+**`useThreadPreview`** · `src/frontend/features/pi/useThreadPreview.tsx:100-110` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useThreadPreview(threadId: string): ThreadPreview
 ```
 
-The thread's preview; both parts show nothing for a thread without one.
+The thread's preview; every part shows nothing for a thread without one.
 
 <a id="interface-ThreadPreview"></a>
 
-**`ThreadPreview`** · `src/frontend/features/pi/useThreadPreview.tsx:103-110` · interface · ×0 files · ×0 uses
+**`ThreadPreview`** · `src/frontend/features/pi/useThreadPreview.tsx:90-97` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ThreadPreview

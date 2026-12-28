@@ -41,17 +41,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`interfaceRows`](#interface-interfaceRows) | function | ×1 | ×2 | The rows of every file, sorted by path then name. | `packages/memory-store/ts/repo_map/notes/interfaces.ts:60-66` |
+| [`interfaceRows`](#interface-interfaceRows) | function | ×1 | ×2 | The rows of `askedPaths`, by default of every file, sorted by path then name; `analyses` holds the whole tree, whose… | `packages/memory-store/ts/repo_map/notes/interfaces.ts:33-39` |
 
 <a id="interface-interfaceRows"></a>
 
-**`interfaceRows`** · `packages/memory-store/ts/repo_map/notes/interfaces.ts:60-66` · function · ×1 files · ×2 uses
+**`interfaceRows`** · `packages/memory-store/ts/repo_map/notes/interfaces.ts:33-39` · function · ×1 files · ×2 uses
 
 ```ts
 export function interfaceRows(analyses: ReadonlyMap<string, FileAnalysis>, askedPaths?: ReadonlySet<string>): FileInterface[]
 ```
 
-The rows of every file, sorted by path then name.
-
-- `analyses`: each analysed file of the tree with content -> its analysis; a file absent has no imports and no names
-- `askedPaths`: only rows of these files are answered; omitted = every file
+The rows of `askedPaths`, by default of every file, sorted by path then name; `analyses` holds the whole tree, whose files are the importers.

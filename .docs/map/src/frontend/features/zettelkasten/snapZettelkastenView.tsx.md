@@ -1,6 +1,6 @@
 # `src/frontend/features/zettelkasten/snapZettelkastenView.tsx`
 
-The zettelkasten as an overview in the left sidebar, whose `path` is its search, and each note as content beside the…
+The zettelkasten as an overview in the left sidebar, and each note as content beside the tab.
 
 ## Directory
 
@@ -26,8 +26,8 @@ The zettelkasten as an overview in the left sidebar, whose `path` is its search,
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`openZettelkastenNote`](#interface-openZettelkastenNote) | function | ×2 | ×2 |  | `src/frontend/features/zettelkasten/snapZettelkastenView.tsx:32-34` |
-| [`noteView`](#interface-noteView) | constant | ×0 | ×0 | A note, whose `path` is its name. | `src/frontend/features/zettelkasten/snapZettelkastenView.tsx:23-30` |
-| [`zettelkastenView`](#interface-zettelkastenView) | constant | ×0 | ×0 |  | `src/frontend/features/zettelkasten/snapZettelkastenView.tsx:40-48` |
+| [`noteView`](#interface-noteView) | constant | ×0 | ×0 | `path` is the note's name. | `src/frontend/features/zettelkasten/snapZettelkastenView.tsx:23-30` |
+| [`zettelkastenView`](#interface-zettelkastenView) | constant | ×0 | ×0 | `path` is the search. | `src/frontend/features/zettelkasten/snapZettelkastenView.tsx:41-49` |
 
 <a id="interface-openZettelkastenNote"></a>
 
@@ -45,12 +45,14 @@ export function openZettelkastenNote(name: string, title?: string)
 export const noteView
 ```
 
-A note, whose `path` is its name.
+`path` is the note's name.
 
 <a id="interface-zettelkastenView"></a>
 
-**`zettelkastenView`** · `src/frontend/features/zettelkasten/snapZettelkastenView.tsx:40-48` · constant · ×0 files · ×0 uses
+**`zettelkastenView`** · `src/frontend/features/zettelkasten/snapZettelkastenView.tsx:41-49` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const zettelkastenView
 ```
+
+`path` is the search.

@@ -23,14 +23,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`saveBlob`](#interface-saveBlob) | function | ×3 | ×3 | Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored. | `src/frontend/lib/download.ts:8-15` |
+| [`saveBlob`](#interface-saveBlob) | function | ×3 | ×3 |  | `src/frontend/lib/download.ts:5-14` |
 
 <a id="interface-saveBlob"></a>
 
-**`saveBlob`** · `src/frontend/lib/download.ts:8-15` · function · ×3 files · ×3 uses
+**`saveBlob`** · `src/frontend/lib/download.ts:5-14` · function · ×3 files · ×3 uses
 
 ```ts
 export function saveBlob(blob: Blob, fileName: string)
 ```
-
-Save `blob` as `fileName` through an object URL: the `download` attribute of a cross-origin link is ignored.

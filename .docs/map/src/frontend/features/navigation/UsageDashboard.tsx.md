@@ -46,14 +46,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UsageDashboard`](#interface-UsageDashboard) | function | ×0 | ×0 | Content of the usage window: a fixed header over one scrolling report. | `src/frontend/features/navigation/UsageDashboard.tsx:208-252` |
+| [`UsageDashboard`](#interface-UsageDashboard) | function | ×0 | ×0 | Content of the usage window. A failed load keeps the last report below the error. | `src/frontend/features/navigation/UsageDashboard.tsx:203-247` |
 
 <a id="interface-UsageDashboard"></a>
 
-**`UsageDashboard`** · `src/frontend/features/navigation/UsageDashboard.tsx:208-252` · function · ×0 files · ×0 uses
+**`UsageDashboard`** · `src/frontend/features/navigation/UsageDashboard.tsx:203-247` · function · ×0 files · ×0 uses
 
 ```tsx
 export function UsageDashboard()
 ```
 
-Content of the usage window: a fixed header over one scrolling report.
+Content of the usage window. A failed load keeps the last report below the error.

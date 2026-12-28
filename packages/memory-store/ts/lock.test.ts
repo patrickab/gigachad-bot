@@ -1,8 +1,3 @@
-/**
- * Tests of the pid locks in `lock.ts`: lock files, `withLock`'s queue of in-process callers, and exclusion across processes.
- * - Each test owns a temp directory; a live foreign holder is faked with pid 1's lock line
- * - Takers racing for a stale lock are interleaved by hand: rivals run between two file operations of the first taker
- */
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import * as fsPromises from "node:fs/promises";
 import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -23,6 +18,7 @@ async function ownLine(): Promise<string> {
   return `${process.pid} ${await procStart(process.pid)}\n`;
 }
 
+// Stands for a live foreign holder.
 async function initLine(): Promise<string> {
   return `1 ${await procStart(1)}\n`;
 }

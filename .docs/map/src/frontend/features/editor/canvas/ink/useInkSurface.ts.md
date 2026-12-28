@@ -49,11 +49,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useInkSurface`](#interface-useInkSurface) | function | ×1 | ×1 | Pointer handling of the canvas's drawing layer: pen strokes, the eraser and rubber bands. | `src/frontend/features/editor/canvas/ink/useInkSurface.ts:50-199` |
+| [`useInkSurface`](#interface-useInkSurface) | function | ×1 | ×1 | The stroke being drawn is written to `livePathRef` without rendering. Holding the pen still straightens it. | `src/frontend/features/editor/canvas/ink/useInkSurface.ts:42-187` |
 
 <a id="interface-useInkSurface"></a>
 
-**`useInkSurface`** · `src/frontend/features/editor/canvas/ink/useInkSurface.ts:50-199` · function · ×1 files · ×1 uses
+**`useInkSurface`** · `src/frontend/features/editor/canvas/ink/useInkSurface.ts:42-187` · function · ×1 files · ×1 uses
 
 ```ts
 export function useInkSurface({
@@ -62,7 +62,4 @@ export function useInkSurface({
 }: InkSurfaceOptions)
 ```
 
-Pointer handling of the canvas's drawing layer: pen strokes, the eraser and rubber bands.
-
-- The in-progress stroke lives in a ref and renders imperatively through `livePathRef`, so a pointermove never re-renders the editor
-- Holding the pen still mid-stroke snaps the stroke into a straight line from its start
+The stroke being drawn is written to `livePathRef` without rendering. Holding the pen still straightens it.

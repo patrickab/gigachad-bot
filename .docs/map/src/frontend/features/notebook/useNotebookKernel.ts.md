@@ -39,15 +39,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useNotebookKernel`](#interface-useNotebookKernel) | function | ×1 | ×1 | The kernel of the notebook at `path`: lists the environments and starts the default one, or reuses the kernel the… | `src/frontend/features/notebook/useNotebookKernel.ts:29-69` |
+| [`useNotebookKernel`](#interface-useNotebookKernel) | function | ×1 | ×1 | Starts the default kernel of the notebook at `path` once `enabled`, or takes the one that already runs. The kernel… | `src/frontend/features/notebook/useNotebookKernel.ts:26-66` |
 
 <a id="interface-useNotebookKernel"></a>
 
-**`useNotebookKernel`** · `src/frontend/features/notebook/useNotebookKernel.ts:29-69` · function · ×1 files · ×1 uses
+**`useNotebookKernel`** · `src/frontend/features/notebook/useNotebookKernel.ts:26-66` · function · ×1 files · ×1 uses
 
 ```ts
 export function useNotebookKernel(path: string, enabled: boolean): NotebookKernel
 ```
 
-The kernel of the notebook at `path`: lists the environments and starts the default one, or reuses the kernel the backend already runs for the path.
-The kernel outlives the editor, `useKernelShutdown` ends it with the tab. Nothing starts until `enabled`: a notebook that fails to load gets no kernel.
+Starts the default kernel of the notebook at `path` once `enabled`, or takes the one that already runs. The kernel outlives the editor.

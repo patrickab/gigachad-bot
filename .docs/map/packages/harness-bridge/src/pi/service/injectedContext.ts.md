@@ -29,7 +29,7 @@ State:
 - Unread injections, begun runs and waiters per session, and the keyed calls under way, in memory; a service restart forgets unread injections, and a repeated keyed call gives its injection again
 
 Facts:
-- Pi can be idle again before the service took its settled event; the inject command then starts a new run inside the stopped turn
+- Pi can be idle again before the service took its settled event: a `running` delivery arriving then stays unread and is delivered when the turn ends
 - The running turn is read on arrival, before any await: the reads before delivery can outlast a whole interrupt
 - Injections with equal details are interchangeable when matching what Pi read
 - After a turn that ended without an interrupt, Pi's queue may still hold an unread injection: a turn already running again reads it, else the queue is emptied before redelivery
@@ -39,6 +39,8 @@ Facts:
 - A keyed injection that opened a turn which ended without storing it, not interrupted, rejects unavailable instead of starting another turn
 - A keyed call into a running turn answers where the injection ended up, which differs from that turn when the turn ended before reading it
 - Pi holds an idle append back while a run it started by itself goes on, so a keyed one asks the file until Pi streams no more
+- An idle append is polled for in the file rather than awaited by event: a failed append gives no event, so waiting for the event alone could hang
+- Known limit, untested: an injection arriving just as a turn ends, while a queued follow-up starts at once, is delivered only after the follow-up's turn; steers stay held until then
 
 ## Directory
 
@@ -54,7 +56,6 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
 - [`packages/harness-bridge/src/pi/service/turnControl.ts`](turnControl.ts.md)
 - [`packages/harness-bridge/src/pi/sessionFile.ts`](../sessionFile.ts.md)
-- [`packages/harness-bridge/src/pi/transcriptItems.ts`](../transcriptItems.ts.md)
 - [`packages/harness-bridge/src/pi/wire/operations.ts`](../wire/operations.ts.md)
 - [`packages/harness-bridge/src/values.ts`](../../values.ts.md)
 
@@ -66,8 +67,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/injectedContext.ts:94` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/injectedContext.ts:63` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/injectedContext.ts:94` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/injectedContext.ts:63` · unknown · ×1 files · ×1 uses

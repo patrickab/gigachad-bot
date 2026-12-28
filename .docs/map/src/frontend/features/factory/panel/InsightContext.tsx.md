@@ -39,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ContextViews`](#interface-ContextViews) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightContext.tsx:38-64` |
+| [`ContextViews`](#interface-ContextViews) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightContext.tsx:32-58` |
 
 <a id="interface-ContextViews"></a>
 
-**`ContextViews`** · `src/frontend/features/factory/panel/InsightContext.tsx:38-64` · function · ×1 files · ×1 uses
+**`ContextViews`** · `src/frontend/features/factory/panel/InsightContext.tsx:32-58` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ContextViews({ context, toolInput, overhead, isAllWaves }: ContextViewsProps): ReactNode

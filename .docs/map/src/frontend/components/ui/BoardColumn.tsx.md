@@ -30,14 +30,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BoardColumn`](#interface-BoardColumn) | function | ×2 | ×4 | Kanban column: an elevated frame with a quiet title, its count (hidden and the title dimmed when empty) and an optional… | `src/frontend/components/ui/BoardColumn.tsx:28-48` |
+| [`BoardColumn`](#interface-BoardColumn) | function | ×2 | ×4 |  | `src/frontend/components/ui/BoardColumn.tsx:27-47` |
 
 <a id="interface-BoardColumn"></a>
 
-**`BoardColumn`** · `src/frontend/components/ui/BoardColumn.tsx:28-48` · function · ×2 files · ×4 uses
+**`BoardColumn`** · `src/frontend/components/ui/BoardColumn.tsx:27-47` · function · ×2 files · ×4 uses
 
 ```tsx
 export function BoardColumn({ title, titleAs: Title = "span", count, countExtra, marker, action, bodyProps, children, footer, className, ...frameProps }: BoardColumnProps)
 ```
-
-Kanban column: an elevated frame with a quiet title, its count (hidden and the title dimmed when empty) and an optional action over a scrolling card list.

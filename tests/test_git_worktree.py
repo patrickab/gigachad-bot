@@ -28,7 +28,7 @@ def _commit(directory, name, content):
 
 @pytest.fixture
 def clone(tmp_path, monkeypatch):
-    """A clone of `origin` on `dev`, worktrees going to `tmp_path/worktrees`."""
+    """A clone of `upstream` on `dev`, whose worktrees go to `home`."""
     monkeypatch.setattr(git_worktree, "WORKTREES_HOME", tmp_path / "worktrees")
     upstream = tmp_path / "upstream"
     git(tmp_path, "init", "-q", "-b", "main", str(upstream))
@@ -273,7 +273,7 @@ def test_worktree_routes_refuse_unmounted_roots_and_report_conflicts(clone):
 
 @pytest.fixture
 def remote(tmp_path, monkeypatch):
-    """Clones go to `tmp_path/git`, git rewrites the `owner/repo` links below to a local upstream."""
+    """`links` that git resolves to a local upstream, whose clones go to `home`."""
     monkeypatch.setattr(git_worktree, "CLONES_HOME", tmp_path / "git")
     upstream = tmp_path / "upstream"
     git(tmp_path, "init", "-q", "-b", "main", str(upstream))

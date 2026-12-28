@@ -57,9 +57,9 @@ Facts:
 - [`packages/agent-factory/src/central-worktree/proof.ts`](../central-worktree/proof.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/after-merge.ts`](after-merge.ts.md)
-- [`packages/agent-factory/src/task/land-hook.ts`](land-hook.ts.md)
 - [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
 - [`packages/agent-factory/src/task/pipeline.ts`](pipeline.ts.md)
+- [`packages/agent-factory/src/task/upstream-runner.ts`](upstream-runner.ts.md)
 - [`packages/agent-factory/src/task/upstream.ts`](upstream.ts.md)
 - [`packages/agent-factory/src/views/cards.ts`](../views/cards.ts.md)
 - [`packages/agent-factory/src/views/task-detail.ts`](../views/task-detail.ts.md)
@@ -73,9 +73,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`runGates`](#interface-runGates) | function | ×6 | ×6 | Runs the gates of `list` on `tree` up to the first failing one; a run with a step leaves its gate fact. | `packages/agent-factory/src/task/gates.ts:200-210` |
 | [`GateTree`](#interface-GateTree) | interface | ×4 | ×4 |  | `packages/agent-factory/src/task/gates.ts:74-92` |
-| [`blockingGates`](#interface-blockingGates) | function | ×4 | ×4 | The gates of a lone task's merge: `task_gates` alone where the repository keeps `gates` out of it and has any. | `packages/agent-factory/src/task/gates.ts:213-216` |
 | [`GateRecord`](#interface-GateRecord) | type | ×3 | ×4 | Whose gate run it is, as its gate fact names it (contract run-facts). With `merges` (a batch) `kind` stays that of the… | `packages/agent-factory/src/task/gates.ts:72` |
 | [`selectionText`](#interface-selectionText) | function | ×3 | ×3 | A selection for reading: `12/103` or `all: &lt;reason>`. | `packages/agent-factory/src/task/gates.ts:57-59` |
+| [`workspaceLandingGates`](#interface-workspaceLandingGates) | function | ×3 | ×3 | The gates of a workspace's landing: `task_gates` alone with `gates_at_task_merge: false` where the repository has any,… | `packages/agent-factory/src/task/gates.ts:213-216` |
 | [`failingTests`](#interface-failingTests) | function | ×2 | ×2 | The failing test names in a run's output, at most `MAX_NAMES`, in order and without repeats. | `packages/agent-factory/src/task/gates.ts:132-143` |
 | [`gateStepPassed`](#interface-gateStepPassed) | function | ×2 | ×4 | Whether a gate step passed: exit 0, not killed. | `packages/agent-factory/src/task/gates.ts:252-254` |
 | [`GateRun`](#interface-GateRun) | interface | ×1 | ×5 |  | `packages/agent-factory/src/task/gates.ts:61-66` |
@@ -105,16 +105,6 @@ Runs the gates of `list` on `tree` up to the first failing one; a run with a ste
 export interface GateTree
 ```
 
-<a id="interface-blockingGates"></a>
-
-**`blockingGates`** · `packages/agent-factory/src/task/gates.ts:213-216` · function · ×4 files · ×4 uses
-
-```ts
-export function blockingGates(config: FactoryConfig): string[][]
-```
-
-The gates of a lone task's merge: `task_gates` alone where the repository keeps `gates` out of it and has any.
-
 <a id="interface-GateRecord"></a>
 
 **`GateRecord`** · `packages/agent-factory/src/task/gates.ts:72` · type · ×3 files · ×4 uses
@@ -135,6 +125,16 @@ export function selectionText(selection: TestSelection): string
 ```
 
 A selection for reading: `12/103` or `all: <reason>`.
+
+<a id="interface-workspaceLandingGates"></a>
+
+**`workspaceLandingGates`** · `packages/agent-factory/src/task/gates.ts:213-216` · function · ×3 files · ×3 uses
+
+```ts
+export function workspaceLandingGates(config: FactoryConfig): string[][]
+```
+
+The gates of a workspace's landing: `task_gates` alone with `gates_at_task_merge: false` where the repository has any, else `gates` too.
 
 <a id="interface-failingTests"></a>
 

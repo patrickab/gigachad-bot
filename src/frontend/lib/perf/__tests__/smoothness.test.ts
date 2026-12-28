@@ -1,5 +1,3 @@
-// What the page records of its smoothness, seen in the records it is about to send.
-// - The browser is faked at its edges only: clock, display frames and the performance observers, which jsdom does not have
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { PageRecord } from "@/lib/client"
 

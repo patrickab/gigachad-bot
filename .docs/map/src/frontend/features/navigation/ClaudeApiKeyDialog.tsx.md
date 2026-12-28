@@ -23,14 +23,12 @@ The API key of one Claude account: entering, replacing and removing it. The stor
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ClaudeApiKeyDialog`](#interface-ClaudeApiKeyDialog) | function | ×1 | ×1 | `stored`: the account's present key, undefined without one. | `src/frontend/features/navigation/ClaudeApiKeyDialog.tsx:14-72` |
+| [`ClaudeApiKeyDialog`](#interface-ClaudeApiKeyDialog) | function | ×1 | ×1 |  | `src/frontend/features/navigation/ClaudeApiKeyDialog.tsx:13-71` |
 
 <a id="interface-ClaudeApiKeyDialog"></a>
 
-**`ClaudeApiKeyDialog`** · `src/frontend/features/navigation/ClaudeApiKeyDialog.tsx:14-72` · function · ×1 files · ×1 uses
+**`ClaudeApiKeyDialog`** · `src/frontend/features/navigation/ClaudeApiKeyDialog.tsx:13-71` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ClaudeApiKeyDialog({ account, stored, onClose }: { account: string; stored: ApiCredit | undefined; onClose: () => void })
 ```
-
-`stored`: the account's present key, undefined without one.

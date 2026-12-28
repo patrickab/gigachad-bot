@@ -7,12 +7,16 @@ Consumes:
 - harness-bridge's library of installed items
 
 Provides:
-- Paged item lists with search, item details, install, add connector by address and delete
+- GET /library/items (paged, with search), GET /library/item, POST /library/install, POST /library/connectors (add by address), DELETE /library/items/{installedId}
 
 Invariants:
 - An installed item stays listed whatever its catalogue does
+- A list fails on its sources only when it has nothing to show, otherwise it answers with a notice
+- A download is released however the request ends
+- A client that goes away ends a read, never an install
 
 Facts:
+- server.ts puts all the routes behind the full token; they keep no state of their own
 - A searched catalogue is asked with the query per request; otherwise all entries of the whole catalogues are read, matched and paged per request
 
 ## Directory
@@ -31,16 +35,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LibraryRoutes`](#interface-LibraryRoutes) | type | ×1 | ×1 |  | `genai-host/src/library.ts:70-73` |
-| [`createLibraryRoutes`](#interface-createLibraryRoutes) | function | ×1 | ×1 |  | `genai-host/src/library.ts:85-278` |
-| [`LibraryRoutesOptions`](#interface-LibraryRoutesOptions) | type | ×0 | ×0 |  | `genai-host/src/library.ts:64-68` |
-| [`StoreItem`](#interface-StoreItem) | type | ×0 | ×0 |  | `genai-host/src/library.ts:43-54` |
-| [`StoreItemDetail`](#interface-StoreItemDetail) | type | ×0 | ×0 |  | `genai-host/src/library.ts:56-60` |
-| [`StoreItemPage`](#interface-StoreItemPage) | type | ×0 | ×0 |  | `genai-host/src/library.ts:62` |
+| [`LibraryRoutes`](#interface-LibraryRoutes) | type | ×1 | ×1 |  | `genai-host/src/library.ts:59-62` |
+| [`createLibraryRoutes`](#interface-createLibraryRoutes) | function | ×1 | ×1 |  | `genai-host/src/library.ts:73-266` |
+| [`LibraryRoutesOptions`](#interface-LibraryRoutesOptions) | type | ×0 | ×0 |  | `genai-host/src/library.ts:53-57` |
+| [`StoreItem`](#interface-StoreItem) | type | ×0 | ×0 |  | `genai-host/src/library.ts:32-43` |
+| [`StoreItemDetail`](#interface-StoreItemDetail) | type | ×0 | ×0 |  | `genai-host/src/library.ts:45-49` |
+| [`StoreItemPage`](#interface-StoreItemPage) | type | ×0 | ×0 |  | `genai-host/src/library.ts:51` |
 
 <a id="interface-LibraryRoutes"></a>
 
-**`LibraryRoutes`** · `genai-host/src/library.ts:70-73` · type · ×1 files · ×1 uses
+**`LibraryRoutes`** · `genai-host/src/library.ts:59-62` · type · ×1 files · ×1 uses
 
 ```ts
 export type LibraryRoutes
@@ -48,7 +52,7 @@ export type LibraryRoutes
 
 <a id="interface-createLibraryRoutes"></a>
 
-**`createLibraryRoutes`** · `genai-host/src/library.ts:85-278` · function · ×1 files · ×1 uses
+**`createLibraryRoutes`** · `genai-host/src/library.ts:73-266` · function · ×1 files · ×1 uses
 
 ```ts
 export function createLibraryRoutes({ library, catalogues, ownAgents }: LibraryRoutesOptions): LibraryRoutes
@@ -56,7 +60,7 @@ export function createLibraryRoutes({ library, catalogues, ownAgents }: LibraryR
 
 <a id="interface-LibraryRoutesOptions"></a>
 
-**`LibraryRoutesOptions`** · `genai-host/src/library.ts:64-68` · type · ×0 files · ×0 uses
+**`LibraryRoutesOptions`** · `genai-host/src/library.ts:53-57` · type · ×0 files · ×0 uses
 
 ```ts
 export type LibraryRoutesOptions
@@ -64,7 +68,7 @@ export type LibraryRoutesOptions
 
 <a id="interface-StoreItem"></a>
 
-**`StoreItem`** · `genai-host/src/library.ts:43-54` · type · ×0 files · ×0 uses
+**`StoreItem`** · `genai-host/src/library.ts:32-43` · type · ×0 files · ×0 uses
 
 ```ts
 export type StoreItem
@@ -72,7 +76,7 @@ export type StoreItem
 
 <a id="interface-StoreItemDetail"></a>
 
-**`StoreItemDetail`** · `genai-host/src/library.ts:56-60` · type · ×0 files · ×0 uses
+**`StoreItemDetail`** · `genai-host/src/library.ts:45-49` · type · ×0 files · ×0 uses
 
 ```ts
 export type StoreItemDetail
@@ -80,7 +84,7 @@ export type StoreItemDetail
 
 <a id="interface-StoreItemPage"></a>
 
-**`StoreItemPage`** · `genai-host/src/library.ts:62` · type · ×0 files · ×0 uses
+**`StoreItemPage`** · `genai-host/src/library.ts:51` · type · ×0 files · ×0 uses
 
 ```ts
 export type StoreItemPage

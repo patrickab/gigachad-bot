@@ -1,4 +1,4 @@
-// Passages of a PDF for `Passages`: kept per page, as only the pages near the shown one have their text in the DOM.
+// Finds and reads the text passages a user comments on in a PDF, each on one page.
 import type { PassageScopes, ReadPassage } from "@/components/content/passages/Passages"
 import type { PassageAnchor, PassageDocument } from "@/components/content/passages/passage"
 import { shownText } from "@/components/content/passages/shownText"
@@ -10,7 +10,7 @@ const TEXT_LAYER = ".react-pdf__Page__textContent"
 const elementOf = (node: Node) => node instanceof Element ? node : node.parentElement
 const pageOf = (node: Node) => elementOf(node)?.closest<HTMLElement>(PAGE) ?? null
 
-/** Enough of a quote's surroundings to know it on another page. */
+/** How many characters beside a quote must match to know it on another page. */
 const NEIGHBOUR_CHARS = 12
 
 /** Whether `page` holds the passage: a rebuilt PDF may have moved it there. */
@@ -49,7 +49,7 @@ const middleOf = (page: HTMLElement, rect: DOMRect, word: string): PdfSpot | nul
   return { page: Number(page.dataset.pageNumber), x: (rect.left + rect.width / 2 - box.left) * scale, y: (rect.top + rect.height / 2 - box.top) * scale, word }
 }
 
-/** The first and the last word of `range`, where SyncTeX looks up the source. */
+/** The first and the last word of `range`, none when it lies outside the pages. */
 export function pdfSpotsOf(range: Range): PdfSpot[] {
   const page = pageOf(range.startContainer)
   const rects = [...range.getClientRects()].filter((rect) => rect.width > 0 && rect.height > 0)

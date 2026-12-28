@@ -29,6 +29,7 @@ State:
 
 Facts:
 - The first time an editable view without saved positions is drawn, an empty layout operation is sent, which saves LikeC4's layout so later edits do not move what the user has seen
+- That operation is not sent for a view whose saved layout file cannot be read, which leaves the file alone
 - A change during a write, from another device or on disk, invalidates the answer, which may predate it
 - Going back to a view before its write is answered shows the server's view without that edit until the answer arrives
 - The window's own writes to a folder are reported by its watch too, so each is followed by one more read
@@ -59,12 +60,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Mutate`](#interface-Mutate) | type | ×1 | ×1 |  | `src/frontend/features/editor/architecture/useArchitectureView.ts:12` |
-| [`useArchitectureView`](#interface-useArchitectureView) | function | ×1 | ×1 | A `.c4` file of a project's architecture, drawn through the view it opens in: a system's own `view x of x`, its… | `src/frontend/features/editor/architecture/useArchitectureView.ts:22-145` |
+| [`Mutate`](#interface-Mutate) | type | ×1 | ×1 |  | `src/frontend/features/editor/architecture/useArchitectureView.ts:11` |
+| [`useArchitectureView`](#interface-useArchitectureView) | function | ×1 | ×1 | A `.c4` file of a project's architecture with the view it opens in and that view's graph; a module opens its system's… | `src/frontend/features/editor/architecture/useArchitectureView.ts:18-131` |
 
 <a id="interface-Mutate"></a>
 
-**`Mutate`** · `src/frontend/features/editor/architecture/useArchitectureView.ts:12` · type · ×1 files · ×1 uses
+**`Mutate`** · `src/frontend/features/editor/architecture/useArchitectureView.ts:11` · type · ×1 files · ×1 uses
 
 ```ts
 export type Mutate
@@ -72,14 +73,11 @@ export type Mutate
 
 <a id="interface-useArchitectureView"></a>
 
-**`useArchitectureView`** · `src/frontend/features/editor/architecture/useArchitectureView.ts:22-145` · function · ×1 files · ×1 uses
+**`useArchitectureView`** · `src/frontend/features/editor/architecture/useArchitectureView.ts:18-131` · function · ×1 files · ×1 uses
 
 ```ts
 export function useArchitectureView(slug: string, file: string)
 ```
 
-A `.c4` file of a project's architecture, drawn through the view it opens
-in: a system's own `view x of x`, its system's view for a module, or a
-saved view. Every window of a project shows its one shared workspace. The project's writes, from all its windows, run one at a time in order; each
-write is validated by the server against the model as it is then, so a
-stale edit is refused with a reason instead of overwriting newer work.
+A `.c4` file of a project's architecture with the view it opens in and that view's graph; a module opens its system's view.
+The project's writes, from all its windows, run one at a time. An edit shows at once, and `error` says why the server refused it.

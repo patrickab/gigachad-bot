@@ -24,6 +24,7 @@ Facts:
 
 ## Imports
 
+- [`src/config.py`](../../config.py.md)
 - [`src/lib/foundation/upstream.py`](../foundation/upstream.py.md)
 - [`src/lib/model_access/genai_host.py`](genai_host.py.md)
 
@@ -36,51 +37,49 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UsageUnavailable`](#interface-UsageUnavailable) | class | ×1 | ×2 | genai-host did not answer, or answered something unreadable, and no provider has a recent report. | `src/lib/model_access/provider_usage.py:41-42` |
-| [`forget_report`](#interface-forget_report) | function | ×1 | ×2 | Drop the last good report of *provider*: it belongs to another account now. | `src/lib/model_access/provider_usage.py:187-190` |
-| [`provider_usage`](#interface-provider_usage) | function | ×1 | ×1 | Usage per provider, the shape the route returns as is. | `src/lib/model_access/provider_usage.py:193-232` |
-| [`redeem_reset`](#interface-redeem_reset) | function | ×1 | ×1 | Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...). | `src/lib/model_access/provider_usage.py:96-116` |
-| [`parse_usage`](#interface-parse_usage) | function | ×0 | ×0 | One report per configured provider: its worst limit per window, `unavailable` when its endpoint refused. | `src/lib/model_access/provider_usage.py:153-172` |
-| [`used_up_until`](#interface-used_up_until) | function | ×0 | ×0 | When *provider*'s login can be used again, None while it can. | `src/lib/model_access/provider_usage.py:74-93` |
+| [`UsageUnavailable`](#interface-UsageUnavailable) | class | ×1 | ×2 | The quota could not be read. | `src/lib/model_access/provider_usage.py:57-58` |
+| [`forget_report`](#interface-forget_report) | function | ×1 | ×1 | Stop answering the last good report of *provider*, whose quota has changed since. | `src/lib/model_access/provider_usage.py:223-226` |
+| [`provider_usage`](#interface-provider_usage) | function | ×1 | ×1 | Usage per provider with a login; *refresh* reads it anew instead of up to a minute old. | `src/lib/model_access/provider_usage.py:229-269` |
+| [`redeem_reset`](#interface-redeem_reset) | function | ×1 | ×1 | Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...). | `src/lib/model_access/provider_usage.py:144-164` |
+| [`parse_usage`](#interface-parse_usage) | function | ×0 | ×0 | One report per configured provider: its worst limit per window, `unavailable` when its endpoint refused. | `src/lib/model_access/provider_usage.py:201-220` |
+| [`used_up_until`](#interface-used_up_until) | function | ×0 | ×0 | When *provider*'s login can be used again, None while it can. Limits of a single model do not count. | `src/lib/model_access/provider_usage.py:123-141` |
 
 <a id="interface-UsageUnavailable"></a>
 
-**`UsageUnavailable`** · `src/lib/model_access/provider_usage.py:41-42` · class · ×1 files · ×2 uses
+**`UsageUnavailable`** · `src/lib/model_access/provider_usage.py:57-58` · class · ×1 files · ×2 uses
 
 ```python
 class UsageUnavailable(RuntimeError)
 ```
 
-genai-host did not answer, or answered something unreadable, and no provider has a recent report.
+The quota could not be read.
 
 <a id="interface-forget_report"></a>
 
-**`forget_report`** · `src/lib/model_access/provider_usage.py:187-190` · function · ×1 files · ×2 uses
+**`forget_report`** · `src/lib/model_access/provider_usage.py:223-226` · function · ×1 files · ×1 uses
 
 ```python
 def forget_report(provider: str) -> None
 ```
 
-Drop the last good report of *provider*: it belongs to another account now.
+Stop answering the last good report of *provider*, whose quota has changed since.
 
 <a id="interface-provider_usage"></a>
 
-**`provider_usage`** · `src/lib/model_access/provider_usage.py:193-232` · function · ×1 files · ×1 uses
+**`provider_usage`** · `src/lib/model_access/provider_usage.py:229-269` · function · ×1 files · ×1 uses
 
 ```python
 def provider_usage(refresh: bool = False) -> dict[str, Any]
 ```
 
-Usage per provider, the shape the route returns as is.
+Usage per provider with a login; *refresh* reads it anew instead of up to a minute old.
 
-`{"generated_at", "reports": [{"provider", "account", "no_limits", "windows": [window]}]}`,
-a window being `{"id", "percent", "resets_in_minutes"}`; a provider whose quota could not be read
-additionally carries `"unavailable": true`, with `no_limits` false and no windows, after its last good report
-has stood in for an hour.
+While a quota cannot be read, the last good report of the same login stands in for an hour, then the provider is
+`unavailable`. A renewed token counts as a new login.
 
 <a id="interface-redeem_reset"></a>
 
-**`redeem_reset`** · `src/lib/model_access/provider_usage.py:96-116` · function · ×1 files · ×1 uses
+**`redeem_reset`** · `src/lib/model_access/provider_usage.py:144-164` · function · ×1 files · ×1 uses
 
 ```python
 def redeem_reset(grant_id: str, request_id: str) -> str
@@ -88,11 +87,11 @@ def redeem_reset(grant_id: str, request_id: str) -> str
 
 Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...).
 
-Raises `UsageUnavailable`. A repeated *request_id* redeems once.
+A repeated *request_id* redeems once.
 
 <a id="interface-parse_usage"></a>
 
-**`parse_usage`** · `src/lib/model_access/provider_usage.py:153-172` · function · ×0 files · ×0 uses
+**`parse_usage`** · `src/lib/model_access/provider_usage.py:201-220` · function · ×0 files · ×0 uses
 
 ```python
 def parse_usage(payload: object, now: float) -> dict[str, Any]
@@ -102,13 +101,12 @@ One report per configured provider: its worst limit per window, `unavailable` wh
 
 <a id="interface-used_up_until"></a>
 
-**`used_up_until`** · `src/lib/model_access/provider_usage.py:74-93` · function · ×0 files · ×0 uses
+**`used_up_until`** · `src/lib/model_access/provider_usage.py:123-141` · function · ×0 files · ×0 uses
 
 ```python
 def used_up_until(provider: str, refresh: bool = False) -> datetime | None
 ```
 
-When *provider*'s login can be used again, None while it can.
+When *provider*'s login can be used again, None while it can. Limits of a single model do not count.
 
-Only limits of the whole account count, not those of a single model. Raises `UsageUnavailable`, also when the provider
-refused to tell its quota.
+Raises `UsageUnavailable`, also when the provider refused to tell its quota.

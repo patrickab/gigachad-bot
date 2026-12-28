@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/architecture/ArchitectureDetails.tsx`
 
-What the details panel of the architecture diagram says about the selected element or connection.
+What the details panel of the architecture diagram says about the selected element or connection. Connections the open…
 
 ## Directory
 
@@ -18,33 +18,29 @@ What the details panel of the architecture diagram says about the selected eleme
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConnectionDetails`](#interface-ConnectionDetails) | function | ×1 | ×1 | A connection's label, its two ends and the relationships behind it. | `src/frontend/features/editor/architecture/ArchitectureDetails.tsx:45-59` |
-| [`ElementDetails`](#interface-ElementDetails) | function | ×1 | ×1 | An element's kind, full description and connections in both directions. | `src/frontend/features/editor/architecture/ArchitectureDetails.tsx:19-42` |
-| [`titleOf`](#interface-titleOf) | constant | ×1 | ×2 | The title of an element in the graph; a dangling id stands for itself. | `src/frontend/features/editor/architecture/ArchitectureDetails.tsx:16` |
+| [`ConnectionDetails`](#interface-ConnectionDetails) | function | ×1 | ×1 |  | `src/frontend/features/editor/architecture/ArchitectureDetails.tsx:40-54` |
+| [`ElementDetails`](#interface-ElementDetails) | function | ×1 | ×1 |  | `src/frontend/features/editor/architecture/ArchitectureDetails.tsx:15-38` |
+| [`titleOf`](#interface-titleOf) | constant | ×1 | ×2 | The title of an element in the graph; a dangling id stands for itself. | `src/frontend/features/editor/architecture/ArchitectureDetails.tsx:13` |
 
 <a id="interface-ConnectionDetails"></a>
 
-**`ConnectionDetails`** · `src/frontend/features/editor/architecture/ArchitectureDetails.tsx:45-59` · function · ×1 files · ×1 uses
+**`ConnectionDetails`** · `src/frontend/features/editor/architecture/ArchitectureDetails.tsx:40-54` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ConnectionDetails({ connection, graph, onSelect }: DetailsProps & { connection: DiagramEdge })
 ```
 
-A connection's label, its two ends and the relationships behind it.
-
 <a id="interface-ElementDetails"></a>
 
-**`ElementDetails`** · `src/frontend/features/editor/architecture/ArchitectureDetails.tsx:19-42` · function · ×1 files · ×1 uses
+**`ElementDetails`** · `src/frontend/features/editor/architecture/ArchitectureDetails.tsx:15-38` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ElementDetails({ element, graph, onSelect }: DetailsProps & { element: DiagramNode })
 ```
 
-An element's kind, full description and connections in both directions.
-
 <a id="interface-titleOf"></a>
 
-**`titleOf`** · `src/frontend/features/editor/architecture/ArchitectureDetails.tsx:16` · constant · ×1 files · ×2 uses
+**`titleOf`** · `src/frontend/features/editor/architecture/ArchitectureDetails.tsx:13` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const titleOf

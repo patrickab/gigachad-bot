@@ -1,6 +1,6 @@
 # `perf/browser_report.py`
 
-Answer what the user felt: `uv run python -m perf.report --browser`, in about 60 lines.
+Answer what the user felt: `uv run python -m perf.report --browser` shows the web page's waits, traffic, smoothness and…
 
 ## Directory
 
@@ -8,7 +8,7 @@ Answer what the user felt: `uv run python -m perf.report --browser`, in about 60
 
 ## Imports
 
-- [`perf/report.py`](report.py.md)
+- [`perf/report_parts.py`](report_parts.py.md)
 - [`perf/store.py`](store.py.md)
 
 ## Imported by
@@ -20,32 +20,32 @@ Answer what the user felt: `uv run python -m perf.report --browser`, in about 60
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`browser_report`](#interface-browser_report) | function | ×2 | ×2 | Show the waits, traffic, smoothness and memory of the web page from `start` to `end`, both included. | `perf/browser_report.py:100-121` |
-| [`interaction_table`](#interface-interaction_table) | function | ×1 | ×1 | Render the interactions with the worst p95 and the shares of their time per part. | `perf/browser_report.py:124-151` |
-| [`CAUSES`](#interface-CAUSES) | constant | ×0 | ×0 |  | `perf/browser_report.py:57` |
-| [`ENGINE_CALL_AREAS`](#interface-ENGINE_CALL_AREAS) | constant | ×0 | ×0 |  | `perf/browser_report.py:52` |
-| [`HTTP_AREA`](#interface-HTTP_AREA) | constant | ×0 | ×0 |  | `perf/browser_report.py:51` |
-| [`INPUT_ROWS`](#interface-INPUT_ROWS) | constant | ×0 | ×0 |  | `perf/browser_report.py:48` |
-| [`INTERACTION_ROWS`](#interface-INTERACTION_ROWS) | constant | ×0 | ×0 |  | `perf/browser_report.py:44` |
-| [`PAGE_AGE_LABELS`](#interface-PAGE_AGE_LABELS) | constant | ×0 | ×0 |  | `perf/browser_report.py:60` |
-| [`PAGE_AGE_LIMITS_MINUTES`](#interface-PAGE_AGE_LIMITS_MINUTES) | constant | ×0 | ×0 |  | `perf/browser_report.py:59` |
-| [`PARTS`](#interface-PARTS) | constant | ×0 | ×0 |  | `perf/browser_report.py:58` |
-| [`PROCESS_START_STEPS`](#interface-PROCESS_START_STEPS) | constant | ×0 | ×0 |  | `perf/browser_report.py:53` |
-| [`RECORD_PRECISION_MS`](#interface-RECORD_PRECISION_MS) | constant | ×0 | ×0 |  | `perf/browser_report.py:55` |
-| [`ROUTE_ROWS`](#interface-ROUTE_ROWS) | constant | ×0 | ×0 |  | `perf/browser_report.py:45` |
-| [`SCRIPTS_PER_SURFACE`](#interface-SCRIPTS_PER_SURFACE) | constant | ×0 | ×0 |  | `perf/browser_report.py:49` |
-| [`SOCKET_AREA`](#interface-SOCKET_AREA) | constant | ×0 | ×0 |  | `perf/browser_report.py:56` |
-| [`SOCKET_ROWS`](#interface-SOCKET_ROWS) | constant | ×0 | ×0 |  | `perf/browser_report.py:46` |
-| [`SURFACE_ROWS`](#interface-SURFACE_ROWS) | constant | ×0 | ×0 |  | `perf/browser_report.py:47` |
-| [`ServerRecord`](#interface-ServerRecord) | class | ×0 | ×0 | What a server process did for an interaction: it ended at `end_ms` of the server's clock and took `ms`. | `perf/browser_report.py:63-70` |
-| [`WaitSplit`](#interface-WaitSplit) | class | ×0 | ×0 | Where the time of a wait went, in ms; the parts add up to it. `network` None: unknown, and contained in `page`. | `perf/browser_report.py:74-81` |
-| [`count_traffic`](#interface-count_traffic) | function | ×0 | ×0 | Count `events` and `bytes` per `area`, `name` (route or message type), `minute` and `cause`. | `perf/browser_report.py:190-196` |
-| [`split_interactions`](#interface-split_interactions) | function | ×0 | ×0 | Split each wait among `PARTS`, with the server records of its trace: columns `name`, `ms` and the parts. | `perf/browser_report.py:154-163` |
-| [`split_wait`](#interface-split_wait) | function | ×0 | ×0 | Split a wait of `ms`, of which requests were under way for `request_ms` (None: the browser did not tell). | `perf/browser_report.py:166-187` |
+| [`browser_report`](#interface-browser_report) | function | ×2 | ×2 | Show the waits, traffic, smoothness and memory of the web page from `start` to `end`, both included. | `perf/browser_report.py:91-112` |
+| [`interaction_table`](#interface-interaction_table) | function | ×1 | ×1 | Render the interactions with the worst p95 and the shares of their time per part. | `perf/browser_report.py:115-142` |
+| [`CAUSES`](#interface-CAUSES) | constant | ×0 | ×0 |  | `perf/browser_report.py:48` |
+| [`ENGINE_CALL_AREAS`](#interface-ENGINE_CALL_AREAS) | constant | ×0 | ×0 |  | `perf/browser_report.py:43` |
+| [`HTTP_AREA`](#interface-HTTP_AREA) | constant | ×0 | ×0 |  | `perf/browser_report.py:42` |
+| [`INPUT_ROWS`](#interface-INPUT_ROWS) | constant | ×0 | ×0 |  | `perf/browser_report.py:39` |
+| [`INTERACTION_ROWS`](#interface-INTERACTION_ROWS) | constant | ×0 | ×0 |  | `perf/browser_report.py:35` |
+| [`PAGE_AGE_LABELS`](#interface-PAGE_AGE_LABELS) | constant | ×0 | ×0 |  | `perf/browser_report.py:51` |
+| [`PAGE_AGE_LIMITS_MINUTES`](#interface-PAGE_AGE_LIMITS_MINUTES) | constant | ×0 | ×0 |  | `perf/browser_report.py:50` |
+| [`PARTS`](#interface-PARTS) | constant | ×0 | ×0 |  | `perf/browser_report.py:49` |
+| [`PROCESS_START_STEPS`](#interface-PROCESS_START_STEPS) | constant | ×0 | ×0 |  | `perf/browser_report.py:44` |
+| [`RECORD_PRECISION_MS`](#interface-RECORD_PRECISION_MS) | constant | ×0 | ×0 |  | `perf/browser_report.py:46` |
+| [`ROUTE_ROWS`](#interface-ROUTE_ROWS) | constant | ×0 | ×0 |  | `perf/browser_report.py:36` |
+| [`SCRIPTS_PER_SURFACE`](#interface-SCRIPTS_PER_SURFACE) | constant | ×0 | ×0 |  | `perf/browser_report.py:40` |
+| [`SOCKET_AREA`](#interface-SOCKET_AREA) | constant | ×0 | ×0 |  | `perf/browser_report.py:47` |
+| [`SOCKET_ROWS`](#interface-SOCKET_ROWS) | constant | ×0 | ×0 |  | `perf/browser_report.py:37` |
+| [`SURFACE_ROWS`](#interface-SURFACE_ROWS) | constant | ×0 | ×0 |  | `perf/browser_report.py:38` |
+| [`ServerRecord`](#interface-ServerRecord) | class | ×0 | ×0 | What a server process did for an interaction: it ended at `end_ms` of the server's clock and took `ms`. | `perf/browser_report.py:54-61` |
+| [`WaitSplit`](#interface-WaitSplit) | class | ×0 | ×0 | Where the time of a wait went, in ms; the parts add up to it. `network` None: unknown, and contained in `page`. | `perf/browser_report.py:65-72` |
+| [`count_traffic`](#interface-count_traffic) | function | ×0 | ×0 | Count `events` and `bytes` per `area`, `name` (route or message type), `minute` and `cause`. | `perf/browser_report.py:182-190` |
+| [`split_interactions`](#interface-split_interactions) | function | ×0 | ×0 | Split each wait among `PARTS`, with the server records of its trace: columns `name`, `ms` and the parts. | `perf/browser_report.py:145-154` |
+| [`split_wait`](#interface-split_wait) | function | ×0 | ×0 | Split a wait of `ms`, of which requests were under way for `request_ms` (None: the browser did not tell). | `perf/browser_report.py:157-179` |
 
 <a id="interface-browser_report"></a>
 
-**`browser_report`** · `perf/browser_report.py:100-121` · function · ×2 files · ×2 uses
+**`browser_report`** · `perf/browser_report.py:91-112` · function · ×2 files · ×2 uses
 
 ```python
 def browser_report(start: date, end: date, selection: Selection, against_commit: str | None = None) -> str
@@ -55,7 +55,7 @@ Show the waits, traffic, smoothness and memory of the web page from `start` to `
 
 <a id="interface-interaction_table"></a>
 
-**`interaction_table`** · `perf/browser_report.py:124-151` · function · ×1 files · ×1 uses
+**`interaction_table`** · `perf/browser_report.py:115-142` · function · ×1 files · ×1 uses
 
 ```python
 def interaction_table(
@@ -65,11 +65,11 @@ def interaction_table(
 
 Render the interactions with the worst p95 and the shares of their time per part.
 
-`figures`: what `perf.report.compare` gives for the interactions among `records`.
+`figures`: what `perf.report_parts.compare` gives for the interactions among `records`.
 
 <a id="interface-CAUSES"></a>
 
-**`CAUSES`** · `perf/browser_report.py:57` · constant · ×0 files · ×0 uses
+**`CAUSES`** · `perf/browser_report.py:48` · constant · ×0 files · ×0 uses
 
 ```python
 CAUSES
@@ -77,7 +77,7 @@ CAUSES
 
 <a id="interface-ENGINE_CALL_AREAS"></a>
 
-**`ENGINE_CALL_AREAS`** · `perf/browser_report.py:52` · constant · ×0 files · ×0 uses
+**`ENGINE_CALL_AREAS`** · `perf/browser_report.py:43` · constant · ×0 files · ×0 uses
 
 ```python
 ENGINE_CALL_AREAS
@@ -85,7 +85,7 @@ ENGINE_CALL_AREAS
 
 <a id="interface-HTTP_AREA"></a>
 
-**`HTTP_AREA`** · `perf/browser_report.py:51` · constant · ×0 files · ×0 uses
+**`HTTP_AREA`** · `perf/browser_report.py:42` · constant · ×0 files · ×0 uses
 
 ```python
 HTTP_AREA
@@ -93,7 +93,7 @@ HTTP_AREA
 
 <a id="interface-INPUT_ROWS"></a>
 
-**`INPUT_ROWS`** · `perf/browser_report.py:48` · constant · ×0 files · ×0 uses
+**`INPUT_ROWS`** · `perf/browser_report.py:39` · constant · ×0 files · ×0 uses
 
 ```python
 INPUT_ROWS
@@ -101,7 +101,7 @@ INPUT_ROWS
 
 <a id="interface-INTERACTION_ROWS"></a>
 
-**`INTERACTION_ROWS`** · `perf/browser_report.py:44` · constant · ×0 files · ×0 uses
+**`INTERACTION_ROWS`** · `perf/browser_report.py:35` · constant · ×0 files · ×0 uses
 
 ```python
 INTERACTION_ROWS
@@ -109,7 +109,7 @@ INTERACTION_ROWS
 
 <a id="interface-PAGE_AGE_LABELS"></a>
 
-**`PAGE_AGE_LABELS`** · `perf/browser_report.py:60` · constant · ×0 files · ×0 uses
+**`PAGE_AGE_LABELS`** · `perf/browser_report.py:51` · constant · ×0 files · ×0 uses
 
 ```python
 PAGE_AGE_LABELS
@@ -117,7 +117,7 @@ PAGE_AGE_LABELS
 
 <a id="interface-PAGE_AGE_LIMITS_MINUTES"></a>
 
-**`PAGE_AGE_LIMITS_MINUTES`** · `perf/browser_report.py:59` · constant · ×0 files · ×0 uses
+**`PAGE_AGE_LIMITS_MINUTES`** · `perf/browser_report.py:50` · constant · ×0 files · ×0 uses
 
 ```python
 PAGE_AGE_LIMITS_MINUTES
@@ -125,7 +125,7 @@ PAGE_AGE_LIMITS_MINUTES
 
 <a id="interface-PARTS"></a>
 
-**`PARTS`** · `perf/browser_report.py:58` · constant · ×0 files · ×0 uses
+**`PARTS`** · `perf/browser_report.py:49` · constant · ×0 files · ×0 uses
 
 ```python
 PARTS
@@ -133,7 +133,7 @@ PARTS
 
 <a id="interface-PROCESS_START_STEPS"></a>
 
-**`PROCESS_START_STEPS`** · `perf/browser_report.py:53` · constant · ×0 files · ×0 uses
+**`PROCESS_START_STEPS`** · `perf/browser_report.py:44` · constant · ×0 files · ×0 uses
 
 ```python
 PROCESS_START_STEPS
@@ -141,7 +141,7 @@ PROCESS_START_STEPS
 
 <a id="interface-RECORD_PRECISION_MS"></a>
 
-**`RECORD_PRECISION_MS`** · `perf/browser_report.py:55` · constant · ×0 files · ×0 uses
+**`RECORD_PRECISION_MS`** · `perf/browser_report.py:46` · constant · ×0 files · ×0 uses
 
 ```python
 RECORD_PRECISION_MS
@@ -149,7 +149,7 @@ RECORD_PRECISION_MS
 
 <a id="interface-ROUTE_ROWS"></a>
 
-**`ROUTE_ROWS`** · `perf/browser_report.py:45` · constant · ×0 files · ×0 uses
+**`ROUTE_ROWS`** · `perf/browser_report.py:36` · constant · ×0 files · ×0 uses
 
 ```python
 ROUTE_ROWS
@@ -157,7 +157,7 @@ ROUTE_ROWS
 
 <a id="interface-SCRIPTS_PER_SURFACE"></a>
 
-**`SCRIPTS_PER_SURFACE`** · `perf/browser_report.py:49` · constant · ×0 files · ×0 uses
+**`SCRIPTS_PER_SURFACE`** · `perf/browser_report.py:40` · constant · ×0 files · ×0 uses
 
 ```python
 SCRIPTS_PER_SURFACE
@@ -165,7 +165,7 @@ SCRIPTS_PER_SURFACE
 
 <a id="interface-SOCKET_AREA"></a>
 
-**`SOCKET_AREA`** · `perf/browser_report.py:56` · constant · ×0 files · ×0 uses
+**`SOCKET_AREA`** · `perf/browser_report.py:47` · constant · ×0 files · ×0 uses
 
 ```python
 SOCKET_AREA
@@ -173,7 +173,7 @@ SOCKET_AREA
 
 <a id="interface-SOCKET_ROWS"></a>
 
-**`SOCKET_ROWS`** · `perf/browser_report.py:46` · constant · ×0 files · ×0 uses
+**`SOCKET_ROWS`** · `perf/browser_report.py:37` · constant · ×0 files · ×0 uses
 
 ```python
 SOCKET_ROWS
@@ -181,7 +181,7 @@ SOCKET_ROWS
 
 <a id="interface-SURFACE_ROWS"></a>
 
-**`SURFACE_ROWS`** · `perf/browser_report.py:47` · constant · ×0 files · ×0 uses
+**`SURFACE_ROWS`** · `perf/browser_report.py:38` · constant · ×0 files · ×0 uses
 
 ```python
 SURFACE_ROWS
@@ -189,7 +189,7 @@ SURFACE_ROWS
 
 <a id="interface-ServerRecord"></a>
 
-**`ServerRecord`** · `perf/browser_report.py:63-70` · class · ×0 files · ×0 uses
+**`ServerRecord`** · `perf/browser_report.py:54-61` · class · ×0 files · ×0 uses
 
 ```python
 class ServerRecord(NamedTuple)
@@ -199,7 +199,7 @@ What a server process did for an interaction: it ended at `end_ms` of the server
 
 <a id="interface-WaitSplit"></a>
 
-**`WaitSplit`** · `perf/browser_report.py:74-81` · class · ×0 files · ×0 uses
+**`WaitSplit`** · `perf/browser_report.py:65-72` · class · ×0 files · ×0 uses
 
 ```python
 class WaitSplit
@@ -209,7 +209,7 @@ Where the time of a wait went, in ms; the parts add up to it. `network` None: un
 
 <a id="interface-count_traffic"></a>
 
-**`count_traffic`** · `perf/browser_report.py:190-196` · function · ×0 files · ×0 uses
+**`count_traffic`** · `perf/browser_report.py:182-190` · function · ×0 files · ×0 uses
 
 ```python
 def count_traffic(records: pl.LazyFrame) -> pl.DataFrame
@@ -219,7 +219,7 @@ Count `events` and `bytes` per `area`, `name` (route or message type), `minute` 
 
 <a id="interface-split_interactions"></a>
 
-**`split_interactions`** · `perf/browser_report.py:154-163` · function · ×0 files · ×0 uses
+**`split_interactions`** · `perf/browser_report.py:145-154` · function · ×0 files · ×0 uses
 
 ```python
 def split_interactions(interactions: pl.LazyFrame, server_records: pl.LazyFrame) -> pl.DataFrame
@@ -229,7 +229,7 @@ Split each wait among `PARTS`, with the server records of its trace: columns `na
 
 <a id="interface-split_wait"></a>
 
-**`split_wait`** · `perf/browser_report.py:166-187` · function · ×0 files · ×0 uses
+**`split_wait`** · `perf/browser_report.py:157-179` · function · ×0 files · ×0 uses
 
 ```python
 def split_wait(ms: float, request_ms: float | None, server_records: Sequence[ServerRecord]) -> WaitSplit

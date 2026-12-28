@@ -1,15 +1,16 @@
+// One page of the scrolling PDF viewer: its box, its drawing and the picture that stands in while it is not drawn.
 "use client"
 
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { Page } from "react-pdf"
 import { mapCanvasToDevicePixels, releaseCanvas, renderPlaceholder, showPlaceholder, type RenderTask } from "./pdfCanvas"
 import { PAGE_GAP, type PdfDocument, type PdfPage } from "./pdfLayout"
-import { collectImageRects, collectLinkRects, rectMask, type PageRegions } from "./pdfPageRegions"
+import { collectImageRects, collectLinkRects, showInside, showOutside, type PageRegions } from "./pdfPageRegions"
 
 /** PDF annotation flags that keep an annotation off screen: Hidden and NoView. */
 const UNSHOWN_ANNOTATION_FLAGS = 2 | 32
 
-/** Removes, in place, the annotations the annotation layer must not draw: hidden ones, which pdf.js draws anyway, and Text notes, whose icons the app does not serve. */
+/** Removes, in place, hidden annotations, which pdf.js draws anyway, and Text notes, whose icons the app does not serve. */
 export function dropUnshownAnnotations(annotations: { subtype?: string; annotationFlags?: number }[]): void {
   // react-pdf draws the very array it hands to `onGetAnnotationsSuccess`, so pruning it there keeps them off the page
   for (let index = annotations.length - 1; index >= 0; index--) {
@@ -18,13 +19,7 @@ export function dropUnshownAnnotations(annotations: { subtype?: string; annotati
   }
 }
 
-/** One page's box at its final size, its live canvas exists only while `mounted`.
- *
- * - `rasterWidth` is the canvas' render width, CSS-scaled to `width` while a zoom settles
- * - The backup canvas covers the page whenever the live canvas is blank: the last bitmap while re-rasterizing, a placeholder while unmounted
- * - `keep` pages hold a low-res placeholder, copied from the canvas on unmount or rendered while `rendersPlaceholder`
- * - `onPlaceholderChange` reports `settled`: a placeholder exists or its render was attempted
- */
+/** One page's box at its final size. An earlier or low-res picture covers it while it has no sharp drawing. */
 export const PdfPageSlot = memo(function PdfPageSlot({
   pageNumber,
   width,
@@ -38,25 +33,29 @@ export const PdfPageSlot = memo(function PdfPageSlot({
   onPlaceholderChange,
   registerSlot,
   renderPageOverlay,
-  onRendered,
+  onRenderSettled,
 }: {
   pageNumber: number
   width: number
   height: number
+  /** Width the page is drawn at, scaled to `width` on screen. */
   rasterWidth: number
   devicePixelRatio: number
+  /** Draw the page sharply. */
   mounted: boolean
+  /** Hold a low-res picture while not `mounted`. */
   keep: boolean
+  /** Draw that picture now if there is none. */
   rendersPlaceholder: boolean
   pdf: PdfDocument
+  /** `settled`: the low-res picture exists, or drawing it failed. */
   onPlaceholderChange: (pageNumber: number, settled: boolean) => void
   registerSlot: (pageNumber: number, slot: HTMLDivElement | null) => void
   renderPageOverlay?: (page: number, pageWidth: number) => ReactNode
-  /** Called with the page number each time this page's live canvas finished drawing, or failed to. */
-  onRendered?: (pageNumber: number) => void
+  /** Called each time the page finished drawing, or failed to. */
+  onRenderSettled?: (pageNumber: number) => void
 }) {
   const [regions, setRegions] = useState<PageRegions | null>(null)
-  // masks over a blank canvas would show as light boxes
   const [drawn, setDrawn] = useState(false)
   const [placeholder, setPlaceholder] = useState(false)
   if (!mounted && drawn) setDrawn(false)
@@ -64,7 +63,7 @@ export const PdfPageSlot = memo(function PdfPageSlot({
   const drawnCanvasRef = useRef<HTMLCanvasElement | null>(null)
   const backupRef = useRef<HTMLCanvasElement>(null)
   const regionsRequestedRef = useRef(false)
-  // Bumped when the browser gives back a canvas it cleared (a GPU reset): the page mounts and draws again instead of staying blank
+  // A GPU reset clears the canvas: once the browser gives it back, a new key draws the page again
   const [restored, setRestored] = useState(0)
   useEffect(() => {
     const canvas = canvasRef.current
@@ -81,12 +80,12 @@ export const PdfPageSlot = memo(function PdfPageSlot({
     onPlaceholderChange(pageNumber, settled)
   }, [onPlaceholderChange, pageNumber])
 
-  // Layout effects run before react-pdf's passive effects clear the canvas, so the last bitmap is still intact here.
+  // A layout effect, as react-pdf's passive effects clear the canvas right after
   useLayoutEffect(() => {
     const drawnCanvas = drawnCanvasRef.current
     const backup = backupRef.current
     drawnCanvasRef.current = null
-    // a backup still showing is from an earlier, unfinished re-render, keep it
+    // A backup still showing is from an earlier, unfinished redraw
     if (!drawnCanvas?.width || !backup || backup.width) return
     backup.width = drawnCanvas.width
     backup.height = drawnCanvas.height
@@ -94,7 +93,7 @@ export const PdfPageSlot = memo(function PdfPageSlot({
     backup.style.display = ""
   }, [rasterWidth, devicePixelRatio])
 
-  // Same timing on unmount: the detached canvas still holds its bitmap, shrink it into the backup.
+  // The canvas just left the page and still holds its bitmap
   useLayoutEffect(() => {
     if (mounted) return
     const drawnCanvas = drawnCanvasRef.current
@@ -105,7 +104,6 @@ export const PdfPageSlot = memo(function PdfPageSlot({
     publishPlaceholder(!!backup?.width)
   }, [mounted, keep, publishPlaceholder])
 
-  // Pages that never rendered get a placeholder from a scratch render, the live canvas takes over once mounted.
   useEffect(() => {
     const backup = backupRef.current
     if (!rendersPlaceholder || mounted || !backup) return
@@ -118,7 +116,7 @@ export const PdfPageSlot = memo(function PdfPageSlot({
         publishPlaceholder(true)
       })
       .catch(() => {
-        // settled without a bitmap, so the scheduler moves on instead of retrying
+        // Settled without a picture, else the page would be tried again forever
         if (!cancelled) publishPlaceholder(false, true)
       })
     return () => {
@@ -133,15 +131,13 @@ export const PdfPageSlot = memo(function PdfPageSlot({
     releaseCanvas(backupRef.current)
     publishPlaceholder(false)
     setDrawn(true)
-    onRendered?.(pageNumber)
-  }, [devicePixelRatio, publishPlaceholder, onRendered, pageNumber])
+    onRenderSettled?.(pageNumber)
+  }, [devicePixelRatio, publishPlaceholder, onRenderSettled, pageNumber])
 
-  const onRenderFailed = useCallback(() => onRendered?.(pageNumber), [onRendered, pageNumber])
+  const onRenderFailed = useCallback(() => onRenderSettled?.(pageNumber), [onRenderSettled, pageNumber])
 
-  // Images skip both color layers, link text skips the ink layer. Shares the operator list the canvas render fetches.
   const [pagePoints, setPagePoints] = useState<number>()
   const collectRegions = useCallback((page: PdfPage) => {
-    // The page's width in PDF points, for turning a place on the screen into one on the page (pdfPassages.ts)
     setPagePoints(page.getViewport({ scale: 1 }).width)
     if (regionsRequestedRef.current) return
     regionsRequestedRef.current = true
@@ -150,12 +146,12 @@ export const PdfPageSlot = memo(function PdfPageSlot({
       .catch(() => { /* page without regions keeps plain layers */ })
   }, [])
 
-  // The tint skips images, the ink layer also skips links, and the link layer caps link text at one link blue.
+  // None over a blank canvas, where they would show as light boxes
   const masks = useMemo(() => {
     if (!drawn && !placeholder) return null
     const images = regions?.images ?? []
     const links = regions?.links ?? []
-    return { tint: rectMask(images, true), ink: rectMask([...images, ...links], true), link: rectMask(links, false) }
+    return { tint: showOutside(images), ink: showOutside([...images, ...links]), link: showInside(links) }
   }, [drawn, placeholder, regions])
 
   const scale = width / rasterWidth

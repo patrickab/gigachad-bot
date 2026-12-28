@@ -1,4 +1,3 @@
-/** Tests of the tree renderer (`tree.ts`): line form, indents, narrowing by `under` and `depth`, and refused input. */
 import { expect, test } from "bun:test";
 import { renderTree, type TreeNode, type TreeRenderOptions } from "./tree.ts";
 
@@ -48,6 +47,21 @@ test("narrows to the shown nodes of under and depth without changing indents", (
   for (const [options, shownPaths] of cases) {
     const expected = renderTree(nodes.filter((node) => shownPaths.includes(node.path)));
     expect(renderTree(nodes, options)).toBe(expected);
+  }
+});
+
+test("renders a root node above the top level, also narrowed", () => {
+  const rootNode: TreeNode = { path: "", label: "(root)", descriptor: "All topics" };
+  const indentedTree = renderTree(nodes).replace(/^/gm, "  ").trimEnd();
+  expect(renderTree([rootNode, ...nodes])).toBe(`- (root) — All topics\n${indentedTree}\n`);
+
+  const cases: [TreeRenderOptions, string[]][] = [
+    [{ depth: 1 }, ["- (root) — All topics", "  - work/ — Work topics", "  - home — Private"]],
+    [{ under: "", depth: 1 }, ["- (root) — All topics", "  - work/ — Work topics", "  - home — Private"]],
+    [{ under: "work/projects", depth: 1 }, ["- (root) — All topics", "  - work/ — Work topics", "    - projects", "      - alpha — 3 memories"]],
+  ];
+  for (const [options, lines] of cases) {
+    expect(renderTree([rootNode, ...nodes], options)).toBe(`${lines.join("\n")}\n`);
   }
 });
 

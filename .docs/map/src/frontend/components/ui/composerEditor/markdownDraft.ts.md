@@ -35,12 +35,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MARKDOWN_DRAFT`](#interface-MARKDOWN_DRAFT) | constant | ×2 | ×2 |  | `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-45` |
+| [`MARKDOWN_DRAFT`](#interface-MARKDOWN_DRAFT) | constant | ×2 | ×2 | Its keys run at `Prec.high`: a field's own keys need `Prec.highest` to come first. | `src/frontend/components/ui/composerEditor/markdownDraft.ts:33-43` |
 
 <a id="interface-MARKDOWN_DRAFT"></a>
 
-**`MARKDOWN_DRAFT`** · `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-45` · constant · ×2 files · ×2 uses
+**`MARKDOWN_DRAFT`** · `src/frontend/components/ui/composerEditor/markdownDraft.ts:33-43` · constant · ×2 files · ×2 uses
 
 ```ts
 export const MARKDOWN_DRAFT: Extension[]
 ```
+
+Its keys run at `Prec.high`: a field's own keys need `Prec.highest` to come first.

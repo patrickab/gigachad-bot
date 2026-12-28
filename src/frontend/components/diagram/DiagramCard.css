@@ -1,6 +1,6 @@
 /* Selection and keyboard focus of a diagram card. In an editable diagram the keyboard focus sits on React Flow's node, the card's parent. */
 .diagram-card-selected {
-  /* A fill over the card's own color, never an outline */
+  /* Lies over the card's own fill */
   background-image: linear-gradient(var(--hover-overlay-strong), var(--hover-overlay-strong));
 }
 .diagram-card-lit {

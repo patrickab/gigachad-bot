@@ -1,6 +1,6 @@
 # `src/frontend/features/sign-in/SignInControl.tsx`
 
-Whether something is signed in, with signing in, again and out (contract sign-in). It holds nothing but the login's id.…
+Shows whether something is signed in and signs in, again and out; callers hand it only the login's id.
 
 ## Directory
 
@@ -29,26 +29,34 @@ Whether something is signed in, with signing in, again and out (contract sign-in
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SignInControl`](#interface-SignInControl) | function | ×5 | ×5 | Shows whether `login` is signed in, with sign in, sign in again and sign out, and opens the shared dialog. An id no… | `src/frontend/features/sign-in/SignInControl.tsx:35-80` |
-| [`LoginStateDot`](#interface-LoginStateDot) | function | ×1 | ×1 | The state of a login as a dot, named for screen readers only: for a row that has no room for `SignInControl`. | `src/frontend/features/sign-in/SignInControl.tsx:26-29` |
+| [`SignInButton`](#interface-SignInButton) | function | ×3 | ×3 | The sign-in button alone, in the text size around it. An unknown id renders nothing. | `src/frontend/features/sign-in/SignInControl.tsx:52-60` |
+| [`SignInControl`](#interface-SignInControl) | function | ×2 | ×2 | State of the login with sign in, sign in again and sign out. An unknown id renders nothing. | `src/frontend/features/sign-in/SignInControl.tsx:63-94` |
+| [`LoginStateDot`](#interface-LoginStateDot) | function | ×1 | ×1 |  | `src/frontend/features/sign-in/SignInControl.tsx:23-26` |
+
+<a id="interface-SignInButton"></a>
+
+**`SignInButton`** · `src/frontend/features/sign-in/SignInControl.tsx:52-60` · function · ×3 files · ×3 uses
+
+```tsx
+export function SignInButton({ login: loginId, onChanged }: { login: string; onChanged?: () => void })
+```
+
+The sign-in button alone, in the text size around it. An unknown id renders nothing.
 
 <a id="interface-SignInControl"></a>
 
-**`SignInControl`** · `src/frontend/features/sign-in/SignInControl.tsx:35-80` · function · ×5 files · ×5 uses
+**`SignInControl`** · `src/frontend/features/sign-in/SignInControl.tsx:63-94` · function · ×2 files · ×2 uses
 
 ```tsx
-export function SignInControl({ login: loginId, compact = false, onChanged }: { login: string; compact?: boolean; onChanged?: () => void })
+export function SignInControl({ login: loginId, onChanged }: { login: string; onChanged?: () => void })
 ```
 
-Shows whether `login` is signed in, with sign in, sign in again and sign out, and opens the shared dialog. An id no kind lists renders nothing.
-`compact` is the sign-in button alone, in the text size around it.
+State of the login with sign in, sign in again and sign out. An unknown id renders nothing.
 
 <a id="interface-LoginStateDot"></a>
 
-**`LoginStateDot`** · `src/frontend/features/sign-in/SignInControl.tsx:26-29` · function · ×1 files · ×1 uses
+**`LoginStateDot`** · `src/frontend/features/sign-in/SignInControl.tsx:23-26` · function · ×1 files · ×1 uses
 
 ```tsx
 export function LoginStateDot({ state }: { state: Login["state"] })
 ```
-
-The state of a login as a dot, named for screen readers only: for a row that has no room for `SignInControl`.

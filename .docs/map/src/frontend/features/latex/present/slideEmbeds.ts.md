@@ -43,23 +43,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`VideoSource`](#interface-VideoSource) | type | ×2 | ×2 | A deck video's playable address for the address its link names, null when it cannot be resolved. | `src/frontend/features/latex/present/slideEmbeds.ts:13` |
+| [`VideoSource`](#interface-VideoSource) | type | ×2 | ×2 | A deck video's playable address for the address its link names, null when it cannot be resolved. | `src/frontend/features/latex/present/slideEmbeds.ts:12` |
 | [`SlideBox`](#interface-SlideBox) | type | ×1 | ×2 | A box on a slide in fractions of the page, from its top left corner. | `src/frontend/features/latex/present/slideEmbeds.ts:7` |
-| [`deckFrames`](#interface-deckFrames) | function | ×1 | ×1 | The deck's frames: every embed starts a frame, unless the page before has a frame with the same address, which it joins. | `src/frontend/features/latex/present/slideEmbeds.ts:94-102` |
-| [`deckKey`](#interface-deckKey) | function | ×1 | ×1 | The key an embedded applet hands back to the deck with `postMessage({ type: "deck-key", key })`, null for any other… | `src/frontend/features/latex/present/slideEmbeds.ts:128-132` |
-| [`frameStep`](#interface-frameStep) | function | ×1 | ×3 | Which of a frame's pages shows, its step, or -1 while its pages are off screen. | `src/frontend/features/latex/present/slideEmbeds.ts:105-107` |
-| [`isVideoUrl`](#interface-isVideoUrl) | function | ×1 | ×1 | Whether a link's address names a video file. hyperref's `\movie[externalviewer]` places its still and links its clip… | `src/frontend/features/latex/present/slideEmbeds.ts:50-52` |
-| [`useDeckEmbeds`](#interface-useDeckEmbeds) | function | ×1 | ×1 | Every live overlay of the deck in page order, none without `pdf` or while they load. | `src/frontend/features/latex/present/slideEmbeds.ts:110-112` |
-| [`videoSrcOf`](#interface-videoSrcOf) | function | ×1 | ×1 | The deck's video source. A relative address resolves against the deck's project folder, the folder the build runs in,… | `src/frontend/features/latex/present/slideEmbeds.ts:75-84` |
-| [`DeckEmbed`](#interface-DeckEmbed) | type | ×0 | ×0 | A deck's embeds with the page each one sits on. | `src/frontend/features/latex/present/slideEmbeds.ts:87` |
-| [`DeckFrame`](#interface-DeckFrame) | type | ×0 | ×0 | One live frame of the deck. A link whose address repeats on consecutive pages, as on a slide's overlays, keeps one… | `src/frontend/features/latex/present/slideEmbeds.ts:91` |
-| [`SlideEmbed`](#interface-SlideEmbed) | type | ×0 | ×0 | A live frame over part of a slide: its address and its box. | `src/frontend/features/latex/present/slideEmbeds.ts:10` |
-| [`slideEmbeds`](#interface-slideEmbeds) | function | ×0 | ×0 | A page's embeds: its links whose address carries `embed=1`, each over the link's rectangle. | `src/frontend/features/latex/present/slideEmbeds.ts:40-45` |
-| [`slideVideos`](#interface-slideVideos) | function | ×0 | ×0 | A page's video links: each over the link's rectangle, the `\movie` still under it, their address as written (relative… | `src/frontend/features/latex/present/slideEmbeds.ts:55-62` |
+| [`deckFrames`](#interface-deckFrames) | function | ×1 | ×1 |  | `src/frontend/features/latex/present/slideEmbeds.ts:89-97` |
+| [`deckKey`](#interface-deckKey) | function | ×1 | ×1 | The key an embedded applet hands back to the deck with `postMessage({ type: "deck-key", key })`, null for any other… | `src/frontend/features/latex/present/slideEmbeds.ts:123-127` |
+| [`frameStep`](#interface-frameStep) | function | ×1 | ×3 | The index of the shown page among the frame's pages, -1 while none shows. | `src/frontend/features/latex/present/slideEmbeds.ts:100-102` |
+| [`isVideoUrl`](#interface-isVideoUrl) | function | ×1 | ×1 |  | `src/frontend/features/latex/present/slideEmbeds.ts:48-50` |
+| [`useDeckEmbeds`](#interface-useDeckEmbeds) | function | ×1 | ×1 | Every embed and video of the deck in page order, none without `pdf` or while they load. | `src/frontend/features/latex/present/slideEmbeds.ts:105-107` |
+| [`videoSrcOf`](#interface-videoSrcOf) | function | ×1 | ×1 | Relative addresses resolve against the deck's project folder, as TeX itself finds them. | `src/frontend/features/latex/present/slideEmbeds.ts:73-82` |
+| [`DeckEmbed`](#interface-DeckEmbed) | type | ×0 | ×0 |  | `src/frontend/features/latex/present/slideEmbeds.ts:84` |
+| [`DeckFrame`](#interface-DeckFrame) | type | ×0 | ×0 | One live frame, shared by the consecutive pages (a slide's overlays) that link the same address. | `src/frontend/features/latex/present/slideEmbeds.ts:87` |
+| [`SlideEmbed`](#interface-SlideEmbed) | type | ×0 | ×0 |  | `src/frontend/features/latex/present/slideEmbeds.ts:9` |
+| [`slideEmbeds`](#interface-slideEmbeds) | function | ×0 | ×0 | The page's links whose address carries `embed=1`. | `src/frontend/features/latex/present/slideEmbeds.ts:39-44` |
+| [`slideVideos`](#interface-slideVideos) | function | ×0 | ×0 | The page's links to video files, as hyperref's `\movie[externalviewer]` writes them: address as written, maybe relative. | `src/frontend/features/latex/present/slideEmbeds.ts:53-60` |
 
 <a id="interface-VideoSource"></a>
 
-**`VideoSource`** · `src/frontend/features/latex/present/slideEmbeds.ts:13` · type · ×2 files · ×2 uses
+**`VideoSource`** · `src/frontend/features/latex/present/slideEmbeds.ts:12` · type · ×2 files · ×2 uses
 
 ```ts
 export type VideoSource
@@ -79,17 +79,15 @@ A box on a slide in fractions of the page, from its top left corner.
 
 <a id="interface-deckFrames"></a>
 
-**`deckFrames`** · `src/frontend/features/latex/present/slideEmbeds.ts:94-102` · function · ×1 files · ×1 uses
+**`deckFrames`** · `src/frontend/features/latex/present/slideEmbeds.ts:89-97` · function · ×1 files · ×1 uses
 
 ```ts
 export function deckFrames(embeds: DeckEmbed[]): DeckFrame[]
 ```
 
-The deck's frames: every embed starts a frame, unless the page before has a frame with the same address, which it joins.
-
 <a id="interface-deckKey"></a>
 
-**`deckKey`** · `src/frontend/features/latex/present/slideEmbeds.ts:128-132` · function · ×1 files · ×1 uses
+**`deckKey`** · `src/frontend/features/latex/present/slideEmbeds.ts:123-127` · function · ×1 files · ×1 uses
 
 ```ts
 export function deckKey(message: unknown): string | null
@@ -99,91 +97,84 @@ The key an embedded applet hands back to the deck with `postMessage({ type: "dec
 
 <a id="interface-frameStep"></a>
 
-**`frameStep`** · `src/frontend/features/latex/present/slideEmbeds.ts:105-107` · function · ×1 files · ×3 uses
+**`frameStep`** · `src/frontend/features/latex/present/slideEmbeds.ts:100-102` · function · ×1 files · ×3 uses
 
 ```ts
 export function frameStep(frame: DeckFrame, pageNumber: number): number
 ```
 
-Which of a frame's pages shows, its step, or -1 while its pages are off screen.
+The index of the shown page among the frame's pages, -1 while none shows.
 
 <a id="interface-isVideoUrl"></a>
 
-**`isVideoUrl`** · `src/frontend/features/latex/present/slideEmbeds.ts:50-52` · function · ×1 files · ×1 uses
+**`isVideoUrl`** · `src/frontend/features/latex/present/slideEmbeds.ts:48-50` · function · ×1 files · ×1 uses
 
 ```ts
 export function isVideoUrl(url: string): boolean
 ```
 
-Whether a link's address names a video file. hyperref's `\movie[externalviewer]` places its still and links its clip this way.
-
 <a id="interface-useDeckEmbeds"></a>
 
-**`useDeckEmbeds`** · `src/frontend/features/latex/present/slideEmbeds.ts:110-112` · function · ×1 files · ×1 uses
+**`useDeckEmbeds`** · `src/frontend/features/latex/present/slideEmbeds.ts:105-107` · function · ×1 files · ×1 uses
 
 ```ts
 export function useDeckEmbeds(pdf: PdfDocument | undefined): DeckEmbed[]
 ```
 
-Every live overlay of the deck in page order, none without `pdf` or while they load.
+Every embed and video of the deck in page order, none without `pdf` or while they load.
 
 <a id="interface-videoSrcOf"></a>
 
-**`videoSrcOf`** · `src/frontend/features/latex/present/slideEmbeds.ts:75-84` · function · ×1 files · ×1 uses
+**`videoSrcOf`** · `src/frontend/features/latex/present/slideEmbeds.ts:73-82` · function · ×1 files · ×1 uses
 
 ```ts
 export function videoSrcOf(pdfUrl: string): VideoSource
 ```
 
-The deck's video source. A relative address resolves against the deck's project folder, the folder the build runs in, as TeX itself finds it.
+Relative addresses resolve against the deck's project folder, as TeX itself finds them.
 
 <a id="interface-DeckEmbed"></a>
 
-**`DeckEmbed`** · `src/frontend/features/latex/present/slideEmbeds.ts:87` · type · ×0 files · ×0 uses
+**`DeckEmbed`** · `src/frontend/features/latex/present/slideEmbeds.ts:84` · type · ×0 files · ×0 uses
 
 ```ts
 export type DeckEmbed
 ```
 
-A deck's embeds with the page each one sits on.
-
 <a id="interface-DeckFrame"></a>
 
-**`DeckFrame`** · `src/frontend/features/latex/present/slideEmbeds.ts:91` · type · ×0 files · ×0 uses
+**`DeckFrame`** · `src/frontend/features/latex/present/slideEmbeds.ts:87` · type · ×0 files · ×0 uses
 
 ```ts
 export type DeckFrame
 ```
 
-One live frame of the deck. A link whose address repeats on consecutive pages, as on a slide's overlays, keeps one frame
-across them: `pages` are those pages in order, and the frame tells its applet which of them shows as its step.
+One live frame, shared by the consecutive pages (a slide's overlays) that link the same address.
 
 <a id="interface-SlideEmbed"></a>
 
-**`SlideEmbed`** · `src/frontend/features/latex/present/slideEmbeds.ts:10` · type · ×0 files · ×0 uses
+**`SlideEmbed`** · `src/frontend/features/latex/present/slideEmbeds.ts:9` · type · ×0 files · ×0 uses
 
 ```ts
 export type SlideEmbed
 ```
 
-A live frame over part of a slide: its address and its box.
-
 <a id="interface-slideEmbeds"></a>
 
-**`slideEmbeds`** · `src/frontend/features/latex/present/slideEmbeds.ts:40-45` · function · ×0 files · ×0 uses
+**`slideEmbeds`** · `src/frontend/features/latex/present/slideEmbeds.ts:39-44` · function · ×0 files · ×0 uses
 
 ```ts
 export function slideEmbeds(annotations: LinkAnnotation[], view: number[]): SlideEmbed[]
 ```
 
-A page's embeds: its links whose address carries `embed=1`, each over the link's rectangle.
+The page's links whose address carries `embed=1`.
 
 <a id="interface-slideVideos"></a>
 
-**`slideVideos`** · `src/frontend/features/latex/present/slideEmbeds.ts:55-62` · function · ×0 files · ×0 uses
+**`slideVideos`** · `src/frontend/features/latex/present/slideEmbeds.ts:53-60` · function · ×0 files · ×0 uses
 
 ```ts
 export function slideVideos(annotations: LinkAnnotation[], view: number[]): SlideEmbed[]
 ```
 
-A page's video links: each over the link's rectangle, the `\movie` still under it, their address as written (relative to the deck's folder).
+The page's links to video files, as hyperref's `\movie[externalviewer]` writes them: address as written, maybe relative.

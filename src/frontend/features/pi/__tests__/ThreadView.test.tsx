@@ -1,5 +1,3 @@
-// Tests of the thread view over a faked `useThread`: transcript rows, sends and commands with images, turn actions, live state;
-// messages held for an outdated engine and taken back (the real held queue); what it records of a wait (the real `@/lib/perf`); and of the model and harness choices a thread offers.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useState } from "react"
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
@@ -462,7 +460,7 @@ describe("ThreadView", () => {
     const answer = { kind: "assistant", itemId: "a1", text: "A tree frog." }
     const sentQuestion = { ...question, itemId: "u2", text: "another" }
 
-    /** The thread's view in a tab in front (or behind another), re-rendered on what the fake holds by `show`. */
+    /** `show` changes what the fake holds and renders the view again. */
     function renderInTab(isActive = true) {
       const inTab = (isInFront: boolean) => (
         <TabContext.Provider value={{ tab: { id: "tab-1" }, isActive: isInFront } as TabContextValue}><ThreadView threadId="t1" cwd="/work" /></TabContext.Provider>
@@ -473,7 +471,7 @@ describe("ThreadView", () => {
 
     const painted = () => act(() => new Promise<void>((resolve) => { requestAnimationFrame(() => setTimeout(resolve, 5)) }))
 
-    /** The interactions recorded since the last call: a page that gets hidden sends them, and drops what still runs. */
+    /** The interactions recorded since the last call: hiding the page sends them and drops what still runs. */
     async function takeRecords() {
       await painted()
       vi.mocked(sendPageRecords).mockClear()

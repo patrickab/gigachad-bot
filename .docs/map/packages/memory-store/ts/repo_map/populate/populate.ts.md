@@ -64,16 +64,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DEFAULT_OVERVIEW_TARGET_TOKENS`](#interface-DEFAULT_OVERVIEW_TARGET_TOKENS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/populate/populate.ts:70` |
-| [`DEFAULT_TARGET_TOKENS`](#interface-DEFAULT_TARGET_TOKENS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/populate/populate.ts:69` |
-| [`PopulateOptions`](#interface-PopulateOptions) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/populate/populate.ts:72-88` |
-| [`PreflightError`](#interface-PreflightError) | class | ×1 | ×2 | A usage or preflight problem, found before any work started. | `packages/memory-store/ts/repo_map/populate/populate.ts:97` |
-| [`populate`](#interface-populate) | function | ×1 | ×1 | Populate the map of the repository whose worktree has the top level `repositoryDir` (absolute). | `packages/memory-store/ts/repo_map/populate/populate.ts:124-141` |
-| [`PopulateResult`](#interface-PopulateResult) | interface | ×0 | ×0 | report: the text for stdout; isComplete: nothing a scout was asked for is left over (always true for a dry run). | `packages/memory-store/ts/repo_map/populate/populate.ts:91-94` |
+| [`DEFAULT_OVERVIEW_TARGET_TOKENS`](#interface-DEFAULT_OVERVIEW_TARGET_TOKENS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/populate/populate.ts:43` |
+| [`DEFAULT_TARGET_TOKENS`](#interface-DEFAULT_TARGET_TOKENS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/populate/populate.ts:42` |
+| [`PopulateOptions`](#interface-PopulateOptions) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/populate/populate.ts:45-61` |
+| [`PreflightError`](#interface-PreflightError) | class | ×1 | ×2 | A usage or preflight problem, found before any work started. | `packages/memory-store/ts/repo_map/populate/populate.ts:70` |
+| [`populate`](#interface-populate) | function | ×1 | ×1 | Populate the map of the repository whose worktree has the top level `repositoryDir` (absolute). | `packages/memory-store/ts/repo_map/populate/populate.ts:96-113` |
+| [`PopulateResult`](#interface-PopulateResult) | interface | ×0 | ×0 | `report` is the text for stdout; `isComplete`: nothing a scout was asked for is left over, true for a dry run. | `packages/memory-store/ts/repo_map/populate/populate.ts:64-67` |
 
 <a id="interface-DEFAULT_OVERVIEW_TARGET_TOKENS"></a>
 
-**`DEFAULT_OVERVIEW_TARGET_TOKENS`** · `packages/memory-store/ts/repo_map/populate/populate.ts:70` · constant · ×1 files · ×1 uses
+**`DEFAULT_OVERVIEW_TARGET_TOKENS`** · `packages/memory-store/ts/repo_map/populate/populate.ts:43` · constant · ×1 files · ×1 uses
 
 ```ts
 export const DEFAULT_OVERVIEW_TARGET_TOKENS
@@ -81,7 +81,7 @@ export const DEFAULT_OVERVIEW_TARGET_TOKENS
 
 <a id="interface-DEFAULT_TARGET_TOKENS"></a>
 
-**`DEFAULT_TARGET_TOKENS`** · `packages/memory-store/ts/repo_map/populate/populate.ts:69` · constant · ×1 files · ×1 uses
+**`DEFAULT_TARGET_TOKENS`** · `packages/memory-store/ts/repo_map/populate/populate.ts:42` · constant · ×1 files · ×1 uses
 
 ```ts
 export const DEFAULT_TARGET_TOKENS
@@ -89,7 +89,7 @@ export const DEFAULT_TARGET_TOKENS
 
 <a id="interface-PopulateOptions"></a>
 
-**`PopulateOptions`** · `packages/memory-store/ts/repo_map/populate/populate.ts:72-88` · interface · ×1 files · ×2 uses
+**`PopulateOptions`** · `packages/memory-store/ts/repo_map/populate/populate.ts:45-61` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface PopulateOptions
@@ -97,7 +97,7 @@ export interface PopulateOptions
 
 <a id="interface-PreflightError"></a>
 
-**`PreflightError`** · `packages/memory-store/ts/repo_map/populate/populate.ts:97` · class · ×1 files · ×2 uses
+**`PreflightError`** · `packages/memory-store/ts/repo_map/populate/populate.ts:70` · class · ×1 files · ×2 uses
 
 ```ts
 export class PreflightError extends Error
@@ -107,7 +107,7 @@ A usage or preflight problem, found before any work started.
 
 <a id="interface-populate"></a>
 
-**`populate`** · `packages/memory-store/ts/repo_map/populate/populate.ts:124-141` · function · ×1 files · ×1 uses
+**`populate`** · `packages/memory-store/ts/repo_map/populate/populate.ts:96-113` · function · ×1 files · ×1 uses
 
 ```ts
 export async function populate(repositoryDir: string, options: PopulateOptions): Promise<PopulateResult>
@@ -117,10 +117,10 @@ Populate the map of the repository whose worktree has the top level `repositoryD
 
 <a id="interface-PopulateResult"></a>
 
-**`PopulateResult`** · `packages/memory-store/ts/repo_map/populate/populate.ts:91-94` · interface · ×0 files · ×0 uses
+**`PopulateResult`** · `packages/memory-store/ts/repo_map/populate/populate.ts:64-67` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface PopulateResult
 ```
 
-report: the text for stdout; isComplete: nothing a scout was asked for is left over (always true for a dry run).
+`report` is the text for stdout; `isComplete`: nothing a scout was asked for is left over, true for a dry run.

@@ -47,17 +47,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCanvasHistory`](#interface-useCanvasHistory) | function | ×2 | ×2 | Undo/redo for one canvas, one entry per local gesture: the doc before it and its latest write. Travelling diffs the two… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-129` |
+| [`useCanvasHistory`](#interface-useCanvasHistory) | function | ×2 | ×2 | Every local write of the document goes through here. Undo and redo replay only the gesture's own changes, so what… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:34-116` |
 
 <a id="interface-useCanvasHistory"></a>
 
-**`useCanvasHistory`** · `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-129` · function · ×2 files · ×2 uses
+**`useCanvasHistory`** · `src/frontend/features/editor/canvas/useCanvasHistory.ts:34-116` · function · ×2 files · ×2 uses
 
 ```ts
 export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocument) => void)
 ```
 
-Undo/redo for one canvas, one entry per local gesture: the doc before it and its latest write.
-Travelling diffs the two and replays only that delta against the live document, so remote
-entities (and later remote edits) stay intact — and a drag costs nothing extra per pointermove.
-`undo` and `redo` return whether they travelled.
+Every local write of the document goes through here. Undo and redo replay only the gesture's own changes,
+so what others changed stays, and return whether there was a step to take.

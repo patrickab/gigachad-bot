@@ -44,11 +44,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useRemoveFromViewOffer`](#interface-useRemoveFromViewOffer) | function | ×1 | ×1 | Removing from a saved view leaves the element in the model; the user is then asked whether to delete it there too.… | `src/frontend/features/editor/architecture/useRemoveFromViewOffer.ts:13-41` |
+| [`useRemoveFromViewOffer`](#interface-useRemoveFromViewOffer) | function | ×1 | ×1 | `removeFromView` leaves the elements in the model. `offeredElements` are then those to ask about until `answer` settles… | `src/frontend/features/editor/architecture/useRemoveFromViewOffer.ts:13-39` |
 
 <a id="interface-useRemoveFromViewOffer"></a>
 
-**`useRemoveFromViewOffer`** · `src/frontend/features/editor/architecture/useRemoveFromViewOffer.ts:13-41` · function · ×1 files · ×1 uses
+**`useRemoveFromViewOffer`** · `src/frontend/features/editor/architecture/useRemoveFromViewOffer.ts:13-39` · function · ×1 files · ×1 uses
 
 ```ts
 export function useRemoveFromViewOffer({ run, view, workspace }: {
@@ -58,6 +58,5 @@ export function useRemoveFromViewOffer({ run, view, workspace }: {
 })
 ```
 
-Removing from a saved view leaves the element in the model; the user is then
-asked whether to delete it there too. `offered` are the elements in question,
-and `answer` settles it (Enter deletes, Escape keeps, whatever holds focus).
+`removeFromView` leaves the elements in the model. `offeredElements` are then those to ask about until `answer` settles it;
+Enter answers to delete them and Escape to keep them, wherever the focus is.

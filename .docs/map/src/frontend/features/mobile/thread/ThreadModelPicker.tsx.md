@@ -36,11 +36,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadModelPicker`](#interface-ThreadModelPicker) | function | ×2 | ×2 |  | `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:16-45` |
+| [`ThreadModelPicker`](#interface-ThreadModelPicker) | function | ×2 | ×2 |  | `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:15-44` |
 
 <a id="interface-ThreadModelPicker"></a>
 
-**`ThreadModelPicker`** · `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:16-45` · function · ×2 files · ×2 uses
+**`ThreadModelPicker`** · `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:15-44` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ThreadModelPicker({ current: stored, onChange }: { current: ModelRef | null; onChange: (model: ModelRef) => void })

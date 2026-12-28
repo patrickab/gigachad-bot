@@ -34,20 +34,18 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePreviewEdits`](#interface-usePreviewEdits) | function | ×2 | ×2 | The text a preview shows and its `edit` handler. Pass stable callbacks: `edit` changes with them, and the preview… | `src/frontend/features/editor/usePreviewEdits.ts:46-105` |
+| [`usePreviewEdits`](#interface-usePreviewEdits) | function | ×2 | ×2 | The text a preview shows and its `edit` handler, which changes with the callbacks passed in. | `src/frontend/features/editor/usePreviewEdits.ts:41-103` |
 
 <a id="interface-usePreviewEdits"></a>
 
-**`usePreviewEdits`** · `src/frontend/features/editor/usePreviewEdits.ts:46-105` · function · ×2 files · ×2 uses
+**`usePreviewEdits`** · `src/frontend/features/editor/usePreviewEdits.ts:41-103` · function · ×2 files · ×2 uses
 
 ```ts
 export function usePreviewEdits({ text: storedText, unsaved, editUnsaved, write, refresh, report }: PreviewEditsOptions)
 ```
 
-The text a preview shows and its `edit` handler. Pass stable callbacks: `edit` changes with them, and the preview renders again.
+The text a preview shows and its `edit` handler, which changes with the callbacks passed in.
 
-- Writes run one at a time, overlapping ones could leave the older text on disk
-- An edit made on top of one that failed carries both, so it is written over the text the failed one was made from
-- After the last write the preview shows the file's text again. While `text` did not follow, it keeps showing what was stored
-- When the last write failed, the preview goes back to the file's text at once
+- An edit is stored at once, merged with changes made elsewhere meanwhile. Made in or beside Neovim's unsaved edits it goes to Neovim too, and those stay unsaved
+- The preview shows the latest edit until the file has it. An edit that could not be saved is reported and disappears
 - `settled` waits for the edits made so far, false when the last one was not saved

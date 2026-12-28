@@ -44,14 +44,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssistedConsoleEditor`](#interface-AssistedConsoleEditor) | function | ×2 | ×3 | `ConsoleEditor` plus Ctrl+I inline AI edit: the value splits after the selection's line around an edit panel. | `src/frontend/features/editor/AssistedConsoleEditor.tsx:27-78` |
+| [`AssistedConsoleEditor`](#interface-AssistedConsoleEditor) | function | ×2 | ×3 |  | `src/frontend/features/editor/AssistedConsoleEditor.tsx:20-73` |
 
 <a id="interface-AssistedConsoleEditor"></a>
 
-**`AssistedConsoleEditor`** · `src/frontend/features/editor/AssistedConsoleEditor.tsx:27-78` · function · ×2 files · ×3 uses
+**`AssistedConsoleEditor`** · `src/frontend/features/editor/AssistedConsoleEditor.tsx:20-73` · function · ×2 files · ×3 uses
 
 ```tsx
 export function AssistedConsoleEditor({ value, onChange, language, model, placeholder, className, children }: AssistedConsoleEditorProps)
 ```
-
-`ConsoleEditor` plus Ctrl+I inline AI edit: the value splits after the selection's line around an edit panel.

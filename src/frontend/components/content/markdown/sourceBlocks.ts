@@ -1,12 +1,11 @@
-// Top-level blocks and task items of a markdown source, as a markdown root renders them, and edits of one of them.
-// - BlockLayer asks for the blocks on every hovered block, so those of the last source are kept: never mutate them
+// Finds the top-level blocks and task items of a markdown source as they are rendered, and writes an edit of one back.
 import remarkGfm from "remark-gfm"
 import remarkMath from "remark-math"
 import remarkParse from "remark-parse"
 import { unified } from "unified"
-import { normalizeMathDelimiters } from "@/components/content/markdown/math"
+import { normalizeMathWithOffsets } from "@/components/content/markdown/math"
 
-export interface SourceBlock { from: number; to: number; type: string }
+export interface SourceBlock { readonly from: number; readonly to: number; readonly type: string }
 
 const parser = unified().use(remarkParse).use(remarkGfm).use(remarkMath)
 const TAG = /<(\/?)([a-z][\w-]*)\b[^>]*?(\/?)>/gi
@@ -22,24 +21,23 @@ function openedTags(html: string): number {
   return depth
 }
 
-let lastParsed: { source: string; blocks: SourceBlock[] } | undefined
+let lastParsed: { source: string; blocks: readonly SourceBlock[] } | undefined
 
 /** The blocks of `source` in order. An HTML element spread over blank lines (`<details>`) is one block with all it holds. */
-export function sourceBlocks(source: string): SourceBlock[] {
+export function sourceBlocks(source: string): readonly SourceBlock[] {
   if (lastParsed?.source !== source) lastParsed = { source, blocks: parseBlocks(source) }
   return lastParsed.blocks
 }
 
 function parseBlocks(source: string): SourceBlock[] {
-  // `\[…\]` math changes offsets when it is normalized: such a source has no exact positions
-  if (normalizeMathDelimiters(source) !== source) return []
+  const { text, toWrittenOffset } = normalizeMathWithOffsets(source)
   const blocks: SourceBlock[] = []
   let depth = 0
-  for (const node of parser.parse(source).children) {
+  for (const node of parser.parse(text).children) {
     if (node.type === "definition") continue
-    const from = node.position?.start.offset ?? 0
-    const to = node.position?.end.offset ?? 0
-    if (depth > 0) blocks[blocks.length - 1].to = to
+    const from = toWrittenOffset(node.position?.start.offset ?? 0)
+    const to = toWrittenOffset(node.position?.end.offset ?? 0)
+    if (depth > 0) blocks.push({ ...blocks.pop()!, to })
     else blocks.push({ from, to, type: node.type })
     if (node.type === "html") depth = Math.max(0, depth + openedTags(node.value))
   }
@@ -47,7 +45,7 @@ function parseBlocks(source: string): SourceBlock[] {
 }
 
 /** The blocks of `source`, or null when they are not one to one what `elements` show. */
-export function blocksShownBy(elements: readonly Element[], source: string): SourceBlock[] | null {
+export function blocksShownBy(elements: readonly Element[], source: string): readonly SourceBlock[] | null {
   const blocks = sourceBlocks(source)
   const matches = blocks.length === elements.length
     && blocks.every((block, index) => TAGS_BY_TYPE[block.type]?.test(elements[index].tagName) ?? true)

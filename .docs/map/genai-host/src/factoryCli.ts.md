@@ -35,25 +35,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runFactoryCli`](#interface-runFactoryCli) | function | ×2 | ×3 | Run `factory &lt;action> '&lt;params>' --call` and answer its `result`; anything else throws a `FactoryCliError`. | `genai-host/src/factoryCli.ts:31-56` |
-| [`FactoryCliError`](#interface-FactoryCliError) | class | ×1 | ×1 | A refused or failed factory action; `code` is the factory's, `unavailable` when the CLI gave no answer. | `genai-host/src/factoryCli.ts:20-28` |
+| [`runFactoryCli`](#interface-runFactoryCli) | function | ×2 | ×3 | Answers the action's `result`; anything else throws a `FactoryCliError`. | `genai-host/src/factoryCli.ts:22-49` |
+| [`FactoryCliError`](#interface-FactoryCliError) | class | ×1 | ×1 | A refused or failed factory action. `code` is the factory's, `unavailable` when the CLI gave no answer; a refusal's… | `genai-host/src/factoryCli.ts:11-19` |
 
 <a id="interface-runFactoryCli"></a>
 
-**`runFactoryCli`** · `genai-host/src/factoryCli.ts:31-56` · function · ×2 files · ×3 uses
+**`runFactoryCli`** · `genai-host/src/factoryCli.ts:22-49` · function · ×2 files · ×3 uses
 
 ```ts
 export async function runFactoryCli(action: string, params: Record<string, unknown>): Promise<unknown>
 ```
 
-Run `factory <action> '<params>' --call` and answer its `result`; anything else throws a `FactoryCliError`.
+Answers the action's `result`; anything else throws a `FactoryCliError`.
 
 <a id="interface-FactoryCliError"></a>
 
-**`FactoryCliError`** · `genai-host/src/factoryCli.ts:20-28` · class · ×1 files · ×1 uses
+**`FactoryCliError`** · `genai-host/src/factoryCli.ts:11-19` · class · ×1 files · ×1 uses
 
 ```ts
 export class FactoryCliError extends Error
 ```
 
-A refused or failed factory action; `code` is the factory's, `unavailable` when the CLI gave no answer.
+A refused or failed factory action. `code` is the factory's, `unavailable` when the CLI gave no answer; a refusal's
+message may be shown to the user.

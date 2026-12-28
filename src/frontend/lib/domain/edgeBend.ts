@@ -1,6 +1,5 @@
-// Where a connection's saved bend lies between its two cards, and the reverse; edgeRouting.ts passes all of it on to the views.
-// - Trap: apart from edgeRouting.ts because the routing worker needs it too. A worker that imports edgeRouting.ts would hold the
-//   module that starts it, and `next build` never ends on that loop
+// Geometry of a connection's bend: the point a bend passes through between two cards, and the bend that reaches a point.
+// Kept out of edgeRouting.ts for the routing worker: a worker that imports the module starting it never ends `next build`
 
 export interface Point { x: number, y: number }
 
@@ -23,8 +22,8 @@ export function normalOffset(a: Point, b: Point, point: Point): number {
   return (point.x - (a.x + b.x) / 2) * -(b.y - a.y) / length + (point.y - (a.y + b.y) / 2) * (b.x - a.x) / length
 }
 
-/** Where a connection with this bend passes: off the midpoint between the card centres, along the normal of the line joining them. */
+/** Where a connection with this bend passes. */
 export const bendPoint = (source: Rect, target: Rect, bend: number): Point => normalPoint(centre(source), centre(target), bend)
 
-/** The bend that makes a connection pass `point`'s projection onto the normal: the inverse of `bendPoint`. */
+/** The bend that makes a connection pass level with `point`. */
 export const bendThrough = (source: Rect, target: Rect, point: Point): number => normalOffset(centre(source), centre(target), point)

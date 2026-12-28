@@ -21,8 +21,7 @@ State:
 - None of its own: open and settled scouts live in the scout log
 
 Facts:
-- A store or system error while a report is accepted ends the run and leaves the scout open; other errors count as an unusable report
-- A pass must therefore report a fault of the report as a plain error, not as a memory-store error
+- An error while reading a report refuses it; an error while storing it ends the run and leaves the scout open
 - The factory can answer a start with a scout it already runs on the same request; one that is recorded already is not recorded again
 
 ## Directory
@@ -31,7 +30,6 @@ Facts:
 
 ## Imports
 
-- [`packages/memory-store/ts/plugin-kit.ts`](../../plugin-kit.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/records.ts`](records.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/types.ts`](types.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/scout-rounds.ts`](../scouting/scout-rounds.ts.md)
@@ -47,14 +45,28 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`collectOpenJobs`](#interface-collectOpenJobs) | function | ×3 | ×4 | Waits for the scouts of `kinds` an aborted run of this exploration left open and settles them; starts none. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:73-82` |
-| [`runRecordedJobs`](#interface-runRecordedJobs) | function | ×3 | ×3 | One recorded scout per job, then one retry for the paths it missed. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:49-70` |
-| [`pathsOfJob`](#interface-pathsOfJob) | function | ×2 | ×3 | The keys under which the scout engine and the outcomes name what a job works on. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:34-46` |
-| [`WORKFLOW_LIST_LABEL`](#interface-WORKFLOW_LIST_LABEL) | constant | ×1 | ×1 | The one path of a workflow-list job. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:23` |
+| [`acceptIfReadable`](#interface-acceptIfReadable) | function | ×3 | ×4 | Refuses a report that `read` throws on, with its message; else `accept` stores what was read. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:73-84` |
+| [`collectOpenJobs`](#interface-collectOpenJobs) | function | ×3 | ×4 | Waits for the scouts of `kinds` an aborted run of this exploration left open and settles them; starts none. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:61-70` |
+| [`runRecordedJobs`](#interface-runRecordedJobs) | function | ×3 | ×3 | One recorded scout per job, then one retry for the paths it missed. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:37-58` |
+| [`pathsOfJob`](#interface-pathsOfJob) | function | ×2 | ×3 | The names under which outcomes list what a job works on. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:22-34` |
+| [`WORKFLOW_LIST_LABEL`](#interface-WORKFLOW_LIST_LABEL) | constant | ×1 | ×1 | The one path of a workflow-list job. | `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:11` |
+
+<a id="interface-acceptIfReadable"></a>
+
+**`acceptIfReadable`** · `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:73-84` · function · ×3 files · ×4 uses
+
+```ts
+export async function acceptIfReadable<Content>(
+  read: () => Content,
+  accept: (content: Content) => Promise<AcceptedReport>,
+): Promise<ReportVerdict>
+```
+
+Refuses a report that `read` throws on, with its message; else `accept` stores what was read.
 
 <a id="interface-collectOpenJobs"></a>
 
-**`collectOpenJobs`** · `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:73-82` · function · ×3 files · ×4 uses
+**`collectOpenJobs`** · `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:61-70` · function · ×3 files · ×4 uses
 
 ```ts
 export async function collectOpenJobs(pass: RecordedPass, kinds: readonly ExplorationJob["kind"][]): Promise<RecordedOutcome>
@@ -64,7 +76,7 @@ Waits for the scouts of `kinds` an aborted run of this exploration left open and
 
 <a id="interface-runRecordedJobs"></a>
 
-**`runRecordedJobs`** · `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:49-70` · function · ×3 files · ×3 uses
+**`runRecordedJobs`** · `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:37-58` · function · ×3 files · ×3 uses
 
 ```ts
 export async function runRecordedJobs(pass: RecordedPass, jobs: readonly ScoutJob[]): Promise<RecordedOutcome>
@@ -74,17 +86,17 @@ One recorded scout per job, then one retry for the paths it missed.
 
 <a id="interface-pathsOfJob"></a>
 
-**`pathsOfJob`** · `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:34-46` · function · ×2 files · ×3 uses
+**`pathsOfJob`** · `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:22-34` · function · ×2 files · ×3 uses
 
 ```ts
 export function pathsOfJob(job: ExplorationJob): string[]
 ```
 
-The keys under which the scout engine and the outcomes name what a job works on.
+The names under which outcomes list what a job works on.
 
 <a id="interface-WORKFLOW_LIST_LABEL"></a>
 
-**`WORKFLOW_LIST_LABEL`** · `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:23` · constant · ×1 files · ×1 uses
+**`WORKFLOW_LIST_LABEL`** · `packages/memory-store/ts/repo_map/explore/recorded-jobs.ts:11` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WORKFLOW_LIST_LABEL

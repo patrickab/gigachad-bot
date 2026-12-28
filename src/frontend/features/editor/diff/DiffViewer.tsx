@@ -1,6 +1,4 @@
-// The workspace's folder diff: ./DiffSurface over a folder's live changes, with Neovim editing and the review footer.
-// - The review goes to the caller's `review` target (with an optional choice among receivers) or, without one, to the clipboard
-// - `root` is fixed per mount: callers key the viewer by it
+// The diff of a folder's uncommitted changes, live, with Neovim editing and review comments.
 "use client"
 
 import { useState } from "react"
@@ -11,10 +9,10 @@ import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { NeovimEditor } from "@/features/editor/NeovimEditor"
 import { DiffSurface } from "./DiffSurface"
 import { useDiffNeovim } from "./useDiffNeovim"
+import { useReviewNotes } from "./review"
 import { useReviewSession, type ReviewTarget } from "./useReviewSession"
 import { useRootDiff } from "./useRootDiff"
 
-/** Stable while there is no file list. */
 const NO_FILES: RootDiffFiles["files"] = []
 
 function unavailableReason(changes: RootDiffFiles | null | undefined): string | undefined {
@@ -23,14 +21,14 @@ function unavailableReason(changes: RootDiffFiles | null | undefined): string | 
   return undefined
 }
 
-/** Show working-tree changes with optional line notes and batched review delivery. `root` is fixed per mount: key the viewer by it. */
+/** The review goes to `review`, or without it to the clipboard. `root` must stay the same for one mount: key the viewer by it. */
 export function DiffViewer({ root, review }: { root: string; review?: ReviewTarget }) {
   const neovim = useNeovimSetting()
   const [revision, setRevision] = useState(0)
   const { changes, patches } = useRootDiff(root, revision)
   const files = changes?.files
   const { editing, openingPath, editError, clearEditError, editFile, session } = useDiffNeovim(root, () => setRevision((value) => value + 1))
-  const { notes, notesByPath, draft, setDraft, actions, send, sending, sendError, copied } = useReviewSession(root, review, files ?? NO_FILES, patches)
+  const { notes, notesByPath, draft, setDraft, actions, send, sending, sendError, copied } = useReviewSession(useReviewNotes(root), review, files ?? NO_FILES, patches)
 
   const footer = notes.length > 0 && <div aria-label="Review" className="border-t border-divider/50 px-3 py-2.5">
     {review?.choice && <div className="mb-2"><StyledSelect

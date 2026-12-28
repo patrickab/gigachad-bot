@@ -1,6 +1,6 @@
 # `src/frontend/components/content/WholeOutput.tsx`
 
-The whole text of a tool output, for the opened part of a tool row (desktop and phone).
+Hands the whole text of a shortened tool output to its children, and the shortened one until it arrives or when the…
 
 ## Directory
 
@@ -22,11 +22,11 @@ The whole text of a tool output, for the opened part of a tool row (desktop and 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WholeOutput`](#interface-WholeOutput) | function | ×3 | ×6 |  | `src/frontend/components/content/WholeOutput.tsx:12-20` |
+| [`WholeOutput`](#interface-WholeOutput) | function | ×3 | ×6 |  | `src/frontend/components/content/WholeOutput.tsx:10-18` |
 
 <a id="interface-WholeOutput"></a>
 
-**`WholeOutput`** · `src/frontend/components/content/WholeOutput.tsx:12-20` · function · ×3 files · ×6 uses
+**`WholeOutput`** · `src/frontend/components/content/WholeOutput.tsx:10-18` · function · ×3 files · ×6 uses
 
 ```tsx
 export function WholeOutput({ text, shortened, children }: {

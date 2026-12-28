@@ -1,24 +1,39 @@
+// Sizes and offsets of a PDF's pages in the scrolling viewer, and reading the pages they come from.
 import type { DocumentProps } from "react-pdf"
 
 export type PdfDocument = Parameters<NonNullable<DocumentProps["onLoadSuccess"]>>[0]
 export type PdfPage = Awaited<ReturnType<PdfDocument["getPage"]>>
 
-// Max render width in px, and vertical gap between pages in px.
+/** Widest a page draws at zoom 1, in px. */
 export const RENDER_WIDTH = 900
+/** Px between two pages. */
 export const PAGE_GAP = 12
-// Gap left and right of a fitted page. The scroller reserves its scrollbar gutter on both edges, so the page stays centered
+/** Px left and right of a fitted page. */
 export const PAGE_SIDE_GAP = 8
+
+/** The 1-based `page` of `pdf`, null when the document was closed meanwhile. */
+export async function openPage(pdf: PdfDocument, page: number): Promise<PdfPage | null> {
+  try {
+    return await pdf.getPage(page)
+  } catch (error) {
+    if (pdf.loadingTask.destroyed) return null
+    throw error
+  }
+}
+
+/** Height / width of the 1-based `page`, null when it fails to load. */
+export async function readPageAspect(pdf: PdfDocument, page: number): Promise<number | null> {
+  try {
+    const viewport = (await pdf.getPage(page)).getViewport({ scale: 1 })
+    return viewport.height / viewport.width
+  } catch {
+    return null
+  }
+}
 
 /** Every page's height / width, `fallback` for pages that fail to load. */
 export async function readPageAspects(pdf: PdfDocument, fallback: number): Promise<number[]> {
-  return Promise.all(Array.from({ length: pdf.numPages }, async (_, index) => {
-    try {
-      const viewport = (await pdf.getPage(index + 1)).getViewport({ scale: 1 })
-      return viewport.height / viewport.width
-    } catch {
-      return fallback
-    }
-  }))
+  return Promise.all(Array.from({ length: pdf.numPages }, async (_, index) => (await readPageAspect(pdf, index + 1)) ?? fallback))
 }
 
 /** Top offset of every page at `pageWidth`, relative to the first page. */
@@ -37,7 +52,7 @@ export function pageTop(aspects: number[], pageWidth: number, page: number): num
   return pageTops(aspects.slice(0, page), pageWidth)[page - 1]
 }
 
-/** `scrollTop` re-projected from pages `previousWidth` px wide to `nextWidth`: same page, same fraction within it (the gaps do not scale). */
+/** The `scrollTop` that shows the same spot of the same page once pages are `nextWidth` instead of `previousWidth` px wide. */
 export function scrollTopAfterWidthChange(scrollTop: number, aspects: number[], previousWidth: number, nextWidth: number): number {
   const previousTops = pageTops(aspects, previousWidth)
   const nextTops = pageTops(aspects, nextWidth)

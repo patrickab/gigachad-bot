@@ -1,25 +1,16 @@
 /**
- * Pi extension of gigachad's agents (chat threads and factory agents): a call refused for its limit goes on, on another
- * Claude account, on an API key's credits or on Mistral's API budget, whichever genai-host names.
- *
- * - Consumes `POST /v1/relief` and `POST /v1/spend` of genai-host at `PI_GATEWAY_URL` with `PI_GATEWAY_TOKEN`; without
- *   them (a user's own Pi) it does nothing
- * - Must load after the extension that marks Mistral calls as Vibe calls, whose mark it removes
- *
- * It only prepares the repeat: Pi retries a 429 by itself and waits for `after_provider_response` first. The refusal of a
- * key is turned into one (`KEY_REFUSED_LIMIT`).
+ * Pi extension: a call refused for its limit goes on, on another Claude account, an API key's credits or Mistral's API
+ * budget, as genai-host at `PI_GATEWAY_URL` says; without a gateway it does nothing.
+ * Load it after the extension that marks Mistral calls as Vibe calls, whose mark it removes.
  */
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { KeySpend, Relief } from "../contract";
 import { isKeyRefused } from "./relief";
 
 const LIMIT_STATUS = 429;
-/**
- * Stands in for Anthropic's refusal of a key, which neither Pi nor the factory repeats: as a rate limit the
- * call goes on with the next key or waits for the subscription. Without "billing", which Pi never repeats.
- */
+// Replaces a key's refusal, which Pi would not repeat, with a rate limit, which it does; never say "billing" here
 export const KEY_REFUSED_LIMIT = "429 rate limit: Anthropic refused the API key in use, or it has no credit left";
-/** Longer than genai-host waits for the backend. */
+// Longer than genai-host waits for the backend
 const TIMEOUT_MS = 35_000;
 
 type KeyStore = {
@@ -27,7 +18,7 @@ type KeyStore = {
   removeRuntimeApiKey(provider: string): Promise<void>;
 };
 
-/** Pi has no public way for an extension to set a key over a stored login, so this reads the registry's private runtime. */
+// Pi gives extensions no public way to set a key over a stored login
 function keyStoreOf(ctx: ExtensionContext): KeyStore {
   const { runtime } = ctx.modelRegistry as unknown as { runtime?: Partial<KeyStore> };
   if (typeof runtime?.setRuntimeApiKey !== "function" || typeof runtime.removeRuntimeApiKey !== "function") {
@@ -47,7 +38,6 @@ export default function (pi: ExtensionAPI): void {
   const url = process.env.PI_GATEWAY_URL;
   const token = process.env.PI_GATEWAY_TOKEN;
   if (!url || !token) return;
-  /** By provider, until its `until` passed. */
   const reliefs = new Map<string, Relief>();
   let paying: Relief | undefined;
 
@@ -68,7 +58,7 @@ export default function (pi: ExtensionAPI): void {
     if (relief?.key) await keyStoreOf(ctx).removeRuntimeApiKey(provider);
   }
 
-  // Runs before every call, repeats included, and before Pi reads the login for it
+  // Runs before every call, repeats included, and before Pi reads its login
   pi.on("context", async (_event, ctx) => {
     for (const [provider, { until }] of [...reliefs]) {
       if (until === undefined || Date.parse(until) <= Date.now()) await end(provider, ctx);

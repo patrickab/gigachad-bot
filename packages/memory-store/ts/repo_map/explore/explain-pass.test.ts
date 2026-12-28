@@ -54,7 +54,7 @@ interface FakePlan {
 
 interface StartedExplainer {
   findingIds: string[];
-  concern: string;
+  task: string;
   type: string;
 }
 
@@ -111,7 +111,7 @@ describe("explainFindings", () => {
     await explainFindings(options());
 
     const head = git(repositoryDir, "rev-parse", "HEAD").trim();
-    expect(startedExplainers).toMatchObject([{ type: "explainer", concern: expect.stringContaining(head) }]);
+    expect(startedExplainers).toMatchObject([{ type: "explainer", task: expect.stringContaining(head) }]);
     expect(await storedFindings()).toMatchObject([
       { impact: "high", explanation: EXPLANATION },
       { impact: "medium", explanation: null },
@@ -134,7 +134,7 @@ describe("explainFindings", () => {
     const [{ reason: uncheckedReason }] = outcome.unchecked;
     expect(uncheckedReason).toContain(reason);
     expect(startedExplainers.map(({ findingIds }) => findingIds)).toEqual([[sound, faulty], [faulty]]);
-    expect(startedExplainers[1].concern).toContain(uncheckedReason);
+    expect(startedExplainers[1].task).toContain(uncheckedReason);
     expect(await storedFindings()).toMatchObject([{ status: "confirmed" }, { status: "proposed" }]);
   });
 
@@ -233,7 +233,7 @@ describe("explainFindings", () => {
 
     expect(await explainFindings(options())).toMatchObject({ confirmed: [missed], unchecked: [] });
 
-    expect(startedExplainers).toMatchObject([{ findingIds: [missed], concern: expect.stringContaining("no outcome") }]);
+    expect(startedExplainers).toMatchObject([{ findingIds: [missed], task: expect.stringContaining("no outcome") }]);
     expect((await readScoutLog(store, exploration)).open).toEqual([]);
   });
 
@@ -314,7 +314,7 @@ const reportOf = (findings: Outcome[]): string => blockReport({ findings });
 async function explainByPlan({ params }: FactoryCall): Promise<FactoryReply> {
   const explainersBefore = [...startedExplainers];
   const findingIds = params.task.split("\n", 1)[0]!.match(/finding-\d+/g)!;
-  startedExplainers.push({ findingIds, concern: params.task, type: params.type });
+  startedExplainers.push({ findingIds, task: params.task, type: params.type });
   const outcomes = findingIds.flatMap((id) => {
     const isRetry = explainersBefore.some((explainer) => explainer.findingIds.includes(id));
     const planned = (isRetry ? scoutPlan.retry : scoutPlan.first)?.[id] ?? [];

@@ -1,6 +1,6 @@
 # `src/frontend/features/schedules/TaskForm.tsx`
 
-One scheduled task as a page to edit: when it runs, where, and what the agent is told. Save shows once something…
+One scheduled task as a page to edit: when it runs, where, and what the agent is told. Unsaved edits outlive the page;…
 
 ## Directory
 
@@ -30,32 +30,28 @@ One scheduled task as a page to edit: when it runs, where, and what the agent is
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskForm`](#interface-TaskForm) | function | ×1 | ×2 |  | `src/frontend/features/schedules/TaskForm.tsx:129-216` |
-| [`dropEdits`](#interface-dropEdits) | constant | ×1 | ×1 | Forget the edits of a task, e.g. once it is deleted. | `src/frontend/features/schedules/TaskForm.tsx:70` |
+| [`TaskForm`](#interface-TaskForm) | function | ×1 | ×2 |  | `src/frontend/features/schedules/TaskForm.tsx:123-208` |
+| [`dropEdits`](#interface-dropEdits) | constant | ×1 | ×1 |  | `src/frontend/features/schedules/TaskForm.tsx:66` |
 
 <a id="interface-TaskForm"></a>
 
-**`TaskForm`** · `src/frontend/features/schedules/TaskForm.tsx:129-216` · function · ×1 files · ×2 uses
+**`TaskForm`** · `src/frontend/features/schedules/TaskForm.tsx:123-208` · function · ×1 files · ×2 uses
 
 ```tsx
 export function TaskForm({ task, onSave, state, notice, children }: {
   task?: ScheduledTask
-  /** The stored task, null when it was refused. */
+  /** Answers the stored task, null when the save was refused. */
   onSave: (save: () => Promise<ScheduledTask>) => Promise<ScheduledTask | null>
-  /** A property above the others. */
   state?: ReactNode
   notice?: ReactNode
-  /** Below the prompt. */
   children?: ReactNode
 })
 ```
 
 <a id="interface-dropEdits"></a>
 
-**`dropEdits`** · `src/frontend/features/schedules/TaskForm.tsx:70` · constant · ×1 files · ×1 uses
+**`dropEdits`** · `src/frontend/features/schedules/TaskForm.tsx:66` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const dropEdits
 ```
-
-Forget the edits of a task, e.g. once it is deleted.

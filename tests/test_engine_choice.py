@@ -1,9 +1,3 @@
-"""The backend on the Pi engine, which lists sessions on disk itself (contract engine-choice).
-
-The session sweep adopts settled terminal sessions, the owner's open pages hear of threads other workers registered, and
-lists leave out import originals their import shows. The engine client is faked.
-"""
-
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -75,7 +69,7 @@ def _summary(
 
 
 def _session_file(path: Path, session_id: str, *entry_times: str) -> Path:
-    """A Pi session file, working in its own folder, with one user message per entry time."""
+    """Write a Pi session that works in its own folder, with one user message per entry time."""
     path.parent.mkdir(parents=True, exist_ok=True)
     header = {"type": "session", "version": 3, "id": session_id, "timestamp": LONG_AGO, "cwd": str(path.parent)}
     entries = [
@@ -87,7 +81,7 @@ def _session_file(path: Path, session_id: str, *entry_times: str) -> Path:
 
 
 def _terminal_session(agent_dir: Path, session_id: str) -> Path:
-    """A session a user ran in a terminal: nested under its cwd directory in the live session root."""
+    """Write a session as Pi in a terminal does."""
     return _session_file(agent_dir / "sessions" / "--repo--" / f"2026-01-01T10-00-00-000Z_{session_id}.jsonl", session_id, LONG_AGO)
 
 
@@ -97,7 +91,7 @@ def _adopted(pool: ConnectionPool) -> set[str]:
 
 
 class FakeEngine:
-    """Knows `sessions`, serves those in `moved_thread_ids` under another thread id and records every call."""
+    """Knows `sessions`, serves those in `moved_thread_ids` under another thread id and records the calls."""
 
     def __init__(self) -> None:
         self.sessions: list[engine.ThreadSummary] = []
@@ -173,7 +167,6 @@ async def test_an_unowned_settled_terminal_session_is_adopted_once_and_a_fresh_o
 async def test_until_the_owner_resolves_the_sweep_adopts_nothing_and_warns_once(
     postgres_pool, fake, scratch_pi_agent_dir, caplog, monkeypatch: pytest.MonkeyPatch, configured_login
 ) -> None:
-    """A configured login without a user row yet, or no login at all: nothing is adopted, one warning per reason."""
     if configured_login is None:
         monkeypatch.delenv("GIGACHAD_SESSION_OWNER_LOGIN")
     create_user(postgres_pool)
@@ -199,7 +192,6 @@ def _sweep_warnings(caplog: pytest.LogCaptureFixture) -> int:
 
 
 def _record_created_by_another_backend(*thread_ids: str) -> None:
-    """The shared record of app-created thread ids, as a backend with its own database appended to it."""
     record = thread_owners.created_threads_path()
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text("".join(f"{thread_id}\n" for thread_id in thread_ids))
@@ -208,8 +200,6 @@ def _record_created_by_another_backend(*thread_ids: str) -> None:
 async def test_a_nested_session_another_backend_created_is_not_adopted_but_a_terminal_one_is(
     postgres_pool, owners, fake, scratch_pi_agent_dir
 ) -> None:
-    """The Pi engine writes the threads it creates nested under `--<cwd>--/` like terminal Pi: only the record of
-    created ids tells them apart."""
     _terminal_session(scratch_pi_agent_dir, "created-elsewhere")
     _terminal_session(scratch_pi_agent_dir, "terminal")
     _record_created_by_another_backend("created-elsewhere")
@@ -224,7 +214,7 @@ async def test_a_nested_session_another_backend_created_is_not_adopted_but_a_ter
 async def test_an_unowned_engine_thread_is_not_adopted_unless_it_is_a_terminal_session_file(
     postgres_pool, owners, fake, scratch_pi_agent_dir
 ) -> None:
-    """An earlier engine wrote its threads flat into the session root; the engine also lists sessions with no file here."""
+    # Flat in the session root, as an earlier engine wrote its threads
     _session_file(scratch_pi_agent_dir / "sessions" / "2026-01-01T10-00-00-000Z_flat.jsonl", "flat", LONG_AGO)
     fake.sessions = [_summary("flat"), _summary("unknown-to-disk")]
 
@@ -249,7 +239,6 @@ async def test_a_sweep_with_no_session_left_to_adopt_makes_no_engine_call(postgr
 async def test_known_sessions_are_adopted_newest_first_past_an_unknown_and_a_moved_one(
     postgres_pool, owners, database_url, fake, scratch_pi_agent_dir
 ) -> None:
-    """A session moved from the retired engine is served under its old thread id, never under its file's."""
     for session_id in ("oldest", "unknown", "newest", "moved", "middle"):
         _terminal_session(scratch_pi_agent_dir, session_id)
     fake.sessions = [
@@ -285,11 +274,11 @@ async def test_a_session_the_engine_calls_hidden_is_not_adopted_and_asked_for_on
 
 def test_the_owners_open_socket_hears_of_a_thread_another_worker_registered(owners, client) -> None:
     with client.websocket_connect("/api/threads/ws", headers={"origin": "http://localhost:2999"}) as socket:
-        # Frames are handled in order: the refusal proves the socket is served and its relays listen.
+        # Frames are handled in order: the refusal proves the socket is served and its relays listen
         socket.send_json({"type": "subscribe", "threadId": "unknown"})
         assert socket.receive_json()["type"] == "error"
 
-        # Written to the database alone, as another worker's route does: nothing in this process announces it.
+        # Written to the database alone, as by another worker: nothing in this process announces it
         owners.register_side_question("hidden", "parent")
         owners.register("registered-elsewhere")
 
@@ -297,7 +286,6 @@ def test_the_owners_open_socket_hears_of_a_thread_another_worker_registered(owne
 
 
 def _record_factory_agents(agent_dir: Path, *thread_ids: str) -> None:
-    """The factory's record of its agents' threads (contract factory-agent-visibility)."""
     record = agent_dir / "factory" / "agent-threads"
     record.parent.mkdir(parents=True, exist_ok=True)
     record.write_text("".join(f"{thread_id}\n" for thread_id in thread_ids))
@@ -351,7 +339,7 @@ def _record_continuable_import(postgres_pool, owners: ThreadOwners, thread_id: s
 
 
 def _record_synced_and_continued_imports(postgres_pool, owners: ThreadOwners, tmp_path: Path) -> None:
-    """Two continuable imports whose originals were adopted, only the second's original got an entry after its sync."""
+    """Record two continuable imports with adopted originals; only the second's got an entry after its sync."""
     synced = _session_file(tmp_path / "2026-01-01T10-00-00-000Z_synced-original.jsonl", "synced-original", LONG_AGO)
     continued = _session_file(tmp_path / "2026-01-01T10-00-00-000Z_continued-original.jsonl", "continued-original", LONG_AGO, LATER)
     _record_continuable_import(postgres_pool, owners, "synced-copy", synced)

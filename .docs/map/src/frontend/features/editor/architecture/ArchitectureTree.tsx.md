@@ -49,11 +49,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureTree`](#interface-ArchitectureTree) | function | ×1 | ×1 | The project's architecture as files: systems (a folder whose own file declares one system) with their modules, saved… | `src/frontend/features/editor/architecture/ArchitectureTree.tsx:24-96` |
+| [`ArchitectureTree`](#interface-ArchitectureTree) | function | ×1 | ×1 | Deleting a system takes its modules along. A deleted row leaves the tree at once, its files when the time to undo is… | `src/frontend/features/editor/architecture/ArchitectureTree.tsx:19-89` |
 
 <a id="interface-ArchitectureTree"></a>
 
-**`ArchitectureTree`** · `src/frontend/features/editor/architecture/ArchitectureTree.tsx:24-96` · function · ×1 files · ×1 uses
+**`ArchitectureTree`** · `src/frontend/features/editor/architecture/ArchitectureTree.tsx:19-89` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ArchitectureTree({ slug, workspace, current, onOpen, mutate, open, overlay }: {
@@ -63,14 +63,9 @@ export function ArchitectureTree({ slug, workspace, current, onOpen, mutate, ope
   onOpen: (file: string) => void
   mutate: Mutate
   open: boolean
-  /** Lies over the diagram instead of beside it, for a window too narrow to give up the width. */
+  /** Lies over the diagram instead of beside it. */
   overlay: boolean
 })
 ```
 
-The project's architecture as files: systems (a folder whose own file declares
-one system) with their modules, saved views, and anything else hand-written.
-Creating writes LikeC4 from templates; deleting a system takes its modules
-along, and the server drops the connections and view entries naming them.
-A deleted row leaves the tree at once, but its files (and so the diagram) stay
-until the delete commits when the undo window closes.
+Deleting a system takes its modules along. A deleted row leaves the tree at once, its files when the time to undo is over.

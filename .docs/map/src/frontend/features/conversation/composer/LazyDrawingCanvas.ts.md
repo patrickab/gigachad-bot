@@ -1,6 +1,6 @@
 # `src/frontend/features/conversation/composer/LazyDrawingCanvas.ts`
 
-The message box's drawing canvas, loaded when a drawing is first opened.
+The message box's drawing canvas, loaded on demand to keep it out of the start page's bundle.
 
 ## Directory
 
@@ -18,11 +18,11 @@ The message box's drawing canvas, loaded when a drawing is first opened.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyDrawingCanvas`](#interface-LazyDrawingCanvas) | constant | ×1 | ×1 |  | `src/frontend/features/conversation/composer/LazyDrawingCanvas.ts:7-10` |
+| [`LazyDrawingCanvas`](#interface-LazyDrawingCanvas) | constant | ×1 | ×1 |  | `src/frontend/features/conversation/composer/LazyDrawingCanvas.ts:6-9` |
 
 <a id="interface-LazyDrawingCanvas"></a>
 
-**`LazyDrawingCanvas`** · `src/frontend/features/conversation/composer/LazyDrawingCanvas.ts:7-10` · constant · ×1 files · ×1 uses
+**`LazyDrawingCanvas`** · `src/frontend/features/conversation/composer/LazyDrawingCanvas.ts:6-9` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyDrawingCanvas

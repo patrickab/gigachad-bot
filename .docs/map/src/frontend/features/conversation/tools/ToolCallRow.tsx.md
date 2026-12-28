@@ -45,6 +45,7 @@ Facts:
 - [`src/frontend/features/conversation/tools/types.ts`](types.ts.md)
 - [`src/frontend/hooks/useThemeName.ts`](../../../hooks/useThemeName.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../../lib/domain/threads.ts.md)
+- [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 - [`src/frontend/packages/chat-ui/src/code.css`](../../../packages/chat-ui/src/code.css.md)
 - [`src/frontend/packages/chat-ui/src/index.ts`](../../../packages/chat-ui/src/index.ts.md)
 
@@ -58,14 +59,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolCallRow`](#interface-ToolCallRow) | constant | ×3 | ×3 | One collapsible activity row for a Pi tool call: status, tool, preview, outcome, result size, run time; expanded shows… | `src/frontend/features/conversation/tools/ToolCallRow.tsx:195-281` |
+| [`ToolCallRow`](#interface-ToolCallRow) | constant | ×3 | ×3 |  | `src/frontend/features/conversation/tools/ToolCallRow.tsx:172-266` |
 
 <a id="interface-ToolCallRow"></a>
 
-**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:195-281` · constant · ×3 files · ×3 uses
+**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:172-266` · constant · ×3 files · ×3 uses
 
 ```tsx
 export const ToolCallRow
 ```
-
-One collapsible activity row for a Pi tool call: status, tool, preview, outcome, result size, run time; expanded shows input, output and nested calls.

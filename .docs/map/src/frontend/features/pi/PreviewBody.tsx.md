@@ -19,6 +19,7 @@ Provides:
 
 ## Imports
 
+- [`src/frontend/components/content/AppPreviewFrame.tsx`](../../components/content/AppPreviewFrame.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/features/pi/useWorkspacePreview.ts`](useWorkspacePreview.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
@@ -33,25 +34,25 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PreviewBody`](#interface-PreviewBody) | function | ×3 | ×3 | The preview's state, or its frame once ready; a new `reloadRound` loads the frame again. | `src/frontend/features/pi/PreviewBody.tsx:79-119` |
-| [`isFramed`](#interface-isFramed) | function | ×2 | ×2 |  | `src/frontend/features/pi/PreviewBody.tsx:46-48` |
-| [`Centered`](#interface-Centered) | function | ×1 | ×2 |  | `src/frontend/features/pi/PreviewBody.tsx:38-40` |
-| [`PreviewActions`](#interface-PreviewActions) | interface | ×1 | ×1 |  | `src/frontend/features/pi/PreviewBody.tsx:24-31` |
-| [`PreviewProps`](#interface-PreviewProps) | interface | ×1 | ×1 |  | `src/frontend/features/pi/PreviewBody.tsx:33-36` |
+| [`PreviewBody`](#interface-PreviewBody) | function | ×3 | ×3 | A new `reloadRound` loads the frame again. | `src/frontend/features/pi/PreviewBody.tsx:71-111` |
+| [`isFramed`](#interface-isFramed) | function | ×2 | ×2 |  | `src/frontend/features/pi/PreviewBody.tsx:39-41` |
+| [`Centered`](#interface-Centered) | function | ×1 | ×2 |  | `src/frontend/features/pi/PreviewBody.tsx:31-33` |
+| [`PreviewActions`](#interface-PreviewActions) | interface | ×1 | ×1 |  | `src/frontend/features/pi/PreviewBody.tsx:17-24` |
+| [`PreviewProps`](#interface-PreviewProps) | interface | ×1 | ×1 |  | `src/frontend/features/pi/PreviewBody.tsx:26-29` |
 
 <a id="interface-PreviewBody"></a>
 
-**`PreviewBody`** · `src/frontend/features/pi/PreviewBody.tsx:79-119` · function · ×3 files · ×3 uses
+**`PreviewBody`** · `src/frontend/features/pi/PreviewBody.tsx:71-111` · function · ×3 files · ×3 uses
 
 ```tsx
 export function PreviewBody({ preview, actions, reloadRound = 0 }: { preview: WorkspacePreview; actions: PreviewStart; reloadRound?: number })
 ```
 
-The preview's state, or its frame once ready; a new `reloadRound` loads the frame again.
+A new `reloadRound` loads the frame again.
 
 <a id="interface-isFramed"></a>
 
-**`isFramed`** · `src/frontend/features/pi/PreviewBody.tsx:46-48` · function · ×2 files · ×2 uses
+**`isFramed`** · `src/frontend/features/pi/PreviewBody.tsx:39-41` · function · ×2 files · ×2 uses
 
 ```tsx
 export function isFramed(preview: WorkspacePreview): boolean
@@ -59,7 +60,7 @@ export function isFramed(preview: WorkspacePreview): boolean
 
 <a id="interface-Centered"></a>
 
-**`Centered`** · `src/frontend/features/pi/PreviewBody.tsx:38-40` · function · ×1 files · ×2 uses
+**`Centered`** · `src/frontend/features/pi/PreviewBody.tsx:31-33` · function · ×1 files · ×2 uses
 
 ```tsx
 export function Centered({ children }: { children: ReactNode })
@@ -67,7 +68,7 @@ export function Centered({ children }: { children: ReactNode })
 
 <a id="interface-PreviewActions"></a>
 
-**`PreviewActions`** · `src/frontend/features/pi/PreviewBody.tsx:24-31` · interface · ×1 files · ×1 uses
+**`PreviewActions`** · `src/frontend/features/pi/PreviewBody.tsx:17-24` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface PreviewActions extends PreviewStart
@@ -75,7 +76,7 @@ export interface PreviewActions extends PreviewStart
 
 <a id="interface-PreviewProps"></a>
 
-**`PreviewProps`** · `src/frontend/features/pi/PreviewBody.tsx:33-36` · interface · ×1 files · ×1 uses
+**`PreviewProps`** · `src/frontend/features/pi/PreviewBody.tsx:26-29` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface PreviewProps

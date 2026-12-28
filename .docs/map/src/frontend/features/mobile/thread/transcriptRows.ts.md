@@ -1,6 +1,6 @@
 # `src/frontend/features/mobile/thread/transcriptRows.ts`
 
-Turns a transcript's items into the phone's rows: runs of tool calls and thoughts become one row of steps.
+Turns a transcript's items into the phone's rows: a run of tool calls and thoughts becomes one row of steps. Items the…
 
 ## Directory
 
@@ -23,7 +23,7 @@ Turns a transcript's items into the phone's rows: runs of tool calls and thought
 | --- | --- | --- | --- | --- | --- |
 | [`StepItem`](#interface-StepItem) | type | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptRows.ts:7` |
 | [`harnessText`](#interface-harnessText) | function | ×1 | ×1 | The text of a displayed Pi `custom/*` message, "" for every other harness record. | `src/frontend/features/mobile/thread/transcriptRows.ts:15-17` |
-| [`transcriptRows`](#interface-transcriptRows) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptRows.ts:25-38` |
+| [`transcriptRows`](#interface-transcriptRows) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptRows.ts:24-37` |
 | [`TranscriptRow`](#interface-TranscriptRow) | type | ×0 | ×0 |  | `src/frontend/features/mobile/thread/transcriptRows.ts:10-12` |
 
 <a id="interface-StepItem"></a>
@@ -46,7 +46,7 @@ The text of a displayed Pi `custom/*` message, "" for every other harness record
 
 <a id="interface-transcriptRows"></a>
 
-**`transcriptRows`** · `src/frontend/features/mobile/thread/transcriptRows.ts:25-38` · function · ×1 files · ×1 uses
+**`transcriptRows`** · `src/frontend/features/mobile/thread/transcriptRows.ts:24-37` · function · ×1 files · ×1 uses
 
 ```ts
 export function transcriptRows(items: readonly ThreadItem[]): TranscriptRow[]

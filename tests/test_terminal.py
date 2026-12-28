@@ -1,9 +1,3 @@
-"""Tests of the terminal socket and its sessions.
-
-- Output costs CPU per line, so only `test_unread_output_stays_bounded_and_arrives_complete` prints past the real limits.
-  The tests of a page's progress lower them
-"""
-
 import asyncio
 import hashlib
 from pathlib import Path
@@ -115,7 +109,7 @@ def pool(clean_database, postgres_pool, monkeypatch):
 
 @pytest.fixture
 def terminal_answer(tmp_path, monkeypatch):
-    """What genai-host answers for the running processes of `alice-thread`, to be set by the test."""
+    """genai-host's answer for the running processes of `alice-thread`, to be set by the test."""
     answer = {"terminal": None}
 
     def handle(request: httpx.Request) -> httpx.Response:
@@ -149,7 +143,6 @@ def _alice(pool) -> UUID:
 
 
 def _thread_terminal(user_id: UUID):
-    """The socket `/api/terminal/session` of the login *user_id*."""
     identity = RequestIdentity(user_id, "user@example.test", None, has_host_access=True)
     client = route_client(terminal_route.router, overrides={get_request_identity: identity})
     return client.websocket_connect("/api/terminal/session", headers=TRUSTED_ORIGIN)
@@ -195,7 +188,7 @@ async def test_close_ends_a_shell_that_ignores_sigterm(tmp_path):
 
 STALLED_SECONDS = 0.5
 MAX_WAITING_BYTES = 1024 * 1024
-LOWERED_LIMIT_BYTES = 64 * 1024
+LOWERED_LIMIT_BYTES = 64 * 1024  # printing past the real limits is slow
 LINES_PER_ROUND = 2000
 PRINTED_ROUND = "".join(f"{number}\r\n" for number in range(1, LINES_PER_ROUND + 1)).encode()  # what `seq` prints on a terminal
 
@@ -209,7 +202,7 @@ async def _read_to_end(shell: PtyProcess) -> bytes:
 
 
 async def _printed_rounds(progress: Path, rounds: int, stalled_seconds: float = STALLED_SECONDS) -> int:
-    """How many of its *rounds* a program printed, once it is through or its *progress* did not grow for *stalled_seconds*."""
+    """How many of its *rounds* a program printed until it was through or stalled."""
     printed_rounds, grew_at = 0, time.monotonic()
     while not printed_rounds or (printed_rounds < rounds and time.monotonic() - grew_at < stalled_seconds):
         await asyncio.sleep(0.05)
@@ -221,7 +214,7 @@ async def _printed_rounds(progress: Path, rounds: int, stalled_seconds: float = 
 
 
 async def _spawn_unread_printer(tmp_path: Path, rounds: int) -> tuple[PtyProcess, int]:
-    """A program printing `PRINTED_ROUND` *rounds* times, left unread until it stops advancing, and the rounds it got to."""
+    """A program that prints `PRINTED_ROUND` *rounds* times and nobody reads, and the rounds it got to."""
     progress = tmp_path / "progress"
     script = f"for round in $(seq {rounds}); do echo $round >> {progress}; seq {LINES_PER_ROUND}; done; exit 7"
     shell = PtyProcess.spawn(["/bin/sh", "-c", script], cwd=tmp_path, rows=24, cols=80)

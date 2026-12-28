@@ -37,15 +37,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ZettelkastenLibrary`](#interface-ZettelkastenLibrary) | interface | ×3 | ×3 |  | `src/frontend/features/zettelkasten/useZettelkasten.ts:41-60` |
-| [`useZettelkasten`](#interface-useZettelkasten) | function | ×2 | ×2 | Every note and folder, and the notes that match `query`: all of them for "". Reads only while `isShown`. | `src/frontend/features/zettelkasten/useZettelkasten.ts:67-110` |
-| [`NoteFolder`](#interface-NoteFolder) | interface | ×1 | ×1 | The notes of one folder, "" for the unsorted ones. | `src/frontend/features/zettelkasten/useZettelkasten.ts:36-39` |
-| [`byFolder`](#interface-byFolder) | function | ×1 | ×1 | `notes` by folder: the unsorted ones first when there are any, then every folder of `folders` by name. | `src/frontend/features/zettelkasten/useZettelkasten.ts:113-121` |
-| [`useRefreshed`](#interface-useRefreshed) | function | ×1 | ×1 | What `read` last answered, read again while `isShown` and when `version` changes; `key` names what it reads. A failure… | `src/frontend/features/zettelkasten/useZettelkasten.ts:22-33` |
+| [`ZettelkastenLibrary`](#interface-ZettelkastenLibrary) | interface | ×3 | ×3 |  | `src/frontend/features/zettelkasten/useZettelkasten.ts:41-58` |
+| [`useZettelkasten`](#interface-useZettelkasten) | function | ×2 | ×2 | `query` "" matches every note. Reads only while `isShown`. | `src/frontend/features/zettelkasten/useZettelkasten.ts:65-108` |
+| [`NoteFolder`](#interface-NoteFolder) | interface | ×1 | ×1 |  | `src/frontend/features/zettelkasten/useZettelkasten.ts:35-39` |
+| [`byFolder`](#interface-byFolder) | function | ×1 | ×1 | The unsorted notes first when there are any, then the folders by name. | `src/frontend/features/zettelkasten/useZettelkasten.ts:111-119` |
+| [`useRefreshed`](#interface-useRefreshed) | function | ×1 | ×1 | Polls `read` while `isShown`, at once when `version` changes. A failure keeps the earlier value of the same `key`. | `src/frontend/features/zettelkasten/useZettelkasten.ts:22-33` |
 
 <a id="interface-ZettelkastenLibrary"></a>
 
-**`ZettelkastenLibrary`** · `src/frontend/features/zettelkasten/useZettelkasten.ts:41-60` · interface · ×3 files · ×3 uses
+**`ZettelkastenLibrary`** · `src/frontend/features/zettelkasten/useZettelkasten.ts:41-58` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface ZettelkastenLibrary
@@ -53,33 +53,31 @@ export interface ZettelkastenLibrary
 
 <a id="interface-useZettelkasten"></a>
 
-**`useZettelkasten`** · `src/frontend/features/zettelkasten/useZettelkasten.ts:67-110` · function · ×2 files · ×2 uses
+**`useZettelkasten`** · `src/frontend/features/zettelkasten/useZettelkasten.ts:65-108` · function · ×2 files · ×2 uses
 
 ```ts
 export function useZettelkasten(query: string, isShown: boolean): ZettelkastenLibrary
 ```
 
-Every note and folder, and the notes that match `query`: all of them for "". Reads only while `isShown`.
+`query` "" matches every note. Reads only while `isShown`.
 
 <a id="interface-NoteFolder"></a>
 
-**`NoteFolder`** · `src/frontend/features/zettelkasten/useZettelkasten.ts:36-39` · interface · ×1 files · ×1 uses
+**`NoteFolder`** · `src/frontend/features/zettelkasten/useZettelkasten.ts:35-39` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface NoteFolder
 ```
 
-The notes of one folder, "" for the unsorted ones.
-
 <a id="interface-byFolder"></a>
 
-**`byFolder`** · `src/frontend/features/zettelkasten/useZettelkasten.ts:113-121` · function · ×1 files · ×1 uses
+**`byFolder`** · `src/frontend/features/zettelkasten/useZettelkasten.ts:111-119` · function · ×1 files · ×1 uses
 
 ```ts
 export function byFolder(notes: readonly ZettelkastenEntry[], folders: readonly string[]): NoteFolder[]
 ```
 
-`notes` by folder: the unsorted ones first when there are any, then every folder of `folders` by name.
+The unsorted notes first when there are any, then the folders by name.
 
 <a id="interface-useRefreshed"></a>
 
@@ -89,4 +87,4 @@ export function byFolder(notes: readonly ZettelkastenEntry[], folders: readonly 
 export function useRefreshed<T>(key: string, read: (signal: AbortSignal) => Promise<T>, isShown: boolean, version = 0): { value: T | undefined; error: string | null }
 ```
 
-What `read` last answered, read again while `isShown` and when `version` changes; `key` names what it reads. A failure keeps the earlier value of the same key.
+Polls `read` while `isShown`, at once when `version` changes. A failure keeps the earlier value of the same `key`.

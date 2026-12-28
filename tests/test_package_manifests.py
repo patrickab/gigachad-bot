@@ -1,13 +1,3 @@
-"""The manifest of every package of src/lib says what its modules import, no less and no more. The root's names at least
-the third-party libraries that src/backend and src/config.py import: servers and plugins are needed there without an import.
-
-- A member is a folder `src/lib/NAME` that `[tool.uv.workspace]` of the root's pyproject.toml names
-- What it may import from other packages stands in the package list there (`[tool.importlinter]`), read here, never repeated
-- `tests/` of a member is left out: what only tests need belongs to the root's `dev` group
-- To enter a member, add its folder to the workspace. A distribution whose name differs from its import, or that no module
-  imports, is named in one of the two tables below
-"""
-
 import ast
 from pathlib import Path
 import re
@@ -18,11 +8,12 @@ import pytest
 
 from tests.support.processes import SRC
 
+# Add here a distribution whose name differs from its import
 DISTRIBUTION_OF_IMPORT = {"PIL": "pillow", "psycopg_pool": "psycopg", "yaml": "pyyaml"}
+# Per member, what its modules need at run time without importing it
 NEEDED_WITHOUT_IMPORT: dict[str, set[str]] = {
     "host_programs": {"ipykernel", "jupyter-server"},
 }
-"""Per member the distributions its modules need at run time without importing them."""
 
 
 def normalized(distribution: str) -> str:
@@ -63,7 +54,6 @@ def imported_distributions(module_files: list[Path]) -> set[str]:
 
 
 def needed_distributions(package: str, folder: Path) -> set[str]:
-    """What the modules in *folder* need."""
     module_files = [path for path in folder.rglob("*.py") if path.relative_to(folder).parts[0] != "tests"]
     needed_without_import = {normalized(name) for name in NEEDED_WITHOUT_IMPORT.get(package, ())}
     return needed_without_import | imported_distributions(module_files) - {member_distribution(package)}
@@ -93,7 +83,6 @@ def member_problems(package: str, folder: Path, packages: dict[str, dict]) -> li
 
 
 def manifest_problems(root: Path) -> list[str]:
-    """What the manifests of the repository at *root* get wrong, sorted."""
     manifest = tomllib.loads((root / "pyproject.toml").read_text())
     uv = manifest["tool"]["uv"]
     contracts = manifest["tool"]["importlinter"]["contracts"]

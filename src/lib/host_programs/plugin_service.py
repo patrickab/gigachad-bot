@@ -46,7 +46,7 @@ class RemotePluginHost:
 
     @contextlib.asynccontextmanager
     async def page(self, plugin: Plugin, project: Path | None, listener: Listener) -> AsyncIterator[asyncio.Future[None]]:
-        """Like `PluginHost.page`; the future is done once the service is gone."""
+        """Like `PluginHost.page`, but entered before the files are watched; the future is done once the service is gone."""
         from websockets.asyncio.client import unix_connect
         from websockets.exceptions import WebSocketException
 

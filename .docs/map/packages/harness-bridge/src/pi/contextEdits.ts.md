@@ -30,7 +30,7 @@ Facts:
 
 ## Imports
 
-- [`packages/harness-bridge/src/contextBreakdown.ts`](../contextBreakdown.ts.md)
+- [`packages/harness-bridge/src/pi/contextBreakdown.ts`](contextBreakdown.ts.md)
 - [`packages/harness-bridge/src/values.ts`](../values.ts.md)
 
 ## Imported by
@@ -41,25 +41,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ContextEditRecord`](#interface-ContextEditRecord) | type | ×1 | ×3 | A fold or prune record: the custom message's content and details, with the header its items take. | `packages/harness-bridge/src/pi/contextEdits.ts:38-43` |
-| [`contextEditItems`](#interface-contextEditItems) | function | ×1 | ×1 | The record's `context_folded` / `context_pruned` items; `undefined` when it does not resolve. `precedingItems`: the… | `packages/harness-bridge/src/pi/contextEdits.ts:90-104` |
-| [`isContextEditRecord`](#interface-isContextEditRecord) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/contextEdits.ts:76-78` |
-| [`isFoldRecord`](#interface-isFoldRecord) | function | ×1 | ×1 | Whether the record is a fold record, which later fold records read (`earlierFoldRecords`). | `packages/harness-bridge/src/pi/contextEdits.ts:81-83` |
-| [`FoldSpan`](#interface-FoldSpan) | type | ×0 | ×0 | One fold of a fold record: Pi's turn numbers and, where recorded, the times (ms) of their user messages. | `packages/harness-bridge/src/pi/contextEdits.ts:46` |
+| [`ContextEditRecord`](#interface-ContextEditRecord) | type | ×1 | ×3 | A fold or prune record; its items take `header`. | `packages/harness-bridge/src/pi/contextEdits.ts:16-21` |
+| [`contextEditItems`](#interface-contextEditItems) | function | ×1 | ×1 | The record's `context_folded` or `context_pruned` items, given what the session holds before it, oldest first;… | `packages/harness-bridge/src/pi/contextEdits.ts:65-79` |
+| [`isContextEditRecord`](#interface-isContextEditRecord) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/contextEdits.ts:53-55` |
+| [`isFoldRecord`](#interface-isFoldRecord) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/contextEdits.ts:57-59` |
 
 <a id="interface-ContextEditRecord"></a>
 
-**`ContextEditRecord`** · `packages/harness-bridge/src/pi/contextEdits.ts:38-43` · type · ×1 files · ×3 uses
+**`ContextEditRecord`** · `packages/harness-bridge/src/pi/contextEdits.ts:16-21` · type · ×1 files · ×3 uses
 
 ```ts
 export type ContextEditRecord
 ```
 
-A fold or prune record: the custom message's content and details, with the header its items take.
+A fold or prune record; its items take `header`.
 
 <a id="interface-contextEditItems"></a>
 
-**`contextEditItems`** · `packages/harness-bridge/src/pi/contextEdits.ts:90-104` · function · ×1 files · ×1 uses
+**`contextEditItems`** · `packages/harness-bridge/src/pi/contextEdits.ts:65-79` · function · ×1 files · ×1 uses
 
 ```ts
 export function contextEditItems(
@@ -69,13 +68,12 @@ export function contextEditItems(
 ): TranscriptItem[] | undefined
 ```
 
-The record's `context_folded` / `context_pruned` items; `undefined` when it does not resolve.
-`precedingItems`: the session's transcript items before the record, oldest first.
-`earlierFoldRecords`: the session's fold records before it, oldest first.
+The record's `context_folded` or `context_pruned` items, given what the session holds before it, oldest first;
+`undefined` for a malformed record and for one with a fold whose turns are not found.
 
 <a id="interface-isContextEditRecord"></a>
 
-**`isContextEditRecord`** · `packages/harness-bridge/src/pi/contextEdits.ts:76-78` · function · ×1 files · ×1 uses
+**`isContextEditRecord`** · `packages/harness-bridge/src/pi/contextEdits.ts:53-55` · function · ×1 files · ×1 uses
 
 ```ts
 export function isContextEditRecord(customType: string): boolean
@@ -83,20 +81,8 @@ export function isContextEditRecord(customType: string): boolean
 
 <a id="interface-isFoldRecord"></a>
 
-**`isFoldRecord`** · `packages/harness-bridge/src/pi/contextEdits.ts:81-83` · function · ×1 files · ×1 uses
+**`isFoldRecord`** · `packages/harness-bridge/src/pi/contextEdits.ts:57-59` · function · ×1 files · ×1 uses
 
 ```ts
 export function isFoldRecord(customType: string): boolean
 ```
-
-Whether the record is a fold record, which later fold records read (`earlierFoldRecords`).
-
-<a id="interface-FoldSpan"></a>
-
-**`FoldSpan`** · `packages/harness-bridge/src/pi/contextEdits.ts:46` · type · ×0 files · ×0 uses
-
-```ts
-export type FoldSpan
-```
-
-One fold of a fold record: Pi's turn numbers and, where recorded, the times (ms) of their user messages.

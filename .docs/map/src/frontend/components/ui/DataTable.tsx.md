@@ -33,13 +33,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DataTable`](#interface-DataTable) | function | ×2 | ×2 |  | `src/frontend/components/ui/DataTable.tsx:52-111` |
-| [`DataTableColumn`](#interface-DataTableColumn) | interface | ×1 | ×2 |  | `src/frontend/components/ui/DataTable.tsx:12-18` |
-| [`DataTableProps`](#interface-DataTableProps) | interface | ×0 | ×0 |  | `src/frontend/components/ui/DataTable.tsx:20-29` |
+| [`DataTable`](#interface-DataTable) | function | ×2 | ×2 |  | `src/frontend/components/ui/DataTable.tsx:51-110` |
+| [`DataTableColumn`](#interface-DataTableColumn) | interface | ×1 | ×2 | Plugins written by users pass these props and columns: add, never rename | `src/frontend/components/ui/DataTable.tsx:11-17` |
+| [`DataTableProps`](#interface-DataTableProps) | interface | ×0 | ×0 |  | `src/frontend/components/ui/DataTable.tsx:19-28` |
 
 <a id="interface-DataTable"></a>
 
-**`DataTable`** · `src/frontend/components/ui/DataTable.tsx:52-111` · function · ×2 files · ×2 uses
+**`DataTable`** · `src/frontend/components/ui/DataTable.tsx:51-110` · function · ×2 files · ×2 uses
 
 ```tsx
 export function DataTable<R extends Row>({ rows, columns, sort: initialSort, filter = false, onRowClick }: DataTableProps<R>)
@@ -47,15 +47,17 @@ export function DataTable<R extends Row>({ rows, columns, sort: initialSort, fil
 
 <a id="interface-DataTableColumn"></a>
 
-**`DataTableColumn`** · `src/frontend/components/ui/DataTable.tsx:12-18` · interface · ×1 files · ×2 uses
+**`DataTableColumn`** · `src/frontend/components/ui/DataTable.tsx:11-17` · interface · ×1 files · ×2 uses
 
 ```tsx
 export interface DataTableColumn<R extends Row = Row>
 ```
 
+Plugins written by users pass these props and columns: add, never rename
+
 <a id="interface-DataTableProps"></a>
 
-**`DataTableProps`** · `src/frontend/components/ui/DataTable.tsx:20-29` · interface · ×0 files · ×0 uses
+**`DataTableProps`** · `src/frontend/components/ui/DataTable.tsx:19-28` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface DataTableProps<R extends Row = Row>

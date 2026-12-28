@@ -12,6 +12,7 @@ Provides:
 - A report each time a page finished drawing or failed to, on which the viewer's document swap depends
 - A report when the page's small picture exists or was attempted
 - A place for overlays above the page
+- `data-page-points`, the page's width in PDF points, by which `pdfPassages.ts` turns screen places into page places
 
 Invariants:
 - The last picture is copied in layout effects, which run before react-pdf's passive effects clear the canvas
@@ -45,30 +46,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PdfPageSlot`](#interface-PdfPageSlot) | constant | ×1 | ×1 | One page's box at its final size, its live canvas exists only while `mounted`. | `src/frontend/components/content/pdf/PdfPageSlot.tsx:28-204` |
-| [`dropUnshownAnnotations`](#interface-dropUnshownAnnotations) | function | ×0 | ×0 | Removes, in place, the annotations the annotation layer must not draw: hidden ones, which pdf.js draws anyway, and Text… | `src/frontend/components/content/pdf/PdfPageSlot.tsx:13-19` |
+| [`PdfPageSlot`](#interface-PdfPageSlot) | constant | ×1 | ×1 | One page's box at its final size. An earlier or low-res picture covers it while it has no sharp drawing. | `src/frontend/components/content/pdf/PdfPageSlot.tsx:23-200` |
+| [`dropUnshownAnnotations`](#interface-dropUnshownAnnotations) | function | ×0 | ×0 | Removes, in place, hidden annotations, which pdf.js draws anyway, and Text notes, whose icons the app does not serve. | `src/frontend/components/content/pdf/PdfPageSlot.tsx:14-20` |
 
 <a id="interface-PdfPageSlot"></a>
 
-**`PdfPageSlot`** · `src/frontend/components/content/pdf/PdfPageSlot.tsx:28-204` · constant · ×1 files · ×1 uses
+**`PdfPageSlot`** · `src/frontend/components/content/pdf/PdfPageSlot.tsx:23-200` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const PdfPageSlot
 ```
 
-One page's box at its final size, its live canvas exists only while `mounted`.
-
-- `rasterWidth` is the canvas' render width, CSS-scaled to `width` while a zoom settles
-- The backup canvas covers the page whenever the live canvas is blank: the last bitmap while re-rasterizing, a placeholder while unmounted
-- `keep` pages hold a low-res placeholder, copied from the canvas on unmount or rendered while `rendersPlaceholder`
-- `onPlaceholderChange` reports `settled`: a placeholder exists or its render was attempted
+One page's box at its final size. An earlier or low-res picture covers it while it has no sharp drawing.
 
 <a id="interface-dropUnshownAnnotations"></a>
 
-**`dropUnshownAnnotations`** · `src/frontend/components/content/pdf/PdfPageSlot.tsx:13-19` · function · ×0 files · ×0 uses
+**`dropUnshownAnnotations`** · `src/frontend/components/content/pdf/PdfPageSlot.tsx:14-20` · function · ×0 files · ×0 uses
 
 ```tsx
 export function dropUnshownAnnotations(annotations: { subtype?: string; annotationFlags?: number }[]): void
 ```
 
-Removes, in place, the annotations the annotation layer must not draw: hidden ones, which pdf.js draws anyway, and Text notes, whose icons the app does not serve.
+Removes, in place, hidden annotations, which pdf.js draws anyway, and Text notes, whose icons the app does not serve.

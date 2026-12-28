@@ -121,6 +121,38 @@ it.each([
   expect(viewport()).toEqual(expected)
 })
 
+it("shows the whole graph when `autoFit` turns true, at the present size and at each one its host still gives it, then rests", () => {
+  const boxObservers = new Set<() => void>()
+  vi.stubGlobal("ResizeObserver", class {
+    constructor(private readonly callback: () => void) {}
+    observe(element: Element) { if (element.getAttribute("aria-label") === "Diagram") boxObservers.add(this.callback) }
+    unobserve() {}
+    disconnect() { boxObservers.delete(this.callback) }
+  })
+  const ref = createRef<DiagramSurfaceHandle>()
+  const surface = (autoFit: boolean) =>
+    <DiagramSurface ref={ref} label="Diagram" mode="view" framing="readable-start" autoFit={autoFit} nodes={flowNodes([card("a", 0, 0), card("b", 3000, 0)])} edges={[]} nodeTypes={nodeTypes} />
+  const { rerender } = render(surface(false))
+  act(() => { vi.advanceTimersByTime(1000) })
+  boxObservers.clear()
+  const report = () => act(() => boxObservers.forEach((callback) => callback()))
+  const resizeTo = (width: number) => {
+    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(width)
+    report()
+  }
+  const zoom = () => ref.current!.flow!.getViewport().zoom
+
+  act(() => rerender(surface(true)))
+  report()
+  const zoomToFit = (width: number) => (width - 48) / 3200
+  expect(zoom()).toBeCloseTo(zoomToFit(BOX.width))
+  resizeTo(1200)
+  expect(zoom()).toBeCloseTo(zoomToFit(1200))
+  act(() => { vi.advanceTimersByTime(1000) })
+  resizeTo(600)
+  expect(zoom()).toBeCloseTo(zoomToFit(1200))
+})
+
 it("has no flow in view mode until there is a card", () => {
   expect(renderSurface([]).handle().flow).toBeNull()
 })

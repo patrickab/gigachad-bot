@@ -1,13 +1,4 @@
-"""The MinerU PDF extraction engine.
-
-Owns the parse call: one `mineru-kit parse` process per PDF in the heavy jobs' environment
-(``lib.foundation.heavy_jobs``, which also stops the running ones at shutdown). It loads the models itself or,
-with ``MINERU_SERVER_URL``, sends the PDF to that server.
-
-This is engine code, not route code. It lives in ``lib`` so the background
-extraction queue and the ``files`` route can both drive it without importing
-upward from the route layer.
-"""
+"""Extracts one PDF to markdown and images with MinerU, on this machine or on the server `MINERU_SERVER_URL` names."""
 
 import asyncio
 from pathlib import Path
@@ -19,16 +10,14 @@ from config import MINERU_SERVER_URL
 from lib.foundation.heavy_jobs import run_heavy_job
 from lib.foundation.mime import IMAGE_SUFFIXES
 
-# `standard` reads with small models and a vision-language model. `basic`, without the latter, was slower and less exact on
-# formulas in our comparison (RTX 3060, 4 PDFs).
+# `basic` lacks the vision-language model, which makes it slower and less exact on formulas.
 TIER = "standard"
-# Extractions run one at a time: a hung parse would block every later one.
+# A hung parse would block every PDF that waits in the background.
 PARSE_TIMEOUT_SECONDS = 3600
 _IMAGE_LINK = re.compile(r"\]\((images/[^)\s]+)\)")
 
 
 async def _run_mineru(pdf_path: Path, result: Path) -> None:
-    """Parse *pdf_path* into the zip *result*."""
     remote = ("--remote-url", MINERU_SERVER_URL.rstrip("/")) if MINERU_SERVER_URL else ()
     await run_heavy_job(
         "parse_pdf.py",
@@ -41,7 +30,7 @@ async def _run_mineru(pdf_path: Path, result: Path) -> None:
 
 
 def _unpack(result: Path, output_dir: Path, stem: str) -> tuple[Path, Path]:
-    """Write the Markdown of *result* and the images it shows to *output_dir*, numbered in reading order."""
+    """Write the markdown of the zip *result* and the images it shows, numbered in reading order, to *output_dir*."""
     images_dir = output_dir / "images"
     images_dir.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(result) as archive:
@@ -59,10 +48,9 @@ def _unpack(result: Path, output_dir: Path, stem: str) -> tuple[Path, Path]:
 
 
 async def parse_pdf(pdf_path: str | Path, output_dir: str | Path) -> tuple[Path, Path]:
-    """Parse a PDF with MinerU into ``(md_path, images_dir)`` under *output_dir*.
+    """Parse a PDF into `(md_path, images_dir)` under *output_dir*.
 
-    - Always runs MinerU, the per-user Postgres asset is the only extraction cache
-    - Images are named ``<stem>-<padded>.<ext>``, the Markdown links them as ``images/<name>``
+    Images are named `<stem>-<padded number>.<ext>`, the markdown links them as `images/<name>`.
     """
     pdf_path = Path(pdf_path)
     with tempfile.TemporaryDirectory() as tmp:

@@ -2,6 +2,7 @@
 import { fireEvent, render } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { PictureFrame } from "../PictureFrame"
+import { PictureHost } from "../PictureHost"
 
 const FRAME_WIDTH = 800
 const SMALL = { x: 0, y: 0, width: 400, height: 100 }
@@ -34,6 +35,13 @@ describe("PictureFrame", () => {
     expect(frame.style.height).toBe("500px")
     expect(layer.style.transform).toBe("translate(0px, 250px) scale(0.5)")
     expect(frame).toHaveAttribute("data-whole")
+  })
+
+  it.each([[true, "", false], [false, "500px", true]])("takes its host's height and the wheel at once only where the host is filled (%s)", (isFilled, height, isPageScrolled) => {
+    const { container } = render(<PictureHost isFilled={isFilled}><PictureFrame source="s" bounds={LARGE}><i /></PictureFrame></PictureHost>)
+    const frame = container.querySelector<HTMLElement>(".gc-diagram")!
+    expect(frame.style.height).toBe(height)
+    expect(scrollsPage(frame, {})).toBe(isPageScrolled)
   })
 
   it("leaves the wheel to the page until a click, and gives it back on Escape and a press outside", () => {

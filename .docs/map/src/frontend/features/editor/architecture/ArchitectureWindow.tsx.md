@@ -12,7 +12,7 @@ Consumes:
 Provides:
 - Navigation between files through `onNavigate`
 - `drawing` and `view` slots for the diagram surface's tools in either place; the surface has no other place for them
-- The refused diagram and view edits, load failures and LikeC4's own complaints shown above the diagram; a refused text save, creation or deletion is shown where it was made
+- The refused diagram and view edits, load failures, LikeC4's own complaints and unreadable saved layout files shown above the diagram; a refused text save, creation or deletion is shown where it was made
 
 Invariants:
 - It is rendered at real layout size: CSS scaling would desynchronise React Flow's handles from the pointer
@@ -60,11 +60,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureWindow`](#interface-ArchitectureWindow) | function | ×0 | ×0 | An architecture window owns only its canvas-local frame, connection style, and the file it is on; the model lives in… | `src/frontend/features/editor/architecture/ArchitectureWindow.tsx:49-195` |
+| [`ArchitectureWindow`](#interface-ArchitectureWindow) | function | ×0 | ×0 | Shows the view the file opens in, for a module its system's with the module selected. Never scale it by CSS: React… | `src/frontend/features/editor/architecture/ArchitectureWindow.tsx:44-187` |
 
 <a id="interface-ArchitectureWindow"></a>
 
-**`ArchitectureWindow`** · `src/frontend/features/editor/architecture/ArchitectureWindow.tsx:49-195` · function · ×0 files · ×0 uses
+**`ArchitectureWindow`** · `src/frontend/features/editor/architecture/ArchitectureWindow.tsx:44-187` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "elbow", onEdgeStyleChange, onNavigate }: {
@@ -72,17 +72,11 @@ export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "el
   maximized: boolean
   /** Zoom of the drawing canvas around the window; without meaning while `maximized`. */
   hostScale: number
-  /** How connections are drawn: a window preference, LikeC4 has no such setting. */
   edgeStyle?: EdgeStyle
   onEdgeStyleChange: (style: EdgeStyle) => void
-  /** Points the window at another `graph/<slug>/<file>`; an empty file means "the first system". */
+  /** Gets another `graph/<slug>/<file>`; an empty file means the first system. */
   onNavigate: (path: string) => void
 })
 ```
 
-An architecture window owns only its canvas-local frame, connection style, and
-the file it is on; the model lives in the project's LikeC4 workspace (every
-`.c4` file). The tree on its left moves between systems, modules, and saved
-views; the diagram is the view the file opens in (a module opens its system's,
-with the module selected), or the file itself as text. It is rendered at real
-layout size: CSS scaling would desynchronise React Flow's handles from the pointer.
+Shows the view the file opens in, for a module its system's with the module selected. Never scale it by CSS: React Flow's handles would miss the pointer.

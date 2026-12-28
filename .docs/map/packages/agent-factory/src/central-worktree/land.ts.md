@@ -32,18 +32,19 @@ Lands a central branch on its target (contract central-branch), and does what fo
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`followLanding`](#interface-followLanding) | function | ×4 | ×3 | What follows the landing of `central` at `commit`, once the kind recorded it. Answers what the push did; null when… | `packages/agent-factory/src/central-worktree/land.ts:162-172` |
-| [`landCentral`](#interface-landCentral) | function | ×4 | ×3 | Lands `central` on its target. | `packages/agent-factory/src/central-worktree/land.ts:73-101` |
-| [`isPublished`](#interface-isPublished) | function | ×3 | ×2 | Whether a landing of the central branch is followed by the push and `hooks.after_land` (`rules.publishesOn`). | `packages/agent-factory/src/central-worktree/land.ts:175-177` |
-| [`publishLanding`](#interface-publishLanding) | function | ×2 | ×1 | Pushes `commit`, landed on `target`, tells the target's dependents when the push brought another host's landing in, and… | `packages/agent-factory/src/central-worktree/land.ts:147-156` |
-| [`CentralLanding`](#interface-CentralLanding) | interface | ×1 | ×1 | What a kind supplies for one landing. | `packages/agent-factory/src/central-worktree/land.ts:30-64` |
-| [`LandingFollowUp`](#interface-LandingFollowUp) | interface | ×0 | ×0 | Whom the landing belongs to, for `hooks.after_land` and the notice of its end. | `packages/agent-factory/src/central-worktree/land.ts:125-134` |
-| [`LandingOutcome`](#interface-LandingOutcome) | interface | ×0 | ×0 | How a landing ended: as a merge does (`MergeResult`), `merged` with the commit the target moved to. | `packages/agent-factory/src/central-worktree/land.ts:67-70` |
-| [`Publication`](#interface-Publication) | interface | ×0 | ×0 |  | `packages/agent-factory/src/central-worktree/land.ts:136-141` |
+| [`followLanding`](#interface-followLanding) | function | ×4 | ×3 | What follows the landing of `central` at `commit`, once the kind recorded it. Answers what the push did; null when… | `packages/agent-factory/src/central-worktree/land.ts:166-176` |
+| [`landCentral`](#interface-landCentral) | function | ×4 | ×3 | Lands `central` on its target. | `packages/agent-factory/src/central-worktree/land.ts:74-102` |
+| [`isPublished`](#interface-isPublished) | function | ×3 | ×2 | Whether a landing of the central branch is followed by the push and `hooks.after_land` (`rules.publishesOn`). | `packages/agent-factory/src/central-worktree/land.ts:179-181` |
+| [`publishLanding`](#interface-publishLanding) | function | ×2 | ×1 | Pushes `commit`, landed on `target`, tells the target's dependents when the push brought another host's landing in, and… | `packages/agent-factory/src/central-worktree/land.ts:151-160` |
+| [`CentralLanding`](#interface-CentralLanding) | interface | ×1 | ×1 | What a kind supplies for one landing. | `packages/agent-factory/src/central-worktree/land.ts:31-65` |
+| [`LandingFollowUp`](#interface-LandingFollowUp) | interface | ×0 | ×0 | Whom the landing belongs to, for `hooks.after_land` and the notice of its end. | `packages/agent-factory/src/central-worktree/land.ts:126-135` |
+| [`LandingOutcome`](#interface-LandingOutcome) | interface | ×0 | ×0 | How a landing ended: as a merge does (`MergeResult`), `merged` with the commit the target moved to. | `packages/agent-factory/src/central-worktree/land.ts:68-71` |
+| [`Publication`](#interface-Publication) | interface | ×0 | ×0 |  | `packages/agent-factory/src/central-worktree/land.ts:140-145` |
+| [`PublicationInput`](#interface-PublicationInput) | type | ×0 | ×0 | `LandingFollowUp` with the gates the landing had to pass: a merge with another host's landing passes them before it is… | `packages/agent-factory/src/central-worktree/land.ts:138` |
 
 <a id="interface-followLanding"></a>
 
-**`followLanding`** · `packages/agent-factory/src/central-worktree/land.ts:162-172` · function · ×4 files · ×3 uses
+**`followLanding`** · `packages/agent-factory/src/central-worktree/land.ts:166-176` · function · ×4 files · ×3 uses
 
 ```ts
 export async function followLanding(central: CentralBranch, commit: string, followUp: LandingFollowUp): Promise<PushOutcome | null>
@@ -54,7 +55,7 @@ nothing was to be pushed. Throws when the hook does not start; the landing stand
 
 <a id="interface-landCentral"></a>
 
-**`landCentral`** · `packages/agent-factory/src/central-worktree/land.ts:73-101` · function · ×4 files · ×3 uses
+**`landCentral`** · `packages/agent-factory/src/central-worktree/land.ts:74-102` · function · ×4 files · ×3 uses
 
 ```ts
 export async function landCentral(central: CentralBranch, landing: CentralLanding): Promise<LandingOutcome>
@@ -64,7 +65,7 @@ Lands `central` on its target.
 
 <a id="interface-isPublished"></a>
 
-**`isPublished`** · `packages/agent-factory/src/central-worktree/land.ts:175-177` · function · ×3 files · ×2 uses
+**`isPublished`** · `packages/agent-factory/src/central-worktree/land.ts:179-181` · function · ×3 files · ×2 uses
 
 ```ts
 export async function isPublished(central: CentralBranch): Promise<boolean>
@@ -74,10 +75,10 @@ Whether a landing of the central branch is followed by the push and `hooks.after
 
 <a id="interface-publishLanding"></a>
 
-**`publishLanding`** · `packages/agent-factory/src/central-worktree/land.ts:147-156` · function · ×2 files · ×1 uses
+**`publishLanding`** · `packages/agent-factory/src/central-worktree/land.ts:151-160` · function · ×2 files · ×1 uses
 
 ```ts
-export async function publishLanding(repo: string, target: string, commit: string, { config, env, plan = null, origin = null, skipsGates = false }: LandingFollowUp): Promise<Publication>
+export async function publishLanding(repo: string, target: string, commit: string, { config, env, gates, plan = null, origin = null }: PublicationInput): Promise<Publication>
 ```
 
 Pushes `commit`, landed on `target`, tells the target's dependents when the push brought another host's landing in,
@@ -85,7 +86,7 @@ and starts `hooks.after_land`. A hook that does not start is answered, not throw
 
 <a id="interface-CentralLanding"></a>
 
-**`CentralLanding`** · `packages/agent-factory/src/central-worktree/land.ts:30-64` · interface · ×1 files · ×1 uses
+**`CentralLanding`** · `packages/agent-factory/src/central-worktree/land.ts:31-65` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface CentralLanding
@@ -95,7 +96,7 @@ What a kind supplies for one landing.
 
 <a id="interface-LandingFollowUp"></a>
 
-**`LandingFollowUp`** · `packages/agent-factory/src/central-worktree/land.ts:125-134` · interface · ×0 files · ×0 uses
+**`LandingFollowUp`** · `packages/agent-factory/src/central-worktree/land.ts:126-135` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface LandingFollowUp
@@ -105,7 +106,7 @@ Whom the landing belongs to, for `hooks.after_land` and the notice of its end.
 
 <a id="interface-LandingOutcome"></a>
 
-**`LandingOutcome`** · `packages/agent-factory/src/central-worktree/land.ts:67-70` · interface · ×0 files · ×0 uses
+**`LandingOutcome`** · `packages/agent-factory/src/central-worktree/land.ts:68-71` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface LandingOutcome
@@ -115,8 +116,18 @@ How a landing ended: as a merge does (`MergeResult`), `merged` with the commit t
 
 <a id="interface-Publication"></a>
 
-**`Publication`** · `packages/agent-factory/src/central-worktree/land.ts:136-141` · interface · ×0 files · ×0 uses
+**`Publication`** · `packages/agent-factory/src/central-worktree/land.ts:140-145` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface Publication
 ```
+
+<a id="interface-PublicationInput"></a>
+
+**`PublicationInput`** · `packages/agent-factory/src/central-worktree/land.ts:138` · type · ×0 files · ×0 uses
+
+```ts
+export type PublicationInput
+```
+
+`LandingFollowUp` with the gates the landing had to pass: a merge with another host's landing passes them before it is pushed.

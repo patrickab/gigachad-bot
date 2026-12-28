@@ -5,7 +5,7 @@ import { Log, line, record } from "../index.ts";
 import { isMemoryStore, LOCKS_DIR } from "../plugin-kit.ts";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "./module-map/test-support.ts";
 import { appendOverview, latestOverviews, type Baseline } from "./pages/overviews.ts";
-import { listRepositories, prepareStoreForAppend, readStoreLog, resolveStore, type ResolvedStore } from "./store.ts";
+import { appendToStoreLog, listRepositories, prepareStoreForAppend, readStoreLog, resolveStore, type ResolvedStore } from "./store.ts";
 import { RepoMapError, type Author } from "./types.ts";
 
 afterEach(cleanUpTestWorld);
@@ -113,15 +113,19 @@ describe("resolveStore", () => {
     expect(readCheckoutRecord(storeDirectory)).toBe(`${JSON.stringify({ checkoutDir: realpathSync(repositoryDir) })}\n`);
   });
 
-  test("answers as before and leaves no record outside git or when the store directory cannot be created", async () => {
+  test("resolves a store whose checkout cannot be recorded, outside git or without a store directory, and tells the reason", async () => {
     const outsideGit = createTemporaryDirectory();
     const root = createTemporaryDirectory();
-    expect(await resolveStore(outsideGit, { store: STORE, root })).toEqual({ store: STORE, root, directory: join(root, STORE) });
+    const resolvedOutsideGit = await resolveStore(outsideGit, { store: STORE, root });
+    expect(resolvedOutsideGit).toMatchObject({ store: STORE, root, directory: join(root, STORE) });
+    expect(resolvedOutsideGit.recordFailure?.message).toContain(outsideGit);
     expect(readdirSync(root)).toEqual([]);
 
     const repositoryDir = createRepository();
     writeFileSync(join(root, STORE), "a file where the store directory belongs\n");
-    expect(await resolveStore(repositoryDir, { store: STORE, root })).toEqual({ store: STORE, root, directory: join(root, STORE) });
+    const resolvedWithoutDirectory = await resolveStore(repositoryDir, { store: STORE, root });
+    expect(resolvedWithoutDirectory).toMatchObject({ store: STORE, root, directory: join(root, STORE) });
+    expect(resolvedWithoutDirectory.recordFailure?.message).toContain(join(root, STORE));
     expect(readdirSync(root)).toEqual([STORE]);
     expect(statSync(join(root, STORE)).isFile()).toBe(true);
   });
@@ -192,6 +196,21 @@ describe("prepareStoreForAppend", () => {
     rmSync(locksDirectory, { recursive: true });
     await prepareStoreForAppend(store);
     expect(existsSync(locksDirectory)).toBe(false);
+  });
+});
+
+describe("appendToStoreLog", () => {
+  test("refuses a damaged log with store_malformed naming file and line and leaves the file as it was", async () => {
+    const store = outsideStore();
+    const file = join(store.directory, "notes", "a.ts.jsonl");
+    const log = new Log(noteVersion, file, {});
+    const append = (summary: string) => appendToStoreLog(store, log, () => [{ op: "add", data: { summary } }], "coder:c-1");
+    await append("first");
+    const damaged = `${readFileSync(file, "utf8")}not json\n`;
+    writeStoreFile(file, damaged);
+
+    await expectRefusal(append("second"), "store_malformed", `${file} line 2`);
+    expect(readFileSync(file, "utf8")).toBe(damaged);
   });
 });
 

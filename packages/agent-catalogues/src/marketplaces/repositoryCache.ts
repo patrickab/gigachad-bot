@@ -1,19 +1,14 @@
 // Keeps a local copy of a GitHub repository's present state, shared by all processes that use one cache directory.
-// - `<directory>/<commit>/` is a bare repository with that commit alone. It appears whole, by rename, and never changes:
-//   whoever got it reads on undisturbed while a newer one arrives. No lock is needed
-// - `state.json` names the current commit and when the source was last asked; it is replaced whole
-// - The source is asked at most once in `RECHECK_AFTER_MS`, also when it did not answer: the copy then serves on
-// - The copy before the current one stays, for a download that still reads it
-// Used by `../marketplaces.ts`; works with `git.ts`.
+// The repository is asked at most once an hour; while it does not answer, the copy it was last at serves on.
 import { randomUUID } from "node:crypto";
-import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { EngineError } from "harness-bridge";
 import { fetchCommit, git } from "./git";
 
 const STATE_FILE = "state.json";
 const RECHECK_AFTER_MS = 60 * 60 * 1000;
-/** Another process may be about to name a copy this young as the current one. */
+// Another process may be about to name a copy used this recently as the current one.
 const LEFTOVER_AFTER_MS = 60 * 60 * 1000;
 const ASK_TIMEOUT_MS = 15_000;
 
@@ -53,7 +48,7 @@ export function repositoryCache({ url, directory }: { url: string; directory: st
     if (!commit) throw new Error("the repository is empty");
 
     const { gitDirectory } = snapshotOf(commit);
-    if (await exists(gitDirectory)) return commit;
+    if (await renewCopy(gitDirectory)) return commit;
     const temporaryDirectory = `${gitDirectory}.${randomUUID()}.tmp`;
     try {
       await mkdir(directory, { recursive: true });
@@ -92,7 +87,7 @@ export function repositoryCache({ url, directory }: { url: string; directory: st
   };
 }
 
-/** null: never read before, or not readable, which a new check repairs. */
+/** null when there is no readable state. */
 async function readState(stateFile: string): Promise<CacheState | null> {
   try {
     return JSON.parse(await readFile(stateFile, "utf8")) as CacheState;
@@ -101,12 +96,24 @@ async function readState(stateFile: string): Promise<CacheState | null> {
   }
 }
 
-/** A time in the future, left by a clock set back, is not recent. */
 function isRecent(checkedAt: number): boolean {
   const age = Date.now() - checkedAt;
+  // A clock set back leaves a time in the future, which must not count as recent.
   return age >= 0 && age < RECHECK_AFTER_MS;
 }
 
 async function exists(path: string): Promise<boolean> {
   return stat(path).then(() => true, () => false);
+}
+
+/** Makes an existing copy count as new for the clean-up; false when there is none. */
+async function renewCopy(gitDirectory: string): Promise<boolean> {
+  const now = new Date();
+  return utimes(gitDirectory, now, now).then(
+    () => true,
+    (error: NodeJS.ErrnoException) => {
+      if (error.code !== "ENOENT") throw error;
+      return false;
+    },
+  );
 }

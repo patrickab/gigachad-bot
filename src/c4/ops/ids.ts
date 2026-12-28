@@ -1,4 +1,4 @@
-// Element ids: derived from titles, made unique.
+// Derives unique ids from titles, and titles from names.
 
 /** lowerCamelCase ASCII id from a title: "Payment Service" -> "paymentService". */
 export function idFromTitle(title: string): string {

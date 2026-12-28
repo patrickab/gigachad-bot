@@ -1,11 +1,9 @@
-// Connections between waves of different open plans as the surface draws them: placed by the real layout and routed in pieces by the
-// real library, behind a stand-in for the browser's worker.
 import path from "node:path"
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { useFrameRoutes } from "@/components/diagram/useConnectionRoutes"
 import { isClearOfCards, type Point, type Routes } from "@/lib/domain/edgeRouting"
-import { answerRequest, loadLibrary, type RoutingRequest } from "@/lib/domain/edgeRoutingWorker"
+import { answerRequest, loadRouting, type RoutingRequest } from "@/lib/domain/libavoidRouting"
 import { joinPieces, splitAtBorders } from "../planGraphCrossings"
 import { FRAME_HEADER_HEIGHT, FRAME_PADDING, layoutPlanGraph, type LayoutCard, type PlacedCard } from "../planGraphLayout"
 
@@ -21,7 +19,7 @@ vi.stubGlobal("Worker", class {
   }
 })
 
-beforeAll(() => loadLibrary(path.resolve(__dirname, "../../../../../node_modules/libavoid-js/dist/libavoid.wasm")))
+beforeAll(async () => { await loadRouting(path.resolve(__dirname, "../../../../../node_modules/libavoid-js/dist/libavoid.wasm")) })
 afterEach(() => {
   cleanup()
   router.routedPieceIds.clear()
@@ -45,7 +43,6 @@ const cardOf = (id: string) => cards.find((card) => card.id === id)!
 const rectOf = ({ position, width, height }: PlacedCard) => ({ ...position, width, height })
 const headerOf = (card: PlacedCard) => ({ ...rectOf(card), height: FRAME_HEADER_HEIGHT })
 
-/** The lines as first drawn and once the library routed them. */
 async function drawnRoutes(): Promise<{ first: Routes; routed: Routes }> {
   const { cards: routable, pieces, pieceIdsByConnection } = splitAtBorders(cards, CONNECTIONS)
   const { result } = renderHook(() => useFrameRoutes(routable, pieces, FRAME_PADDING))

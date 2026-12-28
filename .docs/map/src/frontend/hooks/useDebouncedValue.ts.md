@@ -23,11 +23,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDebouncedValue`](#interface-useDebouncedValue) | function | ×4 | ×4 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:6-13` |
+| [`useDebouncedValue`](#interface-useDebouncedValue) | function | ×4 | ×4 | `value` once it has stayed unchanged for `delayMs`. | `src/frontend/hooks/useDebouncedValue.ts:7-14` |
 
 <a id="interface-useDebouncedValue"></a>
 
-**`useDebouncedValue`** · `src/frontend/hooks/useDebouncedValue.ts:6-13` · function · ×4 files · ×4 uses
+**`useDebouncedValue`** · `src/frontend/hooks/useDebouncedValue.ts:7-14` · function · ×4 files · ×4 uses
 
 ```ts
 export function useDebouncedValue<T>(value: T, delayMs: number): T

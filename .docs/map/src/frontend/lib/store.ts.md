@@ -25,6 +25,7 @@ Facts:
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](../features/factory/panel/useBrainstorm.ts.md)
 - [`src/frontend/features/memory/useMemoryLibrary.ts`](../features/memory/useMemoryLibrary.ts.md)
 - [`src/frontend/features/mobile/files/FileBrowser.tsx`](../features/mobile/files/FileBrowser.tsx.md)
+- [`src/frontend/features/navigation/TabManager.tsx`](../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/pi/frontThread.ts`](../features/pi/frontThread.ts.md)
 - [`src/frontend/features/schedules/ScheduledTasks.tsx`](../features/schedules/ScheduledTasks.tsx.md)
 - [`src/frontend/features/schedules/TaskForm.tsx`](../features/schedules/TaskForm.tsx.md)
@@ -39,12 +40,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createStore`](#interface-createStore) | function | ×17 | ×21 |  | `src/frontend/lib/store.ts:8-22` |
-| [`Store`](#interface-Store) | interface | ×4 | ×4 | One value with listeners: `set` replaces it and calls every subscriber before it returns. | `src/frontend/lib/store.ts:2-6` |
+| [`createStore`](#interface-createStore) | function | ×18 | ×22 |  | `src/frontend/lib/store.ts:10-24` |
+| [`Store`](#interface-Store) | interface | ×4 | ×4 | `set` replaces the value and calls every subscriber before it returns. | `src/frontend/lib/store.ts:4-8` |
 
 <a id="interface-createStore"></a>
 
-**`createStore`** · `src/frontend/lib/store.ts:8-22` · function · ×17 files · ×21 uses
+**`createStore`** · `src/frontend/lib/store.ts:10-24` · function · ×18 files · ×22 uses
 
 ```ts
 export function createStore<T>(initial: T): Store<T>
@@ -52,10 +53,10 @@ export function createStore<T>(initial: T): Store<T>
 
 <a id="interface-Store"></a>
 
-**`Store`** · `src/frontend/lib/store.ts:2-6` · interface · ×4 files · ×4 uses
+**`Store`** · `src/frontend/lib/store.ts:4-8` · interface · ×4 files · ×4 uses
 
 ```ts
 export interface Store<T>
 ```
 
-One value with listeners: `set` replaces it and calls every subscriber before it returns.
+`set` replaces the value and calls every subscriber before it returns.

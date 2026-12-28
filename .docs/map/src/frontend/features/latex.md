@@ -28,7 +28,7 @@ When a file opens, `useTexProject.ts` asks the backend for its project, and `Lat
 | [`AddSlide.tsx`](latex/AddSlide.tsx.md)                   | Picker in the LaTeX workbench's top bar for adding a ready-made slide to a presentation, with a rendered preview. |
 | [`DownloadPdfButton.tsx`](latex/DownloadPdfButton.tsx.md) | Button in the LaTeX workbench that saves the built PDF under the document's own name. |
 | [`LatexBuildStatus.tsx`](latex/LatexBuildStatus.tsx.md)   | Top bar indicator of the LaTeX build: building, built or failed, with the TeX errors and log tail on click. |
-| [`LatexComments.tsx`](latex/LatexComments.tsx.md)         | Comments and questions on the built PDF of a LaTeX project: they go to the project's chat, named by the source lines… |
+| [`LatexComments.tsx`](latex/LatexComments.tsx.md)         | Comments and questions on the built PDF of a LaTeX project: they go to the project's chat, named by their source lines. |
 | [`LatexPdfPane.tsx`](latex/LatexPdfPane.tsx.md)           | PDF side of the LaTeX workbench: shows the built document and swaps in new builds without losing the reader's place. |
 | [`LatexRootPicker.tsx`](latex/LatexRootPicker.tsx.md)     | List shown in place of the PDF when a LaTeX file has candidates but no known root document, to choose which file builds. |
 | [`LatexWorkbench.tsx`](latex/LatexWorkbench.tsx.md)       | The desktop LaTeX workbench: Neovim over a project's files beside its live-built PDF, with a chat about the project. |
@@ -63,8 +63,8 @@ When a file opens, `useTexProject.ts` asks the backend for its project, and `Lat
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyLatexWorkbench`](latex/LazyLatexWorkbench.ts.md#interface-LazyLatexWorkbench) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the LaTeX workbench in the start page's bundle. | `src/frontend/features/latex/LazyLatexWorkbench.ts:6-9` |
-| [`parsePresentQuery`](latex/present/presentParams.ts.md#interface-parsePresentQuery) | function | ×1 | ×1 | The presentation window a `/present` query string describes, null when it is incomplete. | `src/frontend/features/latex/present/presentParams.ts:23-30` |
+| [`LazyLatexWorkbench`](latex/LazyLatexWorkbench.ts.md#interface-LazyLatexWorkbench) | constant | ×1 | ×1 |  | `src/frontend/features/latex/LazyLatexWorkbench.ts:6-9` |
+| [`parsePresentQuery`](latex/present/presentParams.ts.md#interface-parsePresentQuery) | function | ×1 | ×1 | Null when the query is incomplete. | `src/frontend/features/latex/present/presentParams.ts:23-30` |
 
 **`LazyLatexWorkbench`** · `src/frontend/features/latex/LazyLatexWorkbench.ts:6-9` · constant · ×1 files · ×1 uses
 
@@ -72,12 +72,10 @@ When a file opens, `useTexProject.ts` asks the backend for its project, and `Lat
 export const LazyLatexWorkbench
 ```
 
-Own module, like LazyAnnotatedPdfViewer: a static import would put the LaTeX workbench in the start page's bundle.
-
 **`parsePresentQuery`** · `src/frontend/features/latex/present/presentParams.ts:23-30` · function · ×1 files · ×1 uses
 
 ```ts
 export function parsePresentQuery(search: string): PresentParams | null
 ```
 
-The presentation window a `/present` query string describes, null when it is incomplete.
+Null when the query is incomplete.

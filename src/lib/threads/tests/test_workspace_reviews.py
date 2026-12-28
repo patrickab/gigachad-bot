@@ -1,5 +1,3 @@
-"""`lib.threads.workspace_reviews`: what the cheap model's answer and the reviewer's findings are read as."""
-
 import pytest
 
 from lib.factory_client.factory_workspaces import WorkspaceReview

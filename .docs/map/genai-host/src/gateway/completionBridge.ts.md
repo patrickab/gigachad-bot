@@ -42,25 +42,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`completionBridge`](#interface-completionBridge) | constant | ×4 | ×4 | Everything runs on Pi, so a completion is billed to the account Pi is switched to, or to an API key once all are used… | `genai-host/src/gateway/completionBridge.ts:40-42` |
-| [`backendClaudeCredits`](#interface-backendClaudeCredits) | function | ×0 | ×0 | The Claude accounts and API keys the backend keeps. | `genai-host/src/gateway/completionBridge.ts:19-37` |
+| [`completionBridge`](#interface-completionBridge) | constant | ×4 | ×4 | Bills a completion to the account Pi is switched to, or to an API key once all accounts are used up. | `genai-host/src/gateway/completionBridge.ts:31-33` |
+| [`backendClaudeCredits`](#interface-backendClaudeCredits) | function | ×0 | ×0 |  | `genai-host/src/gateway/completionBridge.ts:10-28` |
 
 <a id="interface-completionBridge"></a>
 
-**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:40-42` · constant · ×4 files · ×4 uses
+**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:31-33` · constant · ×4 files · ×4 uses
 
 ```ts
 export const completionBridge: CompletionBridge
 ```
 
-Everything runs on Pi, so a completion is billed to the account Pi is switched to, or to an API key once all are used up.
+Bills a completion to the account Pi is switched to, or to an API key once all accounts are used up.
 
 <a id="interface-backendClaudeCredits"></a>
 
-**`backendClaudeCredits`** · `genai-host/src/gateway/completionBridge.ts:19-37` · function · ×0 files · ×0 uses
+**`backendClaudeCredits`** · `genai-host/src/gateway/completionBridge.ts:10-28` · function · ×0 files · ×0 uses
 
 ```ts
 export function backendClaudeCredits(requestBackend: () => Promise<BackendRequest>): ClaudeCredits
 ```
-
-The Claude accounts and API keys the backend keeps.

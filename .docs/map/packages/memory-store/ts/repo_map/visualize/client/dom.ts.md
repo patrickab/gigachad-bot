@@ -33,31 +33,33 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`$`](#interface-$) | function | ×5 | ×49 | The element `selector` names; the page template guarantees it exists. | `packages/memory-store/ts/repo_map/visualize/client/dom.ts:9-11` |
-| [`insertHtml`](#interface-insertHtml) | function | ×5 | ×21 |  | `packages/memory-store/ts/repo_map/visualize/client/dom.ts:13-16` |
-| [`errorMessage`](#interface-errorMessage) | function | ×4 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/client/dom.ts:18-20` |
+| [`$`](#interface-$) | function | ×5 | ×47 | Only for elements that are sure to exist: a missing one is not reported. | `packages/memory-store/ts/repo_map/visualize/client/dom.ts:4-6` |
+| [`insertHtml`](#interface-insertHtml) | function | ×5 | ×21 | The one place HTML reaches the DOM: every string in `html` must be escaped, and markdown sanitised, before. | `packages/memory-store/ts/repo_map/visualize/client/dom.ts:9-12` |
+| [`errorMessage`](#interface-errorMessage) | function | ×4 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/client/dom.ts:14-16` |
 
 <a id="interface-$"></a>
 
-**`$`** · `packages/memory-store/ts/repo_map/visualize/client/dom.ts:9-11` · function · ×5 files · ×49 uses
+**`$`** · `packages/memory-store/ts/repo_map/visualize/client/dom.ts:4-6` · function · ×5 files · ×47 uses
 
 ```ts
 export function $(selector: string, root: ParentNode = document): HTMLElement
 ```
 
-The element `selector` names; the page template guarantees it exists.
+Only for elements that are sure to exist: a missing one is not reported.
 
 <a id="interface-insertHtml"></a>
 
-**`insertHtml`** · `packages/memory-store/ts/repo_map/visualize/client/dom.ts:13-16` · function · ×5 files · ×21 uses
+**`insertHtml`** · `packages/memory-store/ts/repo_map/visualize/client/dom.ts:9-12` · function · ×5 files · ×21 uses
 
 ```ts
 export function insertHtml(element: HTMLElement, html: string): void
 ```
 
+The one place HTML reaches the DOM: every string in `html` must be escaped, and markdown sanitised, before.
+
 <a id="interface-errorMessage"></a>
 
-**`errorMessage`** · `packages/memory-store/ts/repo_map/visualize/client/dom.ts:18-20` · function · ×4 files · ×5 uses
+**`errorMessage`** · `packages/memory-store/ts/repo_map/visualize/client/dom.ts:14-16` · function · ×4 files · ×5 uses
 
 ```ts
 export function errorMessage(error: unknown): string

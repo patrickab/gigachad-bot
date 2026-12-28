@@ -1,16 +1,10 @@
-// The built-in kinds of agent layer (contract `agent-definition`): model, thinking, prompts, tools and skills, and
-// `checkAgent`, the one check of an agent's fields and layers. Internal: `registry.ts` and `ownAgentSource.ts` use it.
-// - A kind never sees the base: it replaces what the base has by hiding `"*"` and lists its own values in the same layer
-// - Entries `<connector>/<tool>` become `mcpTools`; whether the thread has that connector is known only to the merge
-// - A missing prompt rejects; a missing skill, a missing alias and a tool nothing provides are issues
-// Works with `types.ts` (shapes), `../places/types.ts` (`ThreadDeviations`, `PlaceError`) and
-// `../places/layerFile.ts` (the thinking levels).
+// The built-in kinds of agent layer (model, thinking, prompts, tools and skills) and the check of an agent's values.
 import { stat } from "node:fs/promises";
-import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { isSameConnectorName } from "../connectors/connector";
 import type { BuiltinTool, HarnessId, Json, ModelId, ThinkingLevel } from "../contract";
 import { isThinkingLevel, THINKING_LEVELS } from "../places/layerFile";
+import { OWNER_PROMPTS_FOLDER } from "../places/ownerFolders";
 import { PlaceError } from "../places/types";
 import { isFilledString, isPlainObject } from "../values";
 import type {
@@ -20,12 +14,10 @@ import type {
   AgentLayers,
   AgentRegistryOptions,
   AgentSource,
-  GeneralAgent,
   LayerKind,
   LayerRef,
 } from "./types";
 
-const DEFAULT_PROMPTS_DIRECTORY = join(homedir(), ".os/chezmoi/dot_agents/prompts");
 const EVERYTHING = "*";
 
 type ModelLayer = NonNullable<AgentLayers["model"]>;
@@ -38,25 +30,81 @@ type SortedTools = {
   unknown: string[];
 };
 
-/** A layer of an agent with the kind that knows it, its value as that kind parsed it. */
-export type ParsedLayer = { kind: LayerKind; value: Json };
+/** An agent as someone wrote it: nothing says yet that its fields have their types. */
+export type UncheckedAgent = {
+  name: unknown;
+  description: unknown;
+  prompt: unknown;
+  layers: { [kind: string]: Json | undefined };
+};
+
+type LayerParser<Value extends Json = Json> = Pick<LayerKind<Value>, "kind" | "parse">;
+
+const modelParser: LayerParser<ModelLayer> = {
+  kind: "model",
+  parse(value, problems) {
+    if (isModelLayer(value)) return value;
+    problems.push("model: must be a model id or an alias");
+    return undefined;
+  },
+};
+
+const thinkingParser: LayerParser<ThinkingLevel> = {
+  kind: "thinking",
+  parse(value, problems) {
+    if (isThinkingLevel(value)) return value;
+    problems.push(`thinking: must be one of ${Object.keys(THINKING_LEVELS).join(", ")}`);
+    return undefined;
+  },
+};
+
+const promptsParser: LayerParser<string[]> = {
+  kind: "prompts",
+  parse(value, problems) {
+    const names = parseNames("prompts", value, problems);
+    const outside = (names ?? []).filter((name) => basename(name) !== name);
+    problems.push(...outside.map((name) => `prompts: "${name}" must be the name of a prompt file, not a path`));
+    return names;
+  },
+};
+
+const toolsParser: LayerParser<string[]> = {
+  kind: "tools",
+  parse: (value, problems) => parseNames("tools", value, problems),
+};
+
+const skillsParser: LayerParser<LayerRef[]> = {
+  kind: "skills",
+  parse(value, problems) {
+    if (Array.isArray(value) && value.every(isLayerRef)) return value;
+    problems.push("skills: must be a list of skill names");
+    return undefined;
+  },
+};
+
+const BUILTIN_PARSERS: LayerParser[] = [modelParser, thinkingParser, promptsParser, toolsParser, skillsParser];
 
 export function builtinLayerKinds(options: KindOptions): LayerKind[] {
   const harnessOf = (id: HarnessId) => options.harnesses.find((harness) => harness.id === id);
   return [
     modelKind(options.modelOf),
     thinkingKind,
-    promptsKind(options.promptsDirectory ?? DEFAULT_PROMPTS_DIRECTORY, harnessOf),
+    promptsKind(options.promptsDirectory ?? OWNER_PROMPTS_FOLDER, harnessOf),
     toolsKind(options.serverTools ?? (() => ({})), harnessOf),
     skillsKind,
   ];
 }
 
-/** Every problem of the agent, each naming its field, and its layers of `kinds` in the order of `kinds`. */
-export function checkAgent(
-  agent: GeneralAgent,
-  kinds: readonly LayerKind[],
-): { problems: string[]; layers: ParsedLayer[] } {
+/** Every problem that the agent's fields and built-in layers show by themselves, each naming its field. */
+export function agentProblems(agent: UncheckedAgent): string[] {
+  return checkAgent(agent, BUILTIN_PARSERS).problems;
+}
+
+/** Every problem of the agent, each naming its field, and its valid layers of `kinds` in the order of `kinds`. */
+export function checkAgent<Kind extends LayerParser>(
+  agent: UncheckedAgent,
+  kinds: readonly Kind[],
+): { problems: string[]; layers: { kind: Kind; value: Json }[] } {
   const problems: string[] = [];
   const { name, description, prompt, layers } = agent;
   if (!isFilledString(name)) problems.push("name: required, must be a non-empty string");
@@ -66,22 +114,18 @@ export function checkAgent(
     problems.push("prompt: must not be empty for an agent that names no prompts");
   }
 
-  const parsedLayers: ParsedLayer[] = [];
+  const parsedLayers: { kind: Kind; value: Json }[] = [];
   for (const kind of kinds) {
-    const value = layers[kind.kind];
-    if (value !== undefined) parsedLayers.push({ kind, value: kind.parse(value, problems) });
+    const written = layers[kind.kind];
+    const value = written === undefined ? undefined : kind.parse(written, problems);
+    if (value !== undefined) parsedLayers.push({ kind, value });
   }
   return { problems, layers: parsedLayers };
 }
 
 function modelKind(modelOf: AgentRegistryOptions["modelOf"]): LayerKind<ModelLayer> {
   return {
-    kind: "model",
-    parse(value, problems) {
-      const isModel = isPlainObject(value) && (isFilledString(value.id) || isFilledString(value.alias));
-      if (!isModel) problems.push("model: must be a model id or an alias");
-      return value as ModelLayer;
-    },
+    ...modelParser,
     async apply(model) {
       if ("id" in model) return { layer: { model: model.id }, issues: [] };
       const id = await modelOf?.(model.alias);
@@ -93,11 +137,7 @@ function modelKind(modelOf: AgentRegistryOptions["modelOf"]): LayerKind<ModelLay
 }
 
 const thinkingKind: LayerKind<ThinkingLevel> = {
-  kind: "thinking",
-  parse(value, problems) {
-    if (!isThinkingLevel(value)) problems.push(`thinking: must be one of ${Object.keys(THINKING_LEVELS).join(", ")}`);
-    return value as ThinkingLevel;
-  },
+  ...thinkingParser,
   async apply(thinking) {
     return { layer: { thinking }, issues: [] };
   },
@@ -108,13 +148,7 @@ function promptsKind(
   harnessOf: (id: HarnessId) => AgentHarness | undefined,
 ): LayerKind<string[]> {
   return {
-    kind: "prompts",
-    parse(value, problems) {
-      const names = parseNames("prompts", value, problems);
-      const outside = names.filter((name) => basename(name) !== name);
-      problems.push(...outside.map((name) => `prompts: "${name}" must be the name of a prompt file, not a path`));
-      return names;
-    },
+    ...promptsParser,
     async apply(names, { ref, harness }) {
       if (names.length === 0) return { layer: {}, issues: [] };
       const contextFiles = await existingPromptFiles(directory, names, ref.id);
@@ -129,8 +163,7 @@ function toolsKind(
   harnessOf: (id: HarnessId) => AgentHarness | undefined,
 ): LayerKind<string[]> {
   return {
-    kind: "tools",
-    parse: (value, problems) => parseNames("tools", value, problems),
+    ...toolsParser,
     async apply(names, { harness }) {
       const servers = serverToolsNow();
       const { unknown, ...listed } = sortTools(names, harnessOf(harness)?.builtinTools ?? [], servers);
@@ -144,13 +177,7 @@ function toolsKind(
 }
 
 const skillsKind: LayerKind<LayerRef[]> = {
-  kind: "skills",
-  parse(value, problems) {
-    const isRefList = Array.isArray(value) && value.every(isLayerRef);
-    if (isRefList) return value as LayerRef[];
-    problems.push("skills: must be a list of skill names");
-    return [];
-  },
+  ...skillsParser,
   async apply(refs, { sources }) {
     const paths: string[] = [];
     const issues: AgentIssue[] = [];
@@ -167,7 +194,7 @@ const skillsKind: LayerKind<LayerRef[]> = {
   },
 };
 
-/** Say of each name who provides it; a built-in tool the harness has goes before a server's tool of the same name. */
+/** The names by who provides the tool; a built-in one goes before a server's tool of the same name. */
 function sortTools(names: string[], builtinTools: readonly BuiltinTool[], servers: ToolServers): SortedTools {
   const tools: BuiltinTool[] = [];
   const serverTools = new Map<string, string[]>();
@@ -198,7 +225,7 @@ function addTo(lists: Map<string, string[]>, key: string, item: string): void {
   lists.set(key, [...(lists.get(key) ?? []), item]);
 }
 
-/** The paths of the named prompts, in order; `PlaceError` `invalid` naming every one that does not exist. */
+/** Rejects `PlaceError` `invalid` naming every prompt that does not exist. */
 async function existingPromptFiles(directory: string, names: string[], agent: AgentId): Promise<string[]> {
   const paths = names.map((name) => join(directory, `${name}.md`));
   const isFile = await Promise.all(paths.map((path) => stat(path).then((entry) => entry.isFile(), () => false)));
@@ -217,14 +244,17 @@ async function findSkill(ref: LayerRef, sources: readonly AgentSource[]): Promis
   return null;
 }
 
-function parseNames(field: string, value: Json, problems: string[]): string[] {
-  const isNameList = Array.isArray(value) && value.every(isFilledString);
-  if (isNameList) return value as string[];
+function parseNames(field: string, value: Json, problems: string[]): string[] | undefined {
+  if (Array.isArray(value) && value.every(isFilledString)) return value;
   problems.push(`${field}: must be a list of names`);
-  return [];
+  return undefined;
 }
 
-function isLayerRef(value: Json): boolean {
+function isModelLayer(value: Json): value is ModelLayer {
+  return isPlainObject(value) && (isFilledString(value.id) || isFilledString(value.alias));
+}
+
+function isLayerRef(value: Json): value is LayerRef {
   if (!isPlainObject(value)) return false;
   return isFilledString(value.name) && (value.version === undefined || isFilledString(value.version));
 }

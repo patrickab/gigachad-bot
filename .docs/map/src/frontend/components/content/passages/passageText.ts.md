@@ -20,18 +20,18 @@ The selected passage of rendered Markdown as the agent reads it: Markdown, with 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`passageText`](#interface-passageText) | function | ×2 | ×2 | The text of `range`, the current selection, when it lies in `container`; a triple click's range may end at the start of… | `src/frontend/components/content/passages/passageText.ts:21-30` |
+| [`passageText`](#interface-passageText) | function | ×2 | ×2 | The Markdown of `range`, the current selection, null when it reaches out of `container`. | `src/frontend/components/content/passages/passageText.ts:21-31` |
 | [`elementOf`](#interface-elementOf) | constant | ×1 | ×1 |  | `src/frontend/components/content/passages/passageText.ts:5` |
 
 <a id="interface-passageText"></a>
 
-**`passageText`** · `src/frontend/components/content/passages/passageText.ts:21-30` · function · ×2 files · ×2 uses
+**`passageText`** · `src/frontend/components/content/passages/passageText.ts:21-31` · function · ×2 files · ×2 uses
 
 ```ts
 export function passageText(range: Range, container: HTMLElement): string | null
 ```
 
-The text of `range`, the current selection, when it lies in `container`; a triple click's range may end at the start of whatever follows it.
+The Markdown of `range`, the current selection, null when it reaches out of `container`.
 
 <a id="interface-elementOf"></a>
 

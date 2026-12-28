@@ -1,22 +1,7 @@
-// The Brainstorm tab's flat model (contract brainstorm-overview): every idea and plan once, as a card in one of the sections
-// Needs you, Building, Ideas, Landed, Parked, with its questions, decisions, points, specifications, tasks, status dots and a plan's chain.
-// Consumes only the narrowed `Brainstorm` answer of lib/domain/brainstorm.ts (logs + the package's graph, its tokens' cache kinds optional); pure, no React.
-// - Indexes the graph once per call; a record reaches its cards by walking `from` upward through questions, decisions and specifications
-// - Every question line carries the ideas in its reach (`ideaIds`): what the Brainstorm tab's answer field records its decision from
-// - A plan's chain walks `from` upward through ideas too, however long; each record once, filed under its nearest chain idea
-// - A card or line needs both its log item and its graph node; an unknown node kind or a dangling id is skipped, never thrown on
-// - A specification line carries its wave nodes (graph order) with their stage, dot and the task nodes whose `from` names the wave
-// - A cancelled plan (graph status "cancelled") is parked whatever waits on it: grey dot, its specifications' stage "cancelled"
-// - A plan the owner parked (parked "yes") is parked like a parked idea; Park and Unpark are offered for a plan only where its
-//   node of `work` names them (contract plan-graph-work-state)
-// - A card's agents, chain and tree and a task line's agents are built when first read: most cards of a long brainstorm stay closed
-// - An item's record fields may be absent (items older than the field): no factory plans, priority the factory's default 0, empty title
-// - An ended plan of `settledPlans` is not loaded (contract plans-view-slim): its card has its section, dot, cost and the tree's figures as
-//   when loaded, but no waves, agents, points and feedback; `isLoaded` tells it from a plan without any
-// - Agent nodes become agent rows (contract agent-window) with the graph's values unchanged: a task line carries its own agents; a card
-//   every agent below it, graph order: a plan's below it and its specifications through waves and tasks, an idea's below its fast-lane tasks
-// - Every plan card carries its tree (contract plan-tree-model, built by planTree.ts): its agents, waves and tasks grouped by
-//   specification branch and minors wave from graph `from`, with statuses, spans, summaries and commits; a plan not started has empty branches
+// The factory overview's model: every idea and plan of a brainstorm once, as a card in one section, with all that belongs to it.
+// - Lines and agents keep the order of the factory's logs and graph
+// - A record without its graph node, an unknown node kind and a dangling id are skipped, never thrown on
+// - Items older than a field lack it: empty title, no factory plans, priority 0
 import {
   type AgentType, type BrainstormRecordName, type GraphNodeKind, type Tier, type WorkAction, type WorkGraph,
 } from "agent-factory/answers"
@@ -29,59 +14,51 @@ import { nodesInGraphOrder, planTree, settledPlanTree, tierOf, type PlanTree } f
 
 export const OVERVIEW_SECTIONS = ["needsYou", "building", "ideas", "landed", "parked"] as const
 export type OverviewSectionKey = (typeof OVERVIEW_SECTIONS)[number]
-/** title: "Needs you" | "Building" | "Ideas" | "Landed" | "Parked"; isOpenAtFirst false for landed and parked only. */
 export interface OverviewSection { key: OverviewSectionKey; title: string; isOpenAtFirst: boolean; cards: OverviewCard[] }
 
-/** done green, notYet grey, working blue, landing yellow (in review or merging), blocked danger; needsYou bright ink, set only on cards of the needsYou section. */
+/** `landing` is in review or merging; `needsYou` stands only on cards of that section. */
 export type OverviewDot = "done" | "notYet" | "working" | "landing" | "blocked" | "needsYou"
 
-/**
- * answers: the decisions whose `from` names the question directly; empty = open question.
- * ideaIds: ids of the idea records in the question's reach, log order; what an answer's decision comes from beside the question.
- */
+/** An open question has no `answers`. `ideaIds` are the ideas it belongs to, which an answer names beside the question. */
 export interface QuestionLine { question: BrainstormQuestion; answers: BrainstormDecision[]; ideaIds: string[] }
-/** A card another card refers to (idea <-> plan); `id` is the referred card's id. */
+/** An idea's or plan's card named on another card. */
 export interface CardReference { id: string; title: string; dot: OverviewDot }
-/** An agent node as its row shows it (contract agent-window); `handle` opens its window. tier null also for a tier the frontend does not know. */
+/** `handle` opens the agent's page; `tier` is null also for one the frontend does not know. */
 export interface AgentEntry {
   handle: string; role: AgentType; name: string; tier: Tier | null; tokens: BrainstormGraphTokens | null; cost: number | null
 }
-/** A fast-lane task an idea led to, or a task of a specification's wave; agents: its own, graph order. */
+/** A fast-lane task an idea led to, or a task of a specification's wave. */
 export interface TaskLine { id: string; title: string; dot: OverviewDot; agents: AgentEntry[] }
-/** A wave of a specification: its stage and its tasks, graph order. */
 export interface WaveLine { id: string; title: string; dot: OverviewDot; stage: string; tasks: TaskLine[] }
-/**
- * repo: directory name (last path segment) of `specification.repo`, or of the brainstorm's repo when empty
- * stage: one word for its waves' stage, "" when none applies or the plan is not loaded
- * detailStore: the plan store whose `plans.get` shows this specification's work; null while the plan has not started
- * waves: the specification's wave nodes, graph order; [] when none
- */
 export interface SpecificationLine {
-  specification: BrainstormSpecification; repo: string; dot: OverviewDot; stage: string; detailStore: string | null
+  specification: BrainstormSpecification
+  /** The repository's directory name. */
+  repo: string
+  dot: OverviewDot
+  /** "" when none applies or the plan is not loaded. */
+  stage: string
+  /** The plan store whose `plans.get` shows its work; null while the plan has not started. */
+  detailStore: string | null
   waves: WaveLine[]
 }
 
-/**
- * One idea of a plan's chain with the chain records filed under it; idea null for the records reaching no chain idea.
- * specifications: chain specifications of another plan (the plan's own are its lines).
- */
+/** One idea a plan comes from with the records nearest to it; `idea` is null for the records that belong to none. */
 export interface ChainGroup {
   idea: BrainstormIdea | null
   questions: QuestionLine[]
   decisions: BrainstormDecision[]
+  /** Those of other plans. */
   specifications: BrainstormSpecification[]
 }
 
 interface CardBase {
   /** The idea's or plan's record id. */
   id: string
-  /** Idea title, plan plan_name. */
   title: string
   dot: OverviewDot
-  /** Their answers are empty. */
   openQuestions: QuestionLine[]
   answeredQuestions: QuestionLine[]
-  /** Every agent below the card, graph order: a plan's through its waves and tasks, an idea's through its fast-lane tasks. */
+  /** Every agent that worked for the card, at whatever depth. */
   agents: AgentEntry[]
 }
 export type ParkAction = Extract<WorkAction, "park" | "unpark">
@@ -89,9 +66,8 @@ export type ParkAction = Extract<WorkAction, "park" | "unpark">
 export interface IdeaCard extends CardBase {
   kind: "idea"
   idea: BrainstormIdea
-  /** Owner-authored decisions reaching the idea that answer none of its questions. */
+  /** The owner's decisions that answer none of its questions. */
   decisions: BrainstormDecision[]
-  /** Plans whose ideas include this idea. */
   plans: CardReference[]
   tasks: TaskLine[]
 }
@@ -100,29 +76,24 @@ export interface PlanCard extends CardBase {
   plan: BrainstormPlan
   /** False for an ended plan whose waves, agents, points and feedback the answer left out: `tree.summary` still holds its figures. */
   isLoaded: boolean
-  /** approved === "yes". */
   isApproved: boolean
-  /** parked === "yes". */
   isParked: boolean
-  /** What the plan's node of `work` offers; null for neither. */
+  /** What the factory offers for the plan; null for neither. */
   parkAction: ParkAction | null
-  /** factory_plans non-empty. */
   hasStarted: boolean
   /** Every wave of its factory plans cancelled, none landed: set aside, no live work. */
   isCancelled: boolean
   ideas: CardReference[]
-  /** The bundle the plan went into the factory with: its upward ideas, questions, decisions and specifications. */
+  /** Everything the plan comes from, each record once, grouped by idea. */
   chain: ChainGroup[]
-  /** Specification items with this plan_name, log order. */
   specifications: SpecificationLine[]
-  /** Specifications whose graph status is landed. */
+  /** How many of its specifications landed. */
   landedCount: number
-  /** Open first, then the rest, log order within. */
+  /** Open ones first. */
   points: BrainstormPoint[]
-  /** Decisions reaching the plan by a non-owner author. */
   factoryDecisions: BrainstormDecision[]
   feedback: BrainstormItem<"feedback">[]
-  /** The plan node's `cost` (sum of its agents), dollars; null: unknown. */
+  /** In dollars, of all its agents; null: unknown. */
   cost: number | null
   tree: PlanTree
 }
@@ -137,23 +108,22 @@ const SECTION_TITLES: Record<OverviewSectionKey, string> = {
 }
 const CLOSED_AT_FIRST: ReadonlySet<OverviewSectionKey> = new Set(["landed", "parked"])
 
-/** The section `key` without cards, for a list that adds cards of its own to it. */
 export const emptySection = (key: OverviewSectionKey): OverviewSection =>
   ({ key, title: SECTION_TITLES[key], isOpenAtFirst: !CLOSED_AT_FIRST.has(key), cards: [] })
 
-/** Who writes as the owner: the owner through the views and the supervisor; every other author is a factory role. */
+/** The authors that write for the owner; every other one is a factory role. */
 const OWNER_AUTHORS: ReadonlySet<string> = new Set(["user", "supervisor"])
-/** The kinds a reach walks through; it stops at an idea or plan and at every other kind. */
+/** The kinds between a record and the ideas and plans it belongs to. */
 const PASS_THROUGH_KINDS: ReadonlySet<GraphNodeKind> = new Set(["question", "decision", "specification"])
-/** The kinds a chain walk collects and walks through: ideas too, so a parent idea's chain is followed. */
+/** The kinds of a plan's chain; with ideas, so that a parent idea's chain is followed. */
 const CHAIN_KINDS: ReadonlySet<GraphNodeKind> = new Set(["idea", "question", "decision", "specification"])
 
 const WAVE_DOTS: Record<string, OverviewDot> = { merged: "done", reviewing: "landing", merging: "landing", blocked: "blocked", queued: "notYet", cancelled: "notYet" }
 const TASK_DOTS: Record<string, OverviewDot> = { done: "done", reviewing: "landing", merging: "landing", blocked: "blocked", pending: "notYet", cancelled: "notYet" }
-/** The kinds an agent walk passes through below a card: an agent hangs under a plan's records, a wave or a task. */
+/** The kinds between a card and its agents. */
 const AGENT_PARENT_KINDS: ReadonlySet<GraphNodeKind> = new Set(["wave", "task"])
 
-/** Live dots from least to most severe: the worst one wins. */
+/** From least to most severe. */
 const DOT_SEVERITY: readonly OverviewDot[] = ["notYet", "landing", "working", "blocked"]
 
 interface GraphIndex {
@@ -163,7 +133,7 @@ interface GraphIndex {
 }
 interface RecordEntry<R extends BrainstormRecordName> { item: BrainstormItem<R>; node: BrainstormGraphNode }
 
-/** What reaches one idea or plan card, each in log order. */
+/** What belongs to one idea or plan. */
 interface Attachments {
   questions: QuestionLine[]
   decisions: BrainstormDecision[]
@@ -174,7 +144,7 @@ interface Attachments {
 
 interface QuestionSplit { openQuestions: QuestionLine[]; answeredQuestions: QuestionLine[] }
 
-/** Everything a card needs that does not depend on another card's dot. */
+/** What of a card does not depend on another card's dot. */
 interface Draft<R extends "idea" | "plan"> extends QuestionSplit {
   entry: RecordEntry<R>
   attachments: Attachments
@@ -195,7 +165,7 @@ function indexGraph(nodes: readonly BrainstormGraphNode[]): GraphIndex {
   return { nodeById, positionById, childrenById }
 }
 
-/** A log's items that have a graph node of their kind, in log order. */
+/** A log's items that have a graph node of their kind. */
 function recordEntries<R extends BrainstormRecordName>(brainstorm: Brainstorm, kind: R, index: GraphIndex): RecordEntry<R>[] {
   const items: readonly BrainstormItem<R>[] = brainstorm.logs[kind].items
   return items.flatMap((item) => {
@@ -204,7 +174,7 @@ function recordEntries<R extends BrainstormRecordName>(brainstorm: Brainstorm, k
   })
 }
 
-/** The idea and plan ids found walking `from` upward from `node`, passing only through questions, decisions and specifications. */
+/** The ids of the ideas and plans `node` belongs to. */
 function reachOf(node: BrainstormGraphNode, index: GraphIndex): Set<string> {
   const reach = new Set<string>()
   const visited = new Set([node.id])
@@ -219,7 +189,6 @@ function reachOf(node: BrainstormGraphNode, index: GraphIndex): Set<string> {
   return reach
 }
 
-/** Builds a question entry's line: its answers and the ideas in its reach, log order. */
 type QuestionLineOf = (entry: RecordEntry<"question">) => QuestionLine
 
 const emptyAttachments = (): Attachments => ({ questions: [], decisions: [], points: [], feedback: [], tasks: [] })
@@ -227,7 +196,7 @@ const emptyAttachments = (): Attachments => ({ questions: [], decisions: [], poi
 const isFastLaneTask = (node: BrainstormGraphNode, index: GraphIndex) =>
   node.kind === "task" && !node.from.some((id) => index.nodeById.get(id)?.kind === "wave")
 
-/** What reaches each card id of `cardIds`, in log order (graph order for tasks). */
+/** What belongs to each card of `cardIds`. */
 function collectAttachments(
   brainstorm: Brainstorm, index: GraphIndex, cardIds: Iterable<string>, questionLineOf: QuestionLineOf,
 ): Map<string, Attachments> {
@@ -251,7 +220,7 @@ function collectAttachments(
   return attachmentsById
 }
 
-/** The decisions by every id their `from` names directly. */
+/** The decisions by each id their `from` names. */
 function decisionsByParent(decisions: readonly RecordEntry<"decision">[]): Map<string, BrainstormDecision[]> {
   const byParent = new Map<string, BrainstormDecision[]>()
   for (const { item, node } of decisions) {
@@ -267,7 +236,6 @@ function splitQuestions(lines: readonly QuestionLine[]): QuestionSplit {
   }
 }
 
-/** A plan's factory plan stores; none when the item predates the field. */
 const factoryPlansOf = (plan: BrainstormPlan): readonly string[] => plan.factory_plans ?? []
 const hasStarted = (plan: BrainstormPlan) => factoryPlansOf(plan).length > 0
 const isPlanLoaded = (planId: string, { settledPlans }: Brainstorm) => settledPlans?.[planId] === undefined
@@ -364,14 +332,13 @@ function ideaDot(node: BrainstormGraphNode): OverviewDot {
   return node.status === "building" ? "working" : "notYet"
 }
 
-/** An agent node as its row's entry; none for a node without its agent's data. */
+/** None for a node without its agent's data. */
 export function agentEntry(node: BrainstormGraphNode): AgentEntry[] {
   if (node.agent === undefined) return []
   const { handle, role, tier } = node.agent
   return [{ handle, role, name: node.title, tier: tierOf(tier), tokens: node.tokens, cost: node.cost }]
 }
 
-/** The agents below `starts`, graph order, each once; the walk descends through waves and tasks only. */
 function agentsBelow(starts: readonly BrainstormGraphNode[], index: GraphIndex): AgentEntry[] {
   const agentIds = new Set<string>()
   const visited = new Set(starts.map((node) => node.id))
@@ -392,7 +359,7 @@ function taskLine(task: BrainstormGraphNode, index: GraphIndex): TaskLine {
 
 const isOwnerAuthored = (decision: BrainstormDecision) => OWNER_AUTHORS.has(decision.by)
 
-/** Owner decisions of an idea that name none of its questions in `from`. */
+/** The owner's decisions that answer none of the idea's questions. */
 function ideaDecisions(draft: Draft<"idea">, index: GraphIndex): BrainstormDecision[] {
   const questionIds = new Set(draft.attachments.questions.map((line) => line.question.id))
   const isAnswer = (decision: BrainstormDecision) => (index.nodeById.get(decision.id)?.from ?? []).some((id) => questionIds.has(id))
@@ -404,7 +371,6 @@ function orderedPoints(points: readonly BrainstormPoint[]): BrainstormPoint[] {
   return [...points.filter(isOpen), ...points.filter((point) => !isOpen(point))]
 }
 
-/** The log entries a plan's chain draws from. */
 interface ChainSources {
   ideas: ReadonlyMap<string, RecordEntry<"idea">>
   questions: ReadonlyMap<string, RecordEntry<"question">>
@@ -415,7 +381,7 @@ interface ChainSources {
 
 const entriesById = <R extends BrainstormRecordName>(entries: RecordEntry<R>[]) => new Map(entries.map((entry) => [entry.item.id, entry]))
 
-/** Ids of the chain kinds found walking `from` upward from `starts`, the starts excluded; decisions naming the plan are below it. */
+/** The ids of what `starts` come from, without the starts and the decisions the factory took on `plan`. */
 function chainRecordIds(plan: BrainstormGraphNode, starts: readonly BrainstormGraphNode[], index: GraphIndex): Set<string> {
   const chainIds = new Set<string>()
   const visited = new Set(starts.map((node) => node.id))
@@ -432,7 +398,7 @@ function chainRecordIds(plan: BrainstormGraphNode, starts: readonly BrainstormGr
   return chainIds
 }
 
-/** The first of `ideaIds` a breadth-first walk up from `node` meets, through questions, decisions and specifications; null for none. */
+/** The one of `ideaIds` with the fewest records between it and `node`; null for none. */
 function nearestIdea(node: BrainstormGraphNode, ideaIds: ReadonlySet<string>, index: GraphIndex): string | null {
   const visited = new Set([node.id])
   const queue = [...node.from]
@@ -447,7 +413,7 @@ function nearestIdea(node: BrainstormGraphNode, ideaIds: ReadonlySet<string>, in
   return null
 }
 
-/** A plan's chain: one group per chain idea in log order, then the null group when non-empty; each record once, log order within. */
+/** What a plan comes from, by idea; what belongs to none stands last. */
 function chainOf(
   plan: RecordEntry<"plan">, ownSpecifications: readonly RecordEntry<"specification">[], sources: ChainSources,
   questionLineOf: QuestionLineOf, index: GraphIndex,
@@ -477,13 +443,13 @@ function chainOf(
   return [...groupById.values(), ...(isNullGroupEmpty ? [] : [nullGroup])]
 }
 
-/** `build`'s value, built when it is first asked for and kept: what a closed card holds costs nothing. */
+/** `build`'s value, built when first asked for, since most cards stay closed. */
 function onFirstRead<T>(build: () => T): () => T {
   let built: { value: T } | null = null
   return () => (built ??= { value: build() }).value
 }
 
-/** The points by each record their `from` names, log order. */
+/** The points by each record their `from` names. */
 function pointsByRecordId(points: readonly BrainstormPoint[]): Map<string, BrainstormPoint[]> {
   const pointsByRecord = new Map<string, BrainstormPoint[]>()
   for (const point of points) {
@@ -507,11 +473,11 @@ function sortCards(section: OverviewSectionKey, cards: readonly OverviewCard[]):
 }
 
 const recordOf = (card: OverviewCard): BrainstormIdea | BrainstormPlan => (card.kind === "idea" ? card.idea : card.plan)
-/** The factory's default priority for an item without one. */
+/** The factory's own default. */
 const DEFAULT_PRIORITY = 0
 const priorityOf = (card: OverviewCard): number => recordOf(card).priority ?? DEFAULT_PRIORITY
 
-/** The Brainstorm tab's sections, non-empty ones only, in OVERVIEW_SECTIONS order; ideas before plans on equal priority. */
+/** The sections that have cards, in OVERVIEW_SECTIONS order; a section's cards by priority, landed plans and then ideas by age, newest first. */
 export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
   const index = indexGraph(brainstorm.graph.nodes)
   const ideaEntries = recordEntries(brainstorm, "idea", index)

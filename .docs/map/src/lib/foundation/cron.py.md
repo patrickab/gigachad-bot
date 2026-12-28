@@ -14,12 +14,12 @@ Five-field cron expressions (minute, hour, day of month, month, day of week) as 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Cron`](#interface-Cron) | class | ×1 | ×1 |  | `src/lib/foundation/cron.py:29-68` |
-| [`CronInvalid`](#interface-CronInvalid) | class | ×1 | ×1 | The text is no cron expression; the message says why. | `src/lib/foundation/cron.py:24-25` |
+| [`Cron`](#interface-Cron) | class | ×1 | ×1 |  | `src/lib/foundation/cron.py:29-67` |
+| [`CronInvalid`](#interface-CronInvalid) | class | ×1 | ×1 | The text is no cron expression, the message says why. | `src/lib/foundation/cron.py:24-25` |
 
 <a id="interface-Cron"></a>
 
-**`Cron`** · `src/lib/foundation/cron.py:29-68` · class · ×1 files · ×1 uses
+**`Cron`** · `src/lib/foundation/cron.py:29-67` · class · ×1 files · ×1 uses
 
 ```python
 class Cron
@@ -33,4 +33,4 @@ class Cron
 class CronInvalid(ValueError)
 ```
 
-The text is no cron expression; the message says why.
+The text is no cron expression, the message says why.

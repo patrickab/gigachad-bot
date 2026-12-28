@@ -11,6 +11,7 @@ Invariants:
 
 Facts:
 - Addresses are without the base path: the Next link and router add it, a raw URL has to go through `appPath`
+- The `from` of `/m/file` can come from outside, so `fileBackHref` accepts only exact opener pages: a new kind of screen that opens files must be added there, else Back leads to the canvas list
 
 ## Directory
 
@@ -51,29 +52,30 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SESSIONS_HREF`](#interface-SESSIONS_HREF) | constant | ×7 | ×9 |  | `src/frontend/features/mobile/routes.ts:8` |
-| [`FACTORY_HREF`](#interface-FACTORY_HREF) | constant | ×6 | ×7 |  | `src/frontend/features/mobile/routes.ts:12` |
-| [`CANVASES_HREF`](#interface-CANVASES_HREF) | constant | ×5 | ×6 |  | `src/frontend/features/mobile/routes.ts:9` |
-| [`WORKBENCH_HREF`](#interface-WORKBENCH_HREF) | constant | ×5 | ×5 |  | `src/frontend/features/mobile/routes.ts:10` |
-| [`newSessionHref`](#interface-newSessionHref) | function | ×5 | ×6 | The new-session screen, set up for a kind, a folder and a first text; the page reads `kind`, `repo` and `text`. | `src/frontend/features/mobile/routes.ts:68-70` |
-| [`threadHref`](#interface-threadHref) | function | ×5 | ×5 | One thread's session; the page reads `id`. | `src/frontend/features/mobile/routes.ts:23-25` |
-| [`FILES_HREF`](#interface-FILES_HREF) | constant | ×3 | ×4 |  | `src/frontend/features/mobile/routes.ts:11` |
-| [`canvasHref`](#interface-canvasHref) | function | ×3 | ×3 | One canvas by its stored key or a disk path starting with `/`; the page reads `key`. | `src/frontend/features/mobile/routes.ts:33-35` |
-| [`folderHref`](#interface-folderHref) | function | ×3 | ×8 | One folder of a file root; the page reads `path`. | `src/frontend/features/mobile/routes.ts:48-50` |
-| [`MobileFileKind`](#interface-MobileFileKind) | type | ×2 | ×4 |  | `src/frontend/features/mobile/routes.ts:6` |
-| [`NewSessionKind`](#interface-NewSessionKind) | type | ×2 | ×6 | What the new-session screen starts. | `src/frontend/features/mobile/routes.ts:16` |
-| [`chatHref`](#interface-chatHref) | function | ×2 | ×2 | One chat session by its history file; the page reads `file`. | `src/frontend/features/mobile/routes.ts:28-30` |
-| [`documentHref`](#interface-documentHref) | function | ×2 | ×2 | One workbench document by its listed path; the page reads `path`. | `src/frontend/features/mobile/routes.ts:73-75` |
-| [`fileHref`](#interface-fileHref) | function | ×2 | ×2 | One attachment's file view; the page reads `kind` and `path`. | `src/frontend/features/mobile/routes.ts:38-40` |
-| [`taskHref`](#interface-taskHref) | function | ×2 | ×2 | One factory task; the page reads `repo` and `id`. | `src/frontend/features/mobile/routes.ts:58-60` |
-| [`NEW_HREF`](#interface-NEW_HREF) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/routes.ts:13` |
-| [`diskFileHref`](#interface-diskFileHref) | function | ×1 | ×1 | One file of a file root by its disk path, shown by its type; the page reads `path`. | `src/frontend/features/mobile/routes.ts:43-45` |
-| [`projectHref`](#interface-projectHref) | function | ×1 | ×1 | One project's documents; the page reads `project`. | `src/frontend/features/mobile/routes.ts:53-55` |
-| [`waveHref`](#interface-waveHref) | function | ×1 | ×1 | One factory wave; the page reads `repo` and `id`. | `src/frontend/features/mobile/routes.ts:63-65` |
+| [`SESSIONS_HREF`](#interface-SESSIONS_HREF) | constant | ×7 | ×9 |  | `src/frontend/features/mobile/routes.ts:6` |
+| [`FACTORY_HREF`](#interface-FACTORY_HREF) | constant | ×6 | ×7 |  | `src/frontend/features/mobile/routes.ts:10` |
+| [`WORKBENCH_HREF`](#interface-WORKBENCH_HREF) | constant | ×5 | ×5 |  | `src/frontend/features/mobile/routes.ts:8` |
+| [`newSessionHref`](#interface-newSessionHref) | function | ×5 | ×6 |  | `src/frontend/features/mobile/routes.ts:66-68` |
+| [`threadHref`](#interface-threadHref) | function | ×5 | ×5 |  | `src/frontend/features/mobile/routes.ts:20-22` |
+| [`CANVASES_HREF`](#interface-CANVASES_HREF) | constant | ×4 | ×4 |  | `src/frontend/features/mobile/routes.ts:7` |
+| [`FILES_HREF`](#interface-FILES_HREF) | constant | ×3 | ×5 |  | `src/frontend/features/mobile/routes.ts:9` |
+| [`canvasHref`](#interface-canvasHref) | function | ×3 | ×4 | `key` is a stored canvas's key or a disk path starting with `/`. | `src/frontend/features/mobile/routes.ts:29-31` |
+| [`folderHref`](#interface-folderHref) | function | ×3 | ×10 |  | `src/frontend/features/mobile/routes.ts:50-52` |
+| [`MobileFileKind`](#interface-MobileFileKind) | type | ×2 | ×4 |  | `src/frontend/features/mobile/routes.ts:4` |
+| [`NewSessionKind`](#interface-NewSessionKind) | type | ×2 | ×6 |  | `src/frontend/features/mobile/routes.ts:14` |
+| [`chatHref`](#interface-chatHref) | function | ×2 | ×2 |  | `src/frontend/features/mobile/routes.ts:24-26` |
+| [`documentHref`](#interface-documentHref) | function | ×2 | ×2 |  | `src/frontend/features/mobile/routes.ts:70-72` |
+| [`fileHref`](#interface-fileHref) | function | ×2 | ×2 | One file's view by its kind; Back leads to `openedFrom`, the href of a canvas or of a screen of the files channel. | `src/frontend/features/mobile/routes.ts:34-36` |
+| [`taskHref`](#interface-taskHref) | function | ×2 | ×2 |  | `src/frontend/features/mobile/routes.ts:58-60` |
+| [`NEW_HREF`](#interface-NEW_HREF) | constant | ×1 | ×1 |  | `src/frontend/features/mobile/routes.ts:11` |
+| [`diskFileHref`](#interface-diskFileHref) | function | ×1 | ×1 |  | `src/frontend/features/mobile/routes.ts:46-48` |
+| [`fileBackHref`](#interface-fileBackHref) | function | ×1 | ×1 | Where Back leads from a file view whose address carries `openedFrom`: the canvases for none and for any other page. | `src/frontend/features/mobile/routes.ts:39-44` |
+| [`projectHref`](#interface-projectHref) | function | ×1 | ×3 |  | `src/frontend/features/mobile/routes.ts:54-56` |
+| [`waveHref`](#interface-waveHref) | function | ×1 | ×1 |  | `src/frontend/features/mobile/routes.ts:62-64` |
 
 <a id="interface-SESSIONS_HREF"></a>
 
-**`SESSIONS_HREF`** · `src/frontend/features/mobile/routes.ts:8` · constant · ×7 files · ×9 uses
+**`SESSIONS_HREF`** · `src/frontend/features/mobile/routes.ts:6` · constant · ×7 files · ×9 uses
 
 ```ts
 export const SESSIONS_HREF
@@ -81,23 +83,15 @@ export const SESSIONS_HREF
 
 <a id="interface-FACTORY_HREF"></a>
 
-**`FACTORY_HREF`** · `src/frontend/features/mobile/routes.ts:12` · constant · ×6 files · ×7 uses
+**`FACTORY_HREF`** · `src/frontend/features/mobile/routes.ts:10` · constant · ×6 files · ×7 uses
 
 ```ts
 export const FACTORY_HREF
 ```
 
-<a id="interface-CANVASES_HREF"></a>
-
-**`CANVASES_HREF`** · `src/frontend/features/mobile/routes.ts:9` · constant · ×5 files · ×6 uses
-
-```ts
-export const CANVASES_HREF
-```
-
 <a id="interface-WORKBENCH_HREF"></a>
 
-**`WORKBENCH_HREF`** · `src/frontend/features/mobile/routes.ts:10` · constant · ×5 files · ×5 uses
+**`WORKBENCH_HREF`** · `src/frontend/features/mobile/routes.ts:8` · constant · ×5 files · ×5 uses
 
 ```ts
 export const WORKBENCH_HREF
@@ -105,27 +99,31 @@ export const WORKBENCH_HREF
 
 <a id="interface-newSessionHref"></a>
 
-**`newSessionHref`** · `src/frontend/features/mobile/routes.ts:68-70` · function · ×5 files · ×6 uses
+**`newSessionHref`** · `src/frontend/features/mobile/routes.ts:66-68` · function · ×5 files · ×6 uses
 
 ```ts
 export function newSessionHref(setup: { kind?: NewSessionKind; repo?: string; text?: string }): string
 ```
 
-The new-session screen, set up for a kind, a folder and a first text; the page reads `kind`, `repo` and `text`.
-
 <a id="interface-threadHref"></a>
 
-**`threadHref`** · `src/frontend/features/mobile/routes.ts:23-25` · function · ×5 files · ×5 uses
+**`threadHref`** · `src/frontend/features/mobile/routes.ts:20-22` · function · ×5 files · ×5 uses
 
 ```ts
 export function threadHref(threadId: string): string
 ```
 
-One thread's session; the page reads `id`.
+<a id="interface-CANVASES_HREF"></a>
+
+**`CANVASES_HREF`** · `src/frontend/features/mobile/routes.ts:7` · constant · ×4 files · ×4 uses
+
+```ts
+export const CANVASES_HREF
+```
 
 <a id="interface-FILES_HREF"></a>
 
-**`FILES_HREF`** · `src/frontend/features/mobile/routes.ts:11` · constant · ×3 files · ×4 uses
+**`FILES_HREF`** · `src/frontend/features/mobile/routes.ts:9` · constant · ×3 files · ×5 uses
 
 ```ts
 export const FILES_HREF
@@ -133,27 +131,25 @@ export const FILES_HREF
 
 <a id="interface-canvasHref"></a>
 
-**`canvasHref`** · `src/frontend/features/mobile/routes.ts:33-35` · function · ×3 files · ×3 uses
+**`canvasHref`** · `src/frontend/features/mobile/routes.ts:29-31` · function · ×3 files · ×4 uses
 
 ```ts
 export function canvasHref(key: string): string
 ```
 
-One canvas by its stored key or a disk path starting with `/`; the page reads `key`.
+`key` is a stored canvas's key or a disk path starting with `/`.
 
 <a id="interface-folderHref"></a>
 
-**`folderHref`** · `src/frontend/features/mobile/routes.ts:48-50` · function · ×3 files · ×8 uses
+**`folderHref`** · `src/frontend/features/mobile/routes.ts:50-52` · function · ×3 files · ×10 uses
 
 ```ts
 export function folderHref(path: string): string
 ```
 
-One folder of a file root; the page reads `path`.
-
 <a id="interface-MobileFileKind"></a>
 
-**`MobileFileKind`** · `src/frontend/features/mobile/routes.ts:6` · type · ×2 files · ×4 uses
+**`MobileFileKind`** · `src/frontend/features/mobile/routes.ts:4` · type · ×2 files · ×4 uses
 
 ```ts
 export type MobileFileKind
@@ -161,43 +157,37 @@ export type MobileFileKind
 
 <a id="interface-NewSessionKind"></a>
 
-**`NewSessionKind`** · `src/frontend/features/mobile/routes.ts:16` · type · ×2 files · ×6 uses
+**`NewSessionKind`** · `src/frontend/features/mobile/routes.ts:14` · type · ×2 files · ×6 uses
 
 ```ts
 export type NewSessionKind
 ```
 
-What the new-session screen starts.
-
 <a id="interface-chatHref"></a>
 
-**`chatHref`** · `src/frontend/features/mobile/routes.ts:28-30` · function · ×2 files · ×2 uses
+**`chatHref`** · `src/frontend/features/mobile/routes.ts:24-26` · function · ×2 files · ×2 uses
 
 ```ts
 export function chatHref(historyFile: string): string
 ```
 
-One chat session by its history file; the page reads `file`.
-
 <a id="interface-documentHref"></a>
 
-**`documentHref`** · `src/frontend/features/mobile/routes.ts:73-75` · function · ×2 files · ×2 uses
+**`documentHref`** · `src/frontend/features/mobile/routes.ts:70-72` · function · ×2 files · ×2 uses
 
 ```ts
 export function documentHref(path: string): string
 ```
 
-One workbench document by its listed path; the page reads `path`.
-
 <a id="interface-fileHref"></a>
 
-**`fileHref`** · `src/frontend/features/mobile/routes.ts:38-40` · function · ×2 files · ×2 uses
+**`fileHref`** · `src/frontend/features/mobile/routes.ts:34-36` · function · ×2 files · ×2 uses
 
 ```ts
-export function fileHref(kind: MobileFileKind, path: string): string
+export function fileHref(kind: MobileFileKind, path: string, openedFrom: string): string
 ```
 
-One attachment's file view; the page reads `kind` and `path`.
+One file's view by its kind; Back leads to `openedFrom`, the href of a canvas or of a screen of the files channel.
 
 <a id="interface-taskHref"></a>
 
@@ -207,11 +197,9 @@ One attachment's file view; the page reads `kind` and `path`.
 export function taskHref(repo: string, id: string): string
 ```
 
-One factory task; the page reads `repo` and `id`.
-
 <a id="interface-NEW_HREF"></a>
 
-**`NEW_HREF`** · `src/frontend/features/mobile/routes.ts:13` · constant · ×1 files · ×1 uses
+**`NEW_HREF`** · `src/frontend/features/mobile/routes.ts:11` · constant · ×1 files · ×1 uses
 
 ```ts
 export const NEW_HREF
@@ -219,30 +207,34 @@ export const NEW_HREF
 
 <a id="interface-diskFileHref"></a>
 
-**`diskFileHref`** · `src/frontend/features/mobile/routes.ts:43-45` · function · ×1 files · ×1 uses
+**`diskFileHref`** · `src/frontend/features/mobile/routes.ts:46-48` · function · ×1 files · ×1 uses
 
 ```ts
 export function diskFileHref(path: string): string
 ```
 
-One file of a file root by its disk path, shown by its type; the page reads `path`.
+<a id="interface-fileBackHref"></a>
+
+**`fileBackHref`** · `src/frontend/features/mobile/routes.ts:39-44` · function · ×1 files · ×1 uses
+
+```ts
+export function fileBackHref(openedFrom: string | null): string
+```
+
+Where Back leads from a file view whose address carries `openedFrom`: the canvases for none and for any other page.
 
 <a id="interface-projectHref"></a>
 
-**`projectHref`** · `src/frontend/features/mobile/routes.ts:53-55` · function · ×1 files · ×1 uses
+**`projectHref`** · `src/frontend/features/mobile/routes.ts:54-56` · function · ×1 files · ×3 uses
 
 ```ts
 export function projectHref(slug: string): string
 ```
 
-One project's documents; the page reads `project`.
-
 <a id="interface-waveHref"></a>
 
-**`waveHref`** · `src/frontend/features/mobile/routes.ts:63-65` · function · ×1 files · ×1 uses
+**`waveHref`** · `src/frontend/features/mobile/routes.ts:62-64` · function · ×1 files · ×1 uses
 
 ```ts
 export function waveHref(repo: string, id: string): string
 ```
-
-One factory wave; the page reads `repo` and `id`.

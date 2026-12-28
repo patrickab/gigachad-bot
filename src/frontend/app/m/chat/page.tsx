@@ -1,6 +1,4 @@
-// The phone's chat session `/m/chat?file=<history file>` (contract mobile-ui): one saved chat in `ChatConversation`,
-// titled with the chat's title, back to the sessions list.
-// - `useSearchParams` needs a Suspense boundary in the static export
+// The phone's page of one saved chat, `/m/chat?file=<history file>`.
 "use client"
 
 import { Suspense } from "react"

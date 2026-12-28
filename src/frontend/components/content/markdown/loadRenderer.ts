@@ -1,12 +1,10 @@
-// Loads what `LaTeXMarkdown` draws with (`MarkdownRenderer.tsx`) and names the props both take.
-// - `LaTeXMarkdown` loads it when it first shows; `loadMarkdownRenderer` starts it early, where markdown is on its way
-// - The renderer's module hands itself over as it runs, so a page that imports it statically has it from the start
+// Loads the markdown renderer on demand and defines the props it takes.
 import type { ComponentType, CSSProperties } from "react"
 
 /** Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. */
 export interface FileLinks {
   base: string
-  /** Opens `path`, at 1-based `line` where the opener can (a finding's `file:line`). */
+  /** Opens `path`, at 1-based `line` where the opener can. */
   open: (path: string, line?: number) => void
 }
 
@@ -21,7 +19,7 @@ export interface MarkdownProps {
   /** Hands an open block to `onContentChange` while it is typed, for a file others follow (Neovim); else once it is left. */
   savesWhileTyping?: boolean
   style?: CSSProperties
-  /** Free space around the text in px, seen as the same on every side. The host's scroller then needs none: a longer text runs to its edge. */
+  /** Free space around the text in px, seen as the same on every side. */
   padding?: number
   /** Host folder relative image paths resolve against, the document's own. Without it they stay blocked. */
   imageDirectory?: string
@@ -31,7 +29,7 @@ export interface MarkdownProps {
   outline?: boolean
 }
 
-/** The root's `style` with `padding`. Above and below, the space a line of text has over its letters is taken off, so all sides look alike. */
+/** The root's `style` with `padding`, less above and below for the space a line has over its letters, so all sides look alike. */
 export function paddedStyle(style: CSSProperties | undefined, padding: number | undefined): CSSProperties | undefined {
   if (!padding) return style
   // markdown.css places the block editor and the gutter by the variable
@@ -42,7 +40,7 @@ let renderer: ComponentType<MarkdownProps> | null = null
 let loading: Promise<unknown> | null = null
 const listeners = new Set<() => void>()
 
-/** The renderer's module hands itself over here once it runs. */
+/** Called by the renderer's module as it runs, so a page that imports it has it from the start. */
 export function provideMarkdownRenderer(component: ComponentType<MarkdownProps>): void {
   renderer = component
   for (const listener of listeners) listener()

@@ -46,15 +46,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCanvasSelection`](#interface-useCanvasSelection) | function | ×1 | ×1 | Select, move, scale, duplicate and hand over strokes. A freehand lasso picks strokes by id; once released it becomes… | `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:29-142` |
+| [`useCanvasSelection`](#interface-useCanvasSelection) | function | ×1 | ×1 | A drag only previews the strokes: the document is written on release or cancel. | `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:24-120` |
 
 <a id="interface-useCanvasSelection"></a>
 
-**`useCanvasSelection`** · `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:29-142` · function · ×1 files · ×1 uses
+**`useCanvasSelection`** · `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:24-120` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag }: CanvasSelectionOptions)
 ```
 
-Select, move, scale, duplicate and hand over strokes. A freehand lasso picks strokes by id; once
-released it becomes the bounding box of what it caught, which is what you then drag, resize or copy.
+A drag only previews the strokes: the document is written on release or cancel.

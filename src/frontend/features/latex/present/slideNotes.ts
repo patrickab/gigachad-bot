@@ -1,3 +1,5 @@
+// Speaker notes of a slide, read from the PDF's annotations.
+
 /** The fields of a pdf.js annotation that carry a note. */
 interface NoteAnnotation {
   subtype?: string
@@ -5,7 +7,7 @@ interface NoteAnnotation {
   contentsObj?: { str?: string }
 }
 
-/** A page's speaker notes: the text of its `/Text` annotations (what pdfpc's `\note` writes), one per line. */
+/** The text of the page's `/Text` annotations (what pdfpc's `\note` writes), one per line. */
 export function slideNotes(annotations: NoteAnnotation[]): string {
   return annotations
     .filter((annotation) => annotation.subtype === "Text")

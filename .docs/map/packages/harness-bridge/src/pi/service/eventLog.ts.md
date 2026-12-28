@@ -63,13 +63,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EventLog`](#interface-EventLog) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:76-270` |
-| [`LoggedEvent`](#interface-LoggedEvent) | type | ×1 | ×1 | An event as session code appends it: the log gives it its cursor. | `packages/harness-bridge/src/pi/service/eventLog.ts:49` |
-| [`FIRST_TAIL_BLOCK_BYTES`](#interface-FIRST_TAIL_BLOCK_BYTES) | constant | ×0 | ×0 | What a resume reads of a file's end first. | `packages/harness-bridge/src/pi/service/eventLog.ts:62` |
+| [`EventLog`](#interface-EventLog) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:52-246` |
+| [`LoggedEvent`](#interface-LoggedEvent) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:27` |
+| [`FIRST_TAIL_BLOCK_BYTES`](#interface-FIRST_TAIL_BLOCK_BYTES) | constant | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:39` |
 
 <a id="interface-EventLog"></a>
 
-**`EventLog`** · `packages/harness-bridge/src/pi/service/eventLog.ts:76-270` · class · ×1 files · ×2 uses
+**`EventLog`** · `packages/harness-bridge/src/pi/service/eventLog.ts:52-246` · class · ×1 files · ×2 uses
 
 ```ts
 export class EventLog
@@ -77,20 +77,16 @@ export class EventLog
 
 <a id="interface-LoggedEvent"></a>
 
-**`LoggedEvent`** · `packages/harness-bridge/src/pi/service/eventLog.ts:49` · type · ×1 files · ×1 uses
+**`LoggedEvent`** · `packages/harness-bridge/src/pi/service/eventLog.ts:27` · type · ×1 files · ×1 uses
 
 ```ts
 export type LoggedEvent
 ```
 
-An event as session code appends it: the log gives it its cursor.
-
 <a id="interface-FIRST_TAIL_BLOCK_BYTES"></a>
 
-**`FIRST_TAIL_BLOCK_BYTES`** · `packages/harness-bridge/src/pi/service/eventLog.ts:62` · constant · ×0 files · ×0 uses
+**`FIRST_TAIL_BLOCK_BYTES`** · `packages/harness-bridge/src/pi/service/eventLog.ts:39` · constant · ×0 files · ×0 uses
 
 ```ts
 export const FIRST_TAIL_BLOCK_BYTES
 ```
-
-What a resume reads of a file's end first.

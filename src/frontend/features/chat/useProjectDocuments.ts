@@ -1,4 +1,4 @@
-// The document picker of a chat: project and global document lists, selection into attachments, the Alt+X shortcut.
+// A chat's document picker: project and global documents to attach, opened and closed with Alt+X.
 "use client"
 
 import { useCallback, useMemo, useState, type RefObject } from "react"
@@ -6,19 +6,17 @@ import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput
 import {
   addDocument, loadFileViewerText, uploadFile, allDocumentsResource, projectDocumentsResource,
 } from "@/lib/client"
-import { attachToComposer } from "@/features/chat/attachToComposer"
+import { attachFailure, attachToComposer } from "@/features/chat/attachToComposer"
 import { architectureSource, isArchitecturePath } from "@/lib/domain/architecturePaths"
 import { renderCanvasTextToJpeg } from "@/lib/canvasRender"
 import type { ProjectDocument } from "@/lib/domain/projects"
 import { baseName } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 import { useEventListener } from "@/hooks/useEventListener"
-import { useResource, useResourceFamily } from "@/hooks/useResource"
+import { useQuietResource, useQuietResourceFamily } from "@/hooks/useResource"
 
-/** A list while it loads. */
 const NO_DOCUMENTS: ProjectDocument[] = []
 
-/** Own the document picker: project and global lists, selection into chat attachments, and the Alt+X shortcut. */
 export function useProjectDocuments({
   isActive,
   chatShown,
@@ -36,17 +34,17 @@ export function useProjectDocuments({
 }) {
   const [documentOpen, setDocumentOpen] = useState(false)
   // The sidebar's shared lists, which change events keep current. A failed read leaves the picker empty without the startup banner.
-  const projectDocuments = useResourceFamily(null, projectDocumentsResource, projectSlug ? [projectSlug] : [])[projectSlug ?? ""] ?? NO_DOCUMENTS
-  const allDocuments = useResource(null, allDocumentsResource, documentOpen) ?? NO_DOCUMENTS
+  const projectDocuments = useQuietResourceFamily(projectDocumentsResource, projectSlug ? [projectSlug] : [])[projectSlug ?? ""] ?? NO_DOCUMENTS
+  const allDocuments = useQuietResource(allDocumentsResource, documentOpen) ?? NO_DOCUMENTS
   const [attachError, setAttachError] = useState("")
 
   const architectureSources = useMemo(() => projectDocuments.filter((document) => isArchitecturePath(document.path)), [projectDocuments])
 
   const handleDocumentSelect = useCallback(async (path: string) => {
     setDocumentOpen(false)
-    setAttachError("")
-    // Canvas docs are attached as a rendered JPEG of their saved content, which leaves their windows out
+    // A canvas is attached as a picture of its saved content, which leaves its windows out
     if (path.endsWith(".canvas")) {
+      setAttachError("")
       try {
         const picture = await renderCanvasTextToJpeg(await loadFileViewerText(path))
         if (!picture) throw new Error("it holds no ink, text or images")
@@ -56,16 +54,15 @@ export function useProjectDocuments({
         chatInputRef.current?.addAttachment(att)
         if (picture.isMissingWindows) setAttachError(`The picture of ${baseName(path)} is attached, its windows are left out`)
       } catch (cause) {
-        setAttachError(`Could not attach ${baseName(path)}: ${errorMessage(cause, "unknown error")}`)
+        setAttachError(attachFailure(path, cause))
       }
     } else {
-      await attachToComposer(chatInputRef, track, path)
+      await attachToComposer(chatInputRef, track, path, setAttachError)
     }
   }, [chatInputRef, track, chatId, projectSlug])
 
   const openDocuments = useCallback(() => setDocumentOpen(true), [])
 
-  // One text attachment holding every `.c4` source as a fenced LikeC4 block under its workspace path.
   const handleAttachArchitecture = useCallback(async () => {
     if (!projectSlug) return
     setAttachError("")
@@ -82,13 +79,17 @@ export function useProjectDocuments({
     }
   }, [projectSlug, architectureSources, chatId, chatInputRef, track])
 
-  // The project's catalog change updates its list, a failed add leaves it as it was.
   const handleAddDocToProject = useCallback(async (path: string) => {
-    if (projectSlug) await addDocument(projectSlug, path).catch(() => {})
+    if (!projectSlug) return
+    setAttachError("")
+    try {
+      await addDocument(projectSlug, path)
+    } catch (cause) {
+      setAttachError(`Could not add ${baseName(path)} to the project: ${errorMessage(cause, "unknown error")}`)
+    }
   }, [projectSlug])
 
   useEventListener("window", "keydown", (e) => {
-    // Alt+X toggles the document picker
     if (e.altKey && (e.key === "x" || e.key === "X")) {
       e.preventDefault()
       setDocumentOpen((open) => !open)
@@ -100,9 +101,9 @@ export function useProjectDocuments({
     setDocumentOpen,
     projectDocuments,
     allDocuments,
-    /** Why the last canvas or architecture was not attached, or what a canvas picture leaves out, else empty. */
+    /** Why the last file was not attached or added to the project, or what a canvas picture leaves out. */
     attachError,
-    /** Absent while the project has no architecture sources to attach. */
+    setAttachError,
     handleAttachArchitecture: architectureSources.length > 0 ? handleAttachArchitecture : undefined,
     openDocuments,
     handleDocumentSelect,

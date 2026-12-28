@@ -1,4 +1,3 @@
-// The `bash` tool with a `description` as the engine's extension registers it, on a stand-in of Pi's extension API.
 import { expect, test } from "bun:test";
 import { chmod, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
@@ -14,7 +13,6 @@ type RegisteredTool = {
   execute(callId: string, input: object, signal: undefined, onUpdate: undefined, context: object): Promise<ToolResult>;
 };
 
-/** The tools registered while the extension loads, and those once the session started with `bash` from `source`. */
 function registeredWith(source: string, settings: object = {}): { atLoad: RegisteredTool[]; atStart: RegisteredTool[] } {
   const registered: RegisteredTool[] = [];
   let start = () => {};

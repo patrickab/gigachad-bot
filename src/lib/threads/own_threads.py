@@ -1,9 +1,4 @@
-"""Which threads this backend may change (contract own-threads): a preview only those it created.
-
-- `is_foreign_thread` reads the list genai-host writes (`config.own_threads_file`) anew on every call
-- Without that file configured no thread is foreign; a missing or unreadable list makes every thread foreign
-- Asked by the route guards (`backend.routes`) and the background follow-ups (`lib.threads.workspace_follow_ups`)
-"""
+"""Which threads this backend may change: a preview only those it created."""
 
 import logging
 
@@ -17,7 +12,7 @@ _OWN_THREAD_IDS = TypeAdapter(list[str])
 
 
 def is_foreign_thread(thread_id: str) -> bool:
-    """Whether this process is a preview that did not create the thread."""
+    """Whether this backend is a preview that did not create the thread; also when it cannot tell."""
     own_threads = own_threads_file()
     if own_threads is None:
         return False

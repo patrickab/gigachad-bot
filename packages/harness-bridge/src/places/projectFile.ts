@@ -1,10 +1,5 @@
-// The project place (contract `places`): which `.agents/place.md` applies to a cwd, read as committed on the default branch.
-// Reads only through git (never the working tree's file content), parses nothing and never writes; `resolvePlace.ts` uses it.
-// - Default branch: the one `origin/HEAD` names, else `main`, else `master`; its commit is the local branch, else `origin/<name>`
-// - "Nearest folder" is decided on that commit's tree, so uncommitted or other-branch files never count
-// - A linked worktree shares its main checkout's refs and so resolves alike; paths answered are the worktree's own
-// - A default branch whose ref or commit is damaged is `unreadable`, never an absent branch
-// - Git runs with `LC_ALL=C` because "not a repo" and a broken ref are told apart from other results by their message
+// Finds a repository's default branch and reads files as committed there, among them the project's place file
+// `.agents/place.md`. A failing git rejects `PlaceError` `unreadable`.
 import { isAbsolute, join, relative, sep } from "node:path";
 import { PlaceError } from "./types";
 
@@ -20,7 +15,7 @@ export type CommittedFile = {
 
 const PLACE_FILE_IN_FOLDER = ".agents/place.md";
 const FALLBACK_DEFAULT_BRANCHES = ["main", "master"];
-/** Messages of a cwd that is in no checkout: missing, outside any repo, inside a bare repo or a `.git` dir. */
+/** Git tells these cases apart from other failures only by the message, so it runs with `LC_ALL=C`. */
 const OUTSIDE_CHECKOUT_MESSAGES = ["cannot change to", "not a git repository", "must be run in a work tree"];
 /** Git's warning for a damaged ref, which it otherwise answers like an absent one. */
 const BROKEN_REF_MESSAGE = "ignoring broken ref";
@@ -35,12 +30,12 @@ const REPOSITORY_LOCATION_VARIABLES = [
   "GIT_NAMESPACE",
 ];
 
-/** The nearest `.agents/place.md` from `cwd` upward (at most the repo root) on the default branch's tree; `null` when `cwd` is in no git repo, the repo has no default branch, or no folder up to the root has one there. Throws `PlaceError` `unreadable` when git fails otherwise. */
+/** The nearest `.agents/place.md` from `cwd` up to the repository's root as committed on the default branch; null when there is none. */
 export async function findProjectPlaceFile(cwd: string): Promise<CommittedFile | null> {
   const checkout = await locateCheckout(cwd);
   if (!checkout) return null;
-  const commit = await defaultBranchCommit(checkout.repoRoot);
-  if (!commit) return null;
+  const commit = (await defaultBranch(checkout.repoRoot))?.commit;
+  if (commit === undefined) return null;
 
   const candidates = placeFilesUpward(checkout.cwdPrefix);
   const blobs = await committedBlobs(checkout.repoRoot, commit, candidates);
@@ -55,7 +50,7 @@ export async function findProjectPlaceFile(cwd: string): Promise<CommittedFile |
   };
 }
 
-/** The text of `absolutePath` (a file under `repoRoot`) as committed at `commit`; `null` when it is absent there. */
+/** null when the file is not in `commit`. */
 export async function readCommittedFile(repoRoot: string, commit: string, absolutePath: string): Promise<string | null> {
   const pathInRepo = relative(repoRoot, absolutePath);
   const isAboveRepoRoot = pathInRepo === ".." || pathInRepo.startsWith(`..${sep}`);
@@ -69,7 +64,7 @@ export async function readCommittedFile(repoRoot: string, commit: string, absolu
 
 type Checkout = { repoRoot: string; cwdPrefix: string };
 
-/** The checkout holding `cwd` and `cwd`'s folder relative to its top level (`""` or ending in `/`). */
+/** `cwdPrefix`: `cwd` relative to `repoRoot`, empty or ending in `/`. */
 async function locateCheckout(cwd: string): Promise<Checkout | null> {
   const result = await runGit(cwd, ["rev-parse", "--show-toplevel", "--show-prefix"]);
   if (result.exitCode !== 0) {
@@ -81,7 +76,7 @@ async function locateCheckout(cwd: string): Promise<Checkout | null> {
   return { repoRoot: repoRoot!, cwdPrefix };
 }
 
-/** The repo's default branch and its commit: origin/HEAD's branch, else main, else master; the local branch first, else origin/<name>. The one rule every consumer uses. */
+/** The branch `origin/HEAD` names, else `main`, else `master`; its commit is the local one, else that of `origin`. */
 export async function defaultBranch(repoRoot: string): Promise<{ branch: string; commit: string } | null> {
   const branchNames = [...new Set([...(await originHeadBranch(repoRoot)), ...FALLBACK_DEFAULT_BRANCHES])];
   for (const branch of branchNames) {
@@ -93,12 +88,7 @@ export async function defaultBranch(repoRoot: string): Promise<{ branch: string;
   return null;
 }
 
-/** The commit of the repo's default branch (`defaultBranch`'s rule). */
-async function defaultBranchCommit(repoRoot: string): Promise<string | null> {
-  return (await defaultBranch(repoRoot))?.commit ?? null;
-}
-
-/** The branch `refs/remotes/origin/HEAD` names, as a list of zero or one name. */
+/** None or one. */
 async function originHeadBranch(repoRoot: string): Promise<string[]> {
   const remoteBranchPrefix = "refs/remotes/origin/";
   const result = await runGit(repoRoot, ["symbolic-ref", "-q", "refs/remotes/origin/HEAD"]);
@@ -118,7 +108,7 @@ async function commitOf(repoRoot: string, ref: string): Promise<string | null> {
   return result.stdout.trim();
 }
 
-/** The place file paths (relative to the repo root) from the cwd's folder up to the root, nearest first. */
+/** Relative to the repository's root, nearest first. */
 function placeFilesUpward(cwdPrefix: string): string[] {
   const folders = cwdPrefix.split("/").filter(Boolean);
   const candidates: string[] = [];
@@ -128,7 +118,7 @@ function placeFilesUpward(cwdPrefix: string): string[] {
   return candidates;
 }
 
-/** The blob id of each of `pathsInRepo` that is a file in `commit`'s tree; absent paths have no entry. */
+/** The blob id of each path that is a file in `commit`. */
 async function committedBlobs(repoRoot: string, commit: string, pathsInRepo: string[]): Promise<Map<string, string>> {
   const result = await runGit(repoRoot, [
     "--literal-pathspecs",

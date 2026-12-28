@@ -26,7 +26,7 @@ Plugins are often written while they are shown, so an open tab keeps its plugin 
 | [`LazyPlugin.ts`](plugins/LazyPlugin.ts.md)           | Loads the plugin tab only when one is first opened, so its code is not in the start page's bundle. |
 | [`PluginTab.tsx`](plugins/PluginTab.tsx.md)           | The tab that shows a plugin's page, keeps the plugin running while open and reloads it when its files change. |
 | [`hostApi.ts`](plugins/hostApi.ts.md)                 | Defines what a plugin's React page can import from the app, and runs the page's compiled code. |
-| [`snapPluginView.tsx`](plugins/snapPluginView.tsx.md) | ? |
+| [`snapPluginView.tsx`](plugins/snapPluginView.tsx.md) | A plugin's page as a view that opens in a tab. |
 
 ## Imports from
 
@@ -44,7 +44,7 @@ Plugins are often written while they are shown, so an open tab keeps its plugin 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LazyPluginTab`](plugins/LazyPlugin.ts.md#interface-LazyPluginTab) | constant | ×1 | ×1 |  | `src/frontend/features/plugins/LazyPlugin.ts:6-9` |
-| [`pluginView`](plugins/snapPluginView.tsx.md#interface-pluginView) | constant | ×1 | ×1 | A plugin's page; its `path` is the plugin's name. | `src/frontend/features/plugins/snapPluginView.tsx:8-16` |
+| [`pluginView`](plugins/snapPluginView.tsx.md#interface-pluginView) | constant | ×1 | ×1 | `path` is the plugin's name. | `src/frontend/features/plugins/snapPluginView.tsx:9-17` |
 
 **`LazyPluginTab`** · `src/frontend/features/plugins/LazyPlugin.ts:6-9` · constant · ×1 files · ×1 uses
 
@@ -52,10 +52,10 @@ Plugins are often written while they are shown, so an open tab keeps its plugin 
 export const LazyPluginTab
 ```
 
-**`pluginView`** · `src/frontend/features/plugins/snapPluginView.tsx:8-16` · constant · ×1 files · ×1 uses
+**`pluginView`** · `src/frontend/features/plugins/snapPluginView.tsx:9-17` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const pluginView
 ```
 
-A plugin's page; its `path` is the plugin's name.
+`path` is the plugin's name.

@@ -1,8 +1,9 @@
 # `src/frontend/features/navigation/useWorkspaceSwitch.ts`
 
-Tracks which tab is in front and keeps the previous one visible while the two cross-fade.
+Keeps the previous tab visible while the tab coming to the front cross-fades over it.
 
 Consumes:
+- The id of the tab in front, owned by the caller
 - The CSS animation named `workspace-dissolve-in`, whose end finishes the switch
 - The system's reduced motion preference
 
@@ -14,11 +15,12 @@ Invariants:
 - Renaming the CSS animation breaks the end of the switch: the outgoing tab would stay displayed
 
 State:
-- The front tab and the one fading out behind it
+- The tab fading in and the one fading out behind it
 
 Facts:
+- The switch is set during rendering, so the fade begins in the commit that brings the tab to the front
 - Reduced motion switches at once, and is assumed on the server and where `matchMedia` is missing
-- If reduced motion turns on during a fade, a timer clears the outgoing tab, since the animation's end is not relied on then
+- If reduced motion turns on during a fade, the outgoing tab is cleared on the next render, without the animation's end
 
 ## Directory
 
@@ -32,12 +34,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WORKSPACE_SWITCH_MS`](#interface-WORKSPACE_SWITCH_MS) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/useWorkspaceSwitch.ts:5` |
-| [`useWorkspaceSwitch`](#interface-useWorkspaceSwitch) | function | ×1 | ×1 | Which tab is frontmost and which one dissolves out behind it; reduced motion skips the dissolve. | `src/frontend/features/navigation/useWorkspaceSwitch.ts:18-50` |
+| [`WORKSPACE_SWITCH_MS`](#interface-WORKSPACE_SWITCH_MS) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/useWorkspaceSwitch.ts:6` |
+| [`useWorkspaceSwitch`](#interface-useWorkspaceSwitch) | function | ×1 | ×1 | How the tab `activeId` dissolves in over the one in front before it. Reduced motion skips the dissolve. | `src/frontend/features/navigation/useWorkspaceSwitch.ts:19-38` |
 
 <a id="interface-WORKSPACE_SWITCH_MS"></a>
 
-**`WORKSPACE_SWITCH_MS`** · `src/frontend/features/navigation/useWorkspaceSwitch.ts:5` · constant · ×1 files · ×1 uses
+**`WORKSPACE_SWITCH_MS`** · `src/frontend/features/navigation/useWorkspaceSwitch.ts:6` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WORKSPACE_SWITCH_MS
@@ -45,10 +47,10 @@ export const WORKSPACE_SWITCH_MS
 
 <a id="interface-useWorkspaceSwitch"></a>
 
-**`useWorkspaceSwitch`** · `src/frontend/features/navigation/useWorkspaceSwitch.ts:18-50` · function · ×1 files · ×1 uses
+**`useWorkspaceSwitch`** · `src/frontend/features/navigation/useWorkspaceSwitch.ts:19-38` · function · ×1 files · ×1 uses
 
 ```ts
-export function useWorkspaceSwitch(initialTab: string)
+export function useWorkspaceSwitch(activeId: string)
 ```
 
-Which tab is frontmost and which one dissolves out behind it; reduced motion skips the dissolve.
+How the tab `activeId` dissolves in over the one in front before it. Reduced motion skips the dissolve.

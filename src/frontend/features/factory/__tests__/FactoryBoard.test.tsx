@@ -41,7 +41,7 @@ const SETTINGS: FactoryRepoSettings = {
 
 let minute = 0
 
-/** A task named after its state, each one's state newer than the one made before it; the core accepts its removal. */
+/** A removable task named after its state, each newer than the one made before it. */
 function task(title: string, state: FactoryTaskState | null, extra: Partial<ListedTask> = {}): FactoryTask {
   minute += 1
   const at = `2026-01-01T00:${String(minute).padStart(2, "0")}:00Z`
@@ -50,7 +50,6 @@ function task(title: string, state: FactoryTaskState | null, extra: Partial<List
   })
 }
 
-/** Calls of `action` to the core, their params. */
 function called(action: string): unknown[] {
   return api.callFactory.mock.calls.filter(([name]) => name === action).map(([, params]) => params)
 }
@@ -131,8 +130,7 @@ describe("FactoryBoard", () => {
     expect(within(card("Task running")).queryByLabelText("Question")).toBeNull()
   })
 
-  /** The count beside a column's title, null when it shows none. */
-  const columnCount = (view: ReturnType<typeof renderBoard>["view"], column: string) =>
+    const columnCount = (view: ReturnType<typeof renderBoard>["view"], column: string) =>
     within(view.getByRole("region", { name: column })).getByRole("heading", { level: 3 }).nextElementSibling?.textContent ?? null
 
   it("renders no Waiting block while nothing waits", () => {
@@ -262,8 +260,7 @@ describe("FactoryBoard", () => {
   })
 
   describe("waves", () => {
-    /** The containers of a column by their accessible names. */
-    const containers = (view: ReturnType<typeof renderBoard>["view"], column: string) =>
+        const containers = (view: ReturnType<typeof renderBoard>["view"], column: string) =>
       within(view.getByRole("region", { name: column })).queryAllByRole("group").map((group) => group.getAttribute("aria-label"))
 
     it("collects a building wave's done tasks in its container in Merging, its running task a card in Working naming the wave", () => {

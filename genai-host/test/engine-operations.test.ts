@@ -1,13 +1,3 @@
-/**
- * The model switch, commands, dialogs, thread deletion, pending messages, turn removal, the context breakdown and a
- * thread's usage reach the engine through `POST /engine/call` (contract engine-host-api), over a fake `Engine` in place
- * of the Pi engine: no capability placeholder answers them, and an engine lacking one (an outdated harness-bridge
- * install) is a server fault. The pin having them is checked by the types gate through the bridge's `keyof Engine`
- * method list.
- *
- * Factory grants (contract thread-supervisor, section 3): with the `factory` CLI replaced by a recording runner, or by a
- * stub script through `AGENT_FACTORY_CLI`, thread starts, imports and deletions issue, bind and revoke its grants.
- */
 import { afterEach, expect, test } from "bun:test";
 import type { Server } from "bun";
 import { chmodSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -17,6 +7,7 @@ import { EngineError, type Engine } from "harness-bridge";
 import type { RunningToolServer } from "harness-bridge/tools";
 import { callFactoryCli, createFactoryGrants, type FactoryCli } from "../src/engine/factoryGrants.ts";
 import { createEngineBridge, type EngineBridge } from "../src/engine/index.ts";
+import { NO_RECORDS } from "./support/toolServer.ts";
 
 type Call = { method: string; args: unknown[] };
 
@@ -24,9 +15,12 @@ const OPERATIONS: { method: string; args: unknown[]; answer: unknown }[] = [
   { method: "setModel", args: ["session-1", { model: "m2", thinking: "high" }], answer: { id: "session-1", model: "m2" } },
   { method: "commands", args: ["session-1"], answer: [{ name: "compact", description: "Compact", source: "builtin" }] },
   { method: "runCommand", args: ["session-1", { name: "compact", args: "" }], answer: "turn-2" },
+  { method: "sendOnce", args: ["session-1", { message: [{ type: "text", text: "hi" }], key: "message-1" }], answer: { turn: "turn-3", isRepeat: true } },
+  { method: "sentTurn", args: ["session-1", "message-1"], answer: "turn-3" },
   { method: "pendingDialogs", args: ["session-1"], answer: [{ requestId: "dialog-1", kind: "confirm" }] },
   { method: "answerDialog", args: ["dialog-1", { confirmed: true }], answer: null },
   { method: "deleteSession", args: ["session-1"], answer: null },
+  { method: "requireDeletable", args: ["session-1"], answer: null },
   { method: "pendingMessages", args: ["session-1"], answer: [{ id: "m-1", delivery: "queue", text: "next", at: "2025-01-01T00:00:00Z" }] },
   { method: "removeTurn", args: ["session-1", "turn-2", { dryRun: true, restoreFiles: false }], answer: ["turn-2", "turn-3"] },
   {
@@ -67,12 +61,12 @@ function temporaryFolder(): string {
   return folder;
 }
 
-/** An engine whose operations, all but `missing`, record their calls and answer as `OPERATIONS` says. */
-function fakeEngine(calls: Call[], missing?: string): Engine {
-  const present = OPERATIONS.filter(({ method }) => method !== missing);
-  const methods = present.map(({ method, answer }) => [
+/** An engine whose operations record their calls and answer as `OPERATIONS` says; `failing` rejects. */
+function fakeEngine(calls: Call[], failing?: string): Engine {
+  const methods = OPERATIONS.map(({ method, answer }) => [
     method,
     async (...args: unknown[]) => {
+      if (method === failing) throw new EngineError("conflict", `${method} refused`);
       calls.push({ method, args });
       return answer ?? undefined;
     },
@@ -80,9 +74,9 @@ function fakeEngine(calls: Call[], missing?: string): Engine {
   return { ...Object.fromEntries(methods), close: async () => undefined } as unknown as Engine;
 }
 
-function serveBridge(calls: Call[], missing?: string, deleted: string[] = []): string {
-  const bridge = createEngineBridge({ connect: async () => fakeEngine(calls, missing) });
-  bridge.onSessionDeleted((session) => deleted.push(session));
+function serveBridge(calls: Call[], failing?: string, deleted: string[] = []): string {
+  const bridge = createEngineBridge({ connect: async () => fakeEngine(calls, failing) });
+  bridge.serveTools({ server: recordingToolServer([]), sessionDeleted: (session) => void deleted.push(session) }, { records: NO_RECORDS });
   return serve(bridge);
 }
 
@@ -93,8 +87,6 @@ function serve(bridge: EngineBridge): string {
     async fetch(request) {
       return (await bridge.handle(request, new URL(request.url))) ?? new Response("not found", { status: 404 });
     },
-    // Bun's default answer to a thrown error, without the stack trace `bun test` reports as a failure.
-    error: () => new Response("internal error", { status: 500 }),
   });
   return `http://127.0.0.1:${server.port}`;
 }
@@ -111,11 +103,11 @@ test("each operation reaches the engine with its arguments and answers the engin
   expect(calls).toEqual(OPERATIONS.map(({ method, args }) => ({ method, args })));
 });
 
-test("the deletion listener learns a session once deleteSession succeeded, and nothing when it failed", async () => {
+test("the tool host learns a session once deleteSession succeeded, and nothing when it failed", async () => {
   const deleted: string[] = [];
   const failing = serveBridge([], "deleteSession", deleted);
   const failed = await fetch(`${failing}/engine/call`, { method: "POST", body: JSON.stringify({ method: "deleteSession", args: ["session-1"] }) });
-  expect({ status: failed.status, deleted }).toEqual({ status: 500, deleted: [] });
+  expect({ status: failed.status, deleted }).toEqual({ status: 409, deleted: [] });
   server?.stop(true);
 
   const address = serveBridge([], undefined, deleted);
@@ -123,8 +115,6 @@ test("the deletion listener learns a session once deleteSession succeeded, and n
 
   expect({ status: response.status, deleted }).toEqual({ status: 200, deleted: ["session-1"] });
 });
-
-// --- Factory grants ---
 
 type FactoryCall = { action: string; params: Record<string, unknown> };
 
@@ -168,7 +158,7 @@ function sessionEngine(calls: Call[], failingMethod?: string): Engine {
 function recordingToolServer(issuedRoles: string[]): RunningToolServer {
   const grant = { mcpServer: GIGACHAD_ENTRY, bind: async () => {}, revoke: async () => {} };
   const issue = ({ role }: { role: string }) => (issuedRoles.push(role), grant);
-  return { name: "gigachad", url: "http://127.0.0.1:2", issue, revoke: async () => {}, wake: async () => {}, status: () => {}, notice: () => {}, close: async () => {} } as unknown as RunningToolServer;
+  return { name: "gigachad", url: "http://127.0.0.1:2", issue, latestGrant: () => undefined, revoke: async () => {}, wake: async () => {}, status: () => {}, notice: () => {}, close: async () => {} } as unknown as RunningToolServer;
 }
 
 function startGrantBridge(options: { failingAction?: string; failingMethod?: string } = {}) {
@@ -180,7 +170,7 @@ function startGrantBridge(options: { failingAction?: string; failingMethod?: str
   const factoryGrants = createFactoryGrants(recordingFactory(factoryCalls, options.failingAction));
   const connect = async () => sessionEngine(engineCalls, options.failingMethod);
   const bridge = createEngineBridge({ connect, rolesDirectory, globalPlaceFile: null, factoryGrants });
-  bridge.serveTools(recordingToolServer(gigachadIssues));
+  bridge.serveTools({ server: recordingToolServer(gigachadIssues) }, { records: NO_RECORDS });
   const address = serve(bridge);
   const call = async (method: string, args: unknown[]) => {
     const response = await fetch(`${address}/engine/call`, { method: "POST", body: JSON.stringify({ method, args }) });
@@ -265,7 +255,7 @@ test("a role naming a server other than gigachad or factory is refused invalid_i
   expect({ factoryCalls, engineCalls }).toEqual({ factoryCalls: [], engineCalls: [] });
 });
 
-/** Point `AGENT_FACTORY_CLI` at a script printing `stdout` and exiting `exitCode`, its arguments saved to `args.txt`. */
+/** Points `AGENT_FACTORY_CLI` at a script printing `stdout` and exiting `exitCode`, its arguments saved to `args.txt`. */
 function stubFactoryCli(stdout: string, exitCode: number): string {
   const folder = temporaryFolder();
   const script = join(folder, "factory");

@@ -1,6 +1,5 @@
-// Consumer type-check fixture, checked by `bun run types` only (never run).
-// Imports from the package name `harness-bridge` alone and proves the chain load a role, run it, await its handoff:
-// `H` is inferred from the role, and both error classes narrow by `instanceof` with exhaustive `code` unions.
+// Only type-checked, never run: proves that a consumer can load and run a role from the package's entry alone, with the
+// type of its handoff inferred.
 import {
   loadRole,
   runRole,

@@ -1,10 +1,5 @@
 // The hand-picked catalogue of connectors: remote MCP servers that the vendor of a service runs itself and that programs
-// other than a fixed list of clients may connect to. The list is plain data; `vendorConnectors` offers it as a catalogue.
-// - Take in an address only after `connectorAt` (harness-bridge) said how it signs in and the vendor's documentation
-//   does not limit who may connect
-// - A browser sign-in comes back to `http://127.0.0.1:<port>/callback`: leave out a service that refuses that address
-// - A definition holds no secret, and its address no query string
-// Used by `index.ts`.
+// other than a fixed list of clients may connect to.
 import { createHash } from "node:crypto";
 import { EngineError, parseConnector, type Connector, type ConnectorSignIn } from "harness-bridge";
 import type { CatalogueEntry, LoadedContent, WholeCatalogue } from "./types";
@@ -12,7 +7,7 @@ import type { CatalogueEntry, LoadedContent, WholeCatalogue } from "./types";
 const CATALOGUE_ID = "vendor-connectors";
 const CATALOGUE_LABEL = "Hand-picked";
 const VERSION_LENGTH = 16;
-/** Asana compares redirect addresses exactly, so the port the owner registers there must not change. */
+// Asana compares redirect addresses exactly, so the port the owner registers there must not change.
 const ASANA_CALLBACK_PORT = 33419;
 
 const NONE: ConnectorSignIn = { type: "none" };
@@ -29,6 +24,8 @@ type VendorConnector = {
   page: string;
 };
 
+// Before adding one: `connectorAt` (harness-bridge) tells how it signs in, the vendor's documentation must not limit who
+// may connect, a browser sign-in must accept `http://127.0.0.1:<port>/callback`, and no secret or query string goes in.
 const VENDOR_CONNECTORS: readonly VendorConnector[] = [
   {
     name: "notion",

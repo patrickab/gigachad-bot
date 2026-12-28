@@ -21,6 +21,7 @@ A skill is a folder with a `SKILL.md` instruction text. The library is the sourc
 ## Imports from
 
 - [`packages/harness-bridge/src/`](../src.md)
+- [`packages/harness-bridge/src/places/`](places.md)
 
 ## Imported by
 
@@ -31,17 +32,17 @@ A skill is a folder with a `SKILL.md` instruction text. The library is the sourc
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readSkill`](skills/skills.ts.md#interface-readSkill) | function | ×1 | ×1 | The skill called `name`; `EngineError` `not_found` when the library has none. Its `directory` is its folder under… | `packages/harness-bridge/src/skills/skills.ts:36-45` |
+| [`readSkill`](skills/skills.ts.md#interface-readSkill) | function | ×1 | ×1 | The skill called `name`: that of its frontmatter, else its folder's. Rejects `not_found` when the library has none.… | `packages/harness-bridge/src/skills/skills.ts:26-35` |
 
-**`readSkill`** · `packages/harness-bridge/src/skills/skills.ts:36-45` · function · ×1 files · ×1 uses
+**`readSkill`** · `packages/harness-bridge/src/skills/skills.ts:26-35` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readSkill(
   name: string,
-  library = DEFAULT_LIBRARY,
-  deployed = library === DEFAULT_LIBRARY ? DEPLOYED_LIBRARY : library,
+  library = OWNER_SKILLS_FOLDER,
+  deployed = library === OWNER_SKILLS_FOLDER ? OWNER_DEPLOYED_SKILLS_FOLDER : library,
 ): Promise<Skill>
 ```
 
-The skill called `name`; `EngineError` `not_found` when the library has none.
-Its `directory` is its folder under `deployed`, or the library's own while it is not deployed.
+The skill called `name`: that of its frontmatter, else its folder's. Rejects `not_found` when the library has none.
+`directory` is its folder below `deployed`, or the library's own while it is not deployed.

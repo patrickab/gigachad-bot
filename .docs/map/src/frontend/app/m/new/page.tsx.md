@@ -24,11 +24,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/new/page.tsx:18-20` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/new/page.tsx:17-19` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/app/m/new/page.tsx:18-20` · function · ×0 files · ×0 uses
+**`default`** · `src/frontend/app/m/new/page.tsx:17-19` · function · ×0 files · ×0 uses
 
 ```tsx
 export default function MobileNewPage()

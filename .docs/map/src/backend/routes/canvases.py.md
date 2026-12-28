@@ -6,7 +6,7 @@ Several devices can edit one canvas at once: each submits small edits identified
 
 Consumes:
 - Canvas mutation store: applies edits transactionally and replays the batches after a revision
-- The change broker's per-user subscription, which wakes a feed when a document changes
+- The change broker's per-user subscription, which wakes a feed when a document or its share link changes
 
 Provides:
 - A mutation id still in the log is not applied again
@@ -14,6 +14,7 @@ Provides:
 - A `resync` frame or event that ends a feed whose follower is below what the log still holds, instead of a partial history
 - A refused or broken-off subscription gets an `error` frame and leaves the socket's other subscriptions running
 - Reusable mutation, snapshot, follow and SSE functions that take a store or user scope instead of a request
+- A follow feed that yields an empty list first and whenever the canvas's share link changes, the moment for a guest's stream to check access again
 
 Invariants:
 - A feed replays again after subscribing, which closes the gap between the first replay and the subscription
@@ -39,6 +40,7 @@ Facts:
 - [`src/backend/sync.py`](../sync.py.md)
 - [`src/backend/websocket_origin.py`](../websocket_origin.py.md)
 - [`src/lib/content/canvas_store.py`](../../lib/content/canvas_store.py.md)
+- [`src/lib/content/share_links.py`](../../lib/content/share_links.py.md)
 - [`src/lib/storage/changes.py`](../../lib/storage/changes.py.md)
 
 ## Imported by
@@ -50,42 +52,38 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`apply_mutations`](#interface-apply_mutations) | function | ×1 | ×1 | Atomically apply unseen ID-keyed mutations; acknowledge the revision holding them. | `src/backend/routes/canvases.py:78-81` |
-| [`canvas_snapshot`](#interface-canvas_snapshot) | function | ×1 | ×1 | The canonical materialized canvas with the revision that produced it, its ink as `with_packed_points` when *packed*. | `src/backend/routes/canvases.py:84-89` |
-| [`follow_canvas`](#interface-follow_canvas) | function | ×1 | ×1 | Lists of new batches: those after ``since_revision``, then the new ones on every change to this canvas. | `src/backend/routes/canvases.py:92-123` |
-| [`stream_batches`](#interface-stream_batches) | function | ×1 | ×1 |  | `src/backend/routes/canvases.py:126-137` |
-| [`ClientFrame`](#interface-ClientFrame) | constant | ×0 | ×0 |  | `src/backend/routes/canvases.py:70` |
-| [`SubscribeFrame`](#interface-SubscribeFrame) | class | ×0 | ×0 |  | `src/backend/routes/canvases.py:58-62` |
-| [`UnsubscribeFrame`](#interface-UnsubscribeFrame) | class | ×0 | ×0 |  | `src/backend/routes/canvases.py:65-67` |
-| [`canvas_socket`](#interface-canvas_socket) | function | ×0 | ×0 | Refuse untrusted origins, the login is the one `get_user_scope` requires. | `src/backend/routes/canvases.py:191-198` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/canvases.py:53` |
-| [`read_canvas_snapshot`](#interface-read_canvas_snapshot) | function | ×0 | ×0 |  | `src/backend/routes/canvases.py:211-217` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/canvases.py:55` |
-| [`submit_mutations`](#interface-submit_mutations) | function | ×0 | ×0 |  | `src/backend/routes/canvases.py:202-207` |
+| [`apply_mutations`](#interface-apply_mutations) | function | ×1 | ×1 |  | `src/backend/routes/canvases.py:62-64` |
+| [`canvas_snapshot`](#interface-canvas_snapshot) | function | ×1 | ×1 |  | `src/backend/routes/canvases.py:67-71` |
+| [`follow_canvas`](#interface-follow_canvas) | function | ×1 | ×1 | Every batch after *since_revision*, then each new one as it is written; raises at once for a missing canvas. | `src/backend/routes/canvases.py:74-109` |
+| [`stream_batches`](#interface-stream_batches) | function | ×1 | ×1 |  | `src/backend/routes/canvases.py:112-123` |
+| [`ClientFrame`](#interface-ClientFrame) | constant | ×0 | ×0 |  | `src/backend/routes/canvases.py:54` |
+| [`SubscribeFrame`](#interface-SubscribeFrame) | class | ×0 | ×0 |  | `src/backend/routes/canvases.py:42-46` |
+| [`UnsubscribeFrame`](#interface-UnsubscribeFrame) | class | ×0 | ×0 |  | `src/backend/routes/canvases.py:49-51` |
+| [`canvas_socket`](#interface-canvas_socket) | function | ×0 | ×0 | Stream the new batches of every canvas a page follows; `id` is the client's name for one subscription. | `src/backend/routes/canvases.py:176-189` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/routes/canvases.py:37` |
+| [`read_canvas_snapshot`](#interface-read_canvas_snapshot) | function | ×0 | ×0 |  | `src/backend/routes/canvases.py:202-208` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/canvases.py:39` |
+| [`submit_mutations`](#interface-submit_mutations) | function | ×0 | ×0 |  | `src/backend/routes/canvases.py:193-198` |
 
 <a id="interface-apply_mutations"></a>
 
-**`apply_mutations`** · `src/backend/routes/canvases.py:78-81` · function · ×1 files · ×1 uses
+**`apply_mutations`** · `src/backend/routes/canvases.py:62-64` · function · ×1 files · ×1 uses
 
 ```python
 async def apply_mutations(store: CanvasMutationStore, canvas_key: str, request: CanvasMutationBatchRequest) -> dict[str, int]
 ```
 
-Atomically apply unseen ID-keyed mutations; acknowledge the revision holding them.
-
 <a id="interface-canvas_snapshot"></a>
 
-**`canvas_snapshot`** · `src/backend/routes/canvases.py:84-89` · function · ×1 files · ×1 uses
+**`canvas_snapshot`** · `src/backend/routes/canvases.py:67-71` · function · ×1 files · ×1 uses
 
 ```python
 async def canvas_snapshot(store: CanvasMutationStore, canvas_key: str, *, packed: bool = False) -> dict[str, Any]
 ```
 
-The canonical materialized canvas with the revision that produced it, its ink as `with_packed_points` when *packed*.
-
 <a id="interface-follow_canvas"></a>
 
-**`follow_canvas`** · `src/backend/routes/canvases.py:92-123` · function · ×1 files · ×1 uses
+**`follow_canvas`** · `src/backend/routes/canvases.py:74-109` · function · ×1 files · ×1 uses
 
 ```python
 async def follow_canvas(
@@ -93,14 +91,14 @@ async def follow_canvas(
 ) -> AsyncGenerator[list[CanvasBatch] | None]
 ```
 
-Lists of new batches: those after ``since_revision``, then the new ones on every change to this canvas.
+Every batch after *since_revision*, then each new one as it is written; raises at once for a missing canvas.
 
-None ends the feed: the log no longer holds every batch the follower is missing.
-The first replay runs before this returns, so a missing canvas fails the request instead of the stream.
+- A None ends the feed: the log no longer holds every batch the follower is missing, so it must load the canvas again
+- An empty list comes first, and whenever the canvas's share link changes: a guest's access is to be checked again
 
 <a id="interface-stream_batches"></a>
 
-**`stream_batches`** · `src/backend/routes/canvases.py:126-137` · function · ×1 files · ×1 uses
+**`stream_batches`** · `src/backend/routes/canvases.py:112-123` · function · ×1 files · ×1 uses
 
 ```python
 def stream_batches(updates: AsyncGenerator[list[CanvasBatch] | None]) -> EventSourceResponse
@@ -108,7 +106,7 @@ def stream_batches(updates: AsyncGenerator[list[CanvasBatch] | None]) -> EventSo
 
 <a id="interface-ClientFrame"></a>
 
-**`ClientFrame`** · `src/backend/routes/canvases.py:70` · constant · ×0 files · ×0 uses
+**`ClientFrame`** · `src/backend/routes/canvases.py:54` · constant · ×0 files · ×0 uses
 
 ```python
 ClientFrame
@@ -116,7 +114,7 @@ ClientFrame
 
 <a id="interface-SubscribeFrame"></a>
 
-**`SubscribeFrame`** · `src/backend/routes/canvases.py:58-62` · class · ×0 files · ×0 uses
+**`SubscribeFrame`** · `src/backend/routes/canvases.py:42-46` · class · ×0 files · ×0 uses
 
 ```python
 class SubscribeFrame(BaseModel)
@@ -124,7 +122,7 @@ class SubscribeFrame(BaseModel)
 
 <a id="interface-UnsubscribeFrame"></a>
 
-**`UnsubscribeFrame`** · `src/backend/routes/canvases.py:65-67` · class · ×0 files · ×0 uses
+**`UnsubscribeFrame`** · `src/backend/routes/canvases.py:49-51` · class · ×0 files · ×0 uses
 
 ```python
 class UnsubscribeFrame(BaseModel)
@@ -132,17 +130,22 @@ class UnsubscribeFrame(BaseModel)
 
 <a id="interface-canvas_socket"></a>
 
-**`canvas_socket`** · `src/backend/routes/canvases.py:191-198` · function · ×0 files · ×0 uses
+**`canvas_socket`** · `src/backend/routes/canvases.py:176-189` · function · ×0 files · ×0 uses
 
 ```python
 async def canvas_socket(websocket: WebSocket, scope: UserScope = Depends(get_user_scope)) -> None
 ```
 
-Refuse untrusted origins, the login is the one `get_user_scope` requires.
+Stream the new batches of every canvas a page follows; `id` is the client's name for one subscription.
+
+- Client frames: `SubscribeFrame` and `UnsubscribeFrame`. Any other closes the socket
+- `{type: "subscribed", id}`, then `{type: "batch", id, batch}` for every batch after `sinceRevision`, without a gap
+- `{type: "error", id, status, message}` ends one subscription: subscribe again from the last revision received
+- `{type: "resync", id}` ends it too: load the snapshot again and subscribe from its revision
 
 <a id="interface-log"></a>
 
-**`log`** · `src/backend/routes/canvases.py:53` · constant · ×0 files · ×0 uses
+**`log`** · `src/backend/routes/canvases.py:37` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -150,7 +153,7 @@ log
 
 <a id="interface-read_canvas_snapshot"></a>
 
-**`read_canvas_snapshot`** · `src/backend/routes/canvases.py:211-217` · function · ×0 files · ×0 uses
+**`read_canvas_snapshot`** · `src/backend/routes/canvases.py:202-208` · function · ×0 files · ×0 uses
 
 ```python
 async def read_canvas_snapshot(
@@ -163,7 +166,7 @@ async def read_canvas_snapshot(
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/canvases.py:55` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/canvases.py:39` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -171,7 +174,7 @@ router
 
 <a id="interface-submit_mutations"></a>
 
-**`submit_mutations`** · `src/backend/routes/canvases.py:202-207` · function · ×0 files · ×0 uses
+**`submit_mutations`** · `src/backend/routes/canvases.py:193-198` · function · ×0 files · ×0 uses
 
 ```python
 async def submit_mutations(

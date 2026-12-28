@@ -1,11 +1,5 @@
-// Which link and image addresses of a text may leave it: the last step after Streamdown's sanitizer.
-// - A text whose images load from its own folder has only its links checked (`rehypeSafeLinks`)
-// - The sanitizer has already dropped dangerous schemes, so a scheme that is left is safe for a link
-// - Document-relative addresses would resolve against the app's own page, `//host` leaves for another site: both show as blocked
-// - An `<a id>` or `<a name>` without `href` is a jump target (anchors.ts), not a link, whatever it holds: no address is left to block,
-//   also where the sanitizer dropped a dangerous one
-// - Only what is listed as safe passes: an address nobody thought of is blocked
-// - Replaces Streamdown's rehype-harden, which copies the whole tree on every parse and lets document-relative addresses through
+// Decides which link and image addresses of a rendered text are safe and shows the others as blocked.
+// Must run after Streamdown's sanitizer, which drops dangerous schemes such as `javascript:`.
 
 import type { HastNode } from "@/components/content/markdown/hast"
 
@@ -22,6 +16,7 @@ const BLOCKED_IMAGE_CLASS = "inline-block bg-gray-200 dark:bg-gray-700 text-gray
 
 const asBrowserReads = (address: unknown) => typeof address === "string" ? address.replace(IGNORED_WHITESPACE, "") : ""
 
+/** A document-relative address is not safe: it would resolve against the app's own page. */
 function isSafeLink(href: unknown): boolean {
   const address = asBrowserReads(href)
   return SCHEME.test(address) || ROOT_RELATIVE.test(address) || address.startsWith("#")
@@ -32,7 +27,7 @@ function isSafeImage(src: unknown): boolean {
   return IMAGE_SCHEME.test(address) || ROOT_RELATIVE.test(address) || address === INCOMPLETE_IMAGE
 }
 
-/** Whether every image of a `srcset` (`address size, address size`) is safe. */
+/** `srcSet` is `address size, address size`. */
 function isSafeImageSet(srcSet: unknown): boolean {
   return String(srcSet).split(",").every((image) => isSafeImage(image.trim().split(/\s/)[0]))
 }

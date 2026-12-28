@@ -21,6 +21,7 @@ Facts:
 - An untracked file is not in the map until git's index holds it
 - `!pattern` cannot bring back a test file or a `.docs/` file: those are excluded by code
 - A folder is listed as excluded when all its files are
+- A read of the working tree records the git index (also of a linked worktree) and the repository's ignore file as read, which is how a kept snapshot notices a changed file list
 
 ## Directory
 
@@ -29,13 +30,13 @@ Facts:
 ## Imports
 
 - [`packages/memory-store/ts/repo_map/analysis/languages/unit.ts`](../analysis/languages/unit.ts.md)
+- [`packages/memory-store/ts/repo_map/file-reads.ts`](../file-reads.ts.md)
 - [`packages/memory-store/ts/repo_map/git.ts`](../git.ts.md)
 
 ## Imported by
 
 - [`packages/memory-store/ts/repo_map/affected-tests.ts`](../affected-tests.ts.md)
 - [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
-- [`packages/memory-store/ts/repo_map/notes/kept-snapshot.ts`](../notes/kept-snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](../notes/read.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/snapshot.ts`](../notes/snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/pages/page.ts`](../pages/page.ts.md)
@@ -44,56 +45,47 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModuleTree`](#interface-ModuleTree) | interface | ×3 | ×11 |  | `packages/memory-store/ts/repo_map/module-map/tree.ts:40-43` |
-| [`readTree`](#interface-readTree) | function | ×3 | ×3 | Read the whole repository's module tree from the index. | `packages/memory-store/ts/repo_map/module-map/tree.ts:84-89` |
-| [`readTreeAt`](#interface-readTreeAt) | function | ×3 | ×3 | The module tree of `commit`: the rule of readTree on the tree and the .repomapignore of that commit. | `packages/memory-store/ts/repo_map/module-map/tree.ts:100-106` |
-| [`IGNORE_FILE_NAME`](#interface-IGNORE_FILE_NAME) | constant | ×1 | ×1 | The repository's own ignore file, in its root. | `packages/memory-store/ts/repo_map/module-map/tree.ts:22` |
-| [`isRenderedPath`](#interface-isRenderedPath) | function | ×1 | ×0 | Whether the repository-relative POSIX `path` is a file the map render writes at its default location. | `packages/memory-store/ts/repo_map/module-map/tree.ts:31-33` |
-| [`isTestFile`](#interface-isTestFile) | function | ×1 | ×2 | Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder. | `packages/memory-store/ts/repo_map/module-map/tree.ts:61-67` |
-| [`readGraphFiles`](#interface-readGraphFiles) | function | ×1 | ×1 | Every file of the index minus `.docs/` files and what the repository's .repomapignore excludes, test files included,… | `packages/memory-store/ts/repo_map/module-map/tree.ts:92-97` |
-| [`isDocumentationPath`](#interface-isDocumentationPath) | function | ×0 | ×0 | Whether the repository-relative POSIX `path` lies under the root's `.docs/` folder. | `packages/memory-store/ts/repo_map/module-map/tree.ts:36-38` |
+| [`ModuleTree`](#interface-ModuleTree) | interface | ×3 | ×11 | Root-relative sorted paths; a folder ends in "/". | `packages/memory-store/ts/repo_map/module-map/tree.ts:32-36` |
+| [`readTreeAt`](#interface-readTreeAt) | function | ×3 | ×3 | The module tree of the files of `commit`, by the `.repomapignore` of that commit. | `packages/memory-store/ts/repo_map/module-map/tree.ts:106-112` |
+| [`readTree`](#interface-readTree) | function | ×2 | ×2 | The module tree of the files in the index. | `packages/memory-store/ts/repo_map/module-map/tree.ts:86-92` |
+| [`isRenderedPath`](#interface-isRenderedPath) | function | ×1 | ×0 | Whether the repository-relative POSIX `path` is a file the map render writes at its default location. | `packages/memory-store/ts/repo_map/module-map/tree.ts:22-24` |
+| [`isTestFile`](#interface-isTestFile) | function | ×1 | ×2 | Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py`, or inside a test folder. | `packages/memory-store/ts/repo_map/module-map/tree.ts:64-70` |
+| [`readGraphFiles`](#interface-readGraphFiles) | function | ×1 | ×1 | The files of the import graph, sorted: test files are kept and the default ignore list is not applied, since a test can… | `packages/memory-store/ts/repo_map/module-map/tree.ts:98-103` |
+| [`isDocumentationPath`](#interface-isDocumentationPath) | function | ×0 | ×0 | Whether the repository-relative POSIX `path` lies under the root's `.docs/` folder. | `packages/memory-store/ts/repo_map/module-map/tree.ts:27-29` |
 
 <a id="interface-ModuleTree"></a>
 
-**`ModuleTree`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:40-43` · interface · ×3 files · ×11 uses
+**`ModuleTree`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:32-36` · interface · ×3 files · ×11 uses
 
 ```ts
 export interface ModuleTree
 ```
 
-<a id="interface-readTree"></a>
-
-**`readTree`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:84-89` · function · ×3 files · ×3 uses
-
-```ts
-export async function readTree(repositoryDir: string): Promise<ModuleTree>
-```
-
-Read the whole repository's module tree from the index.
+Root-relative sorted paths; a folder ends in "/".
 
 <a id="interface-readTreeAt"></a>
 
-**`readTreeAt`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:100-106` · function · ×3 files · ×3 uses
+**`readTreeAt`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:106-112` · function · ×3 files · ×3 uses
 
 ```ts
 export async function readTreeAt(repositoryDir: string, commit: string): Promise<ModuleTree>
 ```
 
-The module tree of `commit`: the rule of readTree on the tree and the .repomapignore of that commit.
+The module tree of the files of `commit`, by the `.repomapignore` of that commit.
 
-<a id="interface-IGNORE_FILE_NAME"></a>
+<a id="interface-readTree"></a>
 
-**`IGNORE_FILE_NAME`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:22` · constant · ×1 files · ×1 uses
+**`readTree`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:86-92` · function · ×2 files · ×2 uses
 
 ```ts
-export const IGNORE_FILE_NAME
+export async function readTree(repositoryDir: string): Promise<ModuleTree>
 ```
 
-The repository's own ignore file, in its root.
+The module tree of the files in the index.
 
 <a id="interface-isRenderedPath"></a>
 
-**`isRenderedPath`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:31-33` · function · ×1 files · ×0 uses
+**`isRenderedPath`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:22-24` · function · ×1 files · ×0 uses
 
 ```ts
 export function isRenderedPath(path: string): boolean
@@ -103,7 +95,7 @@ Whether the repository-relative POSIX `path` is a file the map render writes at 
 
 <a id="interface-isTestFile"></a>
 
-**`isTestFile`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:61-67` · function · ×1 files · ×2 uses
+**`isTestFile`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:64-70` · function · ×1 files · ×2 uses
 
 ```ts
 export function isTestFile(file: string): boolean
@@ -113,17 +105,18 @@ Whether `file` is a test: named `*.test.*`, `*.spec.*`, `*_test.*` or `test_*.py
 
 <a id="interface-readGraphFiles"></a>
 
-**`readGraphFiles`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:92-97` · function · ×1 files · ×1 uses
+**`readGraphFiles`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:98-103` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readGraphFiles(repositoryDir: string): Promise<string[]>
 ```
 
-Every file of the index minus `.docs/` files and what the repository's .repomapignore excludes, test files included, sorted.
+The files of the import graph, sorted: test files are kept and the default ignore list is not applied, since a test can
+reach code through a fixture or a generated file.
 
 <a id="interface-isDocumentationPath"></a>
 
-**`isDocumentationPath`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:36-38` · function · ×0 files · ×0 uses
+**`isDocumentationPath`** · `packages/memory-store/ts/repo_map/module-map/tree.ts:27-29` · function · ×0 files · ×0 uses
 
 ```ts
 export function isDocumentationPath(path: string): boolean

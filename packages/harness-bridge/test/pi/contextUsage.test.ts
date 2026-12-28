@@ -1,6 +1,3 @@
-// Context usage of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs: zero
-// used tokens before any turn and the last assistant usage after one, in a breakdown whose parts are sized from the
-// session's stored definition and add up to the used tokens, the same once the service restarted and no Pi process runs.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -10,17 +7,17 @@ import type {
   AgentDefinition,
   ContextBreakdown,
   Engine,
-  HarnessId,
   ModelId,
   SessionId,
   TokenCount,
 } from "harness-bridge";
 
 import { stopService } from "../../src/pi/client";
-import { FAKE_PI_MESSAGE_USAGE, FAKE_PI_MODEL, reply } from "../support/fakePi";
+import { breakdownOf, readPiContextUsage } from "../../src/pi/contextBreakdown";
+import { FAKE_PI_MESSAGE_USAGE, FAKE_PI_MODEL, fakePiPrompt, reply, reportContextUsage } from "../support/fakePi";
 import { connectQuietPi } from "../support/quietService";
+import { createFakeSession } from "../support/piSessions";
 
-const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const CONTEXT_FILE_CONTENT = "Answer briefly.\n";
 const CHARACTERS_PER_TOKEN = 4;
@@ -50,7 +47,7 @@ afterAll(async () => {
 });
 
 async function newSession(agent: AgentDefinition): Promise<SessionId> {
-  return (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace })).id;
+  return createFakeSession(engine, { agent, workspace });
 }
 
 function estimated(characters: number): TokenCount {
@@ -93,7 +90,6 @@ function expectedParts(agent: AgentDefinition) {
   };
 }
 
-/** The parts add up as the contract says: rows within their part, the conversation the used tokens' remainder. */
 function expectAddsUp(breakdown: ContextBreakdown): void {
   const parts = [breakdown.systemPrompt, ...breakdown.contextFiles, breakdown.builtinTools, ...breakdown.mcpServers];
   expect(breakdown.conversation.tokens).toBe(Math.max(0, breakdown.usedTokens - sumOfTokens(parts)));
@@ -108,6 +104,44 @@ test("a server whose tools are found on demand counts its name and description a
   const { mcpServers } = await engine.contextBreakdown(session);
 
   expect(mcpServers).toEqual([{ name: server.name, ...estimated((server.name + server.description).length) }]);
+});
+
+test("the context files' share of the reported preamble is split over them by size and counted once", () => {
+  const items = [{ name: "preamble", chars: 400 }];
+  const categories = [{ id: "system", tokens: 200, chars: 400, items }];
+  const report = readPiContextUsage([JSON.stringify({ type: "context_usage", version: 1, breakdown: { categories } })]);
+  const contextFiles = [
+    { path: "/small.md", block: "s".repeat(40) },
+    { path: "/large.md", block: "l".repeat(120) },
+  ];
+  const definition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles };
+
+  const breakdown = breakdownOf({ usedTokens: 200, windowTokens: null }, definition, report, []);
+
+  expect(breakdown).toMatchObject({
+    systemPrompt: { tokens: 120, estimated: false },
+    contextFiles: [
+      { path: "/small.md", tokens: 20, estimated: false },
+      { path: "/large.md", tokens: 60, estimated: false },
+    ],
+    conversation: { tokens: 0 },
+  });
+});
+
+test("a session without a definition shows the files Pi loaded itself, by path", () => {
+  const categories = [
+    { id: "system", tokens: 10, chars: 40, items: [{ name: "(untagged)", chars: 40 }] },
+    { id: "contextFiles", tokens: 6, chars: 24, items: [{ name: "/home/AGENTS.md", chars: 24 }] },
+  ];
+  const report = readPiContextUsage([JSON.stringify({ type: "context_usage", version: 1, breakdown: { categories } })]);
+
+  const breakdown = breakdownOf({ usedTokens: 20, windowTokens: null }, undefined, report, []);
+
+  expect(breakdown).toMatchObject({
+    systemPrompt: { tokens: 10, estimated: false },
+    contextFiles: [{ path: "/home/AGENTS.md", tokens: 6, estimated: false }],
+    conversation: { tokens: 4 },
+  });
 });
 
 test("the breakdown sizes the stored definition's parts, before and after a turn, also with no Pi process", async () => {

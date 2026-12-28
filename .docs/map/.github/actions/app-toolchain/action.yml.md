@@ -1,6 +1,6 @@
 # `.github/actions/app-toolchain/action.yml`
 
-What each app build of .github/workflows/desktop.yml needs beside its system packages: Rust and the Tauri CLI in the…
+Sets up one app build: system packages, Rust and the Tauri CLI as src/desktop/mise.toml pins them, the crate cache and…
 
 ## Directory
 

@@ -1,14 +1,6 @@
-"""Still images of visuals: a Plotly figure as the PNG an agent checks it by or the PDF for a LaTeX document, a diagram as such a PDF.
+"""Still images of plots and diagrams, drawn in Chrome: PNG for the agent that drew a plot, PDF for a LaTeX document.
 
-- Consumes the figure as JSON, Chrome (`BROWSER_PATH`, else the one agent-browser installed) and the frontend's MathJax
-- Provides `render`, `draft` for the agent that drew the figure, `print_diagram` for an SVG the app has drawn, and `file_stem`,
-  what to call the file
-- A draft's image also holds small pictures of the plot at other positions of its slider, which its agent cannot move
-- A plot's look is the app's light theme on white, whatever theme the user has
-  (`src/frontend/components/content/plotTheme.ts` themes the live plot)
-- Chrome draws the figure in a page with the app's own font and MathJax and photographs or prints it. Not Kaleido: it exports
-  through an SVG image, which sees no font of its page, and without a network formulas stay `$…$` text silently
-- Each image starts a Chrome of its own, about 1 s; one at a time, so that several agents do not take the cores
+They have the app's light theme on white, whatever theme the user has.
 """
 
 from __future__ import annotations
@@ -27,12 +19,11 @@ import tempfile
 from typing import TYPE_CHECKING, Any, Literal
 import unicodedata
 
+import choreographer
 import plotly
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
-
-    import choreographer
 
 ImageFormat = Literal["png", "pdf"]
 
@@ -49,7 +40,7 @@ _CLOSE_SECONDS = 5
 _CSS_PIXELS_PER_INCH = 96
 # Chrome prints no page beyond 200 inches.
 MAX_PRINT_PIXELS = 19_200
-# The width a plot has in a chat, so that a crowded label shows in the image too.
+# As wide as a plot in a chat, so that a crowded label shows in the image too.
 _WIDTH = 760
 # Both sizes stand in the description of show_plot too: `DRAWING_WIDTH` and `ROW_HEIGHT` in genai-host/src/tools/plot.ts.
 _ROW_HEIGHT = 456
@@ -57,12 +48,11 @@ _MAX_ROWS = 6
 _PNG_SCALE = 1.5
 _CAPTION_HEIGHT = 24
 # Pixels by which two texts' boxes, which hold some air, may overlap unseen.
-_TOUCHING = 4
+_UNSEEN_OVERLAP = 4
 _MAX_NAMED_TEXT = 40
 _MAX_NOTES = 6
 _MAX_NAMED_OTHERS = 5
-# Labels of points and bars compared with the other texts: a drawing with more is crowded either way.
-# All pairs of thousands would take too long.
+# Labels of points and bars compared with the other texts: all pairs of thousands would take too long.
 _MAX_DATA_LABELS = 500
 # A figure that takes longer to draw is not drawn again at other slider positions: its image would exceed the time limit.
 _SLOW_DRAWING_MS = 4_000
@@ -71,22 +61,22 @@ _MAX_STEM_LENGTH = 60
 _INK = "#2b2926"
 _GRID = "#e1dfda"
 _FONT = "Outfit, system-ui, sans-serif"
-# `LIGHT_COLORWAY` of plotTheme.ts as hex.
+# The light theme's trace colors, `COLORWAY_HUES` in src/frontend/components/content/plotTheme.ts, as hex.
 _COLORWAY = ["#1f6cb0", "#a74541", "#1d7d3e", "#894d97", "#007d86", "#9d5300"]
 _AXIS = re.compile(r"[xy]axis\d*")
 _SCENE = re.compile(r"scene\d*")
 _SIZING = {"autosize", "height", "width"}
 
-# One worker draws one image at a time; the threads other requests share stay free while drawings wait.
+# One Chrome at a time, so that several agents do not take the cores, and no thread that other requests share.
 _drawing = ThreadPoolExecutor(max_workers=1, thread_name_prefix="plot-image")
 
 
 class PlotImageFailed(Exception):
-    """The figure could not be drawn as an image; the message says why."""
+    """The image could not be drawn. The message says why."""
 
 
 class FigureNotDrawable(PlotImageFailed):
-    """Plotly itself fails on the figure, so the user would see no plot either; the message is for the script's author."""
+    """Plotly itself fails on the figure, so the user would see no plot either. The message is for the script's author."""
 
 
 # Starts the message of an error that Plotly throws on a figure, as opposed to one of the page around it.
@@ -164,13 +154,13 @@ _PLOT_PAGE = f"""<!doctype html><meta charset="utf-8">{_STYLES}
     texts.forEach((one, index) => {{
       const {{ left, right, top, bottom }} = one.box
       const cut = Math.max(frame.left - left, right - frame.right, frame.top - top, bottom - frame.bottom)
-      if (cut > {_TOUCHING}) cutOff.add(one.name)
+      if (cut > {_UNSEEN_OVERLAP}) cutOff.add(one.name)
       for (const other of texts.slice(index + 1)) {{
         // Boxes of slanted tick labels overlap where the labels do not
         if (one.tick && other.tick) continue
         const across = Math.min(right, other.box.right) - Math.max(left, other.box.left)
         const down = Math.min(bottom, other.box.bottom) - Math.max(top, other.box.top)
-        if (Math.min(across, down) > {_TOUCHING}) pairs.push([one.name, other.name])
+        if (Math.min(across, down) > {_UNSEEN_OVERLAP}) pairs.push([one.name, other.name])
       }}
     }})
     const notes = cutOff.size ? [`${{listed([...cutOff])}} ${{cutOff.size > 1 ? "are" : "is"}} cut off at the edge.`] : []
@@ -267,12 +257,11 @@ def file_stem(name: str) -> str:
 
 
 async def render(figure: dict[str, Any], image_format: ImageFormat) -> bytes:
-    """*figure* as an image of *image_format*."""
     return await asyncio.get_running_loop().run_in_executor(_drawing, _render, figure, image_format)
 
 
 async def draft(figure: dict[str, Any]) -> tuple[bytes, list[str]]:
-    """*figure* as a PNG for the agent that drew it, with other slider positions below, and what a reader could not read in it."""
+    """*figure* as a PNG, with small pictures of other slider positions below, and notes on texts that overlap or are cut off."""
     return await asyncio.get_running_loop().run_in_executor(_drawing, _draft, figure)
 
 
@@ -313,7 +302,7 @@ def _draw(figure: dict[str, Any], function: str, image_format: ImageFormat, *arg
 
 
 def _mixed_data(traces: list[Any]) -> list[str]:
-    """Names the data that mixes numbers and lists, which Python's Plotly lets pass and the browser's fails on."""
+    """A hint for each axis whose data mixes numbers and lists: Python's Plotly lets that pass, the browser's fails on it."""
     return [
         f"data[{index}].{axis} mixes numbers and lists: make it one flat list of numbers."
         for index, trace in enumerate(traces)
@@ -325,9 +314,9 @@ def _mixed_data(traces: list[Any]) -> list[str]:
 
 
 def _photograph(html: str, expression: str, image_format: ImageFormat, size: tuple[int, int]) -> tuple[bytes, Any]:
-    """The page *html* as an image of *size* in CSS pixels, once the script *expression* has run in it, and its answer.
+    """Run the script *expression* in the page *html*; return the page as an image and what the script returned.
 
-    An answer with a `height` replaces that of *size*.
+    The image has *size* in CSS pixels. A `height` in what the script returned replaces that of *size*.
     """
 
     async def draw() -> tuple[bytes, Any]:
@@ -362,9 +351,6 @@ def _photograph(html: str, expression: str, image_format: ImageFormat, size: tup
 @asynccontextmanager
 async def _chrome() -> AsyncIterator[choreographer.Browser]:
     """A Chrome that is gone afterwards, also when it never started or no longer answers: it would block later drawings."""
-    # Here, so that an environment without it only lacks images: at the top it would keep the backend from starting
-    import choreographer
-
     browser = choreographer.Browser(path=_browser(), headless=True)
     try:
         await browser.open()
@@ -414,7 +400,7 @@ def _dict(value: object) -> dict[str, Any]:
 
 
 def _rows(layout: dict[str, Any]) -> int:
-    """How many rows of subplots the figure has."""
+    """The figure's rows of subplots, at most `_MAX_ROWS`."""
     rows = _dict(layout.get("grid")).get("rows")
     if isinstance(rows, int) and rows > 0:
         return min(rows, _MAX_ROWS)

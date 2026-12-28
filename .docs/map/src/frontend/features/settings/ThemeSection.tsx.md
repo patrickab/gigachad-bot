@@ -1,6 +1,6 @@
 # `src/frontend/features/settings/ThemeSection.tsx`
 
-The settings menu's theme section: presets, accent and surface levels, shown on the whole app while they change.
+The settings menu's theme section: presets, accent and surface levels, shown on the whole app while they change. A…
 
 ## Directory
 
@@ -24,11 +24,11 @@ The settings menu's theme section: presets, accent and surface levels, shown on 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThemeSection`](#interface-ThemeSection) | function | ×1 | ×1 |  | `src/frontend/features/settings/ThemeSection.tsx:159-231` |
+| [`ThemeSection`](#interface-ThemeSection) | function | ×1 | ×1 |  | `src/frontend/features/settings/ThemeSection.tsx:154-225` |
 
 <a id="interface-ThemeSection"></a>
 
-**`ThemeSection`** · `src/frontend/features/settings/ThemeSection.tsx:159-231` · function · ×1 files · ×1 uses
+**`ThemeSection`** · `src/frontend/features/settings/ThemeSection.tsx:154-225` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThemeSection()

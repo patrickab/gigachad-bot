@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/panel/setup/setupValues.ts`
 
-The setup form's values: what a field shows for the file's value and what it sends when changed.
+What a field of the setup form shows for the file's value, and what it sends when changed.
 
 ## Directory
 
@@ -19,36 +19,34 @@ The setup form's values: what a field shows for the file's value and what it sen
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FieldInput`](#interface-FieldInput) | type | ×1 | ×3 | What the user entered: text for typed fields, the value itself for switches and picks. | `src/frontend/features/factory/panel/setup/setupValues.ts:6` |
-| [`changeOf`](#interface-changeOf) | function | ×1 | ×1 | The change `input` makes to the file; an emptied field takes its key out, so its default holds again. | `src/frontend/features/factory/panel/setup/setupValues.ts:32-45` |
-| [`fieldKey`](#interface-fieldKey) | constant | ×1 | ×5 |  | `src/frontend/features/factory/panel/setup/setupValues.ts:8` |
-| [`isTooComplex`](#interface-isTooComplex) | function | ×1 | ×1 | Commands a line cannot hold, or a hand-written value that is none, are left to the file. | `src/frontend/features/factory/panel/setup/setupValues.ts:15-17` |
-| [`shownInput`](#interface-shownInput) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/setupValues.ts:19-29` |
-| [`valueAt`](#interface-valueAt) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/setupValues.ts:10-12` |
+| [`FieldInput`](#interface-FieldInput) | type | ×1 | ×3 |  | `src/frontend/features/factory/panel/setup/setupValues.ts:5` |
+| [`changeOf`](#interface-changeOf) | function | ×1 | ×1 | An emptied field takes its key out of the file, so its default holds again. | `src/frontend/features/factory/panel/setup/setupValues.ts:31-44` |
+| [`fieldKey`](#interface-fieldKey) | constant | ×1 | ×5 |  | `src/frontend/features/factory/panel/setup/setupValues.ts:7` |
+| [`isTooComplex`](#interface-isTooComplex) | function | ×1 | ×1 | Whether a commands field holds a value that lines of text cannot show. | `src/frontend/features/factory/panel/setup/setupValues.ts:14-16` |
+| [`shownInput`](#interface-shownInput) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/setupValues.ts:18-28` |
+| [`valueAt`](#interface-valueAt) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/setupValues.ts:9-11` |
 
 <a id="interface-FieldInput"></a>
 
-**`FieldInput`** · `src/frontend/features/factory/panel/setup/setupValues.ts:6` · type · ×1 files · ×3 uses
+**`FieldInput`** · `src/frontend/features/factory/panel/setup/setupValues.ts:5` · type · ×1 files · ×3 uses
 
 ```ts
 export type FieldInput
 ```
 
-What the user entered: text for typed fields, the value itself for switches and picks.
-
 <a id="interface-changeOf"></a>
 
-**`changeOf`** · `src/frontend/features/factory/panel/setup/setupValues.ts:32-45` · function · ×1 files · ×1 uses
+**`changeOf`** · `src/frontend/features/factory/panel/setup/setupValues.ts:31-44` · function · ×1 files · ×1 uses
 
 ```ts
 export function changeOf(field: ShownField, input: FieldInput): FormChange
 ```
 
-The change `input` makes to the file; an emptied field takes its key out, so its default holds again.
+An emptied field takes its key out of the file, so its default holds again.
 
 <a id="interface-fieldKey"></a>
 
-**`fieldKey`** · `src/frontend/features/factory/panel/setup/setupValues.ts:8` · constant · ×1 files · ×5 uses
+**`fieldKey`** · `src/frontend/features/factory/panel/setup/setupValues.ts:7` · constant · ×1 files · ×5 uses
 
 ```ts
 export const fieldKey
@@ -56,17 +54,17 @@ export const fieldKey
 
 <a id="interface-isTooComplex"></a>
 
-**`isTooComplex`** · `src/frontend/features/factory/panel/setup/setupValues.ts:15-17` · function · ×1 files · ×1 uses
+**`isTooComplex`** · `src/frontend/features/factory/panel/setup/setupValues.ts:14-16` · function · ×1 files · ×1 uses
 
 ```ts
 export function isTooComplex(field: ShownField, value: unknown): boolean
 ```
 
-Commands a line cannot hold, or a hand-written value that is none, are left to the file.
+Whether a commands field holds a value that lines of text cannot show.
 
 <a id="interface-shownInput"></a>
 
-**`shownInput`** · `src/frontend/features/factory/panel/setup/setupValues.ts:19-29` · function · ×1 files · ×1 uses
+**`shownInput`** · `src/frontend/features/factory/panel/setup/setupValues.ts:18-28` · function · ×1 files · ×1 uses
 
 ```ts
 export function shownInput(form: ConfigForm, field: ShownField): FieldInput
@@ -74,7 +72,7 @@ export function shownInput(form: ConfigForm, field: ShownField): FieldInput
 
 <a id="interface-valueAt"></a>
 
-**`valueAt`** · `src/frontend/features/factory/panel/setup/setupValues.ts:10-12` · function · ×1 files · ×1 uses
+**`valueAt`** · `src/frontend/features/factory/panel/setup/setupValues.ts:9-11` · function · ×1 files · ×1 uses
 
 ```ts
 export function valueAt(form: ConfigForm, path: readonly string[]): unknown

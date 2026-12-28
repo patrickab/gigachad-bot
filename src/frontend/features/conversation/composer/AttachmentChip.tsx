@@ -1,4 +1,4 @@
-// The attachment chips above the message box: the draft's own and those of earlier messages, which can be switched off.
+// The attachment chips above the message box: the draft's own and those of earlier messages, which can be taken out of context.
 "use client"
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
@@ -9,29 +9,20 @@ import { AttachmentIcon } from "@/features/conversation/preview/AttachmentView"
 import { useAttachmentHoverCard } from "@/features/conversation/preview/AttachmentHoverCard"
 import { useAttachmentLabel } from "@/features/conversation/useAttachmentLabel"
 
-/** Attachment of an earlier message, still part of the chat's context unless switched inactive. */
+/** Attachment of an earlier message, part of the chat's context while it is active. */
 export interface ContextAttachment {
   messageIndex: number
   attachment: Attachment
 }
 
-/** The pill every composer chip is drawn as, `group/chip` reveals its remove button on hover. */
 export const CHIP_CLASS = "group/chip inline-flex max-w-56 items-center gap-1 rounded-xl border border-divider-strong/50 bg-surface-elevated py-1 pl-1.5 pr-1 text-xs transition-opacity"
 export const CHIP_BUTTON_CLASS = "shrink-0 rounded p-0.5 transition-colors"
-/** A chip's remove button, shown on hover or keyboard focus. */
 export const CHIP_REMOVE_CLASS = cn(CHIP_BUTTON_CLASS, "text-ink-faint opacity-0 hover:text-danger focus-visible:opacity-100 group-hover/chip:opacity-100")
 
-/**
- * One attachment pill above the composer.
- *
- * - Name opens the full preview, hovering it peeks first; without `onToggleActive` the icon belongs to it
- * - Else the icon switches the attachment in and out of context; inactive chips are faded
- * - `uploading` shows a spinner in place of the icon, a reference whose file is gone (`missing`) a red crossed-out file
- */
+/** One attachment: its name opens the preview and peeks on hover, its icon switches it in and out of context where `onToggleActive` is given. */
 export function AttachmentChip({ attachment, uploading, onOpen, onRemove, onToggleActive }: {
   attachment: Attachment
   uploading?: boolean
-  /** Absent while uploading: there is only the peek then. */
   onOpen?: () => void
   onRemove: () => void
   onToggleActive?: () => void
@@ -85,15 +76,10 @@ export function AttachmentChip({ attachment, uploading, onOpen, onRemove, onTogg
   )
 }
 
-/** Grace period to move the pointer from the "+N" pill into its popover. */
+/** Time to move the pointer from the "+N" pill into its popover. */
 const POPOVER_HIDE_DELAY_MS = 150
 
-/**
- * "+N" pill that gathers the attachments out of context; hovering or focusing it opens a popover of their chips.
- *
- * - Hovering a chip in the popover peeks at it like any chip, the popover stays open while the pointer is on that card
- * - `children` are the chips
- */
+/** "+N" pill of the attachments out of context; hovering or focusing it shows their chips, the `children`. */
 export function InactiveAttachments({ count, children }: { count: number; children: ReactNode }) {
   const [open, setOpen] = useState(false)
   const hideTimer = useRef<number | undefined>(undefined)

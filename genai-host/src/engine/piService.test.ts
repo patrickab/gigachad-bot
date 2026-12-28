@@ -1,8 +1,4 @@
-/**
- * The keeper of the Pi engine service (`piService.ts`) over a fake service and a pause the test ends: it brings a
- * crashed service back, repeats a failed connect and reports ready once. Only the replacement of outdated sources runs
- * on a real service, in a throwaway agent dir and without Pi.
- */
+/** The keeper of the Pi engine service: over a fake service, except the replacement of outdated sources. */
 import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -23,7 +19,6 @@ afterEach(() => {
   consoleError.mockRestore();
 });
 
-/** Stands in for the service: a connect starts it when it is down, as `connectPi` does, unless `canStart` is false. */
 class FakeService {
   isRunning = false;
   canStart = true;
@@ -43,7 +38,7 @@ class FakeService {
   }
 }
 
-/** Runs the keeper for one round per entry of `afterRounds`, each called in the pause after its round; answers how often it reported ready. */
+/** Runs one keeper round per entry of `afterRounds`; answers how often the keeper reported ready. */
 async function runKeeper(service: Pick<KeeperOptions, "connect">, afterRounds: ((readyReports: number) => void)[]): Promise<number> {
   let readyReports = 0;
   const remaining = [...afterRounds];

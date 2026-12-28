@@ -1,9 +1,3 @@
-"""Tests of the file watch socket: which changes on disk it reports and which paths it refuses.
-
-"Nothing more is reported" needs no waiting: each watch set holds marker files. A watch reports changes in their order and
-one batch sorted by path, so a reported marker (`zz-…`, sorted last) shows that all before it has been reported too.
-"""
-
 import asyncio
 from collections.abc import AsyncIterator, Iterator, Sequence
 import contextlib
@@ -25,9 +19,10 @@ from tests.support.file_roots import mounted_roots
 from tests.support.routes import route_client
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
-# Longer than the debounce plus the watcher's polling step and its jitter on a busy host (up to ~0.3 s),
-# so a silence this long means nothing more is coming.
+# Longer than the debounce and the watcher's polling on a busy host. Only for what no marker can show: a watch of an
+# old set that still runs, and watchers without a `Socket`
 QUIET = 0.8
+# A watch reports in order and a batch sorted by path. So once a marker, sorted last, is reported, all before it was too
 MARKER_PREFIX = "zz-"
 MARKERS_PER_WATCH_SET = 5
 MARKER_REWRITE_SECONDS = 0.2
@@ -46,7 +41,7 @@ def vault(tmp_path) -> Path:
 
 
 class Socket:
-    """A websocket client of the route's app that runs on the test's loop, so the test sees the tasks the route leaves behind."""
+    """A client of the watch route on the test's own loop, so that tests see the tasks the route leaves behind."""
 
     def __init__(self, roots: FileRoots, *, origin: str | None = "http://localhost:2999") -> None:
         app = route_client(file_watch_route.router, overrides={get_file_roots: roots}).app
@@ -89,7 +84,7 @@ class Socket:
         return json.loads(message["text"])
 
     async def collect(self) -> list[dict]:
-        """The JSON frames for everything that changed before this call, those of the markers left out."""
+        """The frames for everything that changed before this call, without those of the markers."""
         return await self._collect_until_reported({str(next(markers)) for markers in self._markers})
 
     async def _collect_until_reported(self, missing: set[str]) -> list[dict]:
@@ -110,7 +105,7 @@ class Socket:
         self, files: Sequence[Path] = (), folders: Sequence[Path] = (), *,
         refused_files: Sequence[Path | str] = (), refused_folders: Sequence[Path | str] = (),
     ) -> list[dict]:
-        """Replace the watch set and wait until its watches run, answering what the route sent back."""
+        """Replace the watch set, wait until its watches run and return what the route sent back."""
         numbers = list(itertools.islice(self._marker_numbers, MARKERS_PER_WATCH_SET))
         # Build output, which the watch of a folder around it skips: only the watch of the files reports it
         file_markers = [files[0].parent / f"{MARKER_PREFIX}{number}.view.pdf" for number in numbers] if files else []
@@ -119,7 +114,7 @@ class Socket:
         watched_files = [str(file) for file in (*refused_files, *files, *file_markers)]
         watched_folders = [str(folder) for folder in (*refused_folders, *folders)]
         self.send(json.dumps({"type": "watch", "files": watched_files, "folders": watched_folders}))
-        # Every file is reported once when it is new in the set, so all file markers are awaited: none is left for `collect`
+        # New files are reported once by themselves: awaiting all file markers leaves none for `collect`
         first_folder_markers = [str(next(iter(markers))) for markers in folder_markers]
         return await self._collect_until_reported({*map(str, file_markers), *first_folder_markers})
 
@@ -129,7 +124,7 @@ def watch_threads() -> list[threading.Thread]:
 
 
 async def all_watches_ended() -> None:
-    # A stopped thread can take a moment to end on a loaded machine (test suites running side by side).
+    # A stopped thread can take a moment to end on a busy host
     for _ in range(50):
         await asyncio.sleep(0.1)
         if not watch_threads():
@@ -139,7 +134,7 @@ async def all_watches_ended() -> None:
 
 @contextlib.asynccontextmanager
 async def running_watcher() -> AsyncIterator[tuple[FileWatcher, asyncio.Queue[str]]]:
-    """A watcher without the socket around it, and the queue of the paths it reports."""
+    """A watcher without a socket, and the queue of the paths it reports."""
     reports: asyncio.Queue[str] = asyncio.Queue()
     watcher = FileWatcher(reports.put)
     try:
@@ -149,7 +144,7 @@ async def running_watcher() -> AsyncIterator[tuple[FileWatcher, asyncio.Queue[st
 
 
 async def reported_until(reports: asyncio.Queue[str], expected: set[Path]) -> list[Path]:
-    """Take reports until all *expected* paths came and nothing more waits, and answer them in their order."""
+    """The reports in their order, until all *expected* paths came and the queue is empty."""
     reported: list[Path] = []
     async with asyncio.timeout(10):
         while not expected.issubset(reported) or not reports.empty():

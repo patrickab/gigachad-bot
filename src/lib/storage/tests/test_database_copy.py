@@ -1,8 +1,4 @@
-"""`copy_database` makes a full copy on the source's server, and a failed one leaves no database and no password.
-
-Every test copies a small source database of its own on the throwaway test server (`POSTGRES_TEST_DATABASE_URL`),
-without one they skip. The real `pg_dump` and `pg_restore` run; a dump that dies is a script of that name on `PATH`.
-"""
+"""`copy_database` makes a full copy on the source's server, and a failed one leaves no database and no password."""
 
 from collections.abc import Iterator
 import os
@@ -80,7 +76,7 @@ def _rows(url: str) -> list[tuple]:
 
 @pytest.fixture
 def source_url(database_url, tmp_path, monkeypatch) -> Iterator[str]:
-    """A database holding `ROWS`, on the test server."""
+    """A database of the test's own that holds `ROWS`."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     name = f"gigachad_copy_source_{uuid4().hex[:12]}"
     _execute(database_url, "CREATE DATABASE {}", name)
@@ -100,7 +96,6 @@ def copy_name(database_url) -> Iterator[str]:
 
 
 def _replace_pg_dump(tmp_path: Path, monkeypatch, script: str) -> None:
-    """Put a shell *script* first on `PATH` as `pg_dump`."""
     executable = tmp_path / "bin" / "pg_dump"
     executable.parent.mkdir()
     executable.write_text(f"#!/bin/sh\n{script}\n")

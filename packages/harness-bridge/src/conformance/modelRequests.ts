@@ -1,9 +1,9 @@
-// Conformance suite: model requests (`modelRequests`) on a harness with the capability; `capabilities.ts` checks the
-// refusal without it. Uses the `Engine` contract only.
+// Conformance suite of `modelRequests`: every request of a turn, also of a failed or interrupted one.
 import { describe, expect, test } from "bun:test";
-import type { AgentDefinition, EngineEvent, ModelRequest, SessionId, TurnResult, TurnUsage } from "harness-bridge";
+import type { EngineEvent, ModelRequest, SessionId, TurnResult, TurnUsage } from "harness-bridge";
 
 import {
+  createSubjectSession,
   isAssistantItemAdded,
   readEvents,
   rejectionOf,
@@ -14,7 +14,6 @@ import {
   type ConformanceSubject,
 } from "./subject";
 
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const UNKNOWN_SESSION = "unknown-session" as SessionId;
 const TURN_TIMEOUT_MS = 60_000;
 
@@ -25,9 +24,7 @@ export function registerModelRequestSuite(subject: ConformanceSubject): void {
     const isDeclared = () => harnessCapabilities().has("modelRequests");
 
     async function newSession(): Promise<SessionId> {
-      const workspace = await subject.workspace();
-      const { harness, model } = subject;
-      return (await engine().createSession({ agent: EMPTY_AGENT, harness, model, workspace })).id;
+      return (await createSubjectSession(engine(), subject)).id;
     }
 
     async function endedTurn(session: SessionId, text: string): Promise<TurnResult> {

@@ -53,15 +53,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePillPopover`](#interface-usePillPopover) | function | ×8 | ×8 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:50-72` |
-| [`PillPopover`](#interface-PillPopover) | function | ×7 | ×14 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:102-183` |
-| [`surfaceClass`](#interface-surfaceClass) | constant | ×2 | ×2 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:20` |
-| [`PillPopoverState`](#interface-PillPopoverState) | interface | ×1 | ×1 |  | `src/frontend/components/ui/PillPopover.tsx:40-47` |
-| [`centredPanelLeft`](#interface-centredPanelLeft) | function | ×0 | ×0 | Left edge centring a panel on `anchorCenter`, clamped inside the viewport with a margin. | `src/frontend/components/ui/PillPopover.tsx:35-38` |
+| [`usePillPopover`](#interface-usePillPopover) | function | ×8 | ×8 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:43-62` |
+| [`PillPopover`](#interface-PillPopover) | function | ×7 | ×14 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:83-161` |
+| [`surfaceClass`](#interface-surfaceClass) | constant | ×2 | ×2 | Raised card look shared by the panel and anything shown beside it. | `src/frontend/components/ui/PillPopover.tsx:15` |
+| [`PillPopoverState`](#interface-PillPopoverState) | interface | ×1 | ×1 |  | `src/frontend/components/ui/PillPopover.tsx:33-40` |
+| [`centredPanelLeft`](#interface-centredPanelLeft) | function | ×0 | ×0 | Left edge centring a panel on `anchorCenter`, clamped inside the viewport. | `src/frontend/components/ui/PillPopover.tsx:28-31` |
 
 <a id="interface-usePillPopover"></a>
 
-**`usePillPopover`** · `src/frontend/components/ui/PillPopover.tsx:50-72` · function · ×8 files · ×8 uses
+**`usePillPopover`** · `src/frontend/components/ui/PillPopover.tsx:43-62` · function · ×8 files · ×8 uses
 
 ```tsx
 export function usePillPopover(onClose: () => void = closeNothing): PillPopoverState
@@ -71,53 +71,32 @@ Open state of a `PillPopover`: a press outside its trigger and panel or Escape c
 
 <a id="interface-PillPopover"></a>
 
-**`PillPopover`** · `src/frontend/components/ui/PillPopover.tsx:102-183` · function · ×7 files · ×14 uses
+**`PillPopover`** · `src/frontend/components/ui/PillPopover.tsx:83-161` · function · ×7 files · ×14 uses
 
 ```tsx
 export function PillPopover({
   popover, triggerLabel, triggerContent, triggerClassName, disabled, label, placement = "above", align = "start", panelClassName, onKeyDown, portal, children,
-}: {
+}: PanelPlacement & {
   popover: PillPopoverState
+  /** Accessible name of the trigger, `label` that of the panel. */
   triggerLabel: string
   triggerContent: ReactNode
   triggerClassName?: string
-  /** The trigger opens nothing. */
   disabled?: boolean
   label: string
   placement?: "above" | "below"
-  align?: "start" | "end" | "center"
   panelClassName?: string
+  /** Keys pressed on the trigger or inside the panel. */
   onKeyDown?: (event: KeyboardEvent<HTMLDivElement>) => void
-  portal?: "trigger" | "docked"
   children: ReactNode
 })
 ```
 
 Pill trigger toggling an animated panel above or below it, `children` fill the panel.
 
-Attributes
-----------
-popover : PillPopoverState
-    From `usePillPopover`, owned by the caller so its content can close the panel.
-triggerLabel : string
-    Accessible name of the trigger, e.g. `Model: Claude Opus 5`.
-label : string
-    Accessible name of the panel.
-panelClassName : string | undefined
-    Extra panel classes, e.g. a width.
-onKeyDown : ((event: KeyboardEvent<HTMLDivElement>) => void) | undefined
-    Keys pressed on the trigger or inside the panel.
-portal : "trigger" | "docked" | undefined
-    Set -> the panel renders in `document.body` (`fixed`, z-85), above the floating views and layers the top bar sits under.
-    "trigger" -> placed at the trigger; `--panel-space` holds the height free there, for a `max-h` of a long panel.
-    "docked" -> placed by `panelClassName` alone.
-align : "start" | "end" | "center"
-    Which trigger edge the panel lines up with: "start" (default) its left, "end" its right, for a trigger at the right of a bar.
-    "center" -> centred on the trigger, clamped inside the viewport; needs `portal="trigger"`.
-
 <a id="interface-surfaceClass"></a>
 
-**`surfaceClass`** · `src/frontend/components/ui/PillPopover.tsx:20` · constant · ×2 files · ×2 uses
+**`surfaceClass`** · `src/frontend/components/ui/PillPopover.tsx:15` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const surfaceClass
@@ -127,7 +106,7 @@ Raised card look shared by the panel and anything shown beside it.
 
 <a id="interface-PillPopoverState"></a>
 
-**`PillPopoverState`** · `src/frontend/components/ui/PillPopover.tsx:40-47` · interface · ×1 files · ×1 uses
+**`PillPopoverState`** · `src/frontend/components/ui/PillPopover.tsx:33-40` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface PillPopoverState
@@ -135,10 +114,10 @@ export interface PillPopoverState
 
 <a id="interface-centredPanelLeft"></a>
 
-**`centredPanelLeft`** · `src/frontend/components/ui/PillPopover.tsx:35-38` · function · ×0 files · ×0 uses
+**`centredPanelLeft`** · `src/frontend/components/ui/PillPopover.tsx:28-31` · function · ×0 files · ×0 uses
 
 ```tsx
 export function centredPanelLeft(anchorCenter: number, panelWidth: number, viewportWidth: number, margin = VIEWPORT_MARGIN_PX): number
 ```
 
-Left edge centring a panel on `anchorCenter`, clamped inside the viewport with a margin.
+Left edge centring a panel on `anchorCenter`, clamped inside the viewport.

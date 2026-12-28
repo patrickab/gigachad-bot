@@ -1,6 +1,6 @@
 # `src/frontend/features/zettelkasten/NoteGraph.tsx`
 
-The notes as a graph: a dot per note, larger the longer its text, and a line per link.
+The notes as a graph: a dot per note, larger the longer its text, and a line per link. React draws the resting picture;…
 
 ## Directory
 
@@ -20,11 +20,11 @@ The notes as a graph: a dot per note, larger the longer its text, and a line per
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NoteGraph`](#interface-NoteGraph) | function | ×1 | ×1 |  | `src/frontend/features/zettelkasten/NoteGraph.tsx:104-163` |
+| [`NoteGraph`](#interface-NoteGraph) | function | ×1 | ×1 |  | `src/frontend/features/zettelkasten/NoteGraph.tsx:100-159` |
 
 <a id="interface-NoteGraph"></a>
 
-**`NoteGraph`** · `src/frontend/features/zettelkasten/NoteGraph.tsx:104-163` · function · ×1 files · ×1 uses
+**`NoteGraph`** · `src/frontend/features/zettelkasten/NoteGraph.tsx:100-159` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NoteGraph({ notes, onOpen }: { notes: readonly ZettelkastenEntry[]; onOpen: (name: string, title?: string) => void })

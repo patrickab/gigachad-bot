@@ -29,11 +29,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerStepHookSuite`](#interface-registerStepHookSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/stepHooks.ts:46-257` |
+| [`registerStepHookSuite`](#interface-registerStepHookSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/stepHooks.ts:45-248` |
 
 <a id="interface-registerStepHookSuite"></a>
 
-**`registerStepHookSuite`** · `packages/harness-bridge/src/conformance/stepHooks.ts:46-257` · function · ×1 files · ×1 uses
+**`registerStepHookSuite`** · `packages/harness-bridge/src/conformance/stepHooks.ts:45-248` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerStepHookSuite(subject: ConformanceSubject): void

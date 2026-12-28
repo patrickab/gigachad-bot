@@ -33,13 +33,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BUNDLE_FOLDER_VARIABLE`](#interface-BUNDLE_FOLDER_VARIABLE) | constant | ×1 | ×1 | How texts of a bundle name the folder it lies in. | `packages/harness-bridge/src/library/claudeMcpServers.ts:13` |
-| [`claudeConnectors`](#interface-claudeConnectors) | function | ×1 | ×1 | `value`: the servers by name, with or without the wrapper `mcpServers`. | `packages/harness-bridge/src/library/claudeMcpServers.ts:38-62` |
-| [`withBundleFolder`](#interface-withBundleFolder) | function | ×1 | ×3 |  | `packages/harness-bridge/src/library/claudeMcpServers.ts:33-35` |
+| [`BUNDLE_FOLDER_VARIABLE`](#interface-BUNDLE_FOLDER_VARIABLE) | constant | ×1 | ×1 | How texts of a bundle name the folder it lies in. | `packages/harness-bridge/src/library/claudeMcpServers.ts:9` |
+| [`claudeConnectors`](#interface-claudeConnectors) | function | ×1 | ×1 | `value`: the servers by name, with or without the wrapper `mcpServers`. | `packages/harness-bridge/src/library/claudeMcpServers.ts:33-57` |
+| [`withBundleFolder`](#interface-withBundleFolder) | function | ×1 | ×3 |  | `packages/harness-bridge/src/library/claudeMcpServers.ts:28-30` |
 
 <a id="interface-BUNDLE_FOLDER_VARIABLE"></a>
 
-**`BUNDLE_FOLDER_VARIABLE`** · `packages/harness-bridge/src/library/claudeMcpServers.ts:13` · constant · ×1 files · ×1 uses
+**`BUNDLE_FOLDER_VARIABLE`** · `packages/harness-bridge/src/library/claudeMcpServers.ts:9` · constant · ×1 files · ×1 uses
 
 ```ts
 export const BUNDLE_FOLDER_VARIABLE
@@ -49,7 +49,7 @@ How texts of a bundle name the folder it lies in.
 
 <a id="interface-claudeConnectors"></a>
 
-**`claudeConnectors`** · `packages/harness-bridge/src/library/claudeMcpServers.ts:38-62` · function · ×1 files · ×1 uses
+**`claudeConnectors`** · `packages/harness-bridge/src/library/claudeMcpServers.ts:33-57` · function · ×1 files · ×1 uses
 
 ```ts
 export function claudeConnectors(value: unknown, bundle: Bundle, unapplied: UnappliedField[]): Connector[]
@@ -59,7 +59,7 @@ export function claudeConnectors(value: unknown, bundle: Bundle, unapplied: Unap
 
 <a id="interface-withBundleFolder"></a>
 
-**`withBundleFolder`** · `packages/harness-bridge/src/library/claudeMcpServers.ts:33-35` · function · ×1 files · ×3 uses
+**`withBundleFolder`** · `packages/harness-bridge/src/library/claudeMcpServers.ts:28-30` · function · ×1 files · ×3 uses
 
 ```ts
 export function withBundleFolder(text: string, folder: string): string

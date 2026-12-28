@@ -49,19 +49,23 @@ Facts:
 - [`src/frontend/features/conversation/composer/ComposerControls.tsx`](ComposerControls.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../pi/PiTab.tsx.md)
+- [`src/frontend/features/pi/ThreadView.tsx`](../../pi/ThreadView.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatInputHandle`](#interface-ChatInputHandle) | interface | ×7 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:85-96` |
-| [`AttachMenuItem`](#interface-AttachMenuItem) | interface | ×3 | ×3 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:79-83` |
-| [`ChatInput`](#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:98-358` |
-| [`ChatContext`](#interface-ChatContext) | interface | ×1 | ×3 | Attachments already in the chat with their context actions. | `src/frontend/features/conversation/composer/ChatInput.tsx:72-77` |
+| [`ChatInputHandle`](#interface-ChatInputHandle) | interface | ×7 | ×9 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:103-113` |
+| [`AttachMenuItem`](#interface-AttachMenuItem) | interface | ×3 | ×3 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:97-101` |
+| [`SendOutcome`](#interface-SendOutcome) | type | ×3 | ×8 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:40` |
+| [`ChatInput`](#interface-ChatInput) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:117-376` |
+| [`ComposerMessage`](#interface-ComposerMessage) | interface | ×2 | ×2 | A submitted draft. | `src/frontend/features/conversation/composer/ChatInput.tsx:29-38` |
+| [`SendAnswer`](#interface-SendAnswer) | interface | ×2 | ×3 |  | `src/frontend/features/conversation/composer/ChatInput.tsx:42-47` |
+| [`ChatContext`](#interface-ChatContext) | interface | ×1 | ×3 | Attachments already in the chat with their context actions. | `src/frontend/features/conversation/composer/ChatInput.tsx:90-95` |
 
 <a id="interface-ChatInputHandle"></a>
 
-**`ChatInputHandle`** · `src/frontend/features/conversation/composer/ChatInput.tsx:85-96` · interface · ×7 files · ×9 uses
+**`ChatInputHandle`** · `src/frontend/features/conversation/composer/ChatInput.tsx:103-113` · interface · ×7 files · ×9 uses
 
 ```tsx
 export interface ChatInputHandle
@@ -69,23 +73,49 @@ export interface ChatInputHandle
 
 <a id="interface-AttachMenuItem"></a>
 
-**`AttachMenuItem`** · `src/frontend/features/conversation/composer/ChatInput.tsx:79-83` · interface · ×3 files · ×3 uses
+**`AttachMenuItem`** · `src/frontend/features/conversation/composer/ChatInput.tsx:97-101` · interface · ×3 files · ×3 uses
 
 ```tsx
 export interface AttachMenuItem
 ```
 
+<a id="interface-SendOutcome"></a>
+
+**`SendOutcome`** · `src/frontend/features/conversation/composer/ChatInput.tsx:40` · type · ×3 files · ×8 uses
+
+```tsx
+export type SendOutcome
+```
+
 <a id="interface-ChatInput"></a>
 
-**`ChatInput`** · `src/frontend/features/conversation/composer/ChatInput.tsx:98-358` · constant · ×2 files · ×2 uses
+**`ChatInput`** · `src/frontend/features/conversation/composer/ChatInput.tsx:117-376` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const ChatInput
 ```
 
+<a id="interface-ComposerMessage"></a>
+
+**`ComposerMessage`** · `src/frontend/features/conversation/composer/ChatInput.tsx:29-38` · interface · ×2 files · ×2 uses
+
+```tsx
+export interface ComposerMessage
+```
+
+A submitted draft.
+
+<a id="interface-SendAnswer"></a>
+
+**`SendAnswer`** · `src/frontend/features/conversation/composer/ChatInput.tsx:42-47` · interface · ×2 files · ×3 uses
+
+```tsx
+export interface SendAnswer
+```
+
 <a id="interface-ChatContext"></a>
 
-**`ChatContext`** · `src/frontend/features/conversation/composer/ChatInput.tsx:72-77` · interface · ×1 files · ×3 uses
+**`ChatContext`** · `src/frontend/features/conversation/composer/ChatInput.tsx:90-95` · interface · ×1 files · ×3 uses
 
 ```tsx
 export interface ChatContext

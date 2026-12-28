@@ -5,22 +5,23 @@ PDF side of the LaTeX workbench: shows the built document and swaps in new build
 Wraps the shared PDF viewer with what a live build needs: a progress bar while building, a message without a PDF, jumps to a spot found from the source, and clickable gaps between slides that choose where the next slide goes.
 
 Consumes:
-- The shared PDF viewer, which reloads in place while the document key stays the same
+- The shared PDF viewer, which reloads in place while the document key stays the same and reports a URL whose page render settled or whose load failed
 - Page layout box from the workbench, so pages line up with the editor
 
 Provides:
 - Zoom and scroll position survive a rebuild of the same document
 - Double-clicks as page, PDF-point position and nearest word, for source lookup
 - A marked gap between pages that Escape clears
+- An optional `onPageRenderSettled` once a page has drawn or failed to draw
 
 Invariants:
 - The document key must stay stable across builds of one root, only the URL changes
 
 State:
-- The URL whose pages are on screen, in component state; the progress bar runs until it matches the wanted one
+- The URL whose pages are on screen and the URL that failed to load, in component state; the progress bar runs while a new URL is neither
 
 Facts:
-- A new PDF that never draws, e.g. one that failed to load, ends the progress bar after a 2 s timeout
+- A new PDF that fails to load ends the progress bar through the viewer's load-failure report; there is no timeout
 - The gap overlay callback is kept stable through a ref on purpose: otherwise every parent render redraws all page overlays
 - No gap is clickable below the last page
 
@@ -43,33 +44,30 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LatexPdfPane`](#interface-LatexPdfPane) | function | ×1 | ×1 | The built PDF. A new `url` for the same `documentKey` reloads in place and keeps zoom and scroll position. | `src/frontend/features/latex/LatexPdfPane.tsx:46-112` |
+| [`LatexPdfPane`](#interface-LatexPdfPane) | function | ×1 | ×1 | The built PDF. A new `url` for the same `documentKey` reloads in place, keeping zoom and scroll position. The old build… | `src/frontend/features/latex/LatexPdfPane.tsx:33-100` |
 
 <a id="interface-LatexPdfPane"></a>
 
-**`LatexPdfPane`** · `src/frontend/features/latex/LatexPdfPane.tsx:46-112` · function · ×1 files · ×1 uses
+**`LatexPdfPane`** · `src/frontend/features/latex/LatexPdfPane.tsx:33-100` · function · ×1 files · ×1 uses
 
 ```tsx
-export function LatexPdfPane({ url, documentKey, building, emptyMessage, pageBox, onPageDoubleClick, reveal, slideGap, onDrawn }: {
+export function LatexPdfPane({ url, documentKey, building, emptyMessage, pageBox, onPageDoubleClick, reveal, slideGap, onPageRenderSettled }: {
   url: string | null
   documentKey: string | null
   building: boolean
+  /** Shown while there is no PDF and no build runs. */
   emptyMessage: string | null
   pageBox: PdfPageBox
+  /** `x` and `y` are PDF points from the page's top-left corner, `word` is the clicked or nearest one. */
   onPageDoubleClick?: (page: number, x: number, y: number, word: PdfWord) => void
+  /** A spot to scroll to and mark, a new `key` repeats it. */
   reveal?: PdfReveal
+  /** Makes the gaps between pages clickable: `onChoose` gets the page above, Escape calls `onClear`. */
   slideGap?: { marked: number | null; onChoose: (page: number) => void; onClear: () => void }
-  /** A page of the PDF has drawn. */
-  onDrawn?: () => void
+  /** A page of the PDF has drawn, or failed to. */
+  onPageRenderSettled?: () => void
 })
 ```
 
-The built PDF. A new `url` for the same `documentKey` reloads in place and keeps zoom and scroll position.
-
-- The pages stay sharp and the old build stays on screen until the new one's pages have drawn
-- A thin progress bar shows while a build runs and until the new PDF has swapped in
-- Without a PDF it shows the build progress or `emptyMessage`
-- Pages lay out in `pageBox`, lined up with the editor
-- `onPageDoubleClick` gets the double-clicked page, the spot on it in PDF points from its top-left corner, and the word selected there or the page's word nearest it (empty when none) with the clicked character's offset in it and its occurrence on its rendered line
-- `reveal` scrolls to a spot and marks it, a new `key` repeats it
-- `slideGap` makes the gaps between pages clickable (`onChoose` gets the page above), keeps a line in the gap below its `marked` page, Escape in the pane clears it (`onClear`)
+The built PDF. A new `url` for the same `documentKey` reloads in place, keeping zoom and scroll position.
+The old build stays on screen until the new one has drawn. A new one that cannot be loaded replaces it with the load error.
