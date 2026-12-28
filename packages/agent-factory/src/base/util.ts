@@ -1,5 +1,6 @@
 /**
- * Small helpers every factory module shares: the error clients see, error text, record check, the end of a command's
+ * Small helpers every factory module shares: the error clients see, error text, undo steps that report what they left
+ * over, record check, the end of a command's
  * output or the line of it that states the error (`errorLine`), usage sums, the `quantile` of numbers, units and text
  * forms (cents, durations, titles, shell words), the id lookup (`byId`), absolute paths scrubbed from text (`withoutPaths`), reading
  * the factory's own files, and `checked`, the one formatter of a schema check's errors; the file helpers are
@@ -59,6 +60,23 @@ export function checked<T>(validator: Validator<T>, value: unknown, name: string
 
 export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** Runs one step of an undo or clean-up: a failure adds `what` with its error to `leftovers` instead of throwing. */
+export async function attemptUndo(leftovers: string[], what: string, step: () => Promise<unknown>): Promise<void> {
+  try {
+    await step();
+  } catch (error) {
+    leftovers.push(`${what}: ${oneLine(errorText(error))}`);
+  }
+}
+
+/** `error` itself, its message now also naming what an undo after it left over; its class and code stay. */
+export function withLeftovers(error: unknown, leftovers: readonly string[]): unknown {
+  if (leftovers.length === 0) return error;
+  const failure = error instanceof Error ? error : new Error(String(error));
+  failure.message = `${failure.message}; left over: ${leftovers.join("; ")}`;
+  return failure;
 }
 
 export function isRecord(value: unknown): value is Record<string, unknown> {

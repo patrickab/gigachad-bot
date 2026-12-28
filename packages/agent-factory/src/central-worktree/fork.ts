@@ -2,7 +2,8 @@
  * Creates and removes central branches (contract central-branch): `forkCentral` and `cleanUpCentral`, for every kind.
  * - The kinds keep their records and locks, and the refusals only they know: a caller holds its record's lock or claim
  *   around both calls, nothing here locks
- * - A fork leaves all or nothing: the kind writes its record in the `record` step, whose failure undoes the fork
+ * - A fork leaves all or nothing: the kind writes its record in the `record` step, whose failure undoes the fork. What
+ *   the undo cannot remove is named in the thrown error
  * - A fork never takes over a branch by itself, it may be another process's: what a cut-off fork left goes first,
  *   through `removeLeftover`
  * - A clean-up drops no work: a branch its target may lack commits of stays (`isBranchKept`), uncommitted changes are
@@ -17,7 +18,7 @@ import { realpath } from "node:fs/promises";
 import { machineSettings } from "machine-settings";
 import { git, isAncestor, removeWorktree, snapshotTree, worktreeChanges } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
-import { errorText, FactoryError } from "../base/util.ts";
+import { attemptUndo, errorText, FactoryError, withLeftovers } from "../base/util.ts";
 import { lookPiSlots, pinnedSlot, pinSlot, unpinSlot, type SlotOwner } from "../pool/pi-slots.ts";
 import { createWorktree, localBranchExists } from "../task/launch.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
@@ -52,7 +53,7 @@ const pinOwner = (id: string): SlotOwner => ({ kind: "workspace", id });
 /**
  * Creates the branch at `base`, with its worktree, and runs `record` on it; answers what `record` does, else the branch.
  * - `refused` for a branch that exists, `not_found` for an unknown base, `busy` without a free pi-slot
- * - A failure, also one of `record`, leaves neither branch nor worktree
+ * - A failure, also one of `record`, leaves neither branch nor worktree, or its error names what is left
  */
 export async function forkCentral(fork: CentralFork): Promise<CentralBranch>;
 export async function forkCentral<Recorded>(fork: CentralFork, record: (central: CentralBranch) => Promise<Recorded>): Promise<Recorded>;
@@ -70,8 +71,7 @@ export async function forkCentral<Recorded>(
     const central: CentralBranch = { ...identity, sources: [], startedOn: null, worktree: await createCheckout(fork) };
     return record === undefined ? central : await record(central);
   } catch (error) {
-    await undoFork(fork);
-    throw error;
+    throw withLeftovers(error, await undoFork(fork));
   }
 }
 
@@ -103,15 +103,17 @@ async function createCheckout({ id, repo, branch, base, rules }: CentralFork): P
   }
 }
 
-/** Never throws: the failure that caused it is the one to report. */
-async function undoFork(fork: CentralFork): Promise<void> {
-  try {
-    await freeCheckout(fork);
-    const isOwnBranch = fork.base !== null && (await localBranchExists(fork.repo, fork.branch));
-    if (isOwnBranch) await deleteBranch(fork);
-  } catch (error) {
-    console.error(`undoing the fork of ${fork.branch} in ${fork.repo}: ${errorText(error)}`);
-  }
+/** Never throws: resolves with what it could not undo. */
+async function undoFork(fork: CentralFork): Promise<string[]> {
+  const { repo, branch, base } = fork;
+  const leftovers: string[] = [];
+  await attemptUndo(leftovers, `the checkout of ${branch} in ${repo}`, () => freeCheckout(fork));
+  // A branch that was gone on with stays.
+  if (base === null) return leftovers;
+  await attemptUndo(leftovers, `the branch ${branch} in ${repo}`, async () => {
+    if (await localBranchExists(repo, branch)) await deleteBranch(fork);
+  });
+  return leftovers;
 }
 
 /**
