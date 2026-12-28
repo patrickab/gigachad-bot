@@ -1,17 +1,15 @@
 /** A declared wave adjusted (`wave-update.ts`): `tasks.update` and `waves.update`, over `core-test-kit.ts`. */
 import { describe, expect, setSystemTime, test } from "bun:test";
-import { rmSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { launchSpec, taskRunWave } from "./wave-update.ts";
 import { expectError, RUN, until } from "../base/base-test-kit.ts";
-import { approvedPlanStore, caseDir, fakeRecord, makeRepo, messagesTaken, runnerHolding, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { approvedPlanStore, fakeRecord, makeRepo, messagesTaken, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { readTask, writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { FactoryErrorCode } from "../base/util.ts";
 import type { WaveTaskEntry } from "./wave-record.ts";
-import { liveWaveRunners, waveLockPath, appendWaveEvent, createWave, readWave, RECENT_WAVES_MS } from "./wave-store.ts";
-import { beforePlanRecordsLock, editGoal } from "./wave-test-kit.ts";
+import { appendWaveEvent, createWave, readWave, RECENT_WAVES_MS } from "./wave-store.ts";
+import { beforePlanRecordsLock, declaration, editGoal, liveWaveRunner } from "./wave-test-kit.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import type { WaveDeclaration, WaveReason, WaveStage, WaveView } from "../answers.ts";
 
@@ -25,12 +23,15 @@ const unitTest = (file: string) => ({ file, kind: "lasting" as const, proves: "a
 const structured = (key: string) => ({ key, title: `feat: Task ${key}`, change: `CHANGE-${key}`, contracts: [{ name: "api" }], tests: [unitTest("src/old.test.ts")], after: [], id: crypto.randomUUID() });
 const renderingOf = async (id: string, key: string) => ((await callAction("waves.get", { id })) as { wave: { tasks: { key: string; request: string }[] } }).wave.tasks.find((task) => task.key === key)?.request;
 const update = async (params: Record<string, unknown>) => (await callAction("tasks.update", params)) as Updated;
+type WaveUpdated = { wave: WaveView; changed: boolean };
+const updateWave = async (params: Record<string, unknown>) => (await callAction("waves.update", params)) as WaveUpdated;
+const events = async (id: string) => (await readWave(id)).events;
 
 /** A wave written directly, no runner; the tasks `started` get records and `task` events. */
 async function writtenWave(n: number, tasks: WaveTaskEntry[], started: string[] = [], declared: Partial<WaveDeclaration> = {}): Promise<{ id: string; ids: Map<string, string> }> {
   const repo = makeRepo(true, `repo-${n}`);
   const id = `50000000-${RUN}-4000-8000-00000000000${n}`;
-  await createWave({ id, repo, tag: `plan/w${n}`, plan: null, title: "feat: Wave", request: "review it", branch: `main-plan-w${n}`, target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, ...declared });
+  await createWave(declaration(id, { repo, tag: `plan/w${n}`, plan: null, request: "review it", branch: `main-plan-w${n}`, origin: null, ...declared }));
   const ids = new Map(tasks.map((task, index) => [task.key, `7${n}${index}00000-${RUN}-4000-8000-000000000000`]));
   await appendWaveEvent(id, { kind: "tasks", tasks: tasks.map((task) => ({ ...task, id: ids.get(task.key) as string })) });
   for (const key of started) {
@@ -41,15 +42,14 @@ async function writtenWave(n: number, tasks: WaveTaskEntry[], started: string[] 
   return { id, ids };
 }
 
-/** A live stand-in of the wave's runner; resolves with the function that ends it. */
-async function fakeRunner(id: string): Promise<() => Promise<void>> {
-  const end = join(caseDir, "runner-end");
-  const child = await runnerHolding(waveLockPath(id), id, { ...process.env, FAKE_RUNNER_END: end });
-  await until(async () => (await liveWaveRunners(id)).length === 1);
-  return async () => {
-    writeFileSync(end, "");
-    await child.exited;
-  };
+/** Runs `call` while a stand-in runner holds the wave, so the poke starts nothing. */
+async function held<T>(id: string, call: () => Promise<T>): Promise<T> {
+  const end = await liveWaveRunner(id);
+  try {
+    return await call();
+  } finally {
+    await end();
+  }
 }
 
 test("a minors task's run gets the ids of its points, another task's none", async () => {
@@ -82,7 +82,7 @@ describe("tasks.update", () => {
     const { id, ids } = await writtenWave(1, [spec("p"), spec("q"), spec("s"), spec("l"), spec("r")], ["s"]);
     const of = (key: string) => ids.get(key) as string;
     // A live runner holds the wave: the poke after a change starts nothing.
-    const end = await fakeRunner(id);
+    const end = await liveWaveRunner(id);
     try {
       expect(await launchSpec(id, "l", [])).toMatchObject({ key: "l" });
       // A record under its declared id without a `task` event: a runner died between the launch and the event.
@@ -108,7 +108,7 @@ describe("tasks.update of the order of tasks sharing a file", () => {
     const { repo } = (await readWave(id)).declaration;
     const { sessionId } = await writeRestingTask(repo, "done", { id: ids.get("a") as string, wave: id });
     await appendWaveEvent(id, { kind: "task", key: "a", taskId: ids.get("a") as string, sessionId });
-    const end = await fakeRunner(id);
+    const end = await liveWaveRunner(id);
     try {
       const { events } = await readWave(id);
       // Also through a task between them that names no file.
@@ -126,7 +126,7 @@ describe("tasks.update of a pending task's files", () => {
   test("replaced whole and read again; an overlap without an order, a started task and a bad list are refused", async () => {
     const tasks = [{ ...spec("a"), files: ["src/a.ts"] }, { ...spec("b"), files: ["src/b.ts"] }, spec("s")];
     const { id } = await writtenWave(9, tasks, ["s"]);
-    const end = await fakeRunner(id);
+    const end = await liveWaveRunner(id);
     try {
       expect((await update({ wave: id, key: "a", files: ["src/a.ts", "lib/"] })).changed).toBe(true);
       expect((await readWave(id)).fold.tasks[0]?.files).toEqual(["src/a.ts", "lib/"]);
@@ -145,8 +145,6 @@ describe("tasks.update of a started task", () => {
   const OLD_REQUEST = "KEEP-LINE\nOLD-LINE\nLAST-LINE";
   const NEW_REQUEST = "KEEP-LINE\nNEW-LINE\nLAST-LINE";
 
-  const requestOf = async (id: string) => ((await callAction("waves.get", { id })) as { wave: { tasks: { key: string; request: string }[] } }).wave.tasks.find((task) => task.key === "s")?.request;
-
   /** A building wave whose task `s` is a blocked coder's (it takes a message through a new runner). */
   async function startedTaskWave(n: number, task: WaveTaskEntry = { ...spec("s"), request: OLD_REQUEST }): Promise<{ id: string; record: TaskRecord }> {
     const { id, ids } = await writtenWave(n, [task]);
@@ -162,7 +160,7 @@ describe("tasks.update of a started task", () => {
     const { id, record } = await startedTaskWave(1);
     const told = await update({ id: record.id, request: NEW_REQUEST });
     expect([told.changed, told.told]).toEqual([true, true]);
-    expect(await requestOf(id)).toBe(NEW_REQUEST);
+    expect(await renderingOf(id, "s")).toBe(NEW_REQUEST);
     const toldMessages = async () => (await messagesTaken(record)).filter((message) => message.includes("NEW-LINE"));
     await until(async () => (await toldMessages()).length > 0);
     const [message] = await toldMessages();
@@ -182,7 +180,7 @@ describe("tasks.update of a started task", () => {
       const { id, record } = await startedTaskWave(2 + index);
       await arrange(id, record);
       await expectError(update({ id: record.id, ...params }), "refused");
-      expect(await requestOf(id), name).toBe(OLD_REQUEST);
+      expect(await renderingOf(id, "s"), name).toBe(OLD_REQUEST);
     }
   }, 60_000);
 
@@ -223,7 +221,7 @@ describe("tasks.update by wave and key", () => {
     const { id, ids } = await writtenWave(2, [spec("p"), spec("q"), spec("s")], ["s"]);
     const wave = id.slice(0, 8);
     const updateCount = async () => (await readWave(id)).events.filter((event) => event.kind === "update").length;
-    const end = await fakeRunner(id);
+    const end = await liveWaveRunner(id);
     try {
       const changed = await update({ wave, key: "p", title: "feat: Task P", after: ["q"] });
       expect([changed.changed, changed.key]).toEqual([true, "p"]);
@@ -303,8 +301,6 @@ describe("waves.update", () => {
 });
 
 describe("waves.update with a goal", () => {
-  type WaveUpdated = { wave: WaveView; changed: boolean };
-  const updateWave = async (params: Record<string, unknown>) => (await callAction("waves.update", params)) as WaveUpdated;
   let count = 0;
 
   /** An orchestrated wave written directly (goal `G0`, or none), started unless `after` names a wave. */
@@ -312,22 +308,9 @@ describe("waves.update with a goal", () => {
     count += 1;
     const id = `51000000-${RUN}-4000-8000-${String(count).padStart(12, "0")}`;
     const repo = makeRepo(true, `repo-goal-${count}`);
-    await createWave({ id, repo, tag: `plan/goal${count}`, plan: null, title: "feat: Wave", request: "review it", branch: `main-goal-${count}`, target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, goal, after });
+    await createWave(declaration(id, { repo, tag: `plan/goal${count}`, plan: null, branch: `main-goal-${count}`, origin: null, goal, after }));
     return id;
   }
-
-  /** Runs `call` while a stand-in runner holds the wave, so the poke starts nothing. */
-  async function held<T>(id: string, call: () => Promise<T>): Promise<T> {
-    const end = await fakeRunner(id);
-    try {
-      return await call();
-    } finally {
-      await end();
-      rmSync(join(caseDir, "runner-end"), { force: true });
-    }
-  }
-
-  const events = async (id: string) => (await readWave(id)).events;
 
   test("a started wave returns to orchestrating; a reviewing or closed one refuses", async () => {
     const returning: [WaveStage, WaveReason | null][] = [["building", null], ["blocked", "rejected"], ["blocked", "infra"]];
@@ -378,9 +361,6 @@ describe("waves.update with a goal", () => {
 });
 
 describe("waves.update with after", () => {
-  type WaveUpdated = { wave: WaveView; changed: boolean };
-  const updateWave = async (params: Record<string, unknown>) => (await callAction("waves.update", params)) as WaveUpdated;
-  const events = async (id: string) => (await readWave(id)).events;
   let count = 0;
 
   /** Waves written directly into one repository and target `main`. */
@@ -391,7 +371,7 @@ describe("waves.update with after", () => {
       count += 1;
       const id = `${String(count).padStart(8, "5")}-${RUN}-4000-8000-000000000052`;
       const tag = `plan/order${count}`;
-      await createWave({ id, repo, tag, plan: null, title: "feat: Wave", request: "review it", branch: `main-order-${count}`, target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, goal: options.goal, after: options.after });
+      await createWave(declaration(id, { repo, tag, plan: null, branch: `main-order-${count}`, origin: null, goal: options.goal, after: options.after }));
       const tasks = (options.tasks ?? []).map((task, index) => ({ ...task, id: `7${String(count).padStart(3, "0")}${index}000-${RUN}-4000-8000-000000000000` }));
       if (tasks.length > 0) await appendWaveEvent(id, { kind: "tasks", tasks });
       for (const key of options.started ?? []) {
@@ -401,17 +381,6 @@ describe("waves.update with after", () => {
       }
       return { id, tag };
     };
-  }
-
-  /** Runs `call` while a stand-in runner holds the wave, so the poke starts nothing. */
-  async function held<T>(id: string, call: () => Promise<T>): Promise<T> {
-    const end = await fakeRunner(id);
-    try {
-      return await call();
-    } finally {
-      await end();
-      rmSync(join(caseDir, "runner-end"), { force: true });
-    }
   }
 
   test("a wave without a started task is queued after other waves; invalid names and started or ended waves refuse", async () => {
@@ -458,7 +427,7 @@ describe("waves.update with after", () => {
     const declare = async (plan: string | null, specifications: string[] = []) => {
       count += 1;
       const id = `${String(count).padStart(8, "5")}-${RUN}-4000-8000-000000000053`;
-      await createWave({ id, repo, tag: `plan/order${count}`, plan, title: "feat: Wave", request: "review it", branch: `main-order-${count}`, target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, specifications });
+      await createWave(declaration(id, { repo, tag: `plan/order${count}`, plan, branch: `main-order-${count}`, origin: null, specifications }));
       return id;
     };
     const [fix, own, foreign, free, serving] = [await declare("repo/p"), await declare("repo/p"), await declare("repo/q"), await declare(null), await declare("repo/p", ["specification-1"])];

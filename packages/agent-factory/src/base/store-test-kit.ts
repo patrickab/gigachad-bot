@@ -1,11 +1,15 @@
 /**
  * Seeds and reads memory stores for tests in memory-store's on-disk format, synchronously, under a test's own root.
+ * - `useScratchHome` gives a test file a factory home and store root of its own, emptied before each test
  * - `writeStore` overwrites the given memories and documents and declares directories; every other file stays
  * - Seeded fact ids are `f<k>` counted from the newest (`f0`); facts added through the library get random ids
  * - A test sets `MEMORY_STORE_ROOT` to the same folder it passes as `root`
  */
-import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { afterAll, beforeEach } from "bun:test";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, sep } from "node:path";
+import { restoreEnv } from "./base-test-kit.ts";
 
 export type StoreSeed = { memories: Record<string, string[]>; docs: Record<string, string>; dirs?: string[]; updated?: Record<string, string> };
 
@@ -13,6 +17,27 @@ const MARKER = ".memory_store";
 const SEEDED_TIME = "2000-01-01T00:00:00Z";
 
 type StoredFact = { id: string; text: string; created: string | null; updated: string | null };
+
+/**
+ * Points the factory's home and `MEMORY_STORE_ROOT` below a new temp folder for the calling file and answers the store root.
+ * Both are emptied before each test; the environment is restored and the folder removed after the file.
+ */
+export function useScratchHome(): string {
+  const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-scratch-home-")));
+  const home = join(scratch, "agent");
+  const storeRoot = join(scratch, "stores");
+  const savedEnv = { ...process.env };
+  process.env.PI_CODING_AGENT_DIR = home;
+  process.env.MEMORY_STORE_ROOT = storeRoot;
+  beforeEach(() => {
+    for (const folder of [home, storeRoot]) rmSync(folder, { recursive: true, force: true });
+  });
+  afterAll(() => {
+    restoreEnv(savedEnv);
+    rmSync(scratch, { recursive: true, force: true });
+  });
+  return storeRoot;
+}
 
 function declaredDirs(folder: string): string[] {
   const marker = join(folder, MARKER);

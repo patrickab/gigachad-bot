@@ -1,28 +1,12 @@
 /** The fold and the pure readers of wave events (`wave-record.ts`), read back through the store (`wave-test-kit.ts`). */
-import { afterAll, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { describe, expect, test } from "bun:test";
 import { awaitsStandstillTurn, awaitsWaveRuling, givenTaskCount, hasClosingMinorsTask, activeStages, orchestratedGoal, untoldContractChanges, waveLanding, type WaveEvent } from "./wave-record.ts";
 import type { WaveStage } from "../answers.ts";
 import { appendWaveEvents, createWave, readWave } from "./wave-store.ts";
 import { declaration, read, spec } from "./wave-test-kit.ts";
-import { restoreEnv } from "../base/base-test-kit.ts";
+import { useScratchHome } from "../base/store-test-kit.ts";
 
-const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-waves-test-")));
-const savedEnv = { ...process.env };
-process.env.PI_CODING_AGENT_DIR = join(scratch, "agent");
-process.env.MEMORY_STORE_ROOT = join(scratch, "stores");
-
-afterAll(() => {
-  restoreEnv(savedEnv);
-  rmSync(scratch, { recursive: true, force: true });
-});
-
-beforeEach(() => {
-  rmSync(join(scratch, "agent"), { recursive: true, force: true });
-  rmSync(join(scratch, "stores"), { recursive: true, force: true });
-});
+useScratchHome();
 
 /** Ids of the waves this file creates beside `read`'s (its counter starts at 100 in `wave-test-kit.ts`). */
 let waves = 900;
