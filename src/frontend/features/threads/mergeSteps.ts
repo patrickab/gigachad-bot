@@ -64,7 +64,11 @@ function mergeState(workspace: ThreadWorkspace): Pick<OtherStep, "state" | "note
   const { state, last_land: landing, follow_up: followUp, gate_progress: progress } = workspace
   if (state === "landing") return { state: "merging", note: progress ? progressLabel(progress) : "Starting" }
   if (landing?.ok) return { state: "done", note: landing.detail ? "Some work was left" : landing.commit?.slice(0, SHORT_COMMIT_LENGTH) ?? "" }
-  if (followUp?.kind === "fix") return { state: "running", note: `Agent fixes it, attempt ${followUp.attempt} of ${followUp.max_attempts}` }
+  if (followUp?.kind === "fix") {
+    // A server older than this app sends no `max_attempts`
+    const limit = followUp.max_attempts ? ` of ${followUp.max_attempts}` : ""
+    return { state: "running", note: `Agent fixes it, attempt ${followUp.attempt}${limit}` }
+  }
   if (followUp) {
     const count = followUp.waits_for.length
     return { state: "waiting", note: count > 0 ? `Waits for ${count} ${count === 1 ? "session" : "sessions"}` : "Starts after this turn" }

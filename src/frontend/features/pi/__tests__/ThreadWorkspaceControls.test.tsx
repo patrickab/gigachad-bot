@@ -1,3 +1,4 @@
+// A thread's workspace controls: its state, its way to the target and the actions on it.
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { ApiError, threadWorkspaceResource } from "@/lib/client"
@@ -121,6 +122,10 @@ describe("ThreadWorkspaceControls", () => {
     {
       name: "fix of a failed merge", workspace: { last_land: { ok: false, commit: null, reason: "gates", detail: null }, follow_up: { kind: "fix", attempt: 1, max_attempts: 2, waits_for: [] } },
       steps: ["running | Merge | Agent fixes it, attempt 1 of 2"],
+    },
+    {
+      name: "fix on a server that sends no limit", workspace: { follow_up: { kind: "fix", attempt: 1, waits_for: [] } as unknown as ThreadWorkspace["follow_up"] },
+      steps: ["running | Merge | Agent fixes it, attempt 1"],
     },
     { name: "merged", workspace: LANDED, steps: ["done | Merge | abc1234"] },
     { name: "full run running", workspace: { ...LANDED, full_run: { state: "running", failing: null, fix_task: null } }, steps: ["done | Merge | abc1234", "merging | Full run"] },

@@ -25,7 +25,8 @@ export function piSessionRepository(session: { cwd: string }, repositories: read
   let best: PiRepository | undefined
   let depth = -1
   for (const repository of repositories) {
-    const home = [repository.path, repository.worktrees_path].find((folder) => isInside(session.cwd, folder))
+    // A server older than this app sends no `worktrees_path`
+    const home = [repository.path, repository.worktrees_path].find((folder) => folder && isInside(session.cwd, folder))
     if (home !== undefined && trimSlash(home).length > depth) [best, depth] = [repository, trimSlash(home).length]
   }
   return best
@@ -35,7 +36,7 @@ export function piSessionRepository(session: { cwd: string }, repositories: read
 const FACTORY_FOLDER_NAME = /^(slot|read)-\d+$/
 
 function worktreeName(cwd: string, repository: PiRepository | undefined): string | null {
-  if (!repository || !isInside(cwd, repository.worktrees_path)) return null
+  if (!repository?.worktrees_path || !isInside(cwd, repository.worktrees_path)) return null
   return relativeIn(repository.worktrees_path, cwd).split("/")[0] || null
 }
 

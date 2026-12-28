@@ -1,5 +1,6 @@
+// Which checkout, folder and worktree a session is shown under.
 import { describe, expect, it } from "vitest"
-import { sessionRows, type SessionRow } from "@/lib/client"
+import { sessionRows, type PiRepository, type SessionRow } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import { piSessionFolder, piSessionPlace, piSessionRepository, piSessionsInside, piSessionWorktree } from "../sessionCheckouts"
 
@@ -33,6 +34,13 @@ describe("session checkouts", () => {
     expect(piSessionWorktree(named, repositories[2])).toBe("feat")
     expect(piSessionFolder(named, repositories)).toBe("/git/tool")
     expect(piSessionRepository(row("beside", "/git/worktrees/tool/feat"), repositories)).toBeUndefined()
+  })
+
+  it("finds sessions in the checkout itself when an older server names no worktrees folder", () => {
+    const older = [{ name: "proj", path: "/git/proj" }] as PiRepository[]
+    expect(piSessionPlace(row("m", "/git/proj/src"), older)).toBe("proj")
+    expect(piSessionRepository(row("w", "/git/worktrees/proj/feat"), older)).toBeUndefined()
+    expect(piSessionFolder(row("w", "/git/worktrees/proj/feat"), older)).toBe("/git/worktrees/proj/feat")
   })
 
   it("shows a worktree session under its main checkout's path and never names a factory slot or reading folder", () => {
