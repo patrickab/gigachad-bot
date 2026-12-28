@@ -1,6 +1,8 @@
-/** The guarantees of contract work-graph that `work-graph.ts` keeps by itself: links, parents, states, progress, actions. */
+/** The guarantees of the contracts work-graph and work-graph-answer that `work-graph.ts` keeps by itself: links, parents, states, causes, progress, actions. */
 import { describe, expect, test } from "bun:test";
-import type { BrainstormItem, Standstill, WorkNode } from "../answers.ts";
+import type { BrainstormItem, Standstill, WaveReason, WorkCause, WorkNode } from "../answers.ts";
+import { OUTPUT_LIMIT_REASON } from "../task/output-limits.ts";
+import { ENGINE_REASON_PREFIX } from "../task/state.ts";
 import type { UpstreamState } from "../wave-graph/goal-links.ts";
 import type { WaveUpstream } from "../wave/wave-links.ts";
 import { initialFold } from "../wave/wave-record.ts";
@@ -8,11 +10,11 @@ import { declaration } from "../wave/wave-test-kit.ts";
 import type { PlanStanding } from "./plan-standing.ts";
 import { workGraph, type WorkTaskInput, type WorkWaveInput } from "./work-graph.ts";
 
-const RUNNING: PlanStanding = { state: "running", why: null, after: [], isStarted: true };
+const RUNNING: PlanStanding = { state: "running", why: null, cause: null, waitsFor: [], after: [], isStarted: true };
 
 const item = (fields: { id: string } & Record<string, unknown>): BrainstormItem => ({ seq: 1, at: "", by: "user", ...fields });
 const plan = (id: string, stores: string[] = [], planName = id) => item({ id, plan_name: planName, factory_plans: stores });
-const task = (key: string, state: WorkTaskInput["state"], after: string[] = []): WorkTaskInput => ({ key, id: `id-${key}`, title: key, after, state, interrupted: false, failure: null });
+const task = (key: string, state: WorkTaskInput["state"], after: string[] = []): WorkTaskInput => ({ key, id: `id-${key}`, title: key, after, state, interrupted: false, reason: null, failure: null });
 
 function wave(id: string, fields: Partial<WorkWaveInput> = {}): WorkWaveInput {
   const stage = fields.stage ?? "building";
@@ -125,6 +127,124 @@ describe("waves", () => {
   });
 });
 
+describe("causes", () => {
+  const causeOf = ({ cause, waitsFor }: WorkNode) => ({ cause, waitsFor });
+  const waveNode = (fields: Partial<WorkWaveInput>, upstreams: WaveUpstream[] = [], others: WorkWaveInput[] = []) =>
+    nodeOf(nodesOf({ waves: [...others, wave("w", fields)], upstreams: { w: upstreams } }), "w");
+  const taskNode = (fields: Partial<WorkTaskInput>, waveFields: Partial<WorkWaveInput> = {}) =>
+    nodeOf(nodesOf({ waves: [wave("w", { tasks: [{ ...task("a", "running"), ...fields }], ...waveFields })] }), "id-a");
+
+  test.each([
+    ["conflict", "conflict"],
+    ["gates", "gates_failed"],
+    ["dirty", "dirty_checkout"],
+    ["infra", "infrastructure"],
+    ["review_failed", "review_failed"],
+    ["rejected", "rejected"],
+    [null, "other"],
+  ] as [WaveReason | null, WorkCause][])("a wave blocked for %p: %s", (reason, cause) => {
+    expect(causeOf(waveNode({ stage: "blocked", reason, tasks: [task("a", "blocked")] }))).toEqual({ cause, waitsFor: [] });
+  });
+
+  test.each([
+    ["conflict: its 2 conflict rounds are used up", "conflict"],
+    ["dirty", "dirty_checkout"],
+    ["infra: no space left", "infrastructure"],
+    [`${ENGINE_REASON_PREFIX}connection refused`, "infrastructure"],
+    ["pipeline_error: boom", "infrastructure"],
+    ["agent_error", "infrastructure"],
+    ["agent_error: no such role", "infrastructure"],
+    ["rebase_failed: bad object", "infrastructure"],
+    ["review_malformed", "review_failed"],
+    ["review_failed: no verdict", "review_failed"],
+    ["max_rounds: gates", "rounds_used_up"],
+    [OUTPUT_LIMIT_REASON, "output_limit"],
+    ["stopped", "stopped"],
+    ["merge_failed", "merge_failed"],
+    ["main_checkout_changed: the worktree has no change", "main_checkout_changed"],
+    ["interrupted", "runner_ended"],
+    ["a reason of an older release", "other"],
+    [null, "other"],
+  ] as [string | null, WorkCause][])("a task blocked for %p: %s", (reason, cause) => {
+    expect(causeOf(taskNode({ state: "blocked", reason }))).toEqual({ cause, waitsFor: [] });
+  });
+
+  test.each([
+    [{ interrupted: true }, "runner_ended"],
+    [{ isProofRunning: true }, "gate_proof"],
+    [{ waitingForSlot: "cores" }, "cores"],
+    [{ waitingForSlot: "pi-slot" }, "work_folder"],
+    [{ stage: "queued" }, "start_pending"],
+  ] as [Partial<WorkWaveInput>, WorkCause][])("a wave with %j: %s", (fields, cause) => {
+    expect(causeOf(waveNode(fields))).toEqual({ cause, waitsFor: [] });
+  });
+
+  test.each([
+    [{ interrupted: true }, "runner_ended"],
+    [{ waitingForSlot: "cores" }, "cores"],
+    [{ waitingForSlot: "pi-slot" }, "work_folder"],
+    [{ state: "pending" }, "start_pending"],
+  ] as [Partial<WorkTaskInput>, WorkCause][])("a task with %j: %s", (fields, cause) => {
+    expect(causeOf(taskNode(fields))).toEqual({ cause, waitsFor: [] });
+  });
+
+  test("a wave that stands still names the tasks that hold it", () => {
+    const standstill: Standstill = { cause: "tasks_unreachable", tasks: ["b", "c"], since: "", reason: "b and c can never start", next: "", waiting: [] };
+    const tasks = [task("a", "done"), task("b", "pending", ["gone"]), task("c", "pending", ["b"])];
+    expect(causeOf(waveNode({ standstill, stuck: true, tasks }))).toEqual({ cause: "child_stuck", waitsFor: ["id-b", "id-c"] });
+  });
+
+  const running = wave("running");
+  const blocked = wave("blocked", { stage: "blocked" });
+  const cancelled = wave("cancelled", { stage: "cancelled" });
+  const onRunning = upstream("running", "open");
+  const onBlocked = upstream("blocked", "open", { stage: "blocked" });
+  const onCancelled = upstream("cancelled", "cancelled", { stage: "cancelled" });
+
+  test.each([
+    ["at work", [onRunning], "dependency", ["running"]],
+    ["at work and stuck", [onRunning, onBlocked], "dependency_stuck", ["running", "blocked"]],
+    ["at work, stuck and lost", [onRunning, onBlocked, onCancelled], "dependency_lost", ["running", "blocked", "cancelled"]],
+    ["at work, needed by two of its goals", [onRunning, onRunning], "dependency", ["running"]],
+    ["deleted, beside one at work", [onRunning, upstream(null, "deleted")], "dependency_lost", ["running"]],
+    ["without a wave", [upstream(null, "no_wave")], "dependency", []],
+    ["no node, at work", [upstream("w9", "open")], "dependency", []],
+    ["no node, blocked", [upstream("w9", "open", { stage: "blocked" })], "dependency_stuck", []],
+    ["no node, cancelled", [upstream("w9", "cancelled", { stage: "cancelled" })], "dependency_lost", []],
+  ] as const)("a queued wave behind upstreams %s", (_, upstreams, cause, waitsFor) => {
+    const node = waveNode({ stage: "queued" }, [...upstreams], [running, blocked, cancelled]);
+    expect(causeOf(node)).toEqual({ cause, waitsFor: [...waitsFor] });
+    for (const { wave: awaited, link } of upstreams) expect(node.why).toContain(awaited?.tag ?? link.id);
+  });
+
+  test("a built wave waits for the upstream that holds back its merge", () => {
+    expect(causeOf(waveNode({ isBuilt: true, tasks: [task("a", "done")] }, [upstream("running", "built")], [running]))).toEqual({ cause: "dependency", waitsFor: ["running"] });
+  });
+
+  test.each([
+    [["running"], "dependency", ["id-running"]],
+    [["done", "running", "blocked"], "dependency_stuck", ["id-running", "id-blocked"]],
+    [["running", "blocked", "cancelled"], "dependency_lost", ["id-running", "id-blocked", "id-cancelled"]],
+    [["blocked", "gone"], "dependency_lost", ["id-blocked"]],
+  ] as const)("a pending task after %j: %s", (after, cause, waitsFor) => {
+    const siblings = (["done", "running", "blocked", "cancelled"] as const).map((state) => task(state, state));
+    const nodes = nodesOf({ waves: [wave("w", { tasks: [...siblings, task("a", "pending", [...after])] })] });
+    expect(causeOf(nodeOf(nodes, "id-a"))).toEqual({ cause, waitsFor: [...waitsFor] });
+  });
+
+  test("a plan has its standing's cause, and the awaited waves that are nodes", () => {
+    const standing: PlanStanding = { ...RUNNING, state: "waiting", why: "it waits for waves", cause: "dependency", waitsFor: ["running", "elsewhere"] };
+    expect(causeOf(nodeOf(nodesOf({ waves: [running], standings: { "plan-1": standing } }), "plan-1"))).toEqual({ cause: "dependency", waitsFor: ["running"] });
+  });
+
+  test("no node that runs or is over has a cause", () => {
+    const over = [wave("merged", { stage: "merged", tasks: [task("done", "done")] }), wave("dropped", { stage: "cancelled", tasks: [task("never", "pending")] })];
+    const nodes = nodesOf({ waves: [...over, wave("w", { tasks: [task("a", "running"), task("b", "cancelled"), task("c", "reviewing")] })], upstreams: { w: [onRunning] } });
+    expect(new Set(nodes.map(({ state }) => state))).toEqual(new Set(["running", "done", "cancelled"]));
+    for (const node of nodes) expect(causeOf(node)).toEqual({ cause: null, waitsFor: [] });
+  });
+});
+
 describe("waiting work", () => {
   const coder = (key: string, state: WorkTaskInput["state"], fields: Partial<WorkTaskInput> = {}) => ({ ...task(key, state), ...fields });
   const onCores = coder("a", "running", { waitingForSlot: "cores" });
@@ -192,7 +312,7 @@ describe("progress", () => {
 
 test("a plan has one link per plan its standing waits for, and that standing's why", () => {
   const after = [{ id: "plan-2", reason: "it reads the records", fulfilled: false }, { id: "plan-3", reason: null, fulfilled: true }];
-  const standing: PlanStanding = { state: "waiting", why: "it waits for wave q/w9 of plan q", after, isStarted: true };
+  const standing: PlanStanding = { state: "waiting", why: "it waits for wave q/w9 of plan q", cause: "dependency", waitsFor: ["w9"], after, isStarted: true };
   const nodes = nodesOf({ plans: [plan("plan-1"), plan("plan-2"), plan("plan-3")], standings: { "plan-1": standing } });
   expect(nodeOf(nodes, "plan-1")).toMatchObject({ after, state: "waiting", why: standing.why, actions: [] });
 });
@@ -205,6 +325,6 @@ test.each([
   ["stuck", true, []],
   ["running", true, []],
 ] as const)("the actions of a %s plan, started %p", (state, isStarted, actions) => {
-  const standings = { "plan-1": { state, why: null, after: [], isStarted } };
+  const standings = { "plan-1": { ...RUNNING, state, isStarted } };
   expect(nodeOf(nodesOf({ standings }), "plan-1").actions).toEqual([...actions]);
 });

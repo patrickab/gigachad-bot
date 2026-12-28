@@ -4,13 +4,13 @@
  * - Provides the entry shapes the extension writes (`factory-task`, `-round`, `-gate`, `-review`, `-merge-intent`,
  *   `-merge`, `-state`, `-commit-message`, `-question`, `-message`)
  * - Provides the reducer that rebuilds a task from those entries (`rebuild`), the same one that tracks it live (`applyEntry`)
- * - Provides whether a task rests blocked on a lost engine (`isEngineBlock`)
+ * - Provides whether a task rests blocked on a lost engine (`isEngineBlock`) and the cause of any blocked one (`blockCause`)
  * - Provides the round budget, the `/factory start` payload check and the feedback texts the coder reads
  * - Feedback texts are as short as what the coder must act on (thread coders pay per token): the recorded entries
  *   keep the full detail, and a shortened text names where to find it
  */
 import type { CommitMessage } from "./commitmsg.ts";
-import type { DecisionAsk, Finding, GateData, MergeData, MinorFinding, NoteData, QuestionData, ReviewData, ReviewStatus, RoundData, RoundTrigger, State, StateData, TaskData, TestSelection, Timeout } from "../answers.ts";
+import type { DecisionAsk, Finding, GateData, MergeData, MinorFinding, NoteData, QuestionData, ReviewData, ReviewStatus, RoundData, RoundTrigger, State, StateData, TaskData, TestSelection, Timeout, WorkCause } from "../answers.ts";
 import type { CommandResult } from "../base/run.ts";
 import { shellWord } from "../base/util.ts";
 
@@ -34,6 +34,29 @@ export const ENGINE_REASON_PREFIX = "engine: ";
 
 export function isEngineBlock(task: { state: State | null; reason: string | null; running: boolean }): boolean {
   return task.state === "blocked" && !task.running && task.reason?.startsWith(ENGINE_REASON_PREFIX) === true;
+}
+
+/** How the stored reasons of blocked tasks begin; some have text after it. */
+const BLOCK_CAUSES: readonly [prefix: string, cause: WorkCause][] = [
+  ["conflict:", "conflict"],
+  ["dirty", "dirty_checkout"],
+  ["infra:", "infrastructure"],
+  [ENGINE_REASON_PREFIX, "infrastructure"],
+  ["pipeline_error:", "infrastructure"],
+  ["agent_error", "infrastructure"],
+  ["rebase_failed:", "infrastructure"],
+  ["review_", "review_failed"],
+  ["max_rounds:", "rounds_used_up"],
+  ["output limit", "output_limit"],
+  ["stopped", "stopped"],
+  ["merge_failed", "merge_failed"],
+  ["main_checkout_changed:", "main_checkout_changed"],
+  ["interrupted", "runner_ended"],
+];
+
+/** The cause of a blocked task's stored `reason`; `other` for one no release here writes, or none. */
+export function blockCause(reason: string | null): WorkCause {
+  return BLOCK_CAUSES.find(([prefix]) => reason?.startsWith(prefix))?.[1] ?? "other";
 }
 
 export interface StartPayload extends Pick<TaskData, "request" | "title" | "settings" | "agents" | "role"> {

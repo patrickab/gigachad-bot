@@ -10,7 +10,7 @@
  * - Versions (contract `answer-version`): each answer carries `version` from `ANSWER_VERSIONS`; one without it counts as 1,
  *   and a removed or retyped key path raises it (`answer-shapes.json` holds the committed shapes)
  */
-import type { WorkspaceView } from "./generated-answers.ts";
+import type { WorkGraph, WorkNode, WorkspaceView } from "./generated-answers.ts";
 
 export type * from "./generated-answers.ts";
 
@@ -674,46 +674,6 @@ export type GraphAgent = { role: AgentRow["type"]; tier: Tier | null; model: str
  */
 export type GraphNode = { kind: GraphNodeKind; id: string; title: string; state: string | null; status: GraphStatus; cost: number | null; tokens: GraphTokens | null; from: string[]; missing: string[]; needsOwner: boolean; needsOwnerCount?: number; agent?: GraphAgent; span?: GraphSpan | null; commit?: GraphCommit };
 export type BrainstormGraph = { nodes: GraphNode[]; roots: string[] };
-export type WorkKind = "plan" | "wave" | "task";
-/**
- * draft: a plan the owner has not approved. parked: such a plan set aside by the owner.
- * waiting: starts by itself once every `after` link is fulfilled, or once what `waitingFor` names is there. Also a started
- * wave whose tasks are done and which only its links keep from its review and merge.
- * ready: nothing left to wait for, not started yet (short-lived). running: started, not final.
- * done: a landed plan, a merged wave, a merged task. cancelled: final without result.
- * stuck: does not go on by itself (a failed landing, a refused start, a blocked wave, a blocked task, or waiting
- * behind a dependency that is cancelled, deleted or stuck).
- */
-export type WorkState = "draft" | "parked" | "waiting" | "ready" | "running" | "done" | "cancelled" | "stuck";
-/**
- * `fulfilled`: the dependency no longer holds the node back; for a wave, no longer its next step (its start, then its merge).
- * `reason`: the text stored with the link between the goals; null without one and for tasks.
- */
-export type WorkLink = { id: string; reason: string | null; fulfilled: boolean };
-/** What the owner may do to the node now through `brainstorm.call`. `edit_links`: only in answers of older releases, no node offers it. */
-export type WorkAction = "approve" | "withdraw" | "edit_links" | "park" | "unpark";
-export type WorkNode = {
-  kind: WorkKind;
-  id: string;
-  title: string;
-  state: WorkState;
-  /** One sentence for the owner on what a `stuck` node needs or a `waiting` node waits for; null when the state says it all. */
-  why: string | null;
-  /** Only on a `waiting` wave or task that waits for no `after` link: a gate proof, cores or a work folder. Absent otherwise. */
-  waitingFor?: "proof" | SlotWait;
-  /** Parts finished of parts known; null while none is known. */
-  progress: { done: number; total: number } | null;
-  /** The id of the node that holds it: null for a plan, a plan for a wave, a wave for a task. */
-  parent: string | null;
-  /**
-   * What it waits for, in stored order. A plan names plans, a task tasks of its wave, a wave its upstream waves: also of
-   * other plans, and ones that are no node of this graph. An upstream without a wave stands in `why` alone.
-   */
-  after: WorkLink[];
-  /** Empty for waves and tasks. */
-  actions: WorkAction[];
-};
-export type WorkGraph = { nodes: WorkNode[] };
 
 // Views
 

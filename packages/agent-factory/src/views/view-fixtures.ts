@@ -7,12 +7,13 @@
  */
 import type { Item } from "memory-store";
 import type { TaskView } from "../answers.ts";
-import { ANSWER_VERSIONS, WORKSPACE_ACTIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type StandstillFigure, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormDetails, type BrainstormLook, type BrainstormSlimAnswer, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkspacesListAnswer, type WorkspaceView } from "../answers.ts";
+import { ANSWER_VERSIONS, WORKSPACE_ACTIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type StandstillFigure, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormDetails, type BrainstormLook, type BrainstormSlimAnswer, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkNode, type WorkspacesListAnswer, type WorkspaceView } from "../answers.ts";
 import type { EndedFold } from "../wave/wave-record.ts";
 import type { ProofView } from "../central-worktree/central.ts";
 import type { PlanStanding } from "../plan/plan-standing.ts";
 import { brainstormGraph, type GraphAgentInput, type GraphTaskInput } from "../plan/brainstorm-graph.ts";
 import { workGraph } from "../plan/work-graph.ts";
+import { unheld } from "../wave-graph/waiting.ts";
 import { planNameOf } from "../wave/wave-store.ts";
 import { planDetails, slimAnswer } from "./brainstorm-settled.ts";
 import { planStageFields, specificationState } from "./plan-answer.ts";
@@ -357,10 +358,10 @@ function brainstormSample(look: BrainstormLook): BrainstormAnswer {
   const planAgents: GraphAgentInput[] = planView().agents.map((run) => ({ run: { ...run, usage: cachedUsage }, lastFact: "2025-01-02T09:55:00.000Z", planName: PLAN_NAME }));
   const graph = brainstormGraph({ logs: look.logs, plans: [{ planName: PLAN_NAME, status: "building" }, { planName: WAITING_PLAN_NAME, status: "planned" }], waves, tasks: [], agents: [...waveAgents, ...planAgents] });
   const standings = new Map<string, PlanStanding>([
-    ["plan-1", { ...RUNNING_STANDING, isStarted: true }],
-    ["plan-2", { state: "waiting", why: `it waits for wave ${building.view.tag} of plan ${PLAN_NAME}`, after: [{ id: "plan-1", reason: WAITING_REASON, fulfilled: false }], isStarted: false }],
+    ["plan-1", { ...unheld("running"), after: [], isStarted: true }],
+    ["plan-2", { state: "waiting", why: `it waits for wave ${building.view.tag} of plan ${PLAN_NAME}`, cause: "dependency", waitsFor: [building.view.id], after: [{ id: "plan-1", reason: WAITING_REASON, fulfilled: false }], isStarted: false }],
   ]);
-  const workTasks = building.view.tasks.map((row) => ({ ...row, failure: null }));
+  const workTasks = building.view.tasks.map((row) => ({ ...row, reason: null, failure: null }));
   const work = workGraph({ logs: look.logs, standings, waves: [{ ...building.view, isStarted: true, isBuilt: false, isProofRunning: false, tasks: workTasks }], upstreams: new Map() });
   return { ...look, version: ANSWER_VERSIONS["brainstorm.get"], graph, work };
 }
@@ -370,7 +371,9 @@ function endedPlanSample(look: BrainstormLook): BrainstormAnswer {
   const point = { id: "point-1", key: "handover", kind: "handover", state: "open", text: "The docs name the old command.", file: "", line: 0, waveId: WAVE_ID, wave: "factory/w1", task: "docs", why: "", from: ["plan-1"] };
   const feedback = { id: "feedback-1", kind: "runtime", what: "The suite ran twice.", cost: "4 min", suggestion: "Run the changed file alone.", task: "docs", wave: "factory/w1", from: ["plan-1"] };
   const answer = brainstormSample({ ...look, logs: { ...look.logs, point: brainstormLog(point), feedback: brainstormLog(feedback) } });
-  const nodes = answer.work.nodes.map((node) => (node.id === "plan-1" ? { ...node, state: "done" as const } : node));
+  // No plan waits for a wave of the ended one, which the slim answer would keep: its committed shape holds plans alone.
+  const planNode = (node: WorkNode): WorkNode => ({ ...node, waitsFor: [], state: node.id === "plan-1" ? "done" : node.state });
+  const nodes = answer.work.nodes.map((node) => (node.kind === "plan" ? planNode(node) : node));
   const graphNodes = answer.graph.nodes.map((node) => (node.span?.end === null ? { ...node, span: { ...node.span, end: "2025-01-02T10:40:00.000Z" } } : node));
   return { ...answer, graph: { ...answer.graph, nodes: graphNodes }, work: { nodes } };
 }
