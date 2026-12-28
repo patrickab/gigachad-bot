@@ -5,6 +5,8 @@
  * - The queue, `pool.lock` and the pid-lock holds are `memory-store/slot-pool`'s; this module keeps the folders, the cap, LRU and eviction
  * - State under `<factory home>/<stateDirName>/` (`pi-slots/`): per slot `<key>/` (`slot.json`, the `lease` pid lock),
  *   besides the pool's `pool.lock` (every choice and eviction) and `waiting/`
+ * - Only a missing record or state folder means there is no slot; any other failed read of a record fails the call,
+ *   naming the file, so that a slot's folder is never taken for new
  * - A child (an agent its slot-holding parent waits for) never queues and, when every slot is held, gets a new slot
  *   above the cap
  * - The cap is `agentSlots` of the machine file (package `machine-settings`); an invalid file fails every use of the pool
@@ -37,7 +39,7 @@ import { prepareSlotFolder, removeSlotFolder, type SlotCheckout, type SlotDepend
 import { pool, tryHold, type Pool } from "memory-store/slot-pool";
 import { runCommand } from "../base/run.ts";
 import { factoryHome, repoDirName } from "../base/home.ts";
-import { errorText, FactoryError, writeAtomic } from "../base/util.ts";
+import { errorText, FactoryError, ifMissing, writeAtomic } from "../base/util.ts";
 
 export interface PiSlot {
   id: string;
@@ -130,11 +132,22 @@ const isPinned = (state: SlotState): boolean => state.pinned === true && state.o
 const isPinnedTo = (state: SlotState, owner: SlotOwner): boolean =>
   isPinned(state) && state.owner?.kind === owner.kind && state.owner.id === owner.id;
 
+/** The slot recorded in `file`; null when the record is missing. */
+async function readState(file: string): Promise<SlotState | null> {
+  try {
+    const text = await ifMissing(readFile(file, "utf8"), null);
+    return text === null ? null : (JSON.parse(text) as SlotState);
+  } catch (error) {
+    throw new FactoryError("failed", `the slot record ${file} could not be read: ${errorText(error)}`);
+  }
+}
+
 async function readStates(folders: FolderPool): Promise<SlotState[]> {
   const dir = poolDir(folders);
-  const keys = await readdir(dir).catch(() => [] as string[]);
-  const states = await Promise.all(keys.map((key) => readFile(join(dir, key, "slot.json"), "utf8").catch(() => null)));
-  return states.filter((text) => text !== null).map((text) => JSON.parse(text) as SlotState);
+  const entries = await ifMissing(readdir(dir, { withFileTypes: true }), []);
+  const slotKeys = entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name);
+  const states = await Promise.all(slotKeys.map((key) => readState(join(dir, key, "slot.json"))));
+  return states.filter((state) => state !== null);
 }
 
 /** A slot this process just leased, with the owner that gave it up without `release` (null: it was free). */

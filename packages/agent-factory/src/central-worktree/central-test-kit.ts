@@ -1,6 +1,6 @@
 /**
  * Makes a central branch of any kind in a test's temporary repository, for rule cases that run against all three
- * (`kinds.test.ts`) and those of one rule value, and what forking, syncing and landing it needs.
+ * (`kinds.test.ts`) and those of one rule value, and what forking, syncing, landing and a recorded gate proof need.
  * - Each comes with its kind's real record and is read from it by the kind's own builder (`planCentral`, `waveCentral`,
  *   `workspaceCentral`), so a wrong builder fails the cases
  * - The wave is written into the wave store, not started: `waves.start` would run its runner beside the test
@@ -8,6 +8,7 @@
  */
 import { expect } from "bun:test";
 import { dirname, join } from "node:path";
+import { json, line, Log, record } from "memory-store";
 import { loadTaskFiles } from "../base/config.ts";
 import { runCommand } from "../base/run.ts";
 import { registerRepo } from "../base/home.ts";
@@ -20,7 +21,9 @@ import { waveCentral } from "../wave/wave-record.ts";
 import { appendWaveEvents, createWave, readWave } from "../wave/wave-store.ts";
 import { commit, declaration } from "../wave/wave-test-kit.ts";
 import { openWorkspace, workspaceCentral } from "../workspace/workspaces.ts";
-import { RULES, type CentralBranch, type CentralKind } from "./central.ts";
+import type { GateStep } from "../answers.ts";
+import { INFRA_EXIT } from "../task/state.ts";
+import { proofsDir, RULES, type CentralBranch, type CentralKind } from "./central.ts";
 import type { CentralFork } from "./fork.ts";
 import type { CentralLanding } from "./land.ts";
 
@@ -99,6 +102,26 @@ export async function expectNothingLeft(repo: string, branch = FORK_BRANCH): Pro
   expect(branchExists(repo, branch)).toBe(false);
   expect(isCheckedOut(repo, branch)).toBe(false);
   expect(await heldSlots()).toBe(0);
+}
+
+// ---- gate proofs ----
+
+/** How a recorded proof ended: passed, failed by its gate or by its environment, or not at all (its runner is dead). */
+export type RecordedProofEnd = "passed" | "gate" | "environment" | "interrupted";
+
+const GATE_EXIT = { passed: 0, gate: 1, environment: INFRA_EXIT };
+
+/** Records a proof of `commitId` that ended as `end`, without running one; its id. */
+export async function recordProof(repo: string, commitId: string, end: RecordedProofEnd): Promise<string> {
+  const id = crypto.randomUUID();
+  const fields = { repo: line(), branch: line(), commit: line(), origin: line(), dependencies: json({ nullable: true }) };
+  const log = new Log(record("proof", { describe: "a proof", fields }), join(proofsDir(), `${id}.jsonl`), {});
+  await log.add({ repo, branch: "main", commit: commitId, origin: "", dependencies: null }, "factory");
+  if (end === "interrupted") return id;
+  const step: GateStep = { argv: ["recorded-gate"], exitCode: GATE_EXIT[end], killed: false, durationMs: 1, outputTail: "" };
+  const failure = end === "passed" ? { state: "passed" } : { state: "failing", step: "recorded-gate", tail: "recorded failure", log: "recorded.log" };
+  await log.event({ ...failure, steps: [step] }, "factory");
+  return id;
 }
 
 // ---- sync ----

@@ -5,8 +5,9 @@
  *   still `running` without that lock reads as `error` (`workspaceView`)
  * - The record says `running` before the landing starts, so no reader sees `landed` without its run; the view shows it
  *   from `landed` on
- * - A proof of the commit another caller started meanwhile is followed instead of a second one (`proveCentral`). Its pass
- *   syncs what lands on the target; without `merge_gates` the landing itself does
+ * - A passed or running proof of the commit is followed instead of a second one (`proveCentral`), a red one never: the
+ *   run judges the landed commit itself. A pass syncs what lands on the target; without `merge_gates` the landing
+ *   itself does
  * - Never changes the landing: what breaks here ends as `error` in the record, a failed task start in the runner's log
  * - Fix tasks carry the tag `FIX_TASK_TAG`: one of the repository not done nor cancelled is unfinished, and a further
  *   failing run names it. The repository's lock makes the look and the start one step
@@ -57,7 +58,7 @@ const brokenRun = (proof: string, failing: string): FullRun => ({ proof, state: 
 /** The ended full run of `commit`; null when the repository has no `merge_gates`. */
 async function fullRun(record: WorkspaceRecord, commit: string, announced: string, env: RunnerEnv): Promise<FullRun | null> {
   const { repo, target } = record;
-  const proof = await proveCentral(repo, target, commit, null, env, { id: announced });
+  const proof = await proveCentral(repo, target, commit, null, env, { id: announced, provesRedAgain: true });
   if (proof === null) {
     await targetMoved(repo, target, env);
     return null;

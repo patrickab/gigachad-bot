@@ -12,6 +12,7 @@
  * - Automatic retry (`retryOnGreenTarget`, from the wave's runner): a wave blocked by gates is retried once per target
  *   tip whose first passing gate proof ended after the block; a wave whose own work fails blocks again after that proof,
  *   so it waits for the next tip. No diagnosis of whose failure it was
+ * - Only a requested retry proves a tip again that a gate failed on; the automatic one takes the red proof as it is
  */
 import type { WaveDeclaration, WaveStage, WaveView } from "../answers.ts";
 import type { RunnerEnv } from "../task/launch.ts";
@@ -22,7 +23,7 @@ import { isBlockedByGates, waveFinal, type NewWaveEvent, type WaveFold } from ".
 import { upstreamsHolding } from "../wave-graph/upstreams.ts";
 import { waveUpstreams } from "./wave-links.ts";
 import { appendWaveEvents, findWave, noteToSupervisor, pokeWaveRunner } from "./wave-store.ts";
-import { reproveWave } from "./wave-proof-gate.ts";
+import { redBaseBlock, reproveWave } from "./wave-proof-gate.ts";
 import { proofsOfCommit, type LandedCommits, type ProofView } from "../central-worktree/central.ts";
 import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
@@ -47,15 +48,16 @@ function waveStageText(view: WaveView): string {
   return view.interrupted ? `interrupted (${view.stage}, no runner)` : view.stage;
 }
 
-/** Appends `ahead` and the stage `to` when the wave is at `from` (compare-and-append), else `refused` naming `what`. */
-async function moveWave(id: string, from: WaveStage, to: WaveStage, what: string, ahead: NewWaveEvent[] = []): Promise<void> {
+/** Appends `events` when the wave is at `from` (compare-and-append), else `refused` naming `what`. */
+async function moveWave(id: string, from: WaveStage, what: string, events: NewWaveEvent[]): Promise<void> {
   await appendWaveEvents(id, (fold) => {
     if (fold.stage !== from) throw new FactoryError("refused", `wave ${short(id)} is ${fold.stage}, ${what}`);
-    return [...ahead, { kind: "stage", stage: to, reason: null }];
+    return events;
   });
 }
 
-export async function retryWave(waveId: string, env: RunnerEnv | undefined, { retryBase, isPlanLanding }: RetryPlanSteps): Promise<RetryResult> {
+/** Retries the wave `waveId` names; `provesRedAgain`: a tip of its target known red is proven again, as someone asked for the retry. */
+export async function retryWave(waveId: string, env: RunnerEnv | undefined, { retryBase, isPlanLanding }: RetryPlanSteps, provesRedAgain = true): Promise<RetryResult> {
   const file = await findWave(waveId);
   const { view } = await lookWave(file.declaration.id);
   const { id } = view;
@@ -98,8 +100,11 @@ export async function retryWave(waveId: string, env: RunnerEnv | undefined, { re
     if (file.fold.goal !== undefined && file.fold.orchestration === null) to = "orchestrating";
     if (!file.fold.started) to = "queued";
     // Blocked by a failed gate proof: the target's tip is proven again.
-    const reproved = await reproveWave(file.fold, env ?? process.env, isPlanLanding);
-    await moveWave(id, "blocked", to, "retry needs blocked or interrupted", reproved === null ? [] : [reproved]);
+    const reproved = await reproveWave(file.fold, env ?? process.env, isPlanLanding, provesRedAgain);
+    // A tip known red blocks the wave here: from `orchestrating` it would block only after its orchestrator planned.
+    const redBlock = await redBaseBlock({ proof: reproved?.proof, target: file.fold.target });
+    const moved: NewWaveEvent[] = redBlock.length > 0 ? redBlock : [{ kind: "stage", stage: to, reason: null }];
+    await moveWave(id, "blocked", "retry needs blocked or interrupted", [...(reproved === null ? [] : [reproved]), ...moved]);
   }
   await pokeWaveRunner(id, env);
   return { wave: (await lookWave(id)).view, commit, retried, refused };
@@ -122,7 +127,7 @@ export async function retryOnGreenTarget(fold: WaveFold, branches: readonly stri
   for (const branch of branches) {
     const tip = await git(runCommand, fold.repo, ["rev-parse", "--verify", `refs/heads/${branch}^{commit}`]);
     if (!isRetryDue(fold, await proofsOfCommit(fold.repo, tip))) continue;
-    const { wave } = await retryWave(fold.id, env, planSteps);
+    const { wave } = await retryWave(fold.id, env, planSteps, false);
     if (wave.stage !== "blocked") await noteToSupervisor(fold.id, `${branch} at ${short(tip)} passed its gate proof: retried`, null, "retry");
     return true;
   }

@@ -57,7 +57,7 @@ A link from goal A to goal B means: A needs the *result* of B. A's wave is the *
   - A goal's wave is the newest one serving it that is not cancelled, else the cancelled one
 - **The same inside a plan and across plans** of one brainstorm: there is no second kind of link
 - **Links between plans**, which an older release stored on plans, become links of their goals once, before a plan starts. One that cannot be turned is told to the supervisor
-- **Waves without a goal** (a fix wave, a wave declared without a plan) name the waves they come after in their own `after`, and only waves of the same plan on the same target. So no loop between plans escapes the check of the goals' links
+- **Waves without a goal** (e.g. declared without a plan) name the waves they come after in their own `after`, and only waves of the same plan on the same target. So no loop between plans escapes the check of the goals' links. A plan's fix wave names none
 
 ### What a link holds back
 
@@ -121,7 +121,9 @@ Stages: `queued` → `orchestrating` → `building` → `reviewing` → `merging
 
 - **Start**: a wave without links starts with its plan, one with links once each upstream is built
   - Its branch is cut from its plan's branch, and the upstreams' branches are merged in before its first task starts
-  - No task starts on a commit that is not known to pass the full checks: one that no wave or plan landing produced is tested first (a **gate proof**; gates are the checks in `factory.yaml`). The orchestrator may plan meanwhile. If the proof fails, the wave is `blocked` (`gates`) until the branch is proven again: by `waves.retry`, or by the factory itself once the tip of the plan's branch or of the repository's target passed a proof after the block. Only the [fix wave](#conflicts) of a plan's conflict starts without a proof
+  - No task starts on a commit that is not known to pass the full checks: one that no wave or plan landing produced is tested first (a **gate proof**; gates are the checks in `factory.yaml`). The orchestrator may plan meanwhile. If the proof fails, the wave is `blocked` (`gates`) until the branch is proven again: by `waves.retry`, or by the factory itself once the tip of the plan's branch or of the repository's target passed a proof after the block. A plan's fix waves ([conflict](#conflicts), [landing stop](#landing)) start without a proof, which the branch they repair could not pass
+  - A commit is **known red** when a gate failed its latest ended proof and no proof of it passed or runs. A wave that starts on one is `blocked` (`gates`) at once, also before its orchestrator plans. Automatic starts, automatic retries and `plans.finish` use that record; `gates.prove` and `waves.retry` prove the commit again. A failed environment says nothing about a commit, so a wave's start proves it again by itself
+  - A wave's merge commit needs no proof, until a gate fails on it
 - **Orchestrator**: the agent that cuts the goal into tasks and settles their interfaces. Its brief lists the waves of the plan and those linked to it, so that it builds on what they agree. A wave declared with ready tasks and no goal has none
 - **Review**: one look at the wave as a whole
   - It covers the wave's own change, not what the plan or an upstream brought in, but how the wave resolved conflicts with that
@@ -170,7 +172,7 @@ A conflict merges nothing, leaves the branch clean for everybody else, and becom
 - **A wave blocks** (`conflict`) when:
   - the conflict is in a file that `factory.yaml` protects, which no task may touch
   - the conflict task was cancelled; `waves.retry` tries again
-  - its review and merge met more than 2 conflicts with the target. Conflicts met by syncs do not count
+  - its review and merge met more than 2 conflicts against the same target commit. Conflicts met by syncs do not count
 - **A plan** gets one fix wave per conflicting commit, without a limit. If that wave ends without resolving it (e.g. cancelled), or the file is protected, the landing fails and names the conflict
 
 ## A plan from approval to landing
@@ -197,7 +199,7 @@ The factory then merges the target into the plan's branch, proves the result wit
 |---|---|
 | a link that holds it back | Nothing is recorded as failed; it lands by itself later. `plans.finish`, the landing by hand, is refused and names the waves |
 | a conflict with the target | A fix wave, see [Conflicts](#conflicts) |
-| failed checks, or uncommitted changes in the plan's own folder that do not apply | A fix wave, at most 3 per plan; then the landing fails and the supervisor is told. The wave first needs a gate proof of the plan's branch ([wave start](#a-wave-from-start-to-merge)): if that fails, it is `blocked` (`gates`) before its task starts, and the supervisor has to act |
+| failed checks, or uncommitted changes in the plan's own folder that do not apply | A fix wave, at most 3 per plan; then the landing fails and the supervisor is told. The fix wave starts without a gate proof; its result passes the merge checks like any wave. With no fix wave left, a branch [known red](#a-wave-from-start-to-merge) fails the landing with the recorded failure: `gates.prove` of the plan's branch, then `plans.finish` |
 | uncommitted files of the owner in the target's checkout that it would overwrite | It waits, tells the supervisor once per state of the branch, and lands once they are gone |
 
 ### States of a plan
@@ -258,6 +260,7 @@ Code: `src/plan/link-changes.ts`.
   - All or nothing, judged on the state the batch ends in. So one batch can turn a link around
   - A refusal that starts with `stale:` means that something the batch touches changed since the revision: read again, rebuild the batch. Changes elsewhere do not matter
   - A goal moves only before it has started, and between two plans that are both approved or both not
+  - The answer names the contracts a moved goal no longer has (they stay in the old plan's store), and each plan that now waits as a whole for another one: a plan lands only once its target holds everything its goals link to
 
 Who may change what. The factory knows the caller's role from its session, not from a parameter:
 

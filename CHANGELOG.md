@@ -2,6 +2,62 @@
 
 # 2026-12-28
 
+## perf(factory): commands and landings wait less for processor cores
+
+*Brainstorm plan factory-round-2026-12-28*
+
+- Small checks start on idle processor cores while a second full test suite waits for its turn, instead of queueing behind it
+- `factory/gates.sh --with-changed-desktop` runs all checks in full and also builds the desktop app, but only when the change reaches it and every other check passed
+- A wave that is retried on a branch already known to fail its checks now stops at once, instead of running its orchestrator first
+- The hint on reading a long answer in parts now fits every command that uses it
+
+<details><summary>What changed</summary>
+
+- `core-budget.ts`: a running command that does not fit beside the waiting one counts as having to end first, so younger small commands no longer have to leave cores free for it
+- `--with-changed-desktop` gives the desktop build its own time limit of 1800 s and shares recorded passes with `--changed --reuse desktop`; it is refused together with step names, tests, `--changed` or `--affected`
+- `merge_gates` in `factory.yaml` is unchanged: landings still run two gates until both entries are replaced by `[bash, factory/gates.sh, --reuse, --with-changed-desktop]`
+
+</details>
+
+## fix(factory): waves no longer block for good or repeat finished work
+
+*Brainstorm plan factory-round-2026-12-28*
+
+- A wave blocked by a merge conflict goes on with `waves.retry` once its target branch has moved on. You no longer have to merge by hand: the limit of two conflict tasks now counts per target commit, not over the wave's whole life.
+- When a plan's landing stops on a commit that failed its checks, the wave that repairs it starts at once instead of blocking on the same failure. With no repair wave left, the landing fails with the known failure: `gates.prove`, then `plans.finish` lands it.
+- A wave started on a commit known to fail its checks blocks at once and shows that failure. `waves.retry` or `gates.prove` tests the commit again.
+- After an update that adds `factory.yaml` keys, waves still running on the older release go on. You get a notice naming the keys they ignore, which can include a check.
+- Waves no longer hang while recording a question, an answer or a standstill, and they rewrite their changelog entry less often.
+
+<details><summary>What changed</summary>
+
+- Only the runners of a wave and of its tasks set unknown `factory.yaml` keys aside, and only when another release is the current one. Tasks outside a wave, gate proofs and the places that write the file still refuse them.
+- `appendWaveEvents` hands its callback `readEvents()`, which reads the wave's events without taking the lock again. Never call `readWave` inside that callback: it can wait forever for the lock its caller holds.
+- A wave's merge commit no longer counts as green once a gate has failed on it.
+- Merged conflict tasks alone no longer cause a new changelog turn.
+- A slot record that cannot be read is now an error naming the file; before, the slot counted as free.
+
+</details>
+
+## fix(factory): map scouts stop repeating failed writes and moved goals tell what they lose
+
+*Brainstorm plan factory-round-2026-12-28*
+
+- Agents that keep the repository map current now get the full overview of every directory they may write in their first message, so they no longer have to provoke a refused write to learn its version. Whether this lowers refused calls and cost shows once new ones have run.
+- When a goal is moved to another plan, the answer names the contracts it loses and the plan whose store still holds them.
+- When a link or a move makes one plan wait for another, the answer says that the whole plan now waits, and for which goals.
+- Six open questions about the factory's cost and waiting times are recorded with their baseline figures, to be answered once 40 waves have run on this version.
+
+<details><summary>What changed</summary>
+
+- `graph.apply` puts both messages into the existing `notes`; links to goals of landed plans do not count as a wait
+- The closing line of a partial answer (`map_read`, `read_diff`, `tasks.diff`) says that part numbers hold only for the same list of paths
+- The guidance for writing overviews names the 4,000 character limit of a description
+- Write conflicts between agents are still refused, as before
+- The questions and the code that counts them are in `skills/analyze-factory/open-measurements.md`
+
+</details>
+
 ## feat(factory): intercom for every agent and weekly database backups
 
 *Interactive session*

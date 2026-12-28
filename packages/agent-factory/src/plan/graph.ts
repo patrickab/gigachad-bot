@@ -54,7 +54,7 @@ export type GraphGoal = {
   links: { to: string; reason: string | null }[];
 };
 
-type ContractName = { store: string; name: string };
+export type ContractName = { store: string; name: string };
 
 /** One goal in full: also of a landed, parked or cancelled plan. */
 export type GoalDetails = {
@@ -194,18 +194,31 @@ async function contractsOfNoWave(store: string, waves: readonly FoldedWave[]): P
   return readableContracts(store, names.filter((name) => !takenNames.has(name)));
 }
 
+async function contractsOfGoal(records: GoalRecords, { store, fold }: { store: string; fold: FoldedWave["fold"] | undefined }): Promise<ContractName[]> {
+  return fold === undefined ? contractsOfNoWave(store, records.wavesOfStore.get(store) ?? []) : readableContracts(store, contractsOfWave(fold));
+}
+
+/** The contracts of each of `goalIds` that is a live specification, by goal id. */
+export async function readGoalContracts(brainstorm: Brainstorm, goalIds: readonly string[]): Promise<Map<string, ContractName[]>> {
+  if (goalIds.length === 0) return new Map();
+  const records = await readRecords(brainstorm);
+  const goals = records.specifications.filter((goal) => goalIds.includes(goal.id));
+  return new Map(await Promise.all(goals.map(async (goal) => [goal.id, await contractsOfGoal(records, await joinWave(records, goal))] as const)));
+}
+
 async function goalDetails(records: GoalRecords, goal: Item): Promise<GoalDetails> {
   const { specifications } = records;
   const planName = String(goal.plan_name);
   const planRecord = records.planRecords.find((plan) => plan.plan_name === planName);
-  const { store, fold, repo, wave, isStarted } = await joinWave(records, goal);
+  const joined = await joinWave(records, goal);
+  const { repo, wave, isStarted } = joined;
   const needs = goalLinksOf(goal, specifications).map(({ id, reason }) => ({ goal: id, reason }));
   const neededBy = specifications.flatMap((other) =>
     goalLinksOf(other, specifications)
       .filter((link) => link.id === goal.id)
       .map(({ reason }) => ({ goal: other.id, reason })),
   );
-  const contracts = fold === undefined ? await contractsOfNoWave(store, records.wavesOfStore.get(store) ?? []) : await readableContracts(store, contractsOfWave(fold));
+  const contracts = await contractsOfGoal(records, joined);
   const plan = { id: planRecord?.id ?? "", name: planName, status: await records.planStatus(planName) };
   return { record: goal, plan, repo, wave, isStarted, needs, neededBy, contracts };
 }

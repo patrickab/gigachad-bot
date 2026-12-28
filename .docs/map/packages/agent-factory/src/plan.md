@@ -4,7 +4,9 @@ Carries a plan from its brainstorm through approval and building to landing on t
 
 A plan groups specifications that are built as waves (batches of tasks built and merged together), in parallel unless one is linked to another, of its own or another plan, and land once all are merged, one repository after another when there are several; a `plans.finish` called by hand checks its own repository alone. Per repository it has a store and a central branch, so unfinished work stays off the target branch until the plan's waves are finished and checked. The brainstorm, the repository's shared planning records, is where the user and the supervising agent decide what to build and which specifications wait for others.
 
-`plan-standing.ts` judges from the records, and before a start also from the repositories' branches, whether an approved plan may start, runs, waits for waves of others, landed, was cancelled or is stuck; `plan-approval.ts` then creates the plan's stores and declares a wave for each specification, queued when it is linked to another; one linked into another repository gets its wave once that one merged, after an architect agent has written the contracts between them if the plan asks for one. When a wave ends, `plan-stage.ts` repeats the approval, which is safe to run again, and once every wave is final and every specification has a merged one, `plan-landing.ts` merges each repository's central branch into its target, unless a goal links to a wave of another plan which that target does not hold yet: then nothing is recorded and the plan lands later; a failing check there becomes a fix wave where possible and otherwise fails the landing. `plan-due.ts` starts approved plans that have not started, and wakes queued waves that became free, after a landing, after a wave's end, after a change of links (`link-changes.ts`, which every write of the brainstorm by the user or a supervisor and every batch of `graph-apply.ts` passes) and on the backend's regular sweep; except in a sandbox, the same run resumes what a dead process left: it wakes a finished plan whose landing stopped without failing or was held back by such a link, and starts a cut-off architect again a limited number of times. When a target moved, the shared sync of `central-worktree/` brings its checked tip into the plans' branches in a background run; a conflict, met there or at the landing, leaves the plan's branch as it is and `plan-fix-waves.ts` declares a fix wave for it, once per commit of the target, while the plan's other waves go on; `sync-facts.ts` tells that sync which plans are open, found through waves open or written to within the last day, and which commits a plan landed. `graph.ts` joins goals with their current waves: it reads the open plans as a graph of goals and links for the action `graph.get`, and also reads any single goal, a landed plan's included, or the goals and waves around one wave, with their contracts. `graph-apply.ts` changes that graph for `graph.apply`: it writes a batch of links and moves of goals that have not started whole or not at all, removes the waiting waves of the moved goals and starts the approved plans that got them. Apart from this flow, `planner.ts` runs an optional agent on request, one per repository at a time in a background process (`planner-runner.ts`), that reduces the links between open plans through `graph-apply.ts`; no approval, wave or landing waits for it, and once it ended, the runner has the supervisors of the plans it changed told. `message-kinds.ts` says at each call who is in the message pools through which supervisors, orchestrators and the planner write to each other, `coder-kind.ts` who is in those of each coder and its orchestrator or supervisor; `plan-supervisors.ts` holds what both share: who supervises a plan, wave or task, which plans are live, and as whom a session sits in a pool. State lives in each plan store's event log, in the brainstorm's record logs and, for the architect's turns and the planner's runs, in a log per plan store or repository in the factory home.
+`plan-standing.ts` judges from the records, and before a start also from the repositories' branches, whether an approved plan may start, runs, waits for waves of others, landed, was cancelled or is stuck; `plan-approval.ts` then creates the plan's stores and declares a wave for each specification, queued when it is linked to another; one linked into another repository gets its wave once that one merged, after an architect agent has written the contracts between them if the plan asks for one. When a wave ends, `plan-stage.ts` repeats the approval, which is safe to run again, and once every wave is final and every specification has a merged one, `plan-landing.ts` merges each repository's central branch into its target, unless a goal links to a wave of another plan which that target does not hold yet: then the plan lands later; a failing check there becomes a fix wave where possible and otherwise fails the landing. `plan-due.ts` starts approved plans that have not started and wakes queued waves that became free, after a landing, a wave's end, a change of links (`link-changes.ts`, which every write of the brainstorm by the user or a supervisor and every batch of `graph-apply.ts` passes) and on the backend's regular sweep; except in a sandbox, that run also resumes what a dead process left: it wakes a finished plan whose landing stopped without failing or was held back by such a link, and starts a cut-off architect again a limited number of times. When a target moved, the shared sync of `central-worktree/` brings its checked tip into the plans' branches in a background run; a conflict, met there or at the landing, leaves the plan's branch as it is and `plan-fix-waves.ts` declares a fix wave for it, once per commit of the target, while the plan's other waves go on; `sync-facts.ts` tells that sync which plans are open, found through waves open or written to within the last day, and which commits a plan landed. `graph.ts` reads the open plans as a graph of goals, joined with their waves, and links, and also any single goal or the goals around one wave, with their contracts. `graph-apply.ts` changes that graph: it writes a batch of links and moves of unstarted goals whole or not at all, removes the moved goals' waiting waves, starts the approved plans that got them, and names in its answer the contracts a moved goal loses and the plans newly made to wait.
+
+Apart from this flow, `planner.ts` runs an optional agent on request, one per repository at a time in a background process (`planner-runner.ts`), that reduces the links between open plans through `graph-apply.ts`; no approval, wave or landing waits for it, and once it ended, the runner has the supervisors of the plans it changed told. Who is in the message pools is worked out at each call: `message-kinds.ts` for those of supervisors, orchestrators and the planner, `coder-kind.ts` for each coder's, `run-kinds.ts` for a wave's agents and a plan's architect; `plan-supervisors.ts` says who supervises what and which plans are live. State lives in each plan store's event log, in the brainstorm's record logs and, for the architect's turns and the planner's runs, in a log per plan store or repository in the factory home.
 
 ## Boundaries
 
@@ -139,15 +141,15 @@ A plan groups specifications that are built as waves (batches of tasks built and
 | [`FeedbackParams`](plan/feedback.ts.md#interface-FeedbackParams) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/feedback.ts:26` |
 | [`GoalDetails`](plan/graph.ts.md#interface-GoalDetails) | type | ×1 | ×4 | One goal in full: also of a landed, parked or cancelled plan. | `packages/agent-factory/src/plan/graph.ts:60-75` |
 | [`GraphAnswer`](plan/graph.ts.md#interface-GraphAnswer) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/graph.ts:28-33` |
-| [`GraphApplied`](plan/graph-apply.ts.md#interface-GraphApplied) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/graph-apply.ts:34-43` |
-| [`GraphAuthor`](plan/graph-apply.ts.md#interface-GraphAuthor) | type | ×1 | ×2 |  | `packages/agent-factory/src/plan/graph-apply.ts:27-32` |
-| [`GraphChange`](wave-graph/goal-batch.ts.md#interface-GraphChange) | re-export | ×1 | ×2 | from packages/agent-factory/src/wave-graph/goal-batch.ts | `packages/agent-factory/src/plan/graph-apply.ts:25` |
+| [`GraphApplied`](plan/graph-apply.ts.md#interface-GraphApplied) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/graph-apply.ts:35-44` |
+| [`GraphAuthor`](plan/graph-apply.ts.md#interface-GraphAuthor) | type | ×1 | ×2 |  | `packages/agent-factory/src/plan/graph-apply.ts:28-33` |
+| [`GraphChange`](wave-graph/goal-batch.ts.md#interface-GraphChange) | re-export | ×1 | ×2 | from packages/agent-factory/src/wave-graph/goal-batch.ts | `packages/agent-factory/src/plan/graph-apply.ts:26` |
 | [`GraphGoal`](plan/graph.ts.md#interface-GraphGoal) | type | ×1 | ×2 |  | `packages/agent-factory/src/plan/graph.ts:43-55` |
 | [`GraphPlanInput`](plan/brainstorm-graph.ts.md#interface-GraphPlanInput) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm-graph.ts:33` |
 | [`GraphWaveInput`](plan/brainstorm-graph.ts.md#interface-GraphWaveInput) | type | ×1 | ×2 | `span` null before the wave started. | `packages/agent-factory/src/plan/brainstorm-graph.ts:27` |
-| [`LandPlanStore`](plan/plan-landing.ts.md#interface-LandPlanStore) | type | ×1 | ×1 | `finishPlan` with the plan's report and card bound (`landPlanStore`, `views/plan-card.ts`), as the plan stage is handed… | `packages/agent-factory/src/plan/plan-landing.ts:79` |
-| [`LandingScope`](plan/plan-landing.ts.md#interface-LandingScope) | type | ×1 | ×1 | What a landing covers first: the ids of the waves no earlier landing covered, and their owner entries it appended. | `packages/agent-factory/src/plan/plan-landing.ts:68` |
-| [`PLAN_FIX_WAVES`](plan/plan-landing.ts.md#interface-PLAN_FIX_WAVES) | constant | ×1 | ×1 | How many fix waves a plan's landing stops declare, those for conflicts with the target not counted; past it a stop… | `packages/agent-factory/src/plan/plan-landing.ts:135` |
+| [`LandPlanStore`](plan/plan-landing.ts.md#interface-LandPlanStore) | type | ×1 | ×1 | `finishPlan` with the plan's report and card bound (`landPlanStore`, `views/plan-card.ts`), as the plan stage is handed… | `packages/agent-factory/src/plan/plan-landing.ts:80` |
+| [`LandingScope`](plan/plan-landing.ts.md#interface-LandingScope) | type | ×1 | ×1 | What a landing covers first: the ids of the waves no earlier landing covered, and their owner entries it appended. | `packages/agent-factory/src/plan/plan-landing.ts:69` |
+| [`PLAN_FIX_WAVES`](plan/plan-landing.ts.md#interface-PLAN_FIX_WAVES) | constant | ×1 | ×1 | How many fix waves a plan's landing stops declare, those for conflicts with the target not counted; past it a stop… | `packages/agent-factory/src/plan/plan-landing.ts:136` |
 | [`PlannerRun`](plan/planner.ts.md#interface-PlannerRun) | type | ×1 | ×4 |  | `packages/agent-factory/src/plan/planner.ts:52-67` |
 | [`PointOutcome`](plan/plan-points.ts.md#interface-PointOutcome) | type | ×1 | ×3 | What became of a point: its state on the plan's list and why the plan's minors task left it. | `packages/agent-factory/src/plan/plan-points.ts:142` |
 | [`RelatedGoal`](plan/graph.ts.md#interface-RelatedGoal) | type | ×1 | ×4 |  | `packages/agent-factory/src/plan/graph.ts:77-80` |
@@ -156,7 +158,7 @@ A plan groups specifications that are built as waves (batches of tasks built and
 | [`WAVE_PLAN_STEPS`](plan/plan-store.ts.md#interface-WAVE_PLAN_STEPS) | constant | ×1 | ×2 | `wavePlanSteps` for a caller that only needs the goals to belong to the plan. | `packages/agent-factory/src/plan/plan-store.ts:226` |
 | [`WorkTaskInput`](plan/work-graph.ts.md#interface-WorkTaskInput) | type | ×1 | ×1 | `reason`, `failure`: why the task is blocked (`TaskView`), null when unknown. | `packages/agent-factory/src/plan/work-graph.ts:31` |
 | [`WorkWaveInput`](plan/work-graph.ts.md#interface-WorkWaveInput) | type | ×1 | ×1 | `isBuilt`: what `WaveFold` says. `isProofRunning`: its tasks may not start yet, the gate proof of its base runs.… | `packages/agent-factory/src/plan/work-graph.ts:37` |
-| [`applyGraph`](plan/graph-apply.ts.md#interface-applyGraph) | function | ×1 | ×1 | Writes the batch and lets the factory act on it; `context.env` is the environment of the runners that starts. | `packages/agent-factory/src/plan/graph-apply.ts:57-67` |
+| [`applyGraph`](plan/graph-apply.ts.md#interface-applyGraph) | function | ×1 | ×1 | Writes the batch and lets the factory act on it; `context.env` is the environment of the runners that starts. | `packages/agent-factory/src/plan/graph-apply.ts:66-76` |
 | [`approvalPlanName`](plan/plan-approval.ts.md#interface-approvalPlanName) | function | ×1 | ×1 | The plan name a written plan or specification item belongs to; undefined for any other record or a purge. | `packages/agent-factory/src/plan/plan-approval.ts:573-576` |
 | [`approvingBrainstorm`](plan/brainstorm.ts.md#interface-approvingBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` as the session `origin` writes it, an approval storing `approvalTarget`'s branch with the plan. | `packages/agent-factory/src/plan/brainstorm.ts:447-449` |
 | [`architectNoticePlans`](plan/plan-views.ts.md#interface-architectNoticePlans) | function | ×1 | ×1 | Those of `plans` whose architect's latest turn is of the Pi session `origin`. | `packages/agent-factory/src/plan/plan-views.ts:89-91` |
@@ -170,7 +172,7 @@ A plan groups specifications that are built as waves (batches of tasks built and
 | [`dependenciesByHand`](plan/plan-startable.ts.md#interface-dependenciesByHand) | function | ×1 | ×1 | `waveDependencies` of a wave `waves.start` declares by hand for the goals `goalIds`; refused while an upstream in… | `packages/agent-factory/src/plan/plan-startable.ts:146-157` |
 | [`feedbackFinding`](plan/feedback.ts.md#interface-feedbackFinding) | function | ×1 | ×1 | The finding a piece of feedback is stored as. It has no evidence, so only `importFindings` takes it. | `packages/agent-factory/src/plan/feedback.ts:38-44` |
 | [`findingPointId`](plan/plan-points.ts.md#interface-findingPointId) | function | ×1 | ×1 | The id the medium `finding` has on the plan's list; `task`: the key of the task its review judged, null: the wave's own… | `packages/agent-factory/src/plan/plan-points.ts:65-67` |
-| [`finishPlan`](plan/plan-landing.ts.md#interface-finishPlan) | function | ×1 | ×1 | Lands the central branch on the plan's target with `landCentral`: its tip proven green first (`proveCentral`). A… | `packages/agent-factory/src/plan/plan-landing.ts:85-99` |
+| [`finishPlan`](plan/plan-landing.ts.md#interface-finishPlan) | function | ×1 | ×1 | Lands the central branch on the plan's target with `landCentral`: its tip proven green first (`proveCentral`). A… | `packages/agent-factory/src/plan/plan-landing.ts:86-100` |
 | [`fromParam`](plan/brainstorm.ts.md#interface-fromParam) | function | ×1 | ×1 | The checked `from` ids: each a live idea or decision of the brainstorm the caller's session has open (else the task… | `packages/agent-factory/src/plan/brainstorm.ts:568-580` |
 | [`isPlanLanded`](plan/plan-store.ts.md#interface-isPlanLanded) | function | ×1 | ×1 | `isLandedWith` for a caller that has not read the store's waves: it reads every wave record. | `packages/agent-factory/src/plan/plan-store.ts:297-301` |
 | [`landFinishedPlan`](plan/plan-stage.ts.md#interface-landFinishedPlan) | function | ×1 | ×1 | Runs the plan's approval first, so a dependent it declares keeps the plan open; a failed approval is noted and the… | `packages/agent-factory/src/plan/plan-stage.ts:48-57` |
@@ -183,10 +185,10 @@ A plan groups specifications that are built as waves (batches of tasks built and
 | [`plannerRunsOf`](plan/planner.ts.md#interface-plannerRunsOf) | function | ×1 | ×1 | Every run `origin` started, in any repository; a repository whose records do not read is skipped. | `packages/agent-factory/src/plan/planner.ts:150-156` |
 | [`plannersDir`](plan/planner.ts.md#interface-plannersDir) | constant | ×1 | ×1 |  | `packages/agent-factory/src/plan/planner.ts:78` |
 | [`pointOutcomes`](plan/plan-points.ts.md#interface-pointOutcomes) | function | ×1 | ×1 | Every point ever on the plan's list by its id, dropped ones included. | `packages/agent-factory/src/plan/plan-points.ts:145-148` |
-| [`readGoal`](plan/graph.ts.md#interface-readGoal) | function | ×1 | ×1 | `not_found` for an id of no live specification. | `packages/agent-factory/src/plan/graph.ts:214-219` |
+| [`readGoal`](plan/graph.ts.md#interface-readGoal) | function | ×1 | ×1 | `not_found` for an id of no live specification. | `packages/agent-factory/src/plan/graph.ts:227-232` |
 | [`readGraph`](plan/graph.ts.md#interface-readGraph) | function | ×1 | ×1 |  | `packages/agent-factory/src/plan/graph.ts:159-180` |
 | [`readPlannerRun`](plan/planner.ts.md#interface-readPlannerRun) | function | ×1 | ×1 | The latest planner run of the repository; null before its first. | `packages/agent-factory/src/plan/planner.ts:139-141` |
-| [`readSurroundings`](plan/graph.ts.md#interface-readSurroundings) | function | ×1 | ×1 | What surrounds a wave of the plan store `store` that serves `goalIds` (empty: a wave without goals). `neededGoalIds`:… | `packages/agent-factory/src/plan/graph.ts:235-257` |
+| [`readSurroundings`](plan/graph.ts.md#interface-readSurroundings) | function | ×1 | ×1 | What surrounds a wave of the plan store `store` that serves `goalIds` (empty: a wave without goals). `neededGoalIds`:… | `packages/agent-factory/src/plan/graph.ts:248-270` |
 | [`recordGraph`](plan/brainstorm-graph.ts.md#interface-recordGraph) | function | ×1 | ×1 | The graph of the brainstorm records alone, without the work they reached. | `packages/agent-factory/src/plan/brainstorm-graph.ts:202-204` |
 | [`recordWavePoints`](plan/plan-points.ts.md#interface-recordWavePoints) | function | ×1 | ×1 | Appends the wave's points to its plan's list, settles the points its done minors tasks were given and carries its open… | `packages/agent-factory/src/plan/plan-points.ts:259-270` |
 | [`reportAgentFinding`](plan/report-finding.ts.md#interface-reportAgentFinding) | function | ×1 | ×1 | Stores the report of a factory agent in its repository's log; answers the text for the agent. | `packages/agent-factory/src/plan/report-finding.ts:94-100` |
@@ -528,19 +530,19 @@ One goal in full: also of a landed, parked or cancelled plan.
 export type GraphAnswer
 ```
 
-**`GraphApplied`** · `packages/agent-factory/src/plan/graph-apply.ts:34-43` · type · ×1 files · ×1 uses
+**`GraphApplied`** · `packages/agent-factory/src/plan/graph-apply.ts:35-44` · type · ×1 files · ×1 uses
 
 ```ts
 export type GraphApplied
 ```
 
-**`GraphAuthor`** · `packages/agent-factory/src/plan/graph-apply.ts:27-32` · type · ×1 files · ×2 uses
+**`GraphAuthor`** · `packages/agent-factory/src/plan/graph-apply.ts:28-33` · type · ×1 files · ×2 uses
 
 ```ts
 export type GraphAuthor
 ```
 
-**`GraphChange`** · `packages/agent-factory/src/plan/graph-apply.ts:25` · re-export · ×1 files · ×2 uses
+**`GraphChange`** · `packages/agent-factory/src/plan/graph-apply.ts:26` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/agent-factory/src/wave-graph/goal-batch.ts`](wave-graph/goal-batch.ts.md#interface-GraphChange)
 
@@ -564,7 +566,7 @@ export type GraphWaveInput
 
 `span` null before the wave started.
 
-**`LandPlanStore`** · `packages/agent-factory/src/plan/plan-landing.ts:79` · type · ×1 files · ×1 uses
+**`LandPlanStore`** · `packages/agent-factory/src/plan/plan-landing.ts:80` · type · ×1 files · ×1 uses
 
 ```ts
 export type LandPlanStore
@@ -572,7 +574,7 @@ export type LandPlanStore
 
 `finishPlan` with the plan's report and card bound (`landPlanStore`, `views/plan-card.ts`), as the plan stage is handed it.
 
-**`LandingScope`** · `packages/agent-factory/src/plan/plan-landing.ts:68` · type · ×1 files · ×1 uses
+**`LandingScope`** · `packages/agent-factory/src/plan/plan-landing.ts:69` · type · ×1 files · ×1 uses
 
 ```ts
 export type LandingScope
@@ -580,7 +582,7 @@ export type LandingScope
 
 What a landing covers first: the ids of the waves no earlier landing covered, and their owner entries it appended.
 
-**`PLAN_FIX_WAVES`** · `packages/agent-factory/src/plan/plan-landing.ts:135` · constant · ×1 files · ×1 uses
+**`PLAN_FIX_WAVES`** · `packages/agent-factory/src/plan/plan-landing.ts:136` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PLAN_FIX_WAVES
@@ -645,7 +647,7 @@ export type WorkWaveInput
 `isBuilt`: what `WaveFold` says. `isProofRunning`: its tasks may not start yet, the gate proof of its base runs.
 `after` is read only of a final wave without goals; any other wave's links are its `upstreams` or its goals'.
 
-**`applyGraph`** · `packages/agent-factory/src/plan/graph-apply.ts:57-67` · function · ×1 files · ×1 uses
+**`applyGraph`** · `packages/agent-factory/src/plan/graph-apply.ts:66-76` · function · ×1 files · ×1 uses
 
 ```ts
 export async function applyGraph(repo: string, batch: GraphBatch, author: GraphAuthor, { env }: { env?: RunnerEnv }): Promise<GraphApplied>
@@ -756,7 +758,7 @@ export function findingPointId(waveId: string, task: string | null, finding: Fin
 
 The id the medium `finding` has on the plan's list; `task`: the key of the task its review judged, null: the wave's own review.
 
-**`finishPlan`** · `packages/agent-factory/src/plan/plan-landing.ts:85-99` · function · ×1 files · ×1 uses
+**`finishPlan`** · `packages/agent-factory/src/plan/plan-landing.ts:86-100` · function · ×1 files · ×1 uses
 
 ```ts
 export async function finishPlan(plan: string, caller: LandingCaller): Promise<PlanLanding>
@@ -868,7 +870,7 @@ export async function pointOutcomes(store: string): Promise<Map<string, PointOut
 
 Every point ever on the plan's list by its id, dropped ones included.
 
-**`readGoal`** · `packages/agent-factory/src/plan/graph.ts:214-219` · function · ×1 files · ×1 uses
+**`readGoal`** · `packages/agent-factory/src/plan/graph.ts:227-232` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readGoal(brainstorm: Brainstorm, goalId: string): Promise<GoalDetails>
@@ -890,7 +892,7 @@ export async function readPlannerRun(repo: string): Promise<PlannerRun | null>
 
 The latest planner run of the repository; null before its first.
 
-**`readSurroundings`** · `packages/agent-factory/src/plan/graph.ts:235-257` · function · ×1 files · ×1 uses
+**`readSurroundings`** · `packages/agent-factory/src/plan/graph.ts:248-270` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readSurroundings(brainstorm: Brainstorm, store: string, goalIds: readonly string[], neededGoalIds: readonly string[] = []): Promise<Surroundings>
