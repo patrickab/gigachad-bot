@@ -8,7 +8,7 @@ Provides:
 - Hover actions beside either row, outside the toggle, whose space is reserved while hidden
 
 State:
-- Whether a row is open: local, starting at `defaultOpen`; the owner is only told of a toggle through `onOpenChange`
+- Whether a row is open: the owner's `open` where given, else local state starting at `defaultOpen`; `onOpenChange` reports each toggle
 
 Facts:
 - Closing a row discards the state of its content

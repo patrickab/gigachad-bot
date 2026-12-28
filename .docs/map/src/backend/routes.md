@@ -53,7 +53,7 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`latex.py`](routes/latex.py.md)                       | HTTP API for LaTeX work: build a PDF, jump between source and PDF, find project roots, offer slide templates. |
 | [`library.py`](routes/library.py.md)                   | `/api/library`: the store of agents, skills and connectors (contract library-http). Host access only. |
 | [`logins.py`](routes/logins.py.md)                     | `/api/logins`: signing in to everything that needs a login (contract sign-in). Host access only. |
-| [`machines.py`](routes/machines.py.md)                 | HTTP API to list, replace and probe the machines whose compute agents may use, and to list switchable hosts. |
+| [`machines.py`](routes/machines.py.md)                 | HTTP API of the user's machines and hosts: list and probe them for the UI, and answer what other hosts ask of this one. |
 | [`models.py`](routes/models.py.md)                     | HTTP API for choosing models and prompts: model catalog, default models, provider usage limits and saved prompts. |
 | [`neovim.py`](routes/neovim.py.md)                     | WebSocket that runs a real Neovim on the host as an editor in the browser, one process per connection. |
 | [`ocr.py`](routes/ocr.py.md)                           | Streams the text and LaTeX formulas a vision model reads out of an image. |
