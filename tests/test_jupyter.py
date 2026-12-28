@@ -755,9 +755,9 @@ def test_deleting_a_document_folder_shuts_down_the_kernels_of_its_notebooks(worl
     projects.add_file(slug, str(nb))
     kernel = start(world, nb, IDLE_KERNEL)
 
-    removed = documents_route.remove_document(slug, str(nb), projects, References(docs, assets), DiskFiles(mounted_roots(), scope))[
-        "removed"
-    ]
+    removed = documents_route.remove_document(
+        slug, str(nb), projects, References(docs, assets), DiskFiles(mounted_roots(), scope)
+    ).removed
 
     assert removed == [str(nb.parent)]
     assert world.client.get(f"{SERVER}/api/kernels/{kernel['kernel_id']}").status_code == 404
