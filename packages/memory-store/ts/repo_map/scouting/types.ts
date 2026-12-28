@@ -28,9 +28,7 @@ export interface Group {
 }
 
 export interface GroupPack {
-  /** Absolute, outside the repository. */
-  directory: string;
-  /** Absolute, in reading order. */
+  /** Absolute and outside the repository, in reading order. */
   partPaths: string[];
   /** The packed files that no file of the map imports. */
   entryCandidates: string[];
