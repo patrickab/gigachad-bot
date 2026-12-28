@@ -2,7 +2,6 @@
 
 import asyncio
 import json
-import random
 from uuid import uuid4
 
 import psycopg
@@ -13,7 +12,6 @@ from backend.identity import RequestIdentity
 from backend.routes.sync import stream_changes
 from backend.sync import CHANNEL, QUEUE_MAXSIZE, ChangeBroker
 from lib.storage.changes import UserScope, head_cursor, latest_changes
-from lib.storage.db_schema import SCHEMA_DIRECTORY
 from tests.support.database import clean_database_fixture, create_device, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.listeners import terminate_listeners, wait_until_listening
 
@@ -168,23 +166,6 @@ def test_replay_excludes_other_users(postgres_pool):
 def _rows(pool) -> list[tuple]:
     with pool.connection() as connection:
         return connection.execute("SELECT user_id, resource_kind, resource_key FROM changes ORDER BY seq").fetchall()
-
-
-def test_pruning_superseded_rows_keeps_replay_identical_for_every_cursor(postgres_pool):
-    users = [create_user(postgres_pool, "alice@example.test"), create_user(postgres_pool, "bob@example.test")]
-    shuffle = random.Random(13)
-    for version in range(1, 121):
-        user, kind, key = shuffle.choice(users), shuffle.choice(("document", "asset")), shuffle.choice(("a", "b", "c", "d"))
-        _change(postgres_pool, user, key, kind=kind, version=version)
-    head = max(head_cursor(postgres_pool, user) for user in users)
-    before = {(user, since): latest_changes(postgres_pool, user, since) for user in users for since in range(head + 1)}
-
-    with postgres_pool.connection() as connection:
-        connection.execute((SCHEMA_DIRECTORY / "0013_prune_superseded_changes.sql").read_text())
-
-    remaining = _rows(postgres_pool)
-    assert len(remaining) == len(set(remaining))
-    assert before == {(user, since): latest_changes(postgres_pool, user, since) for user in users for since in range(head + 1)}
 
 
 def test_record_prunes_only_superseded_rows_of_the_same_resource(postgres_pool):

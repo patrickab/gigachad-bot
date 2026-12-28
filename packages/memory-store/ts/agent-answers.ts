@@ -4,7 +4,7 @@
  */
 import { readStored, type AgentContract } from "agent-definitions/contracts";
 
-/** What an agent left. `answer`: null when none was asked for or the factory is older. */
+/** What an agent left. `answer`: null when none was asked for or the agent left no typed answer. */
 export interface AgentAnswer {
   report: string;
   answer: unknown;
