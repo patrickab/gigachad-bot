@@ -1,4 +1,3 @@
-// Tests of a plan's tree as drawn: rows and their figures, the timeline view, collapsing, and opening an agent's page.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
@@ -8,10 +7,9 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   updateUserSettings: vi.fn(async () => ({})),
 }))
 import { AgentWindowContext } from "../agentWindow"
-import { PlanTree } from "../PlanTree"
+import { PlanTree, useTreeViewAction } from "../PlanTree"
 import type { PlanTree as PlanTreeModel, PlanTreeAgent, PlanTreeBranch, PlanTreeSummary, PlanTreeTask } from "../planTree"
 
-// Every tree is built by hand in the contract's shape (plan-tree-model); the plan's axis runs from START_MS to NOW_MS.
 const START_MS = Date.UTC(2025, 0, 1, 12)
 const NOW_MS = START_MS + 100_000
 
@@ -54,19 +52,17 @@ function plan(fields: Partial<PlanTreeModel> = {}): PlanTreeModel {
 function renderTree(tree: PlanTreeModel, openAgentWindow: ((handle: string) => void) | null = vi.fn(), belowPlanRow?: ReactNode) {
   return render(
     <AgentWindowContext.Provider value={openAgentWindow}>
-      <PlanTree tree={tree} planTitle="The plan" belowPlanRow={belowPlanRow} />
+      <PlanTree tree={tree} planTitle="The plan" planHeader={{ title: "The plan" }} belowPlanRow={belowPlanRow} />
     </AgentWindowContext.Provider>,
   )
 }
 
-/** The row of the agent `handle`. */
 function agentRow(handle: string): HTMLElement {
   const row = document.querySelector<HTMLElement>(`[data-agent="${handle}"]`)
   if (!row) throw new Error(`no row of ${handle}`)
   return row
 }
 
-/** The bar of the agent row of `handle`. */
 function barOf(handle: string): HTMLElement {
   const bar = agentRow(handle).querySelector<HTMLElement>("[data-bar]")
   if (!bar) throw new Error(`no bar on the row of ${handle}`)
@@ -77,7 +73,11 @@ describe("PlanTree", () => {
   it("shows figures without bars by default; the switch shows bars without figures on every card and is remembered", () => {
     const ended = agent("ended", { span: { startedMs: START_MS + 20_000, endedMs: START_MS + 50_000 } })
     const tree = plan({ branches: [branch("s1", { tasks: [task("t1", [ended])] })] })
-    const { container } = render(<><PlanTree tree={tree} planTitle="one" /><PlanTree tree={tree} planTitle="two" /></>)
+    function Card({ title }: { title: string }) {
+      const viewAction = useTreeViewAction()
+      return <PlanTree tree={tree} planTitle={title} planHeader={{ title, actions: [viewAction] }} />
+    }
+    const { container } = render(<><Card title="one" /><Card title="two" /></>)
     expect(container.querySelector("[data-bar]")).toBeNull()
     expect(container.querySelectorAll("[data-cell='figures']").length).toBeGreaterThan(0)
 
@@ -155,7 +155,6 @@ describe("PlanTree", () => {
     expect(rows[0].querySelector("[data-column='uncached']")).toHaveTextContent("886")
     expect(rows[0].querySelector("[data-column='output']")).toHaveTextContent("258.6k")
     expect(rows[0].querySelector("[data-column='cost']")).toBeNull()
-    expect(container).toHaveTextContent("$24.96")
     expect(rows[0].querySelector("[data-cell='task-count']")).toHaveTextContent(/^8\/9$/)
     expect(rows[1].querySelector("[data-cell='task-count']")).toHaveTextContent(/^1\/2$/)
     expect(rows[0].querySelector("[data-cell='span']")).toHaveTextContent(" · ")

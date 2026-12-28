@@ -1,6 +1,4 @@
-// The plan graph of the factory overview: the drawing surface, whose cards open as pages (`onOpen`).
-// - What is open and the camera belong to the surface, which also brings a newly selected card into view
-// - Loaded only through ./LazyPlanGraph.ts; fills its parent's box
+// The plan graph of the factory overview: plans with their waves and tasks, whose cards open as pages.
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, type ReactElement } from "react"
@@ -16,22 +14,21 @@ const CLOCK_TICK_MS = 30_000
 
 interface PlanGraphProps {
   work: WorkGraph
-  /** The brainstorm graph's nodes of the same answer: agents, times and costs. */
+  /** The brainstorm graph of the same answer as `work`. */
   graphNodes: readonly BrainstormGraphNode[]
   /** Must stay the same object while its content does: a new one lays the graph out again. */
   shownPlanIds: ReadonlySet<string>
-  /** The owner's open decisions by the node they belong to. Must stay the same object while its content does: a new one computes all facts again. */
+  /** Must stay the same object while its content does: a new one computes all facts again. */
   decisionsByNodeId: ReadonlyMap<string, readonly DecisionItem[]>
-  /** The node whose page is open, null without one. */
   selectedId: string | null
   onOpen: (node: WorkNode) => void
-  /** The ended plans whose waves and agents `work` and `graphNodes` lack; null when they hold all. */
+  /** null when `work` and `graphNodes` hold all ended plans. */
   unloadedPlans?: UnloadedPlans | null
-  /** Called once the graph is there, after its code loaded. Keep it stable. */
+  /** Called once the graph is mounted. Keep it stable. */
   onDrawn?: () => void
 }
 
-/** The plans of `shownPlanIds` with their waves and tasks. */
+/** Fills its parent's box. */
 export function PlanGraph({
   work, graphNodes, shownPlanIds, decisionsByNodeId, selectedId, onOpen, unloadedPlans = null, onDrawn,
 }: PlanGraphProps): ReactElement {

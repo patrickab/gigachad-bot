@@ -81,7 +81,7 @@ export function FactoryItemPage({ brainstormRef, origin, itemId, tab = OVERVIEW_
   const agentHandle = node?.kind === "wave" ? `orchestrator:${node.id}`
     : node?.kind === "task" && answer.graph.nodes.find(({ id }) => id === node.id)?.span ? `coder:${node.id}` : null
   const renderDecisions = (items: readonly DecisionItem[]) => (
-    <DecideInbox items={items} brainstorm={brainstorm} expandedId={expandedDecisionId} onAskAnswered={markAnswered} onOpenPlan={openNode}
+    <DecideInbox size="press" items={items} brainstorm={brainstorm} expandedId={expandedDecisionId} onAskAnswered={markAnswered} onOpenPlan={openNode}
       onToggle={(id) => setExpandedDecisionId((expanded) => (expanded === id ? null : id))} />
   )
   const unloadedPart = plan && settledPlans && plan.id in settledPlans ? <UnloadedPlan planId={plan.id} loadPlan={brainstorm.loadPlan} className="text-xs" /> : null

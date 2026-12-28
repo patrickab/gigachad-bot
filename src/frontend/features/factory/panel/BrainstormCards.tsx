@@ -40,7 +40,7 @@ import {
 } from "@/lib/domain/brainstorm"
 import { cn } from "@/lib/utils"
 import { OVERVIEW_TAB, type DocumentTarget } from "./brainstormDocument"
-import { AgentLine } from "./AgentLine"
+import { AgentLine, BUTTON_SIZE_CLASS, FIELD_SIZE_CLASS, type ControlSize } from "./AgentLine"
 import { useAgentWindow } from "./agentWindow"
 import { questionDecisionId } from "./decideInbox"
 import type { FastLaneCard } from "./fastLaneCards"
@@ -234,7 +234,9 @@ export function answerQuestion(line: QuestionLine, actions: Pick<OverviewActions
  * An answer field: Enter sends the draft, Esc clears it, leaving keeps it; the draft clears once `onSend` answers true.
  * `choices`: option letters drawn as one-click buttons sending `(<letter>)`, followed by the draft when there is one.
  */
-export function AnswerField({ onSend, choices = [] }: { onSend: (answer: string) => Promise<boolean>; choices?: readonly string[] }) {
+export function AnswerField({ onSend, choices = [], size = "dense" }: {
+  onSend: (answer: string) => Promise<boolean>; choices?: readonly string[]; size?: ControlSize
+}) {
   const [draft, setDraft] = useState("")
   const [isSending, setIsSending] = useState(false)
   const sendText = async (answer: string) => {
@@ -261,7 +263,7 @@ export function AnswerField({ onSend, choices = [] }: { onSend: (answer: string)
   const field = (
     <textarea aria-label="Answer" placeholder="Answer" value={draft} readOnly={isSending} aria-busy={isSending}
       rows={Math.max(draft.split("\n").length, 1)} onChange={(event) => setDraft(event.target.value)} onKeyDown={handleKey}
-      className="w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-divider placeholder:text-ink-faint focus:ring-divider-strong aria-busy:opacity-60" />
+      className={cn("w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-divider placeholder:text-ink-faint focus:ring-divider-strong aria-busy:opacity-60", FIELD_SIZE_CLASS[size])} />
   )
   if (choices.length === 0) return field
   return (
@@ -269,7 +271,7 @@ export function AnswerField({ onSend, choices = [] }: { onSend: (answer: string)
       <div className="flex flex-wrap items-center gap-1">
         {choices.map((letter) => (
           <button key={letter} type="button" disabled={isSending} onClick={() => void choose(letter)}
-            className={cn(TEXT_BUTTON_CLASS, "ring-1 ring-ink-muted/40")}>({letter})</button>
+            className={cn(TEXT_BUTTON_CLASS, "ring-1 ring-ink-muted/40", BUTTON_SIZE_CLASS[size])}>({letter})</button>
         ))}
       </div>
       {field}
@@ -461,14 +463,14 @@ export function OverviewCardView({ card, isShown, refusal, onDismissRefusal, act
   const { editor, rename, purge } = useRecordEditing(recordOf(card), actions)
   const viewAction = useTreeViewAction()
   const parkAction = parkActionOf(card, actions)
-  const titleRow = editor || (
-    <StatusCardHead title={card.title} label={card.title} hint={card.title} mark={<Dot dot={card.dot} />} isShown={isShown} onOpen={openDocument}
-      meta={card.kind === "plan" && card.hasStarted && cardFacts(card)}
-      actions={[
-        ...(card.kind === "plan" ? [viewAction] : []), ...(parkAction ? [parkAction] : []),
-        ...(actions.brainstorm.isReadOnly ? [] : [{ icon: Pencil, label: "Rename", onClick: rename }, { icon: Trash2, label: "Delete", onClick: purge }]),
-      ]} />
-  )
+  const titleRow = {
+    title: card.title, label: card.title, hint: card.title, mark: <Dot dot={card.dot} />, isShown, onOpen: openDocument,
+    meta: card.kind === "plan" && card.hasStarted && cardFacts(card),
+    actions: [
+      ...(card.kind === "plan" ? [viewAction] : []), ...(parkAction ? [parkAction] : []),
+      ...(actions.brainstorm.isReadOnly ? [] : [{ icon: Pencil, label: "Rename", onClick: rename }, { icon: Trash2, label: "Delete", onClick: purge }]),
+    ],
+  }
   const isUnstartedPlan = card.kind === "plan" && !card.hasStarted
   const belowTitle = (
     <>
@@ -484,9 +486,9 @@ export function OverviewCardView({ card, isShown, refusal, onDismissRefusal, act
   return (
     <StatusCard name={card.title}>
       {card.kind === "plan"
-        ? <PlanTree tree={card.tree} unloadedPart={card.isLoaded ? undefined : <UnloadedPlan planId={card.id} loadPlan={actions.brainstorm.loadPlan} />} planTitle={card.title} planHeader={titleRow} belowPlanRow={hasBelowTitle ? belowTitle : undefined}
+        ? <PlanTree tree={card.tree} unloadedPart={card.isLoaded ? undefined : <UnloadedPlan planId={card.id} loadPlan={actions.brainstorm.loadPlan} />} planTitle={card.title} planHeader={titleRow} planHeaderEditor={editor || undefined} belowPlanRow={hasBelowTitle ? belowTitle : undefined}
           onOpenSpecification={openSpecification} />
-        : <>{titleRow}<IdeaFactsLine card={card} actions={actions} />{belowTitle}<AgentRows agents={card.agents} /></>}
+        : <>{editor || <StatusCardHead {...titleRow} />}<IdeaFactsLine card={card} actions={actions} />{belowTitle}<AgentRows agents={card.agents} /></>}
     </StatusCard>
   )
 }
@@ -495,10 +497,10 @@ export function OverviewCardView({ card, isShown, refusal, onDismissRefusal, act
  * coder's row, same columns). A coder's question is the supervisor's, so the card links to no Decide row. */
 export function FastLaneCardView({ card }: { card: FastLaneCard }) {
   const viewAction = useTreeViewAction()
-  const header = (
-    <StatusCardHead title={<ConventionalTitle title={card.title} />} hint={card.title} mark={<Dot dot={card.dot} />} actions={[viewAction]}
-      meta={["fast lane", card.stateLabel, card.cost !== null && card.cost > 0 && formatCost(card.cost)].filter(Boolean).join(" · ")} />
-  )
+  const header = {
+    title: <ConventionalTitle title={card.title} />, hint: card.title, mark: <Dot dot={card.dot} />, actions: [viewAction],
+    meta: ["fast lane", card.stateLabel, card.cost !== null && card.cost > 0 && formatCost(card.cost)].filter(Boolean).join(" · "),
+  }
   return (
     <StatusCard name={card.title}>
       <PlanTree tree={card.tree} planTitle={card.title} planHeader={header} />

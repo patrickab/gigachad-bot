@@ -1,19 +1,5 @@
-// A card of the plan graph as a React Flow node: the same content for plans, waves and tasks, closed as a box, open as the header of its frame.
-// - All it shows comes in `data`, which the surface keeps the same object while its content is: the card renders again only for a new one
-//   or when zooming reaches another level of detail
-// - Zoomed out it shows less in larger type: first title and state, then the state's sign and the title, on a tint where
-//   somebody is needed
-// - The frame around it is the shared DiagramCard. In a sidebar, a selection never fills: the selected card has the bright title, those of its chain
-//   a muted one, all others are dimmed
-// - The level shows in the outline alone, readable at every zoom: a plan is the roundest and heaviest, a task square and thin.
-//   The state colours the outline and never changes its shape
-// - An opened plan that is still loading says so in place of its detail, zoomed out of its state; after a failed load the open control loads again
-// - Its two buttons are all that takes the pointer: the body of an open frame belongs to the surface, so pressing it clears the selection
-// - The open control sits at the left edge, the one spot that stays in place when the card grows into a frame
-// - Sizes come from planGraphLayout, never from the content: every text is cut to the lines that fit
-// - The line at its edge is the share that is done; the title is shortened (`shortTitle`), the open control is named by the full one
-// - Words and tones come from planGraphModel; an issue takes the border and a sign beside the state, never the state's place
-// - The content stays in place in the tree when the card opens (not DiagramCard's `header`), else the pressed button would lose the focus
+// A node of the plan graph, closed as a card or open as its frame's header, showing less in larger type when zoomed out.
+// All it shows comes in `data`: it renders again only for a new `data` object or another zoom level.
 "use client"
 
 import { createContext, memo, useContext, type FocusEvent } from "react"
@@ -27,15 +13,14 @@ import { shortTitle, type CardSummary, type GraphCard, type StateTone } from "./
 import { StateDot } from "./StateDot"
 import type { WorkKind } from "agent-factory/answers"
 
-/** The load of an opened plan's waves; `failure`: why it failed, null while it runs. */
+/** `failure` is null while the load runs. */
 export interface PartLoad { failure: string | null }
 
 export type PlanGraphCardNode = Node<{
   card: GraphCard
-  /** In finished words, so that the clock renders only the cards whose words change. */
+  // In finished words, so that the clock renders only the cards whose words change
   summary: CardSummary
   isSelected: boolean
-  /** `lit`: linked to the selected card; `dimmed`: another card is selected and this one is not in its chain. */
   emphasis: "normal" | "lit" | "dimmed"
   partLoad: PartLoad | null
 }, "plan-graph-card">
@@ -45,13 +30,12 @@ export interface CardActions {
   onToggle: (id: string) => void
   /** The keyboard focus reached one of the card's buttons. */
   onReach: (id: string) => void
-  /** Load the waves of an opened plan again after a failure. */
   onRetryLoad: (id: string) => void
 }
 
-/** What a card's buttons do, provided by the surface. */
 export const CardActionsContext = createContext<CardActions>({ onSelect: () => {}, onToggle: () => {}, onReach: () => {}, onRetryLoad: () => {} })
 
+// The kind of node shows in the outline's shape, which a state may colour but not change
 const LEVEL_CLASS: Record<WorkKind, string> = {
   plan: "rounded-3xl [--diagram-card-weight:4px]",
   wave: "rounded-xl [--diagram-card-weight:2px]",
@@ -67,7 +51,7 @@ const BORDER_CLASS: Record<StateTone, string> = {
   blocked: "border-danger [--diagram-card-ink:var(--danger)]",
   quiet: "",
 }
-/** Zoomed far out, where signs shrink to a few pixels, the whole card tells what is blocked or needs the owner. */
+// Zoomed far out, signs shrink to a few pixels
 const FAR_FILL_CLASS: Partial<Record<StateTone, string>> = { owner: "bg-warning/25", blocked: "bg-danger/35" }
 const TITLE_CLASS: Record<StateTone, string> = {
   done: "text-ink-subtle", running: "text-ink", review: "text-ink", merging: "text-ink",
@@ -85,9 +69,9 @@ const LABEL_CLASS: Record<StateTone, string> = {
 }
 const AT_WORK_TONES: ReadonlySet<StateTone> = new Set<StateTone>(["running", "review", "merging"])
 const ISSUE_LABELS = { owner: "Needs you", blocked: "Blocked" } as const
+// Only the buttons take the pointer: pressing an open frame's body reaches the surface
 const BUTTON_CLASS = "pointer-events-auto h-full touch-none rounded-[inherit] transition-colors hover:bg-hover focus-visible:outline-2"
 
-/** Not by its other props: those tell where it lies, which is React Flow's affair. */
 const hasSameData = (previous: NodeProps<PlanGraphCardNode>, next: NodeProps<PlanGraphCardNode>) => previous.data === next.data
 
 export const PlanGraphCard = memo(function PlanGraphCard({ data: { card, summary, isSelected, emphasis, partLoad } }: NodeProps<PlanGraphCardNode>) {
@@ -109,6 +93,7 @@ export const PlanGraphCard = memo(function PlanGraphCard({ data: { card, summary
       {/* React Flow draws no edge without them; where a connection meets the card follows from its route */}
       <Handle type="target" position={Position.Left} isConnectable={false} className="invisible" />
       <Handle type="source" position={Position.Right} isConnectable={false} className="invisible" />
+      {/* Not DiagramCard's `header`: the pressed button would lose the focus when the card opens */}
       <div className={cn("flex min-w-0", isOpen ? "rounded-t-[inherit] border-b border-divider" : "rounded-[inherit]")} style={{ height: (isOpen ? FRAME_HEADER_HEIGHT : CARD_SIZE.height) - 2 }}>
         {hasOpenControl && (
           <button type="button" aria-label={`${openControl.verb} ${node.title}`} aria-expanded={isOpen || partLoad !== null} aria-busy={openControl.isLoading}
@@ -135,7 +120,6 @@ export const PlanGraphCard = memo(function PlanGraphCard({ data: { card, summary
   )
 }, hasSameData)
 
-/** What the control at the card's edge shows and does. */
 function openControlOf(isOpen: boolean, partLoad: PartLoad | null) {
   const isLoading = partLoad?.failure === null
   const isRetry = partLoad !== null && !isLoading
@@ -188,7 +172,6 @@ function FullContent({ title, summary: { label, tone, issueTone, detail, progres
   )
 }
 
-/** Readable from zoom 0.35: the title and what matters most of the state. */
 function CompactContent({ title, summary: { label, tone, issueTone, progress }, isOpen, partLoad }: CardContentProps) {
   const isAtWork = AT_WORK_TONES.has(tone)
   // Open, the state is a sign alone
@@ -206,7 +189,6 @@ function CompactContent({ title, summary: { label, tone, issueTone, progress }, 
   </>
 }
 
-/** A map of the work: the sign of the state, that of an issue, and the title. */
 function MinimalContent({ title, summary: { label, tone, issueTone }, isOpen }: CardContentProps) {
   return <>
     <ReducedTitle title={title} tones={issueTone ? [tone, issueTone] : [tone]} isOpen={isOpen}
@@ -215,14 +197,14 @@ function MinimalContent({ title, summary: { label, tone, issueTone }, isOpen }: 
   </>
 }
 
-/** State and issue in words for screen readers, where the card shows them as signs only. */
+/** For screen readers, where the card shows state and issue as signs only. */
 function SpokenState({ label, issueTone }: Pick<CardSummary, "label" | "issueTone">) {
   return <span className="sr-only">{issueTone ? `${label}, ${ISSUE_LABELS[issueTone]}` : label}</span>
 }
 
 const CONTENTS = { full: FullContent, compact: CompactContent, minimal: MinimalContent }
 
-/** The title with the signs in its first line, so that its second one has the card's whole width. */
+// The signs sit in the first line, so that the second one has the card's whole width
 function ReducedTitle({ title, tones, isOpen, className, dotClassName }: {
   title: string; tones: readonly StateTone[]; isOpen: boolean; className: string; dotClassName: string
 }) {
