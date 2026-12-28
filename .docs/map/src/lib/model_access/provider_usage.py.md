@@ -3,16 +3,20 @@
 Answers how much of each model subscription's quota is used, from genai-host.
 
 Consumes:
-- genai-host's `/usage`
+- genai-host's `/usage` and `/usage/reset`
+- Pi's `auth.json`, to notice that a login changed
 
 Provides:
-- The worst limit per window and provider, with the last good report standing in for an hour
+- The worst limit per window and provider, with the last good report of the same login standing in for an hour
+- When a provider's login can be used again, and the redeeming of a banked limit reset
 
 State:
-- Last good reports live in one backend worker's memory
+- Last good reports, each with a digest of its login, live in one backend worker's memory
 
 Facts:
-- Forgetting a report after an account switch clears it only in the worker that served the switch
+- A change of `auth.json` makes the next fetch bypass genai-host's cache, and a fetch during which it changed is repeated
+- A renewed token counts as a new login, so its earlier report no longer stands in
+- Forgetting a report after a reset redemption clears it only in the worker that served it
 
 ## Directory
 
