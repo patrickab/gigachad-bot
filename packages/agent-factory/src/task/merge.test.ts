@@ -664,6 +664,23 @@ describe("mergeTask", () => {
     });
   });
 
+  test("a conflicting rebase that cannot be aborted throws, naming the folder it is open in", async () => {
+    const worktree = addWorktree("task-abort");
+    writeFileSync(join(worktree, "f.txt"), "task\n");
+    gitIn(worktree, "add", "-A");
+    gitIn(worktree, "commit", "--quiet", "-m", "task f");
+    writeFileSync(join(repo(), "f.txt"), "main\n");
+    gitIn(repo(), "add", "-A");
+    gitIn(repo(), "commit", "--quiet", "-m", "main f");
+    const task = await taskIn(worktree);
+    const failingAbort: Exec = async (argv, options) => {
+      const result = await runner.cleanup(argv, options);
+      return argv.includes("--abort") ? { ...result, exitCode: 1 } : result;
+    };
+
+    await expect(rebaseWorktree(runner.run, failingAbort, worktree, task.mainBranch)).rejects.toThrow(`a rebase still open in ${worktree}`);
+  });
+
   test("a target checked out nowhere is moved by compare-and-swap: no working tree touched, after_merge skipped", async () => {
     const worktree = addWorktree("task-i");
     const task = await taskIn(worktree);

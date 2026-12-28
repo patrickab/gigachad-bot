@@ -4,13 +4,12 @@
  */
 import { readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
-import { loadGrammar, parse, type Node } from "./analysis/grammars.ts";
-import { languageOf, type FileAnalysis, type ImportRecord, type LanguageId, type ParseOutcome } from "./analysis/index.ts";
-import { unitFor } from "./analysis/languages/index.ts";
+import { languageOf, type ImportRecord, type LanguageId, type ParseOutcome } from "./analysis/index.ts";
 import { directoriesAbove } from "./analysis/languages/unit.ts";
 import { changedPathsSince, repositoryRoot } from "./git.ts";
 import { isTestFile, readGraphFiles } from "./module-map/tree.ts";
 import { readTreeAnalyses } from "./notes/read.ts";
+import { addTestSetups, configuredRunner, isRecord, isScript, parsedOrNull, SCRIPT_LANGUAGES, type TestRunner } from "./test-setups.ts";
 import type { StoreOptions } from "./types.ts";
 
 export interface AffectedTestsRequest {
@@ -24,8 +23,6 @@ export type AffectedTests = ({ all: false; reason: null; tests: string[] } | { a
   /** The tests whose bun or vitest configuration is a changed file, loads one or cannot be read; absent when there are none. */
   bySetup?: string[];
 };
-
-type TestRunner = "bun" | "vitest";
 
 export interface GraphFile {
   isTest: boolean;
@@ -47,36 +44,17 @@ interface NamedPackage {
 }
 
 /** Any other language answers `all`. */
-const SELECTED_LANGUAGES: ReadonlySet<LanguageId> = new Set(["typescript", "tsx", "javascript", "jsx", "python"]);
+const SELECTED_LANGUAGES: ReadonlySet<LanguageId> = new Set([...SCRIPT_LANGUAGES, "python"]);
 const PACKAGE_FILE_NAME = "__init__.py";
 const PYTEST_SETUP_FILE_NAME = "conftest.py";
 /** vitest's `setupFiles`, by the name the repositories give it. */
 const VITEST_SETUP_FILE_NAME = "vitest.setup.ts";
 /** Files Python and pytest load without an import statement naming them. */
 const FILES_LOADED_WITHOUT_IMPORT: ReadonlySet<string> = new Set([PACKAGE_FILE_NAME, PYTEST_SETUP_FILE_NAME]);
-const BUN_CONFIGURATION_FILE_NAME = "bunfig.toml";
-const VITEST_CONFIGURATION_FILE_NAME = /^(vite|vitest)\.(.+\.)?(config|workspace|projects)\.[cm]?[jt]s$/;
 const RUNNER_MODULES: ReadonlyMap<string, TestRunner> = new Map([
   ["bun:test", "bun"],
   ["vitest", "vitest"],
 ]);
-/** The settings by which a vitest configuration names files to load; a value that is no path names a package or a built-in. */
-const VITEST_FILE_SETTINGS: ReadonlySet<string> = new Set([
-  "setupFiles",
-  "globalSetup",
-  "runner",
-  "environment",
-  "snapshotEnvironment",
-  "snapshotSerializers",
-  "extends",
-]);
-/** What an expression like `path.resolve(__dirname, "setup.ts")` may name; its strings joined are the path then. */
-const PATH_BUILDING_NAMES: ReadonlySet<string> = new Set([
-  ...["path", "posix", "resolve", "join"],
-  ...["__dirname", "dirname", "dir", "filename", "url"],
-  ...["fileURLToPath", "URL", "pathname"],
-]);
-const SCRIPT_FILE_EXTENSION = /\.[cm]?[jt]sx?$/;
 const DOCUMENTATION_FOLDER = ".docs/";
 const DOCUMENTATION_EXTENSIONS: ReadonlySet<string> = new Set([".md", ".markdown", ".txt"]);
 /** A `.txt` with one of these in its path is a pip manifest, not documentation. */
@@ -119,12 +97,13 @@ async function readImportGraph(repositoryDir: string, options: Partial<StoreOpti
       return [path, graphFile] as const;
     }),
   );
-  await addTestSetups(graph, analyses, packages, readText);
+  await addTestSetups(graph, analyses, (specifier) => filesOfPackageImport(specifier, packages, files), readText);
   return graph;
 }
 
-/** The files of `record`, an import of `path`; one of a script by the name of a package of the repository counts too. */
+/** The files `record`, an import of `path`, loads at run time; a script's may name a package of the repository. */
 function importedFiles(path: string, record: ImportRecord, packages: ReadonlyMap<string, NamedPackage>, files: readonly string[]): string[] {
+  if (record.isTypeOnly) return [];
   if (record.resolved.length > 0 || !isScript(path)) return record.resolved;
   return filesOfPackageImport(record.specifier, packages, files);
 }
@@ -154,156 +133,7 @@ function filesOfPackageImport(specifier: string, packages: ReadonlyMap<string, N
   return files.filter((file) => namedPackage.directory === "." || file.startsWith(`${namedPackage.directory}/`));
 }
 
-function parsedOrNull(parseText: (text: string) => unknown, text: string): unknown {
-  try {
-    return parseText(text);
-  } catch {
-    return null;
-  }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isScript(path: string): boolean {
-  const { language } = languageOf(path);
-  return language !== null && language !== "python" && SELECTED_LANGUAGES.has(language);
-}
-
-/** The runner whose test runs the file `path` configures by its name, or null. */
-function configuredRunner(path: string): TestRunner | null {
-  const fileName = posix.basename(path);
-  if (fileName === BUN_CONFIGURATION_FILE_NAME) return "bun";
-  return VITEST_CONFIGURATION_FILE_NAME.test(fileName) ? "vitest" : null;
-}
-
-/** Adds to every test configuration of `graph`, and to each script one imports or extends, the files it names for the test run. */
-async function addTestSetups(
-  graph: Map<string, GraphFile>,
-  analyses: ReadonlyMap<string, FileAnalysis>,
-  packages: ReadonlyMap<string, NamedPackage>,
-  readText: (path: string) => Promise<string>,
-): Promise<void> {
-  const files = [...graph.keys()];
-  const configurations = new Set(files.filter((path) => configuredRunner(path) !== null && graph.get(path)!.hasContent));
-  // The set grows while it is read: a configuration reached through another one
-  for (const path of configurations) {
-    const graphFile = graph.get(path)!;
-    const isBroken = analyses.get(path)?.outcome === "errors" || analyses.get(path)?.outcome === "failed";
-    const content = await readText(path);
-    const named = isBroken ? null : isScript(path) ? await filesNamedByVitest(path, content) : filesNamedByBun(content);
-    const setupFiles = named?.setupFiles.map((name) => resolveSetupFile(name, path, packages, graph));
-    const extendedFiles = named?.extendedFiles.map((name) => resolveSetupFile(name, path, packages, graph));
-    const loadedFiles = [...(setupFiles ?? [null]), ...(extendedFiles ?? [])];
-    const knownFiles = loadedFiles.flatMap((resolved) => resolved ?? []);
-    const nextConfigurations = [...graphFile.imports, ...(extendedFiles ?? []).flatMap((resolved) => resolved ?? [])];
-    for (const next of nextConfigurations) if (isScript(next) && graph.get(next)!.hasContent) configurations.add(next);
-    graph.set(path, {
-      ...graphFile,
-      imports: [...new Set([...graphFile.imports, ...knownFiles])],
-      hasUnreadableSetup: loadedFiles.includes(null),
-    });
-  }
-}
-
-/** The names of files as a configuration holds them. */
-interface NamedFiles {
-  setupFiles: string[];
-  /** Configurations it takes over. */
-  extendedFiles: string[];
-}
-
-/** What a `bunfig.toml` preloads for a test run; null when it cannot be told. */
-function filesNamedByBun(content: string): NamedFiles | null {
-  const configuration = parsedOrNull(Bun.TOML.parse, content);
-  if (!isRecord(configuration)) return null;
-  const testPreload = isRecord(configuration.test) ? configuration.test.preload : undefined;
-  const preloads = [configuration.preload, testPreload].flat().filter((preload) => preload !== undefined);
-  const isReadable = preloads.every((preload) => typeof preload === "string");
-  return isReadable ? { setupFiles: preloads, extendedFiles: [] } : null;
-}
-
-/** What the script `path` names under a setting of VITEST_FILE_SETTINGS; null when one has a value only an execution gives. */
-async function filesNamedByVitest(path: string, content: string): Promise<NamedFiles | null> {
-  const unit = unitFor(path)!;
-  const tree = parse(await loadGrammar(unit.grammar), content, unit.parseableText?.(content));
-  if (tree === null) return null;
-  try {
-    const names = tree.rootNode.descendantsOfType(["property_identifier", "shorthand_property_identifier", "string"]);
-    const namedFiles: NamedFiles = { setupFiles: [], extendedFiles: [] };
-    for (const name of names) {
-      const setting = name!.type === "string" ? stringText(name!) : name!.text;
-      const isValue = name!.type === "string" && name!.parent?.type !== "subscript_expression" && !isKeyOfPair(name!);
-      if (!VITEST_FILE_SETTINGS.has(setting) || isValue) continue;
-      const fileNames = isKeyOfPair(name!) ? fileNamesOf(name!.parent!.childForFieldName("value")!) : null;
-      if (fileNames === null) return null;
-      namedFiles[setting === "extends" ? "extendedFiles" : "setupFiles"].push(...fileNames);
-    }
-    return namedFiles;
-  } finally {
-    tree.delete();
-  }
-}
-
-function isKeyOfPair(node: Node): boolean {
-  return node.parent?.type === "pair" && node.parent.childForFieldName("key")?.id === node.id;
-}
-
-function stringText(node: Node): string {
-  return node.text.slice(1, -1);
-}
-
-/** The file names the value `node` of a setting holds; null for one only an execution gives. */
-function fileNamesOf(node: Node): string[] | null {
-  switch (node.type) {
-    case "string":
-      return [stringText(node)];
-    case "true":
-    case "false":
-    case "undefined":
-      return [];
-    case "array": {
-      const items = node.namedChildren.filter((child) => child!.type !== "comment").map((child) => fileNamesOf(child!));
-      return items.includes(null) ? null : items.flatMap((names) => names ?? []);
-    }
-    case "call_expression":
-    case "member_expression":
-      return builtPath(node);
-    default:
-      return null;
-  }
-}
-
-/** The path below the configuration's folder that a call such as `path.resolve(__dirname, "setup.ts")` builds; null for any other expression. */
-function builtPath(node: Node): string[] | null {
-  const names = node.descendantsOfType(["identifier", "property_identifier"]);
-  const pathParts = node.descendantsOfType("string").map((part) => stringText(part!));
-  const isPathBuilding = names.every((name) => PATH_BUILDING_NAMES.has(name!.text)) && node.descendantsOfType("template_string").length === 0;
-  return isPathBuilding && pathParts.length > 0 ? [`./${posix.join(...pathParts)}`] : null;
-}
-
-/** The graph files that `name` in the configuration `configurationPath` means, none for a foreign package; null for a file that is not there. */
-function resolveSetupFile(
-  name: string,
-  configurationPath: string,
-  packages: ReadonlyMap<string, NamedPackage>,
-  graph: ReadonlyMap<string, GraphFile>,
-): string[] | null {
-  const files = new Set(graph.keys());
-  const scriptBeside = posix.join(posix.dirname(configurationPath), "configuration.ts");
-  const candidatesOf = unitFor(scriptBeside)!.resolution!.resolverFor(scriptBeside, files, new Map());
-  const isRelative = /^\.\.?(\/|$)/.test(name);
-  for (const candidate of name.startsWith("/") ? [] : candidatesOf(isRelative ? name : `./${name}`)) {
-    if (files.has(candidate)) return [candidate];
-  }
-  const packageFiles = filesOfPackageImport(name, packages, [...files]);
-  if (packageFiles.length > 0) return packageFiles;
-  const isFilePath = isRelative || name.startsWith("/") || SCRIPT_FILE_EXTENSION.test(name);
-  return isFilePath ? null : [];
-}
-
-/** The reason for `all` is that of the first path in sorted order that needs it. */
+/** The test files `changedPaths` can affect in `graph`, or `all` with the reason of the first path in sorted order that needs it. */
 export function selectAffectedTests(graph: ReadonlyMap<string, GraphFile>, changedPaths: Iterable<string>): AffectedTests {
   const changedSourcePaths = [...new Set(changedPaths)].sort().filter((path) => !isDocumentation(path));
   if (changedSourcePaths.length === 0) return NO_AFFECTED_TESTS;
