@@ -52,8 +52,10 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 _CANVAS = ".canvas"
-# Current canvases keep `frames` and `attachments`, older ones `pages`, `imageEmbeds` and `pdfEmbeds`.
-_CANVAS_COLLECTIONS = ("frames", "attachments", "pages", "imageEmbeds", "pdfEmbeds")
+# What the earliest canvases held instead of `frames` and `attachments`. Such a canvas can no longer be opened, but what it
+# points at counts as used, else a cleanup would delete it.
+UNSUPPORTED_CANVAS_COLLECTIONS = ("pages", "imageEmbeds", "pdfEmbeds")
+_CANVAS_COLLECTIONS = ("frames", "attachments", *UNSUPPORTED_CANVAS_COLLECTIONS)
 _PDF_MIME = "application/pdf"
 _REMEMBERED_HOST_HASHES = 4096
 

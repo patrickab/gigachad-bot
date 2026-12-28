@@ -1,5 +1,6 @@
 /** Reads and writes notebook files (nbformat) and merges a change made on disk into the notebook open in the editor. */
 
+import { jsonEqual } from "@/lib/domain/canvasDocument"
 import { isRecord } from "@/lib/utils"
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
@@ -75,27 +76,6 @@ const isObject = isRecord<JsonValue>
 const isString = (value: unknown): value is string => typeof value === "string"
 const isLines = (value: unknown): value is string[] => Array.isArray(value) && value.every(isString)
 
-function cloneJson<T extends JsonValue | undefined>(value: T): T {
-  if (Array.isArray(value)) return value.map((item) => cloneJson(item)) as T
-  if (isObject(value)) {
-    const copy: JsonObject = {}
-    for (const key of Object.keys(value)) copy[key] = cloneJson(value[key])
-    return copy as T
-  }
-  return value
-}
-
-function jsonEqual(a: JsonValue | undefined, b: JsonValue | undefined): boolean {
-  if (a === b) return true
-  if (Array.isArray(a)) return Array.isArray(b) && a.length === b.length && a.every((item, index) => jsonEqual(item, b[index]))
-  if (isObject(a)) {
-    if (!isObject(b)) return false
-    const keys = Object.keys(a)
-    return keys.length === Object.keys(b).length && keys.every((key) => key in b && jsonEqual(a[key], b[key]))
-  }
-  return false
-}
-
 /** Python's `str.splitlines(True)`, which nbformat writes multi-line text with. */
 const LINE = /[^\n\r\v\f\x1c-\x1e\x85\u2028\u2029]*(?:\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029])|[^\n\r\v\f\x1c-\x1e\x85\u2028\u2029]+/g
 
@@ -139,12 +119,12 @@ function rejoinOutput(output: JsonObject): JsonObject {
 /** A copy of the notebook with `source` and text outputs as strings. */
 export function rejoinNotebook(content: NotebookContent): NotebookContent {
   const cells = content.cells.map((cell) => {
-    const next: NotebookCellContent = { ...cloneJson(cell as JsonObject), source: joinLines(cell.source) as string } as NotebookCellContent
+    const next: NotebookCellContent = { ...structuredClone(cell), source: joinLines(cell.source) as string }
     if (isObject(cell.attachments)) next.attachments = Object.fromEntries(Object.entries(cell.attachments).map(([name, bundle]) => [name, rejoinBundle(bundle) as JsonValue]))
-    if (Array.isArray(cell.outputs)) next.outputs = cell.outputs.map((output) => rejoinOutput(cloneJson(output)))
+    if (Array.isArray(cell.outputs)) next.outputs = cell.outputs.map((output) => rejoinOutput(structuredClone(output)))
     return next
   })
-  return { ...content, cells, metadata: cloneJson(content.metadata) }
+  return { ...content, cells, metadata: structuredClone(content.metadata) }
 }
 
 /** Cell metadata the notebook library adds. */
@@ -187,7 +167,7 @@ function canonicalNotebook(content: NotebookContent, original: NotebookContent |
   })
   if (original) {
     for (const key of NOTEBOOK_KEPT_KEYS) {
-      if (!(key in rejoined.metadata) && key in original.metadata) rejoined.metadata[key] = cloneJson(original.metadata[key])
+      if (!(key in rejoined.metadata) && key in original.metadata) rejoined.metadata[key] = structuredClone(original.metadata[key])
     }
   }
   return rejoined
@@ -300,7 +280,7 @@ function metadataOps(base: JsonObject | undefined, current: JsonObject, incoming
   for (const key of new Set([...Object.keys(c), ...Object.keys(i)])) {
     if (!takesIncoming(b[key], c[key], i[key])) continue
     if (i[key] === undefined) remove.push(key)
-    else set[key] = cloneJson(i[key])
+    else set[key] = structuredClone(i[key])
   }
   return { set, remove }
 }
@@ -402,7 +382,7 @@ export function diffMatchedNotebooks(base: NotebookContent, current: NotebookCon
   }
   target.forEach((key, index) => {
     if (inserted.has(key) || replaced.has(key)) {
-      ops.push({ type: "insertCell", index, cell: cloneJson(iCells.get(key) as unknown as JsonObject) as unknown as NotebookCellContent })
+      ops.push({ type: "insertCell", index, cell: structuredClone(iCells.get(key) as NotebookCellContent) })
       order.splice(index, 0, key)
     } else if (order[index] !== key) {
       const from = order.indexOf(key, index)
@@ -416,7 +396,7 @@ export function diffMatchedNotebooks(base: NotebookContent, current: NotebookCon
     if (inserted.has(key) || replaced.has(key) || !now || !next) return
     if (takesIncoming(was?.source, now.source, next.source)) ops.push({ type: "source", index, value: next.source as string })
     if (isCode(now) && isCode(next)) {
-      if (takesIncoming(was?.outputs, now.outputs, next.outputs)) ops.push({ type: "outputs", index, outputs: cloneJson(next.outputs ?? []) })
+      if (takesIncoming(was?.outputs, now.outputs, next.outputs)) ops.push({ type: "outputs", index, outputs: structuredClone(next.outputs ?? []) })
       if (takesIncoming(was?.execution_count, now.execution_count, next.execution_count)) ops.push({ type: "executionCount", index, value: next.execution_count ?? null })
     }
     const metadata = metadataOps(was?.metadata, now.metadata, next.metadata, CELL_UI_KEYS)
