@@ -23,7 +23,7 @@ import { callerKey, type AgentCaller } from "./agent-runs.ts";
 import { readTask } from "../task/tasks.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt, type RoleRun } from "./role-child.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
-import { checkSubmitReport, isAtNamedCommit, readScout, recordScoutState, reportContract, runningScouts, SCOUT_LIMIT, scoutAnswerPath, scoutJob, scoutSnapshotRef, scoutsDir, writtenPaths, type ScoutDeclaration, type ScoutReport } from "./scouts.ts";
+import { isAtNamedCommit, readScout, recordScoutState, reportContract, runningScouts, SCOUT_LIMIT, scoutAnswerPath, scoutJob, scoutSnapshotRef, scoutsDir, writtenPaths, type ScoutDeclaration, type ScoutReport } from "./scouts.ts";
 import { git } from "../base/git.ts";
 import { runJob } from "../base/job.ts";
 import { withLock } from "../base/lock.ts";
@@ -131,7 +131,7 @@ async function main(dir: string): Promise<void> {
         promptParts: brief.parts,
         facts,
         values,
-        handOver: { contract: reportContract(declaration.answerContract), expect: "required", check: checkSubmitReport },
+        handOver: { contract: reportContract(declaration.answerContract), expect: "required" },
         log: (text) => console.error(text),
         cancelled: () => isStopping,
       });

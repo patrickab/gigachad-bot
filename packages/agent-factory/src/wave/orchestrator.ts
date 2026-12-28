@@ -71,8 +71,8 @@ import { messageData, postAddress } from "../agents/messages.ts";
 import { ORCHESTRATION_DONE, RULE_ON_FINDINGS, WAVE_CHANGELOG, type FindingRuling, type OrchestrationDone, type RuleOnFindings, type WaveChangelog } from "agent-definitions/contracts";
 import { disputedText, findingIdFaults } from "../task/findings.ts";
 import { readHandOver } from "../agents/hand-over.ts";
-import { checkRuleOnFindings, findingsToRuleOn, type RuleOnFindingsGiven } from "./finding-rulings.ts";
-import { checkOrchestrationDone, ORCHESTRATION_DONE_TOOL, recordOrchestration } from "./orchestration-closing.ts";
+import { findingsToRuleOn, type RuleOnFindingsGiven } from "./finding-rulings.ts";
+import { ORCHESTRATION_DONE_TOOL, recordOrchestration } from "./orchestration-closing.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type RoleHandOver, type RoleLaunch, type RoleRun, type ComposedPrompt } from "../agents/role-child.ts";
 import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
@@ -428,11 +428,10 @@ const canClose = (kind: TurnKind): boolean => kind !== "changelog" && kind !== "
 function turnHandOver(kind: TurnKind, disputed: string[], ids: { wave: string; plan: string }, onRecorded: (closing: OrchestrationClosing) => void): RoleHandOver {
   if (kind === "changelog") return { contract: WAVE_CHANGELOG, expect: "required" };
   const given: RuleOnFindingsGiven = { findings: disputed };
-  if (kind === "rule_on_findings") return { contract: RULE_ON_FINDINGS, expect: "required", given, check: checkRuleOnFindings };
+  if (kind === "rule_on_findings") return { contract: RULE_ON_FINDINGS, expect: "required", given };
   return {
     contract: ORCHESTRATION_DONE,
     expect: kind === "relay" ? "optional" : "required",
-    check: checkOrchestrationDone,
     apply: async (closing) => onRecorded(await recordOrchestration(closing as OrchestrationDone, ids)),
   };
 }

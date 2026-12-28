@@ -281,7 +281,7 @@ export async function runPlannerAgent(run: PlannerRun, briefing: PlannerBriefing
       values,
       log,
       cancelled: isCancelled,
-      handOver: { contract: PLANNER_DONE, expect: "required", check: checkPlannerDone },
+      handOver: { contract: PLANNER_DONE, expect: "required" },
     });
   });
   return handedOver("planner", childRun, PLANNER_DONE);

@@ -1,17 +1,9 @@
-// Runs a role as an agent session on any engine and answers the session at once and its first turn's result later. Also
-// asks a turn that ended without its structured output for it once more.
+// Runs a role as an agent session on any engine and answers the session at once and its first turn's result later.
 import {
   EngineError,
   type AgentDefinition,
-  type Awaitable,
   type Engine,
-  type HandoffResult,
   type HarnessId,
-  type JsonSchema,
-  type SessionId,
-  type TurnId,
-  type TurnResult,
-  type TurnUsage,
 } from "../contract";
 import type { PlaceLayer } from "../places/layer";
 import { emptyLayer, resolveLayers, roleLayer } from "../places/merge";
@@ -97,30 +89,4 @@ async function revokeOrLog(grant: ToolGrant): Promise<void> {
   } catch (error) {
     console.error(`The grant for tool server ${grant.mcpServer.name} stays valid, revoking it failed: ${(error as Error).message}`);
   }
-}
-
-/**
- * The result of a turn sent with `schema` as its output schema. When the output is missing or invalid, the agent is
- * asked for it once more; the turn stays failed when it gives none then either, or when asking fails.
- * `onUsage` gets what asking cost.
- */
-export async function awaitHandoff(
-  engine: Engine,
-  session: SessionId,
-  turn: TurnId,
-  schema: JsonSchema,
-  onUsage?: (usage: TurnUsage) => Awaitable<void>,
-): Promise<TurnResult> {
-  const result = await engine.awaitTurn(turn);
-  if (result.status !== "failed" || result.reason === "error") return result;
-  let asked: HandoffResult;
-  try {
-    asked = await engine.handoff(session, { schema });
-  } catch (error) {
-    if (!(error instanceof EngineError)) throw error;
-    if (error.capability === "handoff") return result;
-    return { ...result, message: `${result.message} (asking for it again failed: ${error.message})` };
-  }
-  if (asked.usage !== null) await onUsage?.(asked.usage);
-  return asked.status === "completed" ? { status: "completed", output: asked.output, usage: null } : result;
 }

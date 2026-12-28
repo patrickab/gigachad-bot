@@ -39,7 +39,6 @@ import { factoryHome } from "../base/home.ts";
 import { FactoryError, ifMissing, isBusy } from "../base/util.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
-import { checkArchitectDone } from "./architecture-result.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 
 export type ArchitectEvent =
@@ -187,7 +186,7 @@ async function architectTurnResult(input: ArchitectInput, turn: string, log: (te
     const brief = await architectBrief(input, slot.dir, sessionId);
     await writeFile(briefFile, brief.text);
     const prompt = `The plan needs your architecture: its brief is in ${briefFile}, read it with the read tool.`;
-    const launch = { slot, dir, sessionId, agentRole: "architect" as const, handle: `architect:${input.plan}`, caller: { kind: "plan" as const, id: input.plan }, agent, rolePrompt: undefined, prompt, promptParts: brief.parts, values, log, cancelled: () => false, handOver: { contract: ARCHITECT_DONE, expect: "required" as const, check: checkArchitectDone } };
+    const launch = { slot, dir, sessionId, agentRole: "architect" as const, handle: `architect:${input.plan}`, caller: { kind: "plan" as const, id: input.plan }, agent, rolePrompt: undefined, prompt, promptParts: brief.parts, values, log, cancelled: () => false, handOver: { contract: ARCHITECT_DONE, expect: "required" as const } };
     await appendArchitectEvent(input.plan, { kind: "launch", id: turn, agent });
     return await runRoleChild("architect", launch);
   });

@@ -14,7 +14,7 @@ import { writeStore } from "../base/store-test-kit.ts";
 import { sessionThreads } from "../agents/agent-runs.ts";
 import { RULE_ON_FINDINGS, type Finding, type WaveChangelog } from "agent-definitions/contracts";
 import { openHandOver, takeHandOver } from "../agents/hand-over.ts";
-import { readThreadRecord, threadRecordPath } from "../agents/tool-server.ts";
+import { readThreadRecord } from "../agents/tool-server.ts";
 import * as threadTranscript from "../agents/thread-transcript.ts";
 import { agentSessionEntries } from "../agents/thread-transcript.ts";
 import { messageText, reviewFeedback, type RecordedReview } from "../task/state.ts";
@@ -619,45 +619,6 @@ test("a relay without a closing settles and leaves the earlier closing standing"
 }, 30_000);
 
 const closingsOf = async (id: string) => (await readWave(id)).events.filter((event): event is Extract<WaveEvent, { kind: "orchestrated" }> => event.kind === "orchestrated");
-
-/** A building wave whose orchestrator thread had its first turn and was started by a release without the hand-over tools; its later turns play `closings`. */
-async function waveOfOlderRelease(...closings: (object | null)[]) {
-  const wave = await orchestrateableWave("GOAL", []);
-  process.env.FAKE_ORCHESTRATION = JSON.stringify([{ summary: "started" }, ...closings]);
-  await orchestrate(wave.id, wave.repo);
-  const [thread] = await orchestratorThreads(wave.id);
-  const { contracts, ...olderRecord } = (await readThreadRecord(thread!))!;
-  expect(contracts?.map(({ name }) => name).sort()).toEqual(["orchestration_done", "rule_on_findings", "wave_changelog"]);
-  writeFileSync(threadRecordPath(thread!), JSON.stringify(olderRecord));
-  await appendWaveEvent(wave.id, { kind: "stage", stage: "building", reason: null });
-  return { ...wave, thread };
-}
-
-test("an orchestrator thread started without the tools closes a relay, closes nothing and gives the changelog entry by text", async () => {
-  const { id, thread } = await waveOfOlderRelease({ summary: "BY-TEXT", plan_complete: true }, null, { entry: "- ENTRY" });
-
-  expect(await relay(id)).toBe(true);
-  expect(lastPrompt()).toContain("orchestration_done is no tool");
-  expect(await closingsOf(id)).toMatchObject([{ summary: "BY-TEXT", plan_complete: true }]);
-
-  expect(await relay(id)).toBe(true);
-  expect(await closingsOf(id)).toHaveLength(1);
-
-  const { fold } = await readWave(id);
-  expect(await writeChangelog({ ...fold, plan: fold.plan as string }, deps)).toEqual({ entry: "- ENTRY" });
-  expect(await orchestratorThreads(id)).toEqual([thread!]);
-}, 30_000);
-
-test("a closing given as text that only the check can refuse is corrected in the same session and recorded once", async () => {
-  const { id, thread } = await waveOfOlderRelease({ summary: "FAULTY", withdrawn: ["not-in-force"] }, { summary: "CORRECTED" });
-
-  expect(await relay(id)).toBe(true);
-
-  expect(lastPrompt()).toContain("not-in-force");
-  expect((await closingsOf(id)).map(({ summary }) => summary)).toEqual(["CORRECTED"]);
-  expect(await launchesOf(id)).toHaveLength(2);
-  expect(await orchestratorThreads(id)).toEqual([thread!]);
-}, 30_000);
 
 test("a later closing adds, changes and withdraws decisions by key and keeps every one it does not mention", async () => {
   const { id } = await orchestrateableWave("GOAL", []);

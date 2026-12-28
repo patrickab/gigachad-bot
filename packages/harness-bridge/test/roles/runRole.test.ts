@@ -3,7 +3,6 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  awaitHandoff,
   EngineError,
   runRole,
   type AgentDefinition,
@@ -11,9 +10,7 @@ import {
   type ModelId,
   type Role,
   type SessionId,
-  type TurnId,
   type TurnResult,
-  type TurnUsage,
 } from "../../src/index";
 import { rejectionOf } from "../../src/conformance/subject";
 import { loadRole } from "../../src/roles/loadRole";
@@ -22,7 +19,6 @@ import { FakeEngine, fakeHarness } from "../support/fakeEngine";
 
 const PI = "pi" as HarnessId;
 const CODEX = "codex" as HarnessId;
-const HANDOFF_SCHEMA = { type: "object", properties: { summary: { type: "string" } }, required: ["summary"] };
 
 const plainRole: Role = {
   name: "coder",
@@ -192,55 +188,6 @@ describe("the handoff", () => {
     } finally {
       process.off("unhandledRejection", recordUnhandled);
     }
-  });
-});
-
-describe("awaitHandoff", () => {
-  /** Awaits the handoff of a turn that ended with `result`. */
-  async function handoffOf(engine: FakeEngine, result: TurnResult, onUsage?: (usage: TurnUsage) => void): Promise<TurnResult> {
-    engine.scriptTurn({ result });
-    const { session } = await runRole(engine, plainRole, { workspace, task: "t" });
-    const turn = `turn-${engine.sendCalls.length}` as TurnId;
-    return awaitHandoff(engine, session.id, turn, HANDOFF_SCHEMA, onUsage);
-  }
-
-  const ASKED_USAGE = { inputTokens: 4, outputTokens: 9, cacheReadTokens: 900, cacheWriteTokens: 0, costUsd: 0.01 };
-  const invalidTurn: TurnResult = { status: "failed", reason: "output_invalid", message: "bad output" };
-
-  test("a turn without a valid handoff is asked for it, its usage handed to the caller", async () => {
-    const engine = engineWithAllCapabilities();
-    engine.handoffResult = { status: "completed", output: { summary: "asked" }, usage: ASKED_USAGE };
-    const usages: unknown[] = [];
-
-    const result = await handoffOf(engine, invalidTurn, (usage) => void usages.push(usage));
-
-    expect(result).toEqual({ status: "completed", output: { summary: "asked" }, usage: null });
-    expect(engine.handoffCalls).toEqual([{ session: engine.sendCalls[0]!.session, input: { schema: HANDOFF_SCHEMA } }]);
-    expect(usages).toEqual([ASKED_USAGE]);
-  });
-
-  test("a handoff not given when asked keeps the turn's failure, and a valid or broken turn is never asked", async () => {
-    const engine = engineWithAllCapabilities();
-    engine.handoffResult = { status: "failed", reason: "tool_call", message: "called bash", usage: ASKED_USAGE };
-    expect(await handoffOf(engine, invalidTurn)).toEqual(invalidTurn);
-    expect(engine.handoffCalls).toHaveLength(1);
-
-    const validTurn: TurnResult = { status: "completed", output: { summary: "ok" }, usage: null };
-    const brokenTurn: TurnResult = { status: "failed", reason: "error", message: "boom" };
-    expect(await handoffOf(engine, validTurn)).toEqual(validTurn);
-    expect(await handoffOf(engine, brokenTurn)).toEqual(brokenTurn);
-    expect(engine.handoffCalls).toHaveLength(1);
-  });
-
-  const failedRequests = [
-    { error: new EngineError("unavailable", "connection closed"), expected: expect.stringMatching(/bad output.*connection closed/) },
-    { error: new EngineError("unsupported", "no handoff here", "handoff"), expected: "bad output" },
-  ];
-  test.each(failedRequests)("asking for it that fails with $error.code leaves the turn failed, saying why unless the harness cannot", async ({ error, expected }) => {
-    const engine = engineWithAllCapabilities();
-    engine.handoff = () => Promise.reject(error);
-
-    expect(await handoffOf(engine, invalidTurn)).toEqual({ ...invalidTurn, message: expected });
   });
 });
 
