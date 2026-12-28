@@ -23,7 +23,7 @@ import type { AgentSession } from "../agents/agent-contexts.ts";
 import { agentSessionEntries, readSessionEntries, threadActivityPath } from "../agents/thread-transcript.ts";
 import { factoryHome } from "../base/home.ts";
 import { COMMIT_ASK_TYPE, isFactoryTurn, isFinal, isFactoryPrompt, messageText, rebuild, isResting, SNAPSHOT_VERSION, spentUntil, type Snapshot, type Spent } from "./state.ts";
-import { indexedTasks, listTasks, tagInGroup, tasksWithIds, type TaskRecord } from "./tasks.ts";
+import { indexedTasks, isBeingLaunched, listTasks, tagInGroup, tasksWithIds, type TaskRecord } from "./tasks.ts";
 import { addUsage, FactoryError, isRecord, jsonLines, NO_USAGE, readJsonl, short, writeAtomic } from "../base/util.ts";
 import { callUsage, taskUsage } from "../agents/metrics.ts";
 import { scoutDirs, scoutFacts, type ScoutView } from "../agents/scouts.ts";
@@ -318,8 +318,10 @@ export type TaskLook = { view: TaskView; ownUsage: Usage | null; firstTurnUsage:
 export async function taskLook(record: TaskRecord, wave: TaskWave): Promise<TaskLook> {
   // Liveness before the state: a runner writes its last state before it exits, so a state read after a dead runner is
   // its last one; read the other way round, a runner that wrote `done` and exited in between looks interrupted.
+  // The launch before the runner, for the same reason: the lock goes from the launching process to the runner.
+  const isLaunching = await isBeingLaunched(record.id);
   const runners = await liveRunners(record);
-  const running = runners.length > 0;
+  const running = isLaunching || runners.length > 0;
   const isQueuedForPiSlot = running && (await lookPiSlots()).waiting.some((owner) => owner.kind === "task" && owner.id === record.id);
   const waitingForSlot = (await isWaitingForCores(runners)) ? "cores" : isQueuedForPiSlot ? "pi-slot" : undefined;
   const session = { dir: record.sessionDir, id: record.sessionId };

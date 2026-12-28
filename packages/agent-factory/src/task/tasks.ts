@@ -4,6 +4,8 @@
  *   runner holds it until it exits
  * - The mark `<id>.pi` (`lockTaskInPi`): a user's Pi writes it before it takes the lock to work the task itself, so nobody
  *   takes it for a runner. It counts only while the process it names holds the lock (`isHeldByPi`)
+ * - The mark `<id>.launch` (`lockTaskForLaunch`): the process that launches the task, whose record exists before its runner
+ *   does. It counts as the Pi's does (`isBeingLaunched`), so a launch whose process died is none
  * - The marker `<id>.changed` (`signalTaskChanged`, contract task-records): whoever records news in a task's log rewrites
  *   it after the entry, so a watch of `tasksDir()` hears of it without watching session files
  * - The marker `<id>.cancel` (`requestCancel`): the task is to be cancelled and is not yet. It outlives the caller that
@@ -116,6 +118,11 @@ export function taskLockPath(id: string): string {
 /** Names the Pi session's process that works the task itself (`lockTaskInPi`): `<pid> <start time>`. */
 function taskPiPath(id: string): string {
   return join(tasksDir(), `${id}.pi`);
+}
+
+/** Names the process that launches the task (`lockTaskForLaunch`): `<pid> <start time>`. */
+function taskLaunchPath(id: string): string {
+  return join(tasksDir(), `${id}.launch`);
 }
 
 /** Rewritten empty after every entry of the task's log that tells its news (`signalTaskChanged`). */
@@ -254,6 +261,7 @@ export async function removeTask(id: string): Promise<void> {
   await rm(taskLockPath(id), { force: true });
   await rm(taskChangedPath(id), { force: true });
   await rm(taskPiPath(id), { force: true });
+  await endTaskLaunch(id);
   await endCancelRequest(id);
 }
 
@@ -268,8 +276,23 @@ export async function lockTask(id: string): Promise<void> {
  */
 export async function lockTaskInPi(id: string): Promise<void> {
   const isHeld = await lockHeld(taskLockPath(id));
-  if (!isHeld) await writeAtomic(taskPiPath(id), `${process.pid} ${await procStart(process.pid)}`);
+  if (!isHeld) await markOwnProcess(taskPiPath(id));
   await lockTask(id);
+}
+
+/** `lockTask` for the process that launches the task: call it before the task's first `writeTask`, and `endTaskLaunch` once its runner has the lock. */
+export async function lockTaskForLaunch(id: string): Promise<void> {
+  await lockTask(id);
+  await markOwnProcess(taskLaunchPath(id));
+}
+
+/** Removes the launch's mark: a later action of this process under the task's lock is no launch. */
+export async function endTaskLaunch(id: string): Promise<void> {
+  await rm(taskLaunchPath(id), { force: true });
+}
+
+async function markOwnProcess(markPath: string): Promise<void> {
+  await writeAtomic(markPath, `${process.pid} ${await procStart(process.pid)}`);
 }
 
 /**
@@ -277,8 +300,18 @@ export async function lockTaskInPi(id: string): Promise<void> {
  * a crashed Pi left is of a process that does not hold the lock.
  */
 export async function isHeldByPi(id: string): Promise<boolean> {
+  return isHeldByMarkedProcess(id, taskPiPath(id));
+}
+
+/** Whether the process that launches the task (`lockTaskForLaunch`) still holds its lock: no runner has it yet. False once that process died. */
+export async function isBeingLaunched(id: string): Promise<boolean> {
+  return isHeldByMarkedProcess(id, taskLaunchPath(id));
+}
+
+/** Whether the task's lock is held by the live process the mark at `markPath` names. */
+async function isHeldByMarkedProcess(id: string, markPath: string): Promise<boolean> {
   const holder = await lockHolderPid(taskLockPath(id));
   if (holder === null) return false;
-  const [pid, startTime] = (await ifMissing(readFile(taskPiPath(id), "utf8"), "")).split(" ");
+  const [pid, startTime] = (await ifMissing(readFile(markPath, "utf8"), "")).split(" ");
   return Number(pid) === holder && startTime === (await procStart(holder));
 }
