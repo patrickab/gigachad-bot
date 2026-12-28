@@ -21,7 +21,7 @@
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { repoStoreName } from "memory-store/repo-map";
-import { changelogText, commitMessageFallback, isConventionalTitle, parseCommitMessage } from "./commitmsg.ts";
+import { changelogText, commitMessageFallback, isConventionalTitle, type CommitMessage } from "./commitmsg.ts";
 import { loadTaskFiles, type FactoryConfig, type TaskFiles } from "../base/config.ts";
 import { initDraft } from "../base/draft.ts";
 import { coderFirstMessage, refusesDone, storedStartPayload } from "./launch.ts";
@@ -110,9 +110,10 @@ export interface OpsDeps {
    * The wave this task belongs to, null outside a wave, and why the task's merge must not land now (its wave's review
    * began: invariant 2), null when it may. A wave's task merges into the wave's central branch with `gates` and `task_gates`
    * (`task_gates` only when `gates_at_task_merge` is false; env `FACTORY_BASE` and `FACTORY_CHANGED`, contract
-   * task-gate-env), not `merge_gates`: the wave runs those.
+   * task-gate-env), not `merge_gates`: the wave runs those. `pointIds`: the ids of the points the task was given to fix.
+   * `rejectedFindingIds`: the ids of the rejecting findings of the wave's last final review, while it stands rejected.
    */
-  wave(): Promise<{ id: string; mergeRefusal: string | null; testFiles: string[]; key: string | null; plan: string | null } | null>;
+  wave(): Promise<{ id: string; mergeRefusal: string | null; testFiles: string[]; key: string | null; plan: string | null; pointIds: string[]; rejectedFindingIds: string[] } | null>;
   /** Sets the task's title: its record and, for a wave's task, the wave's. */
   retitle(title: string): Promise<void>;
 }
@@ -345,12 +346,17 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
   };
 }
 
+/** Whether the coder changed files since the ask: a message for what passed is then none for its change. */
+export async function hasChangedSince(deps: OpsDeps, asked: CommitAsk): Promise<boolean> {
+  return (await snapshotTree(deps.session.runner.run, deps.cwd)) !== asked.tree;
+}
+
 /**
  * The steps of the round a coder run ended, not aborted: `stopReason` blocks it as it is (an agent error, the output
- * limit); else the answer `answer` (the run's last text) to the open commit message ask `asked`, unless the coder
- * changed files with it, else the round's pipeline. Answers its entries and, for a passed round, its commit message ask.
+ * limit); else `commitMessage`, what the coder handed over for the open commit message ask `asked` (null: nothing accepted),
+ * unless the coder changed files with it, else the round's pipeline. Answers its entries and, for a passed round, its commit message ask.
  */
-export async function endRound(deps: OpsDeps, current: Snapshot, run: { stopReason: string | null; answer: string }, asked: CommitAsk | undefined): Promise<{ result: RoundResult; commitAsk?: CommitAsk }> {
+export async function endRound(deps: OpsDeps, current: Snapshot, run: { stopReason: string | null; commitMessage: CommitMessage | null }, asked: CommitAsk | undefined): Promise<{ result: RoundResult; commitAsk?: CommitAsk }> {
   const { round, task } = current;
   const stopped = (reason: string): RoundResult => {
     const entries: Draft[] = [stateDraft("blocked", round, reason)];
@@ -360,14 +366,14 @@ export async function endRound(deps: OpsDeps, current: Snapshot, run: { stopReas
   if (run.stopReason !== null) return { result: stopped(run.stopReason) };
   try {
     const { runner } = deps.session;
-    if (asked && (await snapshotTree(runner.run, deps.cwd)) === asked.tree) {
+    if (asked !== undefined && !(await hasChangedSince(deps, asked))) {
       // The coder's subject becomes the title of a task dropped in plain words; a follow-up run keeps the first title.
-      const subject = parseCommitMessage(run.answer)?.title;
+      const subject = run.commitMessage?.title;
       // A title that cannot be written leaves the old one: the commit still lands.
       if (subject !== undefined && !isConventionalTitle(task.title) && current.mergedCommit == null) {
         await deps.retitle(subject).catch((error: unknown) => console.error(`factory: the commit subject did not become the task's title: ${errorText(error)}`));
       }
-      return { result: commitAnswerDrafts(current, run.answer, asked.passedInto, deps.hasPendingMessages()) };
+      return { result: commitAnswerDrafts(current, run.commitMessage, asked.passedInto, deps.hasPendingMessages()) };
     }
     const result = await runRound(current, pipelineSteps(deps, task, await taskFiles(deps, task), false));
     if (!result.commitAsk) return { result };
@@ -605,7 +611,7 @@ export function startTask(deps: OpsDeps, json: string): Promise<OpResult> {
 /**
  * The wave reviewer's verdict on this task (`/factory reviewed {round, review}`, `review-each.ts`): applied only while
  * the task rests `reviewing` in that round, so a verdict delivered twice changes nothing. Approved: the merge starts
- * (`task_gates`, commit, merge into the wave's central branch); a blocker or major finding: the next round, its feedback
+ * (`task_gates`, commit, merge into the wave's central branch); a critical or high finding: the next round, its feedback
  * starts the coder; out of rounds or no verdict: `blocked` (`reviewedDrafts`). `review` null: the task gets no review
  * and merges.
  */

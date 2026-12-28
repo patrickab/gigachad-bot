@@ -124,9 +124,10 @@ Stages: `queued` → `orchestrating` → `building` → `reviewing` → `merging
 - **Orchestrator**: the agent that cuts the goal into tasks and settles their interfaces. Its brief lists the waves of the plan and those linked to it, so that it builds on what they agree. A wave declared with ready tasks and no goal has none
 - **Review**: one look at the wave as a whole
   - It covers the wave's own change, not what the plan or an upstream brought in, but how the wave resolved conflicts with that
-  - Findings `blocker` and `major` reject. The factory turns them into one fix task by itself, up to 3 per wave (`REVIEWER_FIX_CAP`); the wave builds and is reviewed again
-  - After that the wave is `blocked`, reason `rejected`. Its orchestrator rules first, at most twice per wave, counted together with failed suites; then, or without an orchestrator, the supervisor adds a task or cancels
-  - When a wave needs no final review, what else it checks and who fixes minor findings: [runbook, "Review"](../../../.docs/agent-factory.md#review)
+  - Findings `critical` and `high` reject. The factory turns them into one fix task by itself, up to 3 per wave (`REVIEWER_FIX_CAP`); the wave builds and is reviewed again
+  - A finding that was rejected with a reason and that the reviewer keeps open is ruled on by the orchestrator first, once: waived it is closed, and with no rejecting finding left the review counts as an approval; upheld it goes into the fix task with the ruling. A task's own review works the same
+  - Once the fix tasks are used up the wave is `blocked`, reason `rejected`. Its orchestrator rules first, at most twice per wave, counted together with failed suites; then, or without an orchestrator, the supervisor adds a task or cancels
+  - When a wave needs no final review, what else it checks and who fixes medium findings: [runbook, "Review"](../../../.docs/agent-factory.md#review)
 - **Full suite** (`merge_gates`): after the approval, never before a review. At the merge it runs again only if the plan's branch moved. If it fails, the wave is `blocked`, reason `gates`: its orchestrator rules, or it is tried again once the target passes
 - **Merge**: a merge commit that keeps the wave's commits, also when the wave changed nothing, since dependents wait for it. The commits are never rewritten, because dependents hold them: when they arrive a second time through the target, git knows them and nothing conflicts
 - A wave never waits silently: its view names what it waits for, and whatever needs the supervisor is told as a notice
@@ -385,7 +386,7 @@ flowchart LR
 | 1 | Both plans start. The waves of *index* and *report templates* run; *search page* and *report builder* are queued | No plan waits. Only two goals have links |
 | 2 | *report templates* is reviewed and merges into `reports` | It needs nothing from anybody |
 | 3 | The last task of *index* merges: it is built. *search page* and *report builder* both start | "Built" is enough to start. Each is cut from its own plan's branch, with the branch of *index* merged in |
-| 4 | The review of *index* finds a major problem. The factory adds a fix task; the other two work on | Built counts from the first time on |
+| 4 | The review of *index* has a `high` finding. The factory adds a fix task; the other two work on | Built counts from the first time on |
 | 5 | The fix merges into *index* and reaches both dependents by a sync. In *report builder* it conflicts, so a conflict task comes first | Later changes of an upstream arrive by themselves; a conflict is work of the wave that meets it |
 | 6 | All tasks of *report builder* are done, but *index* is still in its second review. *report builder* waits, reading `building` | Its review needs *index* merged |
 | 7 | *index* merges into `search`. *report builder* gets its last commit, is reviewed on its own change only, and merges into `reports` | The link is fulfilled for the merge. The commits of *index* are now part of the branch `reports` too |

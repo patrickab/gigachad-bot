@@ -25,7 +25,7 @@ import { signalRunner } from "../base/spawn.ts";
 import { writeTask } from "../task/tasks.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
-import { busyUntilAborted, callServerTool, fakePiPrompt, reply, toolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import { busyUntilAborted, callServerTool, fakePiPrompt, toolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 
 // Registered before the fixture's hooks, so it runs while the case's agent dir is still set: every scout of the case ends.
 afterEach(async () => {
@@ -53,7 +53,7 @@ function runScoutsAsThreads(repo: string): void {
 /** A concern whose thread scout writes the overviews of `directories`, then reports. */
 function writingConcern(...directories: string[]): string {
   const writes = directories.map((directory) => callServerTool("factory", "map_write", { directory, summary: `OVERVIEW ${directory}`, description: `OVERVIEW ${directory}` }));
-  return fakePiPrompt(writes.join(""), reply(JSON.stringify({ report: "RESULT\nwritten" })));
+  return fakePiPrompt(writes.join(""), callServerTool("factory", "submit_report", { report: "RESULT\nwritten" }));
 }
 
 /** A concern whose thread scout makes one tool call and stays in its turn until it is cancelled. */
@@ -185,6 +185,21 @@ describe("scouts.start", () => {
 
     commitSettings(repo, { models: { huge: "c/d" }, roles: { explainer: "huge" } });
     expect((await startAs("another concern", { type: "explainer" })).scout.agent).toMatchObject({ tier: "huge", model: "c/d" });
+  });
+
+  test("an unknown answer is refused and starts nothing; a running scout is joined only with the same answer", async () => {
+    useIdleScouts();
+    const repo = makeRepo();
+    const startWith = (answer?: string) => start({ type: "scout", task: "one concern", answer }, repo, "session-1");
+
+    await expect(startWith("no_such_contract")).rejects.toMatchObject({ code: "invalid", message: expect.stringContaining("no_such_contract") });
+    expect(await scoutDirs()).toEqual([]);
+
+    const named = await startWith("planner_done");
+    expect((await startWith("planner_done")).joined).toBe(true);
+    const others = [await startWith("architect_done"), await startWith()];
+    expect(others.map(({ joined }) => joined)).toEqual([false, false]);
+    expect(new Set([named, ...others].map(({ scout }) => scout.id)).size).toBe(3);
   });
 
   test("a scout sees its caller's folder as it is and changes nothing but the overviews of its writes", async () => {
@@ -428,6 +443,7 @@ describe("scout records", () => {
     concern: "how a works",
     params: { questions: [], writes: ["src"], length: "normal" },
     mapStore: "map",
+    answerContract: null,
     plan: null,
     commit: "c",
     agent: { tier: "small", model: "a/b", thinking: null },
@@ -454,6 +470,17 @@ describe("scout records", () => {
 
     expect(readFileSync(path, "utf8")).not.toContain('"role"');
     expect((await readScout(dir)).declaration.role).toBe("scout");
+  });
+
+  test("a declaration stored without an answer reads as one without", async () => {
+    const written = declaration({});
+    const dir = scoutDir(written.caller, written.id);
+    await writeScoutDeclaration(dir, written);
+    const path = join(dir, "scout.jsonl");
+    writeFileSync(path, readFileSync(path, "utf8").replace('"answer_contract":null,', ""));
+
+    expect(readFileSync(path, "utf8")).not.toContain("answer_contract");
+    expect((await readScout(dir)).declaration.answerContract).toBeNull();
   });
 
   test.each<[SubagentType, SubagentTaskParams]>([

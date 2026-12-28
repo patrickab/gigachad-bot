@@ -2,6 +2,7 @@
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { ApiError, threadWorkspaceResource } from "@/lib/client"
+import { SEVERITIES } from "@/lib/domain/severities"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 
 const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), retryThreadWorkspace: vi.fn(), renameThreadWorkspace: vi.fn() }))
@@ -18,14 +19,16 @@ const OPEN: ThreadWorkspace = {
   state: "open", behind: 0, conflict: null, last_land: null, review: null, review_rounds: [], follow_up: null, has_uncommitted_changes: false, has_unmerged_work: false,
 }
 
+const UNDISPUTED = { kept_open_because: null, is_disputed: false, ruling: null }
+
 /** Two findings, the first fixed and the second rejected, then approved. */
 const FIXED: ThreadWorkspace["review_rounds"] = [{
   number: 1, state: "done", verdict: "changes", started_at: "2026-01-01T10:00:00Z", ended_at: "2026-01-01T10:03:07Z", summary: "One dialog bug.", is_summarizing: false,
   findings: [
-    { severity: "major", place: "src/app/page.tsx:32", text: "The dialog calls `close` before the save ended", problem: "The dialog closes too early", implications: ["Input is lost"] },
-    { severity: "minor", place: "src/app/page.tsx:80", text: "Typo in header", problem: null, implications: [] },
+    { id: "f1", severity: "high", file: "src/app/page.tsx", line: 32, claim: "The dialog calls `close` before the save ended", failing_scenario: "Save, then close", fix: "Wait for it", problem: "The dialog closes too early", implications: ["Input is lost"], answer: "fixed", note: "It waits for the save", ...UNDISPUTED },
+    { id: "f2", severity: "medium", file: "src/app/page.tsx", line: null, claim: "Typo in header", failing_scenario: null, fix: null, problem: null, implications: [], answer: "rejected", note: "The name is right", ...UNDISPUTED },
   ],
-  fix: { summary: "The dialog waits.", outcomes: [{ finding: 1, is_fixed: true, note: "It waits for the save" }, { finding: 2, is_fixed: false, note: "The name is right" }] },
+  fix: { summary: "The dialog waits." },
   fixed_at: "2026-01-01T10:05:07Z",
 }, { number: 2, state: "done", verdict: "approve", started_at: "2026-01-01T10:06:00Z", ended_at: "2026-01-01T10:07:20Z", is_summarizing: false, findings: [] }]
 const LANDED: ThreadWorkspace = {
@@ -96,15 +99,19 @@ describe("ThreadWorkspaceControls", () => {
     },
     {
       name: "changes requested, no fix reported", workspace: { review_rounds: [{ ...FIXED[0], fix: null, fixed_at: null }] },
-      steps: ["done | Review | 1 major, 1 minor | 3:07", "waiting | Fix", "waiting | Review", "waiting | Merge"],
+      steps: ["done | Review | 1 high, 1 medium | 3:07", "waiting | Fix", "waiting | Review", "waiting | Merge"],
+    },
+    {
+      name: "review failed", steps: ["failed | Review | Could not run | 3:07", "waiting | Merge"], details: ["The reviewer gave no verdict"],
+      workspace: { review_rounds: [{ number: 1, state: "failed", failure: "The reviewer gave no verdict", verdict: null, started_at: FIXED[0].started_at, ended_at: FIXED[0].ended_at, is_summarizing: false, findings: [] }] },
     },
     {
       name: "merge scheduled", workspace: { review_rounds: FIXED, follow_up: { kind: "merge", attempt: null, max_attempts: 2, waits_for: [] } },
-      steps: ["done | Review | 1 major, 1 minor | 3:07", "done | Fix | 1 fixed, 1 rejected | 2:00", "done | Review | Approved | 1:20", "waiting | Merge | Starts after this turn"],
+      steps: ["done | Review | 1 high, 1 medium | 3:07", "done | Fix | 1 fixed, 1 rejected | 2:00", "done | Review | Approved | 1:20", "waiting | Merge | Starts after this turn"],
     },
     {
       name: "merged over changes no fix was reported for", workspace: { ...LANDED, review_rounds: [{ ...FIXED[0], fix: null, fixed_at: null }] },
-      steps: ["done | Review | 1 major, 1 minor | 3:07", "done | Fix", "done | Merge | abc1234"],
+      steps: ["done | Review | 1 high, 1 medium | 3:07", "done | Fix", "done | Merge | abc1234"],
     },
     { name: "merging", workspace: { state: "landing" }, steps: ["merging | Merge | Starting"] },
     {
@@ -174,16 +181,70 @@ describe("ThreadWorkspaceControls", () => {
     expect(faint()).toEqual(["The dialog closes too early", "It waits for the save"])
   })
 
+  it("shows a finding the agent left open as open in the fix step, neither rejected nor fixed", async () => {
+    const [round] = FIXED
+    const leftOpen = { ...round.findings[0], answer: "left_open" as const, note: "Needs a new dependency" }
+    await renderControls({ ...OPEN, review_rounds: [{ ...round, findings: [leftOpen] }] })
+    openDetails()
+    const fixLine = await screen.findByRole("button", { name: /^Fix/ })
+    expect(fixLine).toHaveTextContent(/^Fix1 open2:00$/)
+    fireEvent.click(fixLine)
+    expect(screen.getByText("Needs a new dependency", { exact: false }).closest("[data-finding]")).toHaveTextContent(/^Left open: Needs a new dependency$/)
+  })
+
+  const [firstRound] = FIXED
+  const REJECTED = { ...firstRound.findings[0], severity: SEVERITIES[0], answer: "rejected" as const, note: "The save is instant" }
+  const KEPT_OPEN = { ...REJECTED, answer: null, note: null, kept_open_because: "A slow disk delays it" }
+
+  it.each<{ name: string; finding: Partial<typeof firstRound.findings[number]>; workspace?: ThreadWorkspace; needsDecision: boolean; decision: string | null }>([
+    { name: "kept open", finding: {}, needsDecision: false, decision: null },
+    { name: "disputed", finding: { is_disputed: true }, needsDecision: true, decision: null },
+    { name: "disputed, but merged", finding: { is_disputed: true }, workspace: LANDED, needsDecision: false, decision: null },
+    { name: "to be fixed", finding: { ruling: { must_fix: true, reason: "Users lose text" } }, needsDecision: false, decision: "You decided to fix it: Users lose text" },
+    { name: "waived", finding: { ruling: { must_fix: false, reason: "Rare enough" } }, needsDecision: false, decision: "You decided not to fix it: Rare enough" },
+  ])("shows how a carried-over finding stands: $name", async ({ finding, workspace = OPEN, needsDecision, decision }) => {
+    const carriedOver = { ...KEPT_OPEN, ...finding }
+    await renderControls({
+      ...workspace,
+      review_rounds: [{ ...firstRound, findings: [REJECTED] }, { ...firstRound, number: 2, summary: null, findings: [carriedOver], fix: null, fixed_at: null }],
+    })
+    openDetails()
+    await screen.findByRole("dialog", { name: "Workspace" })
+    const reviewLine = screen.getAllByRole("button", { name: /^Review.*3:07/ })[1]
+    expect(reviewLine.textContent?.includes("needs your decision")).toBe(needsDecision)
+    fireEvent.click(reviewLine)
+    const entry = screen.getByText("The dialog closes too early").closest("[data-finding]")!
+    expect(entry).toHaveTextContent("Still open for the reviewer: A slow disk delays it")
+    expect(entry.textContent?.includes("Needs your decision")).toBe(needsDecision)
+    expect(entry.textContent?.match(/You decided.*/)?.[0] ?? null).toBe(decision)
+  })
+
+  it("links a carried-over finding to its rejection in the round before", async () => {
+    await renderControls({
+      ...OPEN,
+      review_rounds: [{ ...firstRound, findings: [REJECTED, firstRound.findings[1]] }, { ...firstRound, number: 2, findings: [KEPT_OPEN], fix: null, fixed_at: null }],
+    })
+    openDetails()
+    await screen.findByRole("dialog", { name: "Workspace" })
+    for (const line of screen.getAllByRole("button", { name: /^Review.*3:07/ })) fireEvent.click(line)
+    const item = (text: string) => screen.getByText(text, { exact: false }).closest("[data-finding]")!
+    fireEvent.mouseEnter(item("A slow disk delays it"))
+    expect(item("The save is instant")).not.toHaveAttribute("data-faint")
+    expect(item("The name is right")).toHaveAttribute("data-faint")
+  })
+
   it("shows a finding's whole text and path on a click", async () => {
     await renderControls({ ...OPEN, review_rounds: FIXED })
     openDetails()
-    fireEvent.click(await screen.findByRole("button", { name: /Review.*1 major/ }))
+    fireEvent.click(await screen.findByRole("button", { name: /Review.*1 high/ }))
     const finding = screen.getByText("The dialog closes too early").closest("[data-finding]")!
     expect(finding).toHaveTextContent(/^Problem: The dialog closes too early\s*Implication: Input is lost$/)
     fireEvent.click(screen.getByText("The dialog closes too early"))
     expect(finding).toHaveTextContent(/The dialog calls close before the save ended\s*src\/app\/page.tsx:32$/)
     fireEvent.click(screen.getByRole("button", { name: "Details of finding 1" }))
     expect(finding).toHaveTextContent(/Input is lost$/)
+    fireEvent.click(screen.getByRole("button", { name: "Details of finding 2" }))
+    expect(screen.getByText("Typo in header").closest("[data-finding]")).toHaveTextContent(/^Typo in header\s*src\/app\/page.tsx$/)
   })
 
   it.each<{ name: string; workspace: ThreadWorkspace; label: string; color: string | null }>([

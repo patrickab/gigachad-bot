@@ -14,7 +14,7 @@ import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { busyUntilAborted, fakePiNativeCommand, fakePiPrompt, loadedDefinition, outsideReply, readFileToolCall, reply, toolCall, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import { busyUntilAborted, callServerTool, fakePiNativeCommand, fakePiPrompt, loadedDefinition, outsideReply, readFileToolCall, reply, toolCall, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import type { SessionId, SessionVisibility } from "harness-bridge";
 import { lockHeld } from "../base/lock.ts";
 import { sessionFolder } from "../base/session-move.ts";
@@ -41,7 +41,9 @@ import { sessionFile, sessionThread } from "./agent-runs.ts";
 import { compose } from "./context-launcher.ts";
 import { agentSessionEntries } from "./thread-transcript.ts";
 import { runRoleChild, withRoleSlot, type RoleLaunch } from "./role-child.ts";
-import { SUBAGENTS } from "./subagents.ts";
+import { ORCHESTRATION_DONE, SUBMIT_REPORT } from "agent-definitions/contracts";
+import { readHandOver } from "./hand-over.ts";
+import { checkSubmitReport } from "./scouts.ts";
 import { threadRecordPath, toolServerPaths, type ThreadRecord } from "./tool-server.ts";
 
 useCoreFixture();
@@ -75,7 +77,7 @@ async function runScout(name: string, repo: string, prompt: string) {
     rolePrompt: undefined,
     prompt,
     values: { FACTORY_SCOUT_ID: SCOUT_ID },
-    outputSchema: SUBAGENTS.scout.report,
+    handOver: { contract: SUBMIT_REPORT, expect: "required", check: checkSubmitReport },
     log: () => {},
     cancelled: () => false,
   });
@@ -83,7 +85,7 @@ async function runScout(name: string, repo: string, prompt: string) {
     slotDir = slot.dir;
     return runRoleChild("scout", launch(slot));
   });
-  return { run: run!, slotDir, thread: (await sessionThread(session))!, sessionFile: await sessionFile(session), entries: await agentSessionEntries(session) };
+  return { run: run!, slotDir, session, thread: (await sessionThread(session))!, sessionFile: await sessionFile(session), entries: await agentSessionEntries(session) };
 }
 
 async function stopToolServer(): Promise<void> {
@@ -97,8 +99,6 @@ async function stopToolServer(): Promise<void> {
 const EXTENSION_TOOLS = ["hashline_edit", "extension_reader", "extension_hidden", "context_prune"];
 /** Pi's built-in tools a thread has too; `powershell` is none of harness-bridge's. */
 const BUILTIN_TOOLS = ["read", "write", "edit", "bash", "grep", "find", "ls"];
-/** Submit an answer: a thread hands off by its output schema. */
-const SUBMIT_TOOLS = ["submit_verdict", "orchestration_done", "architect_done"];
 const GLOBAL_NOTE = "NOTE OF THE USER'S PLACE";
 const REPOSITORY_NOTE = "NOTE OF THE REPOSITORY'S PLACE";
 const PLACE_ADDING_NOTE = '---\ncontextFiles: ["role:note.md"]\n---\n';
@@ -209,7 +209,7 @@ function threadLaunch(argv: string[], stateDir: string, entries: Awaited<ReturnT
 /** The tools `role` sees: of the built-ins, the extensions and the factory tools. */
 function roleTools(role: AgentRole): string[] {
   const loaded = [...BUILTIN_TOOLS, ...EXTENSION_TOOLS, "codemode", ...FACTORY_TOOLS];
-  return visibleTools(role, loaded).filter((name) => !SUBMIT_TOOLS.includes(name)).sort();
+  return visibleTools(role, loaded).sort();
 }
 
 /** The configured extensions, less the factory's own and the one a thread has no switch for. */
@@ -254,12 +254,38 @@ async function runScouts() {
     toolCall({ name: "bash", input: { command: PRINT_SCOUT_ID }, output: SCOUT_ID }),
     toolCall({ name: "bash", input: { command: WRITE_FROM_SHELL }, output: "" }),
     writeFileToolCall("stray.txt", "an edit"),
-    reply(JSON.stringify({ report: "THREAD REPORT" })),
+    callServerTool("factory", "submit_report", { report: "THREAD REPORT" }),
   );
-  const asked = fakePiPrompt(outsideReply(JSON.stringify({ report: "ASKED REPORT" })), reply("no JSON"));
   const edited = await runScout("editing", makeRepo(true, "edited"), editing);
   const bashCalls = readFileSync(join(caseDir, BASH_LOG), "utf8").trim().split("\n").map((line) => JSON.parse(line) as unknown);
-  return { editing: { ...edited, bashCalls }, asked: await runScout("asked", makeRepo(true, "asked"), asked) };
+  return { editing: { ...edited, bashCalls } };
+}
+
+/** A second orchestrator run that owes a hand-over, on a thread left without the contract's tool, as an older release started it. */
+async function runWithoutTool(repo: string) {
+  const session = { dir: join(caseDir, "asked-session"), id: "asked-session-id" };
+  const request = { repo, commit: git(repo, "rev-parse", "HEAD"), owner: { kind: "wave" as const, id: "w1" }, child: false, session, cancelled: () => false };
+  const run = await withRoleSlot(request, async (slot) => {
+    const launch: RoleLaunch = {
+      slot,
+      dir: session.dir,
+      sessionId: session.id,
+      agentRole: "orchestrator",
+      handle: "orchestrator:w1",
+      caller: { kind: "wave", id: "w1" },
+      agent: { tier: "small", model: "fake/echo", thinking: null },
+      rolePrompt: undefined,
+      prompt: fakePiPrompt(reply("ready")),
+      log: () => {},
+      cancelled: () => false,
+    };
+    await runRoleChild("orchestrator", launch);
+    const thread = (await sessionThread(session))!;
+    writeFileSync(threadRecordPath(thread), JSON.stringify({ ...threadRecordOf(thread), contracts: [] }));
+    const prompt = fakePiPrompt(outsideReply(ORCHESTRATION), reply("no JSON"));
+    return runRoleChild("orchestrator", { ...launch, prompt, handOver: { contract: ORCHESTRATION_DONE, expect: "required" } });
+  });
+  return { run: run!, entries: await agentSessionEntries(session) };
 }
 
 /** A read-only role: its thread and a second run of it, the record's release removed between them. */
@@ -282,7 +308,7 @@ async function runReadingRole(repo: string, argvDir: string, stateDir: string) {
     extensions: configuredExtensions(),
     tools: roleTools("orchestrator"),
     startedRoot: record.factoryRoot,
-    resumed: { isSameThread: (await sessionThread(session)) === thread, factoryRoot: threadRecordOf(thread).factoryRoot },
+    resumed: { isSameThread: (await sessionThread(session)) === thread, factoryRoot: threadRecordOf(thread).factoryRoot, isSessionKept: Bun.deepEquals(threadRecordOf(thread).session, session) },
   };
 }
 
@@ -318,7 +344,7 @@ async function runCoder(repo: string, argvDir: string, stateDir: string) {
 }
 
 /**
- * The turns of one wave's orchestrator thread: a relay whose closing is refused and corrected, after a call that
+ * The turns of one wave's orchestrator thread: a relay whose closing the check refuses and that corrects it, after a call that
  * crosses the output limit; one without a closing; a relay sent while a turn still runs on the thread.
  */
 async function runOrchestratorTurns() {
@@ -334,7 +360,8 @@ async function runOrchestratorTurns() {
     const { fold } = await readWave(id);
     return { ...fold, plan: fold.plan as string };
   };
-  const closing = (summary: string) => ({ done: "answered", closing: { summary, plan_complete: false, decisions: [{ key: "corrected", decision: "CORRECTED-DECISION", reason: "R" }] } });
+  const closing = (summary: string) =>
+    callServerTool("factory", "orchestration_done", { summary, plan_complete: false, decisions: [{ key: "corrected", decision: "CORRECTED-DECISION", reason: "R" }] });
   const relay = async (prompt: string) => {
     await appendWaveEvent(id, { kind: "message", text: prompt });
     return relayChanges(await wave(), [], { reason: "supervisor_message", because: "a message" }, deps);
@@ -342,15 +369,15 @@ async function runOrchestratorTurns() {
   const corrected = fakePiPrompt(
     toolCall({ name: "bash", input: { command: `true ${SPEND_MARKER}` }, output: "" }),
     toolCall({ name: "bash", input: { command: "true" }, output: "" }),
-    reply(JSON.stringify(closing("  "))),
-    outsideReply(JSON.stringify(closing("S"))),
+    closing("  "),
+    closing("S"),
   );
   await relay(corrected);
   const decisions = await facts("plan-w", `${CONTRACT_DIR}/${waveContractName("plan/w1")}/decisions`);
   const { dir, sessionId } = orchestratorHome(id);
   const session = { dir, id: sessionId };
   const answerEntries = await agentSessionEntries(session);
-  const unchanged = fakePiPrompt(reply(JSON.stringify({ done: "nothing to change" })));
+  const unchanged = fakePiPrompt(reply("nothing to change"));
   const isUnchangedRelayed = await relay(unchanged);
   const thread = (await sessionThread(session))!;
   const engine = await agentEngine(() => {});
@@ -371,6 +398,7 @@ async function runThreads() {
   const { pi, argvDir } = configureAgents();
   try {
     const scouts = await runScouts();
+    const asked = await runWithoutTool(makeRepo(true, "asked"));
     const repo = await makeRulesRepo();
     takeThreadArgv(argvDir);
     const reader = await runReadingRole(repo, argvDir, pi.stateDir);
@@ -378,7 +406,7 @@ async function runThreads() {
     const coder = await runCoder(repo, argvDir, pi.stateDir);
     const orchestrator = await runOrchestratorTurns();
     const visibleThreads = { hidden: await threadsOf("hidden"), listed: await threadsOf("listed") };
-    return { ...scouts, reader, coder, orchestrator, visibleThreads };
+    return { ...scouts, asked, reader, coder, orchestrator, visibleThreads };
   } finally {
     await stopToolServer().finally(() => pi.stop());
   }
@@ -389,12 +417,14 @@ let runs: ReturnType<typeof runThreads> | undefined;
 const threadRuns = () => (runs ??= runThreads());
 
 test(
-  "with an engine the scout runs as a thread: typed handoff, Pi-shaped events, no session file, its edit put back",
+  "with an engine the scout runs as a thread: hands over by the tool, Pi-shaped events, no session file, its edit put back",
   async () => {
-    const { run, slotDir, sessionFile, entries } = (await threadRuns()).editing;
+    const { run, slotDir, session, sessionFile, entries } = (await threadRuns()).editing;
 
     expect(run.end).toEqual({ kind: "settled", error: null });
-    expect(run.handoff).toEqual({ report: "THREAD REPORT" });
+    expect(await readHandOver(session, SUBMIT_REPORT)).toMatchObject({ kind: "accepted", value: { report: "THREAD REPORT" } });
+    // Nothing of a run that changed its folder is applied.
+    expect(run.handOver).toEqual({ kind: "missing" });
     const answered = run.events.filter((event) => event.type === "message_end" && (event.message as { role: string }).role === "assistant");
     expect(answered.some((event) => (event.message as { usage: { output: number } }).usage.output > 0)).toBe(true);
 
@@ -423,12 +453,12 @@ test(
 );
 
 test(
-  "a scout whose last message is no handoff is asked for it, and what that cost is counted",
+  "a thread without the contract's tool that ends without an answer is asked for it outside its conversation, and what that cost is counted",
   async () => {
     const { run, entries } = (await threadRuns()).asked;
 
     expect(run.end).toEqual({ kind: "settled", error: null });
-    expect(run.handoff).toEqual({ report: "ASKED REPORT" });
+    expect(run.handOver).toMatchObject({ kind: "accepted", value: JSON.parse(ORCHESTRATION) });
     expect(entries.filter((entry) => entry.type === "usage")).toHaveLength(1);
   },
   ENGINE_TEST_TIMEOUT_MS,
@@ -451,7 +481,7 @@ test(
     expect(launch.systemPrompt).not.toContain(REPOSITORY_NOTE);
     expect(launch.firstMessage).toBe(prompt);
     expect(startedRoot).toBe(ownFactoryRoot);
-    expect(resumed).toEqual({ isSameThread: true, factoryRoot: ownFactoryRoot });
+    expect(resumed).toEqual({ isSameThread: true, factoryRoot: ownFactoryRoot, isSessionKept: true });
   },
   ENGINE_TEST_TIMEOUT_MS,
 );
@@ -513,11 +543,12 @@ const textsOf = (entries: Awaited<ReturnType<typeof agentSessionEntries>>, role:
   entries.filter((entry) => (entry.message as { role: string } | undefined)?.role === role).map((entry) => JSON.stringify((entry.message as { content: unknown }).content));
 
 test(
-  "a refused handoff goes back to the same thread with the refusal, and the corrected closing of a relay turn counts",
+  "a relay's closing the check refuses is corrected in the same session and recorded once",
   async () => {
-    const { decisions, answerEntries, isSameThread } = (await threadRuns()).orchestrator;
+    const { decisions, answerEntries, events, isSameThread } = (await threadRuns()).orchestrator;
 
-    expect(textsOf(answerEntries, "user").filter((text) => text.includes("summary must not be empty"))).toHaveLength(1);
+    expect(textsOf(answerEntries, "toolResult").filter((text) => text.includes("summary must not be empty"))).toHaveLength(1);
+    expect(events.filter((event) => event.kind === "contract")).toHaveLength(1);
     expect(decisions.map((fact) => fact.text).join("\n")).toContain("CORRECTED-DECISION");
     expect(isSameThread).toBe(true);
   },
@@ -533,8 +564,8 @@ test(
     const isNotice = (entry: (typeof answerEntries)[number]) => JSON.stringify(entry).includes("output tokens since your last result");
     const noticeIndex = answerEntries.findIndex(isNotice);
     expect(answerEntries.filter(isNotice)).toHaveLength(1);
-    // After the crossing call's result, before the next call's.
-    expect([roles.slice(0, noticeIndex).filter((role) => role === "toolResult").length, roles.slice(noticeIndex).filter((role) => role === "toolResult").length]).toEqual([1, 1]);
+    // After the crossing call's result, before those of the next call and the two closings.
+    expect([roles.slice(0, noticeIndex).filter((role) => role === "toolResult").length, roles.slice(noticeIndex).filter((role) => role === "toolResult").length]).toEqual([1, 3]);
   },
   ENGINE_TEST_TIMEOUT_MS,
 );

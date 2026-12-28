@@ -41,7 +41,7 @@ The helpers any layer's tests share: it imports base/ alone, so a test that need
 | [`caseTests`](#interface-caseTests) | function | ×1 | ×2 | A `test` whose body (after `setup`, when given) runs in a scope of its own. | `packages/agent-factory/src/base/base-test-kit.ts:70-81` |
 | [`commitSettings`](#interface-commitSettings) | function | ×1 | ×1 | Commits `settings` as the whole `settings` section of `factory.yaml` on `repo`'s checked-out `main`, where the factory… | `packages/agent-factory/src/base/base-test-kit.ts:224-232` |
 | [`fakePiEngine`](#interface-fakePiEngine) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/base-test-kit.ts:244-254` |
-| [`noted`](#interface-noted) | function | ×1 | ×3 | What the played agents and stand-in runners of this test noted of `kind` (`$FAKE_PI_LOG`), oldest first. | `packages/agent-factory/src/base/base-test-kit.ts:172-179` |
+| [`noted`](#interface-noted) | function | ×1 | ×4 | What the played agents and stand-in runners of this test noted of `kind` (`$FAKE_PI_LOG`), oldest first. | `packages/agent-factory/src/base/base-test-kit.ts:172-179` |
 | [`REAL_SYSTEMD_PATH`](#interface-REAL_SYSTEMD_PATH) | constant | ×0 | ×0 | The PATH the tests started with, with the real `systemd-run`. | `packages/agent-factory/src/base/base-test-kit.ts:46` |
 | [`assignAgentValues`](#interface-assignAgentValues) | function | ×0 | ×0 | Gives a pi extension in this process `values` as its agent values (an assignment file); returns the undo. | `packages/agent-factory/src/base/base-test-kit.ts:185-197` |
 | [`expectError`](#interface-expectError) | function | ×0 | ×0 |  | `packages/agent-factory/src/base/base-test-kit.ts:164-166` |
@@ -181,7 +181,7 @@ export function fakePiEngine(dir: string): FakePiEngine
 
 <a id="interface-noted"></a>
 
-**`noted`** · `packages/agent-factory/src/base/base-test-kit.ts:172-179` · function · ×1 files · ×3 uses
+**`noted`** · `packages/agent-factory/src/base/base-test-kit.ts:172-179` · function · ×1 files · ×4 uses
 
 ```ts
 export function noted<T = unknown>(kind: string): T[]

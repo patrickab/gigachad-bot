@@ -4,12 +4,13 @@
  * output or the line of it that states the error (`errorLine`), usage sums, the `quantile` of numbers, units and text
  * forms (cents, durations, titles, shell words), the id lookup (`byId`), absolute paths scrubbed from text (`withoutPaths`), reading
  * the factory's own files, and `checked`, the one formatter of a schema check's errors; the file helpers are
- * memory-store's. Imports only `node:`, memory-store and harness-bridge/schema, so every module may import it.
+ * memory-store's. Imports only `node:`, memory-store, harness-bridge/schema and published types, so every module may import it.
  */
 import { statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import type { Validator } from "harness-bridge/schema";
+import type { Static, Validator } from "harness-bridge/schema";
 import { ifMissing, jsonLines } from "memory-store";
+import type { workspaceTargetsSchema } from "../answer-schemas.ts";
 import type { Usage } from "../answers.ts";
 
 export { ifMissing, isBusy, jsonLines, writeAtomic } from "memory-store";
@@ -27,7 +28,7 @@ export const FACTORY_ERROR_CODES = ["invalid", "not_found", "busy", "refused", "
 export type FactoryErrorCode = (typeof FACTORY_ERROR_CODES)[number];
 
 /** Why a repository's sessions get no worktree: its target branch holds no `factory.yaml`, or that says `worktree: false`. */
-export type NoWorktree = "unconfigured" | "off";
+export type NoWorktree = NonNullable<Static<typeof workspaceTargetsSchema>["noWorktree"]>;
 
 /**
  * - `force`: a refused `tasks.remove` that `force: true` would carry out

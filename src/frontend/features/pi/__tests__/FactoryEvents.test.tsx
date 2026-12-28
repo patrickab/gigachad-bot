@@ -100,7 +100,7 @@ describe("factory events in a Pi tab", () => {
   it("a finding's file:line opens the file at its line", () => {
     fileLinks.open.mockClear()
     render(inTab(running([user("u0", "Go"), noticeItem("n0", { key: "wave:w1:rejected:1", card: CARD_FIXTURES.wave as unknown as Json })])))
-    fireEvent.click(screen.getByRole("button", { name: "1 blocker" }))
+    fireEvent.click(screen.getByRole("button", { name: "1 critical" }))
     fireEvent.click(screen.getByRole("button", { name: "src/frontend/features/pi/PiTab.tsx:42" }))
     expect(fileLinks.open).toHaveBeenCalledWith("/repo/src/frontend/features/pi/PiTab.tsx", 42)
   })

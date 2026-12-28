@@ -2,6 +2,228 @@
 
 # 2026-12-28
 
+## fix: resolve the conflict of master merged into typed-agent-contracts
+
+*Brainstorm plan typed-agent-contracts*
+
+- fix: resolve the conflict of master merged into typed-agent-contracts
+- fix: the open minor findings of plan typed-agent-contracts
+
+## refactor(agents): agent prompts rely on the typed contracts
+
+*Brainstorm plan typed-agent-contracts*
+
+- Rules that several factory agents share, such as when an agent asks you for a decision, now stand in one file each. You change a rule once instead of in every agent's prompt
+- What an agent fills in when it hands over its result is explained only in its hand-over tool, no longer a second time in its prompt
+- Scouts are no longer told both that they may and that they may not run a test or a type check: they may
+
+<details><summary>What changed</summary>
+
+- Shared rules are in `packages/agent-factory/protocol/<concern>.md`, and `ROLES` in `agent-roles.ts` lists which role gets which file. `agents/<role>.md` no longer holds them, so a definition used without the factory lacks them
+- The meaning of hand-over fields stands in the descriptions in `agents/contracts/`. No field, type or limit changed
+- Hand-overs that Pi refuses for their form now count towards the limit of three and appear as `malformed` in the figures
+- The final reviewer also sees findings that a task's last review only kept open, and a rejection overturned by a ruling is labelled as approved
+- A terminal card with an unknown severity name drops only that finding instead of failing to render
+
+</details>
+
+## feat(review): every finding is answered and settled by its id
+
+*Brainstorm plan typed-agent-contracts*
+
+- Review steps above the composer show a finding the agent left open as open. Until now it read as rejected.
+- When the reviewer does not accept that the agent rejected a finding, you decide. The review steps say so, and the agent starts no further review until you have told it in the chat.
+- A finding that is not settled stays the same finding in the next review and says why the reviewer still holds it.
+- In factory waves the orchestrator decides such disputes, so a finding it waives costs no further fix round.
+
+<details><summary>What changed</summary>
+
+- `report_fixes` and `POST /threads/{thread_id}/workspace/fixes` take answers by finding id (`fixed`, `rejected`, `left_open`, each with a reason) plus the user's rulings. The old form by number is refused.
+- `workspaces.review` takes the earlier findings as `earlier`. An older factory release refuses that parameter, so a session's second review needs the new release.
+- Orchestrators have the new tool `rule_on_findings`. Its result is recorded as the event `finding_ruling`, and the reviewer's verdict is never rewritten.
+- Migration `0057_workspace_review_rulings.sql` adds the columns `earlier` and `rulings` to `workspace_reviews`. Older rounds stay readable.
+
+</details>
+
+## feat(factory): coders hand over open points and findings left open as typed fields
+
+*Brainstorm plan typed-agent-contracts*
+
+- A finished task's **Handoff** tab shows a report under headings: what was done, what was found, where the coder deviated, what was not verified and what stays open. Tasks from before this release keep their old text
+- Small review findings given to a clean-up task are closed only when the coder says they are fixed. One it rejects or leaves stays on the plan's list with its reason, and one it does not mention stays open too
+- A commit message that breaks the rules goes back to its author with the reason, so it can be corrected. If it stays wrong, the task's or workspace's title is used and its changelog entry is dropped
+- A coder stopped at its output limit now reports the state of its files and the next steps
+
+<details><summary>What changed</summary>
+
+- Coders and documenters hand over with the tool `coder_done`; coders and the committer write commit messages through the contract `commit_message`. Both are defined in `agents/contracts/`
+- A task's log holds each accepted report as `factory-hand-over`. The lines `Handoff`, `Open points:` and `left <point id>: <why>` in a coder's prose are no longer read
+- `runRoleChild` no longer takes `outputSchema` and `takeHandoff`, nor answers `handoff` and `refusal`
+
+</details>
+
+## refactor(review): severities are critical, high and medium everywhere
+
+*Brainstorm plan typed-agent-contracts*
+
+- Review findings are now called **critical**, **high** and **medium** instead of blocker, major and minor: in chat cards, the review popover, the factory's timelines and the terminal
+- Critical and high reject a change, medium does not: only the names are new, the rules are the same
+- Older reviews and chat cards show the new names too
+- The setting for minor findings, the plan tree and newly added fix tasks now say "medium findings"
+
+<details><summary>What changed</summary>
+
+- Old names are translated on reading, stored records are not rewritten
+- Published factory answers and `figures.export` carry the new severity values, and `submit_verdict` refuses the old ones in newly started threads
+- The CSV of `waves.table` has the columns `reviewer_critical`, `reviewer_high` and `reviewer_medium` in place of `reviewer_blockers`, `reviewer_majors` and `reviewer_minors`
+
+</details>
+
+## feat(review): findings are translated into plain language for the user
+
+*Brainstorm plan typed-agent-contracts*
+
+- The review popover of a session now describes each finding's problem and consequences in plain language, based on the reviewer's full finding and the code it is about
+- It can name a consequence the review itself left out
+- You see the reviewer's own text until the translation is there, so the popover never waits
+- The agent that fixes a finding still gets the reviewer's original, never the translation
+- Lines of code around each finding now go to the cheap model's provider (today Mistral). Before, only the review's text did
+
+<details><summary>What changed</summary>
+
+- The cheap model answers through a tool call in the shape of the new contract `finding_translation`, and each translation is matched by its finding's id. The former text parser is gone
+- genai-host's `POST /cheap/answers` now requires `contract` and returns `text` (JSON), `model` and `usd`
+- `workspace_reviews` has the new columns `reviewed_tree` and `translation`, the latter with the raw answer, request, model, cost and time. `digest` is no longer written, and older ones stay readable
+- `workspaces.review` answers name the git tree the review judged (`reviewedTree`)
+
+</details>
+
+## feat(review): findings travel typed from the reviewer to the fixing agent and the frontend
+
+*Brainstorm plan typed-agent-contracts*
+
+- Agents that fix review findings now get each one that blocks approval in full: what is wrong, where, how it fails and the smallest fix. Factory coders used to get only the first line.
+- When a review of a session's work breaks off, the review popover now says that it could not run and why. It no longer looks like requested changes, and no fix step follows.
+- The factory's card of a workspace shows such a review as `failed: <reason>`.
+- The factory's review views show the failing scenario and the fix with each new finding. Older reviews and chat cards stay readable.
+
+<details><summary>What changed</summary>
+
+- `submit_verdict`: `claim`, `failing_scenario` and `fix` replace `text` in a finding; stored calls of the old form are still read
+- Finding and severity are defined once in `agents/contracts/shapes.ts`; the Python models and published types are generated from there
+- Every finding has a stable id, given by the factory
+- `agent-factory/answers`: `Finding` is now the full finding; the form answered for tasks and waves is `AnsweredFinding`
+- `workspaces.get` and `workspaces.list` also answer `typedFindings` and `failure`
+- Database step `0055_workspace_review_failure.sql` adds the column `failure` to `workspace_reviews`; new rounds store findings as objects
+- Browser API: `ReviewFinding` has `file`, `line` and `claim` instead of `place` and `text`; `workspace.review.findings` holds objects instead of strings
+
+</details>
+
+## refactor(memory-store): agents' answers to memory-store arrive through typed contracts
+
+*Brainstorm plan typed-agent-contracts*
+
+- Agents that explain findings or check the repository map now hand over their results in a fixed form. A result that does not fit is refused at once, and the agent can correct it.
+- The Findings panel and the `memory-store` commands work as before, also without the factory or with an older one.
+
+<details><summary>What changed</summary>
+
+- `factory scouts.start` takes `answer`, the name of a contract in `agents/contracts/`. The typed value comes back as `scout.answer`, beside the report. The agents' tool `spawn_subagent` does not offer it.
+- New contracts: `finding_outcomes`, `page_verdicts`, `workflow_list` and `code_findings`. memory-store takes its lists of choices from them and reads JSON blocks by the same contracts.
+- `memory-store/exploration`: `readExplainerAnswer({report, answer})` replaces `parseExplainerReport(answer)`, and `explainerBrief` no longer describes the form of the answer.
+- A changed contract now also redeploys genai-host and selects the checks of every package that uses the contracts.
+
+</details>
+
+## feat(factory): reviewer, architect and scouts hand over through typed tool calls
+
+*Brainstorm plan typed-agent-contracts*
+
+- Reviewers, architects, scouts and explainers now hand over their result by calling a tool. In a transcript you see that call instead of a JSON text at the end
+- A faulty result, such as a blank report or a failed UI check without a screenshot, is refused while the agent still works, so it can correct it at once
+- A scout or explainer that changes files in its folder now fails, and its report is not used
+- Whether a plan has an architect, is approved or is parked accepts only yes or no; any other value is refused
+
+<details><summary>What changed</summary>
+
+- New contracts in `agents/contracts/`: `submit_verdict`, `architect_done` and `submit_report`; `shapes.ts` also holds the shared shape `decision`
+- A receiver's own check stands in the receiver's module and is named in `HAND_OVER_CHECKS` and in the role's launch (`handOver.check`)
+- A review that ends without a valid verdict now always has the status `malformed`; an answer that missed the schema used to read `failed`
+- `brainstorm.call` lists the allowed values of `record` and `op`. In the published `GraphAgent`, the types of `tier` and `thinking` are narrowed to the known values
+- `outputSchema` in `role-child.ts` stays until the committer hands over by a tool too
+
+</details>
+
+## fix: resolve the conflict of master merged into typed-agent-contracts
+
+*Brainstorm plan typed-agent-contracts*
+
+- fix: resolve the conflict of master merged into typed-agent-contracts
+
+## feat(factory): the orchestrator hands over through typed tool calls
+
+*Brainstorm plan typed-agent-contracts*
+
+- An orchestrator now ends its turn by calling a tool instead of writing a JSON text. If its closing has a mistake, it is told what is wrong and can correct it in the same turn
+- Waves already running when the release changes finish normally: their orchestrators keep answering by text, and those closings are checked the same way
+
+<details><summary>What changed</summary>
+
+- Orchestrator threads started from this release on hand over with `orchestration_done` and `wave_changelog`. Their final message reaches nobody
+- Recording the same closing twice changes nothing: no decision, contract version or notice
+- The changelog entry and the summary arrive as separate fields, so no marker line is parsed any more
+- If a required closing is still missing after one reminder, the turn counts as ended and the wave blocks with "ended without orchestration_done". A retry does not repeat what that turn was told
+
+</details>
+
+## feat(agents): agents hand over through typed tool calls, the planner first
+
+*Brainstorm plan typed-agent-contracts*
+
+- The factory's insights, in the panel and in `factory insights`, now show per role how agents' hand-overs went: expected, accepted, missing, malformed, refused and failed. The section appears once agents have run on the new release.
+
+<details><summary>What changed</summary>
+
+- The planner hands over by calling its tool `planner_done` instead of ending with a JSON text. The other roles still end with a JSON text or a plain message.
+- Hand-over contracts live in `agents/contracts/`: one definition gives the type, the schema and the tool. Accepted calls are stored with the agent's session.
+- `packages/agent-factory/scripts/quality-baseline.ts --from … --to …` measures rejected first reviews, rounds, cost and hand-overs for a time window.
+- Published answers: `insights` has a new optional section `handOvers`.
+
+</details>
+
+## feat(factory): the work graph is one typed schema from the agents to the panel
+
+*Brainstorm plan typed-agent-contracts*
+
+- The factory's work graph now gives a fixed cause for every plan, wave and task that waits or is stuck, for example a missing dependency, a conflict or failed checks, and lists what it directly waits for. Scripts and agents can act on that instead of reading the sentence
+- The factory panel looks the same as before: it still shows the sentence and does not use the new cause yet
+
+<details><summary>What changed</summary>
+
+- Each node of the work graph has two new fields, `cause` and `waitsFor`. All existing fields stay, and no answer version was raised
+- `waitsFor` only holds ids of nodes in the same answer. `plans.get` is unchanged
+- The work graph's published types are now generated from schemas in `packages/agent-factory/src/answer-schemas.ts`
+- A new stored reason for a blocked task reads as cause `other` until it is added to `blockCause` in `packages/agent-factory/src/task/state.ts`
+- A new field on a node also has to be added to `WORK_NODE` in `src/frontend/lib/domain/factoryAnswers.ts`
+
+</details>
+
+## feat(types): Python models of factory and agent data are generated from their schemas
+
+*Brainstorm plan typed-agent-contracts*
+
+- Everything should look and work as before: this change is about how the app's server reads answers from the agent factory and from genai-host, its service for models and agents
+- If one of them sends an answer the server cannot read, the error now names up to three wrong fields instead of one
+
+<details><summary>What changed</summary>
+
+- The server's Python models of these answers are generated from the TypeScript schemas in `packages/agent-factory/src/answer-schemas.ts` and `genai-host/src/answer-schemas.ts`; the hand-written copies are gone
+- After changing a schema, run `scripts/sync-factory-answers.sh` and commit what it writes; the `openapi` step of `factory/gates.sh` fails and names each stale file
+- Answers of an older factory release stay readable: fields it may lack are optional
+- The models of agent threads in `src/lib/threads/engine.py` are still written by hand
+
+</details>
+
 ## refactor(frontend): shared library and components read without explanations
 
 *Brainstorm plan code-cleanup*

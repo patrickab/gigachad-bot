@@ -11,6 +11,7 @@ The store of agents, skills and connectors, relayed from genai-host. Host access
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
 - [`src/backend/identity.py`](../identity.py.md)
 - [`src/lib/model_access/genai_host.py`](../../lib/model_access/genai_host.py.md)
+- [`src/lib/model_access/generated_models.py`](../../lib/model_access/generated_models.py.md)
 
 ## Imported by
 

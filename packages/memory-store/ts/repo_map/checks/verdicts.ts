@@ -1,62 +1,29 @@
-/** Reads the verdicts of a checking scout from the last fenced `json` block of its report, checking their shape only. */
-import { findingsAt } from "../explore/findings.ts";
-import { choiceAt, lastJsonBlock, listAt, objectAt, textAt, wrongValue } from "../scouting/report-block.ts";
-import { ERROR_KINDS, type ErrorKind, type PageVerdict, type SourceLine, type Verdicts, type WrongDocumentation } from "./types.ts";
+/** Reads the verdicts a checking scout answered by the contract `PAGE_VERDICTS`, checking their shape only. */
+import { PAGE_VERDICTS, type PageVerdicts } from "agent-definitions/contracts";
+import { readAnswer, type AgentAnswer } from "../../plugin-kit.ts";
+import { findingProposals } from "../explore/findings.ts";
+import type { PageVerdict, Verdicts } from "./types.ts";
 
-const ROOT_IN_REPORT = ".";
-const VERDICTS = ["holds", "corrected"] as const;
+type ClaimError = PageVerdicts["pages"][number]["errors"][number];
 
-/** Throws an Error naming the block's first fault; the root overview, "." in the block, is answered as "". */
-export function parseVerdicts(report: string): Verdicts {
-  const block = objectAt(lastJsonBlock(report), "the block");
+/** The root overview in an answer; the map's own path for it is "". */
+const ROOT_IN_ANSWER = ".";
+
+/** Throws an Error saying what is wrong with the answer. */
+export function readVerdicts(given: AgentAnswer): Verdicts {
+  const { pages, documentation, findings } = readAnswer(PAGE_VERDICTS, given);
   return {
-    pages: listAt(block.pages, "pages", pageVerdictAt),
-    wrongDocumentation: listAt(block.documentation, "documentation", wrongDocumentationAt),
-    findings: block.findings === undefined ? null : findingsAt(block.findings, "findings"),
+    pages: pages.map(({ path, verdict, errors, absolutes }) => ({
+      path: path === ROOT_IN_ANSWER ? "" : path,
+      isCorrected: verdict === "corrected",
+      errors: errors.map(recordedError),
+      absolutes,
+    })),
+    wrongDocumentation: documentation.map(({ path, line, ...error }) => ({ place: { path, line }, ...recordedError(error) })),
+    findings: findings === undefined ? null : findingProposals(findings),
   };
 }
 
-function pageVerdictAt(value: unknown, place: string): PageVerdict {
-  const page = objectAt(value, place);
-  const path = textAt(page.path, `${place}.path`);
-  return {
-    path: path === ROOT_IN_REPORT ? "" : path,
-    isCorrected: choiceAt(page.verdict, `${place}.verdict`, VERDICTS) === "corrected",
-    errors: listAt(page.errors, `${place}.errors`, (error, errorPlace) => claimErrorAt(objectAt(error, errorPlace), errorPlace)),
-    absolutes: listAt(page.absolutes, `${place}.absolutes`, absoluteAt),
-  };
-}
-
-function wrongDocumentationAt(value: unknown, place: string): WrongDocumentation {
-  const documentation = objectAt(value, place);
-  return { place: sourceLineAt(documentation, place), ...claimErrorAt(documentation, place) };
-}
-
-function claimErrorAt(error: Record<string, unknown>, place: string): PageVerdict["errors"][number] {
-  const evidence = listAt(error.evidence, `${place}.evidence`, sourceLineAt);
-  if (evidence.length === 0) throw new Error(`${place}.evidence is empty, expected at least one source line`);
-  return {
-    claim: textAt(error.claim, `${place}.claim`),
-    correction: correctionAt(error.correction, `${place}.correction`),
-    errorKind: choiceAt<ErrorKind>(error.kind, `${place}.kind`, ERROR_KINDS),
-    evidence,
-  };
-}
-
-function absoluteAt(value: unknown, place: string): PageVerdict["absolutes"][number] {
-  const absolute = objectAt(value, place);
-  return { claim: textAt(absolute.claim, `${place}.claim`), search: textAt(absolute.search, `${place}.search`) };
-}
-
-function sourceLineAt(value: unknown, place: string): SourceLine {
-  const { path, line } = objectAt(value, place);
-  const isLineNumber = typeof line === "number" && Number.isInteger(line) && line >= 1;
-  if (!isLineNumber) throw wrongValue(line, `${place}.line`, "a line number from 1");
-  return { path: textAt(path, `${place}.path`), line };
-}
-
-/** May be empty: a wrong claim that was deleted has no text now. */
-function correctionAt(value: unknown, place: string): string {
-  if (typeof value !== "string") throw wrongValue(value, place, "a text");
-  return value;
+function recordedError({ claim, correction, kind, evidence }: ClaimError): PageVerdict["errors"][number] {
+  return { claim, correction, errorKind: kind, evidence };
 }

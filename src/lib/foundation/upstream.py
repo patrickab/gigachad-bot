@@ -8,13 +8,15 @@ import os
 import ssl
 
 import httpx
-from pydantic import TypeAdapter, ValidationError
+from pydantic import AliasGenerator, BaseModel, ConfigDict, TypeAdapter, ValidationError
+from pydantic.alias_generators import to_camel
 
 # RFC 9110 connection-specific fields, never forwarded by a proxy. httpx sets `content-length` for the request itself.
 HOP_BY_HOP_HEADERS = frozenset(
     {"connection", "keep-alive", "proxy-authenticate", "proxy-authorization", "te", "trailer", "transfer-encoding", "upgrade"}
 )
 TIMEOUT_SECONDS = 10.0
+MAX_NAMED_FAULTS = 3
 _CLIENTS: list["UpstreamClient"] = []
 
 
@@ -32,6 +34,24 @@ class UpstreamRequestFailed(Exception):
     def __init__(self, status: int, message: str) -> None:
         super().__init__(message)
         self.status = status
+
+
+class AnswerModel(BaseModel):
+    """An answer in camelCase that is written in snake_case: it reads both names and ignores unknown fields."""
+
+    model_config = ConfigDict(
+        # For validation alone: FastAPI writes by alias.
+        alias_generator=AliasGenerator(validation_alias=to_camel),
+        validate_by_name=True,
+        validate_by_alias=True,
+        extra="ignore",
+    )
+
+
+class ContractModel(BaseModel):
+    """A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="ignore", frozen=True)
 
 
 @cache
@@ -77,13 +97,16 @@ def _adapter[Result](result: type[Result]) -> TypeAdapter[Result]:
 
 
 def validate_answer[Result](result: type[Result], content: bytes, *, label: str, path: str) -> Result:
-    """*content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad field when it does not fit."""
+    """*content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad fields when it does not fit."""
     try:
         return _adapter(result).validate_json(content)
     except ValidationError as exc:
-        first = exc.errors()[0]
-        field = ".".join(str(part) for part in first["loc"]) or "<root>"
-        raise UpstreamContractError(f"{label} {path}: field `{field}` {first['msg'].lower()}") from exc
+        # More than one: a union reports the fault of every member, and the member that was meant need not come first.
+        faults = [
+            f"field `{'.'.join(str(part) for part in error['loc']) or '<root>'}` {error['msg'].lower()}"
+            for error in exc.errors()[:MAX_NAMED_FAULTS]
+        ]
+        raise UpstreamContractError(f"{label} {path}: {'; '.join(faults)}") from exc
 
 
 class UpstreamClient:

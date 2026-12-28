@@ -329,7 +329,7 @@ const BRANCH_TITLE = "min-w-0 truncate font-sans text-[13px] font-medium text-in
 const CONVENTIONAL_TITLE = /^(\w+)(?:\(([^)]+)\))?!?:\s+(.*)$/
 
 function branchTitleParts(branch: PlanTreeBranch): { tag: string | null; text: string; isMinors: boolean } {
-  if (branch.kind === "minors") return { tag: null, text: "minor findings", isMinors: true }
+  if (branch.kind === "minors") return { tag: null, text: "medium findings", isMinors: true }
   return { ...conventionalParts(branch.title), isMinors: false }
 }
 

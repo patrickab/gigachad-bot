@@ -14,6 +14,8 @@ Consumes:
 Provides:
 - A scout's state and report, at once or after waiting for it
 - A scout or explainer started by the required `type` with a `task` and the type's `params`
+- An optional `answer`, the name of an agent contract: the agent also hands over a value of it, answered as `scout.answer`
+- The `answer` parameter in the listing of `scouts.start`, by which `repo-map populate` tells whether the factory takes typed answers
 - A notice carrying only the head of the report: the result and the answers
 
 Invariants:
@@ -21,7 +23,7 @@ Invariants:
 - A waited call claims the scout's notice only when it answers an ended or interrupted scout to the session that started it; a timed out or aborted wait, another session or a call without a session leaves the notice due
 
 Facts:
-- A task a running scout of the same repository and type already works on is joined: the new caller's own params are then not used, apart from `wait`
+- A task a running scout of the same repository, type and `answer` contract already works on is joined: the new caller's own params are then not used, apart from `wait`
 - A `tier` given for an explainer is refused
 - The start's help is built when read and names a faulty agent definition instead of failing
 - Waiting ends after 15 minutes at the latest and answers what was written so far
@@ -56,11 +58,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SCOUTS`](#interface-SCOUTS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-scouts.ts:65-123` |
+| [`SCOUTS`](#interface-SCOUTS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-scouts.ts:65-127` |
 
 <a id="interface-SCOUTS"></a>
 
-**`SCOUTS`** · `packages/agent-factory/src/actions/actions-scouts.ts:65-123` · constant · ×0 files · ×0 uses
+**`SCOUTS`** · `packages/agent-factory/src/actions/actions-scouts.ts:65-127` · constant · ×0 files · ×0 uses
 
 ```ts
 export const SCOUTS

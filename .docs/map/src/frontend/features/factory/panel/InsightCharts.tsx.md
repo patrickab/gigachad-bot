@@ -24,6 +24,7 @@ Invariants:
 
 - [`src/frontend/features/factory/panel/InsightBlockers.tsx`](InsightBlockers.tsx.md)
 - [`src/frontend/features/factory/panel/InsightContext.tsx`](InsightContext.tsx.md)
+- [`src/frontend/features/factory/panel/InsightHandOvers.tsx`](InsightHandOvers.tsx.md)
 - [`src/frontend/features/factory/panel/InsightRuntime.tsx`](InsightRuntime.tsx.md)
 - [`src/frontend/features/factory/panel/InsightSpecifications.tsx`](InsightSpecifications.tsx.md)
 - [`src/frontend/features/factory/panel/InsightStandstills.tsx`](InsightStandstills.tsx.md)
@@ -35,10 +36,10 @@ Invariants:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`NOT_RECORDED`](#interface-NOT_RECORDED) | constant | ×5 | ×8 |  | `src/frontend/features/factory/panel/InsightCharts.tsx:19` |
+| [`presentEntries`](#interface-presentEntries) | function | ×5 | ×9 |  | `src/frontend/features/factory/panel/InsightCharts.tsx:28-30` |
 | [`StackedBarChart`](#interface-StackedBarChart) | function | ×4 | ×6 | A row's length is its segments' sum relative to the largest row sum. | `src/frontend/features/factory/panel/InsightCharts.tsx:116-160` |
 | [`StackedRow`](#interface-StackedRow) | interface | ×4 | ×6 | `figure` is the text right of the bar. | `src/frontend/features/factory/panel/InsightCharts.tsx:17` |
 | [`formatShare`](#interface-formatShare) | constant | ×4 | ×8 |  | `src/frontend/features/factory/panel/InsightCharts.tsx:32` |
-| [`presentEntries`](#interface-presentEntries) | function | ×4 | ×8 |  | `src/frontend/features/factory/panel/InsightCharts.tsx:28-30` |
 | [`formatRecorded`](#interface-formatRecorded) | function | ×3 | ×8 |  | `src/frontend/features/factory/panel/InsightCharts.tsx:21-23` |
 | [`labelOf`](#interface-labelOf) | constant | ×3 | ×4 | A key without a label keeps its raw name. | `src/frontend/features/factory/panel/InsightCharts.tsx:26` |
 | [`DistributionChart`](#interface-DistributionChart) | function | ×2 | ×6 | Bars, switchable to box plots on one shared axis: whiskers at min and max, outliers as points. | `src/frontend/features/factory/panel/InsightCharts.tsx:54-71` |
@@ -55,6 +56,14 @@ Invariants:
 
 ```tsx
 export const NOT_RECORDED
+```
+
+<a id="interface-presentEntries"></a>
+
+**`presentEntries`** · `src/frontend/features/factory/panel/InsightCharts.tsx:28-30` · function · ×5 files · ×9 uses
+
+```tsx
+export function presentEntries<K extends string, V>(record: Partial<Record<K, V>>): [K, V][]
 ```
 
 <a id="interface-StackedBarChart"></a>
@@ -88,14 +97,6 @@ export interface StackedRow
 
 ```tsx
 export const formatShare
-```
-
-<a id="interface-presentEntries"></a>
-
-**`presentEntries`** · `src/frontend/features/factory/panel/InsightCharts.tsx:28-30` · function · ×4 files · ×8 uses
-
-```tsx
-export function presentEntries<K extends string, V>(record: Partial<Record<K, V>>): [K, V][]
 ```
 
 <a id="interface-formatRecorded"></a>

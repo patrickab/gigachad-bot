@@ -1,21 +1,21 @@
 # `packages/memory-store/ts/repo_map/checks/verdicts.ts`
 
-Reads a checking agent's report on map pages into typed verdicts and refuses a malformed one.
+Reads a checking agent's answer on map pages into typed verdicts and refuses a malformed one.
 
 Consumes:
-- The last fenced `json` block of the report, with the lists `pages` and `documentation` and optionally `findings`
+- The answer by the contract `page_verdicts`: the typed value, else the last fenced `json` block of the report
+- The check of proposed findings against the finding record's rules
 
 Provides:
-- Typed verdicts, or an error naming the place of the first fault, which a retry can be told
+- Verdicts, wrong documentation and findings in the shapes the check pass records, or an error naming the fault, which a retry can be told
 
 Invariants:
-- One fault refuses the whole block, so nothing half read is recorded
-- It checks the shape; whether a verdict fits the stored page is decided by the check pass
+- One fault, a finding that breaks a rule included, refuses the whole answer, so nothing half read is recorded
+- Whether a verdict fits the stored page is decided by the check pass
 
 Facts:
-- The report names the root overview `.`, which is answered as the empty string, the map's own path for it
+- The answer names the root overview `.`, which is turned into the empty string, the map's own path for it
 - A missing `findings` list is answered as null, because whether it is required depends on the run
-- A correction may be empty, which means the wrong claim was deleted; an error or wrong documentation needs at least one evidence line
 
 ## Directory
 
@@ -23,9 +23,9 @@ Facts:
 
 ## Imports
 
+- [`packages/memory-store/ts/plugin-kit.ts`](../../plugin-kit.ts.md)
 - [`packages/memory-store/ts/repo_map/checks/types.ts`](types.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/findings.ts`](../explore/findings.ts.md)
-- [`packages/memory-store/ts/repo_map/scouting/report-block.ts`](../scouting/report-block.ts.md)
 
 ## Imported by
 
@@ -35,14 +35,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`parseVerdicts`](#interface-parseVerdicts) | function | ×1 | ×1 | Throws an Error naming the block's first fault; the root overview, "." in the block, is answered as "". | `packages/memory-store/ts/repo_map/checks/verdicts.ts:10-17` |
+| [`readVerdicts`](#interface-readVerdicts) | function | ×1 | ×1 | Throws an Error saying what is wrong with the answer. | `packages/memory-store/ts/repo_map/checks/verdicts.ts:13-25` |
 
-<a id="interface-parseVerdicts"></a>
+<a id="interface-readVerdicts"></a>
 
-**`parseVerdicts`** · `packages/memory-store/ts/repo_map/checks/verdicts.ts:10-17` · function · ×1 files · ×1 uses
+**`readVerdicts`** · `packages/memory-store/ts/repo_map/checks/verdicts.ts:13-25` · function · ×1 files · ×1 uses
 
 ```ts
-export function parseVerdicts(report: string): Verdicts
+export function readVerdicts(given: AgentAnswer): Verdicts
 ```
 
-Throws an Error naming the block's first fault; the root overview, "." in the block, is answered as "".
+Throws an Error saying what is wrong with the answer.

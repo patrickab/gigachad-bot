@@ -54,6 +54,7 @@ Facts:
 
 ## Imports
 
+- [`genai-host/src/answer-schemas.ts`](answer-schemas.ts.md)
 - [`genai-host/src/auth.ts`](auth.ts.md)
 - [`genai-host/src/engine/agents.ts`](engine/agents.ts.md)
 - [`genai-host/src/engine/factoryGrants.ts`](engine/factoryGrants.ts.md)
@@ -79,16 +80,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Health`](#interface-Health) | type | ×0 | ×0 |  | `genai-host/src/server.ts:39` |
-| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `genai-host/src/server.ts:41-54` |
-| [`piVersion`](#interface-piVersion) | function | ×0 | ×0 |  | `genai-host/src/server.ts:81-86` |
-| [`startServer`](#interface-startServer) | function | ×0 | ×0 |  | `genai-host/src/server.ts:109-172` |
-| [`storeClaudeAccount`](#interface-storeClaudeAccount) | function | ×0 | ×0 | Has the backend keep the login of a further Claude subscription; rejects with `SignInRefused` and its reason when it… | `genai-host/src/server.ts:100-107` |
-| [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs each time a synchronous job blocked the event loop for longer than `LOOP_STALL_MS`; answers how to stop. | `genai-host/src/server.ts:69-79` |
+| [`Health`](#interface-Health) | type | ×0 | ×0 |  | `genai-host/src/server.ts:40` |
+| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `genai-host/src/server.ts:42-55` |
+| [`piVersion`](#interface-piVersion) | function | ×0 | ×0 |  | `genai-host/src/server.ts:82-87` |
+| [`startServer`](#interface-startServer) | function | ×0 | ×0 |  | `genai-host/src/server.ts:110-174` |
+| [`storeClaudeAccount`](#interface-storeClaudeAccount) | function | ×0 | ×0 | Has the backend keep the login of a further Claude subscription; rejects with `SignInRefused` and its reason when it… | `genai-host/src/server.ts:101-108` |
+| [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs each time a synchronous job blocked the event loop for longer than `LOOP_STALL_MS`; answers how to stop. | `genai-host/src/server.ts:70-80` |
 
 <a id="interface-Health"></a>
 
-**`Health`** · `genai-host/src/server.ts:39` · type · ×0 files · ×0 uses
+**`Health`** · `genai-host/src/server.ts:40` · type · ×0 files · ×0 uses
 
 ```ts
 export type Health
@@ -96,7 +97,7 @@ export type Health
 
 <a id="interface-ServerOptions"></a>
 
-**`ServerOptions`** · `genai-host/src/server.ts:41-54` · type · ×0 files · ×0 uses
+**`ServerOptions`** · `genai-host/src/server.ts:42-55` · type · ×0 files · ×0 uses
 
 ```ts
 export type ServerOptions
@@ -104,7 +105,7 @@ export type ServerOptions
 
 <a id="interface-piVersion"></a>
 
-**`piVersion`** · `genai-host/src/server.ts:81-86` · function · ×0 files · ×0 uses
+**`piVersion`** · `genai-host/src/server.ts:82-87` · function · ×0 files · ×0 uses
 
 ```ts
 export async function piVersion(piBin: string): Promise<string>
@@ -112,7 +113,7 @@ export async function piVersion(piBin: string): Promise<string>
 
 <a id="interface-startServer"></a>
 
-**`startServer`** · `genai-host/src/server.ts:109-172` · function · ×0 files · ×0 uses
+**`startServer`** · `genai-host/src/server.ts:110-174` · function · ×0 files · ×0 uses
 
 ```ts
 export function startServer({
@@ -130,7 +131,7 @@ export function startServer({
 
 <a id="interface-storeClaudeAccount"></a>
 
-**`storeClaudeAccount`** · `genai-host/src/server.ts:100-107` · function · ×0 files · ×0 uses
+**`storeClaudeAccount`** · `genai-host/src/server.ts:101-108` · function · ×0 files · ×0 uses
 
 ```ts
 export async function storeClaudeAccount(requestBackend: BackendRequest, login: OAuthCredential): Promise<void>
@@ -140,7 +141,7 @@ Has the backend keep the login of a further Claude subscription; rejects with `S
 
 <a id="interface-watchEventLoop"></a>
 
-**`watchEventLoop`** · `genai-host/src/server.ts:69-79` · function · ×0 files · ×0 uses
+**`watchEventLoop`** · `genai-host/src/server.ts:70-80` · function · ×0 files · ×0 uses
 
 ```ts
 export function watchEventLoop(log: (message: string) => void = console.warn, clock: () => number = () => performance.now()): () => void

@@ -6,6 +6,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, mock, spyOn } from "bun:test";
 import { appendFileSync, existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import type { WaveChangelog } from "agent-definitions/contracts";
 import { NO_USAGE } from "../base/util.ts";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
@@ -15,6 +16,8 @@ import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { runWave } from "./wave-runner.ts";
 import { choice } from "./wave-process.ts";
 import * as waveReview from "./wave-review.ts";
+import { handOverEntry } from "../task/core-test-kit.ts";
+import { findingText } from "../task/findings.ts";
 import { stackCommit } from "../task/launch.ts";
 import { requestCancel, writeTask } from "../task/tasks.ts";
 import { runCommand } from "../base/run.ts";
@@ -311,17 +314,15 @@ describe("the pool messages of a building wave's orchestrator", () => {
 });
 
 describe("a coder's handoff", () => {
-  /** Appends the coder's report `text` to the session of the wave's task `key`. */
-  const report = (key: string, text: string) => {
-    const message = { type: "message", timestamp: "2026-01-01T00:00:00.000Z", message: { role: "assistant", content: [{ type: "text", text }], stopReason: "stop" } };
-    appendFileSync(sessionPath(key), `${JSON.stringify(message)}\n`);
-  };
+  const prose = (text: string) => ({ type: "message", timestamp: "2026-01-01T00:00:00.000Z", message: { role: "assistant", content: [{ type: "text", text }], stopReason: "stop" } });
+  /** Appends what the coder of the wave's task `key` ends with to its session. */
+  const report = (key: string, entry: object) => appendFileSync(sessionPath(key), `${JSON.stringify(entry)}\n`);
   const relayTurns = async () => (await readWave(WAVE())).events.filter((event) => event.kind === "orchestrator_launch" && event.turn === "relaying").length;
   const toldHandoffs = async () => (await readWave(WAVE())).events.flatMap((event) => (event.kind === "told" ? (event.handoffs ?? []) : []));
 
-  const cases: [name: string, setUp: () => unknown, reports: Record<string, string>, told: string[]][] = [
-    ["empty or absent: one relay turn tells each task's whole final message", skipReview, { a: "A is done.\n**Handoff:**\n", b: "B is done, nothing more." }, ["A is done.\n**Handoff:**", "B is done, nothing more."]],
-    ["non-empty: one relay turn, then the wave is reviewed and lands", () => {}, { a: "Done.\nHandoff: b needs x" }, ["Done.\nHandoff: b needs x"]],
+  const cases: [name: string, setUp: () => unknown, reports: Record<string, object>, told: string[]][] = [
+    ["absent: one relay turn tells each task's whole final message, whatever its prose says", skipReview, { a: prose("A is done.\nHandoff\nOpen points: none"), b: prose("B is done, nothing more.") }, ["A is done.\nHandoff\nOpen points: none", "B is done, nothing more."]],
+    ["with an open point: one relay turn, then the wave is reviewed and lands", () => {}, { a: handOverEntry({ open_points: ["b needs x"] }) }, ["b needs x"]],
   ];
   for (const [name, setUp, reports, told] of cases) {
     test(name, async () => {
@@ -330,7 +331,7 @@ describe("a coder's handoff", () => {
       const plan = `plan-${crypto.randomUUID()}`;
       await create(plan, ["run"]);
       await waveRepo(undefined, "done", {}, plan, "deliver b and c");
-      for (const [key, text] of Object.entries(reports)) report(key, text);
+      for (const [key, entry] of Object.entries(reports)) report(key, entry);
       await runWave(WAVE());
       const taskKeys = (await getWave()).tasks.map((task) => task.key);
       const relayPrompt = noted<{ prompt: string }>("reviewed").find((turn) => turn.prompt.includes("you are woken because"))?.prompt;
@@ -340,7 +341,7 @@ describe("a coder's handoff", () => {
     }, 30_000);
   }
 
-  const NOTHING_OPEN = "Done.\nHandoff\nA-IS-BUILT\nOpen points: none";
+  const NOTHING_OPEN = handOverEntry({ done: "A-IS-BUILT" });
   /** The wave of tasks a and b in `state`, its plan complete. */
   async function completeWave(state: State): Promise<void> {
     const plan = `plan-${crypto.randomUUID()}`;
@@ -356,6 +357,14 @@ describe("a coder's handoff", () => {
     await runWave(WAVE());
     const view = await getWave();
     expect([await relayTurns(), view.stage, view.reviews.length]).toEqual([0, "merged", 1]);
+  }, 30_000);
+
+  test("with an open point beside one with nothing open: a complete plan still gets its relay turn", async () => {
+    await completeWave("done");
+    report("a", handOverEntry({ open_points: ["b needs x"] }));
+    report("b", NOTHING_OPEN);
+    await runWave(WAVE());
+    expect([await relayTurns(), (await getWave()).stage]).toEqual([1, "merged"]);
   }, 30_000);
 
   test("with nothing open waits for the next turn, which another reason brings, and is told in it", async () => {
@@ -563,8 +572,7 @@ describe("an orchestrator turn running in the background", () => {
     skipReview();
     const repo = await waveRepo(undefined, "done", {}, "plan-store", "deliver b and c");
     // a's handoff is untold: a relay turn, held until the gate opens.
-    const message = { type: "message", timestamp: "2026-01-01T00:00:00.000Z", message: { role: "assistant", content: [{ type: "text", text: "Done.\nHandoff: b needs x" }], stopReason: "stop" } };
-    appendFileSync(sessionPath("a"), `${JSON.stringify(message)}\n`);
+    appendFileSync(sessionPath("a"), `${JSON.stringify(handOverEntry({ open_points: ["b needs x"] }))}\n`);
     const gate = join(caseDir, "turn-gate");
     Object.assign(process.env, { FAKE_REVIEW_GATE: gate, FAKE_PI_START_END: "done" });
     // b rests reviewing with its approval recorded; c may start.
@@ -977,6 +985,15 @@ describe("a wave that stands still", () => {
     expect([await launchedTurns(), await recordedCauses()]).toEqual([["ruling"], ["task_blocked"]]);
   }, 30_000);
 
+  test("a ruling on a task out of review rounds is given its recorded findings whole", async () => {
+    await builtWave(true);
+    const finding = { id: "0a1b2c3d", file: "src/a.ts", line: 3, severity: "high" as const, claim: "CLAIM", failing_scenario: "SCENARIO", fix: "FIX" };
+    await appendWaveEvent(WAVE(), { kind: "task_review", key: "b", taskId: taskId(2), round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: WAVE(), agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "rejected", status: "ok", findings: [finding], usage: NO_USAGE, wallMs: 1 });
+    block("b", "max_rounds: review");
+    await runWave(WAVE());
+    expect(turnPrompts().join("\n")).toContain(findingText(finding));
+  }, 30_000);
+
   test("not once all its tasks are done, plan_complete false: it goes to its review without a turn", async () => {
     const review = skipReview();
     await builtWave(false);
@@ -1073,7 +1090,7 @@ describe("the texts of a reviewed wave", () => {
 
   test("are its summary alone where factory.yaml keeps no changelog", async () => {
     await mergingWave();
-    const asked = spyOn(threadTranscript, "askThread").mockResolvedValue("# Story");
+    const asked = spyOn(threadTranscript, "askThreadFor").mockResolvedValue({ entry: "", summary: "# Story" });
     await runWave(WAVE());
     expect((await getWave()).stage).toBe("merged");
     expect(await changelogs()).toMatchObject([{ text: "", summary: "# Story" }]);
@@ -1082,17 +1099,17 @@ describe("the texts of a reviewed wave", () => {
 
   test("do not hold back the merge when the question fails", async () => {
     await mergingWave(KEEPS_CHANGELOG);
-    spyOn(threadTranscript, "askThread").mockRejectedValue(new Error("engine lost"));
+    spyOn(threadTranscript, "askThreadFor").mockRejectedValue(new Error("engine lost"));
     await runWave(WAVE());
     expect((await getWave()).stage).toBe("merged");
     const [written, ...others] = await changelogs();
     expect([written?.text, written?.summary, others]).toEqual(["", undefined, []]);
   }, 30_000);
 
-  const mergedAfter: [name: string, isLater: boolean, answers: string | Error, last: { text: string; summary?: string }][] = [
-    ["are asked for again once a task merged after them", true, "- NEW\n=== SUMMARY ===\nNEW-SUMMARY", { text: "- NEW", summary: "NEW-SUMMARY" }],
+  const mergedAfter: [name: string, isLater: boolean, answer: WaveChangelog | Error, last: { text: string; summary?: string }][] = [
+    ["are asked for again once a task merged after them", true, { entry: "- NEW", summary: "NEW-SUMMARY" }, { text: "- NEW", summary: "NEW-SUMMARY" }],
     ["keep the entry written before, not the summary, when asking again fails", true, new Error("engine lost"), { text: "- OLD" }],
-    ["stay when every task merged before them", false, "- NEW", { text: "- OLD", summary: "OLD-SUMMARY" }],
+    ["stay when every task merged before them", false, { entry: "- NEW" }, { text: "- OLD", summary: "OLD-SUMMARY" }],
   ];
   for (const [name, isLater, answer, last] of mergedAfter) {
     test(name, async () => {
@@ -1102,9 +1119,9 @@ describe("the texts of a reviewed wave", () => {
         const merged = { type: "custom", customType: "factory-state", timestamp: new Date(Date.now() + 1000).toISOString(), data: { state: "done", round: 2, reason: "r" } };
         appendFileSync(sessionPath("b"), `${JSON.stringify(merged)}\n`);
       }
-      const asked = spyOn(threadTranscript, "askThread");
-      if (typeof answer === "string") asked.mockResolvedValue(answer);
-      else asked.mockRejectedValue(answer);
+      const asked = spyOn(threadTranscript, "askThreadFor");
+      if (answer instanceof Error) asked.mockRejectedValue(answer);
+      else asked.mockResolvedValue(answer);
       await runWave(WAVE());
       expect([(await getWave()).stage, asked.mock.calls.length]).toEqual(["merged", isLater ? 1 : 0]);
       const { text, summary } = (await changelogs()).at(-1)!;

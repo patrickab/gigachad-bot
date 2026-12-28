@@ -5,8 +5,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compose } from "./context-launcher.ts";
-import { AGENT_ROLES, ROLES, type ContextRole, type RoleRow } from "./agent-roles.ts";
-import { PROMPT_CODER, PROMPT_DOCUMENTER, PROMPT_NO_FULL_SUITES, PROMPT_ORCHESTRATOR, PROMPT_REVIEWER, SCOUT_BRIEF_INSTRUCTION } from "./prompts.ts";
+import { AGENT_ROLES, ROLES, type AgentRole, type ContextRole, type RoleRow } from "./agent-roles.ts";
+import { PROMPT_CODER, PROMPT_HAND_OVER, PROMPT_NO_FULL_SUITES, PROMPT_ORCHESTRATOR, SCOUT_BRIEF_INSTRUCTION } from "./prompts.ts";
 import { agentDefinition, agentDefinitionPath } from "./agent-definitions.ts";
 import { agentConfigPath } from "../base/settings.ts";
 
@@ -101,18 +101,23 @@ test("the roles that write files get the rule against shell writes, a reader rol
   expect((await compose("reviewer-fit", { root })).system).not.toContain(writingFilesRule);
 });
 
-test("every role with a shell is told once to run no full test suites, in both lanes; a role without one is not", async () => {
-  for (const role of AGENT_ROLES) {
-    const { tools, firstMessages, fastSystem }: RoleRow = ROLES[role];
-    const hasShell = tools.otherTools === "every-loaded" || tools.otherTools.includes("bash");
+const occurrencesOf = (text: string, system: string): number => system.split(text).length - 1;
+
+/** Every launch context's system prompt, the fast lane's too. */
+async function everySystemPrompt(): Promise<{ role: AgentRole; contextRole: ContextRole; lane: "fast" | undefined; system: string }[]> {
+  const contexts = AGENT_ROLES.flatMap((role) => {
+    const { firstMessages, fastSystem }: RoleRow = ROLES[role];
     const lanes = fastSystem === undefined ? [undefined] : [undefined, "fast" as const];
-    for (const contextRole of Object.keys(firstMessages) as ContextRole[]) {
-      for (const lane of lanes) {
-        const { system } = await compose(contextRole, { root, lane });
-        const occurrences = system.split(PROMPT_NO_FULL_SUITES).length - 1;
-        expect({ contextRole, lane, occurrences }).toEqual({ contextRole, lane, occurrences: hasShell ? 1 : 0 });
-      }
-    }
+    return (Object.keys(firstMessages) as ContextRole[]).flatMap((contextRole) => lanes.map((lane) => ({ role, contextRole, lane })));
+  });
+  return Promise.all(contexts.map(async (context) => ({ ...context, system: (await compose(context.contextRole, { root, lane: context.lane })).system })));
+}
+
+test("every role with a shell is told once to run no full test suites, in both lanes; a role without one is not", async () => {
+  for (const { role, contextRole, lane, system } of await everySystemPrompt()) {
+    const { otherTools }: RoleRow["tools"] = ROLES[role].tools;
+    const hasShell = otherTools === "every-loaded" || otherTools.includes("bash");
+    expect({ contextRole, lane, occurrences: occurrencesOf(PROMPT_NO_FULL_SUITES, system) }).toEqual({ contextRole, lane, occurrences: hasShell ? 1 : 0 });
   }
 });
 
@@ -132,9 +137,10 @@ test("storyFormat answers the file's text, and null when the file is missing", (
   expect(asked()).toBe("STORY\n");
 });
 
-test("the coder and the documenter end their report with a handoff, the reviewer does not", () => {
-  for (const prompt of [PROMPT_CODER, PROMPT_DOCUMENTER]) expect(prompt).toContain("**Handoff**");
-  expect(PROMPT_REVIEWER).not.toContain("**Handoff**");
+test("every role, in both lanes, is given the shared hand-over rule exactly once", async () => {
+  for (const { contextRole, lane, system } of await everySystemPrompt()) {
+    expect({ contextRole, lane, occurrences: occurrencesOf(PROMPT_HAND_OVER, system) }).toEqual({ contextRole, lane, occurrences: 1 });
+  }
 });
 
 test("both reviews judge whether an improvement is worth its complexity; the coder reports its figures and removes what is not", async () => {

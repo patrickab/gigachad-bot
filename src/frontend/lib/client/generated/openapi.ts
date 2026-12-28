@@ -4325,7 +4325,7 @@ export interface paths {
         put?: never;
         /**
          * Post Workspace Fixes
-         * @description Store, for the user, which findings of the latest review the agent fixed or rejected.
+         * @description Store the answers and rulings, for the user's view of the review and for the next reviewer.
          */
         post: operations["post_workspace_fixes_api_internal_tools_threads__thread_id__workspace_fixes_post"];
         delete?: never;
@@ -5074,6 +5074,21 @@ export interface components {
             option?: number | null;
             /** Text */
             text?: string | null;
+        };
+        /**
+         * AnsweredFinding
+         * @description What the agent made of the finding of this id, and what holds now or why not.
+         */
+        AnsweredFinding: {
+            /** Finding */
+            finding: string;
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "fixed" | "rejected" | "left_open";
+            /** Reason */
+            reason: string;
         };
         /**
          * ApiCredit
@@ -5932,6 +5947,15 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** EarlierFinding */
+        EarlierFinding: {
+            /** Finding */
+            finding: string;
+            /** Is Settled */
+            is_settled: boolean;
+            /** Reason */
+            reason: string;
+        };
         /** EarlierItemsAnswer */
         EarlierItemsAnswer: {
             /** Before */
@@ -5948,8 +5972,6 @@ export interface components {
             ok: true;
             /** Id */
             id?: string | null;
-        } & {
-            [key: string]: unknown;
         };
         /** EditFailed */
         EditFailed: {
@@ -5962,15 +5984,11 @@ export interface components {
             code: string;
             /** Message */
             message: string;
-        } & {
-            [key: string]: unknown;
         };
         /** EditResults */
         EditResults: {
             /** Results */
             results: (components["schemas"]["EditApplied"] | components["schemas"]["EditFailed"])[];
-        } & {
-            [key: string]: unknown;
         };
         /** EnabledBody */
         EnabledBody: {
@@ -6267,18 +6285,6 @@ export interface components {
             closedReason: string;
         };
         /**
-         * FindingOutcome
-         * @description How the agent fixed the finding of this number, or why it rejected it; findings count from 1.
-         */
-        FindingOutcome: {
-            /** Finding */
-            finding: number;
-            /** Is Fixed */
-            is_fixed: boolean;
-            /** Note */
-            note: string;
-        };
-        /**
          * FindingRef
          * @description One finding: its id is only unique within its exploration (`<repository>/explorations/<name>`).
          */
@@ -6290,7 +6296,7 @@ export interface components {
         };
         /**
          * FindingSection
-         * @description `refs` holds every finding of the section in order; `findings` is None for a collapsed one nobody asked for.
+         * @description `refs` holds every finding of the section in order; `findings` is null for a collapsed one nobody asked for.
          */
         FindingSection: {
             /** Refs */
@@ -6341,24 +6347,20 @@ export interface components {
             /** Findings */
             findings: components["schemas"]["FindingRef"][];
         };
-        /** FixReportBody */
+        /**
+         * FixReportBody
+         * @description What the agent made of its latest review's findings, and what the user decided on them.
+         */
         FixReportBody: {
             /** Summary */
             summary: string;
-            /** Fixes */
-            fixes: components["schemas"]["FixedFinding"][];
-        };
-        /**
-         * FixedFinding
-         * @description What became of the finding with this number: `note` says how it was fixed or why it was rejected.
-         */
-        FixedFinding: {
-            /** Finding */
-            finding: number;
-            /** Isfixed */
-            isFixed: boolean;
-            /** Note */
-            note: string;
+            /** Findings */
+            findings: components["schemas"]["AnsweredFinding"][];
+            /**
+             * Userrulings
+             * @default []
+             */
+            userRulings: components["schemas"]["UserRuling"][];
         };
         /**
          * FollowUp
@@ -6391,12 +6393,6 @@ export interface components {
         /**
          * GateProgress
          * @description How far the gates of a landing or full run are.
-         *
-         *     - `gates`: all of them as command lines, in the order they run; the first `finished` ones are done
-         *     - `started_at`: when the next one started, None while it waits
-         *     - `usual_ms`: how long each usually takes, None when unknown
-         *     - `took_ms`: how long each finished one took, None when unknown
-         *     - `status`: what the landing does while no gate runs
          */
         GateProgress: {
             /** Gates */
@@ -6415,7 +6411,7 @@ export interface components {
         };
         /**
          * GateTests
-         * @description How far the running gate is; `unit` is what it counts, `%` when it tells only a share.
+         * @description What the running gate did of its tests.
          */
         GateTests: {
             /** Done */
@@ -7836,35 +7832,63 @@ export interface components {
         };
         /**
          * ReviewFinding
-         * @description One finding; `problem` and `implications` are its `text` in short, None and empty until that is written.
+         * @description One finding and what became of it.
+         *
+         *     - `problem` and `implications`: it in short, None and empty until that is written
+         *     - `answer`: the agent's with its reason as `note`, None until it answered
+         *     - `kept_open_because`: the reviewer's reason for one carried over from an earlier round, None for a new one
+         *     - `is_disputed`: it waits for the user's decision, which is `ruling` then
          */
         ReviewFinding: {
-            /** Severity */
-            severity: ("blocker" | "major" | "minor") | null;
-            /** Place */
-            place: string | null;
-            /** Text */
-            text: string;
+            /** Id */
+            id: string;
+            /** File */
+            file: string;
+            /** Line */
+            line: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium";
+            /** Claim */
+            claim: string;
+            /** Failing Scenario */
+            failing_scenario: string | null;
+            /** Fix */
+            fix: string | null;
+            /** Unchanged */
+            unchanged?: true | null;
             /** Problem */
             problem: string | null;
             /** Implications */
             implications: string[];
+            /** Answer */
+            answer: ("fixed" | "rejected" | "left_open") | null;
+            /** Note */
+            note: string | null;
+            /** Kept Open Because */
+            kept_open_because: string | null;
+            /** Is Disputed */
+            is_disputed: boolean;
+            ruling: components["schemas"]["Ruling"] | null;
         };
-        /** ReviewFix */
+        /**
+         * ReviewFix
+         * @description What the agent made of a round's findings as a whole; its answers stand with the findings.
+         */
         ReviewFix: {
             /** Summary */
             summary: string;
-            /** Outcomes */
-            outcomes: components["schemas"]["FindingOutcome"][];
         };
         /**
          * ReviewRound
          * @description One review with the fix that followed it.
          *
-         *     - `state`: `failed` when the review broke off
+         *     - `state`: `failed` when the review judged nothing; `failure` says why, None when it broke off without a reason
          *     - `summary`: the review in one sentence; `is_summarizing` while it is being written
-         *     - `fix`: None until the agent reported it
-         *     - `started_at`, `ended_at`: also None for a review from before rounds were recorded
+         *     - `fix`: None until the agent reported it, for good when it never does
+         *     - `started_at`, `ended_at`: None for a review from before rounds were recorded
          */
         ReviewRound: {
             /** Number */
@@ -7880,6 +7904,8 @@ export interface components {
             started_at: string | null;
             /** Ended At */
             ended_at: string | null;
+            /** Failure */
+            failure?: string | null;
             /** Summary */
             summary?: string | null;
             /**
@@ -7953,6 +7979,13 @@ export interface components {
         RootsEnabledResponse: {
             /** Enabled */
             enabled: boolean;
+        };
+        /** Ruling */
+        Ruling: {
+            /** Must Fix */
+            must_fix: boolean;
+            /** Reason */
+            reason: string;
         };
         /**
          * Runner
@@ -8173,8 +8206,8 @@ export interface components {
             /** Message */
             message: string;
             /**
-             * @description discriminator enum property added by openapi-typescript
-             * @enum {string}
+             * Type
+             * @constant
              */
             type: "select";
             /** Options */
@@ -8284,7 +8317,7 @@ export interface components {
              */
             state: "running" | "done" | "failed" | "cancelled";
             /** Question */
-            question: (components["schemas"]["TypedQuestion"] | components["schemas"]["SelectQuestion"]) | null;
+            question: components["schemas"]["TypedQuestion"] | components["schemas"]["SelectQuestion"] | null;
             page: components["schemas"]["SignInPage"] | null;
             deviceCode: components["schemas"]["DeviceCode"] | null;
             /** Progress */
@@ -8931,10 +8964,10 @@ export interface components {
         ThreadWorkspace: {
             /** Id */
             id: string;
-            /** Title */
-            title: string;
             /** Repo */
             repo: string;
+            /** Title */
+            title: string;
             /** Branch */
             branch: string;
             /** Target */
@@ -8946,14 +8979,14 @@ export interface components {
              * @enum {string}
              */
             state: "open" | "conflict" | "landing" | "reviewing" | "landed" | "released";
-            /** Behind */
-            behind: number;
             /** Start Commit */
             start_commit?: string | null;
-            last_land: components["schemas"]["WorkspaceLanding"] | null;
-            review: components["schemas"]["WorkspaceReview"] | null;
+            /** Behind */
+            behind: number;
             full_run?: components["schemas"]["WorkspaceFullRun"] | null;
             conflict: components["schemas"]["WorkspaceConflict"] | null;
+            last_land: components["schemas"]["WorkspaceLanding"] | null;
+            review: components["schemas"]["WorkspaceReview"] | null;
             follow_up: components["schemas"]["FollowUp"] | null;
             /**
              * Has Uncommitted Changes
@@ -9059,10 +9092,10 @@ export interface components {
             path: string;
             /** Descriptor */
             descriptor: string;
+            /** Pinned */
+            pinned: boolean;
             /** Facts */
             facts: components["schemas"]["TopicFact"][];
-        } & {
-            [key: string]: unknown;
         };
         /** TopicFact */
         TopicFact: {
@@ -9076,8 +9109,6 @@ export interface components {
             by: string;
             /** Why */
             why: string;
-        } & {
-            [key: string]: unknown;
         };
         /** TopicNode */
         TopicNode: {
@@ -9087,10 +9118,10 @@ export interface components {
             descriptor: string;
             /** Factcount */
             factCount: number;
+            /** Pinned */
+            pinned: boolean;
             /** Children */
             children: components["schemas"]["TopicNode"][];
-        } & {
-            [key: string]: unknown;
         };
         /** TypedQuestion */
         TypedQuestion: {
@@ -9099,10 +9130,10 @@ export interface components {
             /** Message */
             message: string;
             /**
-             * @description discriminator enum property added by openapi-typescript
+             * Type
              * @enum {string}
              */
-            type: "pasted_address" | "secret" | "text";
+            type: "text" | "secret" | "pasted_address";
             /** Placeholder */
             placeholder?: string | null;
         };
@@ -9256,6 +9287,18 @@ export interface components {
             result: string;
         };
         /**
+         * UserRuling
+         * @description What the user decided on the finding of this id: whether it has to be fixed, and why.
+         */
+        UserRuling: {
+            /** Finding */
+            finding: string;
+            /** Mustfix */
+            mustFix: boolean;
+            /** Reason */
+            reason: string;
+        };
+        /**
          * UserSettings
          * @description Every per-user setting; None means unset, the frontend's default applies.
          */
@@ -9323,13 +9366,38 @@ export interface components {
         };
         /**
          * WorkspaceConflict
-         * @description The files that conflict with the workspace's target branch.
+         * @description The files that conflict with the workspace's target branch, as the browser gets them.
          */
         WorkspaceConflict: {
             /** Files */
             files: string[];
             /** Target */
             target: string;
+        };
+        /**
+         * WorkspaceFinding
+         * @description A finding of a workspace's review; `file` is empty when an older factory's line named none.
+         */
+        WorkspaceFinding: {
+            /** Id */
+            id: string;
+            /** File */
+            file: string;
+            /** Line */
+            line: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "critical" | "high" | "medium";
+            /** Claim */
+            claim: string;
+            /** Failing Scenario */
+            failing_scenario: string | null;
+            /** Fix */
+            fix: string | null;
+            /** Unchanged */
+            unchanged?: true | null;
         };
         /**
          * WorkspaceFixTask
@@ -9344,12 +9412,10 @@ export interface components {
         /**
          * WorkspaceFullRun
          * @description The full gates on the landed commit.
-         *
-         *     - `state`: `failed` when a gate failed, `error` when the run itself broke, which starts no fix task
-         *     - `failing`: the failed gate's command or what broke
-         *     - `proof`: the id of the factory's gate proof
          */
         WorkspaceFullRun: {
+            /** Proof */
+            proof?: string | null;
             /**
              * State
              * @enum {string}
@@ -9358,12 +9424,11 @@ export interface components {
             /** Failing */
             failing: string | null;
             fix_task: components["schemas"]["WorkspaceFixTask"] | null;
-            /** Proof */
-            proof?: string | null;
         };
         /**
          * WorkspaceLanding
-         * @description The outcome of the workspace's last landing; `detail` of a successful one says what stayed on the branch.
+         * @description The outcome of the workspace's last landing as one flat object; `detail` of a successful one says what stayed
+         *     on the branch.
          */
         WorkspaceLanding: {
             /** Ok */
@@ -9430,7 +9495,10 @@ export interface components {
         };
         /**
          * WorkspaceReview
-         * @description The workspace's review; `has_brief` when it was given the agent's brief.
+         * @description The workspace's review: running, or done with its verdict and findings.
+         *
+         *     - `failure`: why a done review failed; nothing was judged then, so it has no verdict and no findings
+         *     - `has_brief`: the agent's brief went with it
          */
         WorkspaceReview: {
             /**
@@ -9441,7 +9509,9 @@ export interface components {
             /** Verdict */
             verdict: ("approve" | "changes") | null;
             /** Findings */
-            findings: string[];
+            findings: components["schemas"]["WorkspaceFinding"][];
+            /** Failure */
+            failure?: string | null;
             /** Has Brief */
             has_brief: boolean;
         };
@@ -9467,9 +9537,7 @@ export interface components {
         };
         /**
          * WorkspaceTargets
-         * @description The branches a workspace can fork from and land on; `current` is the checkout's own, preselected.
-         *
-         *     `no_worktree` says why a session gets none: no committed `factory.yaml`, or one with `worktree: false`.
+         * @description The branches a workspace can fork from and land on; `current` is the one it takes when none is named.
          */
         WorkspaceTargets: {
             /** Current */
@@ -9582,11 +9650,7 @@ export interface components {
         };
         /**
          * ZettelkastenEntry
-         * @description A note of the zettelkasten as its list shows it.
-         *
-         *     - `name` is its file name without `.md`, `folder` "" while it is unsorted
-         *     - `links` are the names its text links to, existing notes or not; `created` is a date, "" when unknown
-         *     - `length` counts the characters of its text without the header
+         * @description A note as the list shows it: `name` is its file name without `.md`, `folder` "" while it is unsorted.
          */
         ZettelkastenEntry: {
             /** Name */

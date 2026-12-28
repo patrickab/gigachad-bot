@@ -54,8 +54,8 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`COPY_ACTIONS`](src/lib/previews/preview_plans.py.md#interface-COPY_ACTIONS) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:41` |
 | [`ChatStore`](src/lib/content/chat_store.py.md#interface-ChatStore) | class | ×1 | ×1 | The chats of one user, addressed by their file name below the chat root. | `src/lib/content/chat_store.py:83-571` |
 | [`FACTORY_CLI`](src/lib/previews/preview_plans.py.md#interface-FACTORY_CLI) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:37` |
-| [`FactoryCallError`](src/lib/factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×1 | ×1 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:29-39` |
-| [`FactoryCliMissing`](src/lib/factory_client/factory_cli.py.md#interface-FactoryCliMissing) | class | ×1 | ×1 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:25-26` |
+| [`FactoryCallError`](src/lib/factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×1 | ×1 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:31-41` |
+| [`FactoryCliMissing`](src/lib/factory_client/factory_cli.py.md#interface-FactoryCliMissing) | class | ×1 | ×1 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:27-28` |
 | [`FedFolders`](src/lib/previews/preview_plans.py.md#interface-FedFolders) | class | ×1 | ×2 | Where a preview keeps what it is fed. | `src/lib/previews/preview_plans.py:60-90` |
 | [`FileRoots`](src/lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×1 | ×1 |  | `src/lib/host_files/file_roots.py:69-292` |
 | [`InvalidCanvasSnapshot`](src/lib/content/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | The stored content is not a canvas this version can read. | `src/lib/content/canvas_store.py:51-52` |
@@ -76,8 +76,8 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`database_url`](src/lib/storage/db_schema.py.md#interface-database_url) | function | ×1 | ×1 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:40-47` |
 | [`document_folder`](src/lib/content/workbench.py.md#interface-document_folder) | function | ×1 | ×1 | The folder of document *stem* of project *slug*, ValueError when either cannot name a folder. | `src/lib/content/workbench.py:48-50` |
 | [`dump_json`](src/lib/foundation/json_io.py.md#interface-dump_json) | function | ×1 | ×1 | *data* as compact UTF-8, ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:18-24` |
-| [`factory_actions`](src/lib/factory_client/factory_cli.py.md#interface-factory_actions) | function | ×1 | ×1 | Each action by name: its summary, the JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:88-93` |
-| [`factory_call`](src/lib/factory_client/factory_cli.py.md#interface-factory_call) | function | ×1 | ×1 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:42-50` |
+| [`factory_actions`](src/lib/factory_client/factory_cli.py.md#interface-factory_actions) | function | ×1 | ×1 | Each action by name: its summary, the JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:98-103` |
+| [`factory_call`](src/lib/factory_client/factory_cli.py.md#interface-factory_call) | function | ×1 | ×1 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:44-52` |
 | [`get_postgres_pool`](src/lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×1 | ×1 |  | `src/lib/storage/postgres_pool.py:105-118` |
 | [`git_text`](src/lib/foundation/git.py.md#interface-git_text) | function | ×1 | ×3 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
 | [`install_stand_in`](src/lib/previews/preview_plans.py.md#interface-install_stand_in) | function | ×1 | ×1 | Put a stand-in before the factory's CLI *command* that shows and lets change only what *scope* allows. | `src/lib/previews/preview_plans.py:234-267` |
@@ -126,7 +126,7 @@ The chats of one user, addressed by their file name below the chat root.
 FACTORY_CLI
 ```
 
-**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:29-39` · class · ×1 files · ×1 uses
+**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:31-41` · class · ×1 files · ×1 uses
 
 ```python
 class FactoryCallError(RuntimeError)
@@ -136,7 +136,7 @@ The factory refused an action or gave no answer.
 
 `detail` is the core's hint, if any: `{"force": true}` when the parameter `force` would allow a refused removal.
 
-**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:25-26` · class · ×1 files · ×1 uses
+**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:27-28` · class · ×1 files · ×1 uses
 
 ```python
 class FactoryCliMissing(RuntimeError)
@@ -311,7 +311,7 @@ def dump_json(data: dict[str, Any] | list[Any]) -> bytes
 
 *data* as compact UTF-8, ValueError when a text cannot be encoded.
 
-**`factory_actions`** · `src/lib/factory_client/factory_cli.py:88-93` · function · ×1 files · ×1 uses
+**`factory_actions`** · `src/lib/factory_client/factory_cli.py:98-103` · function · ×1 files · ×1 uses
 
 ```python
 async def factory_actions() -> dict[str, Any]
@@ -319,7 +319,7 @@ async def factory_actions() -> dict[str, Any]
 
 Each action by name: its summary, the JSON schema of its params and whether it changes anything.
 
-**`factory_call`** · `src/lib/factory_client/factory_cli.py:42-50` · function · ×1 files · ×1 uses
+**`factory_call`** · `src/lib/factory_client/factory_cli.py:44-52` · function · ×1 files · ×1 uses
 
 ```python
 async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any

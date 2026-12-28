@@ -13,7 +13,7 @@ import { writeTask } from "../task/tasks.ts";
 import { SCOUT_REPORT_BUDGETS } from "./prompts.ts";
 import { scoutBrief } from "./scout-runner.ts";
 import { cancelScout, readScout, scoutDirOf, scoutDirs, scoutSnapshotRef, startScout, waitForScout, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
-import { callServerTool, fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
+import { callServerTool, fakePiPrompt } from "../../../harness-bridge/test/support/fakePi.ts";
 import { connectEngine } from "../base/engine.ts";
 import { readAgentRecords, sessionThread } from "./agent-runs.ts";
 import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
@@ -41,6 +41,7 @@ function declarationIn(repo: string): ScoutDeclaration {
     concern: "CONCERN",
     params: { questions: ["QUESTION"], writes: [], length: "normal" },
     mapStore: basename(repo),
+    answerContract: null,
     plan: null,
     commit: git(repo, "rev-parse", "HEAD"),
     agent: { tier: "small", model: "a/m", thinking: null },
@@ -63,7 +64,7 @@ function threadScout(repo: string, turn: string): ScoutDeclaration {
   return { ...declarationIn(repo), id: crypto.randomUUID(), concern: fakePiPrompt(turn), agent };
 }
 
-const handsOff = (report: string) => reply(JSON.stringify({ report }));
+const handsOff = (report: string) => callServerTool("factory", "submit_report", { report });
 
 test("a scout run end to end through startScout as a thread; its report has no MEMORY section when it wrote nothing", async () => {
   const repo = makeRepo();
@@ -87,6 +88,41 @@ test("a scout run end to end through startScout as a thread; its report has no M
   await until(() => git(repo, "for-each-ref", "refs/factory/scouts") === "");
   expect(slots.filter(({ owner }) => owner?.kind === "scout")).toEqual([]);
   expect((await lookPiSlots()).slots).toEqual([]);
+});
+
+test("a blank report is refused and the scout can hand over again", async () => {
+  const repo = makeRepo();
+  const corrected = threadScout(repo, handsOff("  ") + handsOff("RESULT\nsecond try"));
+  const run = async (declaration: ScoutDeclaration) => {
+    git(repo, "update-ref", scoutSnapshotRef(declaration.id), declaration.commit);
+    const dir = await startScout(declaration);
+    return { dir, ...(await waitForScout(dir)) };
+  };
+
+  const { dir, scout: done } = await run(corrected);
+
+  expect(done).toMatchObject({ state: "done" });
+  expect(readFileSync(join(dir, "report.md"), "utf8")).toBe("RESULT\nsecond try\n");
+  const { scout } = await run({ ...corrected, id: crypto.randomUUID(), concern: fakePiPrompt(handsOff("  ")) });
+  expect([scout.state, scout.report]).toEqual(["failed", null]);
+  expect(scout.error).toContain("blank report");
+});
+
+test("a scout with a named contract hands over its answer beside the report, after a call without a fitting one is refused", async () => {
+  const repo = makeRepo();
+  const answer = { summary: "linked", proposals: ["one"], goal_conflicts: [] };
+  const submit = (args: Record<string, unknown>) => callServerTool("factory", "submit_report", { report: "RESULT\nshort", ...args });
+  const asked = { ...threadScout(repo, submit({}) + submit({ answer }) + submit({ answer: { summary: "no lists" } })), answerContract: "planner_done" };
+  const run = async (declaration: ScoutDeclaration) => {
+    git(repo, "update-ref", scoutSnapshotRef(declaration.id), declaration.commit);
+    return (await waitForScout(await startScout(declaration))).scout;
+  };
+
+  const named = await run(asked);
+  const unnamed = await run({ ...asked, id: crypto.randomUUID(), concern: fakePiPrompt(submit({})), answerContract: null });
+
+  expect(named).toMatchObject({ state: "done", report: "RESULT\nshort\n", answer });
+  expect(unnamed).toMatchObject({ state: "done", answer: null });
 });
 
 test("a scout is its caller's, found in a reading folder or a coder's pi-slot", async () => {

@@ -16,6 +16,7 @@ The `figures.export` answer (contract factory-figures-answer): one row per finis
 - [`packages/agent-factory/src/stats/insights-runtime.ts`](insights-runtime.ts.md)
 - [`packages/agent-factory/src/stats/insights-task-times.ts`](insights-task-times.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](insights.ts.md)
+- [`packages/agent-factory/src/task/findings.ts`](../task/findings.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 
@@ -27,11 +28,11 @@ The `figures.export` answer (contract factory-figures-answer): one row per finis
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`figuresExport`](#interface-figuresExport) | function | ×1 | ×1 | `from`: ISO; only the waves and gate runs that ended at or after it, by default all. | `packages/agent-factory/src/stats/figures-export.ts:22-40` |
+| [`figuresExport`](#interface-figuresExport) | function | ×1 | ×1 | `from`: ISO; only the waves and gate runs that ended at or after it, by default all. | `packages/agent-factory/src/stats/figures-export.ts:23-41` |
 
 <a id="interface-figuresExport"></a>
 
-**`figuresExport`** · `packages/agent-factory/src/stats/figures-export.ts:22-40` · function · ×1 files · ×1 uses
+**`figuresExport`** · `packages/agent-factory/src/stats/figures-export.ts:23-41` · function · ×1 files · ×1 uses
 
 ```ts
 export async function figuresExport({ from }: { from?: string } = {}): Promise<FiguresExport>

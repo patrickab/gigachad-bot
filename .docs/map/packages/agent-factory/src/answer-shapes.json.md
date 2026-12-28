@@ -15,8 +15,8 @@ Invariants:
 - waves.list nests the whole of brainstorm.get under `brainstorm`, so a break of the latter changes both entries
 
 Facts:
-- The types are narrower than the TypeScript ones: a nullable number can stand here as only `null`, so read answers.ts for what a field may hold
-- A workspace's `releasesAt` stands here as `string`, while answers.ts documents it as always null
+- The types are narrower than the TypeScript ones: a nullable number can stand here as only `null`, so read answers.ts and generated-answers.ts for what a field may hold
+- A workspace's `releasesAt` stands here as `string`, while its schema documents it as always null
 - Objects keyed by role, provider or event kind list only some of the possible keys: insights has no architect under `roles`
 - An array listed without a `[]` path has no recorded item shape
 - The workspace view is recorded three times: in workspaces.get, workspaces.list and waves.list

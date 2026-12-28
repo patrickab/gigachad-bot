@@ -6,10 +6,10 @@ Consumes:
 - harness-bridge's agent file format
 
 Provides:
-- The agent's description, tools and general prompt; the factory adds its protocol and factory tools
+- The agent's description, tools and general prompt: what done means, which tests to run and when an improvement is worth its complexity
 
 Facts:
-- The definition asks for one report once the work is finished, handed over the way the agent is told, else as its last message; the factory's fields for it stand in `agents/contracts/coder-done.ts`
+- It holds only what is special to the coder: the rules on asking, writing files and handing over are not in it, so a run with the definition alone goes without them
 
 ## Directory
 

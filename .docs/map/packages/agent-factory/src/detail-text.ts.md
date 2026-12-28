@@ -21,19 +21,19 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`planStageText`](#interface-planStageText) | function | ×2 | ×3 | The plan's stage in one line. | `packages/agent-factory/src/detail-text.ts:59-63` |
-| [`MessageBlock`](#interface-MessageBlock) | type | ×1 | ×3 | One block of a task's messages section: heading line, then text; `round` 0 before its first round. | `packages/agent-factory/src/detail-text.ts:73` |
-| [`briefText`](#interface-briefText) | function | ×1 | ×1 | The request a task's agent started with. | `packages/agent-factory/src/detail-text.ts:104-107` |
+| [`planStageText`](#interface-planStageText) | function | ×2 | ×3 | The plan's stage in one line. | `packages/agent-factory/src/detail-text.ts:60-64` |
+| [`MessageBlock`](#interface-MessageBlock) | type | ×1 | ×3 | One block of a task's messages section: heading line, then text; `round` 0 before its first round. | `packages/agent-factory/src/detail-text.ts:74` |
+| [`briefText`](#interface-briefText) | function | ×1 | ×1 | The request a task's agent started with. | `packages/agent-factory/src/detail-text.ts:105-108` |
 | [`clock`](#interface-clock) | function | ×1 | ×1 | ` · HH:MM` of an ISO time in local time, "" when it does not parse. | `packages/agent-factory/src/detail-text.ts:14-17` |
-| [`messageBlocks`](#interface-messageBlocks) | function | ×1 | ×1 | What was said to and by a task's agent, each failed gate and each rejecting review, oldest first. | `packages/agent-factory/src/detail-text.ts:76-101` |
-| [`orchestratorText`](#interface-orchestratorText) | function | ×1 | ×1 | The contracts an orchestrator wrote, the tasks it wrote and the questions it was asked with its answers. | `packages/agent-factory/src/detail-text.ts:50-56` |
-| [`reviewsText`](#interface-reviewsText) | function | ×1 | ×1 | A wave's task reviews, then its own passes, each in the given order. | `packages/agent-factory/src/detail-text.ts:42-47` |
+| [`messageBlocks`](#interface-messageBlocks) | function | ×1 | ×1 | What was said to and by a task's agent, each failed gate and each rejecting review, oldest first. | `packages/agent-factory/src/detail-text.ts:77-102` |
+| [`orchestratorText`](#interface-orchestratorText) | function | ×1 | ×1 | The contracts an orchestrator wrote, the tasks it wrote and the questions it was asked with its answers. | `packages/agent-factory/src/detail-text.ts:51-57` |
+| [`reviewsText`](#interface-reviewsText) | function | ×1 | ×1 | A wave's task reviews, then its own passes, each in the given order. | `packages/agent-factory/src/detail-text.ts:43-48` |
 | [`section`](#interface-section) | function | ×1 | ×4 |  | `packages/agent-factory/src/detail-text.ts:19-21` |
-| [`taskText`](#interface-taskText) | function | ×1 | ×1 | A task's brief, final message and open question, then what was said to and by its agent, oldest first: every message to… | `packages/agent-factory/src/detail-text.ts:114-128` |
+| [`taskText`](#interface-taskText) | function | ×1 | ×1 | A task's brief, final message and open question, then what was said to and by its agent, oldest first: every message to… | `packages/agent-factory/src/detail-text.ts:115-129` |
 
 <a id="interface-planStageText"></a>
 
-**`planStageText`** · `packages/agent-factory/src/detail-text.ts:59-63` · function · ×2 files · ×3 uses
+**`planStageText`** · `packages/agent-factory/src/detail-text.ts:60-64` · function · ×2 files · ×3 uses
 
 ```ts
 export function planStageText({ stage, landed, landingFailure }: Pick<PlanStageFields, "stage" | "landed" | "landingFailure">): string
@@ -43,7 +43,7 @@ The plan's stage in one line.
 
 <a id="interface-MessageBlock"></a>
 
-**`MessageBlock`** · `packages/agent-factory/src/detail-text.ts:73` · type · ×1 files · ×3 uses
+**`MessageBlock`** · `packages/agent-factory/src/detail-text.ts:74` · type · ×1 files · ×3 uses
 
 ```ts
 export type MessageBlock
@@ -53,7 +53,7 @@ One block of a task's messages section: heading line, then text; `round` 0 befor
 
 <a id="interface-briefText"></a>
 
-**`briefText`** · `packages/agent-factory/src/detail-text.ts:104-107` · function · ×1 files · ×1 uses
+**`briefText`** · `packages/agent-factory/src/detail-text.ts:105-108` · function · ×1 files · ×1 uses
 
 ```ts
 export function briefText(entries: readonly ShownEntry[]): string
@@ -73,7 +73,7 @@ export function clock(at: string): string
 
 <a id="interface-messageBlocks"></a>
 
-**`messageBlocks`** · `packages/agent-factory/src/detail-text.ts:76-101` · function · ×1 files · ×1 uses
+**`messageBlocks`** · `packages/agent-factory/src/detail-text.ts:77-102` · function · ×1 files · ×1 uses
 
 ```ts
 export function messageBlocks(entries: readonly ShownEntry[], role: TaskRole): MessageBlock[]
@@ -83,7 +83,7 @@ What was said to and by a task's agent, each failed gate and each rejecting revi
 
 <a id="interface-orchestratorText"></a>
 
-**`orchestratorText`** · `packages/agent-factory/src/detail-text.ts:50-56` · function · ×1 files · ×1 uses
+**`orchestratorText`** · `packages/agent-factory/src/detail-text.ts:51-57` · function · ×1 files · ×1 uses
 
 ```ts
 export function orchestratorText({ contracts, tasks, questions }: Pick<OrchestratorView, "contracts" | "tasks" | "questions">): string
@@ -93,7 +93,7 @@ The contracts an orchestrator wrote, the tasks it wrote and the questions it was
 
 <a id="interface-reviewsText"></a>
 
-**`reviewsText`** · `packages/agent-factory/src/detail-text.ts:42-47` · function · ×1 files · ×1 uses
+**`reviewsText`** · `packages/agent-factory/src/detail-text.ts:43-48` · function · ×1 files · ×1 uses
 
 ```ts
 export function reviewsText(taskReviews: readonly (WaveReview & { key: string })[], waveReviews: readonly WaveReview[]): string
@@ -111,7 +111,7 @@ export function section(title: string, items: readonly string[], separator = "\n
 
 <a id="interface-taskText"></a>
 
-**`taskText`** · `packages/agent-factory/src/detail-text.ts:114-128` · function · ×1 files · ×1 uses
+**`taskText`** · `packages/agent-factory/src/detail-text.ts:115-129` · function · ×1 files · ×1 uses
 
 ```ts
 export function taskText(task: {

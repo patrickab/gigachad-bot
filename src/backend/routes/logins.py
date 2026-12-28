@@ -10,7 +10,7 @@ from backend.http_plumbing import UnquotedRoute, http_errors
 from backend.identity import host_access_only
 from lib.machine_sync import login_sync
 from lib.model_access import genai_host
-from lib.model_access.genai_host import Login, LoginMethod, SignInFlow
+from lib.model_access.generated_models import Login, LoginMethod, SignInFlow
 from lib.storage.postgres_pool import get_postgres_pool
 
 _SHARED_KIND = "provider"

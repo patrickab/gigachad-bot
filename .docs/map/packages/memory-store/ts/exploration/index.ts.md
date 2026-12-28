@@ -20,6 +20,7 @@ Provides:
 - One clean-up request per repository at a time, kept until it is finished
 - A `not_found` error for an exploration that was not started; reading the reported findings then answers an empty list, and a clean-up counts as not requested
 - `canHoldExplorations` tells whether a repository folder name can be a memory store; for one that cannot (such as `.os`) the reads answer empty, a clean-up counts as not requested and none runs
+- Listing explorations narrowed by sessions, and reading one for the panel, pass over an exploration whose stored data is damaged or unreadable; any other error is thrown
 - Reporting one finding: the first report, non-empty import or clean-up request of a repository creates its log, parallel ones included
 - Reporting, importing and requesting a clean-up for a repository folder name that cannot be a memory store throw `invalid_path` with the naming rule
 - Importing findings from another source, each once by the id of its source record
@@ -30,7 +31,7 @@ Invariants:
 - A resolved finding is never due for judgement
 - In bulk adding, two proposals with the same title, category and set of evidence places count as one finding; the finder's tool adds both
 - A start is validated before its store is created, so a start with invalid fields leaves none behind
-- A new finding field is not part of a proposal unless it is listed among the proposal fields
+- A new finding field is not part of a proposal unless it is among the proposed fields of `records.ts`
 - Every read of the finding log, also the one a write decides on, gives findings in the present shape, whatever format their lines have
 - The look-up for a repeated report and its write happen in one append under the log's lock
 
@@ -79,9 +80,9 @@ Facts:
 | [`Explanation`](records.ts.md#interface-Explanation) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:26` |
 | [`FindingOutcome`](explainer.ts.md#interface-FindingOutcome) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:30` |
 | [`FindingReport`](report-tool.ts.md#interface-FindingReport) | re-export | ×1 | ×5 | from packages/memory-store/ts/exploration/report-tool.ts | `packages/memory-store/ts/exploration/index.ts:32` |
-| [`REPORTED_EXPLORATION`](reported.ts.md#interface-REPORTED_EXPLORATION) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:34` |
-| [`ReportSource`](reported.ts.md#interface-ReportSource) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:34` |
-| [`Resolution`](#interface-Resolution) | interface | ×1 | ×1 |  | `packages/memory-store/ts/exploration/index.ts:44-49` |
+| [`REPORTED_EXPLORATION`](reported.ts.md#interface-REPORTED_EXPLORATION) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:35` |
+| [`ReportSource`](reported.ts.md#interface-ReportSource) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:35` |
+| [`Resolution`](#interface-Resolution) | interface | ×1 | ×1 | What a caller says to resolve findings; the date of the marking is set here. | `packages/memory-store/ts/exploration/index.ts:44-49` |
 | [`addFindings`](#interface-addFindings) | function | ×1 | ×1 | Adds `proposals`, all or none, and answers those added. One whose title, category and places of evidence a held finding… | `packages/memory-store/ts/exploration/index.ts:230-250` |
 | [`explainerBrief`](#interface-explainerBrief) | function | ×1 | ×1 | The explainer's whole request: instructions, the given findings in full, one line per other open finding. | `packages/memory-store/ts/exploration/index.ts:359-361` |
 | [`explorationTool`](#interface-explorationTool) | function | ×1 | ×1 | The tool `exploration` through which an agent of `role` works on a started exploration. | `packages/memory-store/ts/exploration/index.ts:186-189` |
@@ -96,52 +97,53 @@ Facts:
 | [`reopenFindings`](#interface-reopenFindings) | function | ×1 | ×1 | Opens the findings `ids` again, all or none, so that no explainer closes them again; a rejected one becomes proposed.… | `packages/memory-store/ts/exploration/index.ts:422-429` |
 | [`reportFinding`](#interface-reportFinding) | function | ×1 | ×2 | Stores what an agent noticed in `repository`, or counts it as one more sighting of the finding it repeats. | `packages/memory-store/ts/exploration/index.ts:284-300` |
 | [`reportedPath`](#interface-reportedPath) | constant | ×1 | ×1 |  | `packages/memory-store/ts/exploration/index.ts:252` |
+| [`AgentAnswer`](../agent-answers.ts.md#interface-AgentAnswer) | re-export | ×0 | ×0 | from packages/memory-store/ts/agent-answers.ts | `packages/memory-store/ts/exploration/index.ts:33` |
 | [`COMPLEXITY_SCALE`](records.ts.md#interface-COMPLEXITY_SCALE) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:25` |
-| [`CategoryNumbers`](reported.ts.md#interface-CategoryNumbers) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:34` |
-| [`EXPLORATION_CATEGORIES`](records.ts.md#interface-EXPLORATION_CATEGORIES) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:25` |
+| [`CategoryNumbers`](reported.ts.md#interface-CategoryNumbers) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:35` |
+| [`EXPLORATION_CATEGORIES`](#interface-EXPLORATION_CATEGORIES) | re-export | ×0 | ×0 |  | `packages/memory-store/ts/exploration/index.ts:24-27` |
 | [`ExplainFailure`](records.ts.md#interface-ExplainFailure) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:26` |
 | [`ExplainerReport`](explainer.ts.md#interface-ExplainerReport) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:30` |
 | [`ExplainerRunKind`](explainer.ts.md#interface-ExplainerRunKind) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:30` |
 | [`ExplanationState`](explainer.ts.md#interface-ExplanationState) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:30` |
 | [`Exploration`](records.ts.md#interface-Exploration) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:26` |
-| [`ExplorationRole`](#interface-ExplorationRole) | type | ×0 | ×0 |  | `packages/memory-store/ts/exploration/index.ts:41` |
+| [`ExplorationRole`](#interface-ExplorationRole) | type | ×0 | ×0 |  | `packages/memory-store/ts/exploration/index.ts:42` |
 | [`Finding`](records.ts.md#interface-Finding) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:26` |
-| [`FindingDetails`](panel.ts.md#interface-FindingDetails) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:37` |
-| [`FindingHead`](panel.ts.md#interface-FindingHead) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:37` |
-| [`FindingProposal`](#interface-FindingProposal) | type | ×0 | ×0 | What a finder says about a finding, before any verdict. | `packages/memory-store/ts/exploration/index.ts:43` |
-| [`FindingRef`](panel.ts.md#interface-FindingRef) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:37` |
-| [`FindingSection`](panel.ts.md#interface-FindingSection) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:38` |
-| [`FindingsPanel`](panel.ts.md#interface-FindingsPanel) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:38` |
+| [`FindingDetails`](panel.ts.md#interface-FindingDetails) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:38` |
+| [`FindingHead`](panel.ts.md#interface-FindingHead) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:38` |
+| [`FindingProposal`](records.ts.md#interface-FindingProposal) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:26` |
+| [`FindingRef`](panel.ts.md#interface-FindingRef) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:38` |
+| [`FindingSection`](panel.ts.md#interface-FindingSection) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:39` |
+| [`FindingsPanel`](panel.ts.md#interface-FindingsPanel) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:39` |
 | [`GAIN_SCALE`](records.ts.md#interface-GAIN_SCALE) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:25` |
-| [`IMPACTS`](report-tool.ts.md#interface-IMPACTS) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/report-tool.ts | `packages/memory-store/ts/exploration/index.ts:32` |
-| [`ImportedFinding`](reported.ts.md#interface-ImportedFinding) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:34` |
-| [`LEVELS`](records.ts.md#interface-LEVELS) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:25` |
+| [`IMPACTS`](#interface-IMPACTS) | re-export | ×0 | ×0 |  | `packages/memory-store/ts/exploration/index.ts:32` |
+| [`ImportedFinding`](reported.ts.md#interface-ImportedFinding) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:35` |
+| [`LEVELS`](#interface-LEVELS) | re-export | ×0 | ×0 |  | `packages/memory-store/ts/exploration/index.ts:24-27` |
 | [`Level`](records.ts.md#interface-Level) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:26` |
 | [`MAX_CLEANED_TOGETHER`](explainer.ts.md#interface-MAX_CLEANED_TOGETHER) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:29` |
 | [`MAX_EXPLAINED_TOGETHER`](explainer.ts.md#interface-MAX_EXPLAINED_TOGETHER) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:29` |
-| [`PanelRequest`](panel.ts.md#interface-PanelRequest) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:38` |
-| [`PanelSection`](panel.ts.md#interface-PanelSection) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:38` |
+| [`PanelRequest`](panel.ts.md#interface-PanelRequest) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:39` |
+| [`PanelSection`](panel.ts.md#interface-PanelSection) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:39` |
 | [`RESOLUTIONS`](records.ts.md#interface-RESOLUTIONS) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:25` |
-| [`ReportOutcome`](reported.ts.md#interface-ReportOutcome) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:34` |
+| [`ReportOutcome`](reported.ts.md#interface-ReportOutcome) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:35` |
 | [`STATUSES`](records.ts.md#interface-STATUSES) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:25` |
 | [`Sighting`](records.ts.md#interface-Sighting) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:26` |
 | [`Solution`](records.ts.md#interface-Solution) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:26` |
 | [`canHoldExplorations`](#interface-canHoldExplorations) | function | ×0 | ×0 | Whether anything can be kept for `repository`: a folder name such as `.os` cannot be a memory store. | `packages/memory-store/ts/exploration/index.ts:137-140` |
-| [`categoryNumbers`](reported.ts.md#interface-categoryNumbers) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:34` |
-| [`dismissFindings`](panel.ts.md#interface-dismissFindings) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:37` |
+| [`categoryNumbers`](reported.ts.md#interface-categoryNumbers) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:35` |
+| [`dismissFindings`](panel.ts.md#interface-dismissFindings) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:38` |
 | [`explanationState`](explainer.ts.md#interface-explanationState) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:29` |
 | [`findingProposal`](#interface-findingProposal) | function | ×0 | ×0 | `data` checked, with defaults for a missing `area` or `boundary`; throws `invalid` naming the wrong field. | `packages/memory-store/ts/exploration/index.ts:192-202` |
 | [`finishCleanUp`](#interface-finishCleanUp) | function | ×0 | ×0 | Takes the request of a clean-up away; changes nothing without one. | `packages/memory-store/ts/exploration/index.ts:345-351` |
 | [`importFindings`](#interface-importFindings) | function | ×0 | ×0 | Adds the findings whose `imported_from` is not held yet; they never count as repeats of each other. | `packages/memory-store/ts/exploration/index.ts:303-316` |
 | [`isClosedByExplainer`](explainer.ts.md#interface-isClosedByExplainer) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:29` |
 | [`isResolved`](records.ts.md#interface-isResolved) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:25` |
-| [`outdatedFindings`](reported.ts.md#interface-outdatedFindings) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:34` |
-| [`parseExplainerReport`](explainer.ts.md#interface-parseExplainerReport) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:29` |
+| [`outdatedFindings`](reported.ts.md#interface-outdatedFindings) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:35` |
 | [`placesLine`](records.ts.md#interface-placesLine) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:25` |
-| [`readFindingDetails`](panel.ts.md#interface-readFindingDetails) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:37` |
-| [`readFindingsPanel`](panel.ts.md#interface-readFindingsPanel) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:37` |
+| [`readExplainerAnswer`](explainer.ts.md#interface-readExplainerAnswer) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:29` |
+| [`readFindingDetails`](panel.ts.md#interface-readFindingDetails) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:38` |
+| [`readFindingsPanel`](panel.ts.md#interface-readFindingsPanel) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/panel.ts | `packages/memory-store/ts/exploration/index.ts:38` |
 | [`readReportedFindings`](#interface-readReportedFindings) | function | ×0 | ×0 | The reported findings in the order added; `[]` when none was ever reported. | `packages/memory-store/ts/exploration/index.ts:319-322` |
-| [`reportAnswer`](reported.ts.md#interface-reportAnswer) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:34` |
+| [`reportAnswer`](reported.ts.md#interface-reportAnswer) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:35` |
 | [`requestCleanUp`](#interface-requestCleanUp) | function | ×0 | ×0 | Records a clean-up of all explorations of `repository` and answers its time; throws `refused` when one is not finished. | `packages/memory-store/ts/exploration/index.ts:325-334` |
 | [`requestedCleanUp`](#interface-requestedCleanUp) | function | ×0 | ×0 | The time of the unfinished clean-up of `repository`, null without one. | `packages/memory-store/ts/exploration/index.ts:337-342` |
 | [`waitingForExplanation`](explainer.ts.md#interface-waitingForExplanation) | re-export | ×0 | ×0 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:29` |
@@ -232,13 +234,13 @@ Defined in [`packages/memory-store/ts/exploration/report-tool.ts`](report-tool.t
 
 <a id="interface-REPORTED_EXPLORATION"></a>
 
-**`REPORTED_EXPLORATION`** · `packages/memory-store/ts/exploration/index.ts:34` · re-export · ×1 files · ×2 uses
+**`REPORTED_EXPLORATION`** · `packages/memory-store/ts/exploration/index.ts:35` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/memory-store/ts/exploration/reported.ts`](reported.ts.md#interface-REPORTED_EXPLORATION)
 
 <a id="interface-ReportSource"></a>
 
-**`ReportSource`** · `packages/memory-store/ts/exploration/index.ts:34` · re-export · ×1 files · ×2 uses
+**`ReportSource`** · `packages/memory-store/ts/exploration/index.ts:35` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/memory-store/ts/exploration/reported.ts`](reported.ts.md#interface-ReportSource)
 
@@ -249,6 +251,8 @@ Defined in [`packages/memory-store/ts/exploration/reported.ts`](reported.ts.md#i
 ```ts
 export interface Resolution
 ```
+
+What a caller says to resolve findings; the date of the marking is set here.
 
 <a id="interface-addFindings"></a>
 
@@ -393,6 +397,12 @@ Stores what an agent noticed in `repository`, or counts it as one more sighting 
 export const reportedPath
 ```
 
+<a id="interface-AgentAnswer"></a>
+
+**`AgentAnswer`** · `packages/memory-store/ts/exploration/index.ts:33` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/memory-store/ts/agent-answers.ts`](../agent-answers.ts.md#interface-AgentAnswer)
+
 <a id="interface-COMPLEXITY_SCALE"></a>
 
 **`COMPLEXITY_SCALE`** · `packages/memory-store/ts/exploration/index.ts:25` · re-export · ×0 files · ×0 uses
@@ -401,15 +411,13 @@ Defined in [`packages/memory-store/ts/exploration/records.ts`](records.ts.md#int
 
 <a id="interface-CategoryNumbers"></a>
 
-**`CategoryNumbers`** · `packages/memory-store/ts/exploration/index.ts:34` · re-export · ×0 files · ×0 uses
+**`CategoryNumbers`** · `packages/memory-store/ts/exploration/index.ts:35` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/reported.ts`](reported.ts.md#interface-CategoryNumbers)
 
 <a id="interface-EXPLORATION_CATEGORIES"></a>
 
-**`EXPLORATION_CATEGORIES`** · `packages/memory-store/ts/exploration/index.ts:25` · re-export · ×0 files · ×0 uses
-
-Defined in [`packages/memory-store/ts/exploration/records.ts`](records.ts.md#interface-EXPLORATION_CATEGORIES)
+**`EXPLORATION_CATEGORIES`** · `packages/memory-store/ts/exploration/index.ts:24-27` · re-export · ×0 files · ×0 uses
 
 <a id="interface-ExplainFailure"></a>
 
@@ -443,7 +451,7 @@ Defined in [`packages/memory-store/ts/exploration/records.ts`](records.ts.md#int
 
 <a id="interface-ExplorationRole"></a>
 
-**`ExplorationRole`** · `packages/memory-store/ts/exploration/index.ts:41` · type · ×0 files · ×0 uses
+**`ExplorationRole`** · `packages/memory-store/ts/exploration/index.ts:42` · type · ×0 files · ×0 uses
 
 ```ts
 export type ExplorationRole
@@ -457,41 +465,37 @@ Defined in [`packages/memory-store/ts/exploration/records.ts`](records.ts.md#int
 
 <a id="interface-FindingDetails"></a>
 
-**`FindingDetails`** · `packages/memory-store/ts/exploration/index.ts:37` · re-export · ×0 files · ×0 uses
+**`FindingDetails`** · `packages/memory-store/ts/exploration/index.ts:38` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/panel.ts`](panel.ts.md#interface-FindingDetails)
 
 <a id="interface-FindingHead"></a>
 
-**`FindingHead`** · `packages/memory-store/ts/exploration/index.ts:37` · re-export · ×0 files · ×0 uses
+**`FindingHead`** · `packages/memory-store/ts/exploration/index.ts:38` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/panel.ts`](panel.ts.md#interface-FindingHead)
 
 <a id="interface-FindingProposal"></a>
 
-**`FindingProposal`** · `packages/memory-store/ts/exploration/index.ts:43` · type · ×0 files · ×0 uses
+**`FindingProposal`** · `packages/memory-store/ts/exploration/index.ts:26` · re-export · ×0 files · ×0 uses
 
-```ts
-export type FindingProposal
-```
-
-What a finder says about a finding, before any verdict.
+Defined in [`packages/memory-store/ts/exploration/records.ts`](records.ts.md#interface-FindingProposal)
 
 <a id="interface-FindingRef"></a>
 
-**`FindingRef`** · `packages/memory-store/ts/exploration/index.ts:37` · re-export · ×0 files · ×0 uses
+**`FindingRef`** · `packages/memory-store/ts/exploration/index.ts:38` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/panel.ts`](panel.ts.md#interface-FindingRef)
 
 <a id="interface-FindingSection"></a>
 
-**`FindingSection`** · `packages/memory-store/ts/exploration/index.ts:38` · re-export · ×0 files · ×0 uses
+**`FindingSection`** · `packages/memory-store/ts/exploration/index.ts:39` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/panel.ts`](panel.ts.md#interface-FindingSection)
 
 <a id="interface-FindingsPanel"></a>
 
-**`FindingsPanel`** · `packages/memory-store/ts/exploration/index.ts:38` · re-export · ×0 files · ×0 uses
+**`FindingsPanel`** · `packages/memory-store/ts/exploration/index.ts:39` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/panel.ts`](panel.ts.md#interface-FindingsPanel)
 
@@ -505,19 +509,15 @@ Defined in [`packages/memory-store/ts/exploration/records.ts`](records.ts.md#int
 
 **`IMPACTS`** · `packages/memory-store/ts/exploration/index.ts:32` · re-export · ×0 files · ×0 uses
 
-Defined in [`packages/memory-store/ts/exploration/report-tool.ts`](report-tool.ts.md#interface-IMPACTS)
-
 <a id="interface-ImportedFinding"></a>
 
-**`ImportedFinding`** · `packages/memory-store/ts/exploration/index.ts:34` · re-export · ×0 files · ×0 uses
+**`ImportedFinding`** · `packages/memory-store/ts/exploration/index.ts:35` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/reported.ts`](reported.ts.md#interface-ImportedFinding)
 
 <a id="interface-LEVELS"></a>
 
-**`LEVELS`** · `packages/memory-store/ts/exploration/index.ts:25` · re-export · ×0 files · ×0 uses
-
-Defined in [`packages/memory-store/ts/exploration/records.ts`](records.ts.md#interface-LEVELS)
+**`LEVELS`** · `packages/memory-store/ts/exploration/index.ts:24-27` · re-export · ×0 files · ×0 uses
 
 <a id="interface-Level"></a>
 
@@ -539,13 +539,13 @@ Defined in [`packages/memory-store/ts/exploration/explainer.ts`](explainer.ts.md
 
 <a id="interface-PanelRequest"></a>
 
-**`PanelRequest`** · `packages/memory-store/ts/exploration/index.ts:38` · re-export · ×0 files · ×0 uses
+**`PanelRequest`** · `packages/memory-store/ts/exploration/index.ts:39` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/panel.ts`](panel.ts.md#interface-PanelRequest)
 
 <a id="interface-PanelSection"></a>
 
-**`PanelSection`** · `packages/memory-store/ts/exploration/index.ts:38` · re-export · ×0 files · ×0 uses
+**`PanelSection`** · `packages/memory-store/ts/exploration/index.ts:39` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/panel.ts`](panel.ts.md#interface-PanelSection)
 
@@ -557,7 +557,7 @@ Defined in [`packages/memory-store/ts/exploration/records.ts`](records.ts.md#int
 
 <a id="interface-ReportOutcome"></a>
 
-**`ReportOutcome`** · `packages/memory-store/ts/exploration/index.ts:34` · re-export · ×0 files · ×0 uses
+**`ReportOutcome`** · `packages/memory-store/ts/exploration/index.ts:35` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/reported.ts`](reported.ts.md#interface-ReportOutcome)
 
@@ -591,13 +591,13 @@ Whether anything can be kept for `repository`: a folder name such as `.os` canno
 
 <a id="interface-categoryNumbers"></a>
 
-**`categoryNumbers`** · `packages/memory-store/ts/exploration/index.ts:34` · re-export · ×0 files · ×0 uses
+**`categoryNumbers`** · `packages/memory-store/ts/exploration/index.ts:35` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/reported.ts`](reported.ts.md#interface-categoryNumbers)
 
 <a id="interface-dismissFindings"></a>
 
-**`dismissFindings`** · `packages/memory-store/ts/exploration/index.ts:37` · re-export · ×0 files · ×0 uses
+**`dismissFindings`** · `packages/memory-store/ts/exploration/index.ts:38` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/panel.ts`](panel.ts.md#interface-dismissFindings)
 
@@ -655,15 +655,9 @@ Defined in [`packages/memory-store/ts/exploration/records.ts`](records.ts.md#int
 
 <a id="interface-outdatedFindings"></a>
 
-**`outdatedFindings`** · `packages/memory-store/ts/exploration/index.ts:34` · re-export · ×0 files · ×0 uses
+**`outdatedFindings`** · `packages/memory-store/ts/exploration/index.ts:35` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/reported.ts`](reported.ts.md#interface-outdatedFindings)
-
-<a id="interface-parseExplainerReport"></a>
-
-**`parseExplainerReport`** · `packages/memory-store/ts/exploration/index.ts:29` · re-export · ×0 files · ×0 uses
-
-Defined in [`packages/memory-store/ts/exploration/explainer.ts`](explainer.ts.md#interface-parseExplainerReport)
 
 <a id="interface-placesLine"></a>
 
@@ -671,15 +665,21 @@ Defined in [`packages/memory-store/ts/exploration/explainer.ts`](explainer.ts.md
 
 Defined in [`packages/memory-store/ts/exploration/records.ts`](records.ts.md#interface-placesLine)
 
+<a id="interface-readExplainerAnswer"></a>
+
+**`readExplainerAnswer`** · `packages/memory-store/ts/exploration/index.ts:29` · re-export · ×0 files · ×0 uses
+
+Defined in [`packages/memory-store/ts/exploration/explainer.ts`](explainer.ts.md#interface-readExplainerAnswer)
+
 <a id="interface-readFindingDetails"></a>
 
-**`readFindingDetails`** · `packages/memory-store/ts/exploration/index.ts:37` · re-export · ×0 files · ×0 uses
+**`readFindingDetails`** · `packages/memory-store/ts/exploration/index.ts:38` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/panel.ts`](panel.ts.md#interface-readFindingDetails)
 
 <a id="interface-readFindingsPanel"></a>
 
-**`readFindingsPanel`** · `packages/memory-store/ts/exploration/index.ts:37` · re-export · ×0 files · ×0 uses
+**`readFindingsPanel`** · `packages/memory-store/ts/exploration/index.ts:38` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/panel.ts`](panel.ts.md#interface-readFindingsPanel)
 
@@ -695,7 +695,7 @@ The reported findings in the order added; `[]` when none was ever reported.
 
 <a id="interface-reportAnswer"></a>
 
-**`reportAnswer`** · `packages/memory-store/ts/exploration/index.ts:34` · re-export · ×0 files · ×0 uses
+**`reportAnswer`** · `packages/memory-store/ts/exploration/index.ts:35` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/memory-store/ts/exploration/reported.ts`](reported.ts.md#interface-reportAnswer)
 

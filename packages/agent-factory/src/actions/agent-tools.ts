@@ -29,9 +29,7 @@
  * - `browser` drives only the app the folder claimed, else the running preview of a review (`task/review-browser.ts`
  *   holds its limits); refused without either. A call takes one command or several and answers screenshots as `images`
  * - `app` and `browser` calls also take turns per folder (`inFolderTurn`), since `inOrder` waits only 60 s for a claim
- * - The turn-ending tools (`submit_verdict`, `orchestration_done`, `architect_done`, `planner_done`) are never in the
- *   table: on a thread they are the role's typed handoff, whose effects are `wave/orchestration-closing.ts`,
- *   `plan/architecture-result.ts`, `plan/planner.ts` and `task/reviewer.ts`
+ * - A contract an agent hands over with is a tool of the table (`hand-over-tool.ts`)
  * - `SUPERVISOR_AGENT_TOOLS`, the table of a thread bound as supervisor (its supervisor binding): `factory` with the
  *   supervisor's schema, `brainstorm` as Pi's supervisor tool (`brainstorm-session.ts`) with its plan approval; both run
  *   as the session's (`origin`), the brainstorm only once `brainstorm.open` marked it; each answer carries the
@@ -68,6 +66,7 @@ import { noteToSupervisor } from "../wave/wave-store.ts";
 import { FEEDBACK_SPEC, FEEDBACK_TOOL as FEEDBACK_TOOL_NAME, type FeedbackParams } from "../plan/feedback.ts";
 import { reportFindingTool, reportThreadFeedback, reportThreadFinding, threadFindingCategories } from "../plan/report-finding.ts";
 import { GIT_TOOL } from "./git-tool.ts";
+import { HAND_OVER_TOOLS } from "./hand-over-tool.ts";
 import { MAP_TOOL_SPECS, mapToolContext, taskMapContext, type MapTool, type MapToolContext } from "./map-tools.ts";
 import { callOfRetiredScout, createScoutTracker, describeFactoryAgentSpawnTool, FACTORY_AGENT_SPAWN_TOOL, RETIRED_SCOUT_TOOL, spawnForFactoryAgent } from "./spawn-subagent-tool.ts";
 import { callFactoryToolChild, cliJsonSync, FACTORY_TOOL_NAME, toolFailureLine } from "./factory-call.ts";
@@ -616,6 +615,7 @@ export const AGENT_TOOLS: readonly AgentTool[] = [
   APP_TOOL,
   BROWSER_TOOL,
   notifySupervisorTool(reviewerIds),
+  ...HAND_OVER_TOOLS,
 ].map(guarded);
 
 export const SUPERVISOR_AGENT_TOOLS: readonly AgentTool[] = [SUPERVISOR_FACTORY_TOOL, SUPERVISOR_BRAINSTORM_TOOL].map(withBrainstormDigest).map(guarded);

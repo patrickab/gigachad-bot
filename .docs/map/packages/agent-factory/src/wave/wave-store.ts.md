@@ -80,6 +80,7 @@ Facts:
 - [`packages/agent-factory/scripts/import-feedback.ts`](../../scripts/import-feedback.ts.md)
 - [`packages/agent-factory/scripts/measure-looks.ts`](../../scripts/measure-looks.ts.md)
 - [`packages/agent-factory/scripts/migrate-task-starts.ts`](../../scripts/migrate-task-starts.ts.md)
+- [`packages/agent-factory/scripts/quality-baseline.ts`](../../scripts/quality-baseline.ts.md)
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
 - [`packages/agent-factory/src/actions/actions-test-kit.ts`](../actions/actions-test-kit.ts.md)
 - [`packages/agent-factory/src/actions/actions-waves.ts`](../actions/actions-waves.ts.md)
@@ -162,9 +163,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readWave`](#interface-readWave) | function | ×39 | ×70 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:316-319` |
-| [`listWaves`](#interface-listWaves) | function | ×33 | ×45 | The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the same millisecond by id (stable, not… | `packages/agent-factory/src/wave/wave-store.ts:333-335` |
-| [`appendWaveEvents`](#interface-appendWaveEvents) | function | ×19 | ×34 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:276-291` |
+| [`readWave`](#interface-readWave) | function | ×39 | ×71 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:316-319` |
+| [`listWaves`](#interface-listWaves) | function | ×34 | ×46 | The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the same millisecond by id (stable, not… | `packages/agent-factory/src/wave/wave-store.ts:333-335` |
+| [`appendWaveEvents`](#interface-appendWaveEvents) | function | ×19 | ×36 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:276-291` |
 | [`planNameOf`](#interface-planNameOf) | function | ×19 | ×27 | The plan name of a store `&lt;repo dir>/&lt;plan name>`. | `packages/agent-factory/src/wave/wave-store.ts:410-412` |
 | [`pokeWave`](#interface-pokeWave) | function | ×15 | ×22 | Makes the wave's runner look at the wave: the marker, then a new runner with `env` (default `process.env`) unless a… | `packages/agent-factory/src/wave/wave-store.ts:95-97` |
 | [`findWave`](#interface-findWave) | function | ×14 | ×18 | The wave `name` names: its id or a unique prefix of it, else its tag (the newest wave carrying it that is not… | `packages/agent-factory/src/wave/wave-store.ts:601-610` |
@@ -204,7 +205,7 @@ Facts:
 
 <a id="interface-readWave"></a>
 
-**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:316-319` · function · ×39 files · ×70 uses
+**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:316-319` · function · ×39 files · ×71 uses
 
 ```ts
 export async function readWave(id: string): Promise<WaveFile>
@@ -214,7 +215,7 @@ The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log c
 
 <a id="interface-listWaves"></a>
 
-**`listWaves`** · `packages/agent-factory/src/wave/wave-store.ts:333-335` · function · ×33 files · ×45 uses
+**`listWaves`** · `packages/agent-factory/src/wave/wave-store.ts:333-335` · function · ×34 files · ×46 uses
 
 ```ts
 export async function listWaves(filter: WaveFilter = {}): Promise<WaveFile[]>
@@ -226,7 +227,7 @@ one that cannot be read throws `UnreadableWave`: a caller that decides what is f
 
 <a id="interface-appendWaveEvents"></a>
 
-**`appendWaveEvents`** · `packages/agent-factory/src/wave/wave-store.ts:276-291` · function · ×19 files · ×34 uses
+**`appendWaveEvents`** · `packages/agent-factory/src/wave/wave-store.ts:276-291` · function · ×19 files · ×36 uses
 
 ```ts
 export async function appendWaveEvents(id: string, events: NewWaveEvent[] | ((fold: WaveFold) => NewWaveEvent[] | null | Promise<NewWaveEvent[] | null>)): Promise<WaveEvent[] | null>

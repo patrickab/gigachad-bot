@@ -2,7 +2,7 @@
 
 The backend's access to language models: model calls, the model catalogue, stored prompts and usage figures.
 
-Backend routes and other modules of the app reach models through this package, so that provider settings, prompts and usage have one home. Completions go to genai-host, the companion service that runs model calls. The one client of that service also lives here (`genai_host.py`): it serves the code that drives agent threads and also genai-host's other routes, such as sign-in, the store, the user's memory and notes and the findings, and checks their answers against the models it defines. The package also reads the session files of coding harnesses that are not agent threads, as transcripts and for usage counts.
+Backend routes and other modules of the app reach models through this package, so that provider settings, prompts and usage have one home. Completions go to genai-host, the companion service that runs model calls. The one client of that service also lives here (`genai_host.py`): it serves the code that drives agent threads and also genai-host's other routes, such as sign-in, the store, the user's memory and notes and the findings, and checks their typed answers against models generated from genai-host's own schemas. The package also reads the session files of coding harnesses that are not agent threads, as transcripts and for usage counts.
 
 ## Parent
 
@@ -14,7 +14,8 @@ Backend routes and other modules of the app reach models through this package, s
 | -------------------------------------------------------------------- | --- |
 | [`__init__.py`](model_access/__init__.py.md)                         | ? |
 | [`completions.py`](model_access/completions.py.md)                   | Runs the backend's model calls through genai-host's OpenAI-compatible gateway and builds their messages and images. |
-| [`genai_host.py`](model_access/genai_host.py.md)                     | The backend's HTTP client of genai-host: its address and token, its typed routes and their answer shapes. |
+| [`genai_host.py`](model_access/genai_host.py.md)                     | The backend's HTTP client of genai-host: its address and token and its typed calls of genai-host's routes. |
+| [`generated_models.py`](model_access/generated_models.py.md)         | What genai-host answers. |
 | [`model_provider_store.py`](model_access/model_provider_store.py.md) | Stores a user's model providers, default helper models and the order of the model tabs. |
 | [`ollama_models.py`](model_access/ollama_models.py.md)               | Makes the installed Ollama chat models known to Pi, whose provider `ollama` then serves them to chats. |
 | [`pi_models.py`](model_access/pi_models.py.md)                       | Lists the models Pi serves through genai-host and translates stored model ids to theirs. |
@@ -44,13 +45,12 @@ Backend routes and other modules of the app reach models through this package, s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ContractModel`](model_access/genai_host.py.md#interface-ContractModel) | class | ×6 | ×98 | A JSON object of genai-host, camelCase there and in the browser. | `src/lib/model_access/genai_host.py:72-75` |
 | [`ModelProviderStore`](model_access/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 |  | `src/lib/model_access/model_provider_store.py:181-251` |
 | [`PromptStore`](model_access/prompt_store.py.md#interface-PromptStore) | class | ×2 | ×3 |  | `src/lib/model_access/prompt_store.py:69-174` |
 | [`DEFAULT_MODEL_DEFAULTS`](model_access/model_provider_store.py.md#interface-DEFAULT_MODEL_DEFAULTS) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:29` |
 | [`DEFAULT_PROVIDERS`](model_access/model_provider_store.py.md#interface-DEFAULT_PROVIDERS) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:23-27` |
-| [`Login`](model_access/genai_host.py.md#interface-Login) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:271-277` |
-| [`LoginMethod`](model_access/genai_host.py.md#interface-LoginMethod) | constant | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:263` |
+| [`Login`](model_access/generated_models.py.md#interface-Login) | class | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:78-84` |
+| [`LoginMethod`](model_access/generated_models.py.md#interface-LoginMethod) | constant | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:70` |
 | [`MODEL_DEFAULTS_FILE`](model_access/model_provider_store.py.md#interface-MODEL_DEFAULTS_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:19` |
 | [`MODEL_PROVIDERS_FILE`](model_access/model_provider_store.py.md#interface-MODEL_PROVIDERS_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:18` |
 | [`MODEL_TAB_ORDER_FILE`](model_access/model_provider_store.py.md#interface-MODEL_TAB_ORDER_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:20` |
@@ -59,9 +59,9 @@ Backend routes and other modules of the app reach models through this package, s
 | [`SessionHeader`](model_access/pi_session_files.py.md#interface-SessionHeader) | class | ×1 | ×1 | A session file's header; `title` only where OMP stores one. | `src/lib/model_access/pi_session_files.py:44-53` |
 | [`SessionSource`](model_access/pi_session_files.py.md#interface-SessionSource) | constant | ×1 | ×1 |  | `src/lib/model_access/pi_session_files.py:40` |
 | [`SessionTranscript`](model_access/pi_session_files.py.md#interface-SessionTranscript) | class | ×1 | ×3 |  | `src/lib/model_access/pi_session_files.py:79-82` |
-| [`SignInFlow`](model_access/genai_host.py.md#interface-SignInFlow) | class | ×1 | ×3 |  | `src/lib/model_access/genai_host.py:312-320` |
-| [`StoreItemDetail`](model_access/genai_host.py.md#interface-StoreItemDetail) | class | ×1 | ×3 |  | `src/lib/model_access/genai_host.py:380-384` |
-| [`StoreItemPage`](model_access/genai_host.py.md#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/genai_host.py:387-390` |
+| [`SignInFlow`](model_access/generated_models.py.md#interface-SignInFlow) | class | ×1 | ×3 |  | `src/lib/model_access/generated_models.py:118-126` |
+| [`StoreItemDetail`](model_access/generated_models.py.md#interface-StoreItemDetail) | class | ×1 | ×3 |  | `src/lib/model_access/generated_models.py:155-169` |
+| [`StoreItemPage`](model_access/generated_models.py.md#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:172-175` |
 | [`THUMBNAIL_MIME`](model_access/completions.py.md#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:192` |
 | [`UsageUnavailable`](model_access/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×2 | The quota could not be read. | `src/lib/model_access/provider_usage.py:57-58` |
 | [`downscale_img`](model_access/completions.py.md#interface-downscale_img) | function | ×1 | ×1 | Shrink an image (bytes or data URI) until it costs at most *max_tokens*, as a JPEG data URI. | `src/lib/model_access/completions.py:170-189` |
@@ -72,14 +72,6 @@ Backend routes and other modules of the app reach models through this package, s
 | [`providers_for_ui`](model_access/model_provider_store.py.md#interface-providers_for_ui) | function | ×1 | ×1 | *providers* plus OpenAI when `OPENAI_API_KEY` is set, and in a preview the factory's models. | `src/lib/model_access/model_provider_store.py:41-46` |
 | [`redeem_reset`](model_access/provider_usage.py.md#interface-redeem_reset) | function | ×1 | ×1 | Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...). | `src/lib/model_access/provider_usage.py:144-164` |
 | [`seed_prompts`](model_access/prompt_store.py.md#interface-seed_prompts) | function | ×1 | ×1 | Store the shipped prompts unless there is a collection already, even an emptied one. | `src/lib/model_access/prompt_store.py:50-62` |
-
-**`ContractModel`** · `src/lib/model_access/genai_host.py:72-75` · class · ×6 files · ×98 uses
-
-```python
-class ContractModel(BaseModel)
-```
-
-A JSON object of genai-host, camelCase there and in the browser.
 
 **`ModelProviderStore`** · `src/lib/model_access/model_provider_store.py:181-251` · class · ×4 files · ×7 uses
 
@@ -105,13 +97,13 @@ DEFAULT_MODEL_DEFAULTS
 DEFAULT_PROVIDERS
 ```
 
-**`Login`** · `src/lib/model_access/genai_host.py:271-277` · class · ×1 files · ×1 uses
+**`Login`** · `src/lib/model_access/generated_models.py:78-84` · class · ×1 files · ×1 uses
 
 ```python
 class Login(ContractModel)
 ```
 
-**`LoginMethod`** · `src/lib/model_access/genai_host.py:263` · constant · ×1 files · ×1 uses
+**`LoginMethod`** · `src/lib/model_access/generated_models.py:70` · constant · ×1 files · ×1 uses
 
 ```python
 LoginMethod
@@ -171,19 +163,19 @@ SessionSource
 class SessionTranscript
 ```
 
-**`SignInFlow`** · `src/lib/model_access/genai_host.py:312-320` · class · ×1 files · ×3 uses
+**`SignInFlow`** · `src/lib/model_access/generated_models.py:118-126` · class · ×1 files · ×3 uses
 
 ```python
 class SignInFlow(ContractModel)
 ```
 
-**`StoreItemDetail`** · `src/lib/model_access/genai_host.py:380-384` · class · ×1 files · ×3 uses
+**`StoreItemDetail`** · `src/lib/model_access/generated_models.py:155-169` · class · ×1 files · ×3 uses
 
 ```python
-class StoreItemDetail(StoreItem)
+class StoreItemDetail(ContractModel)
 ```
 
-**`StoreItemPage`** · `src/lib/model_access/genai_host.py:387-390` · class · ×1 files · ×1 uses
+**`StoreItemPage`** · `src/lib/model_access/generated_models.py:172-175` · class · ×1 files · ×1 uses
 
 ```python
 class StoreItemPage(ContractModel)

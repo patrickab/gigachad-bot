@@ -160,11 +160,11 @@ describe("factory notices", () => {
     render(<>{renderCustomMessageItem({ role: "custom", customType: "factory-notice", content, display: true, timestamp: 0 } as CustomMessage, () => <p>raw text</p>)}</>)
 
   it("shows the first line, the rest only when opened", () => {
-    show("factory: wave board/w4 was rejected\nwave 2a9081c8  rejected\n  major  a.ts:1  broken")
+    show("factory: wave board/w4 was rejected\nwave 2a9081c8  rejected\n  high  a.ts:1  broken")
     const row = screen.getByRole("button", { name: "wave board/w4 was rejected" })
-    expect(screen.queryByText(/major/)).toBeNull()
+    expect(screen.queryByText(/high/)).toBeNull()
     fireEvent.click(row)
-    expect(screen.getByText(/major a\.ts:1 broken/)).toBeTruthy()
+    expect(screen.getByText(/high a\.ts:1 broken/)).toBeTruthy()
   })
 
   it("keeps a one-line notice as one line and an empty one as its text", () => {

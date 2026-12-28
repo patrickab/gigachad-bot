@@ -2,13 +2,15 @@
  * Tests of ./recorded-jobs.ts with a played `factory`. The pass under test takes a report as the comma-separated paths
  * it settles, refuses "unusable" and throws a set `storageFault` for any report. `scouts.get` knows only `openReports`,
  * so any other scout may still run.
+ * Where an answer by a contract matters, a pass reads a list of workflows.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { MemoryStoreError } from "../../plugin-kit.ts";
+import { WORKFLOW_LIST } from "agent-definitions/contracts";
+import { MemoryStoreError, readAnswer } from "../../plugin-kit.ts";
 import { cleanUpTestWorld, createTemporaryDirectory } from "../module-map/test-support.ts";
-import { finishedScoutReply, playFactory, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
+import { blockReport, finishedScoutReply, playFactory, typedAnswer, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
 import type { ScoutJob } from "../scouting/scout-rounds.ts";
 import type { ResolvedStore } from "../store.ts";
 import { collectOpenJobs, runRecordedJobs } from "./recorded-jobs.ts";
@@ -23,7 +25,7 @@ const REFUSAL = "the report has no block";
 
 interface FakePlan {
   /** Answered by `scouts.start`, in start order. state: default done. */
-  starts?: { id: string; report: string; state?: "done" | "running" }[];
+  starts?: { id: string; report: string; answer?: unknown; state?: "done" | "running" }[];
   /** By scout id. */
   openReports?: Record<string, string>;
 }
@@ -113,6 +115,23 @@ test("a scout an aborted run left open is collected without a start, only for it
   expect(await readScoutLog(store, EXPLORATION)).toMatchObject({ open: [], settled: [{ scoutId: OPEN_SCOUT, failure: null }] });
 });
 
+test("a typed answer is taken, and so is the JSON block of a scout an earlier run left open", async () => {
+  const workflows = [{ name: "Load", description: "Loads.", paths: ["a.ts"] }];
+  const listingPass: RecordedPass = {
+    ...pass(),
+    accept: async (_job, given) => ({ kind: "accepted", missed: new Map(), workflows: readAnswer(WORKFLOW_LIST, given).workflows }),
+  };
+  await leaveScoutOpen(EXPLORATION);
+  scoutPlan = { starts: [{ id: "scout-1", ...typedAnswer({ workflows }) }], openReports: { [OPEN_SCOUT]: blockReport({ workflows }) } };
+
+  await collectOpenJobs(listingPass, ["judge"]);
+  await runRecordedJobs(listingPass, [scoutJob("f2")]);
+
+  const { open, settled } = await readScoutLog(store, EXPLORATION);
+  expect(open).toEqual([]);
+  expect(settled).toMatchObject([OPEN_SCOUT, "scout-1"].map((scoutId) => ({ scoutId, failure: null, workflows })));
+});
+
 test("a collected scout that may still run stays open and its paths are named", async () => {
   await leaveScoutOpen(EXPLORATION);
 
@@ -163,7 +182,7 @@ function pass(exploration = EXPLORATION): RecordedPass {
       return { task: paths.join(",") + reasons.join("") };
     },
     jobOf: (paths) => judgeJob(...paths),
-    accept: async (job, report, scoutId) => {
+    accept: async (job, { report }, scoutId) => {
       if (storageFault !== null) throw storageFault;
       if (report === UNUSABLE_REPORT) return { kind: "refused", reason: REFUSAL };
       acceptedScouts.push(scoutId);

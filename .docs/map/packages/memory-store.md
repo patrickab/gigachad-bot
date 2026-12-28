@@ -44,16 +44,16 @@ Agents work through the commands `memory-store` and `repo-map` or through tools 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Evidence`](memory-store/ts/exploration/report-tool.ts.md#interface-Evidence) | re-export | ×1 | ×3 | from packages/memory-store/ts/exploration/report-tool.ts | `packages/memory-store/ts/exploration/index.ts:32` |
-| [`Evidence`](memory-store/ts/exploration/report-tool.ts.md#interface-Evidence) | type | ×1 | ×3 |  | `packages/memory-store/ts/exploration/report-tool.ts:15` |
+| [`Evidence`](memory-store/ts/exploration/report-tool.ts.md#interface-Evidence) | type | ×1 | ×3 |  | `packages/memory-store/ts/exploration/report-tool.ts:18` |
 | [`Explanation`](memory-store/ts/exploration/records.ts.md#interface-Explanation) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:26` |
-| [`Explanation`](memory-store/ts/exploration/records.ts.md#interface-Explanation) | interface | ×1 | ×2 | A finding in plain words, for a person who does not know the code. | `packages/memory-store/ts/exploration/records.ts:39-49` |
-| [`FindingOutcome`](memory-store/ts/exploration/explainer.ts.md#interface-FindingOutcome) | type | ×1 | ×2 |  | `packages/memory-store/ts/exploration/explainer.ts:45` |
+| [`Explanation`](memory-store/ts/exploration/records.ts.md#interface-Explanation) | type | ×1 | ×2 | A finding in plain words, for a person who does not know the code. | `packages/memory-store/ts/exploration/records.ts:31` |
+| [`FindingOutcome`](memory-store/ts/exploration/explainer.ts.md#interface-FindingOutcome) | type | ×1 | ×2 | An optional field that is null is the same as one left out. | `packages/memory-store/ts/exploration/explainer.ts:34` |
 | [`FindingOutcome`](memory-store/ts/exploration/explainer.ts.md#interface-FindingOutcome) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:30` |
 | [`FindingReport`](memory-store/ts/exploration/report-tool.ts.md#interface-FindingReport) | re-export | ×1 | ×5 | from packages/memory-store/ts/exploration/report-tool.ts | `packages/memory-store/ts/exploration/index.ts:32` |
-| [`FindingReport`](memory-store/ts/exploration/report-tool.ts.md#interface-FindingReport) | interface | ×1 | ×5 |  | `packages/memory-store/ts/exploration/report-tool.ts:17-23` |
-| [`REPORTED_EXPLORATION`](memory-store/ts/exploration/reported.ts.md#interface-REPORTED_EXPLORATION) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:34` |
+| [`FindingReport`](memory-store/ts/exploration/report-tool.ts.md#interface-FindingReport) | type | ×1 | ×5 |  | `packages/memory-store/ts/exploration/report-tool.ts:20` |
+| [`REPORTED_EXPLORATION`](memory-store/ts/exploration/reported.ts.md#interface-REPORTED_EXPLORATION) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:35` |
 | [`REPORTED_EXPLORATION`](memory-store/ts/exploration/reported.ts.md#interface-REPORTED_EXPLORATION) | constant | ×1 | ×2 | The name of the exploration that holds a repository's reported findings. | `packages/memory-store/ts/exploration/reported.ts:11` |
-| [`ReportSource`](memory-store/ts/exploration/reported.ts.md#interface-ReportSource) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:34` |
+| [`ReportSource`](memory-store/ts/exploration/reported.ts.md#interface-ReportSource) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:35` |
 | [`ReportSource`](memory-store/ts/exploration/reported.ts.md#interface-ReportSource) | interface | ×1 | ×2 | Where a report comes from, set by the program that takes it, never by the agent. | `packages/memory-store/ts/exploration/reported.ts:14-23` |
 | [`addFindings`](memory-store/ts/exploration/index.ts.md#interface-addFindings) | function | ×1 | ×1 | Adds `proposals`, all or none, and answers those added. One whose title, category and places of evidence a held finding… | `packages/memory-store/ts/exploration/index.ts:230-250` |
 | [`applyExplainerReport`](memory-store/ts/exploration/index.ts.md#interface-applyExplainerReport) | function | ×1 | ×1 | Applies every usable outcome of `report`, an `ExplainerReport`; throws `invalid` for one of another shape. `by` names… | `packages/memory-store/ts/exploration/index.ts:367-381` |
@@ -66,7 +66,7 @@ Agents work through the commands `memory-store` and `repo-map` or through tools 
 
 Defined in [`packages/memory-store/ts/exploration/report-tool.ts`](memory-store/ts/exploration/report-tool.ts.md#interface-Evidence)
 
-**`Evidence`** · `packages/memory-store/ts/exploration/report-tool.ts:15` · type · ×1 files · ×3 uses
+**`Evidence`** · `packages/memory-store/ts/exploration/report-tool.ts:18` · type · ×1 files · ×3 uses
 
 ```ts
 export type Evidence
@@ -76,19 +76,21 @@ export type Evidence
 
 Defined in [`packages/memory-store/ts/exploration/records.ts`](memory-store/ts/exploration/records.ts.md#interface-Explanation)
 
-**`Explanation`** · `packages/memory-store/ts/exploration/records.ts:39-49` · interface · ×1 files · ×2 uses
+**`Explanation`** · `packages/memory-store/ts/exploration/records.ts:31` · type · ×1 files · ×2 uses
 
 ```ts
-export interface Explanation
+export type Explanation
 ```
 
 A finding in plain words, for a person who does not know the code.
 
-**`FindingOutcome`** · `packages/memory-store/ts/exploration/explainer.ts:45` · type · ×1 files · ×2 uses
+**`FindingOutcome`** · `packages/memory-store/ts/exploration/explainer.ts:34` · type · ×1 files · ×2 uses
 
 ```ts
 export type FindingOutcome
 ```
+
+An optional field that is null is the same as one left out.
 
 **`FindingOutcome`** · `packages/memory-store/ts/exploration/index.ts:30` · re-export · ×1 files · ×2 uses
 
@@ -98,13 +100,13 @@ Defined in [`packages/memory-store/ts/exploration/explainer.ts`](memory-store/ts
 
 Defined in [`packages/memory-store/ts/exploration/report-tool.ts`](memory-store/ts/exploration/report-tool.ts.md#interface-FindingReport)
 
-**`FindingReport`** · `packages/memory-store/ts/exploration/report-tool.ts:17-23` · interface · ×1 files · ×5 uses
+**`FindingReport`** · `packages/memory-store/ts/exploration/report-tool.ts:20` · type · ×1 files · ×5 uses
 
 ```ts
-export interface FindingReport
+export type FindingReport
 ```
 
-**`REPORTED_EXPLORATION`** · `packages/memory-store/ts/exploration/index.ts:34` · re-export · ×1 files · ×2 uses
+**`REPORTED_EXPLORATION`** · `packages/memory-store/ts/exploration/index.ts:35` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/memory-store/ts/exploration/reported.ts`](memory-store/ts/exploration/reported.ts.md#interface-REPORTED_EXPLORATION)
 
@@ -116,7 +118,7 @@ export const REPORTED_EXPLORATION
 
 The name of the exploration that holds a repository's reported findings.
 
-**`ReportSource`** · `packages/memory-store/ts/exploration/index.ts:34` · re-export · ×1 files · ×2 uses
+**`ReportSource`** · `packages/memory-store/ts/exploration/index.ts:35` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/memory-store/ts/exploration/reported.ts`](memory-store/ts/exploration/reported.ts.md#interface-ReportSource)
 

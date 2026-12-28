@@ -7,7 +7,7 @@ Agents plan changes by the map, so a wrong claim in it does harm. `repo-map popu
 Consumes:
 - The scout engine, which runs the scouts and gives refused pages one retry
 - The check log, which says which pages are checked and which scouts an aborted run left open
-- The JSON block at the end of a scout's report
+- The scout's answer by the contract `page_verdicts`: its typed value, else the JSON block at the end of its report
 - In an exploring run, the rules on findings and on the findings already known
 
 Provides:
@@ -29,7 +29,7 @@ Facts:
 - A page whose text holds only, never, every or always is refused when the verdict names no search for a counterexample
 - `corrected` needs a changed text and a named error, `holds` needs the same text and none; evidence must be an existing line in the repository
 - Findings for an exploration deleted meanwhile are dropped, else their scout would stay open and fail later runs
-- When findings are asked for, a report without the list `findings` is unusable as a whole
+- When findings are asked for, an answer without the list `findings` is unusable as a whole
 - The request overrules two rules of the scout's standing prompt: trusting header comments and overviews, and writing a note for each file read
 - The list of known findings is written once for each set of groups run, before their scouts, so a retry does not see findings added meanwhile
 
@@ -50,7 +50,6 @@ Facts:
 - [`packages/memory-store/ts/repo_map/scouting/directory-views.ts`](../scouting/directory-views.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/measure.ts`](../scouting/measure.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/pack.ts`](../scouting/pack.ts.md)
-- [`packages/memory-store/ts/repo_map/scouting/report-block.ts`](../scouting/report-block.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/scout-rounds.ts`](../scouting/scout-rounds.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/split.ts`](../scouting/split.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/types.ts`](../scouting/types.ts.md)
@@ -64,13 +63,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`checkNotes`](#interface-checkNotes) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:77-79` |
-| [`checkOverviews`](#interface-checkOverviews) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:81-83` |
-| [`planCheck`](#interface-planCheck) | function | ×1 | ×1 | What a check would do with the map as it is now; scouts an aborted run left open are not waited for. | `packages/memory-store/ts/repo_map/checks/check-pass.ts:86-96` |
+| [`checkNotes`](#interface-checkNotes) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:76-78` |
+| [`checkOverviews`](#interface-checkOverviews) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:80-82` |
+| [`planCheck`](#interface-planCheck) | function | ×1 | ×1 | What a check would do with the map as it is now; scouts an aborted run left open are not waited for. | `packages/memory-store/ts/repo_map/checks/check-pass.ts:85-95` |
 
 <a id="interface-checkNotes"></a>
 
-**`checkNotes`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:77-79` · function · ×1 files · ×1 uses
+**`checkNotes`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:76-78` · function · ×1 files · ×1 uses
 
 ```ts
 export function checkNotes(options: CheckPassOptions): Promise<CheckOutcome>
@@ -78,7 +77,7 @@ export function checkNotes(options: CheckPassOptions): Promise<CheckOutcome>
 
 <a id="interface-checkOverviews"></a>
 
-**`checkOverviews`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:81-83` · function · ×1 files · ×1 uses
+**`checkOverviews`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:80-82` · function · ×1 files · ×1 uses
 
 ```ts
 export function checkOverviews(options: CheckPassOptions): Promise<CheckOutcome>
@@ -86,7 +85,7 @@ export function checkOverviews(options: CheckPassOptions): Promise<CheckOutcome>
 
 <a id="interface-planCheck"></a>
 
-**`planCheck`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:86-96` · function · ×1 files · ×1 uses
+**`planCheck`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:85-95` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planCheck(kind: PageKind, options: PlanOptions): Promise<CheckPlan>

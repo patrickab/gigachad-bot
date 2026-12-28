@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity, host_access_only
 from backend.routes.deps import FOREIGN_THREAD, get_pool, is_foreign_thread
-from lib.model_access.genai_host import ContractModel
+from lib.foundation.upstream import ContractModel
 from lib.threads import task_scheduler
 from lib.threads.scheduled_tasks import ScheduledTask, ScheduledTasks, TaskDefinition, TaskNotFound, TaskRefused, TaskRun, TaskRunning
 

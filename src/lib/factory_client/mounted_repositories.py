@@ -8,7 +8,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from config import is_preview
-from lib.factory_client.factory_cli import FactoryCallError, FactoryCliMissing, factory_actions, factory_call
+from lib.factory_client.factory_cli import FactoryCallError, FactoryCliMissing, factory_actions, factory_call, validated
+from lib.factory_client.generated_models import RegisteredRepositories
 from lib.foundation.git import remembered_main_checkout
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed
 
@@ -29,7 +30,8 @@ async def register(folders: Iterable[str]) -> bool:
         checkouts = await asyncio.to_thread(_checkouts_of, set(folders))
         if not checkouts:
             return True
-        new = checkouts - set((await factory_call("repos.list", {}))["repos"])
+        registered = validated(RegisteredRepositories, await factory_call("repos.list", {}))
+        new = checkouts - set(registered.repos)
         # A release older than the setup form refuses sessions in a registered repository without a `factory.yaml`.
         if new and "config.form" not in await factory_actions():
             return False

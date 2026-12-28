@@ -4,6 +4,7 @@ Package manifest of memory-store: its two commands, seven library entries, scrip
 
 Consumes:
 - The tree-sitter runtime and its prebuilt language grammars
+- The workspace package `agent-definitions`, for the contracts agents answer by
 
 Provides:
 - The commands `memory-store` and `repo-map`
@@ -13,6 +14,7 @@ Provides:
 Facts:
 - Commands and entries point at TypeScript sources, so there is no build step and Bun must run them
 - `web-tree-sitter` and `@vscode/tree-sitter-wasm` are pinned to exact versions
+- `agent-definitions` is a `workspace:*` dependency, resolved inside the root bun workspace
 
 ## Directory
 

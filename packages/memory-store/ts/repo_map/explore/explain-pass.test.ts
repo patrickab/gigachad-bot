@@ -2,11 +2,13 @@
  * Tests of ./explain-pass.ts on a temporary repository and store, with a `factory` that plays explainers within the test's
  * process.
  *
- * - The fake factory answers a `scouts.start` with the plan's outcomes on the findings the request opens with: `first`
- *   for a finding no explainer was started for before, else `retry`; a finding without an entry is left out of the report
+ * - The fake factory answers a `scouts.start` with the plan's outcomes, as a typed answer, on the findings the request
+ *   opens with: `first` for a finding no explainer was started for before, else `retry`; a finding without an entry is
+ *   left out of the answer
  * - An explainer of the finding `answersAfterDuplicate` answers only once the store holds a duplicate, which fixes the
  *   order of two explainers of one round
- * - `scouts.get` answers the explainers an aborted run left open; any other one fails, so that scout may still run
+ * - `scouts.get` answers the explainers an aborted run left open, with a JSON block as their report; any other one fails,
+ *   so that scout may still run
  */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -15,7 +17,7 @@ import {
   addFindings, applyExplainerReport, readFindings, type Finding, type FindingOutcome, type FindingProposal,
 } from "memory-store/exploration";
 import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory, git } from "../module-map/test-support.ts";
-import { blockReport, finishedScoutReply, playFactory, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
+import { blockReport, finishedScoutReply, playFactory, typedAnswer, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { explainPass } from "./explain-pass.ts";
 import { explorationPath, openRunExploration } from "./findings.ts";
@@ -56,6 +58,7 @@ interface StartedExplainer {
   findingIds: string[];
   task: string;
   type: string;
+  answer?: string;
 }
 
 const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
@@ -111,7 +114,7 @@ describe("explainFindings", () => {
     await explainFindings(options());
 
     const head = git(repositoryDir, "rev-parse", "HEAD").trim();
-    expect(startedExplainers).toMatchObject([{ type: "explainer", task: expect.stringContaining(head) }]);
+    expect(startedExplainers).toMatchObject([{ type: "explainer", answer: "finding_outcomes", task: expect.stringContaining(head) }]);
     expect(await storedFindings()).toMatchObject([
       { impact: "high", explanation: EXPLANATION },
       { impact: "medium", explanation: null },
@@ -138,7 +141,7 @@ describe("explainFindings", () => {
     expect(await storedFindings()).toMatchObject([{ status: "confirmed" }, { status: "proposed" }]);
   });
 
-  test("a report with a fault in its form settles nothing, and the retry does", async () => {
+  test("an answer with a fault in its form settles nothing, and the retry does", async () => {
     const [first, second] = await propose({}, {});
     scoutPlan = { first: { [first]: REJECTED, [second]: { ...CONFIRMED, impact: "low" } }, retry: { [first]: CONFIRMED, [second]: CONFIRMED } };
 
@@ -314,7 +317,7 @@ const reportOf = (findings: Outcome[]): string => blockReport({ findings });
 async function explainByPlan({ params }: FactoryCall): Promise<FactoryReply> {
   const explainersBefore = [...startedExplainers];
   const findingIds = params.task.split("\n", 1)[0]!.match(/finding-\d+/g)!;
-  startedExplainers.push({ findingIds, task: params.task, type: params.type });
+  startedExplainers.push({ findingIds, task: params.task, type: params.type, answer: params.answer });
   const outcomes = findingIds.flatMap((id) => {
     const isRetry = explainersBefore.some((explainer) => explainer.findingIds.includes(id));
     const planned = (isRetry ? scoutPlan.retry : scoutPlan.first)?.[id] ?? [];
@@ -322,7 +325,7 @@ async function explainByPlan({ params }: FactoryCall): Promise<FactoryReply> {
   });
   const { answersAfterDuplicate } = scoutPlan;
   if (answersAfterDuplicate !== undefined && findingIds.includes(answersAfterDuplicate)) await storedDuplicate();
-  return finishedScoutReply({ id: `scout-${explainersBefore.length + 1}`, report: reportOf(outcomes) });
+  return finishedScoutReply({ id: `scout-${explainersBefore.length + 1}`, ...typedAnswer({ findings: outcomes }) });
 }
 
 async function storedDuplicate(): Promise<void> {

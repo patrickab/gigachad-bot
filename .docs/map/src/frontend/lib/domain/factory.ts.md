@@ -97,7 +97,7 @@ Facts:
 | [`FactoryTask`](#interface-FactoryTask) | type | ×12 | ×40 | A row of `tasks.list`; an older factory lists whole tasks. | `src/frontend/lib/domain/factory.ts:99` |
 | [`formatTokens`](#interface-formatTokens) | function | ×7 | ×15 | `950`, `48.2k`, `3.1M`. | `src/frontend/lib/domain/factory.ts:244-249` |
 | [`FactoryBoardWave`](#interface-FactoryBoardWave) | type | ×5 | ×16 | A wave row with the fields an older factory's row lacks. | `src/frontend/lib/domain/factory.ts:184` |
-| [`FactoryTimelineEntry`](#interface-FactoryTimelineEntry) | type | ×4 | ×8 |  | `src/frontend/lib/domain/factory.ts:144-146` |
+| [`FactoryTimelineEntry`](#interface-FactoryTimelineEntry) | type | ×4 | ×10 |  | `src/frontend/lib/domain/factory.ts:144-146` |
 | [`FactoryUsage`](#interface-FactoryUsage) | type | ×4 | ×8 | `input` is uncached input tokens; `cost` is dollars rounded to cents. | `src/frontend/lib/domain/factory.ts:96` |
 | [`FactoryWaveDetail`](#interface-FactoryWaveDetail) | interface | ×4 | ×6 | `waves.get` answers `{ wave: FactoryWaveDetail }`. | `src/frontend/lib/domain/factory.ts:191-196` |
 | [`FactoryWaveRow`](#interface-FactoryWaveRow) | type | ×4 | ×9 | A row of part `waveRows` of `waves.list`. | `src/frontend/lib/domain/factory.ts:182` |
@@ -118,6 +118,7 @@ Facts:
 | [`FactoryWave`](#interface-FactoryWave) | type | ×2 | ×2 | Tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:161` |
 | [`FactoryWaveList`](#interface-FactoryWaveList) | type | ×2 | ×2 | `waves.list`; `brainstorm` is null outside a factory session. | `src/frontend/lib/domain/factory.ts:180` |
 | [`FactoryWaveListParts`](#interface-FactoryWaveListParts) | type | ×2 | ×6 | `waves.list` read with `parts`: only the parts asked for are there. | `src/frontend/lib/domain/factory.ts:186` |
+| [`FactoryWaveReview`](#interface-FactoryWaveReview) | type | ×2 | ×4 | A review of a wave's whole diff. | `src/frontend/lib/domain/factory.ts:159` |
 | [`FormChange`](../factory-answers/answers.ts.md#interface-FormChange) | re-export | ×2 | ×2 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:63` |
 | [`ShownField`](../factory-answers/answers.ts.md#interface-ShownField) | re-export | ×2 | ×7 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:63` |
 | [`FACTORY_REPO`](#interface-FACTORY_REPO) | constant | ×1 | ×2 | The factory's own repository, whose master `release.promote` promotes. | `src/frontend/lib/domain/factory.ts:18` |
@@ -144,7 +145,6 @@ Facts:
 | [`FactoryTimeline`](#interface-FactoryTimeline) | interface | ×1 | ×1 | `tasks.timeline`: the entries after `since`, `next` the cursor for the following read. | `src/frontend/lib/domain/factory.ts:149-152` |
 | [`FactoryVersioned`](#interface-FactoryVersioned) | type | ×1 | ×1 | An answer without `version`, from an older factory or a stored copy, counts as version 1. | `src/frontend/lib/domain/factory.ts:178` |
 | [`FactoryWaveMessage`](#interface-FactoryWaveMessage) | interface | ×1 | ×1 | `waves.message`; `question` is the orchestrator's question the message answered, null when none was open. | `src/frontend/lib/domain/factory.ts:205-208` |
-| [`FactoryWaveReview`](#interface-FactoryWaveReview) | type | ×1 | ×3 | A review of a wave's whole diff. | `src/frontend/lib/domain/factory.ts:159` |
 | [`FactoryWaveStage`](#interface-FactoryWaveStage) | type | ×1 | ×1 | A rejected wave is `blocked` with reason `rejected`. | `src/frontend/lib/domain/factory.ts:155` |
 | [`FactoryWaveTask`](#interface-FactoryWaveTask) | type | ×1 | ×1 | A declared task of a wave; `taskId` is set once it started, its state is `pending` before. | `src/frontend/lib/domain/factory.ts:157` |
 | [`MaybeKnown`](#interface-MaybeKnown) | type | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:230` |
@@ -210,7 +210,7 @@ A wave row with the fields an older factory's row lacks.
 
 <a id="interface-FactoryTimelineEntry"></a>
 
-**`FactoryTimelineEntry`** · `src/frontend/lib/domain/factory.ts:144-146` · type · ×4 files · ×8 uses
+**`FactoryTimelineEntry`** · `src/frontend/lib/domain/factory.ts:144-146` · type · ×4 files · ×10 uses
 
 ```ts
 export type FactoryTimelineEntry
@@ -393,6 +393,16 @@ export type FactoryWaveListParts
 ```
 
 `waves.list` read with `parts`: only the parts asked for are there.
+
+<a id="interface-FactoryWaveReview"></a>
+
+**`FactoryWaveReview`** · `src/frontend/lib/domain/factory.ts:159` · type · ×2 files · ×4 uses
+
+```ts
+export type FactoryWaveReview
+```
+
+A review of a wave's whole diff.
 
 <a id="interface-FormChange"></a>
 
@@ -631,16 +641,6 @@ export interface FactoryWaveMessage
 ```
 
 `waves.message`; `question` is the orchestrator's question the message answered, null when none was open.
-
-<a id="interface-FactoryWaveReview"></a>
-
-**`FactoryWaveReview`** · `src/frontend/lib/domain/factory.ts:159` · type · ×1 files · ×3 uses
-
-```ts
-export type FactoryWaveReview
-```
-
-A review of a wave's whole diff.
 
 <a id="interface-FactoryWaveStage"></a>
 

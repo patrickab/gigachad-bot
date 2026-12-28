@@ -13,6 +13,8 @@
 import { mkdir, mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { Static } from "harness-bridge/schema";
+import type { gateProgressSchema, gateTestsSchema } from "../answer-schemas.ts";
 import { factoryHome } from "../base/home.ts";
 import { readRecentCommands } from "../base/run-facts.ts";
 import { ifMissing, writeAtomic } from "../base/util.ts";
@@ -25,31 +27,13 @@ const USUAL_RUNS = 5;
 /** A state unchanged for this long is of a killed run: no landing waits that long. */
 const STALE_MS = 7 * 24 * 60 * 60_000;
 
-export interface TestProgress {
-  done: number;
-  total: number;
-  /** What is counted: `tests`, `test files`, or `%` when only a share is known. */
-  unit: string;
-}
-
-/** Where one gate run stands: `finished` of its list are done, the next one runs since `startedAt` (null: it waits for cores, or none is left). */
-export interface StepProgress {
-  finished: number;
-  startedAt: string | null;
-  tests: TestProgress | null;
-}
+export type TestProgress = Static<typeof gateTestsSchema>;
 
 /** The published state of all the gates of one landing or proof. */
-export interface GateProgress extends StepProgress {
-  /** Every gate as its command line, in the order they run. */
-  gates: string[];
-  /** How long each gate usually takes; null when no run of it is on record. */
-  usualMs: (number | null)[];
-  /** How long each finished gate took; null when it was not seen running. */
-  tookMs: (number | null)[];
-  /** What the landing does while no gate runs, e.g. `queued for merge, 2 ahead`. */
-  status: string | null;
-}
+export type GateProgress = Static<typeof gateProgressSchema>;
+
+/** Where one gate run stands: `finished` of its list are done, the next one runs since `startedAt`. */
+export type StepProgress = Pick<GateProgress, "finished" | "startedAt" | "tests">;
 
 const progressDir = (): string => join(factoryHome(), "gate-progress");
 const progressPath = (id: string): string => join(progressDir(), `${id}.json`);

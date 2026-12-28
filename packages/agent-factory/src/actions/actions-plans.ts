@@ -6,8 +6,9 @@
  *   release-starts), and without `plan` how every due plan is (`startDuePlans`), also by the
  *   backend's sweep; without a view it is offered to no agent
  */
-import { arr, bool, opt, str } from "harness-bridge/schema";
+import { arr, bool, opt, type Static, str } from "harness-bridge/schema";
 import { action, namespace, primaryOf, REPO } from "./action.ts";
+import type { duePlansSchema } from "../answer-schemas.ts";
 import { MODEL_ROLES, type ModelRole, type SpecificationState, type WaveStage, type WorkLink } from "../answers.ts";
 import { lineNotice, notice } from "../views/cards.ts";
 import { card, type CardRow } from "../base/card.ts";
@@ -89,7 +90,8 @@ export const PLANS = namespace({
       mutates: true,
       run: async (params, { cwd, env, origin }) => {
         const repo = await primaryOf(params.repo, cwd);
-        return params.plan === undefined ? startDuePlans(repo, { env }) : startApprovedPlan(repo, params.plan, { env, origin });
+        if (params.plan !== undefined) return startApprovedPlan(repo, params.plan, { env, origin });
+        return (await startDuePlans(repo, { env })) satisfies Static<typeof duePlansSchema>;
       },
     }),
     "plans.finish": action({
@@ -221,7 +223,7 @@ export const PLANS = namespace({
     "points.close": action({
       summary: "Close or drop points of a plan's open-points list",
       help: [
-        "- A point: something a reviewer or coder noted in a merged wave that no round acted on: a minor finding, a handover, a risk or a contract change request. The factory appends a wave's points to its plan's list when the wave merges",
+        "- A point: something a reviewer or coder noted in a merged wave that no round acted on: a medium finding, a handover, a risk or a contract change request. The factory appends a wave's points to its plan's list when the wave merges",
         "- `ids`: whole point ids, 8 hex chars computed from the point's content, as `plans.report` lists them",
         "- Default: the points are marked closed (handled) and stay on the list; `drop: true` removes them for good (never valid, or of no interest): a dropped point never comes back",
         "- Answers `{store, changed: Point[] (the points as they were before), dropped, open: the list's open count after}`",

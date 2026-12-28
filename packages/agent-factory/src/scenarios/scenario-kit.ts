@@ -10,12 +10,18 @@
  *   runners, tool server and engine service (which ends its Pi processes) are stopped and the server closed
  * - A scenario waits with `wait` and `until`, never for a fixed shorter time: the scenarios run beside each other, and on
  *   a busy machine one cold start of a runner and its `pi` passes 30 s
- * - The model: a request that ends on a tool result asks `Setup.afterTool`, else is answered "done" (the turn ends); any
- *   other asks the script, with the role (`reviewer` when `submit_verdict` or `read_diff` is offered, `orchestrator` when
+ * - The model: a request that ends on a tool result asks `Setup.afterTool`, else is answered "done" (the turn ends); the
+ *   result of `submit_verdict` is always answered "done", without asking. Any other request asks the script, with the role (`reviewer` when `submit_verdict` is offered, `orchestrator` when
  *   `contract_write` is, else `coder`), the text of the last message and the request. A script that returns nothing ends the turn
- * - A script names tools as Pi does. A thread is offered the factory's tools as `mcp__factory__<name>`,
- *   and has no `submit_verdict`: its reviewer's call of it is answered as the JSON text the thread hands off
+ * - A coder whose script handed over nothing is asked for it: the kit answers that ask with a `coder_done` that leaves a point
+ *   open and keeps both requests from the script and from `calls`
+ * - A scripted verdict settles every earlier finding its review was given
+ * - A script names tools as Pi does. A thread is offered the factory's tools as `mcp__factory__<name>`
+ * - An orchestrator closes by the call `CLOSING`. The answer to that call reaches `afterTool` too: it must end the turn
+ *   then (`isClosingAnswer`), or the orchestrator closes again and again
  */
+import { CODER_DONE, ORCHESTRATION_DONE, SUBMIT_VERDICT, type Severity } from "agent-definitions/contracts";
+import { missingHandOverPrompt } from "../agents/hand-over.ts";
 import { registerRepo } from "../base/home.ts";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -23,12 +29,11 @@ import { basename, dirname, join } from "node:path";
 import { test } from "bun:test";
 import { callAction } from "../core.ts";
 import { git, GIT_ENV, removeHome, restoreEnv, until } from "../base/base-test-kit.ts";
-import { setMachine, stopAllRunners, stopToolServer } from "../task/core-test-kit.ts";
+import { playedSettlements, setMachine, stopAllRunners, stopToolServer } from "../task/core-test-kit.ts";
 import { stopService } from "../../../harness-bridge/src/pi/client.ts";
 import { MESSAGE_TOOL_NAME } from "../agents/message-host.ts";
 import { SERVER_TOOL_PREFIX } from "../agents/thread-transcript.ts";
 import { closeEngine } from "../base/engine.ts";
-import { VERDICT_TOOL } from "../task/reviewer.ts";
 import { liveRunners } from "../task/launch.ts";
 import { writeStore, type StoreSeed } from "../base/store-test-kit.ts";
 import type { Notice } from "../notify/notify.ts";
@@ -102,9 +107,19 @@ export const write = (path: string, content: string): ToolCall => ({ name: "writ
 export const bash = (command: string): ToolCall => ({ name: "bash", args: { command } });
 /** A question of a coder in no orchestrated wave to its supervisor that pauses the task. */
 export const askSupervisor = (question: string): ToolCall => ({ name: MESSAGE_TOOL_NAME, args: { action: "ask", to: "post:supervisor", message: question } });
-export const verdict = (...findings: { file: string; severity: "blocker" | "major" | "minor"; text: string }[]): Reply => [
-  { name: "submit_verdict", args: { findings: findings.map((finding) => ({ line: null, ...finding })) } },
+export const verdict = (...findings: { file: string; severity: Severity; claim: string }[]): Reply => [
+  { name: SUBMIT_VERDICT.name, args: { findings: findings.map((finding) => ({ line: null, failing_scenario: "the check fails", fix: "correct it", ...finding })) } },
 ];
+
+/** An orchestrator's closing of a wave of one task. */
+export const CLOSING: Reply = [
+  { name: ORCHESTRATION_DONE.name, args: { summary: "one task", plan_complete: false, decisions: [{ key: "one-task", decision: "one task", reason: "one file" }] } },
+];
+/** Whether the tool result `prompt` answers a closing. */
+export const isClosingAnswer = (prompt: string): boolean => prompt.startsWith(`${ORCHESTRATION_DONE.name}: `);
+/** Whether an orchestrator is asked for its reviewed wave's texts, which it answers outside its conversation with `WAVE_TEXTS`. */
+export const isAskedForWaveTexts = (prompt: string): boolean => prompt.includes("passed its review and is about to merge");
+export const WAVE_TEXTS: Reply = JSON.stringify({ entry: "- The file is there", summary: "The file is there" });
 
 /** The coder writes the file its request names (`WRITE <path>`); the reviewer approves. */
 export const writesNamed: Script = ({ role, prompt }) => {
@@ -114,29 +129,45 @@ export const writesNamed: Script = ({ role, prompt }) => {
 };
 
 
-function lastText(messages: { role: string; content: unknown }[]): string {
+type Message = { role: string; content: unknown; tool_calls?: { function: { name: string } }[] };
+
+const VERDICT_SERVER_TOOL = `${SERVER_TOOL_PREFIX}${SUBMIT_VERDICT.name}`;
+
+/** Whether the tool calls answered last hold a verdict: the reviewer has nothing left to do. */
+function isVerdictHandedOver(messages: Message[]): boolean {
+  const lastCalls = messages.findLast((message) => message.role === "assistant")?.tool_calls ?? [];
+  return lastCalls.some((call) => call.function.name === VERDICT_SERVER_TOOL);
+}
+
+function lastText(messages: Message[]): string {
   const content = messages.at(-1)?.content;
   if (typeof content === "string") return content;
   return Array.isArray(content) ? content.map((part: { text?: string }) => part.text ?? "").join("") : "";
 }
 
-const isReviewerOffered = (offered: Set<string>): boolean => offered.has(VERDICT_TOOL) || offered.has(`${SERVER_TOOL_PREFIX}read_diff`);
-
 function roleOffered(offered: Set<string>): Role {
-  if (isReviewerOffered(offered)) return "reviewer";
+  if (offered.has(VERDICT_SERVER_TOOL)) return "reviewer";
   return offered.has(`${SERVER_TOOL_PREFIX}contract_write`) ? "orchestrator" : "coder";
 }
 
-/** `reply` in the terms of the request: tools under the names it offers, a verdict it offers no tool for as text. */
+/** `reply`, its verdict settling every earlier finding that `brief` lists. */
+function settlingEarlier(reply: Reply, brief: string): Reply {
+  if (typeof reply === "string") return reply;
+  const earlier = playedSettlements(brief);
+  return reply.map((tool) => (tool.name === SUBMIT_VERDICT.name ? { ...tool, args: { ...tool.args, earlier } } : tool));
+}
+
+/** `reply` in the terms of the request: tools under the names it offers. */
 function asOffered(reply: Reply, offered: Set<string>): Reply {
   if (typeof reply === "string") return reply;
-  const handoff = reply.find((tool) => tool.name === VERDICT_TOOL && !offered.has(VERDICT_TOOL));
-  if (handoff !== undefined) return JSON.stringify(handoff.args);
   return reply.map((tool) => {
     const serverName = `${SERVER_TOOL_PREFIX}${tool.name}`;
     return offered.has(serverName) ? { ...tool, name: serverName } : tool;
   });
 }
+
+const HAND_OVER_ASK = missingHandOverPrompt(CODER_DONE.name);
+const CODER_HAND_OVER: ToolCall = { name: CODER_DONE.name, args: { done: "what the script says", open_points: ["the script handed over nothing"] } };
 
 function serveModel(script: Script, calls: ModelCall[], afterTool?: Script) {
   let n = 0;
@@ -146,16 +177,20 @@ function serveModel(script: Script, calls: ModelCall[], afterTool?: Script) {
     port: 0,
     async fetch(request) {
       const text = await request.text();
-      const body = JSON.parse(text) as { messages: { role: string; content: unknown }[]; tools?: { function: { name: string } }[] };
+      const body = JSON.parse(text) as { messages: Message[]; tools?: { function: { name: string } }[] };
       const offered = new Set((body.tools ?? []).map((tool) => tool.function.name));
       const call = { role: roleOffered(offered), prompt: lastText(body.messages), request: text };
       let reply: Reply | undefined;
-      if (body.messages.at(-1)?.role === "tool") reply = await afterTool?.(call);
+      const isToolResult = body.messages.at(-1)?.role === "tool";
+      const isAskedForHandOver = lastText(body.messages.filter(({ role }) => role === "user")).includes(HAND_OVER_ASK);
+      if (isAskedForHandOver) reply = isToolResult ? undefined : [CODER_HAND_OVER];
+      else if (isToolResult) reply = isVerdictHandedOver(body.messages) ? undefined : await afterTool?.(call);
       else {
         calls.push(call);
         reply = await script(call);
       }
-      reply = asOffered(reply ?? "done", offered);
+      const brief = body.messages.filter(({ role }) => role === "user").map((message) => lastText([message])).join("\n");
+      reply = asOffered(settlingEarlier(reply ?? "done", brief), offered);
       const events =
         typeof reply === "string"
           ? [chunk({ role: "assistant", content: reply }, null), chunk({}, "stop")]
@@ -203,7 +238,7 @@ export interface Setup {
   renderMap?: boolean;
   /** The memory store `plan` (default: empty), behind the fake `memory-store` CLI on PATH. */
   store?: StoreSeed;
-  /** Answers a request that ends on a tool result (default: "done"). */
+  /** Answers a request that ends on a tool result other than that of `submit_verdict` (default: "done"). */
   afterTool?: Script;
   /** The machine lacks what the scenario needs: it is skipped. */
   isSkipped?: boolean;

@@ -14,11 +14,12 @@
 import { FINAL_SCOUT_STATES, type AgentRow, type AgentRun, type ListedTask, type MinorFinding, type ScoutRow, type Standstill, type State, type TaskView, type Unknown, type Usage, type WaveDeclaration, type WaveView } from "../answers.ts";
 import { notedWaitEnd } from "../agents/rate-limit-wait.ts";
 import { lastActivity, readScouts, refusal, scoutLastFacts, sessionSummary, taskLastFacts, taskLook, type ScoutRead, type SessionSummary, type TaskLook, type TaskWave } from "../task/task-views.ts";
+import { answeredReview } from "../task/findings.ts";
 import { minorFindings, type Spent } from "../task/state.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { addUsage, cacheHitRate, FactoryError, NO_USAGE } from "../base/util.ts";
 import { awaitsOrchestratorAnswer, openOrchestratorQuestion } from "./wave-questions.ts";
-import { awaitsStandstillTurn, waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type FoldedWave, type WaveEvent, type WaveFold } from "./wave-record.ts";
+import { awaitsStandstillTurn, waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type FoldedWave, type JudgedReview, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { isWaveId, upstreamsHolding } from "../wave-graph/upstreams.ts";
 import { listWaves, readWave, liveWaveRunners, waveLockPath } from "./wave-store.ts";
 import { openConflict, readyForReview, stackOf, standstillOf, startsTasks, unreachableKeys, waveTaskState, type StandstillJudgement, type TaskStates } from "./wave-tasks.ts";
@@ -62,6 +63,11 @@ export async function listedTasks(records: readonly TaskRecord[], readWaves: rea
     const { lastMessage: _message, review: _review, minors: _minors, notes: _notes, rounds: _rounds, ...listed } = (await taskLook(record, await wave)).view;
     return listed;
   }));
+}
+
+/** A wave's or its task's review as published: without what only its later steps read. */
+export function publishedReview<Review extends JudgedReview>({ answers: _answers, earlier: _earlier, ruled: _ruled, ...review }: Review) {
+  return answeredReview(review);
 }
 
 /** The wave actions whose allowance `WaveView.actions` lists. */
@@ -221,6 +227,7 @@ export async function lookWave(id: string, known?: readonly FoldedWave[]): Promi
     const time = Object.values(spents.get(task.key) ?? {}).reduce((total, ms) => total + ms, 0);
     return { key: task.key, title: task.title, after: task.after, stackedOn: isStacked ? stackOf(full, task.key, states) : [], model: task.model, role: task.role ?? "coder", taskId: task.started ? task.id : null, sessionId: task.sessionId, state, interrupted: taskView?.interrupted ?? false, usage: taskView?.usage ?? null, context: taskView?.context ?? null, time, id: task.id, merged: taskView?.merged ?? null };
   });
+  const reviews = fold.reviews.map(publishedReview);
   const minors: MinorFinding[] = [
     ...fold.tasks.flatMap((task) => (views.get(task.key)?.minors ?? []).map((minor) => ({ ...minor, task: task.key }))),
     ...fold.reviews.flatMap((review) => minorFindings(review.round, review.findings)),
@@ -242,14 +249,14 @@ export async function lookWave(id: string, known?: readonly FoldedWave[]): Promi
   };
   const actions = (Object.keys(allowed) as WaveActionName[]).filter((name) => allowed[name]);
   const attention = interrupted || stuck || waveAttention(fold.stage);
-  const time = waveTime({ stages: waveSpentUntil(full, interrupted, new Date().toISOString()), gates: full.gates, reviews: full.reviews }, [...spents.values()]);
+  const time = waveTime({ stages: waveSpentUntil(full, interrupted, new Date().toISOString()), gates: full.gates, reviews }, [...spents.values()]);
   const reviewerReads = await readReviewerSessions(waveRecords, `reviewer:${fold.id}`);
   const silentSince = running ? await reviewerSilentSince(full, [...views.values()], reviewerReads) : null;
   const isReviewerWorking = running && isReviewerLaunched(full, [...views.values()]);
   const agents = await waveAgents(full, isReviewerWorking, looks, orchestrator, reviewerReads, waveScoutReads, waveRecords);
   const runs = [...agents, ...missing.map((task) => missingTaskRun(full, task))];
   const detail = conflictHoldDetail(full, states) ?? (await waveWaitDetail(full, upstreams, readyForReview(full, states))) ?? fold.detail;
-  const view: WaveView = { ...fold, after: upstreamIds(listedUpstreams), detail, stackedOn, stages, scouts: scouting || fold.stage === "orchestrating" ? scouts : [], minors, notes, running, interrupted, standstill, stuck, unreachable: unreachableKeys(full, states), attention, tasks, counts: taskCount(tasks), usage: runsUsage(runs), time, silentSince, actions, ...(waitingForSlot ? { waitingForSlot } : {}) };
+  const view: WaveView = { ...fold, reviews, after: upstreamIds(listedUpstreams), detail, stackedOn, stages, scouts: scouting || fold.stage === "orchestrating" ? scouts : [], minors, notes, running, interrupted, standstill, stuck, unreachable: unreachableKeys(full, states), attention, tasks, counts: taskCount(tasks), usage: runsUsage(runs), time, silentSince, actions, ...(waitingForSlot ? { waitingForSlot } : {}) };
   const began = full.started ? (file.events.find((event) => event.kind === "start")?.at ?? full.createdAt) : null;
   const ended = waveFinal(full.stage) ? full.spent.since : null;
   const lastFacts = waveLastFacts(full, orchestrator, waveScoutReads, looks);

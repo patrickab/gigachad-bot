@@ -31,6 +31,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/lib/domain/severities.ts`](../../lib/domain/severities.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -46,31 +47,29 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryCard`](#interface-factoryCard) | function | ×4 | ×5 | The card in `details.card`, or null when there is none of version 1. | `src/frontend/features/pi/factoryCard.ts:121-149` |
-| [`FactoryCard`](#interface-FactoryCard) | interface | ×2 | ×4 |  | `src/frontend/features/pi/factoryCard.ts:30-60` |
-| [`FactoryCardChange`](#interface-FactoryCardChange) | interface | ×1 | ×1 | A changed part of a contract; `place` is `&lt;path>` or `&lt;path> · &lt;section>`. | `src/frontend/features/pi/factoryCard.ts:169` |
-| [`FactoryCardFinding`](#interface-FactoryCardFinding) | interface | ×1 | ×2 |  | `src/frontend/features/pi/factoryCard.ts:13` |
-| [`FactoryCardPoints`](#interface-FactoryCardPoints) | interface | ×1 | ×1 | null: the card does not say. | `src/frontend/features/pi/factoryCard.ts:194` |
-| [`FactoryCardRow`](#interface-FactoryCardRow) | interface | ×1 | ×2 |  | `src/frontend/features/pi/factoryCard.ts:12` |
-| [`FactoryCardSection`](#interface-FactoryCardSection) | interface | ×1 | ×1 | A section of a plan's summary; each item is one line of inline markdown. | `src/frontend/features/pi/factoryCard.ts:28` |
-| [`FactoryCardSpecification`](#interface-FactoryCardSpecification) | interface | ×1 | ×2 |  | `src/frontend/features/pi/factoryCard.ts:18-26` |
-| [`FactoryCardTask`](#interface-FactoryCardTask) | interface | ×1 | ×1 | `commit` is absent when the task landed none. | `src/frontend/features/pi/factoryCard.ts:17` |
-| [`FindingSeverity`](#interface-FindingSeverity) | type | ×1 | ×2 |  | `src/frontend/features/pi/factoryCard.ts:10` |
-| [`SEVERITIES`](#interface-SEVERITIES) | constant | ×1 | ×1 |  | `src/frontend/features/pi/factoryCard.ts:7` |
-| [`cardBody`](#interface-cardBody) | function | ×1 | ×1 | The rows of `card` to show: contract changes apart, and without the counts `cardPoints` reads. | `src/frontend/features/pi/factoryCard.ts:173-191` |
-| [`cardPoints`](#interface-cardPoints) | function | ×1 | ×1 | The counts in the card's rows `minors` and `open points`, null when it gives no open points. | `src/frontend/features/pi/factoryCard.ts:205-216` |
-| [`orchestratorQuestionWave`](#interface-orchestratorQuestionWave) | function | ×1 | ×1 | The id of the wave whose orchestrator asks a question with `card`, null for any other card. | `src/frontend/features/pi/factoryCard.ts:152-155` |
-| [`splitConventionalTitle`](#interface-splitConventionalTitle) | function | ×1 | ×1 | `feat(pi): cards` as `feat(pi)` and `cards`; a null `prefix` for a title of another form. | `src/frontend/features/pi/factoryCard.ts:161-164` |
-| [`CARD_KINDS`](#interface-CARD_KINDS) | constant | ×0 | ×0 |  | `src/frontend/features/pi/factoryCard.ts:6` |
-| [`CHANGE_KINDS`](#interface-CHANGE_KINDS) | constant | ×0 | ×0 |  | `src/frontend/features/pi/factoryCard.ts:166` |
-| [`FactoryCardBody`](#interface-FactoryCardBody) | interface | ×0 | ×0 |  | `src/frontend/features/pi/factoryCard.ts:170` |
-| [`FactoryCardChangeKind`](#interface-FactoryCardChangeKind) | type | ×0 | ×0 |  | `src/frontend/features/pi/factoryCard.ts:167` |
-| [`FactoryCardCommit`](#interface-FactoryCardCommit) | interface | ×0 | ×0 | `sha` is the short one. | `src/frontend/features/pi/factoryCard.ts:15` |
+| [`factoryCard`](#interface-factoryCard) | function | ×4 | ×5 | The card in `details.card`, or null when there is none of version 1. | `src/frontend/features/pi/factoryCard.ts:122-150` |
+| [`FactoryCard`](#interface-FactoryCard) | interface | ×2 | ×4 |  | `src/frontend/features/pi/factoryCard.ts:29-59` |
+| [`FactoryCardChange`](#interface-FactoryCardChange) | interface | ×1 | ×1 | A changed part of a contract; `place` is `&lt;path>` or `&lt;path> · &lt;section>`. | `src/frontend/features/pi/factoryCard.ts:170` |
+| [`FactoryCardFinding`](#interface-FactoryCardFinding) | interface | ×1 | ×2 |  | `src/frontend/features/pi/factoryCard.ts:12` |
+| [`FactoryCardPoints`](#interface-FactoryCardPoints) | interface | ×1 | ×1 | null: the card does not say. | `src/frontend/features/pi/factoryCard.ts:195` |
+| [`FactoryCardRow`](#interface-FactoryCardRow) | interface | ×1 | ×2 |  | `src/frontend/features/pi/factoryCard.ts:11` |
+| [`FactoryCardSection`](#interface-FactoryCardSection) | interface | ×1 | ×1 | A section of a plan's summary; each item is one line of inline markdown. | `src/frontend/features/pi/factoryCard.ts:27` |
+| [`FactoryCardSpecification`](#interface-FactoryCardSpecification) | interface | ×1 | ×2 |  | `src/frontend/features/pi/factoryCard.ts:17-25` |
+| [`FactoryCardTask`](#interface-FactoryCardTask) | interface | ×1 | ×1 | `commit` is absent when the task landed none. | `src/frontend/features/pi/factoryCard.ts:16` |
+| [`cardBody`](#interface-cardBody) | function | ×1 | ×1 | The rows of `card` to show: contract changes apart, and without the counts `cardPoints` reads. | `src/frontend/features/pi/factoryCard.ts:174-192` |
+| [`cardPoints`](#interface-cardPoints) | function | ×1 | ×1 | The counts in the card's rows `minors` and `open points`, null when it gives no open points. | `src/frontend/features/pi/factoryCard.ts:206-217` |
+| [`orchestratorQuestionWave`](#interface-orchestratorQuestionWave) | function | ×1 | ×1 | The id of the wave whose orchestrator asks a question with `card`, null for any other card. | `src/frontend/features/pi/factoryCard.ts:153-156` |
+| [`splitConventionalTitle`](#interface-splitConventionalTitle) | function | ×1 | ×1 | `feat(pi): cards` as `feat(pi)` and `cards`; a null `prefix` for a title of another form. | `src/frontend/features/pi/factoryCard.ts:162-165` |
+| [`CARD_KINDS`](#interface-CARD_KINDS) | constant | ×0 | ×0 |  | `src/frontend/features/pi/factoryCard.ts:7` |
+| [`CHANGE_KINDS`](#interface-CHANGE_KINDS) | constant | ×0 | ×0 |  | `src/frontend/features/pi/factoryCard.ts:167` |
+| [`FactoryCardBody`](#interface-FactoryCardBody) | interface | ×0 | ×0 |  | `src/frontend/features/pi/factoryCard.ts:171` |
+| [`FactoryCardChangeKind`](#interface-FactoryCardChangeKind) | type | ×0 | ×0 |  | `src/frontend/features/pi/factoryCard.ts:168` |
+| [`FactoryCardCommit`](#interface-FactoryCardCommit) | interface | ×0 | ×0 | `sha` is the short one. | `src/frontend/features/pi/factoryCard.ts:14` |
 | [`FactoryCardKind`](#interface-FactoryCardKind) | type | ×0 | ×0 |  | `src/frontend/features/pi/factoryCard.ts:9` |
 
 <a id="interface-factoryCard"></a>
 
-**`factoryCard`** · `src/frontend/features/pi/factoryCard.ts:121-149` · function · ×4 files · ×5 uses
+**`factoryCard`** · `src/frontend/features/pi/factoryCard.ts:122-150` · function · ×4 files · ×5 uses
 
 ```ts
 export function factoryCard(details: unknown): FactoryCard | null
@@ -80,7 +79,7 @@ The card in `details.card`, or null when there is none of version 1.
 
 <a id="interface-FactoryCard"></a>
 
-**`FactoryCard`** · `src/frontend/features/pi/factoryCard.ts:30-60` · interface · ×2 files · ×4 uses
+**`FactoryCard`** · `src/frontend/features/pi/factoryCard.ts:29-59` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface FactoryCard
@@ -88,7 +87,7 @@ export interface FactoryCard
 
 <a id="interface-FactoryCardChange"></a>
 
-**`FactoryCardChange`** · `src/frontend/features/pi/factoryCard.ts:169` · interface · ×1 files · ×1 uses
+**`FactoryCardChange`** · `src/frontend/features/pi/factoryCard.ts:170` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryCardChange
@@ -98,7 +97,7 @@ A changed part of a contract; `place` is `<path>` or `<path> · <section>`.
 
 <a id="interface-FactoryCardFinding"></a>
 
-**`FactoryCardFinding`** · `src/frontend/features/pi/factoryCard.ts:13` · interface · ×1 files · ×2 uses
+**`FactoryCardFinding`** · `src/frontend/features/pi/factoryCard.ts:12` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface FactoryCardFinding
@@ -106,7 +105,7 @@ export interface FactoryCardFinding
 
 <a id="interface-FactoryCardPoints"></a>
 
-**`FactoryCardPoints`** · `src/frontend/features/pi/factoryCard.ts:194` · interface · ×1 files · ×1 uses
+**`FactoryCardPoints`** · `src/frontend/features/pi/factoryCard.ts:195` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryCardPoints
@@ -116,7 +115,7 @@ null: the card does not say.
 
 <a id="interface-FactoryCardRow"></a>
 
-**`FactoryCardRow`** · `src/frontend/features/pi/factoryCard.ts:12` · interface · ×1 files · ×2 uses
+**`FactoryCardRow`** · `src/frontend/features/pi/factoryCard.ts:11` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface FactoryCardRow
@@ -124,7 +123,7 @@ export interface FactoryCardRow
 
 <a id="interface-FactoryCardSection"></a>
 
-**`FactoryCardSection`** · `src/frontend/features/pi/factoryCard.ts:28` · interface · ×1 files · ×1 uses
+**`FactoryCardSection`** · `src/frontend/features/pi/factoryCard.ts:27` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryCardSection
@@ -134,7 +133,7 @@ A section of a plan's summary; each item is one line of inline markdown.
 
 <a id="interface-FactoryCardSpecification"></a>
 
-**`FactoryCardSpecification`** · `src/frontend/features/pi/factoryCard.ts:18-26` · interface · ×1 files · ×2 uses
+**`FactoryCardSpecification`** · `src/frontend/features/pi/factoryCard.ts:17-25` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface FactoryCardSpecification
@@ -142,7 +141,7 @@ export interface FactoryCardSpecification
 
 <a id="interface-FactoryCardTask"></a>
 
-**`FactoryCardTask`** · `src/frontend/features/pi/factoryCard.ts:17` · interface · ×1 files · ×1 uses
+**`FactoryCardTask`** · `src/frontend/features/pi/factoryCard.ts:16` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryCardTask
@@ -150,25 +149,9 @@ export interface FactoryCardTask
 
 `commit` is absent when the task landed none.
 
-<a id="interface-FindingSeverity"></a>
-
-**`FindingSeverity`** · `src/frontend/features/pi/factoryCard.ts:10` · type · ×1 files · ×2 uses
-
-```ts
-export type FindingSeverity
-```
-
-<a id="interface-SEVERITIES"></a>
-
-**`SEVERITIES`** · `src/frontend/features/pi/factoryCard.ts:7` · constant · ×1 files · ×1 uses
-
-```ts
-export const SEVERITIES
-```
-
 <a id="interface-cardBody"></a>
 
-**`cardBody`** · `src/frontend/features/pi/factoryCard.ts:173-191` · function · ×1 files · ×1 uses
+**`cardBody`** · `src/frontend/features/pi/factoryCard.ts:174-192` · function · ×1 files · ×1 uses
 
 ```ts
 export function cardBody(card: FactoryCard): FactoryCardBody
@@ -178,7 +161,7 @@ The rows of `card` to show: contract changes apart, and without the counts `card
 
 <a id="interface-cardPoints"></a>
 
-**`cardPoints`** · `src/frontend/features/pi/factoryCard.ts:205-216` · function · ×1 files · ×1 uses
+**`cardPoints`** · `src/frontend/features/pi/factoryCard.ts:206-217` · function · ×1 files · ×1 uses
 
 ```ts
 export function cardPoints(card: FactoryCard): FactoryCardPoints | null
@@ -188,7 +171,7 @@ The counts in the card's rows `minors` and `open points`, null when it gives no 
 
 <a id="interface-orchestratorQuestionWave"></a>
 
-**`orchestratorQuestionWave`** · `src/frontend/features/pi/factoryCard.ts:152-155` · function · ×1 files · ×1 uses
+**`orchestratorQuestionWave`** · `src/frontend/features/pi/factoryCard.ts:153-156` · function · ×1 files · ×1 uses
 
 ```ts
 export function orchestratorQuestionWave(card: FactoryCard): string | null
@@ -198,7 +181,7 @@ The id of the wave whose orchestrator asks a question with `card`, null for any 
 
 <a id="interface-splitConventionalTitle"></a>
 
-**`splitConventionalTitle`** · `src/frontend/features/pi/factoryCard.ts:161-164` · function · ×1 files · ×1 uses
+**`splitConventionalTitle`** · `src/frontend/features/pi/factoryCard.ts:162-165` · function · ×1 files · ×1 uses
 
 ```ts
 export function splitConventionalTitle(title: string): { prefix: string | null; text: string }
@@ -208,7 +191,7 @@ export function splitConventionalTitle(title: string): { prefix: string | null; 
 
 <a id="interface-CARD_KINDS"></a>
 
-**`CARD_KINDS`** · `src/frontend/features/pi/factoryCard.ts:6` · constant · ×0 files · ×0 uses
+**`CARD_KINDS`** · `src/frontend/features/pi/factoryCard.ts:7` · constant · ×0 files · ×0 uses
 
 ```ts
 export const CARD_KINDS
@@ -216,7 +199,7 @@ export const CARD_KINDS
 
 <a id="interface-CHANGE_KINDS"></a>
 
-**`CHANGE_KINDS`** · `src/frontend/features/pi/factoryCard.ts:166` · constant · ×0 files · ×0 uses
+**`CHANGE_KINDS`** · `src/frontend/features/pi/factoryCard.ts:167` · constant · ×0 files · ×0 uses
 
 ```ts
 export const CHANGE_KINDS
@@ -224,7 +207,7 @@ export const CHANGE_KINDS
 
 <a id="interface-FactoryCardBody"></a>
 
-**`FactoryCardBody`** · `src/frontend/features/pi/factoryCard.ts:170` · interface · ×0 files · ×0 uses
+**`FactoryCardBody`** · `src/frontend/features/pi/factoryCard.ts:171` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface FactoryCardBody
@@ -232,7 +215,7 @@ export interface FactoryCardBody
 
 <a id="interface-FactoryCardChangeKind"></a>
 
-**`FactoryCardChangeKind`** · `src/frontend/features/pi/factoryCard.ts:167` · type · ×0 files · ×0 uses
+**`FactoryCardChangeKind`** · `src/frontend/features/pi/factoryCard.ts:168` · type · ×0 files · ×0 uses
 
 ```ts
 export type FactoryCardChangeKind
@@ -240,7 +223,7 @@ export type FactoryCardChangeKind
 
 <a id="interface-FactoryCardCommit"></a>
 
-**`FactoryCardCommit`** · `src/frontend/features/pi/factoryCard.ts:15` · interface · ×0 files · ×0 uses
+**`FactoryCardCommit`** · `src/frontend/features/pi/factoryCard.ts:14` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface FactoryCardCommit

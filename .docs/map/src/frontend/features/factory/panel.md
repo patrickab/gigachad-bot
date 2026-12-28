@@ -25,6 +25,7 @@
 | [`InsightBlockers.tsx`](panel/InsightBlockers.tsx.md)             | Analytics views of what holds the agent factory up: failed tool calls, waiting time per role and the error log |
 | [`InsightCharts.tsx`](panel/InsightCharts.tsx.md)                 | Small charts of the factory's analytics page: bars, box plots, stacked bars and a trend |
 | [`InsightContext.tsx`](panel/InsightContext.tsx.md)               | Analytics views of what fills each agent role's context and what orchestrating the work costs |
+| [`InsightHandOvers.tsx`](panel/InsightHandOvers.tsx.md)           | The analytics page's hand-overs (contract hand-over-figures): per role, how the turns that hand over a result went. |
 | [`InsightRuntime.tsx`](panel/InsightRuntime.tsx.md)               | Analytics views of where the factory's running time went and how many agents worked in parallel |
 | [`InsightSpecifications.tsx`](panel/InsightSpecifications.tsx.md) | Sortable Analytics table comparing each specification's size and inputs with what it cost and how long it took |
 | [`InsightStandstills.tsx`](panel/InsightStandstills.tsx.md)       | The analytics page's standstills: how long waves stood still while nobody was asked, per week, then per plan and cause.… |
@@ -93,7 +94,7 @@
 | [`PlanDiscussion`](panel/BrainstormDocument.tsx.md#interface-PlanDiscussion) | interface | ×1 | ×2 | The chat a document is discussed with. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:29-33` |
 | [`SessionFactory`](panel/useSessionWaves.ts.md#interface-SessionFactory) | interface | ×1 | ×5 |  | `src/frontend/features/factory/panel/useSessionWaves.ts:11-23` |
 | [`SlimTreeContext`](panel/PlanTree.tsx.md#interface-SlimTreeContext) | constant | ×1 | ×2 | Whether the trees below stand in a slim sidebar: they show neither figures nor bars and never scroll sideways. | `src/frontend/features/factory/panel/PlanTree.tsx:54` |
-| [`WaveAnalytics`](panel/WaveAnalytics.tsx.md#interface-WaveAnalytics) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:60-90` |
+| [`WaveAnalytics`](panel/WaveAnalytics.tsx.md#interface-WaveAnalytics) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:61-91` |
 | [`useSessionWaves`](panel/useSessionWaves.ts.md#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`, kept current while its tab shows; null, e.g. for a thread without a Pi… | `src/frontend/features/factory/panel/useSessionWaves.ts:87-103` |
 | [`useSetupQuestion`](panel/setup/useSetupQuestion.ts.md#interface-useSetupQuestion) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-37` |
 
@@ -252,7 +253,7 @@ export const SlimTreeContext
 
 Whether the trees below stand in a slim sidebar: they show neither figures nor bars and never scroll sideways.
 
-**`WaveAnalytics`** · `src/frontend/features/factory/panel/WaveAnalytics.tsx:60-90` · function · ×1 files · ×2 uses
+**`WaveAnalytics`** · `src/frontend/features/factory/panel/WaveAnalytics.tsx:61-91` · function · ×1 files · ×2 uses
 
 ```tsx
 export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode

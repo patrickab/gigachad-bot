@@ -2,6 +2,7 @@
  * The shapes of the check of a map's pages: records, verdicts, options and outcomes. A page is one stored file note or
  * directory overview; its path is repository-relative, "" the root overview.
  */
+import { ERROR_KINDS } from "agent-definitions/contracts";
 import type { FindingProposal } from "memory-store/exploration";
 import type { ScoutRun } from "../scouting/types.ts";
 
@@ -23,7 +24,7 @@ export interface SourceLine {
   line: number;
 }
 
-export const ERROR_KINDS = ["absolute", "missing-condition", "wrong-actor", "outdated", "repeats-documentation", "other"] as const;
+export { ERROR_KINDS };
 export type ErrorKind = (typeof ERROR_KINDS)[number];
 
 /** One wrong claim of a page and what replaced it. */
@@ -71,7 +72,7 @@ export interface PageVerdict {
 export interface Verdicts {
   pages: PageVerdict[];
   wrongDocumentation: WrongDocumentation[];
-  /** null when the block has no such list. */
+  /** What an exploring scout found about the code; null when the answer has no such list. */
   findings: FindingProposal[] | null;
 }
 

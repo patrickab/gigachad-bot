@@ -88,6 +88,22 @@ export type OrchestratorTurnFact = OnMachine & {
   acted: boolean | null;
 };
 
+/** How one opened turn's hand-over ended (contract hand-over-build). */
+export type HandOverFact = OnMachine & {
+  /** When the opened turn ended. */
+  at: string;
+  agent: string; role: AgentType; wave: string | null; plan: string | null; session: string;
+  path: "text" | "tool";
+  expect: "required" | "optional";
+  outcome: "accepted" | "missing" | "refused";
+  /** It was required and missing at the turn's end, before it was asked for again. */
+  wasMissing: boolean;
+  /** Calls or answers that did not fit the schema. */
+  malformed: number;
+  /** Those that fitted it and failed a check or could not be applied. */
+  refused: number;
+};
+
 export type PlanSpecInputs = OnMachine & {
   plan: string; at: string;
   repo: { sourceFiles: number; sourceChars: number; map: MapCoverage };
@@ -110,6 +126,7 @@ export type RunFacts = {
   contextChanges: ContextChange[];
   /** In the order recorded. */
   orchestratorTurns: OrchestratorTurnFact[];
+  handOvers: HandOverFact[];
   commands: CommandFact[];
   /** Every reading of the scope, oldest first. */
   agentReadings: AgentReading[];
@@ -138,6 +155,7 @@ export type RunFactInput = OnMachine & (
   | ({ fact: "spec_inputs" } & PlanSpecInputs)
   | ({ fact: "context_change" } & ContextChange)
   | ({ fact: "orchestrator_turn" } & OrchestratorTurnFact)
+  | ({ fact: "hand_over" } & HandOverFact)
   | ({ fact: "command" } & Omit<CommandFact, "machine">)
   | ({ fact: "agent_usage" } & Omit<AgentReading, "machine">)
   | ({ fact: "machine_sample" } & Omit<MachineSample, "machine">)
@@ -303,7 +321,7 @@ function launchAt(launchesBySession: Map<string, LaunchFact[]>, session: string,
 }
 
 function foldFacts(lines: StoredFact[]): RunFacts {
-  const facts: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], commands: [], agentReadings: [], machineSamples: [] };
+  const facts: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [] };
   const sessionAdditions: (({ fact: "launch_parts"; session: string; at: string; parts: PromptPart[] }) | ({ fact: "prices" } & SessionPrices))[] = [];
   for (const stored of lines) {
     const { fact: kind, ...fact } = stored;
@@ -318,6 +336,7 @@ function foldFacts(lines: StoredFact[]): RunFacts {
       case "spec_inputs": facts.specInputs.push(fact as PlanSpecInputs); break;
       case "context_change": facts.contextChanges.push(fact as ContextChange); break;
       case "orchestrator_turn": facts.orchestratorTurns.push(fact as OrchestratorTurnFact); break;
+      case "hand_over": facts.handOvers.push(fact as HandOverFact); break;
       case "command": facts.commands.push(fact as CommandFact); break;
       case "agent_usage": facts.agentReadings.push(fact as AgentReading); break;
       case "machine_sample": facts.machineSamples.push(fact as MachineSample); break;

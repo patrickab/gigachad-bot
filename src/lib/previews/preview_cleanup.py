@@ -8,9 +8,8 @@ import logging
 import time
 from uuid import UUID
 
-from pydantic import BaseModel
-
 from lib.factory_client import factory_cli, factory_workspaces
+from lib.factory_client.generated_models import ListedTasks
 from lib.foundation import background
 from lib.previews import app_slots
 from lib.previews.preview_runtime import (
@@ -33,16 +32,6 @@ APP_SLOTS_SECONDS = 60
 PREVIEW_MAX_AGE_SECONDS = 12 * 60 * 60
 
 
-class ListedTask(BaseModel):
-    id: UUID
-
-
-class ListedTasks(BaseModel):
-    """The factory's `tasks.list` answer."""
-
-    tasks: list[ListedTask]
-
-
 async def sweep() -> int:
     """Drop the previews nothing needs any more; the number dropped. One that fails is left for the next sweep."""
     # Collected before the factory is asked: what is made in between is never taken for ended.
@@ -52,10 +41,11 @@ async def sweep() -> int:
     if not (workspace_ids or task_ids or review_keys):
         return 0
     open_workspaces = await factory_workspaces.list_workspaces()
-    listed_tasks = ListedTasks.model_validate(await factory_cli.factory_call("tasks.list", {"all": True}))
+    # With `all`: every task there is, not only the unfinished and recent ones.
+    listed_tasks = factory_cli.validated(ListedTasks, await factory_cli.factory_call("tasks.list", {"all": True}))
     # Through `UUID`, which refuses a shortened id: it would match no candidate, and an open workspace would look ended.
     ended_workspace_ids = workspace_ids - {str(UUID(workspace.id)) for workspace in open_workspaces}
-    removed_task_ids = task_ids - {str(task.id) for task in listed_tasks.tasks}
+    removed_task_ids = task_ids - {str(UUID(task.id)) for task in listed_tasks.tasks}
     # Aged only now: a preview started again while the factory answered is young.
     overaged_keys = {key for key in task_ids | review_keys if _is_overaged(key)}
 

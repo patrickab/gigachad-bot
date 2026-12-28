@@ -1,10 +1,11 @@
-/** The committer (`commit-writer.ts`) as a thread of the fake Pi engine: the answer it plays is scripted in the diff. */
+/** The committer (`commit-writer.ts`) as a thread of the fake Pi engine: the calls it plays are scripted in the diff. */
 import { beforeEach, expect, test } from "bun:test";
 import { join } from "node:path";
 import { git, playQuota } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, useCoreFixture } from "./core-test-kit.ts";
-import { fakePiPrompt, failingTurn, reply, FAKE_PI_MESSAGE_USAGE } from "../../../harness-bridge/test/support/fakePi.ts";
+import { callServerTool, fakePiPrompt, failingTurn, reply, FAKE_PI_MESSAGE_USAGE } from "../../../harness-bridge/test/support/fakePi.ts";
 import { withRoleSlot } from "../agents/role-child.ts";
+import { TOOL_SERVER_NAME } from "../agents/tool-server.ts";
 import { resolveSettings } from "../base/settings.ts";
 import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 import { writeCommitMessage, type CommitWriterRun } from "./commit-writer.ts";
@@ -26,8 +27,8 @@ beforeEach(() => {
   repo = makeRepo(true, "repo");
 });
 
-/** The thread's structured answer that holds `message`. */
-const answer = (message: string) => reply(JSON.stringify({ message }));
+/** The thread's call that hands over `message`. */
+const handOver = (message: { title: string; body: string; changelog?: string }) => callServerTool(TOOL_SERVER_NAME, "commit_message", message);
 
 /** A committer run whose thread plays `turn`. */
 async function runCommitter(turn: string): Promise<CommitWriterRun | null> {
@@ -37,25 +38,25 @@ async function runCommitter(turn: string): Promise<CommitWriterRun | null> {
 }
 
 test(
-  "an answer in the commit-message format comes back as its title and body, with the run's usage and agent",
+  "the accepted call is the message with its changelog entry, returned with the run's usage and agent",
   async () => {
-    const run = await runCommitter(answer("fix(cart): round the total\n\n- the total is rounded to cents"));
+    const message = { title: "fix(cart): round the total", body: "- the total is rounded to cents", changelog: "- Totals are exact" };
+    const run = await runCommitter(handOver(message));
     const scoutTier = settings().roles.scout;
-    const { input, output, cacheRead, cacheWrite } = FAKE_PI_MESSAGE_USAGE;
-    expect(run).toMatchObject({
-      message: { title: "fix(cart): round the total", body: "- the total is rounded to cents" },
-      agent: { tier: scoutTier, model: "fake/echo", thinking: null },
-      usage: { input, output, cacheRead, cacheWrite },
-    });
+    expect(run).toMatchObject({ agent: { tier: scoutTier, model: "fake/echo", thinking: null } });
+    expect(run?.message).toEqual(message);
+    expect(run?.usage.input).toBeGreaterThanOrEqual(FAKE_PI_MESSAGE_USAGE.input);
   },
   THREAD_TEST_TIMEOUT_MS,
 );
 
-test(
-  "an answer with an invalid title and a valid changelog section yields the fallback title and that section",
-  async () => {
-    const message = `fix(cart): ${"x".repeat(80)}\n\n- the total is rounded\n\n## Changelog\n- Totals are exact`;
-    expect((await runCommitter(answer(message)))?.message).toEqual({ title: "Fix the cart", body: "", changelog: "- Totals are exact" });
+test.each([
+  ["a refused call", handOver({ title: `fix(cart): ${"x".repeat(80)}`, body: "", changelog: "- Totals are exact" })],
+  ["no call", reply("done")],
+])(
+  "%s gives the caller's fallback title",
+  async (_case, turn) => {
+    expect((await runCommitter(turn))?.message).toEqual({ title: "Fix the cart", body: "" });
   },
   THREAD_TEST_TIMEOUT_MS,
 );

@@ -7,14 +7,17 @@ Consumes:
 - A retry callback for a failed merge and an optional opener for the full run's fix task
 
 Provides:
-- One line per step; opening it shows findings, fix outcomes or gate details
+- One line per step; opening it shows findings, the agent's answers to them, a failed review's reason or gate details
+- Per finding why the reviewer kept it open, that it needs the user's decision, and what the user decided; the decision itself is told to the agent in the chat
 
 State:
-- Which steps the user toggled and which finding is pointed at
+- Which steps the user toggled and the id of the finding pointed at
 
 Facts:
 - A failed step starts open, all others closed
-- A finding shows the short problem and implication when written, else the start of its text
+- Findings are matched by id, so pointing at one highlights it, its fix and itself in other rounds
+- A finding shows the short problem and implication when written, else its claim; a click adds its place and, beside a short version, the whole claim
+- A round with a failure reason shows only that reason
 
 ## Directory
 
@@ -29,6 +32,7 @@ Facts:
 - [`src/frontend/features/threads/threadSessions.ts`](threadSessions.ts.md)
 - [`src/frontend/features/threads/useSupervisedWork.ts`](useSupervisedWork.ts.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../hooks/useNowMs.ts.md)
+- [`src/frontend/lib/domain/severities.ts`](../../lib/domain/severities.ts.md)
 - [`src/frontend/lib/domain/threads.ts`](../../lib/domain/threads.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
@@ -41,11 +45,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkspaceSteps`](#interface-WorkspaceSteps) | function | ×2 | ×2 |  | `src/frontend/features/threads/WorkspaceSteps.tsx:39-87` |
+| [`WorkspaceSteps`](#interface-WorkspaceSteps) | function | ×2 | ×2 |  | `src/frontend/features/threads/WorkspaceSteps.tsx:38-86` |
 
 <a id="interface-WorkspaceSteps"></a>
 
-**`WorkspaceSteps`** · `src/frontend/features/threads/WorkspaceSteps.tsx:39-87` · function · ×2 files · ×2 uses
+**`WorkspaceSteps`** · `src/frontend/features/threads/WorkspaceSteps.tsx:38-86` · function · ×2 files · ×2 uses
 
 ```tsx
 export function WorkspaceSteps({ threadId, workspace, isAgentWorking, onRetry, isRetrying, onOpenFixTask }: WorkspaceStepsProps)

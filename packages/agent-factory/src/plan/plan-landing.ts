@@ -391,7 +391,7 @@ async function startFixWave(plan: PlanState, tag: string, after: string, fix: La
     repo: await primaryRepo(repo),
     tag,
     title,
-    request: `Fix of a stop of plan ${plan.plan}'s landing on ${target}: approve once it is resolved; reject only for a blocker or major finding.`,
+    request: `Fix of a stop of plan ${plan.plan}'s landing on ${target}: approve once it is resolved; reject only for a critical or high finding.`,
     plan: plan.plan,
     after: [after],
     tasks: [{ key: "fix", title, request: fix.request }],

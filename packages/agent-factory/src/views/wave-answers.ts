@@ -13,7 +13,7 @@ import { taskMarkdown } from "../task/task-shape.ts";
 import { FactoryError } from "../base/util.ts";
 import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
 import { findWave, listReadableWaves, readWave, UnreadableWave } from "../wave/wave-store.ts";
-import { lookWave, sessionPart, type WaveLook } from "../wave/wave-views.ts";
+import { lookWave, publishedReview, sessionPart, type WaveLook } from "../wave/wave-views.ts";
 import { isWavesAddCall, turnsTime, type WaveOrchestrator } from "../wave/orchestrator-session.ts";
 import { agentTable, factoryTree, LISTED_WINDOW, sessionCost, type RunsInput, type TreeInput } from "./view-rows.ts";
 import { namedOnce, openWorkspaces, runsInput, treeInput } from "./tree-input.ts";
@@ -40,7 +40,7 @@ export async function waveDetail(id: string) {
     const { files } = folded;
     return { ...task, request: taskMarkdown(folded), ...(files === undefined ? {} : { files }) };
   });
-  return { wave: { ...view, tasks, taskReviews: fold.taskReviews, contracts: fold.contracts ?? [], findings: await waveFindings(file.declaration) }, agents, unknown };
+  return { wave: { ...view, tasks, taskReviews: fold.taskReviews.map(publishedReview), contracts: fold.contracts ?? [], findings: await waveFindings(file.declaration) }, agents, unknown };
 }
 
 /** What `waves.list` narrows its listing by; `repo` a primary checkout. */

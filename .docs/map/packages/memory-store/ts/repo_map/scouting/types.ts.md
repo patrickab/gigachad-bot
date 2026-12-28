@@ -30,7 +30,7 @@ Types of the measured files, their groups and packs, and the run of a scout.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ScoutRun`](#interface-ScoutRun) | interface | ×12 | ×31 |  | `packages/memory-store/ts/repo_map/scouting/types.ts:39-49` |
+| [`ScoutRun`](#interface-ScoutRun) | interface | ×12 | ×31 |  | `packages/memory-store/ts/repo_map/scouting/types.ts:39-51` |
 | [`Group`](#interface-Group) | interface | ×5 | ×9 |  | `packages/memory-store/ts/repo_map/scouting/types.ts:19-28` |
 | [`SizedFile`](#interface-SizedFile) | interface | ×5 | ×15 |  | `packages/memory-store/ts/repo_map/scouting/types.ts:3-8` |
 | [`GroupPack`](#interface-GroupPack) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/types.ts:30-37` |
@@ -38,7 +38,7 @@ Types of the measured files, their groups and packs, and the run of a scout.
 
 <a id="interface-ScoutRun"></a>
 
-**`ScoutRun`** · `packages/memory-store/ts/repo_map/scouting/types.ts:39-49` · interface · ×12 files · ×31 uses
+**`ScoutRun`** · `packages/memory-store/ts/repo_map/scouting/types.ts:39-51` · interface · ×12 files · ×31 uses
 
 ```ts
 export interface ScoutRun

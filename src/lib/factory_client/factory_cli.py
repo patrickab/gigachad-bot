@@ -8,6 +8,8 @@ import re
 import signal
 from typing import Any, Literal, cast
 
+from pydantic import BaseModel, ValidationError
+
 from lib.foundation import perf
 from lib.foundation.process_owner import user_program_environment
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed
@@ -48,6 +50,14 @@ async def factory_call(action: str, params: dict[str, Any], origin: str | None =
     if not isinstance(answer, dict):
         raise UpstreamContractError(f"`factory {action} - --call` answered a document that is no object")
     return answer.get("result")
+
+
+def validated[Answer: BaseModel](model: type[Answer], answer: object) -> Answer:
+    """The factory's *answer* as *model*."""
+    try:
+        return model.model_validate(answer)
+    except ValidationError as exc:
+        raise UpstreamContractError(f"The factory answered a {model.__name__} of an unknown shape: {exc}") from exc
 
 
 # Actions that change nothing and that every open page reads again on each factory change.

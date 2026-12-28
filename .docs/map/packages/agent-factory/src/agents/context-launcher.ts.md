@@ -69,7 +69,7 @@ Facts:
 | [`factParts`](#interface-factParts) | function | ×2 | ×2 | Recorded context parts as run-fact parts, each in exactly one kind. | `packages/agent-factory/src/agents/context-launcher.ts:145-147` |
 | [`storyFormat`](#interface-storyFormat) | function | ×2 | ×2 | The text of `~/.agents/prompts/story-format.md`, null when the file is missing. | `packages/agent-factory/src/agents/context-launcher.ts:29-31` |
 | [`ContextInputs`](#interface-ContextInputs) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/context-launcher.ts:72` |
-| [`ContextPart`](#interface-ContextPart) | type | ×1 | ×11 |  | `packages/agent-factory/src/agents/context-launcher.ts:67-70` |
+| [`ContextPart`](#interface-ContextPart) | type | ×1 | ×13 |  | `packages/agent-factory/src/agents/context-launcher.ts:67-70` |
 
 <a id="interface-compose"></a>
 
@@ -121,7 +121,7 @@ export type ContextInputs
 
 <a id="interface-ContextPart"></a>
 
-**`ContextPart`** · `packages/agent-factory/src/agents/context-launcher.ts:67-70` · type · ×1 files · ×11 uses
+**`ContextPart`** · `packages/agent-factory/src/agents/context-launcher.ts:67-70` · type · ×1 files · ×13 uses
 
 ```ts
 export type ContextPart

@@ -18,7 +18,7 @@ import type { Notice } from "../notify/notify.ts";
 import type { Promotion, ReleaseStatus, TaskView } from "../answers.ts";
 import type { ProofView } from "../central-worktree/central.ts";
 import {
-  type Finding,
+  type AnsweredFinding,
   type MinorFinding,
   type SessionFigures,
   type SlotWait,
@@ -34,6 +34,8 @@ import {
 } from "../answers.ts";
 import { timeoutText } from "../base/run.ts";
 import type { ScoutView } from "../agents/scouts.ts";
+import { isRejecting, SEVERITIES } from "agent-definitions/contracts";
+import { KEPT_SEVERITY } from "../task/findings.ts";
 import { isFinal } from "../task/state.ts";
 import { failingTests, selectionText } from "../task/gates.ts";
 import { dollars, duration, kiloTokens, oneLine, plural, short, toCents } from "../base/util.ts";
@@ -61,12 +63,12 @@ function tail(text: string): string {
   return [first, ...rest.slice(-TAIL_LINES)].join("\n");
 }
 
-/** The blocker and major `findings`, then every minor one stored with the review (and the wave's task) that found it. */
-function findingsOf(findings: readonly Finding[], minors: readonly MinorFinding[] = []): CardFinding[] {
-  const minor = minors.map((found) => ({ ...found, severity: "minor" as const, text: `${found.text} (${found.task === undefined ? "" : `task ${found.task}, `}review ${found.round})` }));
-  return [...findings.filter((finding) => finding.severity !== "minor"), ...minor].map(({ severity, file, line, text }) => ({
-    severity: severity as CardFinding["severity"],
-    text,
+/** The claims of the rejecting `findings`, then of every medium one stored with the review (and the wave's task) that found it. */
+function findingsOf(findings: readonly AnsweredFinding[], minors: readonly MinorFinding[] = []): CardFinding[] {
+  const kept = minors.map((found) => ({ ...found, severity: KEPT_SEVERITY, claim: `${found.claim ?? found.text} (${found.task === undefined ? "" : `task ${found.task}, `}review ${found.round})` }));
+  return [...findings.filter((finding) => isRejecting(finding.severity)), ...kept].map(({ severity, file, line, text, claim }) => ({
+    severity,
+    text: claim ?? text,
     ...(file === "" ? {} : { file }),
     ...(line === null ? {} : { line }),
   }));
@@ -202,7 +204,7 @@ const isMultilineDetail = (view: WaveView): boolean => view.detail !== null && v
 /** A wave's open findings: its last review's and its tasks' notes, none once its points are counted. */
 function waveFindings(view: WaveView): CardFinding[] {
   if (view.points !== null) return [];
-  return [...findingsOf(view.reviews.at(-1)?.findings ?? [], view.minors), ...view.notes.map((note) => ({ severity: "minor" as const, text: `${note.kind}: ${note.text} (task ${note.task})` }))];
+  return [...findingsOf(view.reviews.at(-1)?.findings ?? [], view.minors), ...view.notes.map((note) => ({ severity: KEPT_SEVERITY, text: `${note.kind}: ${note.text} (task ${note.task})` }))];
 }
 
 /** A wave card's text: a multiline detail, the failed gate's output. */
@@ -331,7 +333,9 @@ function lastLandText(lastLand: WorkspaceView["lastLand"]): string | null {
 
 function workspaceReviewText(review: WorkspaceView["review"]): string | null {
   if (review === null) return null;
-  return review.state === "running" ? "running" : `${review.verdict}, ${plural(review.findings.length, "finding")}`;
+  if (review.state === "running") return "running";
+  if (review.failure) return `failed: ${review.failure}`;
+  return `${review.verdict}, ${plural(review.findings.length, "finding")}`;
 }
 
 const RESOLVE_CONFLICT = "resolve the markers, then workspaces.sync or workspaces.land";
@@ -352,7 +356,8 @@ function workspaceNext({ state, actions }: WorkspaceView): string[] {
 /** A workspace: its branch and worktree, conflict, last land, review with its brief, agreed commit message and what to do next. */
 export function workspaceCard(workspace: WorkspaceView, title: string): FactoryCard {
   const behind = workspace.behind > 0 ? `, ${plural(workspace.behind, "commit")} behind` : "";
-  const findings = workspace.review?.state === "done" ? workspace.review.findings : [];
+  // A failed review's one line only repeats the reason for older readers.
+  const findings = workspace.review?.state === "done" && !workspace.review.failure ? workspace.review.findings : [];
   return card("action", "quiet", title, {
     id: short(workspace.id),
     state: workspace.state,
@@ -506,9 +511,7 @@ const ROLE_COLUMNS: { has: (row: WaveTableRow) => boolean; columns: Column<WaveT
   {
     has: (row) => row.reviewer !== undefined,
     columns: [
-      { name: "reviewer_blockers", cell: (row) => row.reviewer?.findings.blocker },
-      { name: "reviewer_majors", cell: (row) => row.reviewer?.findings.major },
-      { name: "reviewer_minors", cell: (row) => row.reviewer?.findings.minor },
+      ...SEVERITIES.map((severity) => ({ name: `reviewer_${severity}`, cell: (row: WaveTableRow) => row.reviewer?.findings[severity] })),
       { name: "reviewer_approved", cell: (row) => row.reviewer?.reviews.approved },
       { name: "reviewer_rejected", cell: (row) => row.reviewer?.reviews.rejected },
       { name: "reviewer_failed", cell: (row) => row.reviewer?.reviews.failed },

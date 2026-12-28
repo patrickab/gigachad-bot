@@ -6,7 +6,10 @@ Consumes:
 - harness-bridge's agent file format
 
 Provides:
-- The agent's description, tools and general prompt; the factory adds its protocol and factory tools
+- The agent's description, tools and general prompt, which says only what the role is and what done means
+
+Facts:
+- The rules on asking, writing files and handing over are not in it, so a run with the definition alone goes without them
 
 ## Directory
 

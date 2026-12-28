@@ -10,7 +10,8 @@
  * - Its run facts carry its caller's wave (a task caller's: the task record's, null once the task is gone) and the
  *   declaration's plan
  * - `report.md` is the report plus a MEMORY section built from the written log (`writtenLog`), not from the model; the
- *   report is the thread's handoff, in the form its type's entry gives (`SUBAGENTS`)
+ *   report is what the thread hands over with `submit_report`, and a run that changed its folder hands over none
+ * - The `answer` of a named contract comes with that call and is kept as given in `answer.json`
  */
 import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -20,16 +21,16 @@ import { recordMapUse } from "./map-use.ts";
 import { SCOUT_MEMORY_SECTION, SCOUT_REPORT_BUDGETS } from "./prompts.ts";
 import { callerKey, type AgentCaller } from "./agent-runs.ts";
 import { readTask } from "../task/tasks.ts";
-import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt } from "./role-child.ts";
+import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt, type RoleRun } from "./role-child.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
-import { isAtNamedCommit, readScout, recordScoutState, runningScouts, SCOUT_LIMIT, scoutJob, scoutSnapshotRef, scoutsDir, writtenLog, type ScoutDeclaration } from "./scouts.ts";
+import { checkSubmitReport, isAtNamedCommit, readScout, recordScoutState, reportContract, runningScouts, SCOUT_LIMIT, scoutAnswerPath, scoutJob, scoutSnapshotRef, scoutsDir, writtenLog, type ScoutDeclaration, type ScoutReport } from "./scouts.ts";
 import { git } from "../base/git.ts";
 import { runJob } from "../base/job.ts";
 import { withLock } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
 import { errorText } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
-import { SUBAGENTS, type SubagentReport } from "./subagents.ts";
+import { SUBMIT_REPORT } from "agent-definitions/contracts";
 
 const POLL_MS = 1_000;
 
@@ -59,6 +60,14 @@ async function memorySection(dir: string): Promise<string> {
   if (paths.size === 0) return "";
   const entries = [...paths].map((path) => `- ${mapEntryName(path)}`);
   return `\n\n${SCOUT_MEMORY_SECTION}\n${entries.join("\n")}`;
+}
+
+/** Why a run that left no report failed. */
+function failureReason({ end, edited, handOver }: RoleRun): string {
+  if (end.kind !== "settled") return end.error ?? `the scout's run ended ${end.kind}`;
+  if (edited.length > 0) return `the scout changed its folder (${edited.join(", ")})`;
+  if (handOver.kind === "refused") return `the scout's ${SUBMIT_REPORT.name} was refused: ${handOver.reason}`;
+  return `the scout ended without ${SUBMIT_REPORT.name}`;
 }
 
 async function finalState(dir: string): Promise<boolean> {
@@ -122,7 +131,7 @@ async function main(dir: string): Promise<void> {
         promptParts: brief.parts,
         facts,
         values,
-        outputSchema: SUBAGENTS[declaration.role].report,
+        handOver: { contract: reportContract(declaration.answerContract), expect: "required", check: checkSubmitReport },
         log: (text) => console.error(text),
         cancelled: () => isStopping,
       });
@@ -133,12 +142,13 @@ async function main(dir: string): Promise<void> {
     await recordScoutState(dir, "cancelled");
     return;
   }
-  const report = run.handoff === null ? "" : (run.handoff as SubagentReport).report.trim();
-  if (run.end.kind !== "settled" || report === "") {
-    await recordScoutState(dir, "failed", run.end.kind !== "settled" ? (run.end.error ?? `the scout's run ended ${run.end.kind}`) : "the scout ended without a report");
+  if (run.end.kind !== "settled" || run.handOver.kind !== "accepted") {
+    await recordScoutState(dir, "failed", failureReason(run));
     return;
   }
-  await writeFile(join(dir, "report.md"), `${report}${await memorySection(dir)}\n`);
+  const { report, answer } = run.handOver.value as ScoutReport;
+  if (answer !== undefined) await writeFile(scoutAnswerPath(dir), JSON.stringify(answer));
+  await writeFile(join(dir, "report.md"), `${report.trim()}${await memorySection(dir)}\n`);
   await recordScoutState(dir, "done");
 }
 

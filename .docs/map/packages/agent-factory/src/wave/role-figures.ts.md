@@ -9,6 +9,7 @@ Consumes:
 - The orchestrator's session turns with their tool calls
 - A task's state spans, as the table's assembly rebuilt them
 - Git trees and merged commits in the repository, for line counts and changed files
+- The agents' contracts for the severities of findings and which of them reject
 
 Provides:
 - One set of figures per role: coder or documenter, orchestrator, reviewer and scout
@@ -19,9 +20,10 @@ Invariants:
 - A figure whose git objects are gone is null, never zero
 
 Facts:
+- A finding carried over into a later review is counted only in the review that found it
 - Review time ends at the round's verdict: a task stays in its reviewing state while an approval is held for the tasks it is stacked on
 - A relay turn counts as having changed the plan when it made any factory or contract_write call, whatever the call did or whether it was refused
-- A blocker or major finding of a rejected task review counts as leading to a change when the tree of the task's next review differs in the finding's file, whatever the change was
+- A critical or high finding that a rejected task review found counts as leading to a change when the tree of the task's next review differs in the finding's file, whatever the change was
 - One missing tree makes the led-to-change figure null for the whole wave, while the total of findings still counts
 - The longest chain counts only waits between tasks the orchestrator itself added
 
@@ -36,6 +38,7 @@ Facts:
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
+- [`packages/agent-factory/src/task/findings.ts`](../task/findings.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator-session.ts`](orchestrator-session.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](wave-record.ts.md)
 
@@ -50,7 +53,7 @@ Facts:
 | [`coderFigures`](#interface-coderFigures) | function | ×1 | ×1 | A coder's (or documenter's) lines changed by its merged commit and its rounds after the first. | `packages/agent-factory/src/wave/role-figures.ts:30-37` |
 | [`orchestratorFigures`](#interface-orchestratorFigures) | function | ×1 | ×1 | The orchestrator's tasks cut by its `waves.add` calls, their longest `after` chain and its relay turns by outcome. | `packages/agent-factory/src/wave/role-figures.ts:51-57` |
 | [`reviewMs`](#interface-reviewMs) | function | ×1 | ×1 | The ms from each `reviewing` span's start to the first of its task's `verdicts` (reviews and passes) after it, else to… | `packages/agent-factory/src/wave/role-figures.ts:40-48` |
-| [`reviewerFigures`](#interface-reviewerFigures) | function | ×1 | ×1 | The reviewer's findings, verdicts and tokens over the wave's task and wave reviews; `repo` holds their trees. | `packages/agent-factory/src/wave/role-figures.ts:75-86` |
+| [`reviewerFigures`](#interface-reviewerFigures) | function | ×1 | ×1 | The reviewer's findings, each counted in the review that found it, verdicts and tokens over the wave's task and wave… | `packages/agent-factory/src/wave/role-figures.ts:75-86` |
 | [`scoutFigures`](#interface-scoutFigures) | function | ×1 | ×1 | A scout's tokens for its one report; null without a report or a known usage. | `packages/agent-factory/src/wave/role-figures.ts:110-113` |
 
 <a id="interface-coderFigures"></a>
@@ -91,7 +94,7 @@ The ms from each `reviewing` span's start to the first of its task's `verdicts` 
 export async function reviewerFigures(repo: string, fold: Pick<WaveFold, "reviews" | "taskReviews">): Promise<ReviewerFigures>
 ```
 
-The reviewer's findings, verdicts and tokens over the wave's task and wave reviews; `repo` holds their trees.
+The reviewer's findings, each counted in the review that found it, verdicts and tokens over the wave's task and wave reviews; `repo` holds their trees.
 
 <a id="interface-scoutFigures"></a>
 

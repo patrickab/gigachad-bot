@@ -35,7 +35,6 @@ Facts:
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/task/gates.ts`](../task/gates.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
-- [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
 
 ## Imported by
 
@@ -45,14 +44,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`architectDetail`](#interface-architectDetail) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/task-detail.ts:55-70` |
-| [`orchestratorDetail`](#interface-orchestratorDetail) | function | ×1 | ×2 |  | `packages/agent-factory/src/views/task-detail.ts:38-44` |
-| [`reviewerDetail`](#interface-reviewerDetail) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/task-detail.ts:46-53` |
-| [`taskDetail`](#interface-taskDetail) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/task-detail.ts:24-30` |
+| [`architectDetail`](#interface-architectDetail) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/task-detail.ts:54-69` |
+| [`orchestratorDetail`](#interface-orchestratorDetail) | function | ×1 | ×2 |  | `packages/agent-factory/src/views/task-detail.ts:37-43` |
+| [`reviewerDetail`](#interface-reviewerDetail) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/task-detail.ts:45-52` |
+| [`taskDetail`](#interface-taskDetail) | function | ×1 | ×1 |  | `packages/agent-factory/src/views/task-detail.ts:23-29` |
 
 <a id="interface-architectDetail"></a>
 
-**`architectDetail`** · `packages/agent-factory/src/views/task-detail.ts:55-70` · function · ×1 files · ×1 uses
+**`architectDetail`** · `packages/agent-factory/src/views/task-detail.ts:54-69` · function · ×1 files · ×1 uses
 
 ```ts
 export function architectDetail(store: string, events: readonly ArchitectEvent[]): string
@@ -60,7 +59,7 @@ export function architectDetail(store: string, events: readonly ArchitectEvent[]
 
 <a id="interface-orchestratorDetail"></a>
 
-**`orchestratorDetail`** · `packages/agent-factory/src/views/task-detail.ts:38-44` · function · ×1 files · ×2 uses
+**`orchestratorDetail`** · `packages/agent-factory/src/views/task-detail.ts:37-43` · function · ×1 files · ×2 uses
 
 ```ts
 export function orchestratorDetail(view: OrchestratorView): string
@@ -68,15 +67,15 @@ export function orchestratorDetail(view: OrchestratorView): string
 
 <a id="interface-reviewerDetail"></a>
 
-**`reviewerDetail`** · `packages/agent-factory/src/views/task-detail.ts:46-53` · function · ×1 files · ×1 uses
+**`reviewerDetail`** · `packages/agent-factory/src/views/task-detail.ts:45-52` · function · ×1 files · ×1 uses
 
 ```ts
-export function reviewerDetail(wave: Pick<WaveView, "tag" | "reviews"> & { taskReviews: readonly WaveTaskReview[] }): string
+export function reviewerDetail(wave: Pick<WaveView, "tag" | "reviews"> & { taskReviews: readonly (WaveReview & { key: string })[] }): string
 ```
 
 <a id="interface-taskDetail"></a>
 
-**`taskDetail`** · `packages/agent-factory/src/views/task-detail.ts:24-30` · function · ×1 files · ×1 uses
+**`taskDetail`** · `packages/agent-factory/src/views/task-detail.ts:23-29` · function · ×1 files · ×1 uses
 
 ```ts
 export function taskDetail(view: TaskView, entries: readonly TimelineEntry[], name?: string): string

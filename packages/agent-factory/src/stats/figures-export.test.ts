@@ -48,7 +48,7 @@ function tableRows(wave: string, hour: number, isCovered: boolean): WaveTableRow
   return [
     { role: "orchestrator", name: "orchestrator", id: `orchestrator:${wave}`, ...known, orchestrator: { beforeFirstTask: null, tasksCut: 2, longestChain: 1, relays: { changed: 0, acknowledged: 0 } } },
     { role: "coder", name: `${TEXT} task`, id: `coder:${taskId(wave, "a")}`, ...known, coder: { outputBeforeFirstChange: null, linesChanged: null, linesPerThousandOutput: null, rounds: [{ round: 2, trigger: "gates" }], time } },
-    { role: "reviewer", name: "reviewer", id: `reviewer:${wave}`, ...known, reviewer: { findings: { blocker: 0, major: 1, minor: 2 }, reviews: { approved: 1, rejected: 1, failed: 0 }, tokensPerReview: null, changeFindings: { total: 1, ledToChange: null } } },
+    { role: "reviewer", name: "reviewer", id: `reviewer:${wave}`, ...known, reviewer: { findings: { critical: 0, high: 1, medium: 2 }, reviews: { approved: 1, rejected: 1, failed: 0 }, tokensPerReview: null, changeFindings: { total: 1, ledToChange: null } } },
     { role: "scout", name: `${TEXT} concern`, id: `scout:${wave}`, ...known, scout: { tokensPerReport: null } },
   ];
 }
@@ -73,7 +73,7 @@ function keptRecord(wave: string, hour: number, isCovered: boolean): Kept {
 /** A finished wave whose hour is `hour`: merged and with run facts when `isCovered`, else cancelled and without. */
 async function finishedWave(id: string, hour: number, isCovered: boolean): Promise<void> {
   await createWave(declaration(id, { tag: `plan/${id}`, plan: PLAN, title: `${TEXT} title`, request: `${TEXT} request`, createdAt: at(hour, 0) }));
-  const review = { sessionId: null, agent: REVIEWER, findings: [{ file: "a.ts", line: 1, severity: "major" as const, text: `${TEXT} finding` }], usage: USAGE, wallMs: 60_000 };
+  const review = { sessionId: null, agent: REVIEWER, findings: [{ file: "a.ts", line: 1, severity: "high" as const, text: `${TEXT} finding` }], usage: USAGE, wallMs: 60_000 };
   const events: WaveEvent[] = [
     { at: at(hour, 1), kind: "tasks", tasks: ["a", "b"].map((key) => ({ key, title: `${TEXT} ${key}`, request: `${TEXT} do`, after: [], id: taskId(id, key) })) },
     { at: at(hour, 5), kind: "task", key: "a", taskId: taskId(id, "a"), sessionId: `session-${id}` },
@@ -148,8 +148,8 @@ test("a covered and an uncovered wave have the figures of insights and waves.tab
   expect(launchesOf(`coder:${taskId(COVERED, "a")}`)).toEqual([{ task: taskId(COVERED, "a"), launches: 1, chars: { systemPrompt: `${TEXT} system prompt`.length, brief: `${TEXT} brief`.length, map: 0, contracts: 0, other: 0 } }]);
   expect(launchesOf(`coder:${taskId(UNCOVERED, "a")}`)).toEqual([{ task: taskId(UNCOVERED, "a"), launches: null, chars: null }]);
   expect(figures.reviews.filter(({ wave }) => wave === COVERED).map(({ task, scope, findings }) => ({ task, scope, findings }))).toEqual([
-    { task: taskId(COVERED, "a"), scope: null, findings: [{ severity: "major", count: 1 }] },
-    { task: null, scope: "whole", findings: [{ severity: "major", count: 1 }] },
+    { task: taskId(COVERED, "a"), scope: null, findings: [{ severity: "high", count: 1 }] },
+    { task: null, scope: "whole", findings: [{ severity: "high", count: 1 }] },
   ]);
 });
 

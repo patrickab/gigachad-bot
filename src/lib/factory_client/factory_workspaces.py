@@ -4,19 +4,37 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+import hashlib
 import json
 from pathlib import Path
+import re
 import time
-from typing import Any, Literal
+from typing import Any, Literal, Self, get_args
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from lib.factory_client import factory_changes, factory_cli
 from lib.factory_client.factory_cli import FactoryCallError
+from lib.factory_client.generated_models import (
+    EarlierFinding,
+    Finding,
+    FindingToSettle,
+    GateProgress,
+    RecordedConflict,
+    Severity,
+    Workspace,
+    WorkspaceBase,
+    WorkspaceLanded,
+    WorkspaceLandFailure,
+    WorkspaceReviewDone,
+    WorkspaceReviewRunning,
+    WorkspacesListAnswer,
+    WorkspaceState,
+    WorkspaceSync,
+    WorkspaceTargets,
+)
 from lib.foundation.git import GitError, git_text
-from lib.foundation.upstream import UpstreamContractError
 
-WorkspaceState = Literal["open", "conflict", "landing", "reviewing", "landed", "released"]
 ENDED_STATES: frozenset[WorkspaceState] = frozenset({"landed", "released"})
 WORKING_STATES: frozenset[WorkspaceState] = frozenset({"landing", "reviewing"})
 # The factory refuses a sync while landing and after the end.
@@ -32,6 +50,26 @@ MAX_REMEMBERED_WORKSPACES = 256
 RECORDED_FIELDS = ("id", "title", "repo", "branch", "target", "path", "state", "conflict", "lastLand", "review")
 # What the factory records but never answers.
 UNANSWERED_FIELDS = ("announcesTurns",)
+SEVERITIES: tuple[Severity, ...] = get_args(Severity)  # most severe first
+# The names in the lines of an older factory release and of older stored rounds.
+_OLDER_SEVERITIES: dict[str, Severity] = {"blocker": "critical", "major": "high", "minor": "medium"}
+_FINDING_LINE = re.compile(r"(?P<file>\S+?)(?::(?P<line>\d+))? (?P<severity>\w+): (?P<claim>.+)", re.DOTALL)
+_FINDING_ID_LENGTH = 12
+
+
+def read_severity(name: str) -> Severity:
+    """The severity of a stored or received *name*, an older one included; `ValueError` for one that never was a severity."""
+    for severity in SEVERITIES:
+        if severity == name:
+            return severity
+    if name not in _OLDER_SEVERITIES:
+        raise ValueError(f"Unknown severity {name!r}, expected one of {', '.join(SEVERITIES)}")
+    return _OLDER_SEVERITIES[name]
+
+
+def is_rejecting(severity: Severity) -> bool:
+    """Whether a finding of *severity* rejects the work; only the lowest does not."""
+    return severity != SEVERITIES[-1]
 
 
 class UnknownToFactory(FactoryCallError):
@@ -47,136 +85,104 @@ class FactoryBusy(FactoryCallError):
 
 
 class WorkspaceConflict(BaseModel):
-    """The files that conflict with the workspace's target branch."""
+    """The files that conflict with the workspace's target branch, as the browser gets them."""
 
     files: list[str]
     target: str
 
 
-class RecordedConflict(WorkspaceConflict):
-    """A conflict as the factory records it."""
-
-    # The target commit it was found with: another one is another conflict, even of the same files.
-    since: str | None = None
-    # The files the factory told a running agent itself.
-    told_files: list[str] = Field(default=[], validation_alias="toldFiles")
-
-
 class WorkspaceLanding(BaseModel):
-    """The outcome of the workspace's last landing; `detail` of a successful one says what stayed on the branch."""
+    """The outcome of the workspace's last landing as one flat object; `detail` of a successful one says what stayed
+    on the branch."""
 
     ok: bool
     commit: str | None
     reason: str | None
     detail: str | None
 
+    @classmethod
+    def of(cls, last_land: WorkspaceLanded | WorkspaceLandFailure) -> Self:
+        """The factory's *last_land* with None for what its outcome lacks."""
+        return cls.model_validate({"commit": None, "reason": None} | last_land.model_dump())
+
     @property
     def is_fixable(self) -> bool:
         return self.reason in FIXABLE_REASONS
 
 
+class WorkspaceFinding(Finding):
+    """A finding of a workspace's review; `file` is empty when an older factory's line named none."""
+
+    @classmethod
+    def of_line(cls, line: str, position: int, review_key: str) -> Self:
+        """Read `<file>:<line> <severity>: <text>`; any other *line* is the claim, with the lowest severity.
+
+        *position* and *review_key*, which tells the workspace's reviews apart, make its id unique and stable.
+        """
+        digest = hashlib.sha256(json.dumps([review_key, position, line]).encode()).hexdigest()
+        unknown_to_lines = {"id": digest[:_FINDING_ID_LENGTH], "failing_scenario": None, "fix": None}
+        return cls.model_validate(unknown_to_lines | _finding_line_parts(line))
+
+    @property
+    def text(self) -> str:
+        """The whole finding for an agent, without its id; one read from a line is that line with today's name of its severity."""
+        if not self.file:
+            return self.claim
+        place = self.file if self.line is None else f"{self.file}:{self.line}"
+        scenario = f"\nFailing scenario: {self.failing_scenario}" if self.failing_scenario else ""
+        fix = f"\nFix: {self.fix}" if self.fix else ""
+        return f"{place} {self.severity}: {self.claim}{scenario}{fix}"
+
+
 class WorkspaceReview(BaseModel):
-    """The workspace's review; `has_brief` when it was given the agent's brief."""
+    """The workspace's review: running, or done with its verdict and findings.
+
+    - `failure`: why a done review failed; nothing was judged then, so it has no verdict and no findings
+    - `has_brief`: the agent's brief went with it
+    """
 
     state: Literal["running", "done"]
     verdict: Literal["approve", "changes"] | None
-    findings: list[str]
+    findings: list[WorkspaceFinding]
+    failure: str | None = None
     has_brief: bool
+    # The git tree a done review judged, None from an older factory. Not in the docstring: the browser gets that, not the field
+    reviewed_tree: str | None = Field(default=None, exclude=True)
+    # What the reviewer said of the earlier findings. The browser gets it with the rounds
+    earlier: list[EarlierFinding] = Field(default=[], exclude=True)
+
+    @classmethod
+    def of(cls, review: WorkspaceReviewRunning | WorkspaceReviewDone) -> Self:
+        """The factory's *review*; the lines of an older release are read into findings."""
+        has_brief = review.brief is not None
+        if review.state == "running":
+            return cls(state="running", verdict=None, findings=[], has_brief=has_brief)
+        done = {"state": "done", "has_brief": has_brief, "reviewed_tree": review.reviewed_tree}
+        if review.failure is not None:
+            return cls.model_validate(done | {"verdict": None, "findings": [], "failure": review.failure})
+        if review.typed_findings is None:
+            # The agent writes a brief per review, so it tells them apart where the round's number is unknown.
+            review_key = review.brief or ""
+            findings = [WorkspaceFinding.of_line(line, position, review_key) for position, line in enumerate(review.findings, 1)]
+        else:
+            findings = [WorkspaceFinding.model_validate(finding.model_dump()) for finding in review.typed_findings]
+        return cls.model_validate(done | {"verdict": review.verdict, "findings": findings, "earlier": review.earlier or []})
 
 
-class WorkspaceFixTask(BaseModel):
-    """The factory task that repairs the target after a failed full run."""
-
-    id: str
-    title: str
-
-
-class WorkspaceFullRun(BaseModel):
-    """The full gates on the landed commit.
-
-    - `state`: `failed` when a gate failed, `error` when the run itself broke, which starts no fix task
-    - `failing`: the failed gate's command or what broke
-    - `proof`: the id of the factory's gate proof
-    """
-
-    state: Literal["running", "passed", "failed", "error"]
-    failing: str | None
-    fix_task: WorkspaceFixTask | None
-    proof: str | None = None
-
-
-class GateTests(BaseModel):
-    """How far the running gate is; `unit` is what it counts, `%` when it tells only a share."""
-
-    done: int
-    total: int
-    unit: str
-
-
-class GateProgress(BaseModel):
-    """How far the gates of a landing or full run are.
-
-    - `gates`: all of them as command lines, in the order they run; the first `finished` ones are done
-    - `started_at`: when the next one started, None while it waits
-    - `usual_ms`: how long each usually takes, None when unknown
-    - `took_ms`: how long each finished one took, None when unknown
-    - `status`: what the landing does while no gate runs
-    """
-
-    model_config = ConfigDict(validate_by_name=True, validate_by_alias=True, serialize_by_alias=False)
-
-    gates: list[str]
-    finished: int
-    started_at: str | None = Field(validation_alias="startedAt")
-    usual_ms: list[float | None] = Field(validation_alias="usualMs")
-    took_ms: list[float | None] = Field(validation_alias="tookMs")
-    tests: GateTests | None
-    status: str | None
-
-
-class WorkspaceBase(BaseModel):
-    """What every model of a workspace shares; `path` is None once it is released."""
-
-    id: str
-    title: str
-    repo: str
-    branch: str
-    target: str
-    path: str | None
-    state: WorkspaceState
-    behind: int
-    # None for a workspace an older factory release opened.
-    start_commit: str | None = None
-    last_land: WorkspaceLanding | None
-    review: WorkspaceReview | None
-    full_run: WorkspaceFullRun | None = None
-
-
-class Workspace(WorkspaceBase):
-    """A workspace as the factory reports it."""
-
-    conflict: RecordedConflict | None
-
-
-class WorkspaceTargets(BaseModel):
-    """The branches a workspace can fork from and land on; `current` is the checkout's own, preselected.
-
-    `no_worktree` says why a session gets none: no committed `factory.yaml`, or one with `worktree: false`.
-    """
-
-    model_config = ConfigDict(validate_by_name=True, validate_by_alias=True, serialize_by_alias=False)
-
-    current: str | None
-    branches: list[str]
-    no_worktree: Literal["unconfigured", "off"] | None = Field(default=None, validation_alias="noWorktree")
+def _finding_line_parts(line: str) -> dict[str, str | None]:
+    """The fields a finding's *line* holds; one of another form is the claim as a whole."""
+    unfit = {"file": "", "line": None, "severity": SEVERITIES[-1], "claim": line}
+    match = _FINDING_LINE.fullmatch(line)
+    if match is None:
+        return unfit
+    try:
+        return match.groupdict() | {"severity": read_severity(match["severity"])}
+    except ValueError:
+        return unfit
 
 
 async def list_targets(repo: Path) -> WorkspaceTargets:
-    targets = await _call("workspaces.targets", {"repo": str(repo)})
-    try:
-        return WorkspaceTargets.model_validate(targets)
-    except ValidationError as exc:
-        raise UpstreamContractError(f"The factory answered targets of an unknown shape: {exc}") from exc
+    return factory_cli.validated(WorkspaceTargets, await _call("workspaces.targets", {"repo": str(repo)}))
 
 
 async def open_workspace(
@@ -188,7 +194,7 @@ async def open_workspace(
     params |= {"from": earlier_id} if earlier_id else {}
     asked_at = time.monotonic()
     view = await _call("workspaces.open", params)
-    workspace = _workspace(view)
+    workspace = factory_cli.validated(Workspace, view)
     sources = await asyncio.to_thread(_answer_sources, workspace.id)
     if sources is not None and _is_still_answered_by(sources, view):
         _remember(_RememberedWorkspace(workspace, sources, asked_at))
@@ -197,25 +203,31 @@ async def open_workspace(
 
 async def list_workspaces() -> list[Workspace]:
     """Every workspace that has not ended."""
-    answer = await _call("workspaces.list", {})
-    try:
-        return [_workspace(view) for view in answer["workspaces"]]
-    except (KeyError, TypeError) as exc:
-        raise UpstreamContractError(f"The factory answered a workspace list of an unknown shape: {exc!r}") from exc
+    return factory_cli.validated(WorkspacesListAnswer, await _call("workspaces.list", {})).workspaces
 
 
 async def sync_workspace(workspace_id: str) -> RecordedConflict | None:
     """Merge the target into the worktree and return the conflict that is left."""
-    sync = await _call("workspaces.sync", {"id": workspace_id})
-    try:
-        return _recorded_conflict(sync.get("conflict"))
-    except (AttributeError, ValidationError) as exc:
-        raise UpstreamContractError(f"The factory answered a sync of an unknown shape: {exc}") from exc
+    return factory_cli.validated(WorkspaceSync, await _call("workspaces.sync", {"id": workspace_id})).conflict
 
 
-async def start_review(workspace_id: str, brief: str) -> Workspace:
-    """Start a review with the agent's *brief*; the answer is not `reviewing` when the last approval still holds."""
-    return _workspace(await _call("workspaces.review", {"id": workspace_id, "brief": brief}))
+async def start_review(workspace_id: str, brief: str, earlier: list[FindingToSettle]) -> Workspace:
+    """Start a review with the agent's *brief* and the *earlier* findings.
+
+    The answer is not `reviewing` when the last approval still holds.
+    """
+    params: dict[str, Any] = {"id": workspace_id, "brief": brief}
+    if earlier:  # an older release refuses the parameter
+        params["earlier"] = [_finding_to_settle_param(each) for each in earlier]
+    return factory_cli.validated(Workspace, await _call("workspaces.review", params))
+
+
+def _finding_to_settle_param(to_settle: FindingToSettle) -> dict[str, Any]:
+    """*to_settle* in the factory's shape, where `unchanged` is the one field that is left out instead of null."""
+    param = to_settle.model_dump(mode="json")
+    if to_settle.finding.unchanged is None:
+        del param["finding"]["unchanged"]
+    return param
 
 
 async def store_changelog(workspace_id: str, *, text: str | None = None, author_thread_id: str | None = None) -> None:
@@ -228,16 +240,16 @@ async def store_changelog(workspace_id: str, *, text: str | None = None, author_
 async def land_workspace(workspace_id: str, *, skips_gates: bool) -> Workspace:
     """Start the landing; `FactoryBusy`, with nothing changed, while a session's turn runs in the worktree."""
     params = {"id": workspace_id} | ({"skipGates": True} if skips_gates else {})
-    return _workspace(await _call("workspaces.land", params))
+    return factory_cli.validated(Workspace, await _call("workspaces.land", params))
 
 
 async def rename_workspace(workspace_id: str, branch: str) -> Workspace:
-    return _workspace(await _call("workspaces.rename", {"id": workspace_id, "branch": branch}))
+    return factory_cli.validated(Workspace, await _call("workspaces.rename", {"id": workspace_id, "branch": branch}))
 
 
 async def release_workspace(workspace_id: str) -> Workspace:
     """End the workspace; its work stays on its branch."""
-    return _workspace(await _call("workspaces.release", {"id": workspace_id}))
+    return factory_cli.validated(Workspace, await _call("workspaces.release", {"id": workspace_id}))
 
 
 async def report_moved_target(repo: str, target: str) -> None:
@@ -283,7 +295,7 @@ async def get_workspace(workspace_id: str) -> Workspace:
     remembered = _remembered_workspaces.pop(workspace_id, None)
     if sources is None or remembered is None or not remembered.holds(sources):
         asked_at = time.monotonic()
-        workspace = _workspace(await _call("workspaces.get", {"id": workspace_id}))
+        workspace = factory_cli.validated(Workspace, await _call("workspaces.get", {"id": workspace_id}))
         if sources is None:
             return workspace
         remembered = _RememberedWorkspace(workspace, sources, asked_at)
@@ -291,7 +303,7 @@ async def get_workspace(workspace_id: str) -> Workspace:
     return remembered.workspace
 
 
-def gate_progress(workspace: WorkspaceBase) -> GateProgress | None:
+def gate_progress(workspace: Workspace | WorkspaceBase) -> GateProgress | None:
     """How far the gates of *workspace*'s landing or full run are; None while neither runs or nothing is known."""
     full_run = workspace.full_run
     if workspace.state == "landing":
@@ -351,46 +363,3 @@ async def _call(action: str, params: dict[str, Any]) -> Any:  # noqa: ANN401 - t
             case "refused" if exc.detail and "noWorktree" in exc.detail:
                 raise NoWorktreeHere(exc.code, exc.message, exc.detail) from exc
         raise
-
-
-def _workspace(view: dict[str, Any]) -> Workspace:
-    try:
-        last_land = view["lastLand"]
-        review = view["review"]
-        full_run = view.get("fullRun")
-        return Workspace(
-            id=view["id"],
-            title=view["title"],
-            repo=view["repo"],
-            branch=view["branch"],
-            target=view["target"],
-            path=view["path"],
-            state=view["state"],
-            behind=view["behind"],
-            start_commit=view.get("startCommit"),
-            conflict=_recorded_conflict(view["conflict"]),
-            last_land=None if last_land is None else WorkspaceLanding(
-                ok=last_land["ok"],
-                commit=last_land.get("commit"),
-                reason=last_land.get("reason"),
-                detail=last_land.get("detail"),
-            ),
-            review=None if review is None else WorkspaceReview(
-                state=review["state"],
-                verdict=review.get("verdict"),
-                findings=review.get("findings", []),
-                has_brief=review.get("brief") is not None,
-            ),
-            full_run=None if full_run is None else WorkspaceFullRun(
-                state=full_run["state"],
-                failing=full_run["failing"],
-                fix_task=full_run["fixTask"],
-                proof=full_run.get("proof"),
-            ),
-        )
-    except (KeyError, TypeError, ValidationError) as exc:
-        raise UpstreamContractError(f"The factory answered a workspace of an unknown shape: {exc}") from exc
-
-
-def _recorded_conflict(conflict: dict[str, Any] | None) -> RecordedConflict | None:
-    return None if conflict is None else RecordedConflict.model_validate(conflict)

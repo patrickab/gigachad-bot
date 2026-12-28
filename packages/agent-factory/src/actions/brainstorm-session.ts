@@ -29,7 +29,7 @@ import { realpath } from "node:fs/promises";
 import { fenced } from "../views/cards.ts";
 import { BRAINSTORM_DIFF, card, type FactoryCard } from "../base/card.ts";
 import { BRAINSTORM_RECORDS, type BrainstormRecordName } from "../answers.ts";
-import { approvingBrainstorm, brainstormSession, markBrainstormSession, openBrainstorm, sessionsOf, type Brainstorm, type BrainstormRoleName } from "../plan/brainstorm.ts";
+import { approvingBrainstorm, brainstormSession, markBrainstormSession, openBrainstorm, recordDataSchema, sessionsOf, type Brainstorm, type BrainstormRoleName } from "../plan/brainstorm.ts";
 import { withLinksChanged } from "../plan/link-changes.ts";
 import { approvalPlanName, requireSpecificationEditable, startApprovedPlan } from "../plan/plan-approval.ts";
 import { checkedOutBranch } from "../base/git.ts";
@@ -129,7 +129,7 @@ function withApproval(brainstorm: Brainstorm, origin: string, tool: BrainstormTo
     description: `${tool.description}\n${READING_NOTE}`,
     parameters: {
       ...parameters,
-      properties: { ...parameters.properties, id: { type: "string", description: ID_DESCRIPTION }, data: { type: "object", description: DATA_DESCRIPTION } },
+      properties: { ...parameters.properties, id: { type: "string", description: ID_DESCRIPTION }, data: recordDataSchema(DATA_DESCRIPTION) },
     },
     async execute(...args: Parameters<BrainstormTool["execute"]>) {
       const { record, op, id, data } = args[1] as ToolParams;

@@ -41,7 +41,7 @@ function waveOf(id: string, { events = [], ended = 60, isAtRest = true, declared
 }
 
 function factsOf(coveredWaves: string[], spans: RuntimeSpan[], gates: GateFact[]): RunFacts {
-  return { coveredWaves, spans, gates, launches: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], commands: [], agentReadings: [], machineSamples: [] };
+  return { coveredWaves, spans, gates, launches: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [] };
 }
 
 /** `[cause, count, minutes]` of the one wave's figures. */

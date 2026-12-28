@@ -61,7 +61,7 @@ flowchart TB
 | Goals, the specifications of a plan | the repository's brainstorm, `<root>/<repo>/brainstorm/` |
 | Contracts, the interfaces that tasks and waves agree on | the plan's store, `<root>/<repo>/<plan>/run/contract/` |
 | Task requests | the wave's log, `wave.jsonl` in the wave's home below the plan's store |
-| Handoff notes, the end of a coder's report: what changed and was achieved, what later tasks should know, and whether it leaves something open (`Open points: none`: once the orchestrator called its plan complete, such a handoff wakes it no more). Whoever reviews the task's change in full gets it too, and judges by its figures whether an improvement is worth its complexity | the coder's thread in the Pi engine, which `sessions/thread.json` in the wave's home names |
+| Handoff notes, what a coder hands over with `coder_done`: what changed and was achieved, what later tasks should know, what became of the findings it was given, and whether it leaves something open (without open points, unfinished work or a finding not fixed it wakes the orchestrator no more once that called its plan complete). A task of an older release has only its last message, which counts as leaving something open. Whoever reviews the task's change in full gets it too, and judges by its figures whether an improvement is worth its complexity | the task's log, as `factory-hand-over` entries |
 
 **A wave is its finished tasks together.** Coders execute them in parallel. The result is reviewed and tested as a whole, fixed until it passes, then merged. How many fixes the factory tries by itself, and who decides then: [planning](.docs/planning.md#a-wave-from-start-to-merge).
 
@@ -89,6 +89,7 @@ Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and th
 |---|---|
 | **task** | Driven by a detached runner; role `coder` (default) or `documenter`; outside a wave it merges when its agent ends, unreviewed |
 | **round** | A coder turn; in a wave, then gates and, with `review: true`, the reviewer; a failed round returns to the coder, up to `maxRounds` (`conflict` rounds have their own limit); a changed code file without a header comment returns it once per task (the `map` round, not counted), stale notes and overviews never do; `outputStopTokens` blocks it |
+| **disputed finding** | A rejecting finding whoever fixes rejected and the reviewer keeps open: the wave's orchestrator rules on it once, before the verdict takes effect. Waived it is closed for good, and a review left without a rejecting finding counts as an approval, its recorded verdict unchanged; upheld it goes back with the ruling's reason. Without an orchestrator or a ruling the rejection stands |
 | **gates** | The `factory.yaml` commands a landing must pass |
 | **wave** | Tasks on the central branch `<target>-<tag with / as ->`, started once its upstreams are built, reviewed and landed by the runner as one merge commit; after an approval its review judges only what changed since; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
 | **plan, specification** | A plan is approved in the brainstorm; each specification is one wave's goal, built on the plan's central branch. A multi-repository plan lands once every specification is merged |
@@ -275,7 +276,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 | `<home>/agents.yaml` | per-machine `agents` override |
 | `<home>/core-budget/` | the core budget's bookings, held and waiting, and the recorded sizes of commands |
 | `<home>/gate-progress/<id>.json` | how far the gates of a running landing (workspace id) or full run (proof id) are; removed at its end, what a killed run left after a week |
-| `<home>/run-facts/` | what runs recorded for the statistics: launches, spans, gates, provider events, orchestrator turns; `machine/` the machine facts (below) |
+| `<home>/run-facts/` | what runs recorded for the statistics: launches, spans, gates, provider events, orchestrator turns, hand-overs; `machine/` the machine facts (below) |
 | `<home>/repos/`, `releases/` | registered repositories; releases (`current`, previous; `users/<commit>/<pid>` marks a process that loaded the plugin from one) |
 | `<root>/<repo>/` (map store) | its map; per plan `owner-notes.md` (appended once per wave at landing) and `run/` (`plan.jsonl`, `plan.fold`, `contract/`, `report.md`) |
 | `<root>/<repo>/<plan>/run/waves/<tag>/<id 8>/` | a wave's home: `wave.jsonl`, `.fold`, `orchestrator/`, `reviews/`, `sessions/` |
@@ -291,6 +292,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 - `machine`, per machine in the window `from`/`to` (default: the wave's time, else the last 7 days): usage per command, role, task and wave, stalled shares, pressure over time, the sampler's own CPU
   - A gate step that ran only a change's own tests is a command of its own, `FACTORY_OWN_TESTS=1 <command>`, here and in the plan report
 - `summary`, over all waves only: what stands out in the last 7 days against the 28 before, in words, by the fixed rules of `src/stats/insights-summary.ts`; it states comparisons, never causes
+- `handOvers`, per role and path (a JSON text or a tool call): the turns that expected or allowed a hand-over and what went wrong with them; null when unknown, agents of no wave count over all waves only
 - `taskTimes`, per task of the scope: time queued, in the model, tools, tests and review, its rounds, CPU time and cost of the discarded ones
 - `measures`, per wave of the scope: time from its orchestrator's start to its merge, with and without waiting for earlier waves, its releases and coder models, cost, wake-ups by reason and reviews by scope
 - `comparison`, only with `split` (a time or a factory release) and over all waves: these figures of the merged waves before and after it, per set of coder models; waves on both sides are left out
@@ -303,16 +305,18 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 `defaults.yaml`'s `agents` sets the extensions every agent's Pi loads and per role the extension tools, hidden tools and prompt fragments; `<home>/agents.yaml` replaces each key it sets whole.
 
 **What defines an agent**:
-- `agents/<role>.md` at the repository's root: its general prompt and built-in tools, usable without the factory, so it names nothing of the factory
-- `protocol/<role>.md`: what the factory adds to that prompt, read as its continuation; the coder's and documenter's is in `src/agents/prompts.ts`. `protocol/goal-links.md` and `protocol/read-only-shell.md` are shared by several roles
-- Its row of `ROLES` (`src/agents/agent-roles.ts`): the factory tools it sees
-- The TypeScript schema beside the code that takes the answer: its answer format
+- `agents/<role>.md` at the repository's root: its general prompt and built-in tools. It names nothing of the factory and lacks the rules the role shares with others, so a run with the definition alone goes without them
+- `protocol/<role>.md`: what the factory adds for this role alone, read as the definition's continuation; the documenter has none. The fast lane gets `protocol/fast-lane.md` in place of both
+- `protocol/<concern>.md`: a rule several roles are given, in one file
+- Its row of `ROLES` (`src/agents/agent-roles.ts`): which of these files it gets, in which order, and the factory tools it sees
+- `src/agents/prompts.ts`: reads each file as one constant and holds text itself only where code needs the value
+- `agents/contracts/` at the repository's root: what a role hands over with, one contract per file. Each is a tool of the tool server; what only the receiver can check is a check in the receiver's module, mapped by contract name in `src/actions/hand-over-tool.ts` and passed by the launch as `handOver.check` (else a text answer goes unchecked), the stored hand-over in `src/agents/hand-over.ts`
 - What a thread starts with: `src/agents/thread-agent.ts`
 
 The **tool server** (one per machine, on demand) serves a run's token only its granted tools, each call in a child `src/agent-call.ts`. Only `factory_message` runs in the server itself, the one holder of the message pools (`src/agents/message-host.ts`); every other process uses `src/agents/message-client.ts`. Orchestrator and coder threads resume across turns; others end revoked.
 
 **Coder threads**:
-- `agents/coder.md` and `agents/documenter.md` at the repository's root hold their general rules and built-in tools; a rule both share stands in both files with the same words, because the format has no include
+- `agents/coder.md` and `agents/documenter.md` at the repository's root hold what is special to each and their built-in tools; what both are told stands in `protocol/task-agent.md`, what the fast lane is told too in `protocol/every-task.md`
 - `harnesses` in `agents.yaml` (tier → harness; the Pi engine serves `pi-bare` only)
 - The task runner steers the thread through harness-bridge run hooks: a write outside the worktree is denied, between steps it syncs the target and tells the output limits' report or stop, at a run end it runs the round's pipeline
 - The coder asks and tells its partner with `factory_message`; the runner fetches the coder's messages itself and pauses the task on a question without a `default` ([A coder's messages](.docs/planning.md#a-coders-messages))

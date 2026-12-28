@@ -1,11 +1,11 @@
 // The way of a workspace's work into its target as a chain of steps: Review and Fix, as many rounds as it took, Merge, Full run.
+import { SEVERITIES } from "@/lib/domain/severities"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { LANDING_FAILURES } from "./threadWorkspace"
 import { clockLabel, progressLabel } from "./WorkspaceProgress"
 
 export type ReviewRound = ThreadWorkspace["review_rounds"][number]
 export type ReviewFinding = ReviewRound["findings"][number]
-export type Severity = NonNullable<ReviewFinding["severity"]>
 
 /** `running` is an agent at work, `merging` gates and the merge itself, `failed` needs the user. */
 export type StepState = "waiting" | "running" | "merging" | "done" | "failed"
@@ -18,46 +18,55 @@ interface StepBase {
   note: string
   took: string | null
 }
-export interface RoundStep extends StepBase { kind: "review" | "fix"; round: ReviewRound }
+export interface RoundStep extends StepBase {
+  kind: "review" | "fix"
+  round: ReviewRound
+  /** The findings that wait for the user's decision; none once the round is over. */
+  undecidedIds: string[]
+}
 export interface OtherStep extends StepBase { kind: "next-review" | "merge" | "full-run" }
 export type WorkspaceStep = RoundStep | OtherStep
 
 const SHORT_COMMIT_LENGTH = 7
-export const SEVERITIES: readonly Severity[] = ["blocker", "major", "minor"]
 
 function tookBetween(start: string | null | undefined, end: string | null | undefined): string | null {
   return start && end ? clockLabel(Date.parse(end) - Date.parse(start)) : null
 }
 
-function reviewNote({ state, verdict, findings }: ReviewRound): string {
+function reviewNote({ state, verdict, findings }: ReviewRound, needsDecision: boolean): string {
   if (state === "running") return ""
   if (state === "failed") return "Could not run"
   const counts = SEVERITIES.flatMap((severity) => {
     const count = findings.filter((finding) => finding.severity === severity).length
     return count > 0 ? [`${count} ${severity}`] : []
   })
-  const unrated = findings.filter((finding) => finding.severity === null).length
-  if (unrated > 0) counts.push(`${unrated} ${counts.length > 0 ? "other" : unrated === 1 ? "finding" : "findings"}`)
   if (verdict === "approve") return ["Approved", ...counts].join(", ")
+  if (needsDecision) counts.push("needs your decision")
   return counts.join(", ") || "Changes requested"
 }
 
-function fixNote({ fix }: ReviewRound): string {
+const ANSWER_NAMES = [["fixed", "fixed"], ["rejected", "rejected"], ["left_open", "open"]] as const
+
+function fixNote({ fix, findings }: ReviewRound): string {
   if (!fix) return ""
-  const fixed = fix.outcomes.filter((outcome) => outcome.is_fixed).length
-  const rejected = fix.outcomes.length - fixed
-  return [fixed > 0 && `${fixed} fixed`, rejected > 0 && `${rejected} rejected`].filter(Boolean).join(", ")
+  const counts = ANSWER_NAMES.flatMap(([answer, name]) => {
+    const count = findings.filter((finding) => finding.answer === answer).length
+    return count > 0 ? [`${count} ${name}`] : []
+  })
+  return counts.join(", ")
 }
 
+/** `isFollowedByNextStep`: a later review or the merge came after the round, so neither its fix nor a decision on it is awaited any more. */
 function roundSteps(round: ReviewRound, isFollowedByNextStep: boolean, isAgentWorking: boolean): RoundStep[] {
+  const undecidedIds = isFollowedByNextStep ? [] : round.findings.filter((finding) => finding.is_disputed).map(({ id }) => id)
   const review: RoundStep = {
-    key: `review-${round.number}`, kind: "review", name: "Review", round, note: reviewNote(round), took: tookBetween(round.started_at, round.ended_at),
+    key: `review-${round.number}`, kind: "review", name: "Review", round, undecidedIds, note: reviewNote(round, undecidedIds.length > 0), took: tookBetween(round.started_at, round.ended_at),
     state: round.state === "failed" ? "failed" : round.state,
   }
   const needsFix = round.state === "done" && round.verdict === "changes"
   if (!needsFix && !round.fix) return [review]
   const state = round.fix || isFollowedByNextStep ? "done" : isAgentWorking ? "running" : "waiting"
-  return [review, { key: `fix-${round.number}`, kind: "fix", name: "Fix", round, state, note: fixNote(round), took: tookBetween(round.ended_at, round.fixed_at) }]
+  return [review, { key: `fix-${round.number}`, kind: "fix", name: "Fix", round, undecidedIds, state, note: fixNote(round), took: tookBetween(round.ended_at, round.fixed_at) }]
 }
 
 function mergeState(workspace: ThreadWorkspace): Pick<OtherStep, "state" | "note"> {

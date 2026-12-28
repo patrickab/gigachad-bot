@@ -21,6 +21,7 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`pi_pastes.py`](threads/pi_pastes.py.md)                                 | Stores videos pasted into an agent chat inside the session's folder so the agent can look at them |
 | [`pyproject.toml`](threads/pyproject.toml.md)                             | ? |
 | [`repository_index.py`](threads/repository_index.py.md)                   | Keeps the list of folders on the host where a coding session may start. |
+| [`review_translations.py`](threads/review_translations.py.md)             | A review's findings in plain language for the user, by the cheap model (contract finding-translation). |
 | [`scheduled_tasks.py`](threads/scheduled_tasks.py.md)                     | Scheduled tasks: prompts that go to an agent thread on a cron schedule, at an interval or once. |
 | [`secret_allow_list.py`](threads/secret_allow_list.py.md)                 | The owner's file of secrets that agents' tools may use by name without asking; an edit applies at once. |
 | [`spare_threads.py`](threads/spare_threads.py.md)                         | Threads prepared ahead of use, so a new thread need not wait for its worktree and its agent's process. |
@@ -38,7 +39,7 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`workbench_chats.py`](threads/workbench_chats.py.md)                     | The agent chats beside a workbench file: opens, resumes and lists them, each an agent thread linked to its file. |
 | [`workspace_follow_up_store.py`](threads/workspace_follow_up_store.py.md) | Stores what the backend still has to do for a thread's workspace, and holds the locks its steps run under. |
 | [`workspace_follow_ups.py`](threads/workspace_follow_ups.py.md)           | Background rounds that finish reviews and merges of thread workspaces, follow targets and park unused ones. |
-| [`workspace_reviews.py`](threads/workspace_reviews.py.md)                 | Keeps every review round of a session's workspace, the agent's answer to its findings and a short summary of them |
+| [`workspace_reviews.py`](threads/workspace_reviews.py.md)                 | Keeps every review round of a session's workspace, what became of its findings and their plain-language version |
 
 ## Imports from
 
@@ -65,9 +66,9 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`ThreadImports`](threads/thread_imports.py.md#interface-ThreadImports) | class | ×5 | ×6 | The imports of every user; callers check ownership. | `src/lib/threads/thread_imports.py:60-93` |
 | [`ThreadNotOwned`](threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×9 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
 | [`is_foreign_thread`](threads/own_threads.py.md#interface-is_foreign_thread) | function | ×4 | ×4 | Whether this backend is a preview that did not create the thread; also when it cannot tell. | `src/lib/threads/own_threads.py:14-25` |
-| [`WorkspaceEnded`](threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×9 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:82-83` |
+| [`WorkspaceEnded`](threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×9 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:80-81` |
 | [`FollowUpPending`](threads/workspace_follow_up_store.py.md#interface-FollowUpPending) | class | ×2 | ×4 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/threads/workspace_follow_up_store.py:42-46` |
-| [`NoThreadWorkspace`](threads/thread_workspaces.py.md#interface-NoThreadWorkspace) | class | ×2 | ×6 | The thread works in no workspace. | `src/lib/threads/thread_workspaces.py:78-79` |
+| [`NoThreadWorkspace`](threads/thread_workspaces.py.md#interface-NoThreadWorkspace) | class | ×2 | ×6 | The thread works in no workspace. | `src/lib/threads/thread_workspaces.py:76-77` |
 | [`NoticeLevel`](threads/thread_tool_status.py.md#interface-NoticeLevel) | constant | ×2 | ×2 |  | `src/lib/threads/thread_tool_status.py:29` |
 | [`ScheduledTask`](threads/scheduled_tasks.py.md#interface-ScheduledTask) | class | ×2 | ×8 | `next_run_at` is None while the task is paused and once a single run is over. | `src/lib/threads/scheduled_tasks.py:97-104` |
 | [`ScheduledTasks`](threads/scheduled_tasks.py.md#interface-ScheduledTasks) | class | ×2 | ×5 |  | `src/lib/threads/scheduled_tasks.py:233-366` |
@@ -79,41 +80,41 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`ThreadUiParts`](threads/thread_ui_parts.py.md#interface-ThreadUiParts) | class | ×2 | ×4 | The parts of every thread; whether the user owns the thread is for the caller to check. | `src/lib/threads/thread_ui_parts.py:59-166` |
 | [`ToolNotice`](threads/thread_tool_status.py.md#interface-ToolNotice) | class | ×2 | ×2 |  | `src/lib/threads/thread_tool_status.py:41-47` |
 | [`UiPart`](threads/thread_ui_parts.py.md#interface-UiPart) | class | ×2 | ×2 |  | `src/lib/threads/thread_ui_parts.py:39-43` |
-| [`WorkspaceBusy`](threads/thread_workspaces.py.md#interface-WorkspaceBusy) | class | ×2 | ×4 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/threads/thread_workspaces.py:117-121` |
+| [`WorkspaceBusy`](threads/thread_workspaces.py.md#interface-WorkspaceBusy) | class | ×2 | ×4 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/threads/thread_workspaces.py:115-119` |
 | [`AgentRef`](threads/thread_configs.py.md#interface-AgentRef) | class | ×1 | ×2 | An agent in one version; None stands for whatever version is current. | `src/lib/threads/thread_configs.py:62-72` |
 | [`AllowListRefused`](threads/secret_allow_list.py.md#interface-AllowListRefused) | class | ×1 | ×2 | The allow-list file is shared with group or others, or holds a malformed line or a repeated name. | `src/lib/threads/secret_allow_list.py:20-21` |
-| [`AnswerRequest`](threads/decision_asks.py.md#interface-AnswerRequest) | class | ×1 | ×1 | Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer). | `src/lib/threads/decision_asks.py:129-141` |
-| [`Ask`](threads/decision_asks.py.md#interface-Ask) | class | ×1 | ×7 |  | `src/lib/threads/decision_asks.py:150-161` |
+| [`AnswerRequest`](threads/decision_asks.py.md#interface-AnswerRequest) | class | ×1 | ×1 | Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer). | `src/lib/threads/decision_asks.py:130-142` |
+| [`Ask`](threads/decision_asks.py.md#interface-Ask) | class | ×1 | ×7 |  | `src/lib/threads/decision_asks.py:151-162` |
 | [`ChatFileNotFound`](threads/workbench_chats.py.md#interface-ChatFileNotFound) | class | ×1 | ×1 | No file or stored canvas lives at the path. | `src/lib/threads/workbench_chats.py:40-41` |
 | [`ChatList`](threads/workbench_chats.py.md#interface-ChatList) | class | ×1 | ×1 | The file's link, and those of its threads that still exist and are not archived, in link order. | `src/lib/threads/workbench_chats.py:75-79` |
 | [`ChatThreadNotFound`](threads/workbench_chats.py.md#interface-ChatThreadNotFound) | class | ×1 | ×1 | The thread asked for by id is not the user's, or the engine lost it. | `src/lib/threads/workbench_chats.py:44-45` |
-| [`DecidedEntry`](threads/decision_asks.py.md#interface-DecidedEntry) | class | ×1 | ×5 |  | `src/lib/threads/decision_asks.py:195-202` |
+| [`DecidedEntry`](threads/decision_asks.py.md#interface-DecidedEntry) | class | ×1 | ×5 |  | `src/lib/threads/decision_asks.py:196-203` |
 | [`Deviations`](threads/thread_configs.py.md#interface-Deviations) | class | ×1 | ×1 | A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`. | `src/lib/threads/thread_configs.py:36-59` |
+| [`DisputeUndecided`](threads/workspace_reviews.py.md#interface-DisputeUndecided) | class | ×1 | ×1 | The user has not decided yet on rejections the reviewer did not accept; the message names their findings. | `src/lib/threads/workspace_reviews.py:47-54` |
 | [`DocumentChats`](threads/workbench_chats.py.md#interface-DocumentChats) | class | ×1 | ×3 | The chats of one user's workbench files. | `src/lib/threads/workbench_chats.py:92-185` |
-| [`FindingOutcome`](threads/workspace_reviews.py.md#interface-FindingOutcome) | class | ×1 | ×1 | How the agent fixed the finding of this number, or why it rejected it; findings count from 1. | `src/lib/threads/workspace_reviews.py:70-75` |
+| [`FixReport`](threads/workspace_reviews.py.md#interface-FixReport) | class | ×1 | ×1 | The agent's answers to all findings of a round, and what the user decided on any of them. | `src/lib/threads/workspace_reviews.py:75-80` |
 | [`LinkedSession`](threads/workbench_chats.py.md#interface-LinkedSession) | class | ×1 | ×1 | The threads of a file: the active one (null: a new one starts), all in the order they were linked, and in `moved` those… | `src/lib/threads/workbench_chats.py:48-54` |
 | [`MAX_REQUEST_TIMEOUT_SECONDS`](threads/thread_secrets.py.md#interface-MAX_REQUEST_TIMEOUT_SECONDS) | constant | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:31` |
-| [`MessageAlreadySent`](threads/thread_workspaces.py.md#interface-MessageAlreadySent) | class | ×1 | ×1 | The thread holds a message with this key: the send is a repeat and must change nothing. | `src/lib/threads/thread_workspaces.py:97-98` |
-| [`NewAsk`](threads/decision_asks.py.md#interface-NewAsk) | class | ×1 | ×1 |  | `src/lib/threads/decision_asks.py:102-126` |
-| [`NewDecided`](threads/decision_asks.py.md#interface-NewDecided) | class | ×1 | ×1 |  | `src/lib/threads/decision_asks.py:164-174` |
-| [`NoHeldMerge`](threads/thread_workspaces.py.md#interface-NoHeldMerge) | class | ×1 | ×1 | No review runs whose merge is on hold. | `src/lib/threads/thread_workspaces.py:148-155` |
-| [`NoMergePending`](threads/thread_workspaces.py.md#interface-NoMergePending) | class | ×1 | ×1 | No merge is to follow by itself, or it started already. | `src/lib/threads/thread_workspaces.py:141-145` |
-| [`NoReviewToAnswer`](threads/workspace_reviews.py.md#interface-NoReviewToAnswer) | class | ×1 | ×1 | The workspace has no ended review with findings, or not the ones the agent names. | `src/lib/threads/workspace_reviews.py:56-57` |
-| [`NotReading`](threads/thread_workspaces.py.md#interface-NotReading) | class | ×1 | ×1 | The agent asked for a worktree though it can change files where it is. | `src/lib/threads/thread_workspaces.py:101-107` |
+| [`MessageAlreadySent`](threads/thread_workspaces.py.md#interface-MessageAlreadySent) | class | ×1 | ×1 | The thread holds a message with this key: the send is a repeat and must change nothing. | `src/lib/threads/thread_workspaces.py:95-96` |
+| [`NewAsk`](threads/decision_asks.py.md#interface-NewAsk) | class | ×1 | ×1 |  | `src/lib/threads/decision_asks.py:103-127` |
+| [`NewDecided`](threads/decision_asks.py.md#interface-NewDecided) | class | ×1 | ×1 |  | `src/lib/threads/decision_asks.py:165-175` |
+| [`NoHeldMerge`](threads/thread_workspaces.py.md#interface-NoHeldMerge) | class | ×1 | ×1 | No review runs whose merge is on hold. | `src/lib/threads/thread_workspaces.py:146-153` |
+| [`NoMergePending`](threads/thread_workspaces.py.md#interface-NoMergePending) | class | ×1 | ×1 | No merge is to follow by itself, or it started already. | `src/lib/threads/thread_workspaces.py:139-143` |
+| [`NoReviewToAnswer`](threads/workspace_reviews.py.md#interface-NoReviewToAnswer) | class | ×1 | ×1 | The workspace has no ended review with findings, or not the ones the agent names. | `src/lib/threads/workspace_reviews.py:43-44` |
+| [`NotReading`](threads/thread_workspaces.py.md#interface-NotReading) | class | ×1 | ×1 | The agent asked for a worktree though it can change files where it is. | `src/lib/threads/thread_workspaces.py:99-105` |
 | [`OpenedChat`](threads/workbench_chats.py.md#interface-OpenedChat) | class | ×1 | ×1 | The opened chat of a file. Only a PDF has `pdf_text`, only LaTeX has `templates`, the folder of the template sets. | `src/lib/threads/workbench_chats.py:64-72` |
 | [`OutcomeState`](threads/thread_secrets.py.md#interface-OutcomeState) | constant | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:40` |
-| [`OverruleRequest`](threads/decision_asks.py.md#interface-OverruleRequest) | class | ×1 | ×1 |  | `src/lib/threads/decision_asks.py:177-185` |
+| [`OverruleRequest`](threads/decision_asks.py.md#interface-OverruleRequest) | class | ×1 | ×1 |  | `src/lib/threads/decision_asks.py:178-186` |
 | [`PROMPT_MAX_LENGTH`](threads/scheduled_tasks.py.md#interface-PROMPT_MAX_LENGTH) | constant | ×1 | ×1 |  | `src/lib/threads/scheduled_tasks.py:33` |
 | [`PathNotAllowed`](threads/workbench_chats.py.md#interface-PathNotAllowed) | class | ×1 | ×1 | The path lies outside the user's file roots. | `src/lib/threads/workbench_chats.py:36-37` |
 | [`ROLE_NAME_PATTERN`](threads/thread_configs.py.md#interface-ROLE_NAME_PATTERN) | constant | ×1 | ×1 |  | `src/lib/threads/thread_configs.py:24` |
-| [`ReviewFix`](threads/workspace_reviews.py.md#interface-ReviewFix) | class | ×1 | ×1 |  | `src/lib/threads/workspace_reviews.py:78-80` |
-| [`ReviewLimitReached`](threads/thread_workspaces.py.md#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/threads/thread_workspaces.py:132-138` |
+| [`ReviewLimitReached`](threads/thread_workspaces.py.md#interface-ReviewLimitReached) | class | ×1 | ×1 | The agent had its `MAX_REVIEWS` reviews since the user last had a say. | `src/lib/threads/thread_workspaces.py:130-136` |
 | [`RoleName`](threads/thread_configs.py.md#interface-RoleName) | constant | ×1 | ×1 |  | `src/lib/threads/thread_configs.py:25` |
 | [`Schedule`](threads/scheduled_tasks.py.md#interface-Schedule) | class | ×1 | ×2 | Exactly one of `cron`, `every_minutes` and `run_at`; a `run_at` without an offset is a wall time of `timezone`. | `src/lib/threads/scheduled_tasks.py:61-71` |
 | [`SecretHandleUnusable`](threads/thread_secrets.py.md#interface-SecretHandleUnusable) | class | ×1 | ×1 | The request holds no reference to fetch: still open, declined, or answered with a value. | `src/lib/threads/thread_secrets.py:47-48` |
 | [`SecretNameUnknown`](threads/secret_allow_list.py.md#interface-SecretNameUnknown) | class | ×1 | ×1 |  | `src/lib/threads/secret_allow_list.py:24-25` |
 | [`SecretRequest`](threads/thread_secrets.py.md#interface-SecretRequest) | class | ×1 | ×1 |  | `src/lib/threads/thread_secrets.py:60-64` |
-| [`SessionsAtWork`](threads/thread_workspaces.py.md#interface-SessionsAtWork) | class | ×1 | ×1 | Sessions work in the worktree that was to be released; the message names them. | `src/lib/threads/thread_workspaces.py:124-129` |
+| [`SessionsAtWork`](threads/thread_workspaces.py.md#interface-SessionsAtWork) | class | ×1 | ×1 | Sessions work in the worktree that was to be released; the message names them. | `src/lib/threads/thread_workspaces.py:122-127` |
 | [`StatusLine`](threads/thread_tool_status.py.md#interface-StatusLine) | class | ×1 | ×1 |  | `src/lib/threads/thread_tool_status.py:33-37` |
 | [`TITLE_MAX_LENGTH`](threads/scheduled_tasks.py.md#interface-TITLE_MAX_LENGTH) | constant | ×1 | ×1 |  | `src/lib/threads/scheduled_tasks.py:32` |
 | [`TaskNotFound`](threads/scheduled_tasks.py.md#interface-TaskNotFound) | class | ×1 | ×1 | The user has no such task. | `src/lib/threads/scheduled_tasks.py:53-54` |
@@ -122,9 +123,9 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`TaskRunning`](threads/scheduled_tasks.py.md#interface-TaskRunning) | class | ×1 | ×1 | The task's last run has not ended yet. | `src/lib/threads/scheduled_tasks.py:57-58` |
 | [`ThreadConfig`](threads/thread_configs.py.md#interface-ThreadConfig) | class | ×1 | ×3 | A thread's role (file `roles/&lt;role>.role.md`), its agent and its deviations. | `src/lib/threads/thread_configs.py:90-93` |
 | [`ThreadConfigs`](threads/thread_configs.py.md#interface-ThreadConfigs) | class | ×1 | ×3 | The configuration record of every thread; callers check ownership. | `src/lib/threads/thread_configs.py:96-163` |
-| [`ThreadWorkspace`](threads/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:184-204` |
+| [`ThreadWorkspace`](threads/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:182-204` |
 | [`canvas_key`](threads/workbench_chats.py.md#interface-canvas_key) | function | ×1 | ×1 | *path* as the key of a stored canvas, None when it is none. | `src/lib/threads/workbench_chats.py:188-194` |
-| [`decision_changes`](threads/decision_asks.py.md#interface-decision_changes) | function | ×1 | ×1 | The `DecisionList` of each change from now on, on any backend worker. | `src/lib/threads/decision_asks.py:273-275` |
+| [`decision_changes`](threads/decision_asks.py.md#interface-decision_changes) | function | ×1 | ×1 | The `DecisionList` of each change from now on, on any backend worker. | `src/lib/threads/decision_asks.py:274-276` |
 | [`thread_changes`](threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Yields the ids given to `announce_change` from now on, of every user and by any worker. | `src/lib/threads/thread_owners.py:84-87` |
 
 **`ThreadOwners`** · `src/lib/threads/thread_owners.py:108-238` · class · ×7 files · ×12 uses
@@ -159,7 +160,7 @@ def is_foreign_thread(thread_id: str) -> bool
 
 Whether this backend is a preview that did not create the thread; also when it cannot tell.
 
-**`WorkspaceEnded`** · `src/lib/threads/thread_workspaces.py:82-83` · class · ×3 files · ×9 uses
+**`WorkspaceEnded`** · `src/lib/threads/thread_workspaces.py:80-81` · class · ×3 files · ×9 uses
 
 ```python
 class WorkspaceEnded(Exception)
@@ -175,7 +176,7 @@ class FollowUpPending(Exception)
 
 The workspace has a pending follow-up: no review or landing starts until it is done.
 
-**`NoThreadWorkspace`** · `src/lib/threads/thread_workspaces.py:78-79` · class · ×2 files · ×6 uses
+**`NoThreadWorkspace`** · `src/lib/threads/thread_workspaces.py:76-77` · class · ×2 files · ×6 uses
 
 ```python
 class NoThreadWorkspace(Exception)
@@ -263,7 +264,7 @@ class ToolNotice
 class UiPart
 ```
 
-**`WorkspaceBusy`** · `src/lib/threads/thread_workspaces.py:117-121` · class · ×2 files · ×4 uses
+**`WorkspaceBusy`** · `src/lib/threads/thread_workspaces.py:115-119` · class · ×2 files · ×4 uses
 
 ```python
 class WorkspaceBusy(Exception)
@@ -287,7 +288,7 @@ class AllowListRefused(ValueError)
 
 The allow-list file is shared with group or others, or holds a malformed line or a repeated name.
 
-**`AnswerRequest`** · `src/lib/threads/decision_asks.py:129-141` · class · ×1 files · ×1 uses
+**`AnswerRequest`** · `src/lib/threads/decision_asks.py:130-142` · class · ×1 files · ×1 uses
 
 ```python
 class AnswerRequest(_Request)
@@ -295,7 +296,7 @@ class AnswerRequest(_Request)
 
 Exactly one of `option` (an index into the ask's options) or `text` (the owner's own answer).
 
-**`Ask`** · `src/lib/threads/decision_asks.py:150-161` · class · ×1 files · ×7 uses
+**`Ask`** · `src/lib/threads/decision_asks.py:151-162` · class · ×1 files · ×7 uses
 
 ```python
 class Ask(_Model)
@@ -325,7 +326,7 @@ class ChatThreadNotFound(Exception)
 
 The thread asked for by id is not the user's, or the engine lost it.
 
-**`DecidedEntry`** · `src/lib/threads/decision_asks.py:195-202` · class · ×1 files · ×5 uses
+**`DecidedEntry`** · `src/lib/threads/decision_asks.py:196-203` · class · ×1 files · ×5 uses
 
 ```python
 class DecidedEntry(_Model)
@@ -339,6 +340,14 @@ class Deviations(BaseModel)
 
 A thread's deviations from the places' defaults, a subset of harness-bridge's `ThreadDeviations`.
 
+**`DisputeUndecided`** · `src/lib/threads/workspace_reviews.py:47-54` · class · ×1 files · ×1 uses
+
+```python
+class DisputeUndecided(Exception)
+```
+
+The user has not decided yet on rejections the reviewer did not accept; the message names their findings.
+
 **`DocumentChats`** · `src/lib/threads/workbench_chats.py:92-185` · class · ×1 files · ×3 uses
 
 ```python
@@ -347,13 +356,13 @@ class DocumentChats
 
 The chats of one user's workbench files.
 
-**`FindingOutcome`** · `src/lib/threads/workspace_reviews.py:70-75` · class · ×1 files · ×1 uses
+**`FixReport`** · `src/lib/threads/workspace_reviews.py:75-80` · class · ×1 files · ×1 uses
 
 ```python
-class FindingOutcome(BaseModel)
+class FixReport(BaseModel)
 ```
 
-How the agent fixed the finding of this number, or why it rejected it; findings count from 1.
+The agent's answers to all findings of a round, and what the user decided on any of them.
 
 **`LinkedSession`** · `src/lib/threads/workbench_chats.py:48-54` · class · ×1 files · ×1 uses
 
@@ -370,7 +379,7 @@ still to be told the file's new path.
 MAX_REQUEST_TIMEOUT_SECONDS
 ```
 
-**`MessageAlreadySent`** · `src/lib/threads/thread_workspaces.py:97-98` · class · ×1 files · ×1 uses
+**`MessageAlreadySent`** · `src/lib/threads/thread_workspaces.py:95-96` · class · ×1 files · ×1 uses
 
 ```python
 class MessageAlreadySent(Exception)
@@ -378,19 +387,19 @@ class MessageAlreadySent(Exception)
 
 The thread holds a message with this key: the send is a repeat and must change nothing.
 
-**`NewAsk`** · `src/lib/threads/decision_asks.py:102-126` · class · ×1 files · ×1 uses
+**`NewAsk`** · `src/lib/threads/decision_asks.py:103-127` · class · ×1 files · ×1 uses
 
 ```python
 class NewAsk(_Request)
 ```
 
-**`NewDecided`** · `src/lib/threads/decision_asks.py:164-174` · class · ×1 files · ×1 uses
+**`NewDecided`** · `src/lib/threads/decision_asks.py:165-175` · class · ×1 files · ×1 uses
 
 ```python
 class NewDecided(_Request)
 ```
 
-**`NoHeldMerge`** · `src/lib/threads/thread_workspaces.py:148-155` · class · ×1 files · ×1 uses
+**`NoHeldMerge`** · `src/lib/threads/thread_workspaces.py:146-153` · class · ×1 files · ×1 uses
 
 ```python
 class NoHeldMerge(Exception)
@@ -398,7 +407,7 @@ class NoHeldMerge(Exception)
 
 No review runs whose merge is on hold.
 
-**`NoMergePending`** · `src/lib/threads/thread_workspaces.py:141-145` · class · ×1 files · ×1 uses
+**`NoMergePending`** · `src/lib/threads/thread_workspaces.py:139-143` · class · ×1 files · ×1 uses
 
 ```python
 class NoMergePending(Exception)
@@ -406,7 +415,7 @@ class NoMergePending(Exception)
 
 No merge is to follow by itself, or it started already.
 
-**`NoReviewToAnswer`** · `src/lib/threads/workspace_reviews.py:56-57` · class · ×1 files · ×1 uses
+**`NoReviewToAnswer`** · `src/lib/threads/workspace_reviews.py:43-44` · class · ×1 files · ×1 uses
 
 ```python
 class NoReviewToAnswer(Exception)
@@ -414,7 +423,7 @@ class NoReviewToAnswer(Exception)
 
 The workspace has no ended review with findings, or not the ones the agent names.
 
-**`NotReading`** · `src/lib/threads/thread_workspaces.py:101-107` · class · ×1 files · ×1 uses
+**`NotReading`** · `src/lib/threads/thread_workspaces.py:99-105` · class · ×1 files · ×1 uses
 
 ```python
 class NotReading(Exception)
@@ -436,7 +445,7 @@ The opened chat of a file. Only a PDF has `pdf_text`, only LaTeX has `templates`
 OutcomeState
 ```
 
-**`OverruleRequest`** · `src/lib/threads/decision_asks.py:177-185` · class · ×1 files · ×1 uses
+**`OverruleRequest`** · `src/lib/threads/decision_asks.py:178-186` · class · ×1 files · ×1 uses
 
 ```python
 class OverruleRequest(_Request)
@@ -462,13 +471,7 @@ The path lies outside the user's file roots.
 ROLE_NAME_PATTERN
 ```
 
-**`ReviewFix`** · `src/lib/threads/workspace_reviews.py:78-80` · class · ×1 files · ×1 uses
-
-```python
-class ReviewFix(BaseModel)
-```
-
-**`ReviewLimitReached`** · `src/lib/threads/thread_workspaces.py:132-138` · class · ×1 files · ×1 uses
+**`ReviewLimitReached`** · `src/lib/threads/thread_workspaces.py:130-136` · class · ×1 files · ×1 uses
 
 ```python
 class ReviewLimitReached(Exception)
@@ -512,7 +515,7 @@ class SecretNameUnknown(LookupError)
 class SecretRequest
 ```
 
-**`SessionsAtWork`** · `src/lib/threads/thread_workspaces.py:124-129` · class · ×1 files · ×1 uses
+**`SessionsAtWork`** · `src/lib/threads/thread_workspaces.py:122-127` · class · ×1 files · ×1 uses
 
 ```python
 class SessionsAtWork(Exception)
@@ -580,7 +583,7 @@ class ThreadConfigs
 
 The configuration record of every thread; callers check ownership.
 
-**`ThreadWorkspace`** · `src/lib/threads/thread_workspaces.py:184-204` · class · ×1 files · ×3 uses
+**`ThreadWorkspace`** · `src/lib/threads/thread_workspaces.py:182-204` · class · ×1 files · ×3 uses
 
 ```python
 class ThreadWorkspace(WorkspaceBase)
@@ -603,7 +606,7 @@ def canvas_key(path: str) -> str | None
 
 *path* as the key of a stored canvas, None when it is none.
 
-**`decision_changes`** · `src/lib/threads/decision_asks.py:273-275` · function · ×1 files · ×1 uses
+**`decision_changes`** · `src/lib/threads/decision_asks.py:274-276` · function · ×1 files · ×1 uses
 
 ```python
 def decision_changes(pool: ConnectionPool) -> AbstractAsyncContextManager[AsyncIterator[str]]

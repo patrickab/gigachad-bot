@@ -22,7 +22,7 @@ from psycopg_pool import ConnectionPool
 from pydantic import Field
 
 from lib.foundation.cron import Cron, CronInvalid
-from lib.model_access.genai_host import ContractModel
+from lib.foundation.upstream import ContractModel
 from lib.threads.engine import ModelRef
 from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners
 

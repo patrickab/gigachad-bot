@@ -14,6 +14,7 @@ Invariants:
 
 Facts:
 - Ideas, questions, decisions, plans and specifications stay in the slim answer with their texts, ended or not: only waves, tasks, agents, points and feedback move into parts
+- A work node of an ended plan that a node outside its part names in `after` or `waitsFor` stays in the slim answer's `work` too, with its holders below the plan
 - It cuts a finished answer, so it saves bytes and no computing
 
 ## Directory
@@ -33,12 +34,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`planDetails`](#interface-planDetails) | function | ×2 | ×2 | The parts of the ended plans among `planIds`. | `packages/agent-factory/src/views/brainstorm-settled.ts:137-141` |
-| [`slimAnswer`](#interface-slimAnswer) | function | ×2 | ×2 | The answer of `brainstorm.get` with `foldEnded`. | `packages/agent-factory/src/views/brainstorm-settled.ts:119-134` |
+| [`planDetails`](#interface-planDetails) | function | ×2 | ×2 | The parts of the ended plans among `planIds`. | `packages/agent-factory/src/views/brainstorm-settled.ts:138-142` |
+| [`slimAnswer`](#interface-slimAnswer) | function | ×2 | ×2 | The answer of `brainstorm.get` with `foldEnded`. | `packages/agent-factory/src/views/brainstorm-settled.ts:120-135` |
 
 <a id="interface-planDetails"></a>
 
-**`planDetails`** · `packages/agent-factory/src/views/brainstorm-settled.ts:137-141` · function · ×2 files · ×2 uses
+**`planDetails`** · `packages/agent-factory/src/views/brainstorm-settled.ts:138-142` · function · ×2 files · ×2 uses
 
 ```ts
 export function planDetails(answer: BrainstormAnswer, planIds: readonly string[]): BrainstormDetails["plans"]
@@ -48,7 +49,7 @@ The parts of the ended plans among `planIds`.
 
 <a id="interface-slimAnswer"></a>
 
-**`slimAnswer`** · `packages/agent-factory/src/views/brainstorm-settled.ts:119-134` · function · ×2 files · ×2 uses
+**`slimAnswer`** · `packages/agent-factory/src/views/brainstorm-settled.ts:120-135` · function · ×2 files · ×2 uses
 
 ```ts
 export function slimAnswer(answer: BrainstormAnswer): BrainstormSlimAnswer

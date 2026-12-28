@@ -1,0 +1,200 @@
+# `packages/agent-factory/src/agents/hand-over.ts`
+
+The hand-over an agent's turn expects and what the agent handed over, kept with its factory session, so that any…
+
+## Directory
+
+- [`packages/agent-factory/src/agents/`](../agents.md)
+
+## Imports
+
+- [`packages/agent-factory/src/agents/agent-contexts.ts`](agent-contexts.ts.md)
+- [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+
+## Imported by
+
+- [`packages/agent-factory/src/actions/hand-over-tool.ts`](../actions/hand-over-tool.ts.md)
+- [`packages/agent-factory/src/agents/role-child.ts`](role-child.ts.md)
+- [`packages/agent-factory/src/agents/scouts.ts`](scouts.ts.md)
+- [`packages/agent-factory/src/plan/architecture-result.ts`](../plan/architecture-result.ts.md)
+- [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
+- [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
+- [`packages/agent-factory/src/task/coder-hand-over.ts`](../task/coder-hand-over.ts.md)
+- [`packages/agent-factory/src/task/findings.ts`](../task/findings.ts.md)
+- [`packages/agent-factory/src/task/reviewer.ts`](../task/reviewer.ts.md)
+- [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
+- [`packages/agent-factory/src/wave/finding-rulings.ts`](../wave/finding-rulings.ts.md)
+- [`packages/agent-factory/src/wave/orchestration-closing.ts`](../wave/orchestration-closing.ts.md)
+- [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`checkOf`](#interface-checkOf) | function | ×8 | ×9 | `check` for any stored value: it gets the value of an older thread as the contract reads it now. | `packages/agent-factory/src/agents/hand-over.ts:38-40` |
+| [`HandOverId`](#interface-HandOverId) | type | ×4 | ×4 |  | `packages/agent-factory/src/agents/hand-over.ts:17` |
+| [`missingHandOverPrompt`](#interface-missingHandOverPrompt) | constant | ×3 | ×3 | Asks an agent that has the tool `name` for the hand-over its turn ended without. | `packages/agent-factory/src/agents/hand-over.ts:114` |
+| [`readHandOver`](#interface-readHandOver) | function | ×3 | ×3 | What the opened turn handed over. Repeatable, also by another process after a crash; marks nothing. | `packages/agent-factory/src/agents/hand-over.ts:100-107` |
+| [`takeHandOver`](#interface-takeHandOver) | function | ×3 | ×4 | Takes what the agent hands over: stores it when the opened turn expects `contract`, the value fits its schema and… | `packages/agent-factory/src/agents/hand-over.ts:140-161` |
+| [`HandOverCheck`](#interface-HandOverCheck) | type | ×2 | ×2 | What only the receiver can check: throws a `FactoryError` with the text the agent reads. Only reads, and may run… | `packages/agent-factory/src/agents/hand-over.ts:35` |
+| [`canHandOverAgain`](#interface-canHandOverAgain) | function | ×2 | ×2 | Whether the opened turn may still take a hand-over: its refusals have not reached the limit. | `packages/agent-factory/src/agents/hand-over.ts:89-92` |
+| [`handOverRefusals`](#interface-handOverRefusals) | function | ×2 | ×2 | How often the opened turn's calls were refused: `malformed` by the schema, `refused` by the check or the effect. | `packages/agent-factory/src/agents/hand-over.ts:130-134` |
+| [`isHandOverAskDue`](#interface-isHandOverAskDue) | constant | ×2 | ×2 | Whether a turn that ended by itself is asked for its hand-over: a required one that is missing, once. | `packages/agent-factory/src/agents/hand-over.ts:110-111` |
+| [`openHandOver`](#interface-openHandOver) | function | ×2 | ×4 | Before the turn is sent; null: it expects none. Replaces what an earlier turn of the session expected. | `packages/agent-factory/src/agents/hand-over.ts:95-97` |
+| [`HandOverOutcome`](#interface-HandOverOutcome) | type | ×1 | ×2 |  | `packages/agent-factory/src/agents/hand-over.ts:27-32` |
+| [`TurnHandOver`](#interface-TurnHandOver) | type | ×1 | ×1 | What one turn expects. A turn without one expects none. | `packages/agent-factory/src/agents/hand-over.ts:20-25` |
+| [`refuseHandOver`](#interface-refuseHandOver) | function | ×1 | ×1 | The accepted hand-over `id` could not be applied: counts as a refusal, once per id. False when the limit is reached. | `packages/agent-factory/src/agents/hand-over.ts:117-121` |
+| [`refuseTextAnswer`](#interface-refuseTextAnswer) | function | ×1 | ×1 | The opened turn's answer as a JSON text did not fit its contract: counts as a call the schema refused. | `packages/agent-factory/src/agents/hand-over.ts:124-127` |
+| [`MAX_HAND_OVER_REFUSALS`](#interface-MAX_HAND_OVER_REFUSALS) | constant | ×0 | ×0 | How many refusals one opened turn may take, whoever refused: the schema, the receiver's check or its effect. | `packages/agent-factory/src/agents/hand-over.ts:15` |
+
+<a id="interface-checkOf"></a>
+
+**`checkOf`** · `packages/agent-factory/src/agents/hand-over.ts:38-40` · function · ×8 files · ×9 uses
+
+```ts
+export function checkOf<T>(contract: AgentContract<T>, check: HandOverCheck<T>): HandOverCheck<unknown>
+```
+
+`check` for any stored value: it gets the value of an older thread as the contract reads it now.
+
+<a id="interface-HandOverId"></a>
+
+**`HandOverId`** · `packages/agent-factory/src/agents/hand-over.ts:17` · type · ×4 files · ×4 uses
+
+```ts
+export type HandOverId
+```
+
+<a id="interface-missingHandOverPrompt"></a>
+
+**`missingHandOverPrompt`** · `packages/agent-factory/src/agents/hand-over.ts:114` · constant · ×3 files · ×3 uses
+
+```ts
+export const missingHandOverPrompt
+```
+
+Asks an agent that has the tool `name` for the hand-over its turn ended without.
+
+<a id="interface-readHandOver"></a>
+
+**`readHandOver`** · `packages/agent-factory/src/agents/hand-over.ts:100-107` · function · ×3 files · ×3 uses
+
+```ts
+export async function readHandOver<T>(session: AgentSession, contract: AgentContract<T>): Promise<HandOverOutcome<T>>
+```
+
+What the opened turn handed over. Repeatable, also by another process after a crash; marks nothing.
+
+<a id="interface-takeHandOver"></a>
+
+**`takeHandOver`** · `packages/agent-factory/src/agents/hand-over.ts:140-161` · function · ×3 files · ×4 uses
+
+```ts
+export async function takeHandOver(
+  session: AgentSession,
+  contract: AgentContract<unknown>,
+  value: unknown,
+  check: (value: unknown, given: Json | null) => Awaitable<void>,
+): Promise<{ isAccepted: boolean; text: string }>
+```
+
+Takes what the agent hands over: stores it when the opened turn expects `contract`, the value fits its schema and
+`check` lets it pass. A refusal's text is for the agent; one of a call the turn does not expect counts nothing.
+
+<a id="interface-HandOverCheck"></a>
+
+**`HandOverCheck`** · `packages/agent-factory/src/agents/hand-over.ts:35` · type · ×2 files · ×2 uses
+
+```ts
+export type HandOverCheck<T>
+```
+
+What only the receiver can check: throws a `FactoryError` with the text the agent reads. Only reads, and may run several times.
+
+<a id="interface-canHandOverAgain"></a>
+
+**`canHandOverAgain`** · `packages/agent-factory/src/agents/hand-over.ts:89-92` · function · ×2 files · ×2 uses
+
+```ts
+export async function canHandOverAgain(session: AgentSession): Promise<boolean>
+```
+
+Whether the opened turn may still take a hand-over: its refusals have not reached the limit.
+
+<a id="interface-handOverRefusals"></a>
+
+**`handOverRefusals`** · `packages/agent-factory/src/agents/hand-over.ts:130-134` · function · ×2 files · ×2 uses
+
+```ts
+export async function handOverRefusals(session: AgentSession): Promise<{ malformed: number; refused: number }>
+```
+
+How often the opened turn's calls were refused: `malformed` by the schema, `refused` by the check or the effect.
+
+<a id="interface-isHandOverAskDue"></a>
+
+**`isHandOverAskDue`** · `packages/agent-factory/src/agents/hand-over.ts:110-111` · constant · ×2 files · ×2 uses
+
+```ts
+export const isHandOverAskDue
+```
+
+Whether a turn that ended by itself is asked for its hand-over: a required one that is missing, once.
+
+<a id="interface-openHandOver"></a>
+
+**`openHandOver`** · `packages/agent-factory/src/agents/hand-over.ts:95-97` · function · ×2 files · ×4 uses
+
+```ts
+export async function openHandOver(session: AgentSession, turn: TurnHandOver<unknown> | null): Promise<void>
+```
+
+Before the turn is sent; null: it expects none. Replaces what an earlier turn of the session expected.
+
+<a id="interface-HandOverOutcome"></a>
+
+**`HandOverOutcome`** · `packages/agent-factory/src/agents/hand-over.ts:27-32` · type · ×1 files · ×2 uses
+
+```ts
+export type HandOverOutcome<T>
+```
+
+<a id="interface-TurnHandOver"></a>
+
+**`TurnHandOver`** · `packages/agent-factory/src/agents/hand-over.ts:20-25` · type · ×1 files · ×1 uses
+
+```ts
+export type TurnHandOver<T>
+```
+
+What one turn expects. A turn without one expects none.
+
+<a id="interface-refuseHandOver"></a>
+
+**`refuseHandOver`** · `packages/agent-factory/src/agents/hand-over.ts:117-121` · function · ×1 files · ×1 uses
+
+```ts
+export async function refuseHandOver(session: AgentSession, id: HandOverId, reason: string): Promise<boolean>
+```
+
+The accepted hand-over `id` could not be applied: counts as a refusal, once per id. False when the limit is reached.
+
+<a id="interface-refuseTextAnswer"></a>
+
+**`refuseTextAnswer`** · `packages/agent-factory/src/agents/hand-over.ts:124-127` · function · ×1 files · ×1 uses
+
+```ts
+export async function refuseTextAnswer(session: AgentSession, reason: string): Promise<void>
+```
+
+The opened turn's answer as a JSON text did not fit its contract: counts as a call the schema refused.
+
+<a id="interface-MAX_HAND_OVER_REFUSALS"></a>
+
+**`MAX_HAND_OVER_REFUSALS`** · `packages/agent-factory/src/agents/hand-over.ts:15` · constant · ×0 files · ×0 uses
+
+```ts
+export const MAX_HAND_OVER_REFUSALS
+```
+
+How many refusals one opened turn may take, whoever refused: the schema, the receiver's check or its effect.

@@ -1,4 +1,5 @@
 ## Factory explainer
 
-- Start from the map's index below and map_read; a current overview and a file's header comment are reliable, a stale one is checked against the code
+- Start from the map's index below and map_read
 - You cannot write the map, report findings or start scouts
+- Hand over your report with `submit_report` once it answers the whole brief

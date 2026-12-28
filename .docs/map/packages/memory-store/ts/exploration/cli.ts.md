@@ -7,13 +7,14 @@ Lets a person or an agent with a shell work on an exploration, a shared collecti
 Consumes:
 - The exploration plugin's finder tool: `add` and `list` go through it
 - The library's start, explainer request and report, overview, report, resolve and reopen functions
+- The agent contract `finding_outcomes`, whose JSON block rules `brief` appends to the explainer's request
 - Data for start, add and explain as one JSON object, from `--data` or else from stdin
 
 Provides:
 - One invocation as exit code, stdout and stderr, callable in process with the argument list and a stdin reader
 - Exit 2 with the usage text for a wrong call, exit 1 for invalid JSON, a refusal or an error of the store
 - `settle` and `close` take many findings in one append
-- `brief` prints the request to give an explainer, `explain` applies its answer; each `explain` call stores under a name of its own, so a second clean-up report counts as a new check
+- `brief` prints the request to give an explainer, ending with the form of a JSON block answer; `explain` applies the content of that block, each call under a name of its own, so a second clean-up report counts as a new check
 
 Invariants:
 - An option a command does not take is refused, not ignored
@@ -42,12 +43,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EXPLORATION_OPTIONS`](#interface-EXPLORATION_OPTIONS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/exploration/cli.ts:43-56` |
-| [`runExplorationCli`](#interface-runExplorationCli) | function | ×1 | ×1 | Runs one invocation; `argv` starts with `exploration`, apart from options. | `packages/memory-store/ts/exploration/cli.ts:215-226` |
+| [`EXPLORATION_OPTIONS`](#interface-EXPLORATION_OPTIONS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/exploration/cli.ts:44-57` |
+| [`runExplorationCli`](#interface-runExplorationCli) | function | ×1 | ×1 | Runs one invocation; `argv` starts with `exploration`, apart from options. | `packages/memory-store/ts/exploration/cli.ts:217-228` |
 
 <a id="interface-EXPLORATION_OPTIONS"></a>
 
-**`EXPLORATION_OPTIONS`** · `packages/memory-store/ts/exploration/cli.ts:43-56` · constant · ×1 files · ×1 uses
+**`EXPLORATION_OPTIONS`** · `packages/memory-store/ts/exploration/cli.ts:44-57` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EXPLORATION_OPTIONS
@@ -55,7 +56,7 @@ export const EXPLORATION_OPTIONS
 
 <a id="interface-runExplorationCli"></a>
 
-**`runExplorationCli`** · `packages/memory-store/ts/exploration/cli.ts:215-226` · function · ×1 files · ×1 uses
+**`runExplorationCli`** · `packages/memory-store/ts/exploration/cli.ts:217-228` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runExplorationCli(argv: readonly string[], readStdin: () => Promise<string>): Promise<Output>

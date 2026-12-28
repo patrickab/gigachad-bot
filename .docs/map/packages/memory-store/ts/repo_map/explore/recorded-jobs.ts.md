@@ -2,26 +2,28 @@
 
 Runs exploring agents so that their work survives an aborted run: a later run collects what was left open.
 
-Exploring a repository takes many agent runs, and an abort would otherwise waste those already started. The passes that follow workflows, examine folders and explain findings all run their agents through this file, and supply the request and what a report is worth.
+Exploring a repository takes many agent runs, and an abort would otherwise waste those already started. The passes that follow workflows, examine folders and explain findings all run their agents through this file, and supply the request and what an agent's answer is worth.
 
 Consumes:
 - The scout engine, which starts and awaits agents and gives missed paths one retry
 - The scout log of the map's store
-- From each pass: the request, the job to record and an accept step that bears the same report twice
+- From each pass: the request, the job to record and an accept step that takes a scout's report and typed answer, stores or refuses them and bears them twice
 
 Provides:
 - What was done and what was missed with reasons, and which of the missed may still be worked on
+- The step the passes build their accept from: a report that cannot be read is refused with the error's message, else the pass stores what was read
 
 Invariants:
-- A report is accepted before its scout is settled: an abort in between repeats the acceptance and loses nothing
-- A scout that may still run stays open, and the caller must give its paths to no other scout in this run
+- An answer is accepted before its scout is settled: an abort in between repeats the acceptance and loses nothing
+- A scout that may still run stays open, and the caller must give its paths to no other one in this run
 - A scout is settled in the exploration it was recorded for, also when the factory joined another exploration's start to it
 
 State:
 - None of its own: open and settled scouts live in the scout log
 
 Facts:
-- An error while reading a report refuses it; an error while storing it ends the run and leaves the scout open
+- A refusal settles the scout as failed with its reason; any error an accept step throws ends the run and leaves the scout open, so only reading belongs in the part that may refuse
+- A scout without a report is not handed to the accept step, also when it has a typed answer
 - The factory can answer a start with a scout it already runs on the same request; one that is recorded already is not recorded again
 
 ## Directory

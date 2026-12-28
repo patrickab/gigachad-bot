@@ -37,6 +37,7 @@ Facts:
 - [`src/frontend/features/pi/FactoryNoticeRows.tsx`](FactoryNoticeRows.tsx.md)
 - [`src/frontend/features/pi/factoryCard.ts`](factoryCard.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
+- [`src/frontend/lib/domain/severities.ts`](../../lib/domain/severities.ts.md)
 
 ## Imported by
 

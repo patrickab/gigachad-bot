@@ -40,7 +40,7 @@ The one holder of the machine's pool messages (contracts factory-pools and pools
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PendingMessage`](#interface-PendingMessage) | type | ×10 | ×38 | An undelivered message with what its agent reads. | `packages/agent-factory/src/agents/message-host.ts:34` |
-| [`MESSAGE_TOOL_NAME`](#interface-MESSAGE_TOOL_NAME) | constant | ×6 | ×10 | The pool tool's name, for every role. | `packages/agent-factory/src/agents/message-host.ts:21` |
+| [`MESSAGE_TOOL_NAME`](#interface-MESSAGE_TOOL_NAME) | constant | ×6 | ×9 | The pool tool's name, for every role. | `packages/agent-factory/src/agents/message-host.ts:21` |
 | [`openMessageHost`](#interface-openMessageHost) | function | ×3 | ×3 |  | `packages/agent-factory/src/agents/message-host.ts:44-105` |
 | [`MessageHost`](#interface-MessageHost) | type | ×2 | ×4 |  | `packages/agent-factory/src/agents/message-host.ts:36-42` |
 | [`MessageRequest`](#interface-MessageRequest) | type | ×2 | ×2 | What `message-client.ts` asks of the host. `callPoolTool` is the only one whose repetition could store twice. | `packages/agent-factory/src/agents/message-host.ts:24-31` |
@@ -57,7 +57,7 @@ An undelivered message with what its agent reads.
 
 <a id="interface-MESSAGE_TOOL_NAME"></a>
 
-**`MESSAGE_TOOL_NAME`** · `packages/agent-factory/src/agents/message-host.ts:21` · constant · ×6 files · ×10 uses
+**`MESSAGE_TOOL_NAME`** · `packages/agent-factory/src/agents/message-host.ts:21` · constant · ×6 files · ×9 uses
 
 ```ts
 export const MESSAGE_TOOL_NAME

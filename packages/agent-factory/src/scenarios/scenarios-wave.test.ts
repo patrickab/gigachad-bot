@@ -71,7 +71,7 @@ scenario(
     if (!prompt.includes('Review the wave "feat: first"')) return verdict();
     if (++firstWaveReviews === 1) {
       await secondStarted.promise;
-      return verdict({ file: "b.txt", severity: "major", text: "FIX b" });
+      return verdict({ file: "b.txt", severity: "high", claim: "FIX b" });
     }
     await fixReachedSecond.promise;
     return verdict();

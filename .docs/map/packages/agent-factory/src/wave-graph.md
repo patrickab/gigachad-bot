@@ -2,7 +2,7 @@
 
 Decides, on values alone, how goals of the factory's plans wait for each other through links and why a wave waits.
 
-A link says that one goal of a plan needs the result of another; each goal is built by a wave, a group of tasks that merges as one. What follows from links without looking at git, a store or a process is decided here, so that a change of how goals wait for each other has one place. The areas for waves and plans read the records, find out how far each linked wave is and hand both in; they also write, start and wake what the answers call for. `goal-links.ts` reads and judges the stored lines and says which links still hold back a step, `upstreams.ts` applies that to the linked waves and names them, and `waiting.ts` derives from them what reads waiting or stuck and the sentence that says why. Apart from that flow, `goal-batch.ts` turns a batch of link changes and moves into record writes, and `links-of-plans.ts` turns older links between whole plans into links of their goals.
+A link says that one goal of a plan needs the result of another; each goal is built by a wave, a group of tasks that merges as one. What follows from links without looking at git, a store or a process is decided here, so that a change of how goals wait for each other has one place. The areas for waves and plans read the records, find out how far each linked wave is and hand both in; they also write, start and wake what the answers call for. `goal-links.ts` reads and judges the stored lines and says which links still hold back a step, `upstreams.ts` applies that to the linked waves and names them, and `waiting.ts` derives from them what reads waiting or stuck, with the cause as a code, what is waited for and the sentence that says why. `waiting.ts` also holds the shape of that judgement for the work graph, the picture of a brainstorm's plans, waves and tasks, in which it follows what a task waits for too. Apart from that flow, `goal-batch.ts` turns a batch of link changes and moves into record writes, and `links-of-plans.ts` turns older links between whole plans into links of their goals.
 
 ## Boundaries
 
@@ -46,8 +46,9 @@ A link says that one goal of a plan needs the result of another; each goal is bu
 | [`upstreamsHolding`](wave-graph/upstreams.ts.md#interface-upstreamsHolding) | function | ×11 | ×17 | The upstreams that still hold back `step`; empty: it may go on. | `packages/agent-factory/src/wave-graph/upstreams.ts:41-44` |
 | [`goalLinksOf`](wave-graph/goal-links.ts.md#interface-goalLinksOf) | function | ×6 | ×10 | The links of a stored specification, in stored order, older records included. | `packages/agent-factory/src/wave-graph/goal-links.ts:45-47` |
 | [`servesGoals`](wave-graph/upstreams.ts.md#interface-servesGoals) | constant | ×6 | ×13 | Whether the wave's upstreams follow from its goals' links; any other wave names them in `after`. | `packages/agent-factory/src/wave-graph/upstreams.ts:32` |
+| [`currentWave`](wave-graph/upstreams.ts.md#interface-currentWave) | function | ×4 | ×5 | The current wave of a goal among `waves`, oldest first: the newest that serves it and is not cancelled, else the newest… | `packages/agent-factory/src/wave-graph/upstreams.ts:35-38` |
 | [`upstreamText`](wave-graph/upstreams.ts.md#interface-upstreamText) | function | ×4 | ×4 | How a person reads the upstream: its wave's tag, or the goal without one, its plan, and why it cannot go on by itself. | `packages/agent-factory/src/wave-graph/upstreams.ts:61-70` |
-| [`currentWave`](wave-graph/upstreams.ts.md#interface-currentWave) | function | ×3 | ×4 | The current wave of a goal among `waves`, oldest first: the newest that serves it and is not cancelled, else the newest… | `packages/agent-factory/src/wave-graph/upstreams.ts:35-38` |
+| [`unheld`](wave-graph/waiting.ts.md#interface-unheld) | constant | ×3 | ×12 | The judgement of a node that nothing holds back. | `packages/agent-factory/src/wave-graph/waiting.ts:25` |
 | [`GoalLink`](wave-graph/goal-links.ts.md#interface-GoalLink) | type | ×2 | ×4 | One goal another needs; `reason` null when none was given. | `packages/agent-factory/src/wave-graph/goal-links.ts:13` |
 | [`GraphChange`](wave-graph/goal-batch.ts.md#interface-GraphChange) | type | ×2 | ×7 |  | `packages/agent-factory/src/wave-graph/goal-batch.ts:11-15` |
 | [`LinkChains`](wave-graph/goal-links.ts.md#interface-LinkChains) | type | ×2 | ×2 |  | `packages/agent-factory/src/wave-graph/goal-links.ts:140` |
@@ -55,12 +56,14 @@ A link says that one goal of a plan needs the result of another; each goal is bu
 | [`isWaveId`](wave-graph/upstreams.ts.md#interface-isWaveId) | function | ×2 | ×8 |  | `packages/agent-factory/src/wave-graph/upstreams.ts:27-29` |
 | [`linksBeyondGoals`](wave-graph/goal-links.ts.md#interface-linksBeyondGoals) | function | ×2 | ×3 | The links of the goals a wave serves to goals beside them: a link among them holds nothing back. | `packages/agent-factory/src/wave-graph/goal-links.ts:67-70` |
 | [`linksByGoal`](wave-graph/goal-links.ts.md#interface-linksByGoal) | constant | ×2 | ×3 | The links of every one of `specifications`, by its id. | `packages/agent-factory/src/wave-graph/goal-links.ts:55-56` |
-| [`AwaitedNode`](wave-graph/waiting.ts.md#interface-AwaitedNode) | type | ×1 | ×1 | An obstacle that is a node itself, whose own judgement tells whether it goes on. | `packages/agent-factory/src/wave-graph/waiting.ts:16` |
+| [`stuckBy`](wave-graph/waiting.ts.md#interface-stuckBy) | constant | ×2 | ×11 |  | `packages/agent-factory/src/wave-graph/waiting.ts:27` |
+| [`AwaitedNode`](wave-graph/waiting.ts.md#interface-AwaitedNode) | type | ×1 | ×1 | An obstacle that is a node itself, whose own judgement tells whether it goes on. | `packages/agent-factory/src/wave-graph/waiting.ts:20` |
 | [`GoalEdit`](wave-graph/goal-batch.ts.md#interface-GoalEdit) | type | ×1 | ×2 | One write of a goal's record; `reason` holds the reasons of all its changes, one line. | `packages/agent-factory/src/wave-graph/goal-batch.ts:18` |
-| [`Judgement`](wave-graph/waiting.ts.md#interface-Judgement) | type | ×1 | ×3 |  | `packages/agent-factory/src/wave-graph/waiting.ts:12` |
-| [`Obstacle`](wave-graph/waiting.ts.md#interface-Obstacle) | type | ×1 | ×1 | Something that holds a node back, as `why` names it; `isStandstill`: it does not go on by itself. | `packages/agent-factory/src/wave-graph/waiting.ts:14` |
+| [`Judgement`](wave-graph/waiting.ts.md#interface-Judgement) | type | ×1 | ×3 |  | `packages/agent-factory/src/wave-graph/waiting.ts:13` |
+| [`Obstacle`](wave-graph/waiting.ts.md#interface-Obstacle) | type | ×1 | ×1 | Something that holds a node back, as `why` names it; `nodeId` null: it is no node of the graph. | `packages/agent-factory/src/wave-graph/waiting.ts:18` |
+| [`PlanJudgement`](wave-graph/waiting.ts.md#interface-PlanJudgement) | type | ×1 | ×5 |  | `packages/agent-factory/src/wave-graph/waiting.ts:12` |
 | [`UpstreamState`](wave-graph/goal-links.ts.md#interface-UpstreamState) | type | ×1 | ×2 | How far an upstream is, as the caller found it. `held`: the target of the dependent's plan holds its merge. | `packages/agent-factory/src/wave-graph/goal-links.ts:16` |
-| [`awaitedUpstream`](wave-graph/waiting.ts.md#interface-awaitedUpstream) | function | ×1 | ×1 | What the upstream holds back with; `nodeIds`: the waves that are nodes. | `packages/agent-factory/src/wave-graph/waiting.ts:53-60` |
+| [`awaitedUpstream`](wave-graph/waiting.ts.md#interface-awaitedUpstream) | function | ×1 | ×1 | What the upstream holds back with; `nodeIds`: the waves that are nodes. | `packages/agent-factory/src/wave-graph/waiting.ts:74-82` |
 | [`batchFaults`](wave-graph/goal-batch.ts.md#interface-batchFaults) | function | ×1 | ×1 | Why the batch is malformed whatever the records hold (code `invalid`): empty, a blank or multi-line reason, two changes… | `packages/agent-factory/src/wave-graph/goal-batch.ts:36-41` |
 | [`buildsOnCycle`](wave-graph/goal-links.ts.md#interface-buildsOnCycle) | function | ×1 | ×1 | The first cycle among the goals of one plan along `buildsOn`, as ids; null when there is none. | `packages/agent-factory/src/wave-graph/goal-links.ts:106-124` |
 | [`chainsAlong`](wave-graph/goal-links.ts.md#interface-chainsAlong) | function | ×1 | ×1 | What `starts` wait for and what waits for them, each through the whole chain of `upstreamsOf` in its one direction: a… | `packages/agent-factory/src/wave-graph/goal-links.ts:151-157` |
@@ -71,18 +74,18 @@ A link says that one goal of a plan needs the result of another; each goal is bu
 | [`goalsOf`](wave-graph/links-of-plans.ts.md#interface-goalsOf) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave-graph/links-of-plans.ts:14` |
 | [`hasOtherLinksOrPlan`](wave-graph/goal-links.ts.md#interface-hasOtherLinksOrPlan) | function | ×1 | ×1 | Whether a write changed the goal's stored links or its plan; `before` undefined: it added the goal. | `packages/agent-factory/src/wave-graph/goal-links.ts:84-86` |
 | [`isLost`](wave-graph/upstreams.ts.md#interface-isLost) | constant | ×1 | ×1 | Whether the upstream was cancelled or deleted: nothing the factory does lets its dependents go on. | `packages/agent-factory/src/wave-graph/upstreams.ts:52` |
-| [`judgeDependents`](wave-graph/waiting.ts.md#interface-judgeDependents) | function | ×1 | ×2 | The judgement of each dependent by key, those without one of their own along what they wait for. | `packages/agent-factory/src/wave-graph/waiting.ts:30-50` |
-| [`judgeHeldPlan`](wave-graph/waiting.ts.md#interface-judgeHeldPlan) | function | ×1 | ×2 | The judgement of a started plan that the upstreams `holding`, at least one, alone hold back; those standing still are… | `packages/agent-factory/src/wave-graph/waiting.ts:74-79` |
+| [`judgeDependents`](wave-graph/waiting.ts.md#interface-judgeDependents) | function | ×1 | ×2 | The judgement of each dependent by id, those without one of their own along what they wait for. | `packages/agent-factory/src/wave-graph/waiting.ts:45-66` |
+| [`judgeHeldPlan`](wave-graph/waiting.ts.md#interface-judgeHeldPlan) | function | ×1 | ×2 | The judgement of a started plan that the upstreams `holding`, at least one, alone hold back. `why` names those standing… | `packages/agent-factory/src/wave-graph/waiting.ts:99-103` |
 | [`linkChains`](wave-graph/goal-links.ts.md#interface-linkChains) | function | ×1 | ×2 | The goals `goalIds` wait for and those waiting for them, as `chainsAlong` reaches them. | `packages/agent-factory/src/wave-graph/goal-links.ts:143-145` |
 | [`linkFaults`](wave-graph/goal-links.ts.md#interface-linkFaults) | function | ×1 | ×1 | Every reason why the links of `changedIds` may not stand in this state of all live specification records; empty: they… | `packages/agent-factory/src/wave-graph/goal-links.ts:230-239` |
 | [`linkGoalsByLines`](wave-graph/links-of-plans.ts.md#interface-linkGoalsByLines) | function | ×1 | ×2 | Turns `lines` of `plan` one after another; a line that cannot be turned keeps none of the others from it. | `packages/agent-factory/src/wave-graph/links-of-plans.ts:51-60` |
 | [`linkOf`](wave-graph/goal-links.ts.md#interface-linkOf) | function | ×1 | ×1 | The link of one stored line. | `packages/agent-factory/src/wave-graph/goal-links.ts:29-33` |
 | [`linkedOrder`](wave-graph/goal-links.ts.md#interface-linkedOrder) | function | ×1 | ×1 | The specifications of the plan `planName` among all live `specifications`, in topological order of their links:… | `packages/agent-factory/src/wave-graph/goal-links.ts:89-103` |
 | [`linksOfGoals`](wave-graph/goal-links.ts.md#interface-linksOfGoals) | function | ×1 | ×1 | The links of the goals `goalIds`, in stored order, one per upstream. | `packages/agent-factory/src/wave-graph/goal-links.ts:59-64` |
-| [`lostUpstreamText`](wave-graph/waiting.ts.md#interface-lostUpstreamText) | function | ×1 | ×1 | What the supervisor of `wave` is told of a lost upstream. It names the upstream wave by its id too: a second wave of… | `packages/agent-factory/src/wave-graph/waiting.ts:89-94` |
+| [`lostUpstreamText`](wave-graph/waiting.ts.md#interface-lostUpstreamText) | function | ×1 | ×1 | What the supervisor of `wave` is told of a lost upstream. It names the upstream wave by its id too: a second wave of… | `packages/agent-factory/src/wave-graph/waiting.ts:113-118` |
 | [`planLinkLines`](wave-graph/links-of-plans.ts.md#interface-planLinkLines) | constant | ×1 | ×4 |  | `packages/agent-factory/src/wave-graph/links-of-plans.ts:13` |
-| [`rootUpstreams`](wave-graph/waiting.ts.md#interface-rootUpstreams) | function | ×1 | ×1 | Of the upstreams that hold back the steps of the plan `planName`, those it waits for in the end: a wave or goal of the… | `packages/agent-factory/src/wave-graph/waiting.ts:66-71` |
-| [`waveWaitText`](wave-graph/waiting.ts.md#interface-waveWaitText) | function | ×1 | ×1 | Why a wave waits whose next step, its start or its merge, the upstreams `holding` hold back, as a sentence; null… | `packages/agent-factory/src/wave-graph/waiting.ts:82-86` |
+| [`rootUpstreams`](wave-graph/waiting.ts.md#interface-rootUpstreams) | function | ×1 | ×1 | Of the upstreams that hold back the steps of the plan `planName`, those it waits for in the end: a wave or goal of the… | `packages/agent-factory/src/wave-graph/waiting.ts:88-93` |
+| [`waveWaitText`](wave-graph/waiting.ts.md#interface-waveWaitText) | function | ×1 | ×1 | Why a wave waits whose next step, its start or its merge, the upstreams `holding` hold back, as a sentence; null… | `packages/agent-factory/src/wave-graph/waiting.ts:106-110` |
 
 **`upstreamsHolding`** · `packages/agent-factory/src/wave-graph/upstreams.ts:41-44` · function · ×11 files · ×17 uses
 
@@ -108,6 +111,14 @@ export const servesGoals
 
 Whether the wave's upstreams follow from its goals' links; any other wave names them in `after`.
 
+**`currentWave`** · `packages/agent-factory/src/wave-graph/upstreams.ts:35-38` · function · ×4 files · ×5 uses
+
+```ts
+export function currentWave<Wave extends ServingWave & { stage: WaveStage }>(goalId: string, waves: readonly Wave[]): Wave | undefined
+```
+
+The current wave of a goal among `waves`, oldest first: the newest that serves it and is not cancelled, else the newest cancelled one.
+
 **`upstreamText`** · `packages/agent-factory/src/wave-graph/upstreams.ts:61-70` · function · ×4 files · ×4 uses
 
 ```ts
@@ -116,13 +127,13 @@ export function upstreamText({ link, wave, planName, state }: Upstream): string
 
 How a person reads the upstream: its wave's tag, or the goal without one, its plan, and why it cannot go on by itself.
 
-**`currentWave`** · `packages/agent-factory/src/wave-graph/upstreams.ts:35-38` · function · ×3 files · ×4 uses
+**`unheld`** · `packages/agent-factory/src/wave-graph/waiting.ts:25` · constant · ×3 files · ×12 uses
 
 ```ts
-export function currentWave<Wave extends ServingWave & { stage: WaveStage }>(goalId: string, waves: readonly Wave[]): Wave | undefined
+export const unheld
 ```
 
-The current wave of a goal among `waves`, oldest first: the newest that serves it and is not cancelled, else the newest cancelled one.
+The judgement of a node that nothing holds back.
 
 **`GoalLink`** · `packages/agent-factory/src/wave-graph/goal-links.ts:13` · type · ×2 files · ×4 uses
 
@@ -172,7 +183,13 @@ export const linksByGoal
 
 The links of every one of `specifications`, by its id.
 
-**`AwaitedNode`** · `packages/agent-factory/src/wave-graph/waiting.ts:16` · type · ×1 files · ×1 uses
+**`stuckBy`** · `packages/agent-factory/src/wave-graph/waiting.ts:27` · constant · ×2 files · ×11 uses
+
+```ts
+export const stuckBy
+```
+
+**`AwaitedNode`** · `packages/agent-factory/src/wave-graph/waiting.ts:20` · type · ×1 files · ×1 uses
 
 ```ts
 export type AwaitedNode
@@ -188,19 +205,25 @@ export type GoalEdit
 
 One write of a goal's record; `reason` holds the reasons of all its changes, one line.
 
-**`Judgement`** · `packages/agent-factory/src/wave-graph/waiting.ts:12` · type · ×1 files · ×3 uses
+**`Judgement`** · `packages/agent-factory/src/wave-graph/waiting.ts:13` · type · ×1 files · ×3 uses
 
 ```ts
 export type Judgement
 ```
 
-**`Obstacle`** · `packages/agent-factory/src/wave-graph/waiting.ts:14` · type · ×1 files · ×1 uses
+**`Obstacle`** · `packages/agent-factory/src/wave-graph/waiting.ts:18` · type · ×1 files · ×1 uses
 
 ```ts
 export type Obstacle
 ```
 
-Something that holds a node back, as `why` names it; `isStandstill`: it does not go on by itself.
+Something that holds a node back, as `why` names it; `nodeId` null: it is no node of the graph.
+
+**`PlanJudgement`** · `packages/agent-factory/src/wave-graph/waiting.ts:12` · type · ×1 files · ×5 uses
+
+```ts
+export type PlanJudgement
+```
 
 **`UpstreamState`** · `packages/agent-factory/src/wave-graph/goal-links.ts:16` · type · ×1 files · ×2 uses
 
@@ -210,7 +233,7 @@ export type UpstreamState
 
 How far an upstream is, as the caller found it. `held`: the target of the dependent's plan holds its merge.
 
-**`awaitedUpstream`** · `packages/agent-factory/src/wave-graph/waiting.ts:53-60` · function · ×1 files · ×1 uses
+**`awaitedUpstream`** · `packages/agent-factory/src/wave-graph/waiting.ts:74-82` · function · ×1 files · ×1 uses
 
 ```ts
 export function awaitedUpstream(upstream: Upstream, nodeIds: ReadonlySet<string>): AwaitedNode | Obstacle
@@ -297,21 +320,22 @@ export const isLost
 
 Whether the upstream was cancelled or deleted: nothing the factory does lets its dependents go on.
 
-**`judgeDependents`** · `packages/agent-factory/src/wave-graph/waiting.ts:30-50` · function · ×1 files · ×2 uses
+**`judgeDependents`** · `packages/agent-factory/src/wave-graph/waiting.ts:45-66` · function · ×1 files · ×2 uses
 
 ```ts
 export function judgeDependents(dependents: readonly Dependent[]): Map<string, Judgement>
 ```
 
-The judgement of each dependent by key, those without one of their own along what they wait for.
+The judgement of each dependent by id, those without one of their own along what they wait for.
 
-**`judgeHeldPlan`** · `packages/agent-factory/src/wave-graph/waiting.ts:74-79` · function · ×1 files · ×2 uses
+**`judgeHeldPlan`** · `packages/agent-factory/src/wave-graph/waiting.ts:99-103` · function · ×1 files · ×2 uses
 
 ```ts
-export function judgeHeldPlan(holding: readonly Upstream[]): Pick<Judgement, "state" | "why">
+export function judgeHeldPlan(holding: readonly Upstream[]): PlanJudgement
 ```
 
-The judgement of a started plan that the upstreams `holding`, at least one, alone hold back; those standing still are named alone.
+The judgement of a started plan that the upstreams `holding`, at least one, alone hold back. `why` names those standing
+still alone, `waitsFor` the waves of all, also ones that are no node of the graph.
 
 **`linkChains`** · `packages/agent-factory/src/wave-graph/goal-links.ts:143-145` · function · ×1 files · ×2 uses
 
@@ -362,7 +386,7 @@ export function linksOfGoals(goalIds: ReadonlySet<string>, specifications: reado
 
 The links of the goals `goalIds`, in stored order, one per upstream.
 
-**`lostUpstreamText`** · `packages/agent-factory/src/wave-graph/waiting.ts:89-94` · function · ×1 files · ×1 uses
+**`lostUpstreamText`** · `packages/agent-factory/src/wave-graph/waiting.ts:113-118` · function · ×1 files · ×1 uses
 
 ```ts
 export function lostUpstreamText(wave: { tag: string; specifications?: readonly string[] }, upstream: Upstream): string
@@ -376,7 +400,7 @@ What the supervisor of `wave` is told of a lost upstream. It names the upstream 
 export const planLinkLines
 ```
 
-**`rootUpstreams`** · `packages/agent-factory/src/wave-graph/waiting.ts:66-71` · function · ×1 files · ×1 uses
+**`rootUpstreams`** · `packages/agent-factory/src/wave-graph/waiting.ts:88-93` · function · ×1 files · ×1 uses
 
 ```ts
 export function rootUpstreams<Wave extends UpstreamWave>(planName: string, holding: readonly Upstream<Wave>[]): Upstream<Wave>[]
@@ -385,7 +409,7 @@ export function rootUpstreams<Wave extends UpstreamWave>(planName: string, holdi
 Of the upstreams that hold back the steps of the plan `planName`, those it waits for in the end: a wave or goal of the
 plan itself that goes on by itself is held back too, by what is named beside it. All when there is no other.
 
-**`waveWaitText`** · `packages/agent-factory/src/wave-graph/waiting.ts:82-86` · function · ×1 files · ×1 uses
+**`waveWaitText`** · `packages/agent-factory/src/wave-graph/waiting.ts:106-110` · function · ×1 files · ×1 uses
 
 ```ts
 export function waveWaitText(step: "start" | "merge", holding: readonly Upstream[]): string | null

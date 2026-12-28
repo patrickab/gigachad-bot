@@ -104,6 +104,12 @@ describe("the kept input of final waves", () => {
     expect(nodeOf(await read(), task.id).state).toBe("blocked");
     expect(existsSync(inputCachePath(final))).toBe(false);
   });
+
+  test("a blocked task's node takes its cause from the task's stored reason", async () => {
+    const { task, read } = await brainstormWithFinalAndOpenWave();
+    writeSession(task, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:02.000Z", data: { state: "blocked", round: 1, reason: "max_rounds: test" } }]);
+    expect((await read()).work.nodes.find((node) => node.id === task.id)!.cause).toBe("rounds_used_up");
+  });
 });
 
 /** Records a running proof, this process standing in for its runner; its id and lock. */
@@ -347,14 +353,14 @@ describe("waves", () => {
 
     const read = async () => (await callAction("brainstorm.get", { repo })) as BrainstormAnswer;
     const { version, work } = await read();
-    const node = { why: null, progress: null, parent: null, after: [], actions: [] };
+    const node = { why: null, cause: null, waitsFor: [], progress: null, parent: null, after: [], actions: [] };
     // What a plan waits for is its standing's (`plan-standing.test.ts`).
     expect(work.nodes.filter(({ kind }) => kind === "plan").map(({ id, actions }) => [id, actions])).toEqual([[first.id, []], [second.id, []]]);
     expect(work.nodes.filter(({ kind }) => kind !== "plan")).toEqual([
-      { ...node, kind: "wave", id: firstWave, title: "first/w1: feat: work", state: "stuck", why: expect.stringContaining("the disk is full"), progress: { done: 1, total: 2 }, parent: first.id },
-      { ...node, kind: "wave", id: secondWave, title: "second/w1: feat: work", state: "stuck", why: expect.stringMatching(new RegExp(`first/w1 of plan first.*${goalWithoutWave} of plan first`)), parent: second.id, after: [{ id: firstWave, reason: "it draws the first", fulfilled: false }] },
+      { ...node, kind: "wave", id: firstWave, title: "first/w1: feat: work", state: "stuck", why: expect.stringContaining("the disk is full"), cause: "infrastructure", progress: { done: 1, total: 2 }, parent: first.id },
+      { ...node, kind: "wave", id: secondWave, title: "second/w1: feat: work", state: "stuck", why: expect.stringMatching(new RegExp(`first/w1 of plan first.*${goalWithoutWave} of plan first`)), cause: "dependency_stuck", waitsFor: [firstWave], parent: second.id, after: [{ id: firstWave, reason: "it draws the first", fulfilled: false }] },
       { ...node, kind: "task", id: done.id, title: "feat: Task a", state: "done", parent: firstWave },
-      { ...node, kind: "task", id: pendingId, title: "feat: Task b", state: "waiting", parent: firstWave, after: [{ id: done.id, reason: null, fulfilled: true }] },
+      { ...node, kind: "task", id: pendingId, title: "feat: Task b", state: "waiting", cause: "start_pending", parent: firstWave, after: [{ id: done.id, reason: null, fulfilled: true }] },
     ]);
     expect(version).toBe(ANSWER_VERSIONS["brainstorm.get"]);
     expect((await read()).work).toEqual(work);

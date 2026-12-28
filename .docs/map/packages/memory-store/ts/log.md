@@ -41,7 +41,7 @@ A change is decided under a file lock and appended to the log file as a line; a 
 | [`text`](log/records.ts.md#interface-text) | constant | ×5 | ×13 |  | `packages/memory-store/ts/log/records.ts:56` |
 | [`json`](log/records.ts.md#interface-json) | function | ×4 | ×9 | Any JSON value; `T` is not checked. A missing value is refused unless the field is nullable. | `packages/memory-store/ts/log/records.ts:69` |
 | [`Change`](log/records.ts.md#interface-Change) | type | ×3 | ×4 |  | `packages/memory-store/ts/log/records.ts:640-645` |
-| [`Field`](log/records.ts.md#interface-Field) | type | ×3 | ×7 |  | `packages/memory-store/ts/log/records.ts:19-30` |
+| [`Field`](log/records.ts.md#interface-Field) | type | ×3 | ×8 |  | `packages/memory-store/ts/log/records.ts:19-30` |
 | [`lines`](log/records.ts.md#interface-lines) | constant | ×2 | ×6 | A list of one-line strings. | `packages/memory-store/ts/log/records.ts:59-60` |
 | [`LogView`](log/records.ts.md#interface-LogView) | type | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:647-653` |
 | [`RecordTool`](log/records.ts.md#interface-RecordTool) | type | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:270-276` |
@@ -103,7 +103,7 @@ Any JSON value; `T` is not checked. A missing value is refused unless the field 
 export type Change<F extends Fields = Fields>
 ```
 
-**`Field`** · `packages/memory-store/ts/log/records.ts:19-30` · type · ×3 files · ×7 uses
+**`Field`** · `packages/memory-store/ts/log/records.ts:19-30` · type · ×3 files · ×8 uses
 
 ```ts
 export type Field<Value = unknown>
