@@ -71,6 +71,9 @@ class FakeEngine:
     async def set_archived(self, thread_id: str, archived: bool) -> None:
         self.calls.append(("set_archived", (thread_id, archived)))
 
+    async def require_deletable(self, thread_id: str) -> None:
+        self.calls.append(("require_deletable", (thread_id,)))
+
     async def delete_thread(self, thread_id: str) -> None:
         self.calls.append(("delete_thread", (thread_id,)))
 
@@ -78,7 +81,7 @@ class FakeEngine:
 @pytest.fixture
 def fake(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in ("list_threads", "get_thread", "items", "send", "set_archived", "delete_thread"):
+    for name in ("list_threads", "get_thread", "items", "send", "set_archived", "require_deletable", "delete_thread"):
         monkeypatch.setattr(engine, name, getattr(fake, name))
     return fake
 
@@ -195,4 +198,4 @@ def test_a_read_only_import_is_archived_in_its_record_and_deleted_without_the_en
 
     assert client.delete(f"/api/threads/{READ_ONLY}").status_code == 204
     assert client.get(f"/api/threads/{READ_ONLY}").status_code == 404
-    assert [name for name, _ in fake.calls if name in ("set_archived", "delete_thread")] == []
+    assert [name for name, _ in fake.calls if name in ("set_archived", "require_deletable", "delete_thread")] == []

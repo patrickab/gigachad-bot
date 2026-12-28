@@ -105,7 +105,7 @@ const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "sendOnce
 const CALLABLE_METHOD_NAMES: readonly (keyof Engine)[] = [
   "harnesses", "createSession", "getSession", "list", "search", "archive", "pin", "setVisibility", "rename", "send", "interrupt",
   "awaitTurn", "sessionUsage", "transcript", "contextUsage", "checkpoints", "rewind", "fork", "setModel", "commands", "runCommand",
-  "pendingDialogs", "answerDialog", "deleteSession", "pendingMessages", "takeBackPending", "steerPending", "removeTurn", "contextBreakdown", "moveSession",
+  "pendingDialogs", "answerDialog", "deleteSession", "requireDeletable", "pendingMessages", "takeBackPending", "steerPending", "removeTurn", "contextBreakdown", "moveSession",
   "injectContext", "btw", "handoff", "sendOnce", "sentTurn",
 ];
 const CALLABLE_METHODS: ReadonlySet<string> = new Set(CALLABLE_METHOD_NAMES);
@@ -440,7 +440,7 @@ export function createEngineBridge({
     const binds = await Promise.allSettled(grants.map((grant) => grant.bind(session.id, engineSession)));
     const failedBind = binds.find((bind) => bind.status === "rejected");
     if (failedBind === undefined) return session;
-    // Deleted first: that revokes the bound grants by session, `revoke` drops the unbound ones
+    // Deleted first: that revokes the bound grants by session, `revoke` drops the others by id
     await deleteUngrantedSession(session.id);
     await Promise.allSettled(grants.map((grant) => grant.revoke()));
     throw failedBind.reason;

@@ -133,6 +133,31 @@ test("a bound grant lists its tools and runs them with the thread record's value
   expect(await callMcpTool(entry, "git", PRINT_CWD_AND_VALUE)).toEqual(printed);
 });
 
+test("a bound supervisor grant revoked by id answers 401, and the binding goes with the session's last token", async () => {
+  const session = (await engine.createSession({ agent: EMPTY_AGENT, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace })).id;
+  const boundSupervisorGrant = async () => {
+    const { grant, mcpServer } = await issueGrant({ role: "supervisor", tools: ["factory"] });
+    await bindGrant(grant, session);
+    const { url, headers } = mcpServer as { url: string; headers: Record<string, string> };
+    return { grant, entry: { url, headers } };
+  };
+  const statusOf = async ({ url, headers }: McpHttpEntry) => (await fetch(url, { method: "POST", headers, body: "{}" })).status;
+  const earlier = await boundSupervisorGrant();
+  const later = await boundSupervisorGrant();
+
+  await revokeGrant(later.grant);
+
+  expect(await statusOf(later.entry)).toBe(401);
+  await initializeMcp(earlier.entry);
+  expect((await listMcpTools(earlier.entry)).map((tool) => tool.name)).toEqual(["factory"]);
+  expect(existsSync(supervisorBindingPath(session))).toBe(true);
+
+  await revokeGrant(earlier.grant);
+
+  expect(await statusOf(earlier.entry)).toBe(401);
+  expect(existsSync(supervisorBindingPath(session))).toBe(false);
+});
+
 test("a coder's thread is listed its own factory actions and an orchestrator's thread its own", async () => {
   for (const role of ["coder", "orchestrator"] as const) {
     const entry = await boundEntry(role, ["factory"], `session-listing-${role}`);

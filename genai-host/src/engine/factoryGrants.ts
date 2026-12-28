@@ -95,7 +95,7 @@ export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePa
         },
         async revoke() {
           await runCli("grants.revoke", { grant });
-          // The CLI drops only an unbound grant by its id: a deleted thread's is still to be revoked by session
+          // A factory of an older release or a restarted tool server keeps a bound grant: a deleted thread's is still revoked by session
           await keepOnly((bound) => bound.grant !== grant || bound.isThreadDeleted === true);
         },
       };

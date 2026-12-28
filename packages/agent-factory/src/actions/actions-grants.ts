@@ -43,10 +43,14 @@ export const GRANTS = namespace({
       },
     }),
     "grants.revoke": action({
-      summary: "Drop an unbound grant, or every token bound to an engine session and its supervisor binding",
-      help: "- Exactly one of grant and session; revoking what is gone is no error",
+      summary: "Drop one grant, or every token bound to an engine session and its supervisor binding",
+      help: [
+        "- Exactly one of grant and session; revoking what is gone is no error",
+        "- grant drops its token, bound or not; a supervisor binding goes with the session's last token",
+        "- A tool server restart forgets grant ids: a grant bound before it goes by session only",
+      ].join("\n"),
       params: {
-        grant: opt(str({ description: "An issued, unbound grant id" })),
+        grant: opt(str({ description: "An issued grant id" })),
         session: opt(str({ description: "The session id grants.bind took, whose tokens and supervisor binding go" })),
       },
       mutates: true,

@@ -7,8 +7,8 @@ threads (`rename` replaces it by its imported thread); `lib.threads.workbench_ch
 Consumes the user's `DataStore`, read and written through `JsonDocs` against the revision read, and `FileRoots` to find
 the root file of a LaTeX project. Provides `Link`, `SessionLinks` and `owe_new_paths` for relocations.
 
-Writers in one process take turns (`_WRITING`), so a first write, which no revision guards, never drops another's link.
-A write another process landed in between is read again and the change reapplied (`_ATTEMPTS`).
+A write another writer landed in between, of any process and the first one too (`ABSENT`), is read again and the change
+reapplied (`_ATTEMPTS`).
 
 Stored shape: absolute path -> `{"active", "sessions", "moved"}` (`moved` only when not empty), or a bare thread id as
 stored before every linked one was kept.
@@ -18,12 +18,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass, replace
 from pathlib import Path
-import threading
 from typing import TYPE_CHECKING
 
 from lib.content.workbench import kind_of
 from lib.host_files import latex
-from lib.storage.data_store import DataStore, Revision, StorageConflictError, StorageNotFoundError
+from lib.storage.data_store import ABSENT, DataStore, Revision, StorageConflictError, StorageNotFoundError
 from lib.storage.json_docs import JsonDocs
 from lib.storage.storage_namespace import WORKBENCH_CHATS
 
@@ -32,7 +31,6 @@ if TYPE_CHECKING:
 
     from lib.host_files.file_roots import FileRoots
 
-_WRITING = threading.Lock()
 _ATTEMPTS = 10
 
 
@@ -65,8 +63,9 @@ class Link:
 class SessionLinks:
     """One user's thread links (`WORKBENCH_CHATS`).
 
-    Every change rereads the links and retries when another process wrote them meanwhile, raising
-    `StorageConflictError` only when they keep changing.
+    Every change rereads the links and retries when another writer changed them meanwhile, raising
+    `StorageConflictError` only when they keep changing. A stored file that is malformed or no mapping raises
+    `ValueError` and stays as it is.
     """
 
     def __init__(self, docs: DataStore) -> None:
@@ -129,13 +128,15 @@ class SessionLinks:
             return (kept if kept != links else None), None
         self._change(outside)
 
-    def _read(self) -> tuple[dict, Revision | None]:
-        """The links and their revision, empty and unrevised when there are none."""
+    def _read(self) -> tuple[dict, Revision]:
+        """The links and their revision, empty and `ABSENT` when none are stored."""
         try:
             links, revision = self._json.read_with_revision(WORKBENCH_CHATS)
-        except (StorageNotFoundError, ValueError):
-            return {}, None
-        return (links if isinstance(links, dict) else {}), revision
+        except StorageNotFoundError:
+            return {}, ABSENT
+        if not isinstance(links, dict):
+            raise ValueError(f"{WORKBENCH_CHATS} must hold a mapping of paths to links, got {type(links).__name__}")
+        return links, revision
 
     def _update(self, path: str, change: Callable[[Link], Link]) -> Link:
         """Apply *change* to the link of *path* and store it when it changed or was not stored in the current shape."""
@@ -150,20 +151,19 @@ class SessionLinks:
     def _change[Result](self, change: Callable[[dict], tuple[dict | None, Result]]) -> Result:
         """Store the links *change* returns for the current ones (None: unchanged) and return its result.
 
-        - *change* reruns on the links read again when another process wrote them in between
+        - *change* reruns on the links read again when another writer changed them in between
         - Raises StorageConflictError when they keep changing
         """
         for _ in range(_ATTEMPTS):
-            with _WRITING:
-                links, revision = self._read()
-                changed, result = change(links)
-                if changed is None:
-                    return result
-                try:
-                    self._json.write(WORKBENCH_CHATS, changed, expected=revision)
-                except StorageConflictError:
-                    continue
+            links, revision = self._read()
+            changed, result = change(links)
+            if changed is None:
                 return result
+            try:
+                self._json.write(WORKBENCH_CHATS, changed, expected=revision)
+            except StorageConflictError:
+                continue
+            return result
         raise StorageConflictError(f"{WORKBENCH_CHATS} kept changing while it was updated")
 
 

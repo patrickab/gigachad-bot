@@ -1,10 +1,12 @@
 // `deleteSession` on the Pi engine, on the fake Pi's native mode with throwaway agent and state dirs: deleting a
 // session with a running turn ends its Pi process and leaves nothing of it in its session file or the state dir, the
 // workspace keeps what the turn wrote, a later session works and a restarted service does not list it; a session an
-// orphaned stand-in for a terminal Pi holds is refused open_elsewhere and keeps its file.
+// orphaned stand-in for a terminal Pi holds is refused open_elsewhere and keeps its file, its running turn and its
+// queued messages; a terminal Pi that only runs in the same folder stops no deletion. `requireDeletable` answers that
+// refusal without touching a running turn.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -12,8 +14,8 @@ import { promisify } from "node:util";
 import { EngineError, type AgentDefinition, type Engine, type HarnessId, type ModelId, type SessionId } from "harness-bridge";
 
 import { stopService } from "../../src/pi/client";
-import { busyUntilAborted, FAKE_PI_MODEL, fakePiPrompt, reply, writeFileToolCall } from "../support/fakePi";
-import { connectQuietPi, whileTerminalPiHolds } from "../support/quietService";
+import { busyUntilAborted, FAKE_PI_MODEL, fakePiPrompt, reply, streamedText, writeFileToolCall } from "../support/fakePi";
+import { connectQuietPi, whileTerminalPiHolds, whileTerminalPiRuns } from "../support/quietService";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
@@ -155,6 +157,125 @@ test(
 
     expect(await readFile(file)).toEqual(bytesBefore);
     expect((await engine.getSession(session)).id).toBe(session);
+  },
+  TEST_TIMEOUT_MS,
+);
+
+async function appendOutsideEntry(file: string): Promise<void> {
+  const entry = { type: "custom", id: "0utside1", parentId: null, timestamp: new Date().toISOString(), customType: "outside" };
+  await appendFile(file, `${JSON.stringify(entry)}\n`);
+}
+
+test.each([
+  { holding: "opened the session", piArgumentsFor: (file: string) => ["--session", file], isWrittenOutside: false },
+  { holding: "wrote to the session", piArgumentsFor: () => [], isWrittenOutside: true },
+])(
+  "a deletion refused because a terminal Pi $holding leaves the running turn and its queued message",
+  async ({ piArgumentsFor, isWrittenOutside }) => {
+    const workspace = await newWorkspace();
+    const session = await newSession(workspace);
+    const file = await sessionFileOf(session);
+    const release = join(workspace, "release");
+    const message = (text: string) => [{ type: "text" as const, text }];
+    const runningTurn = await engine.send(session, { message: message(streamedText(["first ", "last"], { heldBy: release })) });
+    const queuedTurn = await engine.send(session, { message: message(reply("queued")), delivery: "queue" });
+    await waitFor(() => exists(`${release}.asked`));
+
+    await whileTerminalPiRuns({ piArguments: piArgumentsFor(file), workspace, stateDir }, async () => {
+      if (isWrittenOutside) await appendOutsideEntry(file);
+      const refusal = await engine.deleteSession(session).catch((error: unknown) => error);
+      expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
+      expect((await engine.getSession(session)).status).toBe("running");
+      expect(await engine.pendingMessages(session)).toMatchObject([{ delivery: "queue" }]);
+    });
+    await writeFile(release, "");
+
+    expect(await engine.awaitTurn(runningTurn)).toMatchObject({ status: "completed" });
+    expect(await engine.awaitTurn(queuedTurn)).toMatchObject({ status: "completed" });
+    const { items } = await engine.transcript(session);
+    const outsideWriteWarnings = items.filter((item) => item.type === "notice" && item.level === "warning");
+    expect(outsideWriteWarnings).toHaveLength(isWrittenOutside ? 1 : 0);
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test.each([
+  { answer: "rejects open_elsewhere", isHeldByTerminalPi: true },
+  { answer: "resolves", isHeldByTerminalPi: false },
+])(
+  "requireDeletable $answer during a turn, which runs on to its end",
+  async ({ isHeldByTerminalPi }) => {
+    const workspace = await newWorkspace();
+    const session = await newSession(workspace);
+    const file = await sessionFileOf(session);
+    const release = join(workspace, "release");
+    const prompt = streamedText(["first ", "last"], { heldBy: release });
+    const turn = await engine.send(session, { message: [{ type: "text", text: prompt }] });
+    await waitFor(() => exists(`${release}.asked`));
+    const expectAnswer = async () => {
+      const answer = engine.requireDeletable(session);
+      if (!isHeldByTerminalPi) return expect(await answer).toBeUndefined();
+      await expect(answer).rejects.toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
+    };
+
+    if (isHeldByTerminalPi) {
+      await whileTerminalPiRuns({ piArguments: ["--session", file], workspace, stateDir }, expectAnswer);
+    } else {
+      await expectAnswer();
+    }
+    await writeFile(release, "");
+
+    expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+    expect((await engine.getSession(session)).id).toBe(session);
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test(
+  "a session with a running turn is deleted although an unrelated terminal Pi runs in the same folder",
+  async () => {
+    const workspace = await newWorkspace();
+    const session = await newSession(workspace);
+    const file = await sessionFileOf(session);
+
+    await whileTerminalPiRuns({ workspace, stateDir }, async () => {
+      const prompt = fakePiPrompt(writeFileToolCall(WRITTEN_FILE, WRITTEN_CONTENT), busyUntilAborted());
+      const turn = await engine.send(session, { message: [{ type: "text", text: prompt }] });
+      await waitFor(() => exists(join(workspace, WRITTEN_FILE)));
+      const turnResult = engine.awaitTurn(turn);
+
+      await engine.deleteSession(session);
+
+      expect(await turnResult).toMatchObject({ status: "interrupted" });
+      expect(await exists(file)).toBe(false);
+    });
+  },
+  TEST_TIMEOUT_MS,
+);
+
+test.each([
+  { holding: "opens the session", piArgumentsFor: (file: string) => ["--session", file], isWrittenOutside: false },
+  { holding: "writes to the session", piArgumentsFor: () => [], isWrittenOutside: true },
+])(
+  "a terminal Pi that $holding while the deletion interrupts the turn keeps its file",
+  async ({ piArgumentsFor, isWrittenOutside }) => {
+    const workspace = await newWorkspace();
+    const session = await newSession(workspace);
+    const file = await sessionFileOf(session);
+    const release = join(workspace, "release");
+    const prompt = fakePiPrompt(writeFileToolCall(WRITTEN_FILE, WRITTEN_CONTENT), busyUntilAborted({ settledHeldBy: release }));
+    await engine.send(session, { message: [{ type: "text", text: prompt }] });
+    await waitFor(() => exists(join(workspace, WRITTEN_FILE)));
+
+    const refusal = engine.deleteSession(session).catch((error: unknown) => error);
+    await waitFor(() => exists(`${release}.asked`));
+    await whileTerminalPiRuns({ piArguments: piArgumentsFor(file), workspace, stateDir }, async () => {
+      if (isWrittenOutside) await appendOutsideEntry(file);
+      await writeFile(release, "");
+      expect(await refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
+    });
+
+    expect(await exists(file)).toBe(true);
   },
   TEST_TIMEOUT_MS,
 );
