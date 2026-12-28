@@ -325,6 +325,31 @@ def test_the_one_call_reuses_the_passes_of_a_full_run(repository, home) -> None:
 
     assert exit_code == 0, "\n".join(output)
     assert "== frontend: passed before on these files" in output
+    assert "== desktop: passed" in output
+
+
+@pytest.mark.usefixtures("desktop_build")
+@pytest.mark.parametrize(
+    ("arguments", "toolchain", "expected_exit_code", "is_built"),
+    [
+        (["--with-changed-desktop"], "exit 1", 1, False),
+        (["frontend", "desktop"], "exit 0", 1, True),
+    ],
+    ids=["the one call leaves it out", "named steps build it"],
+)
+def test_only_the_one_call_leaves_out_the_desktop_build_after_a_failed_step(
+    repository, home, arguments, toolchain, expected_exit_code, is_built
+) -> None:
+    answer_vitest(home, B_FAILED, B_FAILED)
+    fake_command(home, "mise", toolchain)
+    fake_command(home, "npm", 'touch "$HOME/built"')
+
+    exit_code, output = gates_run(repository, home, "--reuse", *arguments)
+
+    assert exit_code == expected_exit_code, "\n".join(output)
+    assert (home / "built").exists() == is_built
+    assert ("== desktop: not built, since another step did not pass" in output) != is_built
+    assert bool(list((repository / ".git/check-passed").glob("*-desktop"))) == is_built
 
 
 # Each of the two runs for less than the limit, together for longer.

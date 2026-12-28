@@ -6,7 +6,8 @@
 #   factory/gates.sh --changed [STEP...]  only the steps (and frontend tests) the change since the target branch reaches,
 #                                         desktop included when no step is named
 #   factory/gates.sh --with-changed-desktop
-#                                         every step but desktop, in full, and desktop when `--changed desktop` would run it
+#                                         every step but desktop, in full, then desktop when `--changed desktop` would run it
+#                                         and the others passed
 #   factory/gates.sh --affected           the type checks, openapi and only the tests the change affects: what blocks a merge
 #                                         (of a wave's task, FACTORY_OWN_TESTS=1: only the test files it changed,
 #                                         and what `add_checks_of_generated_files_and_manifests` adds)
@@ -85,8 +86,10 @@
 #   config file changed). A suite whose bun or vitest configuration loads a changed file before the tests runs in full,
 #   whatever package the file lies in (`select_suites_set_up_with`, also with --affected)
 # - --with-changed-desktop: one call, so one booking, for the full run and a desktop build the change needs. The change
-#   only decides about desktop: the other steps and their --reuse keys are those of a run without it. The desktop build has
-#   a time limit of its own, counted from its start. Refused with step names, tests, --changed and --affected
+#   only decides about desktop: the other steps and their --reuse keys are those of a run without it. The desktop build
+#   starts only when every other step passed, a reused pass included: else the run ends as those steps alone would, says
+#   that desktop was not built and records no pass of it. The build has a time limit of its own, counted from its start.
+#   Refused with step names, tests, --changed and --affected
 # - --affected: the change as for --changed; the tests come from the import graph of packages/memory-store/ts/repo_map
 #   - Never runs `lint` nor a package's size check; checks every TypeScript project's and package's types, Python's types and
 #     import rules as --changed does: two branches can each keep the rules and break them together. A change
@@ -2220,7 +2223,8 @@ end_hung_run() {
 
 # Runs the steps, in the one place that knows their order: side by side, but in a large run python and packages start once
 # the frontend, which keeps every core busy, has ended. The desktop build comes last: it rewrites next-env.d.ts and
-# .next/types, which the types step reads.
+# .next/types, which the types step reads. With --with-changed-desktop a build after a step that did not pass is not
+# started and gets no exit code.
 run_steps() {
     local step late=() watchers=()
     trap end_hung_run USR1
@@ -2245,7 +2249,7 @@ run_steps() {
     for step in "${steps[@]}"; do
         [[ $step == desktop ]] || wait_for_step "$step"
     done
-    if [[ " ${steps[*]} " == *" desktop "* ]]; then
+    if [[ " ${steps[*]} " == *" desktop "* ]] && ! { [[ $with_changed_desktop -eq 1 ]] && has_step_not_passed; }; then
         if [[ $with_changed_desktop -eq 1 ]]; then
             # A limit of its own, as in the second call this option replaces.
             kill "${watchers[0]}" 2>/dev/null || true
@@ -2258,6 +2262,15 @@ run_steps() {
     fi
     kill "${watchers[@]}" 2>/dev/null || true
     wait "${watchers[@]}" 2>/dev/null || true
+}
+
+# Whether one of the steps that ended failed or had a broken environment.
+has_step_not_passed() {
+    local code
+    for code in "${exit_codes[@]}"; do
+        [[ $code -eq 0 ]] || return 0
+    done
+    return 1
 }
 
 # Whether every named test got to a result of its own, passed or failed.
@@ -2430,6 +2443,11 @@ else
     run_steps
     write_test_report
 fi
+is_desktop_left_out=0
+if [[ $with_changed_desktop -eq 1 && ${steps[-1]} == desktop && -z ${exit_codes[desktop]:-} ]]; then
+    is_desktop_left_out=1
+    unset 'steps[-1]'
+fi
 failed=() broken=() reasons=() new_passes=()
 for step in "${steps[@]}"; do
     # The record of a pass holds the skipped tests of its run.
@@ -2470,6 +2488,7 @@ print_results() {
         [[ " ${failed[*]} ${broken[*]} " == *" $step "* ]] || grep '^flaky: ' "$logs/$step" || true
         [[ " ${failed[*]} ${broken[*]} " == *" $step "* || -z ${skipped[$step]} ]] || printf '%s\n' "${skipped[$step]}"
     done
+    [[ $is_desktop_left_out -eq 0 ]] || printf '== desktop: not built, since another step did not pass\n'
     for step in "${failed[@]}"; do
         printf '\n== %s: failed\n%s\n' "$step" "$(summary "$step" "$logs/$step")"
         [[ -z ${skipped[$step]} ]] || printf '%s\n' "${skipped[$step]}"
