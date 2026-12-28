@@ -269,6 +269,11 @@
   }
 }
 
+/* A state dot with its progress arc, in step with `animate-pulse`. */
+@keyframes status-dot-breathe {
+  50% { transform: scale(0.75); }
+}
+
 @keyframes shimmer {
   0% { background-position: 200% 0; }
   100% { background-position: -200% 0; }

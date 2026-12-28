@@ -19,7 +19,7 @@ State:
 - A module-level stack of active layers shared by the whole page, the innermost last
 
 Facts:
-- Escape is left alone while a terminal has focus or an input method is composing
+- Escape is left alone while an element that takes every key (marked `data-owns-keys`, such as a terminal) has focus or an input method is composing
 - Turning a layer off and on moves it to the top of the stack
 - A box is judged by the DOM: a key pressed in a panel portaled out of it goes to the layers beneath
 

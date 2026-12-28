@@ -426,8 +426,9 @@ export function OverviewCardView({ card, isShown, refusal, onDismissRefusal, act
   onDismissRefusal: () => void
   actions: OverviewActions
 }) {
-  const openDocument = () => actions.onOpenDocument({ documentId: card.id, tab: OVERVIEW_TAB })
-  const openSpecification = (specification: BrainstormSpecification) => actions.onOpenDocument({ documentId: card.id, tab: specification.id })
+  const view = card.kind === "plan" && card.hasStarted ? "work" : "details"
+  const openDocument = () => actions.onOpenDocument({ documentId: card.id, tab: OVERVIEW_TAB, view })
+  const openSpecification = (specification: BrainstormSpecification) => actions.onOpenDocument({ documentId: card.id, tab: specification.id, view })
   const hasOpenQuestions = card.dot === "needsYou" && card.openQuestions.length > 0
   const { editor, rename, purge } = useRecordEditing(recordOf(card), actions)
   const viewAction = useTreeViewAction()
@@ -436,7 +437,7 @@ export function OverviewCardView({ card, isShown, refusal, onDismissRefusal, act
     title: card.title, label: card.title, hint: card.title, mark: <Dot dot={card.dot} />, isShown, onOpen: openDocument,
     meta: card.kind === "plan" && card.hasStarted && cardFacts(card),
     actions: [
-      ...(card.kind === "plan" ? [viewAction] : []), ...(parkAction ? [parkAction] : []),
+      ...(card.kind === "plan" && viewAction ? [viewAction] : []), ...(parkAction ? [parkAction] : []),
       ...(actions.brainstorm.isReadOnly ? [] : [{ icon: Pencil, label: "Rename", onClick: rename }, { icon: Trash2, label: "Delete", onClick: purge }]),
     ],
   }
@@ -466,7 +467,7 @@ export function OverviewCardView({ card, isShown, refusal, onDismissRefusal, act
 export function FastLaneCardView({ card }: { card: FastLaneCard }) {
   const viewAction = useTreeViewAction()
   const header = {
-    title: <ConventionalTitle title={card.title} />, hint: card.title, mark: <Dot dot={card.dot} />, actions: [viewAction],
+    title: <ConventionalTitle title={card.title} />, hint: card.title, mark: <Dot dot={card.dot} />, actions: viewAction ? [viewAction] : [],
     meta: ["fast lane", card.stateLabel, card.cost !== null && card.cost > 0 && formatCost(card.cost)].filter(Boolean).join(" · "),
   }
   return (

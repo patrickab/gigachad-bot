@@ -2,7 +2,7 @@
 
 Small helpers without knowledge of the app: running git, locks, safe file writes, text merging, child processes.
 
-The backend and its other libraries share these modules, so that rules such as how git is run, how a file is replaced or how a failed request to another service is reported have one home. PDF parsing and deep research, whose libraries have an environment of their own, are started from here as processes (`heavy_jobs.py`); a missing or outdated environment is refused with the command that installs it. The app also reaches the recorder of performance measurements from here (`perf.py`), whose code lies in `perf/` at the repository's root.
+The backend and its other libraries share these modules, so that rules such as how git is run, how a file is replaced or how a failed request to another service is reported and its answer checked have one home. The base classes of the models of other services' answers lie there too. PDF parsing, whose libraries have an environment of their own, is started from here as a process (`heavy_jobs.py`); a missing or outdated environment is refused with the command that installs it. The app also reaches the recorder of performance measurements from here (`perf.py`), whose code lies in `perf/` at the repository's root.
 
 ## Boundaries
 

@@ -25,6 +25,7 @@ State:
 - Open preview, wide mode, the column element and the settled reveal in component state; wide mode is held here because the column remounts per chat
 
 Facts:
+- A search hit in an answer opens its reasoning in the same commit as the reveal, because the hit may lie inside it
 - A chat with messages starts loading the markdown renderer
 - Every streamed frame pairs the whole message list, keys the pairs and collects all attachments again
 - While the history is missing the composer is disabled and refuses a send

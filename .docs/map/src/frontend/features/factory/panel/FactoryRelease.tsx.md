@@ -1,31 +1,30 @@
 # `src/frontend/features/factory/panel/FactoryRelease.tsx`
 
-Indicator in the factory panel that the running factory is behind its master branch, with a button to promote it.
+Shows that the running factory is behind its master branch, with a button to promote it
 
-The factory runs from a promoted release, not straight from its repository's master. This wraps the panel's tab row: it stays unchanged while the release is current and turns warm with a promote button when commits are waiting.
+The factory runs from a promoted release, not straight from its repository's master. This wraps the overview's row of view switches, which turns warm with a promote button when commits are waiting.
 
 Consumes:
 - The shared factory read of the release status and the promote action, always for the factory's own repository rather than the session's
-- The caller's word on whether the panel is shown; whether the app tab is in front it asks itself
+- The caller's word on whether the overview is shown
 
 Provides:
-- A wrapper around the panel's tab row that starts no factory process while nothing changes or while it is hidden
+- A wrapper around the row of view switches
 
 Invariants:
 - The button promotes only when the status allows it; otherwise its tooltip gives the reason
-- A refused promotion, a failed one with its log path, and an unreadable status are all shown
+- A refused promotion, a failed one with its log path, and an unreadable status are shown
 - A promotion's outcome shows only if this panel started it or saw it running
-- The status is read on show and after `release` notices, at least 30 s apart; while a promotion is unfinished the notices are read without that rest, and a repeat every `RUNNING_FALLBACK_MS` covers a killed promotion
 
 State:
-- The start time of the watched promotion and whether it was unfinished at the last render, in component state; the status itself is held by the shared factory read
+- The start time of the watched promotion, in component state; the status is held by the shared factory read
 
 Facts:
-- The row's own size cannot tell whether it is visible: a collapsed file panel keeps its content mounted at full width
-- The unfinished flag is state because the declared read, which carries the rest, is built before the status is known
+- Each status read starts a factory process, and a killed promotion sends no notice, so the status is polled only while a promotion is unfinished
+- The status is read on show and after `release` notices, at least 30 s apart; while a promotion is unfinished the read's `isUrgent` skips that rest
 - A click on the button starts no status read of its own: the polling it switches on begins with one, and the button stays blocked until that answer
-- After a successful promotion open Pi sessions still need /reload to use the new release
-- The button uses aria-disabled instead of disabled and guards its click handler; without that guard a blocked promotion would be sent, and the factory would refuse it
+- After a successful promotion open Pi sessions need /reload to use the new release
+- The button uses aria-disabled and guards its click handler
 
 ## Directory
 

@@ -32,6 +32,7 @@ Facts:
 - Input already flows while the session connects, so a prompt from the user's config at startup can be answered.
 - Control messages that fit no model are ignored silently.
 - A save the browser does not answer within 60 s fails.
+- The extension a notebook text path may carry must agree with the frontend's `notebookTextStore.ts`: `tests/support/notebook_text_cases.json` holds the cases, beside the cell marker rule of `notebookText.ts` and `neovim_setup.lua`
 
 ## Directory
 

@@ -30,6 +30,8 @@ interface PlanGraphSurfaceProps {
   onSelect: (id: string | null) => void
   /** null when `work` holds all ended plans. */
   unloadedPlans?: UnloadedPlans | null
+  /** The plan the graph is about: it starts with its waves in sight, and no switch hides ended or parked plans. */
+  focusPlanId?: string | null
 }
 
 const loadNothing = async () => {}
@@ -55,10 +57,11 @@ const edgeTypes = { "plan-graph-line": PlanGraphLine }
 const TOOLBAR_BUTTON_CLASS = "h-7 rounded-md px-1.5 text-xs transition-colors hover:bg-hover hover:text-ink pointer-coarse:h-11"
 
 /** Fills its parent's box. */
-export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selectedId, onSelect, unloadedPlans = null }: PlanGraphSurfaceProps): ReactElement {
-  const [openKeys, setOpenKeys] = useState<ReadonlySet<string>>(new Set())
-  const [areEndedShown, setAreEndedShown] = useState(false)
-  const [areParkedShown, setAreParkedShown] = useState(false)
+export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selectedId, onSelect, unloadedPlans = null, focusPlanId = null }: PlanGraphSurfaceProps): ReactElement {
+  const hasFocusPlan = focusPlanId !== null
+  const [openKeys, setOpenKeys] = useState<ReadonlySet<string>>(() => new Set(hasFocusPlan ? [focusPlanId] : []))
+  const [areEndedShown, setAreEndedShown] = useState(hasFocusPlan)
+  const [areParkedShown, setAreParkedShown] = useState(hasFocusPlan)
   const openIds = useMemo(() => new Set(work.nodes.filter((node) => openKeys.has(openKey(node))).map(({ id }) => id)), [work, openKeys])
   const settledPlans = unloadedPlans?.settledById
   const graph = useMemo(() => visibleGraph(work, { shownPlanIds, openIds, areEndedShown, areParkedShown, factsById, settledPlans }),
@@ -77,7 +80,8 @@ export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selecte
   }, [graph, chain])
 
   const nodeById = useMemo(() => new Map(work.nodes.map((node) => [node.id, node])), [work])
-  const [followedId, setFollowedId] = useState(selectedId)
+  // With a focus plan, also a card selected from the start is brought into sight
+  const [followedId, setFollowedId] = useState(hasFocusPlan ? null : selectedId)
   // Only a new selection opens cards: a new answer never reopens what the owner closed
   if (selectedId !== followedId) {
     setFollowedId(selectedId)
@@ -143,7 +147,10 @@ export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selecte
   const counts = useMemo(() => planCounts(work, shownPlanIds, factsById), [work, shownPlanIds, factsById])
   const countedPlanIds = [...shownPlanIds].filter((id) => nodeById.get(id)?.state !== "parked")
   const agentCount = countedPlanIds.reduce((count, id) => count + (factsById.get(id)?.agentCount ?? 0), 0)
-  const hasToolbar = counts.length > 0 || agentCount > 0 || graph.endedPlanCount > 0 || graph.parkedPlanCount > 0
+  // Around one plan there is nothing to walk through, and selecting a card there opens its page
+  const hasToolbar = !hasFocusPlan && (counts.length > 0 || agentCount > 0 || graph.endedPlanCount + graph.parkedPlanCount > 0)
+  // Selecting the selected card again would open its page
+  const walkTo = (id: string) => id === selectedId ? surfaceRef.current?.reveal(id, CARD_SIZE) : onSelect(id)
 
   return (
     <CardActionsContext.Provider value={cardActions}>
@@ -151,7 +158,7 @@ export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selecte
         ref={surfaceRef} label="Plan graph" mode="view" framing="readable-start"
         nodes={nodes} edges={edges} nodeTypes={nodeTypes} edgeTypes={edgeTypes} onPaneClick={() => onSelect(null)}
         toolbar={hasToolbar && <div className="@container flex min-w-0 flex-1 flex-wrap items-center gap-1">
-          {counts.map((count) => <CountButton key={count.tone} count={count} selectedId={selectedId} onSelect={onSelect} />)}
+          {counts.map((count) => <CountButton key={count.tone} count={count} selectedId={selectedId} onWalkTo={walkTo} />)}
           {agentCount > 0 && <span className="px-1.5 text-xs tabular-nums text-ink-subtle">{agentCount} {agentCount === 1 ? "agent" : "agents"}</span>}
           <PlanSwitch kind="ended" planCount={graph.endedPlanCount} areShown={areEndedShown} onToggle={() => toggleSwitch(setAreEndedShown)} />
           <PlanSwitch kind="parked" planCount={graph.parkedPlanCount} areShown={areParkedShown} onToggle={() => toggleSwitch(setAreParkedShown)} />
@@ -162,13 +169,13 @@ export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selecte
 }
 
 /** Pressing it walks through the plans it counts. */
-function CountButton({ count: { tone, label, planIds }, selectedId, onSelect }: {
-  count: PlanCount; selectedId: string | null; onSelect: (id: string) => void
+function CountButton({ count: { tone, label, planIds }, selectedId, onWalkTo }: {
+  count: PlanCount; selectedId: string | null; onWalkTo: (id: string) => void
 }) {
   // -1 for a selection elsewhere, so the walk starts at the first plan
   const nextId = planIds[(planIds.indexOf(selectedId ?? "") + 1) % planIds.length]
   return (
-    <button type="button" onClick={() => onSelect(nextId)} className={cn(TOOLBAR_BUTTON_CLASS, "flex items-center gap-1.5 text-ink-muted")}>
+    <button type="button" onClick={() => onWalkTo(nextId)} className={cn(TOOLBAR_BUTTON_CLASS, "flex items-center gap-1.5 text-ink-muted")}>
       <StateDot tone={tone} />
       <span className="tabular-nums">{planIds.length}<span className="@max-sm:sr-only"> {label}</span></span>
     </button>

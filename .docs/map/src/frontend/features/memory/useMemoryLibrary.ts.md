@@ -2,7 +2,7 @@
 
 State of the Memory window: reads topics and facts and writes the user's hand edits back in order.
 
-The user memory lives on the host in the memory store and is reached through the backend. Edits show at once and are written one batch after another; once nothing is waiting, the shown view is read again so it ends up matching the store.
+The user memory lives on the host in the memory store and is reached through the backend. Edits show at once and are written one batch after another; once nothing is waiting, the shown views are read again so they end up matching the store.
 
 Consumes:
 - The user memory's read and edit calls through the backend
@@ -15,14 +15,16 @@ Provides:
 
 Invariants:
 - A batch is built when it runs, not when it is queued: only then is the stored id of a just-added fact known
-- A fact waiting out its undo window stays hidden even when a read still returns it
+- A fact under a pending removal stays hidden even when a read still returns it
 - Reads apply only while the view they were made for is still shown
 
 State:
-- Tree, open topic, its page and the error in component state
-- The write queue, the pending count and the map from local to stored fact ids, for the lifetime of the window
+- Tree, open topic's page and read error in component state
+- The write error and a counter of written batches in module stores shared by all open libraries
+- The write queue, the pending count and the map from local to stored fact ids, per open library
 
 Facts:
+- Writes run one batch at a time; once a library has none pending, every shown library reads again
 - A fact update sends the text the user saw as expectation, so the store can detect that it changed meanwhile
 - A new fact carries a local id until the topic is read again, so its removal is tracked under both ids
 - A failed write does not stop the queue; the re-read afterwards discards its optimistic change

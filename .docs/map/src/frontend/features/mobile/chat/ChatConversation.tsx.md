@@ -4,7 +4,7 @@ A saved chat on the phone: its messages, the message field and the choice of mod
 
 Consumes:
 - The chat session state, which loads, sends and saves
-- The draft store: the message on its way, and the first message of a chat begun on the new-session screen
+- The draft store: the message on its way, the model picked for it, and the first message of a chat begun on the new-session screen
 - The phone thread view's message, reasoning and tool-call pieces, so chats and agent threads look alike
 - The shared split of an answer's stored content into reasoning and text
 - The user setting that remembers the last used model
@@ -13,13 +13,14 @@ Provides:
 - Follows new text while the reader is at the bottom and leaves the view alone when scrolled up
 - Shows an answer's reasoning as closed folds and its text without the `<thought>` markup, in the order written, saved and while streaming
 - Shows a message on its way dimmed until its reply begins
-- Sends the waiting first message of a newly begun chat by itself once the chat is loaded
+- Sends the waiting first message of a newly begun chat by itself once the chat is loaded, on the draft's model
 - Marks `open_chat`, `new_session`, `send` and streaming for the performance records
 
 State:
 - A model picked here, in component state; it becomes the remembered last model only on send
 
 Facts:
+- The model is the one picked here, else the served one of the draft's model, or of the last used model when the draft has none
 - While a reply streams only Stop is available: chats cannot be steered or take follow-ups
 - Attachments of messages show as name labels only
 - A remembered model the catalogue no longer serves counts as none, and sending then asks for a pick

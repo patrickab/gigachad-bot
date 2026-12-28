@@ -2,7 +2,7 @@
 
 Pan and zoom of the drawing canvas, with the dotted background grid that moves along.
 
-Everything on a canvas, except a window shown fullscreen, positions itself through the zoom and offset kept here, and pointer positions are converted to canvas points here. The view belongs to the open canvas on this device: it is lost when the canvas closes and is never written to the document; a view saved in an older document only serves as the starting point. A canvas nested in another one multiplies its own zoom with its host's. Content that is expensive to redraw follows a second, settled zoom that updates shortly after the zoom stops changing. Wheel and pinch over the content of one of the canvas's own attachment windows are left to that window; over its title bar they zoom the canvas.
+Everything on a canvas, except a window shown fullscreen, is placed through the zoom and offset kept here, and pointer positions are converted to canvas points here. The view belongs to the open canvas on this device: it is lost when the canvas closes and is never written to the document; a view saved in an older document only serves as the starting point. While the view moves, `useCanvasCamera.ts` moves and stretches the drawn ink and windows as finished pictures, and lays them out anew once it has settled, or sooner when they were stretched too far or the drawn ink no longer covers the view; `liveCamera.ts` tells the few parts that follow every frame, such as the grid, where the view is. A canvas nested in another one multiplies its own zoom with its host's. Wheel and pinch over the content of one of the canvas's own attachment windows are left to that window; over its title bar they zoom the canvas.
 
 ## Parent
 

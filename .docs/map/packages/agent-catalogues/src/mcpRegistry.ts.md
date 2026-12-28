@@ -1,6 +1,19 @@
 # `packages/agent-catalogues/src/mcpRegistry.ts`
 
-The searched catalogue of the connectors in the MCP registry (registry.modelcontextprotocol.io, API v0.1).
+The searchable catalogue of connectors from the public MCP registry.
+
+Consumes:
+- The registry's HTTP API v0.1
+
+Provides:
+- Search, find and load of connectors; search also lists servers that load then refuses
+
+Invariants:
+- A connector holds at most one key
+- Nothing from the registry may become an option or environment setting of `npx` or `uvx`
+
+Facts:
+- `find` repeats an answer, also a failure, for 5 minutes, because the store asks for each installed connector with every list
 
 ## Directory
 

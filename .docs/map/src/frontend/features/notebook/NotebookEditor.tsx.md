@@ -26,7 +26,7 @@ Facts:
 - The library derives the path of its Jupyter Server session from the notebook id, and the server keeps one session per path: an id that repeats across windows or reloads, such as React's `useId`, would adopt a foreign session
 - The service manager is disposed in a zero-delay timeout, so React's development remount does not kill a manager still in use
 - The library's own save command needs a Jupyter contents API the app does not expose, hence the captured shortcut
-- Restart falls back to starting a new kernel of the same spec when the kernel is dead or its restart request fails, for example because the server lost it, which also happens after a backend restart
+- Restart starts a new kernel of the same spec only when the kernel is dead or the server does not know it; any other failure keeps the kernel and its variables, shows the error and reconnects
 - A chosen kernel is recorded as `kernelspec` metadata in the notebook once it started and reaches the disk with the next save
 
 ## Directory

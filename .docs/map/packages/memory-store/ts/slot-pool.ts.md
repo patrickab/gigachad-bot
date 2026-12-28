@@ -1,6 +1,24 @@
 # `packages/memory-store/ts/slot-pool.ts`
 
-The one slot queue (`memory-store/slot-pool`): the factory's pi-slots and reading folders and the merge queues are…
+A queue through which processes share a limited number of slots, coordinated by files in one folder.
+
+Consumes:
+- Pid lock files and process start times
+
+Provides:
+- Taking turns by priority, then first in first out; a slot whose holder died is free again
+- A taker marked as a child chooses at once and fails when nothing is free
+
+Invariants:
+- Releases of different age share a pool folder, so its layout stays compatible: `pool.lock` (serialises every choice), `waiting/<pid>-<start>-<parent pid>-<uuid>` markers and `<n>/hold` for slot n
+- No temporary file may be created inside `waiting/`: releases that fail on a partial marker parse every file there
+
+State:
+- The pool folder on disk
+
+Facts:
+- A marker is written only after a first try found nothing free, and looking at the queue removes markers of dead processes
+- A marker is written beside `waiting/` as `<name>.tmp` and renamed in; a process that dies in between leaves it, and nothing reads or removes it
 
 ## Directory
 

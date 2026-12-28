@@ -41,7 +41,7 @@ The calling view hands its turns and drawing functions to `ConversationColumn.ts
 | [`answerPassage.ts`](conversation/answerPassage.ts.md)                       | The selected passage of an answer in a conversation, for `Passages`. |
 | [`attachments.ts`](conversation/attachments.ts.md)                           | What the message box and message views do with an attachment: re-reading a live reference from its source and saving… |
 | [`useAttachmentLabel.ts`](conversation/useAttachmentLabel.ts.md)             | The name an attachment is shown under, on chips, message tiles and previews. |
-| [`useConversationRecording.ts`](conversation/useConversationRecording.ts.md) | What the performance records learn from a conversation in front (`@/lib/perf`): its surface, whether an answer streams,… |
+| [`useConversationRecording.ts`](conversation/useConversationRecording.ts.md) | Reports the conversation in front to the performance records, including how long a sent message and its answer take. |
 | [`useTextHighlights.ts`](conversation/useTextHighlights.ts.md)               | Highlights search hits in a conversation's rendered text and scrolls to the one being shown. |
 
 ## Imports from

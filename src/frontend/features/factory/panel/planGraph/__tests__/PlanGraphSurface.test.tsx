@@ -107,6 +107,29 @@ it("frames the next plan after hiding the ended plans emptied the surface", () =
   expect(viewport?.style.transform).toBe("translate(272px,24px) scale(1)")
 })
 
+it("brings a card selected from the start into sight once the surface is ready", () => {
+  vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(800)
+  vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(600)
+  // No glide: the camera is there at once
+  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
+  vi.useFakeTimers()
+  const waveIds = ["wave-1", "wave-2", "wave-3", "wave-4", "wave-5"]
+  const waves = waveIds.map((id, index) =>
+    node("wave", id, "waiting", { parent: "current", after: index === 0 ? [] : [{ id: waveIds[index - 1], reason: null, fulfilled: false }] }))
+  const cameraLeft = (selectedId: string) => {
+    const { container, unmount } = render(<PlanGraphSurface work={{ nodes: [node("plan", "current", "running"), ...waves] }} shownPlanIds={PLAN_IDS} factsById={new Map()}
+      nowMs={0} selectedId={selectedId} onSelect={ignoreSelection} focusPlanId="current" />)
+    act(() => { vi.runAllTimers() })
+    const { transform } = container.querySelector<HTMLElement>(".react-flow__viewport")!.style
+    unmount()
+    return Number(/translate\((-?[\d.]+)px/.exec(transform)![1])
+  }
+
+  expect(cameraLeft("wave-1")).toBeGreaterThan(0)
+  // Five cards of 256 px in 800 px
+  expect(cameraLeft("wave-5")).toBeLessThan(-200)
+})
+
 it("drops a card that vanished from work, also when it was open and selected", () => {
   const { rerender } = render(surface(WORK, "first"))
   press("Open Title of current")
@@ -141,6 +164,18 @@ it.each(["full", "compact", "minimal"] as const)("names state and issue of an op
   const planButton = screen.getByText("Title of current").closest("button")
   expect(planButton).toHaveAccessibleName(/Running/)
   expect(planButton).toHaveAccessibleName(/Blocked/)
+})
+
+it("walks from the toolbar's count without selecting the only counted plan twice", () => {
+  const selected: (string | null)[] = []
+  const counted = (selectedId: string | null) =>
+    <PlanGraphSurface work={WORK} shownPlanIds={PLAN_IDS} factsById={new Map()} nowMs={0} selectedId={selectedId} onSelect={(id) => selected.push(id)} />
+  const { rerender } = render(counted(null))
+  const count = () => screen.getByRole("button", { name: "1 running" })
+  fireEvent.click(count())
+  rerender(counted("current"))
+  fireEvent.click(count())
+  expect(selected).toEqual(["current"])
 })
 
 it("brings a hidden card into sight when it is selected from outside", () => {

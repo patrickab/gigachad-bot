@@ -6,7 +6,13 @@ export const OVERVIEW_TAB = "overview"
 /** OVERVIEW_TAB or a specification's record id. */
 export type DocumentTab = string
 /** `documentId` is the id of a card, or of a wave or task, which has no document. */
-export interface DocumentTarget { documentId: string; tab: DocumentTab }
+export interface DocumentTarget {
+  documentId: string
+  tab: DocumentTab
+  /** The document, by default, or the tree or graph of its plan's work. */
+  view?: DocumentView
+}
+export type DocumentView = "details" | "work"
 
 /** A specification of another plan, the card `planId`; null when no card has its plan's name. */
 export interface BuiltOnLine { specification: BrainstormSpecification; planId: string | null }

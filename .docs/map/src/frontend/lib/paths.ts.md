@@ -1,19 +1,21 @@
 # `src/frontend/lib/paths.ts`
 
-Path helpers for the whole frontend: split, shorten, compare and classify file paths
+Path helpers for the whole frontend: split, shorten, compare and classify file paths.
 
-Files reach the frontend in two forms: absolute paths on the backend's disk and relative keys of documents the backend stores. These helpers tell them apart, decide how a file is shown and make paths readable.
+Files reach the frontend in two forms: absolute paths on the backend's disk and relative keys of documents the backend stores. These helpers tell them apart, decide how a file is shown, make paths readable and adapt the app's own addresses and browser storage keys to a factory preview.
 
 Consumes:
-- The base path setting of factory previews, which the Next configuration reads as well
+- The base path and preview id of factory previews (`NEXT_PUBLIC_BASE_PATH`, `NEXT_PUBLIC_PREVIEW_ID` in `factory.yaml`)
 
 Provides:
 - The rule that a leading slash means a disk path and anything else a stored key
 - How a file is shown, by extension: image, PDF, markdown or text
 - Containment checks that respect folder boundaries, and relative paths between folders
 - The natural sort order for file names
+- `sessionStorage` keys kept apart per preview
 
 Facts:
+- A preview's id is its data folder, so it stays the same on a fresh database copy: tabs of chats made in the dropped copy are still restored
 - Next prefixes its own links with the base path but not public files or URLs opened by hand; those need the helper here
 - Only absolute notebook paths open in the notebook editor, since kernels and saves need the host path
 - Dotfiles count as having no extension

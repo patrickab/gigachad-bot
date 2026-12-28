@@ -57,7 +57,7 @@ Facts:
 | [`MAX_ZOOM`](#interface-MAX_ZOOM) | constant | ×2 | ×2 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:23` |
 | [`MIN_ZOOM`](#interface-MIN_ZOOM) | constant | ×2 | ×2 | The zoom range at a host scale of 1; a surface's limits are these times its `hostScale`. | `src/frontend/components/diagram/useSurfaceCamera.ts:22` |
 | [`DiagramFraming`](#interface-DiagramFraming) | type | ×1 | ×1 | `fit` shows the whole graph; `readable-start` its top left, at a zoom that keeps cards readable. | `src/frontend/components/diagram/useSurfaceCamera.ts:37` |
-| [`useSurfaceCamera`](#interface-useSurfaceCamera) | function | ×1 | ×1 | Frames the graph once its box has a size and there is a card, then moves only as asked. | `src/frontend/components/diagram/useSurfaceCamera.ts:101-297` |
+| [`useSurfaceCamera`](#interface-useSurfaceCamera) | function | ×1 | ×1 | Frames the graph once its box has a size and there is a card, then moves only as asked. | `src/frontend/components/diagram/useSurfaceCamera.ts:101-310` |
 
 <a id="interface-MAX_ZOOM"></a>
 
@@ -89,7 +89,7 @@ export type DiagramFraming
 
 <a id="interface-useSurfaceCamera"></a>
 
-**`useSurfaceCamera`** · `src/frontend/components/diagram/useSurfaceCamera.ts:101-297` · function · ×1 files · ×1 uses
+**`useSurfaceCamera`** · `src/frontend/components/diagram/useSurfaceCamera.ts:101-310` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({ boxRef, nodes, showsEmpty, framing, autoFit, hostScale: givenHostScale }: {

@@ -1,19 +1,19 @@
 # `src/frontend/features/factory/panel/AgentLine.tsx`
 
-One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent's window on click.
+One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent on click
 
 Consumes:
 - Agent role and tier values as the agent factory's answers define them; they are drawn unchanged
 
 Provides:
 - A purely presentational agent row; the caller decides what opening it does
+- The two control sizes, dense for lists and press for targets outside them
 
 Invariants:
-- An unknown (null) cost goes through the shared cost formatter and shows its unknown mark, never 0
-- An unknown tier or token count is left out of the row
+- An unknown (null) cost goes through the shared cost formatter and does not show as 0
 
 Facts:
-- Token and cost formatting is shared with the agents table, so both show the same numbers alike
+- The control size classes defined here are also used by `AnswerField` in `BrainstormCards.tsx` and by `DecideInbox.tsx`
 
 ## Directory
 
