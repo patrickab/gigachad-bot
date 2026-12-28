@@ -26,6 +26,7 @@ from backend.server import app
 from backend.websocket_origin import CROSS_SITE_REFUSED, POLICY_VIOLATION
 from lib.storage import postgres_pool
 from tests.support.file_roots import mounted_roots
+from tests.support.genai_host import genai_host_token_fixture  # noqa: F401
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 OPEN_ROUTES = {
@@ -120,14 +121,11 @@ def effects(monkeypatch) -> list[str]:
 
 
 @pytest.fixture
-async def client(monkeypatch, tmp_path, effects) -> AsyncIterator[httpx.AsyncClient]:
+async def client(monkeypatch, genai_host_token, effects) -> AsyncIterator[httpx.AsyncClient]:
     # No `TestClient`: it starts a thread and an event loop per request, which slows the walks
+    # Without a token file genai-host's routes refuse everybody
     monkeypatch.setattr(identity, "resolve_user", lambda *_args: uuid4())
     monkeypatch.setenv("GIGACHAD_ALLOWED_LOGINS", GUEST["Tailscale-User-Login"])
-    # Without a token file genai-host's routes refuse everybody
-    token_file = tmp_path / "genai-host.token"
-    token_file.write_text("genai-host-full-token")
-    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(token_file))
     transport = httpx.ASGITransport(app, raise_app_exceptions=False)
     async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as client:
         yield client

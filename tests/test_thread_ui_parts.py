@@ -1,22 +1,23 @@
-import asyncio
-from collections.abc import AsyncIterator
 from uuid import UUID
 
 import pytest
 
-from backend.identity import RequestIdentity, get_request_identity
+from backend.identity import get_request_identity
 from backend.routes import threads, tool_server
 from lib.threads import engine, thread_shell
-from lib.threads.thread_owners import ThreadOwners
 from lib.threads.thread_ui_parts import ThreadUiParts
-from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
-from tests.support.routes import route_client
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.database import clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.genai_host import AUTHORIZED, genai_host_token_fixture  # noqa: F401
+from tests.support.routes import request_identity, route_client, route_pool_fixture  # noqa: F401
+from tests.support.threads import (  # noqa: F401
+    idle_all_threads_events_fixture,
+    repository_store_fixture,
+    silent_events,
+    thread_owner,
+)
 
-pytestmark = pytest.mark.usefixtures("clean_database")
+pytestmark = pytest.mark.usefixtures("clean_database", "genai_host_token")
 
-GENAI_HOST_TOKEN = "genai-host-full-token"
-AUTHORIZED = {"Authorization": f"Bearer {GENAI_HOST_TOKEN}"}
 ORIGIN = "http://localhost:2999"
 SOCKET = "/api/threads/ws"
 # As an older genai-host sends it: its `toolCallId` is ignored.
@@ -33,37 +34,13 @@ NEWER_PART = {**OLDER_PART, "callId": "call-2", "at": "2025-01-01T10:05:00Z", "c
 NEWER_PART.pop("toolCallId")
 
 
-@pytest.fixture(autouse=True)
-def genai_host_token(tmp_path, monkeypatch) -> None:
-    path = tmp_path / "genai-host.token"
-    path.write_text(GENAI_HOST_TOKEN)
-    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(path))
-
-
-@pytest.fixture
-def pool(postgres_pool, monkeypatch):
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
-    return postgres_pool
-
-
 @pytest.fixture
 def alice(pool) -> UUID:
-    user_id = create_user(pool)
-    ThreadOwners(pool, user_id).register("mine")
-    ThreadOwners(pool, user_id).register("other")
-    return user_id
-
-
-@pytest.fixture
-def bob(pool) -> UUID:
-    user_id = create_user(pool)
-    ThreadOwners(pool, user_id).register("theirs")
-    return user_id
+    return thread_owner(pool, "mine", "other")
 
 
 def _client(user_id: UUID):
-    identity = RequestIdentity(user_id, "someone@example.test", None, has_host_access=True)
-    return route_client(threads.router, overrides={get_request_identity: identity})
+    return route_client(threads.router, overrides={get_request_identity: request_identity(user_id=user_id)})
 
 
 def _post_part(thread_id: str, part: dict, headers: dict[str, str] = AUTHORIZED) -> int:
@@ -128,21 +105,6 @@ def test_a_widget_answers_its_newest_version_to_genai_host_and_as_a_sandboxed_pa
     assert _client(alice).get("/api/threads/mine/widgets/nope/page").status_code == 404
 
 
-@pytest.mark.parametrize(
-    ("method", "path", "body"),
-    [
-        pytest.param("GET", "/ui-parts", None, id="another-users-parts"),
-        pytest.param("GET", "/widgets/w1/page", None, id="another-users-widget-page"),
-        pytest.param("POST", "/widgets/w1/errors", {"message": "x"}, id="error-for-another-users-widget"),
-    ],
-)
-def test_another_users_parts_and_widgets_are_not_found_and_take_no_error(pool, alice, bob, method, path, body):
-    assert _post_part("theirs", _widget_part("v1", 1, "<p>private</p>")) == 204
-
-    assert _client(alice).request(method, f"/api/threads/theirs{path}", json=body).status_code == 404
-    assert ThreadUiParts(pool).take_pending_context("theirs") == []
-
-
 def test_parts_are_gone_with_the_thread(pool, alice, monkeypatch):
     async def deleted(thread_id: str) -> None:
         return None
@@ -158,16 +120,8 @@ def test_parts_are_gone_with_the_thread(pool, alice, monkeypatch):
         assert connection.execute("SELECT count(*) FROM thread_ui_parts").fetchone() == (0,)
 
 
-async def _endless_events(thread_id: str, cursor: str | None) -> AsyncIterator[engine.Event]:
-    async def silent_stream() -> AsyncIterator[engine.Event]:
-        await asyncio.Event().wait()
-        yield {}
-
-    return silent_stream()
-
-
-def test_a_posted_part_reaches_the_sockets_subscribed_to_the_thread_as_ui_parts_changed(alice, bob, monkeypatch):
-    monkeypatch.setattr(engine, "events", _endless_events)
+def test_a_posted_part_reaches_the_sockets_subscribed_to_the_thread_as_ui_parts_changed(alice, monkeypatch):
+    monkeypatch.setattr(engine, "events", silent_events)
 
     with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
         socket.send_json({"type": "subscribe", "threadId": "mine"})
@@ -202,7 +156,7 @@ def test_a_widgets_script_error_goes_to_the_agent_once_per_version(pool, alice):
     assert len(ui_parts.take_pending_context("mine")) == 3
 
 
-def test_a_plots_figure_is_read_apart_from_the_parts(alice, bob) -> None:
+def test_a_plots_figure_is_read_apart_from_the_parts(alice) -> None:
     figure = {"data": [{"y": [1, 2]}], "layout": {}}
     plot = {**OLDER_PART, "tool": "show_plot", "content": {"title": "Sine", "script": None, "figure": figure}}
     assert _post_part("mine", plot) == 204
@@ -212,4 +166,3 @@ def test_a_plots_figure_is_read_apart_from_the_parts(alice, bob) -> None:
     assert part["content"] == {"title": "Sine", "script": None}
     assert client.get("/api/threads/mine/plots/call-1").json() == figure
     assert client.get("/api/threads/other/plots/call-1").status_code == 404
-    assert _client(bob).get("/api/threads/mine/plots/call-1").status_code == 404

@@ -20,6 +20,7 @@ from lib.threads import engine, scheduled_tasks, spare_threads, task_scheduler, 
 from lib.threads.scheduled_tasks import Schedule, ScheduledTask, ScheduledTasks, TaskDefinition, TaskRefused, next_run
 from lib.threads.thread_owners import ThreadOwners
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.genai_host import AUTHORIZED, genai_host_token_fixture  # noqa: F401
 from tests.support.routes import route_client
 
 pytestmark = pytest.mark.usefixtures("clean_database")
@@ -491,16 +492,14 @@ def test_view_manages_only_the_users_own_tasks(postgres_pool, user, definition, 
         assert client.get("/api/scheduled-tasks").json() == []
 
 
+@pytest.mark.usefixtures("genai_host_token")
 def test_agent_schedules_for_its_user(postgres_pool, user, tasks, tmp_path, fake_engine, monkeypatch):
-    token_file = tmp_path / "token"
-    token_file.write_text("token")
-    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(token_file))
     monkeypatch.setattr(tool_server, "get_postgres_pool", lambda: postgres_pool)
     ThreadOwners(postgres_pool, user).register(THREAD)
     path = f"/api/internal/tools/threads/{THREAD}/scheduled-tasks"
     schedule = {"cron": "0 8 * * 1", "timezone": "Europe/Berlin"}
     with route_client(tool_server.router) as client:
-        client.headers["Authorization"] = "Bearer token"
+        client.headers.update(AUTHORIZED)
         created = client.post(path, json={"title": "Weekly", "prompt": "Go.", "schedule": schedule}).json()
         assert (created["cwd"], created["threadId"]) == ("/", None)
         changed = client.post(f"{path}/{created['id']}", json={"target": "this_session", "enabled": False}).json()

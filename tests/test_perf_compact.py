@@ -1,11 +1,12 @@
 from datetime import UTC, date, datetime, timedelta
-import json
 from pathlib import Path
 
 import polars as pl
 import pytest
 
 from perf import compact, store
+from tests.support import perf_records
+from tests.support.perf_records import perf_dir_fixture  # noqa: F401
 
 NOW = datetime(2026, 6, 15, 12, tzinfo=UTC)
 TODAY = NOW.date()
@@ -13,19 +14,13 @@ YESTERDAY = TODAY - timedelta(days=1)
 
 
 @pytest.fixture(autouse=True)
-def perf_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setenv("GIGACHAD_PERF_DIR", str(tmp_path / "perf"))
+def records_and_machine_file_of_the_test(perf_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GIGACHAD_MACHINE_FILE", str(tmp_path / "machine.yaml"))
-    return tmp_path / "perf"
 
 
 def write_raw(day: date, file_name: str, *names: str, broken_line: str = "") -> Path:
-    shared_fields = {"at": f"{day}T10:00:00.000Z", "instance": "dev", "commit": "abc", "area": "http.request"}
-    records = [shared_fields | {"name": name, "ms": 2.0, "outcome": "ok"} for name in names]
-    path = store.raw_day_dir(day) / file_name
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("".join(f"{json.dumps(record)}\n" for record in records) + broken_line)
-    return path
+    lines = [perf_records.record_line(f"{day}T10:00:00.000", name, ms=2.0) for name in names]
+    return perf_records.write_raw(day, file_name, "".join(lines) + broken_line)
 
 
 def detail_names(day: date) -> list[str]:

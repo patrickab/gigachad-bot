@@ -1,9 +1,12 @@
+"""How figures are prepared and drawn as images, and which failures are the figure's fault."""
+
 from pathlib import Path
 
 import pytest
 
 from lib.assistant import plot_image
 from lib.assistant.plot_image import FigureNotDrawable, PlotImageFailed
+from tests.shell import fake_command
 
 
 def test_layout_is_light_and_keeps_what_the_author_set() -> None:
@@ -51,8 +54,7 @@ def test_file_stem_needs_no_quoting_in_markdown_or_latex(name: str, stem: str) -
 
 async def test_a_browser_that_never_starts_is_gone_after_the_time_limit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     pid_file, browser, mathjax = tmp_path / "pid", tmp_path / "chrome", tmp_path / "mathjax.js"
-    browser.write_text(f"#!/bin/sh\necho $$ > {pid_file}\nexec sleep 300\n")
-    browser.chmod(0o755)
+    fake_command(tmp_path, browser.name, f"echo $$ > {pid_file}\nexec sleep 300\n")
     mathjax.touch()
     monkeypatch.setattr(plot_image, "_MATHJAX", mathjax)
     monkeypatch.setattr(plot_image, "_browser", lambda: str(browser))

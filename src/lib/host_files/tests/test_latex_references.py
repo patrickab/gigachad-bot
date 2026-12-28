@@ -1,13 +1,12 @@
-from concurrent.futures import ThreadPoolExecutor
-import fcntl
+"""Tests of how the references in a LaTeX project follow a renamed file."""
+
 from pathlib import Path
-import threading
 
 import pytest
 
 from lib.host_files.disk_files import DiskFiles
 from lib.host_files.latex_references import rewrite_references
-from tests.support.file_roots import mounted_roots
+from tests.support.file_roots import mounted_roots, second_writer_during_save
 from tests.support.scope import RecordingScope
 
 
@@ -252,25 +251,8 @@ def test_a_save_beside_the_rewrite_is_not_lost(tmp_path, monkeypatch):
     folder = project(tmp_path, {"main.tex": original})
     main = folder / "main.tex"
     roots = mounted_roots(folder)
-    rewrite_waits_or_ended = threading.Event()
-    lock_file, write_file = fcntl.flock, roots.write
 
-    def announcing_flock(file, operation):
-        if threading.current_thread() is not threading.main_thread():
-            rewrite_waits_or_ended.set()
-        lock_file(file, operation)
-
-    with ThreadPoolExecutor(max_workers=1) as other_thread:
-
-        def write_once_the_rewrite_began(path, content):
-            """Hold the save between its read and its write."""
-            rewrite = other_thread.submit(rename, folder, "ch/one.tex", "ch/two.tex")
-            rewrite.add_done_callback(lambda _: rewrite_waits_or_ended.set())
-            assert rewrite_waits_or_ended.wait(timeout=30)
-            return write_file(path, content)
-
-        monkeypatch.setattr(fcntl, "flock", announcing_flock)
-        monkeypatch.setattr(roots, "write", write_once_the_rewrite_began)
+    with second_writer_during_save(monkeypatch, roots, lambda: rename(folder, "ch/one.tex", "ch/two.tex")):
         DiskFiles(roots, RecordingScope()).write_over(str(main), f"{original}New text.\n", original)
 
     assert text(folder) == "\\input{ch/two}\nNew text.\n"

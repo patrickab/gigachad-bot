@@ -1,3 +1,5 @@
+"""How the backend calls the factory's CLI and reads its answers and refusals, with a shell script as the CLI."""
+
 import asyncio
 import json
 import os
@@ -6,6 +8,7 @@ from pathlib import Path
 import pytest
 
 from lib.factory_client import factory_cli
+from tests.shell import fake_command
 from tests.support.processes import is_running
 
 
@@ -14,9 +17,8 @@ def use_cli(tmp_path, monkeypatch):
     """Make a shell script with the given body the factory's CLI."""
 
     def write(body: str) -> Path:
+        fake_command(tmp_path, "factory", body)
         cli = tmp_path / "factory"
-        cli.write_text(f"#!/bin/sh\n{body}\n")
-        cli.chmod(0o755)
         monkeypatch.setenv("AGENT_FACTORY_CLI", str(cli))
         return cli
 

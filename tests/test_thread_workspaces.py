@@ -1,4 +1,4 @@
-"""Tests how agent threads are bound to factory workspaces: their turns, follow-ups and what the agent is told."""
+"""Tests how agent threads work in factory workspaces, from start to deletion: turns, follow-ups and what agents are told."""
 
 import asyncio
 from contextlib import nullcontext
@@ -16,7 +16,7 @@ from fastapi.testclient import TestClient
 from psycopg.types.json import Jsonb
 import pytest
 
-from backend.identity import RequestIdentity, get_request_identity
+from backend.identity import get_request_identity
 from backend.routes import thread_workspace, threads
 from lib.factory_client import factory_changes, factory_cli, factory_workspaces
 from lib.factory_client.factory_cli import FactoryCallError
@@ -29,9 +29,15 @@ from lib.threads.thread_configs import ThreadConfigs
 from lib.threads.thread_owners import ThreadOwners
 from lib.threads.thread_ui_parts import ThreadUiParts
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.factory_workspaces import workspace_answer
 from tests.support.git import git
-from tests.support.routes import route_client
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.routes import request_identity, route_client, route_pool_fixture  # noqa: F401
+from tests.support.threads import (
+    idle_all_threads_events_fixture,  # noqa: F401
+    install_engine,
+    repository_store_fixture,  # noqa: F401
+    thread_summary,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Awaitable, Callable
@@ -52,24 +58,6 @@ RESOLVED = {
 }
 
 
-def _summary(
-    thread_id: str, cwd: str, status: engine.ThreadStatus = "idle", *, is_read_only: bool = False
-) -> engine.ThreadSummary:
-    return engine.ThreadSummary(
-        thread_id=thread_id,
-        title=None,
-        cwd=cwd,
-        harness="pi",
-        model=engine.ModelRef(harness="pi", model="anthropic/opus"),
-        created_at="2026-11-19T10:00:00Z",
-        updated_at="2026-11-19T10:00:00Z",
-        status=status,
-        archived=False,
-        pinned=False,
-        is_read_only=is_read_only,
-    )
-
-
 class FakeFactory:
     """The factory CLI's `workspaces.*` actions over one workspace."""
 
@@ -82,25 +70,7 @@ class FakeFactory:
         self.is_workspace_known = True
         self.release_refusals: list[FactoryCallError] = []  # one per call, before it succeeds
         self.conflict: dict[str, Any] | None = None
-        self.view: dict[str, Any] = {
-            "id": WORKSPACE_ID,
-            "repo": str(repo),
-            "title": "work",
-            "owner": None,
-            "branch": "ws/work",
-            "target": "master",
-            "path": str(worktree),
-            "state": "open",
-            "base": "abc",
-            "behind": 0,
-            "conflict": None,
-            "lastLand": None,
-            "review": None,
-            "createdAt": "2026-11-19T10:00:00Z",
-            "lastActiveAt": "2026-11-19T10:00:00Z",
-            "releasesAt": None,
-            "cost": 0,
-        }
+        self.view = workspace_answer(WORKSPACE_ID, repo=str(repo), path=str(worktree), base="abc")
 
     def actions(self) -> list[str]:
         return [action for action, _ in self.calls]
@@ -173,11 +143,12 @@ class FakeEngine:
         thread_id = f"thread-{len(self.created)}"
         self.created.append((str(cwd), deviations))
         self.cwd_by_thread[thread_id] = str(cwd)
-        return _summary(thread_id, str(cwd))
+        return thread_summary(thread_id, cwd=str(cwd))
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
         status = "running" if thread_id in self.running_threads else self.status
-        return _summary(thread_id, self.cwd_by_thread[thread_id], status, is_read_only=thread_id in self.reading)
+        is_read_only = thread_id in self.reading
+        return thread_summary(thread_id, cwd=self.cwd_by_thread[thread_id], status=status, is_read_only=is_read_only)
 
     async def interrupt(self, thread_id: str) -> None:
         self.interrupted.append(thread_id)
@@ -186,10 +157,10 @@ class FakeEngine:
     async def fork(self, thread_id: str, checkpoint_id: str) -> engine.ThreadSummary:
         fork_id = f"{thread_id}-fork"
         self.cwd_by_thread[fork_id] = self.cwd_by_thread[thread_id]
-        return _summary(fork_id, self.cwd_by_thread[thread_id])
+        return thread_summary(fork_id, cwd=self.cwd_by_thread[thread_id])
 
     async def list_sessions(self) -> list[engine.ThreadSummary]:
-        return [_summary("busy", "/w", "running"), _summary("idle", "/w")]
+        return [thread_summary("busy", cwd="/w", status="running"), thread_summary("idle", cwd="/w")]
 
     async def move_thread(self, thread_id: str, folder: Path, *, read_only: bool = False) -> engine.ThreadSummary:
         assert self.status == "idle" and thread_id not in self.running_threads, "a running thread was moved"
@@ -283,12 +254,6 @@ class FakePreview:
 
 
 @pytest.fixture
-def pool(postgres_pool, monkeypatch):
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
-    return postgres_pool
-
-
-@pytest.fixture
 def folders(tmp_path, monkeypatch) -> tuple[Path, Path]:
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     repo, worktree = tmp_path / "repo", tmp_path / "worktree"
@@ -307,30 +272,7 @@ def factory(folders, monkeypatch) -> FakeFactory:
 @pytest.fixture
 def fake_engine(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in (
-        "resolve",
-        "create_thread",
-        "get_thread",
-        "interrupt",
-        "fork",
-        "list_sessions",
-        "move_thread",
-        "checkpoints",
-        "send",
-        "send_once",
-        "sent_turn",
-        "inject",
-        "turn_outcome",
-        "latest_turn",
-        "pending_messages",
-        "add_context",
-        "command",
-        "set_model",
-        "set_archived",
-        "require_deletable",
-        "delete_thread",
-    ):
-        monkeypatch.setattr(engine, name, getattr(fake, name))
+    install_engine(monkeypatch, fake)
     return fake
 
 
@@ -349,7 +291,7 @@ def user(pool) -> UUID:
 
 @pytest.fixture
 def client(user, factory, fake_engine, preview):
-    identity = RequestIdentity(user, "someone@example.test", None, has_host_access=True)
+    identity = request_identity(user_id=user)
     return route_client(threads.router, thread_workspace.router, overrides={get_request_identity: identity})
 
 
@@ -1228,6 +1170,8 @@ def test_a_message_after_a_release_continues_in_a_fresh_workspace(client, folder
     assert (workspace["id"], workspace["state"], workspace["branch"]) == ("ws-2", "open", "ws/fresh-1")
     assert fake_engine.cwd_by_thread[thread_id] == str(factory.fresh_folder)
     assert factory.view["owner"] == str(user)
+    [_, reopened] = [params for action, params in factory.calls if action == "workspaces.open"]
+    assert reopened["from"] == WORKSPACE_ID
     context_file = _context_file(pool, thread_id)
     assert context_file != released_context
     assert "ws/fresh-1" in context_file.read_text()
@@ -1324,19 +1268,6 @@ def test_a_message_waits_while_the_session_moves_back(client, folders, fake_engi
     asyncio.run(send_during_the_move())
 
 
-def test_a_message_after_a_release_goes_on_with_the_released_workspace(client, folders, fake_engine, factory, pool):
-    thread_id = _start(client, folders)
-    factory.end("released")
-
-    assert _send(client, thread_id, "go on").status_code == 204
-    [_, reopened] = [params for action, params in factory.calls if action == "workspaces.open"]
-    assert (reopened["from"], reopened["target"]) == (WORKSPACE_ID, "master")
-    assert fake_engine.cwd_by_thread[thread_id] == str(factory.fresh_folder)
-    assert str(factory.fresh_folder) in fake_engine.added[0]
-    assert fake_engine.sent == ["go on"]
-    assert _context_file(pool, thread_id).exists()
-
-
 def test_a_landed_workspace_is_not_gone_on_with(client, folders, factory, pool):
     thread_id = _start(client, folders)
     factory.end("landed")
@@ -1381,8 +1312,8 @@ def test_an_unused_workspace_is_parked_once_and_its_thread_told(client, folders,
     assert _send(client, thread_id, "go on").status_code == 204
 
 
-def test_a_message_that_meets_the_parking_goes_on_in_a_new_workspace(client, folders, fake_engine, factory, pool, monkeypatch):
-    thread_id = _start(client, folders)
+def _park_after_the_first_read(monkeypatch) -> list[str]:
+    """Park the unused workspaces right after a thread's workspace was read, and list the one that was."""
     read_workspace = thread_workspaces.reconciled_workspace_of
     parked = []
 
@@ -1394,6 +1325,12 @@ def test_a_message_that_meets_the_parking_goes_on_in_a_new_workspace(client, fol
         return workspace
 
     monkeypatch.setattr(thread_workspaces, "reconciled_workspace_of", park_after_the_read)
+    return parked
+
+
+def test_a_message_that_meets_the_parking_goes_on_in_a_new_workspace(client, folders, fake_engine, factory, pool, monkeypatch):
+    thread_id = _start(client, folders)
+    parked = _park_after_the_first_read(monkeypatch)
     asyncio.run(thread_sends.send(pool, thread_id, "go on"))
 
     assert parked == [WORKSPACE_ID]
@@ -1404,17 +1341,7 @@ def test_a_message_that_meets_the_parking_goes_on_in_a_new_workspace(client, fol
 
 def test_a_review_click_that_meets_the_parking_starts_no_turn(client, folders, fake_engine, factory, pool, monkeypatch):
     thread_id = _start(client, folders)
-    read_workspace = thread_workspaces.reconciled_workspace_of
-    parked = []
-
-    async def park_after_the_read(pool, thread_id):
-        workspace = await read_workspace(pool, thread_id)
-        if not parked:
-            parked.append(workspace.id)
-            await workspace_follow_ups.park_unused(pool)
-        return workspace
-
-    monkeypatch.setattr(thread_workspaces, "reconciled_workspace_of", park_after_the_read)
+    parked = _park_after_the_first_read(monkeypatch)
     response = client.post(f"/api/threads/{thread_id}/workspace/review")
 
     assert (response.status_code, parked) == (409, [WORKSPACE_ID])

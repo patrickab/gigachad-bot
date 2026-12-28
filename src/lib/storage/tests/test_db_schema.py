@@ -1,36 +1,22 @@
 """How a starting backend applies the schema steps, against an empty database of each test's own."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import time
-from uuid import uuid4
 
 import psycopg
-from psycopg.conninfo import make_conninfo
 import pytest
 
 from lib.storage import db_schema
 from lib.storage.db_schema import APPLIED_TABLE, BASE_STEP, LAST_REPLACED_STEP, upgrade
+from tests.support.database import empty_database_url_fixture, query_rows  # noqa: F401
 
 NOTES_TABLE = "CREATE TABLE notes (id serial, text text)"
 GATE = "SELECT pg_advisory_xact_lock(1)"
 WAITING_BACKENDS = """
 SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'
 """
-
-
-@pytest.fixture
-def empty_database_url(worker_database_url: str | None) -> Iterator[str]:
-    if not worker_database_url:
-        pytest.skip("POSTGRES_TEST_DATABASE_URL is required for Postgres-backed tests")
-    name = f"schema_steps_{uuid4().hex}"
-    with psycopg.connect(worker_database_url, autocommit=True) as admin:
-        admin.execute(f"CREATE DATABASE {name}")
-        try:
-            yield make_conninfo(worker_database_url, dbname=name)
-        finally:
-            admin.execute(f"DROP DATABASE {name} WITH (FORCE)")
 
 
 @pytest.fixture
@@ -45,18 +31,15 @@ def write_step(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[[str
 
 
 def _notes(url: str) -> list[str]:
-    with psycopg.connect(url) as connection:
-        return [text for (text,) in connection.execute("SELECT text FROM notes ORDER BY id")]
+    return [text for (text,) in query_rows(url, "SELECT text FROM notes ORDER BY id")]
 
 
 def _history(url: str, table: str) -> list[str]:
-    with psycopg.connect(url) as connection:
-        return [name for (name,) in connection.execute(f'SELECT name FROM {table} ORDER BY name COLLATE "C"')]
+    return [name for (name,) in query_rows(url, f'SELECT name FROM {table} ORDER BY name COLLATE "C"')]
 
 
 def _tables(url: str) -> set[str]:
-    with psycopg.connect(url) as connection:
-        return {name for (name,) in connection.execute("SELECT tablename FROM pg_tables WHERE schemaname = 'public'")}
+    return {name for (name,) in query_rows(url, "SELECT tablename FROM pg_tables WHERE schemaname = 'public'")}
 
 
 def _make_older_database(url: str, history_table: str | None, applied: list[str]) -> None:

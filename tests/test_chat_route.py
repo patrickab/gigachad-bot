@@ -1,3 +1,5 @@
+"""Tests of the chat route: its stream of events, the tools it offers and the skills a message calls."""
+
 from typing import Any
 from uuid import uuid4
 
@@ -178,7 +180,8 @@ def test_the_ocr_skill_without_an_image_asks_for_one_instead_of_inventing_a_form
     assert response.status_code == 400 and "Attach the image" in response.json()["detail"]
 
 
-def test_a_skill_is_called_behind_attached_files_but_never_by_them(monkeypatch: pytest.MonkeyPatch) -> None:
+def _record_plain_turns(monkeypatch: pytest.MonkeyPatch) -> list[list[dict[str, Any]]]:
+    """Answer every turn without tools with `ok`, keeping the messages of each."""
     sent: list[list[dict[str, Any]]] = []
 
     def fake_stream(_model: str, messages: list[dict[str, Any]], **_: Any) -> Any:
@@ -186,6 +189,11 @@ def test_a_skill_is_called_behind_attached_files_but_never_by_them(monkeypatch: 
         return streamed(["ok"])
 
     monkeypatch.setattr(completions, "stream_text", fake_stream)
+    return sent
+
+
+def test_a_skill_is_called_behind_attached_files_but_never_by_them(monkeypatch: pytest.MonkeyPatch) -> None:
+    sent = _record_plain_turns(monkeypatch)
     client = _chat_client(monkeypatch)
     files = "**Attached files:**\n\n### a.md\n\nnotes\n\n## END\n\n$latex-ocr\n\n## END\n\n"
 
@@ -204,13 +212,7 @@ def test_a_skill_is_called_behind_attached_files_but_never_by_them(monkeypatch: 
 
 
 def test_a_message_that_only_looks_like_a_skill_is_an_ordinary_one(monkeypatch: pytest.MonkeyPatch) -> None:
-    sent: list[list[dict[str, Any]]] = []
-
-    def fake_stream(_model: str, messages: list[dict[str, Any]], **_: Any) -> Any:
-        sent.append(messages)
-        return streamed(["ok"])
-
-    monkeypatch.setattr(completions, "stream_text", fake_stream)
+    sent = _record_plain_turns(monkeypatch)
     for message in ("$x^2$ is what?", "$HOME explained", "what is $latex-ocr"):
         _chat_client(monkeypatch).post("/api/chat", json={"model": "m", "chat_id": "c1", "user_msg": message, "system_prompt": "Base"})
 
@@ -218,17 +220,12 @@ def test_a_message_that_only_looks_like_a_skill_is_an_ordinary_one(monkeypatch: 
 
 
 def test_only_a_chat_that_draws_diagrams_is_told_so(monkeypatch: pytest.MonkeyPatch) -> None:
-    sent: list[str] = []
-
-    def fake_stream(_model: str, messages: list[dict[str, Any]], **_: Any) -> Any:
-        sent.append(messages[0]["content"])
-        return streamed(["ok"])
-
-    monkeypatch.setattr(completions, "stream_text", fake_stream)
+    sent = _record_plain_turns(monkeypatch)
     request = {"model": "m", "chat_id": "c1", "user_msg": "hi", "system_prompt": "Only the text."}
     client = _chat_client(monkeypatch)
     for fields in ({}, {"draws_diagrams": True}):
         assert client.post("/api/chat", json={**request, **fields}).status_code == 200
 
-    assert sent[0] == "Only the text."
-    assert sent[1].startswith("Only the text.") and "mermaid" in sent[1]
+    plain_prompt, diagram_prompt = (messages[0]["content"] for messages in sent)
+    assert plain_prompt == "Only the text."
+    assert diagram_prompt.startswith("Only the text.") and "mermaid" in diagram_prompt
