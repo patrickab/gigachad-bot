@@ -50,7 +50,7 @@ afterEach(() => {
 
 /** Each final review of the test runs `act` and ends with `outcome`, by default an approval, without a reviewer process. */
 function standInFinalReview(outcome: Partial<reviews.FinalReviewRun> = {}, act: () => void = () => {}): void {
-  const approval: reviews.FinalReviewRun = { status: "ok", verdict: "approved", findings: [], uiChecks: undefined, sessionId: null, agent: REVIEWER, usage: NO_USAGE, wallMs: 0, edited: [] };
+  const approval: reviews.FinalReviewRun = { status: "ok", verdict: "approved", findings: [], earlier: [], uiChecks: undefined, sessionId: null, agent: REVIEWER, usage: NO_USAGE, wallMs: 0, edited: [] };
   const standIn = async () => {
     act();
     return { ...approval, ...outcome };

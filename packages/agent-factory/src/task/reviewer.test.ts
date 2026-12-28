@@ -9,7 +9,7 @@ import { handOverRefusals } from "../agents/hand-over.ts";
 import { runRoleChild, withRoleSlot } from "../agents/role-child.ts";
 import { checkSubmitVerdict, reviewPatch, runReviewer, type ReviewerLaunch } from "./reviewer.ts";
 import { lastSlotDir, sessionFolder } from "../base/session-move.ts";
-import type { SubmitVerdict } from "agent-definitions/contracts";
+import type { FindingToSettle, SubmitVerdict } from "agent-definitions/contracts";
 import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 import { callServerTool, fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { sessionThread } from "../agents/agent-runs.ts";
@@ -46,6 +46,7 @@ describe("role children in reading folders, as threads", () => {
     base: head(),
     diff: { paths: ["a.txt"], patch: "diff --git a/a.txt b/a.txt\n" },
     changed: ["a.txt"],
+    earlier: [],
     diffName: "round-1",
     log: () => {},
     cancelled: () => false,
@@ -75,6 +76,42 @@ describe("role children in reading folders, as threads", () => {
     const check = async () => await checkSubmitVerdict({ findings: [finding] }, { values: {}, given: null });
     await expect(check()).rejects.toThrow(place);
   });
+
+  const settles = (...ids: string[]): SubmitVerdict["earlier"] => ids.map((finding) => ({ finding, is_settled: true, reason: "fixed" }));
+
+  test.each([
+    { fault: "leaves out", earlier: settles("first-id") },
+    { fault: "leaves out all of", earlier: undefined },
+    { fault: "repeats", earlier: settles("first-id", "second-id", "second-id") },
+    { fault: "invents", earlier: settles("first-id", "second-id", "third-id") },
+  ])("a verdict that $fault the given earlier ids is refused with the valid ones", async ({ earlier }) => {
+    const verdictOn = (named: SubmitVerdict["earlier"]) => async () => await checkSubmitVerdict({ findings: [], earlier: named }, { values: {}, given: { earlier: ["first-id", "second-id"] } });
+    await expect(verdictOn(earlier)()).rejects.toThrow("first-id, second-id");
+    await verdictOn(settles("second-id", "first-id"))();
+  });
+
+  test(
+    "an unsettled earlier finding stays among the findings with its old id, a settled one and one closed by a ruling do not",
+    async () => {
+      agents.isolated();
+      const earlierFinding = (id: string) => ({ id, file: "x.txt", line: 1, severity: FINDING.severity, claim: `the claim of ${id}`, failing_scenario: "reading x fails", fix: "correct x" });
+      const earlier: FindingToSettle[] = [
+        { finding: earlierFinding("open-id"), answer: "fixed", reason: "x reads now", ruling: null },
+        { finding: earlierFinding("settled-id"), answer: null, reason: null, ruling: null },
+        { finding: earlierFinding("waived-id"), answer: "rejected", reason: "wanted", ruling: { must_fix: false, reason: "wanted" } },
+      ];
+      const said = [
+        { finding: "open-id", is_settled: false, reason: "x still fails" },
+        { finding: "settled-id", is_settled: true, reason: "x is gone" },
+      ];
+      const prompt = fakePiPrompt(submitVerdict({ findings: [FINDING], earlier: said }));
+      const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { agent: FAKE_PI_REVIEWER, prompt, earlier })));
+      expect(run).toMatchObject({ status: "ok", earlier: said });
+      expect(run?.findings).toMatchObject([FINDING, earlierFinding("open-id")]);
+      expect(run?.findings).toHaveLength(2);
+    },
+    THREAD_TEST_TIMEOUT_MS,
+  );
 
   test(
     "claim, scenario and fix arrive in the finding, and a minor one needs no scenario",

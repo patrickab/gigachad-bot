@@ -73,7 +73,7 @@ function standInReviewer(rejected: string[] = [], finding = "x is wrong"): void 
       { id: "rejecting", file: "x.txt", line: 1, severity: "major" as const, claim: finding, failing_scenario: "an empty x", fix: "fill x\nthen stop" },
       { id: "kept", file: "x.txt", line: null, severity: "minor" as const, claim: "style", failing_scenario: null, fix: null },
     ] : [];
-    return { status: "ok", findings, uiChecks: [], sessionId, agent, usage: NO_USAGE, wallMs: 0, edited: [] };
+    return { status: "ok", findings, earlier: [], uiChecks: [], sessionId, agent, usage: NO_USAGE, wallMs: 0, edited: [] };
   };
   standIns.push(spyOn(reviewers, "runReviewer").mockImplementation(review));
 }

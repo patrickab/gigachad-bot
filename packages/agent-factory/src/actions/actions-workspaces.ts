@@ -7,7 +7,8 @@
  *   that is how a job survives a restart
  * - The steps live in `src/workspace/`: the record and its open and release in `workspaces.ts`, one module per job
  */
-import { bool, opt, str } from "harness-bridge/schema";
+import { findingToSettle } from "agent-definitions/contracts";
+import { arr, bool, opt, str } from "harness-bridge/schema";
 import { ANSWER_VERSIONS, type WorkspacesListAnswer } from "../answers.ts";
 import { short } from "../base/util.ts";
 import { targetMoved } from "../central-worktree/central.ts";
@@ -135,13 +136,18 @@ export const WORKSPACES = namespace({
       help: [
         "- Answers the WorkspaceView with review.state running at once; the verdict and findings appear in `review` (tasks.wait {workspaces})",
         "- `brief`: what the user wanted and which choices were deliberate; the reviewer reads it as intent, never as proof that the code is right, and `review.brief` keeps it. Absent or blank: the reviewer is told there is none",
+        "- `earlier`: the reviewer says of each one without a ruling that closed it whether it is settled (`review.earlier`); one that is not stays among the review's findings under its id and counts for the verdict. The factory keeps no findings of earlier reviews: pass them each time",
         "- While the worktree and the target are as the last review approved them, no new one runs: the answer is the open workspace with that approval",
         "- Judges correctness and robustness, no UI: it opens no preview, the user checks that",
         "- Read-only: the reviewer never edits the worktree",
       ].join("\n"),
-      params: { id: WORKSPACE_ID, brief: opt(str({ description: "What the user wanted and which choices were deliberate, for the reviewer" })) },
+      params: {
+        id: WORKSPACE_ID,
+        brief: opt(str({ description: "What the user wanted and which choices were deliberate, for the reviewer" })),
+        earlier: opt(arr(findingToSettle, { description: "The findings of the latest judged review with their answers, and every finding a ruling ever closed, each once" })),
+      },
       mutates: true,
-      run: async (params, { env }) => workspaceView(await startReview(params.id, params.brief, env ?? process.env)),
+      run: async (params, { env }) => workspaceView(await startReview(params.id, params, env ?? process.env)),
       view: (workspace) => workspaceCard(workspace, `workspace ${short(workspace.id)} ${workspace.state === "reviewing" ? "under review" : "is still approved"}`),
     }),
     "workspaces.rename": action({

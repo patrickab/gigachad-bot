@@ -2,13 +2,15 @@
  * The reviewer child: an agent that sees the diff through `read_diff` and hands over its verdict with the contract
  * `SUBMIT_VERDICT`. One launch per review (`runReviewer`): a fresh thread revoked after its run. A run that settled
  * without an accepted verdict is `malformed`.
+ * - A verdict says of each earlier finding it was given whether it is settled; one that is not stays among the run's
+ *   findings, whole and with its old id
  * - A verdict may list the UI checks run in the preview (a wave's final review only); they never decide approval
  * - A verdict may carry a `report` for the user (asked by a wave's final review only); it never decides approval
  * - The reviewer has no time limit: it runs until it answers or is cancelled
  * - It has a shell but never edits: a worktree it changed is put back and its verdict is void (`failed`)
  * - It runs as a read-only role child (`agents/role-child.ts`): slot, rate-limit rerun and agent record are there
  */
-import { isRejecting, SUBMIT_VERDICT, type Finding, type SubmitVerdict } from "agent-definitions/contracts";
+import { isRejecting, SUBMIT_VERDICT, type EarlierFinding, type Finding, type FindingToSettle, type SubmitVerdict } from "agent-definitions/contracts";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { TaskDiff } from "../base/git.ts";
@@ -20,7 +22,7 @@ import type { GateData, ReviewStatus } from "../answers.ts";
 import { addUsage, FactoryError, NO_USAGE, piUsage } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 import { diffPage, sections } from "./diff-pages.ts";
-import { acceptedFindingId, KEPT_SEVERITY } from "./findings.ts";
+import { acceptedFindingId, findingsToSettle, KEPT_SEVERITY } from "./findings.ts";
 
 const PATHS_MAX = 500;
 
@@ -79,8 +81,30 @@ UI_CHECK_RESULTS satisfies readonly SubmittedUiCheck["result"][];
 const isBlank = (text: string | undefined): boolean => text === undefined || text.trim() === "";
 const textOrNull = (text: string | undefined): string | null => (isBlank(text) ? null : text!);
 
-/** Each finding names its fix, a rejecting one also its failing scenario, and each failed UI check its screenshot. */
-export const checkSubmitVerdict = checkOf(SUBMIT_VERDICT, ({ findings, ui_checks = [] }) => {
+/** What a review gives its check: the ids of the earlier findings it has to settle. */
+export type SubmitVerdictGiven = { earlier: string[] };
+
+/** What is wrong with the `named` ids, where each of `due` has to be named exactly once. */
+function settlementFaults(named: readonly string[], due: readonly string[]): string[] {
+  const validIds = due.length === 0 ? "you were given none: leave earlier out" : `the valid ids, each due once, are ${due.join(", ")}`;
+  const missing = due.filter((id) => !named.includes(id));
+  const unknown = named.filter((id) => !due.includes(id));
+  const repeated = due.filter((id) => named.indexOf(id) !== named.lastIndexOf(id));
+  return [
+    ...missing.map((id) => `earlier: ${id} is missing; ${validIds}`),
+    ...unknown.map((id) => `earlier: ${id} was not given; ${validIds}`),
+    ...repeated.map((id) => `earlier: ${id} is named more than once; ${validIds}`),
+  ];
+}
+
+/**
+ * Each finding names its fix, a rejecting one also its failing scenario, each failed UI check its screenshot, and each
+ * given earlier finding is named once.
+ */
+export const checkSubmitVerdict = checkOf(SUBMIT_VERDICT, ({ findings, earlier = [], ui_checks = [] }, { given }) => {
+  // A review launched by a release before the earlier findings gives nothing.
+  const { earlier: dueIds } = (given as SubmitVerdictGiven | null) ?? { earlier: [] };
+  const earlierFaults = settlementFaults(earlier.map(({ finding }) => finding), dueIds);
   const findingFaults = findings.flatMap(({ severity, failing_scenario, fix }, index) => {
     const isScenarioMissing = isRejecting(severity) && isBlank(failing_scenario);
     return [
@@ -92,7 +116,7 @@ export const checkSubmitVerdict = checkOf(SUBMIT_VERDICT, ({ findings, ui_checks
     const isScreenshotMissing = result === "failed" && isBlank(screenshot);
     return isScreenshotMissing ? [`ui_checks.${index}.screenshot: a failed check needs the path of its screenshot`] : [];
   });
-  const faults = [...findingFaults, ...uiCheckFaults];
+  const faults = [...findingFaults, ...earlierFaults, ...uiCheckFaults];
   if (faults.length > 0) throw new FactoryError("invalid", faults.join("; "));
 });
 
@@ -110,6 +134,12 @@ function acceptedFindings(handOver: HandOverId, submitted: readonly SubmittedFin
   }));
 }
 
+/** The given findings the verdict leaves open, as they are. */
+function carriedOver(given: readonly Finding[], settlements: readonly EarlierFinding[]): Finding[] {
+  const openIds = settlements.filter(({ is_settled }) => !is_settled).map(({ finding }) => finding);
+  return given.filter(({ id }) => openIds.includes(id));
+}
+
 /** The check as it is recorded: its screenshot only when it failed, no blank detail. */
 function uiCheckOf({ check, result, screenshot, detail }: SubmittedUiCheck): UiCheck {
   return { check, result, ...(result === "failed" ? { screenshot } : {}), ...(isBlank(detail) ? {} : { detail }) };
@@ -125,8 +155,10 @@ export const VERDICT_ENDING = `a call of \`${SUBMIT_VERDICT.name}\`, which hands
 
 export interface ReviewerRun {
   status: ReviewStatus;
-  /** Empty unless `status` is `ok`. */
+  /** What is open after the review: the new findings, then the carried-over ones with their old ids; empty unless `status` is `ok`. */
   findings: Finding[];
+  /** What the reviewer said of the earlier findings; empty unless `status` is `ok`. */
+  earlier: EarlierFinding[];
   /** The verdict's UI checks; empty unless `status` is `ok`. */
   uiChecks: UiCheck[];
   /** The verdict's report; absent unless `status` is `ok` and it gave one. */
@@ -148,6 +180,8 @@ export interface ReviewerLaunch extends RoleLaunch {
   diff: Pick<TaskDiff, "paths" | "patch">;
   /** The paths of the whole change under review against its base: checks a finding's `unchanged` claim. */
   changed: readonly string[];
+  /** The earlier findings the prompt tells of (`earlierFindingsSection`); those no ruling closed have to be settled. */
+  earlier: readonly FindingToSettle[];
   /** The diff file's name in `dir`, without `.diff.json`. */
   diffName: string;
 }
@@ -160,16 +194,20 @@ export async function runReviewer(input: ReviewerLaunch): Promise<ReviewerRun> {
   const { kind, id } = input.caller;
   const workspaceValue: Record<string, string> = kind === "workspace" && id !== null ? { [AGENT_VALUE.reviewWorkspace]: id } : {};
   const values = { ...input.values, ...workspaceValue, [AGENT_VALUE.reviewDiff]: diffFile, [AGENT_VALUE.base]: input.base };
-  const run = await runRoleChild("reviewer", { ...input, values, handOver: { contract: SUBMIT_VERDICT, expect: "required", check: checkSubmitVerdict } });
+  const toSettle = findingsToSettle(input.earlier);
+  const given: SubmitVerdictGiven = { earlier: toSettle.map(({ id }) => id) };
+  const run = await runRoleChild("reviewer", { ...input, values, handOver: { contract: SUBMIT_VERDICT, expect: "required", given, check: checkSubmitVerdict } });
   if (run === null) return abortedRun(input.agent);
   const status = reviewStatus(run, input.cancelled());
   // Only an `ok` review yields its verdict.
   const accepted = status === "ok" && run.handOver.kind === "accepted" ? run.handOver : null;
   const verdict = accepted === null ? null : (accepted.value as SubmitVerdict);
-  const findings = accepted === null ? [] : acceptedFindings(accepted.id, (accepted.value as SubmitVerdict).findings);
+  const newFindings = accepted === null ? [] : acceptedFindings(accepted.id, (accepted.value as SubmitVerdict).findings);
+  const settlements = verdict?.earlier ?? [];
   return {
     status,
-    findings: checkedClaims(findings, input.changed),
+    findings: [...checkedClaims(newFindings, input.changed), ...carriedOver(toSettle, settlements)],
+    earlier: settlements,
     uiChecks: (verdict?.ui_checks ?? []).map(uiCheckOf),
     ...(isBlank(verdict?.report) ? {} : { report: verdict?.report }),
     sessionId: input.sessionId,
@@ -197,7 +235,7 @@ function checkedClaims(findings: readonly Finding[], changed: readonly string[])
 }
 
 function abortedRun(agent: AgentLaunch): ReviewerRun {
-  return { status: "aborted", findings: [], uiChecks: [], sessionId: null, agent, usage: NO_USAGE, wallMs: 0, edited: [] };
+  return { status: "aborted", findings: [], earlier: [], uiChecks: [], sessionId: null, agent, usage: NO_USAGE, wallMs: 0, edited: [] };
 }
 
 /**

@@ -174,7 +174,7 @@ async function runWaveReviewer(fold: WaveFold, prompt: (folder: string, preview:
   const reviewIn = async (slot: PiSlot, folder: string, previewState: PreviewState | null) => {
     const composed = await prompt(folder, previewState);
     const previewValues = previewState?.isReady ? previewState.values : {};
-    const run = await runReviewer({ slot, dir, sessionId, agentRole: "reviewer", handle: `reviewer:${fold.id}`, caller: { kind: "wave", id: fold.id }, agent, rolePrompt: prompts.reviewer, prompt: composed.text, promptParts: composed.parts, diff, changed, diffName, base, values: { ...values, ...previewValues }, cancelled: deps.cancelled, log: deps.log });
+    const run = await runReviewer({ slot, dir, sessionId, agentRole: "reviewer", handle: `reviewer:${fold.id}`, caller: { kind: "wave", id: fold.id }, agent, rolePrompt: prompts.reviewer, prompt: composed.text, promptParts: composed.parts, diff, changed, earlier: [], diffName, base, values: { ...values, ...previewValues }, cancelled: deps.cancelled, log: deps.log });
     return { ...run, preview: previewState };
   };
   const run = await withRoleSlot(slotRequest, (slot, folder) =>

@@ -2331,6 +2331,18 @@ export const ANSWER_SAMPLES: {
               "fix": "Log the user name only."
             }
           ],
+          "earlier": [
+            {
+              "finding": "f3a91c07",
+              "is_settled": false,
+              "reason": "The failed login still logs the password."
+            },
+            {
+              "finding": "0b62d8e4",
+              "is_settled": true,
+              "reason": "The form keeps the typed name now."
+            }
+          ],
           "failure": null,
           "brief": "The form must keep the typed name after a failed login; no retry limit is deliberate.",
           "reviewedTree": "4b7e2d9c1a5f8036e2b4c6d8f0a1b3c5d7e9f102"
@@ -5614,6 +5626,18 @@ export const ANSWER_SAMPLES: {
           "fix": "Log the user name only."
         }
       ],
+      "earlier": [
+        {
+          "finding": "f3a91c07",
+          "is_settled": false,
+          "reason": "The failed login still logs the password."
+        },
+        {
+          "finding": "0b62d8e4",
+          "is_settled": true,
+          "reason": "The form keeps the typed name now."
+        }
+      ],
       "failure": null,
       "brief": "The form must keep the typed name after a failed login; no retry limit is deliberate.",
       "reviewedTree": "4b7e2d9c1a5f8036e2b4c6d8f0a1b3c5d7e9f102"
@@ -5676,6 +5700,18 @@ export const ANSWER_SAMPLES: {
               "claim": "the password is logged",
               "failing_scenario": "A failed login writes the password into the server log.",
               "fix": "Log the user name only."
+            }
+          ],
+          "earlier": [
+            {
+              "finding": "f3a91c07",
+              "is_settled": false,
+              "reason": "The failed login still logs the password."
+            },
+            {
+              "finding": "0b62d8e4",
+              "is_settled": true,
+              "reason": "The form keeps the typed name now."
             }
           ],
           "failure": null,
