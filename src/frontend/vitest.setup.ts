@@ -6,6 +6,7 @@
 // - Unmounts after each test and tells React per file that it is tested: Testing Library does both only as it loads, once per worker
 // - Polyfills only fill what is missing. vitest.runner.ts undoes a test's stub of one after its file, not after the test
 import { flushCompileCache } from "node:module"
+import { Socket } from "node:net"
 import { afterAll, afterEach, beforeAll, vi } from "vitest"
 import { configureClient } from "@/lib/client/setup"
 import { resetResources } from "@/lib/client/state/resource"
@@ -26,6 +27,13 @@ if (typeof document !== "undefined") {
 
 // Vitest kills a worker after its last file, before Node would write what it compiled to the cache of vitest.config.ts
 afterAll(() => flushCompileCache())
+
+// No test reaches a backend: every connection of `fetch`, XHR and WebSocket ends in this method, stubs replace those above it
+Socket.prototype.connect = function refuseConnection(this: Socket) {
+  const refusal = Object.assign(new Error("connect ECONNREFUSED: tests open no connections"), { code: "ECONNREFUSED" })
+  process.nextTick(() => this.destroy(refusal))
+  return this
+}
 
 // Set up before the test file loads: some build backend URLs while collecting
 configureClient(browserClientPlatform)

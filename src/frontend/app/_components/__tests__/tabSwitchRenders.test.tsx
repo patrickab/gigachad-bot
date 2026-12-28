@@ -1,10 +1,8 @@
 // When a restored tab's content mounts, how often the app's chrome mounts, and which tabs a tab switch and a chat save
 // re-render: counted on stubs of each piece.
-// - Trap: every backend read a tab makes on mount is stubbed in the `@/lib/client/api` mock. One left out reaches a running
-//   dev backend, and its answer re-renders every tab in the middle of a count
+// - Every backend read a tab makes on mount is stubbed: the failure of one left out can re-render tabs during a count
 // - Works with AppShell, TabManager, TabContent and the sidebar
-// - Trap: the thread socket is stubbed for the same reason: the sidebar shows the connection state, so each open and drop of a
-//   real one commits it once more
+// - The thread socket is stubbed too: the sidebar shows the connection state, so each of its changes commits it once more
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useContext, useEffect } from "react"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
