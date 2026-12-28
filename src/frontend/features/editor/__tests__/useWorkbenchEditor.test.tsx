@@ -270,7 +270,7 @@ describe("useWorkbenchEditor", () => {
       act(() => socket.open())
       expect(socket.frames[0]).toMatchObject({ type: "open", path: MAIN, content: textOf(MAIN) })
       expect(socket.frames.slice(1)).toEqual([
-        { type: "open_file", path: MAIN, line: 3 },
+        { type: "open_file", path: MAIN, line: 3, column: 0 },
         { type: "open_file", path: CHAPTER },
         { type: "renamed", from: CHAPTER, path: RENAMED },
       ])
@@ -285,7 +285,7 @@ describe("useWorkbenchEditor", () => {
 
       const socket = await socketOf(1)
       act(() => socket.open())
-      expect(socket.frames.slice(1)).toEqual([{ type: "open_file", path: MAIN, line: 7 }])
+      expect(socket.frames.slice(1)).toEqual([{ type: "open_file", path: MAIN, line: 7, column: 0 }])
     })
 
     it("sends nothing that waited for a closed session to the next one", async () => {
