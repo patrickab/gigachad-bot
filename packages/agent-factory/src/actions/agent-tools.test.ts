@@ -14,6 +14,7 @@ import { decisionsOfFact, readContract, stampOf } from "../wave/contracts.ts";
 import { pendingNotices } from "../notify/notify.ts";
 import { lockFile, unlockFile } from "../base/lock.ts";
 import { waveLockPath, createWave, readWave } from "../wave/wave-store.ts";
+import { declaration } from "../wave/wave-test-kit.ts";
 import type { OrchestrationDone } from "agent-definitions/contracts";
 import { recordOrchestration } from "../wave/orchestration-closing.ts";
 import { HAND_OVER_CHECKS } from "./hand-over-tool.ts";
@@ -51,7 +52,7 @@ const ORIGIN = "supervisor-of-reviewer-test";
 async function heldWave(): Promise<{ id: string; release: () => Promise<void> }> {
   const id = crypto.randomUUID();
   const repo = makeRepo();
-  await createWave({ id, repo, tag: "rt/w1", plan: null, title: "wave", request: "r", branch: "main-rt-w1", target: "main", base: "abc", origin: ORIGIN, createdAt: new Date().toISOString(), overrides: {} });
+  await createWave(declaration(id, { repo, tag: "rt/w1", plan: null, branch: "main-rt-w1", origin: ORIGIN, createdAt: new Date().toISOString() }));
   await lockFile(waveLockPath(id), "held by the test");
   return { id, release: () => unlockFile(waveLockPath(id)) };
 }
@@ -74,7 +75,7 @@ describe("role tools", () => {
     const store = plan?.plan ?? "plan-adv";
     if (plan === undefined) writeStore(root, store, { memories: {}, docs: {}, dirs: ["run"] });
     const id = crypto.randomUUID();
-    await createWave({ id, repo: plan?.repo ?? makeRepo(), tag: "team/w@1", plan: store, title: "wave", request: "r", branch: "main-adv", target: "main", base: "abc", origin: null, createdAt: new Date().toISOString(), overrides: {} });
+    await createWave(declaration(id, { repo: plan?.repo ?? makeRepo(), tag: "team/w@1", plan: store, branch: "main-adv", origin: null, createdAt: new Date().toISOString() }));
     const env = { MEMORY_STORE_ROOT: root, FACTORY_AGENT_ROLE: "orchestrator", FACTORY_ORCHESTRATOR_PLAN: store, FACTORY_ORCHESTRATOR_WAVE: id, FACTORY_ORCHESTRATOR_WORKTREE: caseDir };
     const saved = { ...process.env };
     Object.assign(process.env, env);

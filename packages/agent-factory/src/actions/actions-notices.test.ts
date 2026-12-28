@@ -3,7 +3,6 @@
  * an origin-less plan wave's notice reaches a session of its repository, and an unreadable wave costs no other notice.
  */
 import { describe, expect, test } from "bun:test";
-import { appendFileSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { pendingMessages } from "../agents/message-client.ts";
@@ -13,8 +12,8 @@ import { lockFile } from "../base/lock.ts";
 import { recordScoutState, scoutDir, scoutLockPath, writeScoutDeclaration } from "../agents/scouts.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { writeTask } from "../task/tasks.ts";
-import { appendWaveEvent, createWave, noteToSupervisor, removeWave, wavePath } from "../wave/wave-store.ts";
-import { declaration } from "../wave/wave-test-kit.ts";
+import { appendWaveEvent, createWave, noteToSupervisor, removeWave } from "../wave/wave-store.ts";
+import { declaration, makeUnreadable } from "../wave/wave-test-kit.ts";
 
 useCoreFixture();
 
@@ -44,12 +43,6 @@ async function blockedTask(origin: string): Promise<void> {
   writeSession(record, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:01:00.000Z", data: { state: "blocked", round: 1, reason: "gates_failed" } }]);
 }
 
-/** Appends an event of a kind this release does not know to the wave's log. */
-function makeUnreadable(waveId: string): void {
-  const lastAction = JSON.parse(readFileSync(wavePath(waveId), "utf8").trimEnd().split("\n").at(-1)!);
-  appendFileSync(wavePath(waveId), `${JSON.stringify({ ...lastAction, seq: lastAction.seq + 1, data: { kind: "from_a_newer_release" } })}\n`);
-}
-
 describe("notices.pending", () => {
   test("answers a due notice once, to this process or another", async () => {
     await blockedTask("sess-A");
@@ -60,7 +53,7 @@ describe("notices.pending", () => {
 
   test("answers an origin-less plan wave's notice to one session of its repository, none of another", async () => {
     const repo = join(caseDir, "repo");
-    await createWave({ id: WAVE_ID, repo, tag: "p/w1", plan: "app/plan", title: "wave 1", request: "", branch: "wave-1", target: "main", base: "0".repeat(40), contracts: [], origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await createWave(declaration(WAVE_ID, { repo, tag: "p/w1", plan: "app/plan", origin: null }));
     await appendWaveEvent(WAVE_ID, { kind: "stage", stage: "blocked", reason: "gates" });
     const elsewhere = await pendingKeys("sess-C", join(caseDir, "other"));
     const [own, peer] = [await pendingKeys("sess-A", repo), await pendingKeys("sess-B", repo)];
