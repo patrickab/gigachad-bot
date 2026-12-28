@@ -1,13 +1,11 @@
+/** Tests that the kept snapshot is read again exactly when something it was read from changed. */
 import { afterEach, beforeEach, expect, spyOn, test, type Mock } from "bun:test";
 import { FILE_TIME_STEP_MS } from "../file-reads.ts";
-import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
-import { writeOverview } from "../pages/page.ts";
+import { cleanUpTestWorld, createCommittedRepository, createTemporaryDirectory, git, writeRepositoryFile, writeTestNote, writeTestOverview } from "../module-map/test-support.ts";
 import type { KnownRepository } from "../store.ts";
 import type { Author } from "../types.ts";
 import { createSnapshotKeeper, type KeptSnapshot } from "./kept-snapshot.ts";
-import { readNote } from "./read.ts";
 import * as snapshotModule from "./snapshot.ts";
-import { writeNote } from "./write.ts";
 
 const STORE = "repo";
 const author: Author = { role: "coder", id: "c-1" };
@@ -46,14 +44,11 @@ async function letFilesSettle(): Promise<void> {
 }
 
 async function writeNoteOfB({ repository, options }: World): Promise<void> {
-  const repositoryDir = repository.checkoutDir;
-  const { contentHash } = await readNote(repositoryDir, "src/b.ts", options);
-  const text = { summary: "The constant b.", description: "", consumes: [], provides: [] };
-  await writeNote({ repositoryDir, ...options, path: "src/b.ts", contentHash: contentHash!, author, ...text });
+  await writeTestNote(repository.checkoutDir, "src/b.ts", { summary: "The constant b." }, { ...options, author });
 }
 
 async function writeOverviewOf(directory: string, { repository, options }: World): Promise<void> {
-  await writeOverview({ repositoryDir: repository.checkoutDir, ...options, directory, base: null, author, text: "The sources." });
+  await writeTestOverview(repository.checkoutDir, directory, { summary: "The sources." }, { ...options, author });
 }
 
 test("an unchanged repository is read once, also by concurrent requests", async () => {

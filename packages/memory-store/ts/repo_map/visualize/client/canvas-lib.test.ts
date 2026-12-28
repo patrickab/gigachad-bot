@@ -1,3 +1,4 @@
+/** Tests of the map canvas's layout, folding, import neighbourhoods and label choice. */
 import { expect, test } from "bun:test";
 import type { MapEdge, MapGraph, MapNode } from "../types.ts";
 import {
@@ -7,15 +8,14 @@ import {
   buildLayout,
   type CanvasLayout,
   type IndexEdge,
-  descendantFileCounts,
   importAdjacency,
   neighbourhood,
-  nodeRadius,
-  parentIdOf,
+  fileRadius,
   representatives,
   selectLabels,
   topologySignature,
 } from "./canvas-lib.ts";
+import { parentId } from "../client-lib.ts";
 import { baseGraph, directoryNode, fileNode, withEdges, withNodes } from "./test-fixtures.ts";
 
 test.each([
@@ -33,27 +33,13 @@ test.each([
   expect(topologySignature(graph) === topologySignature(baseGraph)).toBe(isUnchanged);
 });
 
-test("parentIdOf names the directory directly holding a node, and null for the root", () => {
-  expect(parentIdOf(fileNode("README.md"))).toBe("/");
-  expect(parentIdOf(fileNode("src/lib/b.ts"))).toBe("src/lib/");
-  expect(parentIdOf(directoryNode("src/lib"))).toBe("src/");
-  expect(parentIdOf(directoryNode(""))).toBeNull();
-});
-
-test("descendantFileCounts counts each file in every directory above it", () => {
-  const nodes = [directoryNode(""), directoryNode("src"), fileNode("README.md"), fileNode("src/a.ts"), fileNode("src/lib/b.ts")];
-  expect(Object.fromEntries(descendantFileCounts(nodes))).toEqual({ "/": 3, "src/": 2, "src/lib/": 1 });
-});
-
-test("nodeRadius grows with a file's size and a directory's file count, within bounds", () => {
-  const small = nodeRadius(fileNode("a.ts", { bytes: 200 }), 0);
-  const large = nodeRadius(fileNode("b.ts", { bytes: 40_000 }), 0);
+test("fileRadius grows with a file's size, within bounds", () => {
+  const small = fileRadius(fileNode("a.ts", { bytes: 200 }));
+  const large = fileRadius(fileNode("b.ts", { bytes: 40_000 }));
   expect(small).toBeLessThan(large);
-  expect(nodeRadius(fileNode("empty.ts", { bytes: 0 }), 0)).toBe(2.5);
-  expect(nodeRadius(fileNode("lock.json", { bytes: 50_000_000 }), 0)).toBe(14);
-  expect(nodeRadius(fileNode("unknown.ts"), 0)).toBe(4);
-  expect(nodeRadius(directoryNode("src"), 1)).toBeLessThan(nodeRadius(directoryNode("src"), 300));
-  expect(nodeRadius(directoryNode("src"), 1_000_000)).toBe(16);
+  expect(fileRadius(fileNode("empty.ts", { bytes: 0 }))).toBe(2.5);
+  expect(fileRadius(fileNode("lock.json", { bytes: 50_000_000 }))).toBe(14);
+  expect(fileRadius(fileNode("unknown.ts"))).toBe(4);
 });
 
 function treeGraph(): MapGraph {
@@ -63,7 +49,7 @@ function treeGraph(): MapGraph {
   const nodes: MapNode[] = [...directories, ...files];
   const contains: MapEdge[] = nodes
     .filter((node) => node.path !== "")
-    .map((node) => ({ kind: "contains", source: parentIdOf(node)!, target: node.id }));
+    .map((node) => ({ kind: "contains", source: parentId(node.id)!, target: node.id }));
   const imports: MapEdge[] = [
     ["src/main.ts", "src/lib/a.ts"],
     ["src/main.ts", "src/ui/view.ts"],

@@ -10,7 +10,3 @@ export function insertHtml(element: HTMLElement, html: string): void {
   // pi-lens-ignore: ast-grep:no-inner-html, ts-xss-dom-sink
   element.innerHTML = html;
 }
-
-export function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}

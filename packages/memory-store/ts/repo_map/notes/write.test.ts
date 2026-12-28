@@ -1,3 +1,4 @@
+/** Tests writing and confirming notes: what is refused, what a log stores and what a later read answers. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -6,8 +7,9 @@ import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporary
 import { CACHE_DIRECTORY } from "../analysis/cache.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError, type Author } from "../types.ts";
-import { noteStates, readNote, readNoteVersions } from "./read.ts";
-import type { NoteWrite, NoteWriteResult } from "./types.ts";
+import { noteStates, readNote } from "./read.ts";
+import type { FileNote, NoteWrite, NoteWriteResult } from "./types.ts";
+import { noteVersions } from "./versions.ts";
 import { confirmNotes, writeNote, writeNotes } from "./write.ts";
 
 afterEach(cleanUpTestWorld);
@@ -41,10 +43,10 @@ async function noteWrite(world: TestWorld, path: string, overrides: Partial<Note
   };
 }
 
-async function errorCodeOf(promise: Promise<unknown>): Promise<string> {
-  const error = await promise.catch((caught: unknown) => caught);
-  expect(error).toBeInstanceOf(RepoMapError);
-  return (error as RepoMapError).code;
+/** Every stored version of the note of `path`, oldest first. */
+async function storedNotes(world: TestWorld, path: string): Promise<FileNote[]> {
+  const store = await resolveStore(world.repositoryDir, { root: world.root });
+  return (await noteVersions(store, path)).map((stored) => stored.note);
 }
 
 /** Whether the store holds more than the checkout record every resolve leaves and the parse cache a read may write. */
@@ -98,7 +100,7 @@ describe("writeNote", () => {
   test.each(refusals)("refuses %s with %s and leaves the store untouched", async (_case, code, buildWrite) => {
     const world = createWorld(WORLD_FILES);
     const write = await buildWrite(world);
-    expect(await errorCodeOf(writeNote(write))).toBe(code);
+    await expect(writeNote(write)).rejects.toMatchObject({ code: code });
     expect(await storeHoldsMoreThanRecord(world)).toBe(false);
   });
 
@@ -110,7 +112,7 @@ describe("writeNote", () => {
     expect(entry.status).toEqual({ state: "current" });
     expect(entry.imports).toEqual(["b.ts"]);
 
-    const [stored] = await readNoteVersions(world.repositoryDir, "a.ts", { root: world.root });
+    const [stored] = await storedNotes(world, "a.ts");
     expect(stored).toMatchObject({ summary: "A.", description: "Does A.", consumes: ["b.ts"], provides: [], invariants: [], state: [], facts: [] });
     expect(entry.note).toEqual(stored!);
   });
@@ -132,7 +134,7 @@ describe("writeNote", () => {
     await writeNote(await noteWrite(world, "a.ts", { summary: "First." }));
     await writeNote(await noteWrite(world, "a.ts", { summary: "Second.", author: CONFIRMER }));
 
-    const [first, second] = await readNoteVersions(world.repositoryDir, "a.ts", { root: world.root });
+    const [first, second] = await storedNotes(world, "a.ts");
     expect([first!.summary, first!.author]).toEqual(["First.", WRITER]);
     expect([second!.summary, second!.author]).toEqual(["Second.", CONFIRMER]);
     expect(first!.version).not.toBe(second!.version);
@@ -166,7 +168,7 @@ describe("writeNotes", () => {
       ["a.ts", "current"],
     ]);
     const versionCounts = await Promise.all(
-      notes.map(async ({ path }) => (await readNoteVersions(world.repositoryDir, path, { root: world.root })).length),
+      notes.map(async ({ path }) => (await storedNotes(world, path)).length),
     );
     expect(versionCounts).toEqual([0, 1, 0, 0, 1]);
     const [read] = await noteStates(world.repositoryDir, ["a.ts"], { root: world.root });
@@ -177,7 +179,7 @@ describe("writeNotes", () => {
     const world = createWorld(WORLD_FILES);
     const notes = [await noteWrite(world, "a.ts"), await noteWrite(world, "b.ts")];
     const write = writeNotes({ repositoryDir: world.repositoryDir, root: world.root, author: { role: "coder", id: " " }, notes });
-    expect(await errorCodeOf(write)).toBe("invalid_author");
+    await expect(write).rejects.toMatchObject({ code: "invalid_author" });
     expect(await storeHoldsMoreThanRecord(world)).toBe(false);
   });
 });
@@ -195,7 +197,7 @@ describe("writeNote of the text in force", () => {
     expect(stored[2]).toMatchObject({ facts: ["f"] });
 
     expect(confirmed.note).toMatchObject({ summary: "A.", facts: ["f"], author: CONFIRMER });
-    const versions = await readNoteVersions(world.repositoryDir, "a.ts", { root: world.root });
+    const versions = await storedNotes(world, "a.ts");
     expect(versions.map((version) => version.summary)).toEqual(["A.", "A.", "A changed."]);
     expect(versions[1]).toEqual(confirmed.note!);
   });
@@ -228,7 +230,7 @@ describe("the entry line", () => {
       [null, null],
       ["Note of a.ts.", "CLI"],
     ]);
-    const versions = await readNoteVersions(world.repositoryDir, "a.ts", { root: world.root });
+    const versions = await storedNotes(world, "a.ts");
     expect(versions.map((version) => version.entry)).toEqual(["Backend app", "Backend app", "Backend app", "CLI"]);
   });
 
@@ -280,7 +282,7 @@ describe("confirmNotes", () => {
     const after = await noteStates(world.repositoryDir, ["a.ts", "b.ts"], { root: world.root });
     expect(after.map((entry) => entry.status.state)).toEqual(["current", "current"]);
     for (const path of ["a.ts", "b.ts"]) {
-      const [written, confirmed] = await readNoteVersions(world.repositoryDir, path, { root: world.root });
+      const [written, confirmed] = await storedNotes(world, path);
       expect(confirmed!.summary).toBe(written!.summary);
       expect(confirmed!.version).not.toBe(written!.version);
       expect(confirmed!.author).toEqual(CONFIRMER);
@@ -295,8 +297,8 @@ describe("confirmNotes", () => {
     await writeNote(await noteWrite(world, "a.ts"));
 
     const confirm = { repositoryDir: world.repositoryDir, root: world.root, paths: ["a.ts", failingPath], author: CONFIRMER };
-    expect(await errorCodeOf(confirmNotes(confirm))).toBe(code);
-    expect(await readNoteVersions(world.repositoryDir, "a.ts", { root: world.root })).toHaveLength(1);
+    await expect(confirmNotes(confirm)).rejects.toMatchObject({ code: code });
+    expect(await storedNotes(world, "a.ts")).toHaveLength(1);
   });
 });
 
@@ -348,7 +350,7 @@ describe("a carried note", () => {
   test("a confirm stores the carried text under the new path and leaves the earlier log untouched", async () => {
     const world = await createMovedWorld();
     const earlierLog = await logTextOf(world, "old.ts");
-    const earlierVersions = await readNoteVersions(world.repositoryDir, "old.ts", { root: world.root });
+    const earlierVersions = await storedNotes(world, "old.ts");
 
     const [entry] = await confirmNotes({ repositoryDir: world.repositoryDir, root: world.root, paths: ["new.ts"], author: CONFIRMER });
     expect(entry!.status).toEqual({ state: "current" });
@@ -361,7 +363,7 @@ describe("a carried note", () => {
 
     const [read] = await noteStates(world.repositoryDir, ["new.ts"], { root: world.root });
     expect(read).toEqual(entry!);
-    expect(await readNoteVersions(world.repositoryDir, "old.ts", { root: world.root })).toEqual(earlierVersions);
+    expect(await storedNotes(world, "old.ts")).toEqual(earlierVersions);
     expect(await logTextOf(world, "old.ts")).toBe(earlierLog);
   });
 
@@ -379,6 +381,6 @@ describe("a carried note", () => {
     writeRepositoryFile(world.repositoryDir, "fresh.ts", "// Fresh.\n");
     commitAll(world.repositoryDir, "fresh");
     const confirm = { repositoryDir: world.repositoryDir, root: world.root, paths: ["fresh.ts"], author: CONFIRMER };
-    expect(await errorCodeOf(confirmNotes(confirm))).toBe("no_note");
+    await expect(confirmNotes(confirm)).rejects.toMatchObject({ code: "no_note" });
   });
 });

@@ -179,7 +179,7 @@ A note follows a file that was moved (or copied) with byte-identical content.
   - Two or more notes under earlier paths match its content
 - By content only: no similarity, no git rename detection, no model call; files with identical content each carry the same note
 - The first `confirmNotes` (it stores the carried text) or `writeNote` for the new path stores the note in the new path's own log; from then on it is the file's own note
-- The log under the earlier path is never written, moved or removed: `readNoteVersions(<earlier path>)` keeps answering its history
+- The log under the earlier path is never written, moved or removed: it keeps the note's history
 - A file with a note of its own is never carried, whatever its state
 
 ### Source analysis
@@ -205,7 +205,7 @@ Imports, exported definitions, re-exports and uses are read from tree-sitter syn
 - Parse cache: `<store directory>/.repo-map-cache/extractions-2/<first two hex digits of the key>/<key>.json`, one file per parsed file
   - Key: sha256 over the file's content, the language unit's id and grammar, the source files of `ts/analysis/` (tests and fixtures aside) and the installed versions of the runtime and grammar packages; code that decides what is extracted therefore lives in that folder
   - Written as each file's result is back: a read killed part-way keeps all it parsed but the files in progress (one on the calling thread, else at most 4 per worker), and the next read parses only the rest
-  - Bound: 64 entries per shard directory, 16,384 in all (`MAX_CACHE_ENTRIES`); a write that takes its shard above the bound trims it, the least recently used entries (read or written) first, never one the running read used
+  - Bound: 64 entries per shard directory, 16,384 in all; a write that takes its shard above the bound trims it, the least recently used entries (read or written) first, never one the running read used
   - No source of truth: delete it at any time, no result changes; a damaged entry is a miss and a failing read or write is ignored
 - Adding a language: one unit file under `ts/analysis/languages/` (its shape and rules in the docstrings of `LanguageUnit` and `UnitQueries` in `unit.ts`), its line in the registry `ts/analysis/languages/index.ts`, its test and fixtures under `fixtures/<unit file>/`
 - Runtime dependencies: `web-tree-sitter` (MIT) and `@vscode/tree-sitter-wasm` (MIT); grammars are loaded from the installed packages, never downloaded
@@ -300,17 +300,15 @@ An interface row is a name a file offers, with the files importing it. The same 
 ### API
 
 ```ts
-import { readNote, writeNote, writeNotes, confirmNotes, noteStates, readNoteVersions, renderNote } from "memory-store/repo-map";
+import { readNote, writeNote, writeNotes, confirmNotes, noteStates } from "memory-store/repo-map";
 
 const read = await readNote(dir, "ts/git.ts");                  // { commit } reads another tree
-console.log(renderNote(read));                                  // markdown: state, hash, note, imports, importers
 await writeNote({ repositoryDir: dir, path: "ts/git.ts", contentHash: read.contentHash!, author: { role: "coder", id: "c-1" },
   summary: "The git helpers: the only place that starts a git process.", description: "", consumes: [], provides: [] });
 const results = await writeNotes({ repositoryDir: dir, author: { role: "coder", id: "c-1" }, notes });  // each: path, contentHash and the text parts
 const refused = results.filter((result) => "error" in result);
 await confirmNotes({ repositoryDir: dir, paths: ["ts/git.ts"], author: { role: "reviewer", id: "r-1" } });
 const stale = (await noteStates(dir, changedPaths, { commit })).filter((entry) => entry.status.state === "stale");
-const history = await readNoteVersions(dir, "ts/git.ts");     // every version, oldest first
 ```
 
 - `readNote`: one file whole (with `importedBy`, so it analyses every source file)
@@ -318,7 +316,6 @@ const history = await readNoteVersions(dir, "ts/git.ts");     // every version, 
 - `noteStates`: the entries of the given paths that are files of the read's tree, sorted, each once; other paths are left out without error
   - Answers "which changed files have a stale note": pass the changed paths and the newer commit
   - An entry with `carriedFrom` names a note a confirm would store under its new path
-- `readNoteVersions`: reads the store only, so it also answers for a file that is gone (the history under a moved file's earlier path); each version with its own id, author and time and the text in force at it; never a carried note
 - Every function takes the store options `store` and `root`
 
 ### Errors
@@ -327,7 +324,7 @@ const history = await readNoteVersions(dir, "ts/git.ts");     // every version, 
 
 - `invalid_author`: as for overviews
 - `invalid_note`: summary or entry empty, several lines or over 120 characters; a list line empty or several lines; the message names the part
-- `no_such_file`: the path is no file of the read's tree (`readNote`, `writeNote`, `writeNotes`, `confirmNotes`), or not a normalised repository-relative path (`readNoteVersions`)
+- `no_such_file`: the path is no file of the read's tree (`readNote`, `writeNote`, `writeNotes`, `confirmNotes`)
 - `content_changed`: the file's content is not that of `contentHash`, also when the file has no content
 - `no_note`: `confirmNotes` names a path with neither a note of its own nor a carried one
 - `invalid_instructions`: the repository's writer instructions are over their limit (see Writer instructions)
@@ -354,19 +351,17 @@ A repository's owner can give every note writer of that repository a short text:
 - File: `INSTRUCTIONS.md` in the repository's store directory (`resolveStore(dir).directory`), by default `~/.pi/memory_store/<repository>/INSTRUCTIONS.md`; never in the checkout
 - The owner's file: no function of the API and no command writes, moves or deletes it
 - No file (or no store directory), or a file empty after trimming: no instructions
-- Limit: 2,000 characters after trimming; a longer text is refused, never cut: both functions reject with `invalid_instructions` naming the file, its length and the limit, and `repo-map guidance` exits 1
+- Limit: 2,000 characters after trimming; a longer text is refused, never cut: reading the instructions rejects with `invalid_instructions` naming the file, its length and the limit, and `repo-map guidance` exits 1
 - Any other failure to read the file (a directory, no permission) propagates
 
 ```ts
-import { readWriterInstructions, readWriterGuidance } from "memory-store/repo-map";
+import { readWriterInstructions } from "memory-store/repo-map";
 
 const instructions = await readWriterInstructions(dir);  // the trimmed text, or null without one
-const guidance = await readWriterGuidance(dir);          // NOTE_WRITER_GUIDANCE, then the owner's instructions when present
 ```
 
-- `readWriterGuidance` answers exactly `NOTE_WRITER_GUIDANCE` without instructions; with them, `NOTE_WRITER_GUIDANCE` unchanged, then a line naming the owner's instructions for notes in this repository, then the trimmed text
-- Both take the store options `store` and `root` and only read; they create nothing but the checkout record
-- `repo-map guidance [<repo-path>]` prints the same (see Command line)
+- It takes the store options `store` and `root` and only reads; it creates nothing but the checkout record
+- `repo-map guidance [<repo-path>]` prints `NOTE_WRITER_GUIDANCE`; with instructions, a line naming the owner's instructions for notes in this repository and the trimmed text follow (see Command line)
 
 An example `INSTRUCTIONS.md`:
 
@@ -420,11 +415,10 @@ const header = read.headers.get("ts/git.ts");                        // null wit
 | `readDirectories`, `readRepositoryIndex` without files, `readMapViews` of directories at `summary` and `description` | none | every directory's | none |
 | `readNote`, `readMapViews` of files at `full` | the asked files' | none | every file (for `importedBy`) |
 | `noteStates`, `readMapViews` of files at `summary` and `description` | the asked files' | none | the asked files |
-| `readNoteVersions` | the one path's | none | none |
 | `affectedTests` | none | none | every file, tests included |
 
 - Every file, every directory: of the read's tree; the overview log of a directory outside it is never opened
-- A read that opens note logs, except `readNoteVersions`, also opens every note log stored under a path outside the tree when one of its files has no note of its own
+- A read that opens note logs also opens every note log stored under a path outside the tree when one of its files has no note of its own
 - A read that opens overview logs also opens a legacy `overviews.jsonl`
 - A full view of a small directory therefore costs a read of the whole map: its importers can be anywhere
 
@@ -898,7 +892,7 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 
 ## Affected tests
 
-`affectedTests(repositoryDir, { changedPaths?, base? }, options?)` and `repo-map affected-tests` answer which test files a set of changed paths can affect, or `all` with one reason. Selection only: repo-map runs no test.
+`affectedTests(repositoryDir, { changedPaths?, base? }, options?)` of `ts/affected-tests.ts` and `repo-map affected-tests` answer which test files a set of changed paths can affect, or `all` with one reason. Selection only: repo-map runs no test.
 
 - The changed set: `changedPaths` plus, with `base`, every path that differs between that commit and the working tree (added, changed, deleted, both paths of a rename) and the untracked files git does not ignore
 - The import graph: every tracked file minus submodules, rendered paths and the repository's own `.repomapignore` (the defaults do not apply: a test may reach code through a fixture or generated file), test files included (a test file is any file the module tree leaves out as one, helpers and data in a test folder too); its edges are the resolved imports of Source analysis, so a test may reach code through a test helper. Built for this answer only: test files stay out of the map

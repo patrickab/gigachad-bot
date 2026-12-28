@@ -1,76 +1,25 @@
+/** Tests of ./directory-views.ts on temporary repositories with stored notes and overviews. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
-import { readNote, repoStoreName, writeNote, writeOverview } from "../index.ts";
-import type { NoteText, Overview } from "../index.ts";
+import { readRepository } from "../index.ts";
+import {
+  cleanUpTestWorld,
+  createCommittedRepository,
+  createTemporaryDirectory,
+  setTestEnvironment,
+  writeTestNote,
+  writeTestOverview,
+} from "../module-map/test-support.ts";
 import {
   groupDirectories,
   readDirectoryViewTexts,
   type SizedDirectory,
 } from "./directory-views.ts";
 
-const AUTHOR = { role: "coder", id: "test" };
-
-const temporaryDirectories: string[] = [];
-let originalStoreRoot: string | undefined;
-
-function createTemporaryDirectory(prefix: string): string {
-  const directory = mkdtempSync(join(tmpdir(), prefix));
-  temporaryDirectories.push(directory);
-  return directory;
-}
-
-function git(repositoryDir: string, ...args: string[]): void {
-  const result = Bun.spawnSync(["git", ...args], { cwd: repositoryDir });
-  if (result.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${result.stderr.toString()}`);
-}
-
-function writeRepositoryFile(repositoryDir: string, path: string, content: string): void {
-  const filePath = join(repositoryDir, path);
-  mkdirSync(dirname(filePath), { recursive: true });
-  writeFileSync(filePath, content);
-}
-
-function commitAll(repositoryDir: string): void {
-  git(repositoryDir, "add", "-A");
-  git(repositoryDir, "commit", "-q", "-m", "change");
-}
-
-function createRepository(files: Record<string, string>): string {
-  const repositoryDir = createTemporaryDirectory("repo-map-scouting-directory-views-repo-");
-  git(repositoryDir, "init", "-q");
-  git(repositoryDir, "config", "user.name", "Test");
-  git(repositoryDir, "config", "user.email", "test@example.com");
-  for (const [path, content] of Object.entries(files)) writeRepositoryFile(repositoryDir, path, content);
-  commitAll(repositoryDir);
-  return repositoryDir;
-}
-
-async function writeFileNote(repositoryDir: string, path: string, text: NoteText): Promise<void> {
-  const { contentHash } = await readNote(repositoryDir, path);
-  if (contentHash === null) throw new Error(`no content hash for ${path}`);
-  await writeNote({ repositoryDir, path, contentHash, author: AUTHOR, ...text });
-}
-
-async function writeStructuredOverview(repositoryDir: string, directory: string, description = `About ${directory}.`): Promise<Overview> {
-  const store = await repoStoreName(repositoryDir);
-  const parts = { summary: `Summary of "${directory}".`, description };
-  const result = await writeOverview({ store, repositoryDir, directory, base: null, author: AUTHOR, parts });
-  if (!result.ok) throw new Error(`overview of "${directory}" not written`);
-  return result.overview;
-}
-
 beforeEach(() => {
-  originalStoreRoot = process.env.MEMORY_STORE_ROOT;
-  process.env.MEMORY_STORE_ROOT = createTemporaryDirectory("repo-map-scouting-directory-views-store-");
+  setTestEnvironment("MEMORY_STORE_ROOT", createTemporaryDirectory());
 });
 
-afterEach(() => {
-  if (originalStoreRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
-  else process.env.MEMORY_STORE_ROOT = originalStoreRoot;
-  for (const directory of temporaryDirectories.splice(0)) rmSync(directory, { recursive: true, force: true });
-});
+afterEach(cleanUpTestWorld);
 
 test("groupDirectories keeps path order, opens a run before exceeding the target and leaves an oversized directory alone", () => {
   const directories: SizedDirectory[] = [
@@ -90,23 +39,27 @@ test("groupDirectories keeps path order, opens a run before exceeding the target
 });
 
 test("a directory's view text holds its files' notes, its subdirectories, its imports and its overview's version", async () => {
-  const repositoryDir = createRepository({
+  const { repositoryDir } = createCommittedRepository({
     "src/app.ts": 'import { util } from "../lib/util.ts";\nimport { deep } from "./sub/deep.ts";\nexport const app = util + deep;\n',
     "src/sub/deep.ts": "export const deep = 1;\n",
     "lib/util.ts": "export const util = 1;\n",
     "cli/main.ts": 'import { app } from "../src/app.ts";\nconsole.log(app);\n',
   });
-  await writeFileNote(repositoryDir, "src/app.ts", {
+  await writeTestNote(repositoryDir, "src/app.ts", {
     summary: "App summary line.",
     description: "App description text.",
-    consumes: [],
+    consumes: ["util"],
     provides: ["app: the provided constant"],
     invariants: ["app stays constant"],
+    state: ["none"],
+    facts: ["sums two constants"],
     entry: "App entry line.",
   });
   // Children first: an overview goes stale when a child's overview changes
-  await writeStructuredOverview(repositoryDir, "src/sub", "Sub description text.");
-  const sourceOverview = await writeStructuredOverview(repositoryDir, "src");
+  await writeTestOverview(repositoryDir, "src/sub", { summary: 'Summary of "src/sub".', description: "Sub description text." });
+  await writeTestOverview(repositoryDir, "src");
+  const { directories } = await readRepository(repositoryDir);
+  const sourceOverview = directories.find((directory) => directory.path === "src")!.overview!;
 
   const viewTexts = await readDirectoryViewTexts(repositoryDir, ["src"]);
   const sourceViewText = viewTexts.get("src") ?? "";
@@ -121,14 +74,14 @@ test("a directory's view text holds its files' notes, its subdirectories, its im
     "Imports from:\n- lib/",
     "Imported by:\n- cli/",
     "- app.ts -> sub/deep.ts",
-    "Invariants:\n- app stays constant",
+    "Consumes:\n- util\nProvides:\n- app: the provided constant\nInvariants:\n- app stays constant\nState:\n- none\nFacts:\n- sums two constants",
     sourceOverview.version,
   ];
   for (const expectedContent of expectedContents) expect(sourceViewText).toContain(expectedContent);
 });
 
 test("readDirectoryViewTexts rejects a path that is no directory of the map, naming it", async () => {
-  const repositoryDir = createRepository({ "src/app.ts": "export const app = 1;\n" });
+  const { repositoryDir } = createCommittedRepository({ "src/app.ts": "export const app = 1;\n" });
 
   await expect(readDirectoryViewTexts(repositoryDir, ["src", "nowhere"])).rejects.toThrow("nowhere");
 });

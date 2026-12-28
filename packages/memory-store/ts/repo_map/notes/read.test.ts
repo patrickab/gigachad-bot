@@ -1,15 +1,14 @@
+/** Tests what a read answers for noted files: states, import edges and the note a moved file carries. */
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import * as fsPromises from "node:fs/promises";
 import { join } from "node:path";
-import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
+import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, git, writeRepositoryFile, writeTestNote } from "../module-map/test-support.ts";
 import { cacheEntriesDirectory } from "../analysis/cache.ts";
 import { resolveStore } from "../store.ts";
-import { RepoMapError } from "../types.ts";
-import { noteStates, readCurrentBaselines, readFileViews, readNote, readNotes, readNoteVersions } from "./read.ts";
+import { noteStates, readCurrentBaselines, readNote, readNotes } from "./read.ts";
 import { readRepository } from "./snapshot.ts";
 import type { FileEntry, FileState } from "./types.ts";
-import { appendNote } from "./versions.ts";
 
 afterEach(cleanUpTestWorld);
 
@@ -24,12 +23,7 @@ function createWorld(files: Record<string, string>): TestWorld {
 
 /** Store a note on each of `paths` against the working tree as it is now. */
 async function noteFiles(world: TestWorld, ...paths: string[]): Promise<void> {
-  const store = await resolveStore(world.repositoryDir, { root: world.root });
-  const baselines = await readCurrentBaselines(world.repositoryDir, paths);
-  for (const path of paths) {
-    const content = { summary: `Note of ${path}.`, description: "", consumes: [], provides: [], invariants: [], state: [], facts: [] };
-    await appendNote(store, { path, content, author: { role: "coder", id: "c1" }, baseline: baselines.get(path)! });
-  }
+  for (const path of paths) await writeTestNote(world.repositoryDir, path, {}, { root: world.root });
 }
 
 async function stateOf(world: TestWorld, path: string, commit?: string): Promise<FileState> {
@@ -54,12 +48,7 @@ describe("note states", () => {
 
   test("each worktree reads the note written for its own content; content no version matches reads the newest as stale", async () => {
     const world = createWorld({ "a.ts": "export const a = 1;\n" });
-    const storeNote = async (repositoryDir: string, summary: string) => {
-      const store = await resolveStore(repositoryDir, { root: world.root });
-      const baseline = (await readCurrentBaselines(repositoryDir, ["a.ts"])).get("a.ts")!;
-      const content = { summary, description: "", consumes: [], provides: [], invariants: [], state: [], facts: [] };
-      await appendNote(store, { path: "a.ts", content, author: { role: "coder", id: "c1" }, baseline });
-    };
+    const storeNote = (repositoryDir: string, summary: string) => writeTestNote(repositoryDir, "a.ts", { summary }, { root: world.root });
     const readIn = async (repositoryDir: string, commit?: string) => {
       const { summary, status } = await readNote(repositoryDir, "a.ts", { root: world.root, commit });
       return [summary, status.state];
@@ -153,9 +142,7 @@ describe("note states", () => {
     writeRepositoryFile(world.repositoryDir, "locked.ts", "// Locked.\n");
     commitAll(world.repositoryDir, "a file to lock");
     chmodSync(join(world.repositoryDir, "locked.ts"), 0o000);
-    const error = await noteStates(world.repositoryDir, ["locked.ts"], { root: world.root }).catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(Error);
-    expect((error as Error).message).toContain("locked.ts");
+    await expect(noteStates(world.repositoryDir, ["locked.ts"], { root: world.root })).rejects.toThrow("locked.ts");
   });
 
   test("a tracked symlink has no content, the same read from disk and at HEAD", async () => {
@@ -232,8 +219,7 @@ describe("readNote", () => {
     expect([c.imports, c.importedBy]).toEqual([[], ["src/a.ts", "src/b.ts"]]);
     expect(c.summary).toBe("C.");
 
-    const error = await read("src/missing.ts").catch((caught: unknown) => caught);
-    expect((error as RepoMapError).code).toBe("no_such_file");
+    await expect(read("src/missing.ts")).rejects.toMatchObject({ code: "no_such_file" });
   });
 
   test("gives the edges of a TypeScript path alias and a Python package import", async () => {
@@ -263,7 +249,7 @@ describe("readNote", () => {
 });
 
 describe("readNotes", () => {
-  test("equals the entries of readFileViews plus the content hash, with a carried note and importers that were not asked", async () => {
+  test("equals the files of readRepository plus the content hash, with a carried note and importers that were not asked", async () => {
     const world = createWorld({
       "src/old.ts": 'import { used } from "./used";\nexport const moved = used;\n',
       "src/used.ts": "export const used = 1;\n",
@@ -281,8 +267,8 @@ describe("readNotes", () => {
     for (const commit of [undefined, "HEAD"]) {
       const options = { root: world.root, commit };
       const notes = await readNotes(world.repositoryDir, askedPaths, options);
-      const views = await readFileViews(world.repositoryDir, options);
-      const askedViews = views.filter((view) => askedPaths.includes(view.path));
+      const { files } = await readRepository(world.repositoryDir, options);
+      const askedViews = files.filter((view) => askedPaths.includes(view.path));
       const baselines = await readCurrentBaselines(world.repositoryDir, askedPaths);
 
       expect([...notes.values()]).toEqual(askedViews.map((view) => ({ ...view, contentHash: baselines.get(view.path)!.content })));
@@ -290,15 +276,6 @@ describe("readNotes", () => {
       expect(notes.get("src/checked.ts")!.status).toEqual({ state: "check", changedImports: ["src/a-importer.ts"] });
       expect(notes.get("src/used.ts")!.importedBy).toEqual(["src/a-importer.ts", "src/new.ts", "src/z-importer.ts"]);
     }
-  });
-});
-
-describe("readNoteVersions", () => {
-  test("refuses a path with a `..` segment", async () => {
-    const world = createWorld({ "a.ts": "// A.\n" });
-    const error = await readNoteVersions(world.repositoryDir, "src/../a.ts", { root: world.root }).catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(RepoMapError);
-    expect((error as RepoMapError).code).toBe("no_such_file");
   });
 });
 
@@ -392,7 +369,6 @@ describe("carry-over of a moved file's note", () => {
 
     writeRepositoryFile(world.repositoryDir, "b.ts", "// B.\n");
     commitAll(world.repositoryDir, "b without note");
-    const error = await noteStates(world.repositoryDir, ["b.ts"], { root: world.root }).catch((caught: unknown) => caught);
-    expect((error as RepoMapError).code).toBe("store_malformed");
+    await expect(noteStates(world.repositoryDir, ["b.ts"], { root: world.root })).rejects.toMatchObject({ code: "store_malformed" });
   });
 });
