@@ -66,21 +66,21 @@ A host needs a connected engine, a file for the messages, a `PoolOwner`, and a [
 ```ts
 import { openMessagePools } from "harness-bridge/message-pools";
 
-const pools = await openMessagePools({ owner, engine, statePath: "/var/lib/consumer/messages.sqlite" });
+const pools = await openMessagePools({ owner, engine, statePath: "/var/lib/consumer/messages.sqlite", toolName: "crew_messages" });
 const server = await createToolServer({
   name: "factory",
   engine, // the same one
-  tools: [...tools, pools.tool({ name: "crew_messages" })],
+  tools: [...tools, pools.tool],
   statePath: "/var/lib/consumer/tool-tokens.json", // without it a restart no longer knows the engine's sessions
   messagePools: pools,
 });
 ```
 
 - The types and what each promises: [`src/messagePools/types.ts`](../src/messagePools/types.ts). A complete small owner: [`test/consumer/messagePools.consumer.ts`](../test/consumer/messagePools.consumer.ts)
-- The tool is an ordinary tool: a session has it once its grant names it. Call `pools.tool` once, before the server is made: the texts agents read name the tool
+- The tool is an ordinary tool: a session has it once its grant names it. `toolName` is its name, which the texts agents read mention
 - Delivery to sessions starts with the server, with what an earlier run left undelivered. Pools belong to one server at most
 - Without a server everything works except reaching sessions addressed by their own id: enough when every address is a post
-- What `pools.tool` answers may be served by several servers of the process at once and called directly. `poolToolListing(name)` is its name, description and input schema alone, for a program that offers the tool without a server
+- `pools.tool` may be served by several servers of the process at once and called directly. `poolToolListing(name)` is its name, description and input schema alone, for a program that offers the tool without a server
 - One open `MessagePools` per `statePath`, across processes: a second one rejects until the first closed or its process died
 - Close pools and server in either order. `close` waits for no engine or owner call under way: what such a call did is not recorded, and it is repeated at the next opening
 

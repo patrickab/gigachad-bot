@@ -1,7 +1,4 @@
-// Operation group of `modelRequests` (capability `modelRequests`): a page of the requests of the session's
-// conversation (`Conversation.modelRequests`), so of its current branch and also of sessions that ran before, read
-// from their files. The `model.request` events come from `liveSession.ts`.
-// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `MODEL_REQUEST_METHODS`.
+// Pages through the model requests of a session's current conversation, also of turns that ran before this service.
 import { pageOf } from "../../values";
 import { MODEL_REQUEST_METHODS, OPERATIONS } from "../wire/operations";
 import type { OperationGroup } from "./sessionMethods";

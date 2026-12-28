@@ -13,7 +13,7 @@ import { readIfPresent } from "../json.ts";
 import { BackendError, createBackendRequest, isConnectionRefused, SecretValues, threadPath, withoutSecretRoutes, type BackendRequest } from "./backend.ts";
 import { chatTokens, handleChatTools } from "./chatTools.ts";
 import { isForAppThreadsOnly, type PublishedUiPart, type SecretStore, type ToolDeps, type ToolFactory } from "./deps.ts";
-import { INTERCOM_TOOL_NAME, knownSession, openIntercom } from "./intercom.ts";
+import { knownSession, openIntercom } from "./intercom.ts";
 import { toolsStateDir } from "./process.ts";
 
 export const TOOL_SERVER_NAME = "gigachad";
@@ -117,7 +117,7 @@ export async function startToolHost({
     },
   };
   const intercom = await openIntercom(engine, dirname(statePath));
-  const tools: Tool[] = [...factories.flatMap((factory) => factory(deps)), intercom.tool({ name: INTERCOM_TOOL_NAME })];
+  const tools: Tool[] = [...factories.flatMap((factory) => factory(deps)), intercom.tool];
   const terminalTools = tools.filter((tool) => !isForAppThreadsOnly(tool)).map(({ name }) => name);
   const chats = chatTokens(new Set(tools.map(({ name }) => name)));
   const fixedTokens = [

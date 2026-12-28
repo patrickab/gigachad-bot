@@ -1,30 +1,20 @@
-// Conformance suite: injecting context for a session's agent (`injectContext`, `idleContext`).
-// - Runs only when the subject's harness declares `injectContext`; the `idleContext` branch only when it declares that
-// - What the agent got is read where the subject has the scenario: `revealSteer` for an injection into a running turn,
-//   `revealPrompt` for one that starts a turn, `revealInjectedContext` for one added to an idle session. Without it the
-//   running turn is `holdSteer` (steered once its first message shows) or `busy` (interrupted at the end), and the
-//   started turn is `slowReply`; the checks of the answer, the item and the events run either way
-// - Each injection is followed live in scope `{ session }` up to the end of its turn; the all scope carries no items
-// - An injection a turn's interrupt overtakes before the agent read it is asserted only where the harness declares
-//   `idleContext` (keeping context without a turn is that capability): it starts no turn and reaches the next turn once
-// - With a `key`: repeated and concurrent calls add one item; into a running turn the call answers no earlier than the
-//   transcript holds the item. That it stays open while the agent reads nothing is checked with `idleContext` only
-// Uses the `Engine` contract only.
+// Conformance suite: `injectContext` adds context for a session's agent, in a running turn or on an idle session.
 import { describe, expect, test } from "bun:test";
-import type { AgentDefinition, EngineEvent, InjectedContext, SessionId, TranscriptItem, TurnId } from "harness-bridge";
+import type { EngineEvent, InjectedContext, SessionId, TranscriptItem, TurnId } from "harness-bridge";
 
 import {
+  assistantTextsOf,
+  createSubjectSession,
   isAssistantItemAdded,
   readEvents,
   rejectionOf,
-  transcriptWhen,
+  transcriptOf,
   useEngine,
   useHarnessCapabilities,
   type ConformanceSubject,
 } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const RUNNING_INJECTION: InjectedContext = {
   text: "running-injection-marker",
   summary: "Background build finished",
@@ -52,23 +42,11 @@ export function registerInjectedContextSuite(subject: ConformanceSubject): void 
     const hasPendingMessages = () => harnessCapabilities().has("steer") || harnessCapabilities().has("queue");
 
     async function newSession(): Promise<SessionId> {
-      const created = await engine().createSession({
-        agent: EMPTY_AGENT,
-        harness: subject.harness,
-        model: subject.model,
-        workspace: await subject.workspace(),
-      });
-      return created.id;
+      return (await createSubjectSession(engine(), subject)).id;
     }
 
     function send(session: SessionId, text: string): Promise<TurnId> {
       return engine().send(session, { message: [{ type: "text", text }] });
-    }
-
-    /** The assistant texts of `turn` in the stored transcript. */
-    async function assistantTextsOf(session: SessionId, turn: TurnId): Promise<string[]> {
-      const { items } = await engine().transcript(session);
-      return items.flatMap((item) => (item.turn === turn && item.type === "assistant" ? [item.text] : []));
     }
 
     /** No pending message holds the injection, now and in any `pending.updated` seen. */
@@ -105,6 +83,7 @@ export function registerInjectedContextSuite(subject: ConformanceSubject): void 
       expect((await engine().getSession(session)).status).toBe("idle");
     });
 
+    // Without the reveal scenarios what the agent got is not read; the answer, the item and the events still are.
     test(
       "into a running turn it answers that turn, which goes on to its own end, with one item and no user message",
       async () => {
@@ -132,13 +111,13 @@ export function registerInjectedContextSuite(subject: ConformanceSubject): void 
           expect(turnResult.status).toBe(isEndingByItself ? "completed" : "interrupted");
           await events.until((event) => event.type === "turn.ended" && event.turn === turn);
 
-          const items = await transcriptWhen(engine(), session, (stored) => stored.some(isInjectedItem));
+          const items = await transcriptOf(engine(), session);
           expectOneInjectedItem(items, events.seen, RUNNING_INJECTION, turn);
           expect(items.filter((item) => item.type === "user")).toHaveLength(1);
           expect(events.seen.filter(isTurnStarted).map((event) => event.turn)).toEqual([turn]);
           await expectNeverPending(session, events.seen, RUNNING_INJECTION);
           if (revealSteer !== undefined) {
-            expect((await assistantTextsOf(session, turn)).join("\n")).toContain(RUNNING_INJECTION.text);
+            expect((await assistantTextsOf(engine(), session, turn)).join("\n")).toContain(RUNNING_INJECTION.text);
           }
         } finally {
           await events.close();
@@ -168,14 +147,14 @@ export function registerInjectedContextSuite(subject: ConformanceSubject): void 
           expect((await engine().awaitTurn(turn)).status).toBe("completed");
           await events.until((event) => event.type === "turn.ended" && event.turn === turn);
 
-          const items = await transcriptWhen(engine(), session, (stored) => stored.some(isInjectedItem));
+          const items = await transcriptOf(engine(), session);
           expect(items.filter((item) => item.turn === turn)[0]?.type).toBe("context_injected");
           expectOneInjectedItem(items, events.seen, injection, turn);
           expect(items.filter((item) => item.type === "user")).toEqual([]);
           expect(events.seen.filter(isTurnStarted).map((event) => event.turn)).toEqual([turn]);
           await expectNeverPending(session, events.seen, injection);
           if (revealPrompt !== undefined) {
-            expect((await assistantTextsOf(session, turn)).join("\n")).toContain(injection.text);
+            expect((await assistantTextsOf(engine(), session, turn)).join("\n")).toContain(injection.text);
           }
         } finally {
           await events.close();
@@ -212,7 +191,7 @@ export function registerInjectedContextSuite(subject: ConformanceSubject): void 
           expect((await engine().awaitTurn(laterTurn)).status).toBe("completed");
           await events.until((event) => event.type === "turn.ended" && event.turn === laterTurn);
 
-          const items = await transcriptWhen(engine(), session, (stored) => stored.some(isInjectedItem));
+          const items = await transcriptOf(engine(), session);
           expectOneInjectedItem(items, events.seen, IDLE_INJECTION, added.item.turn);
           const startedTurns = events.seen.filter(isTurnStarted).map((event) => event.turn);
           expect(startedTurns).toEqual([laterTurn]);
@@ -220,7 +199,7 @@ export function registerInjectedContextSuite(subject: ConformanceSubject): void 
           expect(items.filter((item) => item.type === "user")).toHaveLength(1);
           await expectNeverPending(session, events.seen, IDLE_INJECTION);
           if (reveal !== undefined) {
-            const [revealed] = await assistantTextsOf(session, laterTurn);
+            const [revealed] = await assistantTextsOf(engine(), session, laterTurn);
             const heldTexts = JSON.parse(revealed ?? "[]") as string[];
             expect(heldTexts.some((held) => held.includes(IDLE_INJECTION.text))).toBe(true);
           }
@@ -253,12 +232,12 @@ export function registerInjectedContextSuite(subject: ConformanceSubject): void 
           expect((await engine().awaitTurn(laterTurn)).status).toBe("completed");
           await events.until((event) => event.type === "turn.ended" && event.turn === laterTurn);
 
-          const items = await transcriptWhen(engine(), session, (stored) => stored.some(isInjectedItem));
+          const items = await transcriptOf(engine(), session);
           expectOneInjectedItem(items, events.seen, injection, turn);
           expect(events.seen.filter(isTurnStarted).map((event) => event.turn)).toEqual([turn, laterTurn]);
           await expectNeverPending(session, events.seen, injection);
           if (reveal !== undefined) {
-            const [revealed] = await assistantTextsOf(session, laterTurn);
+            const [revealed] = await assistantTextsOf(engine(), session, laterTurn);
             const heldTexts = JSON.parse(revealed ?? "[]") as string[];
             expect(heldTexts.filter((held) => held.includes(injection.text))).toHaveLength(1);
           }
@@ -355,7 +334,7 @@ export function registerInjectedContextSuite(subject: ConformanceSubject): void 
   });
 }
 
-/** Exactly one `context_injected` item, stored and announced live once as `item.added`, carrying `injection` in `turn`. */
+/** Expects exactly one injected item, stored and announced once, carrying `injection` in `turn`, and no user item. */
 function expectOneInjectedItem(
   storedItems: TranscriptItem[],
   seen: EngineEvent[],

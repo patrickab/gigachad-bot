@@ -1,15 +1,11 @@
-// Operation group of keyed messages: `sendOnce` sends a message at most once per key, `sentTurn` answers the turn that
-// holds it.
-// - The session file is the only record: the turn marker carries the key, and the message counts as sent once what the
-//   marker opened follows it on the active branch. So a key is free again after a rewind past its message, and a marker
-//   left by a Pi that died before it stored the message holds nothing
-// - A call rejects only when its message is under way no more, so the next call with the key may start anew
+// Keyed messages of the Pi service: `sendOnce` sends a message at most once per key, `sentTurn` answers the turn that
+// holds it. The session file is the only record of a key, so a rewind past the message frees it.
 import { EngineError, type SendOnceResult, type SessionId, type TurnId } from "harness-bridge";
 
 import { isPlainObject } from "../../values";
 import { encodeTurnId, newTurnKey } from "../ids";
 import { activeBranch, type PiEntry, type PiMessage } from "../sessionFile";
-import { TURN_HANDLED_TYPE, TURN_MARKER_TYPE } from "../transcriptItems";
+import { TURN_HANDLED_TYPE, TURN_MARKER_TYPE } from "../piExtension";
 import { OPERATIONS, SEND_ONCE_METHODS } from "../wire/operations";
 import type { LiveSession, TurnPrompt } from "./liveSession";
 import type { OperationGroup } from "./sessionMethods";
@@ -73,7 +69,7 @@ class KeyedMessages {
     return { turn: storedTurn, isRepeat: storedTurn !== startedTurn };
   }
 
-  /** Starts a turn of `prompt`; answers once its message is stored, or the turn ended without one. */
+  /** Starts a turn of `prompt`; answers once the session holds its key, or the turn ended without it. */
   private async startTurn(id: SessionId, prompt: TurnPrompt & { messageKey: string }): Promise<TurnId> {
     const turnKey = newTurnKey();
     const messageEnded = Promise.withResolvers<void>();
@@ -85,8 +81,11 @@ class KeyedMessages {
       // Recorded in the synchronous step of `runTurn`; of another turn when that refused, which `accepted` tells
       const running = this.sessions.runningTurnOf(id);
       const turn = await accepted;
-      await Promise.race([messageEnded.promise, running?.result]);
-      await untilAppended(this.sessions.liveSessionOf(id));
+      // A handled command is recorded by now, while a run it started may go on without a user message
+      if ((await this.sentTurn(id, prompt.messageKey)) === null) {
+        await Promise.race([messageEnded.promise, running?.result]);
+        await untilAppended(this.sessions.liveSessionOf(id));
+      }
       return turn;
     } finally {
       this.messageListeners.delete(turnKey);

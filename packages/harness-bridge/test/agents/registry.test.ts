@@ -1,4 +1,3 @@
-// `createAgentRegistry` over agents held in memory: the layers and issues of each built-in kind, and what is passed in.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { join } from "node:path";
 import {

@@ -1,21 +1,5 @@
-// Operation group of `RunHooks.afterStep` (capability `stepHooks`): which sessions have the hook, and the steps their
-// Pi processes wait on until a client decides them.
-// - A session is hooked when `createSession` gets `hasStepHook`: `sessions.ts` stores `<stateDir>/step-hooks/<id>.json`
-//   under the writer lock, for the session's life
-// - Such a session is created through a method of this group (`toolLimit` included), so an older, still busy service
-//   rejects `outdated` instead of creating it without the hook. One whose MCP servers list `tools` goes through
-//   `toolLimit.ts`'s newer method instead
-// - A step is the ask Pi's engine extension makes at each `turn_end` anyway (the steer opening, `../piExtension.ts`),
-//   which carries the step's tool calls. `TurnControl` offers every opening here; the one of a hooked session that
-//   another model request would follow (it made calls, or a message is due) waits here instead of being answered
-// - A waiting step lives in the service's memory until some connection decides it, also one that attaches after the
-//   one holding the hook was lost. It ends undecided when its turn ends (`interrupt`), its Pi process exits or the
-//   session is deleted
-// - A client is there as long as it polls `next` (`runHooks.ts` does so while it decides too), and deciding has no
-//   time limit then. A step nobody polled for during `STEP_CLIENT_GRACE_MS` interrupts its turn
-// - `next` long-polls the session's waiting step; `decide` answers Pi through `TurnControl.answerSteerOpening`, and
-//   rejects `not_found` for a step decided already or gone
-// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; builds on `sessions.ts`, `turnControl.ts` and `liveSession.ts`.
+// Operation group of `afterStep` hooks: which sessions have one, and the steps that wait until a client decides them. A
+// step no client asks for during `STEP_CLIENT_GRACE_MS` interrupts its turn.
 import { rmSync } from "node:fs";
 import { join } from "node:path";
 
@@ -33,7 +17,7 @@ import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
 import type { TurnControl } from "./turnControl";
 
-/** How long a step waits for a client with the hook: outlasts a client's reconnect and restart. */
+/** Outlasts a client's reconnect and restart. */
 export const STEP_CLIENT_GRACE_MS = 5 * 60_000;
 const CLIENT_CHECK_INTERVAL_MS = 1_000;
 
@@ -116,7 +100,7 @@ class StepGates {
     await live.inEventOrder(() => this.turnControl.answerSteerOpening(live, piRequestId, decision));
   }
 
-  /** Whether the opening is a step to decide, held here instead of being answered at once. */
+  /** Whether the opening is held here as a step to decide, instead of being answered at once. */
   private async takeOpening(live: LiveSession, event: PiRecord): Promise<boolean> {
     let isHooked = this.isLiveSessionHooked.get(live);
     if (isHooked === undefined) {
@@ -153,7 +137,7 @@ class StepGates {
     this.turnControl.interrupt(id).catch((error: unknown) => console.error(`Pi session ${id}: its unattended step could not be interrupted:`, error));
   }
 
-  /** Removes the session's waiting step, if it has one, and answers it. */
+  /** Removes the session's waiting step and returns it. */
   private takeStep(id: SessionId): WaitingStep | undefined {
     const waiting = this.waitingSteps.get(id);
     if (waiting === undefined) return undefined;

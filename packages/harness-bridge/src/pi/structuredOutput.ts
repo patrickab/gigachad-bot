@@ -1,19 +1,11 @@
-// Structured output of the Pi engine, pure: how a turn asks the agent for a JSON value and how the turn's result is
-// read back (capability `structuredOutput`). The agent is asked to end the turn with the JSON value as its final
-// message; that text is trimmed, one enclosing code fence removed, the value
-// validated against the schema; nothing is retried.
-// - The schema travels in the turn's own user message: the prompt is the consumer's text followed by the
-//   instructions, which hold the schema as one line of JSON. So the session file alone tells which turn had which
-//   schema, and a service started later answers the same result
-// - `splitOutputRequest` takes the instructions off a user message's text again, so user items show the sent text only
-// - Trap: the instructions' wording is the format the reader parses; changing it leaves the schema turns of existing
-//   files unread (their user items show the instructions, their results carry no `output`)
-// Used by `transcriptItems.ts` (user items, turn results), `service/turnControl.ts` (the prompt) and `service/btw.ts`.
+// Structured output of a turn: writes the prompt that asks the agent for a final message of JSON matching a schema,
+// finds that request in a stored message again and reads the JSON from the turn's final text.
 import { AjvJsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/ajv";
 import type { JsonSchemaValidator } from "@modelcontextprotocol/sdk/validation/types";
 import { EngineError, type Json, type JsonSchema, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
 import { isPlainObject } from "../values";
 
+// Stored messages are recognised by this wording: a change of it leaves the requests of existing sessions unread.
 const INSTRUCTIONS_SEPARATOR = "\n\n";
 const INSTRUCTIONS_OPENING = [
   "A program reads the result of this turn, not a person.",
@@ -26,10 +18,9 @@ const validator = new AjvJsonSchemaValidator();
 /** Compiled once per distinct schema: every read of a file parses its schemas anew. */
 const validatorsBySchemaText = new Map<string, JsonSchemaValidator<Json>>();
 
-/** A user message's text split into what the consumer sent and the schema the turn asked for, if any. */
 export type OutputRequest = { text: string; schema: JsonSchema | undefined };
 
-/** The prompt asking for a final message valid against `schema`; `invalid_input` for a schema that does not compile. */
+/** `text` with the request for JSON matching `schema`; `invalid_input` for a schema that does not compile. */
 export function outputRequestPrompt(text: string, schema: JsonSchema): string {
   try {
     validatorOf(schema);
@@ -39,7 +30,7 @@ export function outputRequestPrompt(text: string, schema: JsonSchema): string {
   return `${text}${INSTRUCTIONS_SEPARATOR}${instructionsOf(schema)}`;
 }
 
-/** `text` without the instructions `outputRequestPrompt` appended, and the schema they hold. */
+/** Undoes `outputRequestPrompt`; text without a request comes back as it is. */
 export function splitOutputRequest(text: string): OutputRequest {
   const unrequested = { text, schema: undefined };
   const openingAt = text.lastIndexOf(`${INSTRUCTIONS_SEPARATOR}${INSTRUCTIONS_OPENING}\n`);
@@ -50,11 +41,7 @@ export function splitOutputRequest(text: string): OutputRequest {
   return schema === undefined ? unrequested : { text: text.slice(0, openingAt), schema };
 }
 
-/**
- * The result of completed turn `turn` that asked for `schema`, from its last non-blank assistant text.
- *
- * `finalText` `undefined`: the turn gave no assistant text.
- */
+/** The result of a completed turn that asked for `schema`; `finalText` is `undefined` when the agent wrote none. */
 export function structuredResultOf(
   turn: TurnId,
   schema: JsonSchema,
@@ -75,7 +62,6 @@ function instructionsOf(schema: JsonSchema): string {
   return [INSTRUCTIONS_OPENING, JSON.stringify(schema), INSTRUCTIONS_CLOSING].join("\n");
 }
 
-/** The schema of the instructions' schema line; `undefined` when the line is none `instructionsOf` writes. */
 function schemaOf(schemaLine: string): JsonSchema | undefined {
   if (schemaLine.includes("\n")) return undefined;
   try {
@@ -86,7 +72,6 @@ function schemaOf(schemaLine: string): JsonSchema | undefined {
   }
 }
 
-/** The JSON text of a final message: trimmed, with one enclosing markdown code fence removed. */
 function finalMessageJson(text: string): string {
   const trimmed = text.trim();
   const fenced = ENCLOSING_CODE_FENCE.exec(trimmed);
@@ -105,7 +90,7 @@ export function outputOf(finalText: string, schema: JsonSchema): { value: Json }
     const validation = validatorOf(schema)(value);
     return validation.valid ? { value } : { problem: validation.errorMessage };
   } catch (error) {
-    // Only a hand-written file can hold a schema that does not compile: `outputRequestPrompt` refuses one.
+    // Only a hand-written file holds a schema that does not compile: a prompt with one is refused.
     return { problem: `its schema does not compile: ${messageOf(error)}` };
   }
 }

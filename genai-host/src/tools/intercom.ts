@@ -38,7 +38,12 @@ export async function openIntercom(engine: SessionDirectory & Pick<Engine, "inje
   const callers = jsonFileRecord(join(stateDirectory, CALLERS_FILE), CALLERS_FORMAT);
   // Read before anything needs it, so that an unreadable record fails the start
   await callers.value();
-  return openMessagePools({ owner: sessionPoolOwner(engine, callers), engine, statePath: join(stateDirectory, MESSAGES_FILE) });
+  return openMessagePools({
+    owner: sessionPoolOwner(engine, callers),
+    engine,
+    statePath: join(stateDirectory, MESSAGES_FILE),
+    toolName: INTERCOM_TOOL_NAME,
+  });
 }
 
 /** The engine's summary of `session`, undefined when it does not know the session. */

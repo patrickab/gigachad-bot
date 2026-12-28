@@ -1,12 +1,5 @@
-// Conformance suite: `contextBreakdown` splits a session's used tokens into the parts of its agent definition and
-// the conversation: before any turn it is all zero tokens used with one entry per context file and MCP server of the
-// definition, after a turn its `usedTokens` is what `contextUsage` answers with the parts within it and its detail
-// (conversation split, rows per built-in tool and skill) is there for every harness, and after the harness reported
-// its own context usage (scenario `reportContextUsage`) the reported parts and detail read `estimated: false`.
-// Each test returns early when the subject's harness does not declare `contextUsage`: the capability suite covers
-// that side. Usage may be recorded just after a turn ends, so the after-turn test waits for it. Uses the `Engine`
-// contract only; the session's definition lists up to two of the subject's built-in tools (never `browser`, which
-// adds an MCP server) and one skill written into its workspace.
+// Conformance suite: `contextBreakdown` splits a session's used tokens into its definition's parts and the
+// conversation, estimated until the harness reports its own counts.
 import { describe, expect, test } from "bun:test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -16,8 +9,6 @@ import type { AgentDefinition, BuiltinTool, ContextBreakdown, NamedTokenCount, S
 import { useEngine, useHarnessCapabilities, type ConformanceSubject, type ReportedContextUsage } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const USAGE_POLL_INTERVAL_MS = 100;
-const USAGE_WAIT_MS = 10_000;
 const CONTEXT_FILE_NAME = "BREAKDOWN.md";
 const MCP_SERVER_NAME = "breakdown-kit";
 const SKILL_NAME = "breakdown-skill";
@@ -29,7 +20,6 @@ export function registerContextBreakdownSuite(subject: ConformanceSubject): void
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
     const hasCapability = () => harnessCapabilities().has("contextUsage");
 
-    /** A session whose definition has built-in tools, one skill and one context file (both in its workspace) and one MCP server. */
     const newSession = async (): Promise<{ id: SessionId; agent: AgentDefinition }> => {
       const workspace = await subject.workspace();
       const contextFile = join(workspace, CONTEXT_FILE_NAME);
@@ -37,6 +27,7 @@ export function registerContextBreakdownSuite(subject: ConformanceSubject): void
       const skillDirectory = join(workspace, SKILL_NAME);
       await mkdir(skillDirectory);
       await writeFile(join(skillDirectory, "SKILL.md"), `---\nname: ${SKILL_NAME}\ndescription: A breakdown skill.\n---\n\nDo nothing.\n`);
+      // `browser` would add an MCP server of its own.
       const tools = (Object.keys(subject.toolNames) as BuiltinTool[]).filter((tool) => tool !== "browser");
       const agent: AgentDefinition = {
         systemPrompt: "You are a test agent.",
@@ -72,11 +63,11 @@ export function registerContextBreakdownSuite(subject: ConformanceSubject): void
         if (!hasCapability()) return;
         const { id, agent } = await newSession();
         await runTurn(id, subject.scenarios.reply("hello"));
-        await usageRecorded(id);
 
         const breakdown = await engine().contextBreakdown(id);
         const usage = await engine().contextUsage(id);
 
+        expect(usage.usedTokens).toBeGreaterThan(0);
         expect({ usedTokens: breakdown.usedTokens, windowTokens: breakdown.windowTokens }).toEqual(usage);
         const isConversationLeftOver = breakdown.conversation.tokens > 0;
         if (isConversationLeftOver) expect(totalTokensOf(breakdown)).toBeLessThanOrEqual(usage.usedTokens);
@@ -178,15 +169,6 @@ export function registerContextBreakdownSuite(subject: ConformanceSubject): void
       },
       TURN_TIMEOUT_MS,
     );
-
-    /** Resolves once the session's context usage is above zero; fails after `USAGE_WAIT_MS`. */
-    const usageRecorded = async (id: SessionId): Promise<void> => {
-      const deadline = Date.now() + USAGE_WAIT_MS;
-      while ((await engine().contextUsage(id)).usedTokens === 0) {
-        if (Date.now() > deadline) throw new Error(`${subject.name}: no context usage recorded after the turn`);
-        await Bun.sleep(USAGE_POLL_INTERVAL_MS);
-      }
-    };
   });
 }
 

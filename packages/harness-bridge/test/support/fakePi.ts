@@ -1,136 +1,16 @@
-// A standalone stand-in for the Pi CLI that the Pi engine (`src/pi`) spawns, so turns run offline: a Pi 1.11 in RPC
-// mode (LF-delimited JSON records on stdin and stdout) whose session file is the only copy of the conversation.
-// `fakePiNativeCommand()` gives the command; its `--fake-pi-native` marks the fake's processes.
-// - `--version` prints a semver
-// - The file is `--session <path>` (a missing or empty one is new), else Pi's default under `--agent-dir` /
-//   `PI_CODING_AGENT_DIR` / `~/.pi/agent`; written lazily at the first user or assistant message, then one line per
-//   entry with Pi's key order; `--no-session` writes nothing. A start on a session without messages restores
-//   neither model nor level from the file and records `model_change` and `thinking_level_change`, as Pi does
-// - Every finished message is an entry (`message`, or `custom_message` for a custom one), appended after the
-//   extensions' `message_end` handlers ran and its `message_end` was emitted; the conversation is the active branch,
-//   `revealConversation` answers its user / assistant texts before the run
-// - A `prompt` is acknowledged, then played as a turn scripted by the directives in its text; a prompt without
-//   directives is answered by one assistant message `FAKE_PI_REPLY_PREFIX + <prompt text>`
-// - Directives are `<fake-pi>{json step}</fake-pi>` blocks, written only by the exported builders below; they play
-//   in prompt order within one turn, in the records the real Pi emits
-// - `abort` ends a running turn at once as Pi does: assistant `stopReason: "aborted"`, `agent_settled` with `aborted`;
-//   it answers once settled and leaves the queues as they are. `busyUntilAborted` may hold the `agent_settled` back
-//   while the fake is idle already: the moment in which the service still takes the turn for running. As Pi, it then
-//   takes a `prompt`, an extension command too, only once `agent_settled` is out; the other commands at once
-// - A `prompt` while a turn runs without `streamingBehavior` is refused with Pi's error
-// - `steer` / `follow_up` / a busy prompt's `streamingBehavior` queue user messages (`queue_update`); a turn reads one
-//   steer after each tool result, `revealSteer` reads the oldest, and when the script ends every queued steer, then
-//   follow-up, is read and plays its own directives. `clear_queue` answers the queued user texts and drops them
-// - `heldInput` in a prompt or a steer stands for an extension's slow `input` handler: Pi neither queues nor runs the
-//   message before it is done, and decides only then by whether a run is going; a turn plays it as nothing
-// - `revealPrompt` and `revealSteer` answer the prompt or steer text as received; `revealSteer` may leave its steer
-//   unread for a while first
-// - The `loadedDefinition` directive answers what the process was started with, read from argv: tools from
-//   `--tools` (`+a,+b` or an allowlist; none under `--no-tools`) and every tool of the HTTP servers in `mcp.json`, both
-//   filtered as Pi's `--exclude-tools` and allowlist do, the system prompt and each context file from
-//   `--system-prompt` / `--append-system-prompt` (a file's content when the value names an existing file, as Pi does),
-//   skill names from the frontmatter of each `--skill <dir>`'s SKILL.md, MCP server names from `<--agent-dir>/mcp.json`
-// - `listServerTools` / `callServerTool` act as Pi's MCP client on an HTTP entry of `<--agent-dir>/mcp.json` (shape
-//   `{ mcpServers: { <name>: { url, headers, exposure } } }`, `$` before `$` or `!` escaped); a call shows as Pi's
-//   MCP tool `mcp__<server>__<tool>`, a JSON-RPC error or `isError` result as a failed call
-// - A step that throws (no such MCP entry, the server unreachable while listing) ends the turn as failed
-// - `recoveredError` is an assistant message ending on a model error that the turn goes on after
-// - Every assistant `message_end` carries Pi's `usage` (see below) and the current model's `provider` / `model`
-// - Two models, both `reasoning: true`; `set_model` and `set_thinking_level` change what `get_state` reports, as Pi does
-// - `set_model` then sets the thinking level as Pi 1.11 does: the agent dir's `settings.json` level for the model
-//   (`modelThinkingLevels`), else its `defaultThinkingLevel`, else the current one; a changed level is a
-//   `thinking_level_change` entry
-// - `askDialog` sends one `extension_ui_request` and waits for its `extension_ui_response` (which, as in Pi, gets no
-//   `response` record), then answers with what it received: the value, `true` / `false`, or `cancelled`
-// - `get_commands` lists `FAKE_PI_COMMANDS`: a `/<turnless>` prompt is answered `disposition: "handled"` and plays
-//   no turn; any other prompt, `/<turnStarting> ...` too, plays a turn. A process exits 0 when its stdin closes
-// - Extension output plays as Pi's RPC mode sends it (shapes from Pi's rpc-mode):
-//   `setStatus` / `notify` / `setWidget` as fire-and-forget `extension_ui_request`s (a cleared status or widget omits
-//   its text or lines), `sendMessage` as `message_start` + `message_end` of a `role: "custom"` message, after the open
-//   assistant message ends (Pi delivers it between messages)
-// - `reportContextUsage` is the context-usage extension's widget `context_usage` (one line, the event's JSON); parts
-//   get 4 chars per token, so each item's share of its category's tokens by chars is exact. Rows the report omits are
-//   invented: one built-in tool `read`, one tool `tool` per MCP server, one skill `fake-skill` holding the part of
-//   `systemPrompt` above its rounded-up half; omitted conversation counts are 0, an omitted reserve is 0 (enabled)
-// - `foldContext` and `pruneToolCalls` are pi-context-prune's `context-fold` / `context-prune-summary` messages; a
-//   fold names turns by their position among the turns this process played (their prompt times are its timestamps),
-//   a prune names every tool call played earlier in its turn
-// - A fold covers every earlier fold of this process that is not yet covered and lies within its turns: their ids are
-//   its `children` (kind `epoch`) and their ledgers come first in its own, as pi-context-prune copies them forward.
-//   Only a fold given `freedTokens` carries `beforeChars` / `afterChars`, `freedTokens * 4` apart
-// - An assistant message streams as Pi 1.11's RPC wire does (its `toJsonEvent`): `message_start` carries the message
-//   without content and the `timestamp` of its final message and entry; every `message_update` carries only `usage`
-//   and `assistantMessageEvent` (no `message`, no `partial`). Its `usage` is the open message's, cumulative as Pi's:
-//   `FAKE_PI_UNREPORTED_USAGE` (zero) until `reportUsage` reports one, then the last reported until the message
-//   ends. Pi 1.11 sends the partial message's `usage` (coding-agent src/modes/json-event.ts:58), which a provider
-//   zero-initialises and overwrites in place when it reports (ai src/api/anthropic-messages.ts:727, :875, :1005;
-//   openai-completions.ts:473), never resetting it. Unlike Pi's it has no `cost`, which would turn a run's unknown
-//   cost into 0. A tool call streams as `toolcall_start` (with `id` and `toolName`), one `toolcall_delta` of its
-//   serialized arguments and `toolcall_end`
-// - A run's answer always ends with an assistant message: a script whose steps end otherwise (on a tool result, a
-//   read or custom message such as a fold, or `reply("")`) is closed with one assistant message without content, as
-//   Pi's next model call would close it
-// - Extension host: each `--extension` module gets `on` (handlers by event name; `tool_call`, `message_end` and `turn_end` run),
-//   `registerCommand` (a `/name args` prompt, also during a run, answers `handled`), `appendEntry`, `sendMessage`
-//   (Pi's delivery by `deliverAs` / `triggerTurn`); handlers get `cwd`, `isIdle`, `abort`, `ui` and a `sessionManager` subset,
-//   with `PI_CODING_AGENT_DIR` set from `--agent-dir` as Pi sets it.
-//   Once all are loaded, `import("@earendil-works/pi-coding-agent")` gives an extension only Pi's message helpers.
-//   The engine's `shellDescriptionExtension.ts` is skipped: it only declares a tool, and loads Pi's whole package.
-//   A throwing command handler is an `extension_error` (`extensionPath: "command:<name>"`) and its prompt `handled`
-// - A test's extension disturbs the records by replacing `send(line)` or `receive(line)` of the global `fakePiWire`;
-//   the fake uses neither `process.stdin` nor `process.stdout`
-// - Each run fires `context` once, after its first messages, with the branch's messages; what a handler returns goes to
-//   the next one only (the fake's turns read no context)
-// - `modelRegistry.streamSimple` answers one request outside the session, played from the first directive of its last
-//   message: `reply`, `toolCall` (as a tool call), `failingTurn`, `revealConversation` (the texts of the request's messages
-//   before it), else the last `outsideReply` of the conversation (a turn plays it as nothing), else the echo
-// - Gating: the `tool_call` handlers run for every tool step after `tool_execution_start`, as in Pi; their `ui.input`
-//   is an `extension_ui_request` (`input`) answered like a dialog's, undefined when cancelled. A blocked call does
-//   not run: its result is an error holding the block reason. A tool runs with the arguments as the handlers left them
-// - A step ends after each tool result (with its assistant message) and after the script's answer: the `turn_end`
-//   handlers run, then queued messages are read. A handler's `abort` ends the run there
-// - `navigateTree(targetId)` on the command handlers' context (as Pi: no other handler gets it) moves the leaf as Pi 1.11 does (options not read): idle only,
-//   an unknown entry throws, a user message or `custom_message` target leaves the leaf at its parent, any other at
-//   itself; nothing is appended, the next entry chains to the new leaf, the next run answers the moved branch. A
-//   loaded file's leaf is its last line
-// - Tool loadout as Pi 1.11's (sdk.ts, agent-session.ts, agent-loop.ts): registered are Pi's built-ins and the names
-//   `--tools` lists, nothing under `--no-tools`; active at start are `--tools`' names, `+`/`-` applied to no defaults
-//   (the fake has none). A launch without `--no-tools`, `--no-builtin-tools` or a plain `--tools` list starts with the
-//   loadout the branch recorded instead, the modifiers applied. A run first declares how the active tools differ from
-//   the recorded loadout, as a `system` message (`toolsAdded` / `toolsRemoved`) read before its first message; none
-//   when they equal it, so a launch without tools records nothing. `navigateTree` restores the moved branch's
-//   recorded loadout (unregistered names ignored), unless it records none. Extensions get `getActiveTools` /
-//   `setActiveTools`; `revealActiveTools` answers the active tools as the run starts. Not modelled: tools of
-//   extensions, a tool's changed definition
-// - `codemodeToolCall({ calls, usage?, continuesAfterFailure?, code? })` plays one codemode call as Pi 1.11 does; the
-//   fake runs no JavaScript, `calls` script what the script calls (`CodemodeNestedCall`: a tool step's fields plus
-//   an optional `usage`). `codemode` is registered only with `--extension builtin:codemode` (also for
-//   `loadedDefinition`) and plays only when active at the run's start, else it ends as `Tool codemode not found`
-//   Its `tool_call` handlers run first; a block ends it without a nested call
-//   - Nested call n is `<callerId>/<n>`: `tool_execution_start`, the `tool_call` handlers, `tool_execution_end`, all
-//     with `parentToolCallId`; no message, no entry. A built-in that is not active, or an MCP tool of a server
-//     missing from `mcp.json`, fails the script (`TypeError: tools.<name> does not exist`) without any event
-//   - A failed or blocked call fails the script, unless `continuesAfterFailure`; later calls do not run
-//   - The result message (`Script completed` / `Script failed: <reason>`) carries `details.calls`, `nestedCalls`
-//     when a call ran, and `usage`: the ran calls' usages plus the script's, absent when none. Each
-//     `tool_execution_end.result.usage` holds only its own part (the outer one the script's)
-//   - Not played: nested calls of nested calls, concurrent calls, `tool_execution_update`, the 8/32 KiB, 256-call
-//     and 500-char limits of `nestedCalls`, abort during a script, `codemode-store` entries
-// - An assistant message's usage answers its conversation: `FAKE_PI_MESSAGE_USAGE` for one message on the active
-//   branch (`system` messages not counted), `FAKE_PI_INPUT_TOKENS_PER_MESSAGE` more `input` and `totalTokens` per
-//   further message. `get_session_stats` reports the last assistant message's `totalTokens` on the active branch (0
-//   before any)
-// - `revealInjectedContext` answers the texts of the branch's `harness-bridge.injected-context` custom messages as
-//   the run starts (the Pi engine's stored injected context)
-// - `compactContext` is Pi's threshold compaction after the assistant message so far: the message ends, then
-//   `compaction_start`, the `compaction` entry (keeping only the entry before it) and `compaction_end` with its result;
-//   the agent's context stays uncompacted (`revealConversation` still answers every text)
-// - Not played: `turn_start`, retries; `compact`, `new_session`, `fork`, `clone` answer plain success
-// Imported by tests for `fakePiNativeCommand` and the directive builders. Must stay free of dependencies: the Pi
-// engine runs it as its own process.
+// A stand-in for the Pi CLI, run as its own process (`fakePiNativeCommand()`) so that turns of the Pi engine run offline.
+// It speaks Pi 1.11's RPC mode and keeps the conversation in a Pi session file.
+// - A test scripts a turn by building its prompt from the exported directive builders, which play in prompt order; a
+//   prompt without directives is answered `FAKE_PI_REPLY_PREFIX + <prompt text>`
+// - It runs no codemode JavaScript and calls no model. Not played: `turn_start`, retries; `compact`, `new_session`,
+//   `fork` and `clone` answer plain success
+// - Of an extension only the `agent_start`, `agent_settled`, `context`, `tool_call`, `message_end` and `turn_end`
+//   handlers run
+// - A test's extension disturbs the records by replacing `send(line)` or `receive(line)` of the global `fakePiWire`
+// - Must stay free of dependencies: the Pi engine runs it as its own process
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync, writeSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { basename, dirname, join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 import type {
   ConformanceScenarios,
@@ -140,13 +20,12 @@ import type {
   ScenarioFold,
 } from "../../src/conformance/subject";
 import type { Json } from "../../src/contract";
+import { INJECTED_CONTEXT_TYPE } from "../../src/pi/piExtension";
 import type { ToolHookExtensionApi } from "../../src/pi/toolHookExtension";
 import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry, type McpToolResult } from "./mcpClient";
 
 export const FAKE_PI_REPLY_PREFIX = "fake reply to: ";
-/** The model the fake starts on, named `<provider>/<id>`. */
 export const FAKE_PI_MODEL = { provider: "fake", id: "echo", name: "Fake echo" };
-/** The other model the fake lists, so a model switch has a target. */
 export const FAKE_PI_SECOND_MODEL = { provider: "fake", id: "echo-2", name: "Second fake echo" };
 /** Pi's `usage` on every assistant `message_end`; distinct values so a field mix-up shows. */
 export const FAKE_PI_MESSAGE_USAGE = { input: 120, output: 45, cacheRead: 30, cacheWrite: 7, totalTokens: 202 };
@@ -160,7 +39,6 @@ export const FAKE_PI_COMMANDS = {
 /** Pause between two streamed text deltas unless a directive sets its own. */
 export const DEFAULT_STREAM_PAUSE_MS = 300;
 
-const SHELL_DESCRIPTION_EXTENSION = "shellDescriptionExtension.ts";
 const FAKE_PI_VERSION = "0.84.3";
 const FAKE_CONTEXT_WINDOW_TOKENS = 200_000;
 const FILE_POLL_INTERVAL_MS = 20;
@@ -180,14 +58,11 @@ const LISTED_COMMANDS = [
   { name: FAKE_PI_COMMANDS.turnless, description: "Show the extension's status", source: "extension" },
 ];
 const CANCELLED_DIALOG_ANSWER = "cancelled";
-/** Pi's codemode tool and the `--extension` value that loads it. */
 const CODEMODE_TOOL = "codemode";
 const CODEMODE_EXTENSION = "builtin:codemode";
-/** The context-usage extension's widget key and event fields. */
 const CONTEXT_USAGE_WIDGET_KEY = "context_usage";
 const CONTEXT_USAGE_EVENT_VERSION = 1;
 const CHARS_PER_TOKEN = 4;
-/** The context-usage extension's categories in its order, by group. */
 const PROMPT_CATEGORY_IDS = ["system", "contextFiles", "skills", "tools"] as const;
 const CONVERSATION_CATEGORY_IDS = [
   "user",
@@ -201,24 +76,22 @@ const CONVERSATION_CATEGORY_IDS = [
 const FAKE_BUILTIN_TOOL_ITEM = "read";
 const FAKE_SKILL_ITEM = "fake-skill";
 const FAKE_SYSTEM_ITEM = "(untagged)";
+/** The system item of a definition's context files, which Pi gets inside the system prompt. */
+const PROJECT_INSTRUCTIONS_ITEM = "project_instructions";
 const FAKE_MCP_TOOL = "tool";
 /** pi-context-prune's custom message types. */
 const CONTEXT_FOLD_TYPE = "context-fold";
 const CONTEXT_PRUNE_SUMMARY_TYPE = "context-prune-summary";
-/** The custom message type the Pi engine stores an injected context as (`src/pi/transcriptItems.ts`). */
-const INJECTED_CONTEXT_TYPE = "harness-bridge.injected-context";
 
 type PiRecord = Record<string, unknown>;
 type PiModel = (typeof FAKE_PI_MODELS)[number];
 type ToolCallHandler = Parameters<ToolHookExtensionApi["on"]>[1];
 
-/** A dialog as the conformance scenario names it. */
 export type FakePiDialog =
   | { kind: "select"; title: string; options: string[] }
   | { kind: "confirm"; title: string; message: string }
   | { kind: "input"; title: string; multiline: boolean; prefill?: string };
 
-/** Pi's `usage` shape: tokens and their cost in USD. */
 export type FakePiUsage = {
   input: number;
   output: number;
@@ -228,7 +101,6 @@ export type FakePiUsage = {
   cost: { input: number; output: number; cacheRead: number; cacheWrite: number; total: number };
 };
 
-/** One tool call, played as the agent's own call or as a call a codemode script makes. */
 type ToolStep =
   | {
       kind: "tool";
@@ -244,13 +116,8 @@ type ToolStep =
   | { kind: "readFile"; path: string }
   | { kind: "callServerTool"; server: string; tool: string; input: { [key: string]: Json } };
 
-/** A call a scripted codemode script makes, as its tool step would play it; `usage` is what its result reports. */
 export type CodemodeNestedCall = ToolStep & { usage?: FakePiUsage };
 
-/**
- * A scripted codemode call: its nested `calls` in order, the script's own `usage` (its `models.*` calls), and
- * whether the script catches a failed call's rejection and goes on (`continuesAfterFailure`) or fails with it.
- */
 export type CodemodeScript = {
   code: string;
   calls: CodemodeNestedCall[];
@@ -258,7 +125,6 @@ export type CodemodeScript = {
   continuesAfterFailure: boolean;
 };
 
-/** One scripted part of a turn; a prompt carries them as directives. */
 type FakePiStep =
   | { kind: "text"; chunks: string[]; pauseMs: number; heldBy?: string }
   | { kind: "reasoning"; text: string }
@@ -286,7 +152,6 @@ type FakePiStep =
   | { kind: "prune"; summary: string }
   | { kind: "compact"; summary: string };
 
-/** pi-context-prune's `FoldDetails`, as the fake writes it. */
 type PiFold = {
   id: string;
   kind: "qa" | "epoch";
@@ -323,9 +188,9 @@ export function reasoning(text: string): string {
 }
 
 /**
- * A tool call with its result; `isError` makes Pi report the execution as failed, `details` is the result's own data.
- * With `inputPauseMs` the arguments stream in two halves, that long apart; `partialOutputs` are what the running tool
- * reports so far, one every `PARTIAL_OUTPUT_PAUSE_MS`.
+ * A tool call with its result, which the extensions' `tool_call` handlers may change or block; `isError` makes Pi report
+ * the execution as failed, `details` is the result's own data. With `inputPauseMs` the arguments stream in two halves,
+ * that long apart; `partialOutputs` are what the running tool reports so far, one every `PARTIAL_OUTPUT_PAUSE_MS`.
  */
 export function toolCall(call: {
   name: string;
@@ -352,8 +217,10 @@ export function readFileToolCall(path: string): string {
 const SCRIPTED_CODEMODE_SOURCE = "// a script the fake Pi plays, not runs";
 
 /**
- * Pi's `codemode` tool: one script whose nested `calls` play in order as Pi 1.11 plays them; see the header.
- * `code` is the script's source as the call's arguments show it; the fake never runs it.
+ * Pi's `codemode` tool playing `calls` in order; `code` is only shown as the call's argument, never run.
+ * - Needs `--extension builtin:codemode` and `codemode` active as the run starts, else ends as `Tool codemode not found`
+ * - A failed, blocked or unreachable call fails the script, unless `continuesAfterFailure`; later calls do not run
+ * - Not played: nested or concurrent calls, `tool_execution_update`, the output limits, an abort during the script
  */
 export function codemodeToolCall(script: {
   calls: CodemodeNestedCall[];
@@ -376,8 +243,9 @@ export function recoveredError(message: string): string {
 }
 
 /**
- * Keeps the turn running, without settling, until an `abort` request arrives. With `settledHeldBy` (a path) the fake is
- * then idle, writes `<path>.asked` and emits its `agent_settled` only once the file `<path>` exists.
+ * Keeps the turn running until an `abort` request, which ends it at once and leaves the queues as they are. With
+ * `settledHeldBy` (a path) the fake is then idle, writes `<path>.asked` and emits its `agent_settled` only once the file
+ * `<path>` exists; a `prompt` waits until then.
  */
 export function busyUntilAborted(options: { settledHeldBy?: string } = {}): string {
   return directive({ kind: "busy", ...options });
@@ -388,7 +256,6 @@ export function childProcess(cpuMs: number): string {
   return directive({ kind: "childProcess", cpuMs });
 }
 
-/** Live token totals the `reportUsage` scenario streams, one per text delta. */
 const REPORTED_USAGE_TOTAL_TOKENS = [1_100, 1_200, 1_300];
 
 /** Text streamed as one delta per total, each reporting the open message's live usage of that many tokens. */
@@ -406,17 +273,20 @@ export function reply(text: string): string {
   return directive({ kind: "reply", text });
 }
 
-/** One assistant message holding the JSON of the `LoadedDefinition` this process was started with. */
+/**
+ * One assistant message holding the JSON of the `LoadedDefinition` this process was started with, read from its argv and
+ * `mcp.json` as Pi reads them.
+ */
 export function loadedDefinition(): string {
   return directive({ kind: "loadedDefinition" });
 }
 
-/** One assistant message holding the JSON array of the tool names MCP server `server` lists to this thread. */
+/** One assistant message holding the JSON array of the tool names that `server` of the agent dir's `mcp.json` lists. */
 export function listServerTools(server: string): string {
   return directive({ kind: "listServerTools", server });
 }
 
-/** One call of `tool` on MCP server `server`, shown as Pi's tool `mcp__<server>__<tool>` with the result's text. */
+/** One call of `tool` on `server` of the agent dir's `mcp.json`, shown as Pi's tool `mcp__<server>__<tool>`. */
 export function callServerTool(server: string, tool: string, input: { [key: string]: Json }): string {
   return directive({ kind: "callServerTool", server, tool, input });
 }
@@ -434,12 +304,15 @@ export function outsideReply(text: string, options: { heldBy?: string } = {}): s
   return directive({ kind: "outsideReply", text, ...options });
 }
 
-/** The message it is in writes `<heldBy>.asked` and is taken once the file `<heldBy>` exists; see the header. */
+/**
+ * In a prompt or a steer, stands for an extension's slow `input` handler: the message writes `<heldBy>.asked` and is run
+ * or queued only once the file `<heldBy>` exists.
+ */
 export function heldInput(heldBy: string): string {
   return directive({ kind: "heldInput", heldBy });
 }
 
-/** One assistant message holding the JSON array of the conversation's texts before this turn; see the header. */
+/** One assistant message holding the JSON array of the active branch's user and assistant texts before this turn. */
 export function revealConversation(): string {
   return directive({ kind: "revealConversation" });
 }
@@ -509,7 +382,7 @@ export function setWidget(key: string, lines: string[] | null, placement?: strin
   });
 }
 
-/** Extension `sendMessage`: one custom message. */
+/** Extension `sendMessage`: one custom message, delivered once the open assistant message ended. */
 export function sendCustomMessage(
   customType: string,
   content: string,
@@ -518,13 +391,16 @@ export function sendCustomMessage(
   return directive({ kind: "customMessage", customType, content, ...options });
 }
 
-/** The context-usage extension's widget, reporting `report` as its breakdown. */
+/** The context-usage extension's widget reporting `report`, at 4 chars per token; rows the report omits are invented. */
 export function reportContextUsage(report: ReportedContextUsage): string {
   const event = { type: CONTEXT_USAGE_WIDGET_KEY, version: CONTEXT_USAGE_EVENT_VERSION, breakdown: piBreakdownOf(report) };
   return setWidget(CONTEXT_USAGE_WIDGET_KEY, [JSON.stringify(event)]);
 }
 
-/** pi-context-prune's fold of this process's turns `fromTurn`..`toTurn` (1-based, the running one included). */
+/**
+ * pi-context-prune's fold of this process's turns `fromTurn`..`toTurn` (1-based, the running one included), covering the
+ * earlier folds within them.
+ */
 export function foldContext(fold: ScenarioFold): string {
   return directive({ kind: "fold", ...fold });
 }
@@ -534,7 +410,10 @@ export function pruneToolCalls(summary: string): string {
   return directive({ kind: "prune", summary });
 }
 
-/** Pi's threshold compaction with `summary`, after the assistant message so far; see the header. */
+/**
+ * Pi's threshold compaction with `summary`, after the assistant message so far; `revealConversation` still answers every
+ * text.
+ */
 export function compactContext(summary: string): string {
   return directive({ kind: "compact", summary });
 }
@@ -543,7 +422,6 @@ const EXTENSION_OUTPUT_REPLY = "done";
 /** A tool output of the prune scenario: long enough that pruning it frees more than a short summary takes. */
 const PRUNED_LOOKUP_OUTPUT = `found:\n${"a line the lookup matched\n".repeat(20)}`;
 
-/** The Pi subject's conformance scenarios of extension output: status lines, notices, context usage, fold, prune. */
 export const FAKE_PI_EXTENSION_SCENARIOS = {
   setStatus: (key, text) => fakePiPrompt(setStatusLine(key, text), reply(EXTENSION_OUTPUT_REPLY)),
   notify: ({ level, text }) => fakePiPrompt(notify(level, text), reply(EXTENSION_OUTPUT_REPLY)),
@@ -562,7 +440,6 @@ export const FAKE_PI_EXTENSION_SCENARIOS = {
 
 type PiContextItem = { name: string; chars: number };
 
-/** The context-usage extension's `ContextBreakdown` holding `report`'s tokens, at 4 chars per token. */
 function piBreakdownOf(report: ReportedContextUsage): PiRecord {
   const itemsOf = (rows: ReportedRow[], prefix = ""): PiContextItem[] =>
     rows.map((row) => ({ name: `${prefix}${row.name}`, chars: row.tokens * CHARS_PER_TOKEN }));
@@ -574,10 +451,14 @@ function piBreakdownOf(report: ReportedContextUsage): PiRecord {
   const mcpToolItems = report.mcpServers.flatMap((server) =>
     itemsOf(server.tools ?? [{ name: FAKE_MCP_TOOL, tokens: server.tokens }], `mcp__${server.name}__`),
   );
+  const contextFileTokens = report.contextFiles.reduce((sum, file) => sum + file.tokens, 0);
   const itemsByCategory: Record<(typeof PROMPT_CATEGORY_IDS)[number], PiContextItem[]> = {
-    system: itemsOf([{ name: FAKE_SYSTEM_ITEM, tokens: report.systemPrompt - skillTokens }]),
+    system: itemsOf([
+      { name: FAKE_SYSTEM_ITEM, tokens: report.systemPrompt - skillTokens },
+      { name: PROJECT_INSTRUCTIONS_ITEM, tokens: contextFileTokens },
+    ]),
     skills: itemsOf(skills),
-    contextFiles: itemsOf(report.contextFiles.map((file) => ({ name: file.path, tokens: file.tokens }))),
+    contextFiles: [],
     tools: [...itemsOf(builtinTools), ...mcpToolItems],
   };
   const promptCategories = PROMPT_CATEGORY_IDS.map((id) => {
@@ -606,7 +487,6 @@ function piBreakdownOf(report: ReportedContextUsage): PiRecord {
   };
 }
 
-/** The tokens of each conversation category; all 0 when the report names no conversation. */
 function conversationTokensOf(report: ReportedContextUsage): Record<(typeof CONVERSATION_CATEGORY_IDS)[number], number> {
   const conversation = report.conversation;
   return {
@@ -642,7 +522,6 @@ function extensionUiRequestOf(dialog: FakePiDialog): PiRecord {
   }
 }
 
-/** The answer of an `extension_ui_response` as text: the value, `true` / `false`, or `cancelled`. */
 function dialogAnswerText(response: PiRecord): string {
   if (typeof response.value === "string") return response.value;
   if (typeof response.confirmed === "boolean") return String(response.confirmed);
@@ -679,7 +558,6 @@ function pause(milliseconds: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-/** The answers to the extension dialogs this process asked, by request id. */
 class DialogAnswers {
   private readonly waiting = new Map<string, (response: PiRecord | undefined) => void>();
 
@@ -805,7 +683,6 @@ async function readWorkspaceFile(path: string): Promise<McpToolResult> {
   return { text: await readFile(target, "utf8"), isError: false };
 }
 
-/** The event a `tool_call` handler gets; a codemode script's nested call names its caller. */
 type ToolCallEvent = Parameters<ToolCallHandler>[0] & { parentToolCallId?: string };
 
 /** Pi's record of one nested call on the codemode result's `nestedCalls`. */
@@ -821,7 +698,6 @@ type NestedCallRecord = {
 /** The nested calls a script made: their records, the usages they reported, and why the script failed, if it did. */
 type ScriptCallsRun = { records: NestedCallRecord[]; usages: FakePiUsage[]; failure?: string };
 
-/** The sum of `usages` field by field; `undefined` for none. */
 function summedUsage(usages: FakePiUsage[]): FakePiUsage | undefined {
   if (usages.length === 0) return undefined;
   const sumOf = (field: (usage: FakePiUsage) => number) => usages.reduce((sum, usage) => sum + field(usage), 0);
@@ -841,15 +717,13 @@ function summedUsage(usages: FakePiUsage[]): FakePiUsage | undefined {
   };
 }
 
-/** How a list of steps ended. */
 type StepsEnding = { kind: "completed" } | { kind: "failed"; message: string } | { kind: "aborted" };
 
-/** Plays steps in the records Pi emits; its subclass decides what a finished message, a steer and the end do. */
 abstract class TurnPlayer {
   private content: PiRecord[] | null = null;
   /** When the open assistant message began: the `timestamp` of all its records. */
   protected openedAt = 0;
-  /** The open assistant message's live usage, as its `message_update`s carry it; see the header. */
+  // Zero until `reportUsage` reports one, then the last reported until the message ends.
   private openMessageUsage: PiRecord = FAKE_PI_UNREPORTED_USAGE;
   private readonly toolCallIds: string[] = [];
   protected lastFinishedMessage: PiRecord | null = null;
@@ -864,22 +738,17 @@ abstract class TurnPlayer {
     this.signal = setup.signal;
   }
 
-  /** Plays the steps as one turn; ends it as settled, failed or aborted. */
   abstract play(steps: FakePiStep[]): Promise<void>;
 
-  /** Emits the `message_end` of `message`, and whatever else Pi does with a finished message. */
   protected abstract finishMessage(message: PiRecord): Promise<void>;
 
   /** Reads the steer a `revealSteer` step waits for; its text, `undefined` when the turn aborts first. */
   protected abstract readRevealedSteer(unreadMs: number, queuedMs: number): Promise<string | undefined>;
 
-  /** Runs once the result message of `answer`'s tool call ended, before the next model call. */
   protected abstract afterToolResult(answer: PiRecord, toolResult: PiRecord): Promise<void>;
 
-  /** Emits the records that end the turn. */
   protected abstract settle(extra?: PiRecord): Promise<void>;
 
-  /** Compacts the context with `summary` as Pi's threshold compaction does. */
   protected abstract compact(summary: string): Promise<void>;
 
   protected async playSteps(steps: FakePiStep[]): Promise<StepsEnding> {
@@ -1016,7 +885,6 @@ abstract class TurnPlayer {
     return this.sendCustomMessage(CONTEXT_FOLD_TYPE, `[folded ${id}]`, false, { folds: [fold] });
   }
 
-  /** The folds made so far that no other fold covers and whose turns lie within `fromTurn`..`toTurn`. */
   private uncoveredFoldsWithin(fromTurn: number, toTurn: number): PiFold[] {
     const madeFolds = this.setup.madeFolds;
     const coveredIds = new Set(madeFolds.flatMap((fold) => fold.children));
@@ -1067,7 +935,6 @@ abstract class TurnPlayer {
     this.openMessage().push({ type: "thinking", thinking: text });
   }
 
-  /** As Pi: the assistant message ends on the tool call, the tool runs, its result is a message of its own. */
   private async executeTool({ toolName, args, run, details, inputPauseMs, partialOutputs = [] }: ToolInvocation): Promise<void> {
     const toolCallId = await this.startToolCall(toolName, args, inputPauseMs);
     const blockReason = await this.toolCallBlockReason({ toolCallId, toolName, input: args });
@@ -1080,10 +947,6 @@ abstract class TurnPlayer {
     await this.endToolCall(toolCallId, toolName, outcome, details && { result: { details }, message: { details } });
   }
 
-  /**
-   * As Pi 1.11 plays a codemode call: a tool the turn lacks when codemode is not active, else gated as any tool, then
-   * its nested calls between its own `tool_execution_start` and `_end`; its result carries their records and usage.
-   */
   private async executeCodemode(script: CodemodeScript): Promise<void> {
     const toolName = CODEMODE_TOOL;
     const args = { code: script.code };
@@ -1107,7 +970,6 @@ abstract class TurnPlayer {
     });
   }
 
-  /** Plays the script's calls in order until one fails it; answers the records and usages of those that ran. */
   private async runScriptCalls(callerId: string, script: CodemodeScript): Promise<ScriptCallsRun> {
     const run: ScriptCallsRun = { records: [], usages: [] };
     for (const [index, call] of script.calls.entries()) {
@@ -1127,7 +989,6 @@ abstract class TurnPlayer {
     return run;
   }
 
-  /** One nested call as Pi plays it: events with `parentToolCallId`, gated, no message and no entry. */
   private async runNestedCall(
     toolCallId: string,
     parentToolCallId: string,
@@ -1185,7 +1046,6 @@ abstract class TurnPlayer {
     return toolCallId;
   }
 
-  /** The call's execution ends with `outcome`, then its result message plays; `extras` add to both. */
   private async endToolCall(
     toolCallId: string,
     toolName: string,
@@ -1201,7 +1061,6 @@ abstract class TurnPlayer {
     await this.afterToolResult(answer, toolResult);
   }
 
-  /** As Pi: each `tool_call` handler in turn; the first block's reason, `undefined` when none blocks. */
   private async toolCallBlockReason(event: ToolCallEvent): Promise<string | undefined> {
     const askForInput = (title: string, placeholder?: string) =>
       askInput(this.emit, this.setup.dialogs, this.signal, title, placeholder);
@@ -1235,7 +1094,6 @@ abstract class TurnPlayer {
     return this.content;
   }
 
-  /** An assistant message without content: a model call that answered nothing. */
   protected async answerNothing(): Promise<void> {
     this.openMessage();
     await this.endMessage({ stopReason: "stop" });
@@ -1286,13 +1144,11 @@ function isModelNamed(model: PiModel, request: PiRecord): boolean {
   return model.provider === request.provider && model.id === request.modelId;
 }
 
-/** A prompt invoking the turnless command, with or without arguments. */
 function isTurnlessCommand(prompt: PiRecord): boolean {
   const commandName = /^\/(\S+)/.exec(String(prompt.message ?? ""))?.[1];
   return prompt.type === "prompt" && commandName === FAKE_PI_COMMANDS.turnless;
 }
 
-/** What the launch passed this process; see the header for where each part comes from. */
 async function readLoadedDefinition(argv: string[]): Promise<LoadedDefinition> {
   const tools = [...selectedToolsOf(argv), ...(await keptMcpToolsOf(argv))];
   const promptSources = [...valuesOf(argv, "--system-prompt"), ...valuesOf(argv, "--append-system-prompt")];
@@ -1303,7 +1159,6 @@ async function readLoadedDefinition(argv: string[]): Promise<LoadedDefinition> {
   return { tools, instructions: instructions.join("\n\n") };
 }
 
-/** The built-in and extension tools `--tools` turns on and `--exclude-tools` leaves. */
 function selectedToolsOf(argv: string[]): string[] {
   const selectedNames = toolSelectionOf(argv).map((entry) => entry.replace(/^\+/, ""));
   const isRegistered = (name: string) =>
@@ -1337,7 +1192,6 @@ function isExcludedTool(argv: string[], name: string): boolean {
   return valuesOf(argv, "--exclude-tools").at(-1)?.split(",").includes(name) ?? false;
 }
 
-/** Every value that follows `flag` in `argv`, in order. */
 function valuesOf(argv: string[], flag: string): string[] {
   return argv.flatMap((argument, index) => (argument === flag && index + 1 < argv.length ? [argv[index + 1]!] : []));
 }
@@ -1354,7 +1208,6 @@ async function skillName(skillDirectory: string): Promise<string> {
   return name;
 }
 
-/** `mcp.json` in the thread's agent dir; only the fields the fake reads. */
 type PiMcpConfig = { mcpServers?: Record<string, { url?: string; headers?: Record<string, string> }> };
 
 async function readPiMcpConfig(agentDirectory: string | undefined): Promise<PiMcpConfig> {
@@ -1377,7 +1230,6 @@ async function mcpEntryOf(argv: string[], server: string): Promise<McpHttpEntry>
   return { url: entry.url, headers: Object.fromEntries(headers) };
 }
 
-/** One MCP tool call; any failure to reach the server is a failed call holding its message. */
 async function runMcpToolCall(
   argv: string[],
   server: string,
@@ -1406,7 +1258,6 @@ export const FAKE_PI_MESSAGE_COST = { input: 0.0006, output: 0.0009, cacheRead: 
 /** Input tokens an assistant message's usage adds per message of the conversation it answers beyond the first. */
 export const FAKE_PI_INPUT_TOKENS_PER_MESSAGE = 50;
 const FAKE_PI_API = "fake-messages";
-/** A `message_update`'s `usage` until `reportUsage` reports one: Pi's zero usage before the provider reports one, without `cost`. */
 const FAKE_PI_UNREPORTED_USAGE = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0 };
 const FAKE_PI_START_THINKING_LEVEL = "off";
 const STDOUT_DESCRIPTOR = 1;
@@ -1438,7 +1289,6 @@ class NativeSession {
     this.leafId = entries.at(-1)?.id ?? null;
   }
 
-  /** The session the launch names: `--session <path>` (loaded when it has content), else a new one. */
   static open(argv: string[]): NativeSession {
     const isPersisted = !argv.includes("--no-session");
     const newSessionId = valuesOf(argv, "--session-id").at(-1);
@@ -1467,7 +1317,6 @@ class NativeSession {
     return latest === undefined ? undefined : String(latest.name);
   }
 
-  /** Appends an entry of `type` holding `fields`, chained to the leaf, with Pi's key order. */
   append(type: string, fields: PiRecord): SessionEntry {
     const base = { id: this.newEntryId(), parentId: this.leafId, timestamp: new Date().toISOString() };
     const ordered = PAYLOAD_FIRST_ENTRY_TYPES.has(type) ? { type, ...fields, ...base } : { type, ...base, ...fields };
@@ -1479,14 +1328,12 @@ class NativeSession {
     return entry;
   }
 
-  /** Appends a finished message: a `custom_message` entry for a custom one, else a `message` entry. */
   appendMessage(message: PiRecord): SessionEntry {
     if (message.role !== "custom") return this.append("message", { message });
     const { customType, content, display, details } = message;
     return this.append("custom_message", { customType, content, display, details });
   }
 
-  /** The active branch: the walk from the leaf to the root, oldest first. */
   branch(): SessionEntry[] {
     const path: SessionEntry[] = [];
     for (let entry = this.entryAt(this.leafId); entry !== undefined; entry = this.entryAt(entry.parentId)) {
@@ -1507,7 +1354,6 @@ class NativeSession {
     this.leafId = isLeftAtParent ? target.parentId : target.id;
   }
 
-  /** The active branch's messages as Pi's agent holds them. */
   messages(): PiRecord[] {
     return this.branch().flatMap((entry) => {
       if (entry.type === "message") return [entry.message as PiRecord];
@@ -1600,7 +1446,6 @@ function parsedLine(line: string): PiRecord | undefined {
   }
 }
 
-/** A message Pi holds for a running turn: a user's steer or follow-up, or an extension's custom message. */
 type QueuedMessage = { message: PiRecord; isUserInput: boolean };
 type QueueBehavior = "steer" | "followUp";
 
@@ -1658,7 +1503,6 @@ class MessageQueues {
   }
 }
 
-/** What a native turn needs of its process beyond the shared setup. */
 type NativeTurnHost = {
   queues: MessageQueues;
   /** The messages the turn starts with: a declaration of changed tools, if any, then its prompt or custom message. */
@@ -1759,7 +1603,7 @@ class NativeTurnPlayer extends TurnPlayer {
   }
 }
 
-/** The answer to a request made outside the session; see the header. */
+/** Answers a request made outside the session from the first directive of its last message. */
 async function outsideAnswerOf(model: PiModel, messages: PiRecord[]): Promise<PiRecord> {
   const answer = (content: PiRecord[], ending: AssistantEnding): PiRecord => ({
     role: "assistant",
@@ -1793,7 +1637,6 @@ function usageAnswering(conversationLength: number): typeof FAKE_PI_MESSAGE_USAG
   return { ...FAKE_PI_MESSAGE_USAGE, input: input + extraInputTokens, totalTokens: totalTokens + extraInputTokens };
 }
 
-/** The context Pi hands an extension's handlers and commands; the subset the fake offers. */
 type ExtensionContext = {
   cwd: string;
   hasUI: boolean;
@@ -1827,7 +1670,6 @@ type ExtensionHandler = (event: PiRecord, context: ExtensionContext) => unknown;
 type ExtensionCommand = { description?: string; handler: (args: string, context: CommandContext) => unknown };
 type CustomMessageInput = { customType: string; content?: unknown; display?: boolean; details?: unknown };
 type SendMessageOptions = { triggerTurn?: boolean; deliverAs?: QueueBehavior };
-/** Pi's extension API; the subset the fake offers. */
 type ExtensionApi = {
   on(event: string, handler: ExtensionHandler): void;
   registerCommand(name: string, command: ExtensionCommand): void;
@@ -1839,9 +1681,7 @@ type ExtensionApi = {
 };
 type ToolCallOutcome = Awaited<ReturnType<ToolCallHandler>>;
 
-/** One run of the native Pi: from a prompt (or a custom message) to `agent_settled`. */
 type NativeRun = { controller: AbortController; settled: ReturnType<typeof Promise.withResolvers<void>> };
-/** Answers one RPC request. */
 type Reply = { answer(data?: unknown): void; refuse(error: string): void };
 
 /**
@@ -1849,7 +1689,6 @@ type Reply = { answer(data?: unknown): void; refuse(error: string): void };
  * `process.stdin` with `node:readline`, and `process.stdout`, would add half again to the CPU time of the fake's start.
  */
 class RecordWire {
-  /** Takes stdin's next record; replaced by `NativeFakePi`. */
   receive: (line: string) => void = () => {};
 
   send(line: string): void {
@@ -1879,23 +1718,24 @@ async function runNativeFakePi(argv: string[]): Promise<void> {
   }
 }
 
-/**
- * Answers a later `import("@earendil-works/pi-coding-agent")`, as the engine's extension does for `convertToLlm`, with
- * Pi's one module holding it: a real Pi has the package loaded already, here loading it whole would take a third of a
- * second of CPU time per process.
- */
-function narrowLaterPiPackageImports(): void {
+/** Answers imports of Pi's package with what the engine's extensions use of it. */
+function narrowPiPackageImports(): void {
+  // Loading the package whole would take a third of a second of CPU time per process
   const importMessagesModule = () => {
     const packageEntry = Bun.resolveSync(PI_PACKAGE, import.meta.dir);
     return import(join(dirname(packageEntry), "core", "messages.js"));
   };
+  const exports = async () => ({ ...(await importMessagesModule()), createBashToolDefinition });
   Bun.plugin({
     name: "narrow-pi-package",
-    setup: (build) => void build.module(PI_PACKAGE, async () => ({ loader: "object", exports: await importMessagesModule() })),
+    setup: (build) => void build.module(PI_PACKAGE, async () => ({ loader: "object", exports: await exports() })),
   });
 }
 
-/** The fake Pi: its RPC commands, its runs and its extension host. */
+function createBashToolDefinition(): never {
+  throw new Error("The fake Pi plays no session_start, so it builds no bash tool");
+}
+
 class NativeFakePi {
   private readonly session: NativeSession;
   private run: NativeRun | null = null;
@@ -2198,13 +2038,11 @@ class NativeFakePi {
     emitRecord({ type: "compaction_end", reason, result, aborted: false, willRetry: false });
   }
 
-  /** The user and assistant texts of the active branch, oldest first. */
   private conversationTexts(): string[] {
     const messages = this.session.messages().filter((message) => message.role === "user" || message.role === "assistant");
     return messages.map((message) => contentText(message.content)).filter((text) => text !== "");
   }
 
-  /** The texts of the active branch's injected contexts, oldest first. */
   private injectedContextTexts(): string[] {
     const isInjectedContext = (message: PiRecord) =>
       message.role === "custom" && message.customType === INJECTED_CONTEXT_TYPE;
@@ -2235,15 +2073,13 @@ class NativeFakePi {
   private async loadExtensions(): Promise<void> {
     const agentDirectory = valuesOf(this.argv, "--agent-dir").at(-1);
     if (agentDirectory !== undefined) process.env.PI_CODING_AGENT_DIR = agentDirectory;
-    const modulePaths = valuesOf(this.argv, "--extension").filter(
-      (path) => !path.startsWith("builtin:") && basename(path) !== SHELL_DESCRIPTION_EXTENSION,
-    );
+    const modulePaths = valuesOf(this.argv, "--extension").filter((path) => !path.startsWith("builtin:"));
+    narrowPiPackageImports();
     const api = this.extensionApi();
     for (const modulePath of modulePaths) {
       const extension = (await import(resolve(modulePath))) as { default: (pi: ExtensionApi) => unknown };
       await extension.default(api);
     }
-    narrowLaterPiPackageImports();
   }
 
   private extensionApi(): ExtensionApi {
@@ -2399,7 +2235,6 @@ function isCodemodeLoaded(argv: string[]): boolean {
   return valuesOf(argv, "--extension").includes(CODEMODE_EXTENSION);
 }
 
-/** The tools a launch starts with, as Pi picks them; see the header. */
 function startToolsOf(argv: string[], branch: SessionEntry[]): string[] {
   const selection = toolSelectionOf(argv);
   const isModifierSelection = selection.some(isToolModifier);
@@ -2436,7 +2271,6 @@ function userMessageOf(text: string, images: unknown): PiRecord {
   return { role: "user", content: [{ type: "text", text }, ...imageBlocks], timestamp: Date.now() };
 }
 
-/** The text parts of a message's content, joined; a string content is its own text. */
 function contentText(content: unknown): string {
   return textOf((content ?? "") as PiMessageContent);
 }

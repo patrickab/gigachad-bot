@@ -12,7 +12,7 @@ Provides:
 
 Facts:
 - No steps before the first review or merge
-- Findings without a severity count as other findings
+- A failed review round reads `Could not run`, is a failed step and gets no fix step unless a fix was reported
 
 ## Directory
 

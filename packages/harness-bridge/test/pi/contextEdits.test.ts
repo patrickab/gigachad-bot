@@ -1,8 +1,3 @@
-// Context folds and prunes of the Pi engine, on the fake Pi's native mode with throwaway agent and state dirs:
-// `pi-bare` declares `contextFold` and `contextPrune`, a fold and a prune record written during a turn arrive live as
-// `context_folded` / `context_pruned` items equal by id to the stored transcript's (`at` = the record's entry time),
-// a record that does not resolve gives no item, and the stored items read the same from a new service that runs no Pi
-// process. The freed tokens of prune records are checked on the pure mapping.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
@@ -24,6 +19,7 @@ import {
   toolCall,
 } from "../support/fakePi";
 import { connectQuietPi } from "../support/quietService";
+import { findSessionFile } from "../support/piSessions";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
@@ -32,7 +28,6 @@ const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], sk
 const LOOKUP_OUTPUT = `found:\n${"a line the lookup matched\n".repeat(20)}`;
 const PRUNE_SUMMARY = "two lookups pruned";
 const FOLD = { summary: "the first turn", fromTurn: 1, toTurn: 1, title: "Setup", ledger: ["keep the API"], freedTokens: 5 };
-/** A fold record naming a turn the session never had: it does not resolve. */
 const UNRESOLVED_FOLD_DETAILS = { folds: [{ summary: "no such turn", fromTurn: 7, toTurn: 7 }] };
 
 type FoldedItem = Extract<TranscriptItem, { type: "context_folded" }>;
@@ -174,7 +169,6 @@ test("the stored items read the same from a new service that runs no Pi process"
   expect(await piProcessesUnder(root)).toEqual([]);
 });
 
-/** Sends `prompt` and reads `events` until its turn ended; answers the turn and the items announced live. */
 async function playTurn(events: AsyncIterator<EngineEvent>, prompt: string): Promise<{ turn: TurnId; liveItems: TranscriptItem[] }> {
   const turn = await engine.send(session, { message: [{ type: "text", text: prompt }] });
   const liveItems: TranscriptItem[] = [];
@@ -192,10 +186,8 @@ function isContextEditItem(item: TranscriptItem): item is FoldedItem | PrunedIte
   return item.type === "context_folded" || item.type === "context_pruned";
 }
 
-/** The times of the session file's resolvable fold and prune entries, as ISO 8601. */
 async function contextEditEntryTimes(): Promise<string[]> {
-  const { stdout } = await execFileAsync("find", [join(agentDir, "sessions"), "-name", `*_${session}.jsonl`]);
-  const entries = (await readFile(stdout.trim(), "utf8"))
+  const entries = (await readFile(await findSessionFile(agentDir, session), "utf8"))
     .split("\n")
     .filter((line) => line !== "")
     .map((line) => JSON.parse(line) as { type: string; customType?: string; content?: unknown; timestamp: string });
@@ -206,7 +198,6 @@ async function contextEditEntryTimes(): Promise<string[]> {
   return entries.filter(isResolvableRecord).map((entry) => new Date(entry.timestamp).toISOString());
 }
 
-/** The fake Pi processes whose argv names a path below `directory`. */
 async function piProcessesUnder(directory: string): Promise<string[]> {
   const { stdout } = await execFileAsync("pgrep", ["-f", `fake-pi-native --mode.*${directory}`]).catch((error: { code?: number }) => {
     if (error.code === 1) return { stdout: "" };

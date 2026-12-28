@@ -1,8 +1,5 @@
-// `archive`, `pin` and visibility on the Pi engine, on the fake Pi's native mode with throwaway agent and state dirs: the marks
-// show in `getSession` and `list` with its filters, hold across a service restart, leave the session file's bytes as
-// they were, and are gone once forgotten.
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -12,6 +9,7 @@ import { stopService } from "../../src/pi/client";
 import { forgetMarks, readMarks } from "../../src/pi/marks";
 import { FAKE_PI_MODEL } from "../support/fakePi";
 import { connectQuietPi } from "../support/quietService";
+import { findSessionFile } from "../support/piSessions";
 
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
@@ -28,7 +26,7 @@ beforeAll(async () => {
   agentDir = join(root, "agent");
   stateDir = join(root, "state");
   await mkdir(agentDir);
-  engine = await connectEngine();
+  engine = await connectQuietEngine();
 });
 
 afterAll(async () => {
@@ -37,7 +35,7 @@ afterAll(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-function connectEngine(): Promise<Engine> {
+function connectQuietEngine(): Promise<Engine> {
   return connectQuietPi({ agentDir, stateDir });
 }
 
@@ -51,15 +49,8 @@ async function createSession(workspace: string): Promise<SessionId> {
   return (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace })).id;
 }
 
-/** The bytes of the session's file below `<agentDir>/sessions`. */
 async function sessionFileBytes(session: SessionId): Promise<Buffer> {
-  const sessionsDir = join(agentDir, "sessions");
-  const files = (await readdir(sessionsDir, { recursive: true })).filter((path) => path.endsWith(".jsonl"));
-  for (const file of files) {
-    const bytes = await readFile(join(sessionsDir, file));
-    if (bytes.toString("utf8").split("\n", 1)[0]!.includes(session)) return bytes;
-  }
-  throw new Error(`No session file holds ${session}`);
+  return readFile(await findSessionFile(agentDir, session));
 }
 
 async function listedIds(workspace: string, filter: { archived?: boolean; pinned?: boolean }): Promise<SessionId[]> {
@@ -99,7 +90,7 @@ test("marks hold after the service was stopped and started again", async () => {
 
   await engine.close();
   await stopService(stateDir);
-  engine = await connectEngine();
+  engine = await connectQuietEngine();
 
   expect(await marksOf(session)).toEqual({ archived: true, pinned: true });
   expect(await listedIds(workspace, { archived: true, pinned: true })).toEqual([session]);
@@ -132,7 +123,7 @@ test(
     await engine.archive(id, false);
     await engine.close();
     await stopService(stateDir);
-    engine = await connectEngine();
+    engine = await connectQuietEngine();
     expect(await engine.getSession(id)).toMatchObject({ visibility: "hidden", archived: false });
 
     await engine.setVisibility(id, "listed");

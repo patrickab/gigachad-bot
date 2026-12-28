@@ -64,6 +64,15 @@ export async function tryHold(path: string): Promise<boolean> {
 /** What a marker file holds; its name tells who waits. */
 type Marker<Owner> = Pick<Waiter<Owner>, "owner" | "priority" | "at">;
 
+/** A marker still being written, named like it; other temp files of the pool folder do not match. */
+const MARKER_DRAFT = /^\d+-.*\.tmp$/;
+
+/** Whether the taker that wrote the marker or draft `name` still runs. */
+function isTakerAlive(name: string): Promise<boolean> {
+  const [pid = "", start = ""] = name.split("-");
+  return procAlive(Number(pid), start);
+}
+
 /** Null for a marker not yet whole: older releases write theirs in place. */
 function parseMarker<Owner>(text: string): Marker<Owner> | null {
   try {
@@ -78,14 +87,21 @@ export function pool<Owner>({ dir, size, pollMs }: { dir: string; size: number; 
   const holdPath = (slot: number): string => join(dir, String(slot), "hold");
   const withPoolLock = <T>(run: () => Promise<T>): Promise<T> => withLock(join(dir, "pool.lock"), `the pool ${dir} is busy`, POOL_LOCK_WAIT_MS, run);
 
+  const removeDeadDrafts = async (): Promise<void> => {
+    for (const name of await readdir(dir).catch(() => [] as string[])) {
+      if (MARKER_DRAFT.test(name) && !(await isTakerAlive(name))) await rm(join(dir, name), { force: true });
+    }
+  };
+
   const look = async (): Promise<Waiter<Owner>[]> => {
+    await removeDeadDrafts();
     const waiters: Waiter<Owner>[] = [];
     for (const name of await readdir(waitingDir).catch(() => [] as string[])) {
-      const [pid = "", start = "", parentPid = ""] = name.split("-");
-      if (!(await procAlive(Number(pid), start))) {
+      if (!(await isTakerAlive(name))) {
         await rm(join(waitingDir, name), { force: true });
         continue;
       }
+      const [pid = "", , parentPid = ""] = name.split("-");
       const marker = parseMarker<Owner>(await readFile(join(waitingDir, name), "utf8").catch(() => ""));
       if (marker === null) continue;
       waiters.push({ name, pid: Number(pid), parentPid: Number(parentPid), ...marker });

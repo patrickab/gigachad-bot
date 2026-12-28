@@ -1,6 +1,3 @@
-// A compaction in a running Pi process, on the fake Pi's native mode with throwaway agent and state dirs: while the
-// turn still runs, `contextUsage` answers the compacted value with its `context.usage` announced, and the live
-// transcript equals the one read from the file once the process ended.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -23,7 +20,6 @@ import { connectQuietPi } from "../support/quietService";
 
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
-/** Context tokens after a compaction until the next assistant usage, as the session file reads them. */
 const COMPACTED_TOKENS = 0;
 
 let root: string;
@@ -72,7 +68,6 @@ test("a live compaction drops contextUsage with its event, and the live transcri
   expect(await engine.contextUsage(session)).toEqual(compactedUsage);
 });
 
-/** The `context.usage` values announced up to and including the first one at the compacted value. */
 async function usagesUntilCompacted(events: AsyncIterator<EngineEvent>): Promise<ContextUsage[]> {
   const usages: ContextUsage[] = [];
   for (let event = await events.next(); !event.done; event = await events.next()) {
@@ -83,7 +78,6 @@ async function usagesUntilCompacted(events: AsyncIterator<EngineEvent>): Promise
   return usages;
 }
 
-/** Ends the session's idle Pi process as the service's idle close does. */
 async function closeIdleProcess(session: SessionId): Promise<void> {
   const service = await connectService({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
   try {

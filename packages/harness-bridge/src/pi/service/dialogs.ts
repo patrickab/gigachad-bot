@@ -1,25 +1,5 @@
-// Operation group of Pi's extension UI: the dialogs an extension asks as `DialogRequest`s and their answers
-// (capability `dialogs`), and the status lines and notices it emits as `status` / `notice` items (`statusItems`).
-// - Pi asks and shows these over `extension_ui_request` events (contract `pi-facts`), observed on every live session
-//   (`LiveSession.observe`). None of them is an entry of the session file: everything here lives in the service's
-//   memory (notices in `sessions.ts`), so a service restart forgets open dialogs, status lines and notices
-// - Dialogs: Pi's `select`, `confirm`, `input` and `editor` (an `input` with `multiline`), announced as
-//   `dialog.requested`; `requestId` = JSON `[session, Pi's request id]`. Answered with Pi's `extension_ui_response`
-//   (Pi sends no response record). Each ends with exactly one `dialog.ended`: `answered` / `cancelled` by
-//   `answerDialog`; `cancelled` when the turn that asked it ended (Pi is told so, in case it still waits) or its Pi
-//   process ended; `timed_out` once Pi's `timeout` (ms) passed, as Pi then resolves the dialog itself
-// - The tool hook extension's approval request of a gated session is no dialog: `toolHooks.ts` takes it
-// - Status lines: one item per key, id `status:<key>`, origin harness; a key's first line is `item.added`, every change
-//   `item.updated` of the same item (`text: null` clears it); `turn` and `at` stay those of the first line. When the
-//   Pi process that set a line ends, its lines are cleared the same way (its extensions are gone; a new process sets
-//   its own), so a session whose process closed shows no status item until a new process sets one. A cleared key
-//   keeps its item, so setting it again updates the same id
-// - Notices: Pi's `notify`, one `notice` item each, handed to `Sessions.addNotice`: the one list that keeps them in
-//   the order raised among the service's own notices
-// - Transcript (`Sessions.addTranscriptItems`): the status lines set now (cleared ones left out), after the notices
-// - `turn` of an item: the turn running when it arrived, else the empty key (a line set between turns names no turn)
-// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `DIALOG_METHODS`. Works with `sessions.ts`
-// (live sessions, turn ends, notices, transcript) and `liveSession.ts` (Pi events, `send`, `onExit`).
+// Pi's extension UI: the dialogs an extension asks and their answers, and the status lines and notices it emits as
+// transcript items. All of it is kept in memory, so a service restart forgets it.
 import {
   EngineError,
   type DialogAnswer,
@@ -40,7 +20,6 @@ import type { Sessions } from "./sessions";
 import { isToolApprovalRequest } from "./toolHooks";
 import { isSteerOpening } from "./turnControl";
 
-/** The turn key of an item that arrived while no turn ran. */
 const NO_TURN_KEY = "";
 const NOTICE_LEVELS = ["info", "warning", "error"] as const;
 
@@ -52,12 +31,12 @@ type OpenDialog = {
   request: DialogRequest;
   piRequestId: string;
   live: LiveSession;
-  /** The turn running when Pi asked it; `null` for one asked between turns. */
+  /** `null` for a dialog asked between turns. */
   turnKey: string | null;
   timeout: ReturnType<typeof setTimeout> | undefined;
 };
 
-/** A key's status item and the Pi process that set its line last; `null` once cleared, so no ended one is kept. */
+/** `setBy` is `null` once the line is cleared, so that no ended Pi process is kept. */
 type StatusLine = { item: StatusItem; setBy: LiveSession | null };
 
 const dialogs: OperationGroup = {
@@ -74,8 +53,7 @@ const dialogs: OperationGroup = {
 export default dialogs;
 
 class ExtensionUi {
-  /** By `requestId`, in the order Pi asked them. */
-  private readonly openDialogs = new Map<string, OpenDialog>();
+  private readonly openDialogsByRequestId = new Map<string, OpenDialog>();
   private readonly statusLinesBySession = new Map<SessionId, Map<string, StatusLine>>();
 
   constructor(
@@ -96,11 +74,11 @@ class ExtensionUi {
 
   async pendingDialogs(id: SessionId): Promise<DialogRequest[]> {
     await this.sessions.getSession(id);
-    return [...this.openDialogs.values()].flatMap((open) => (open.request.session === id ? [open.request] : []));
+    return [...this.openDialogsByRequestId.values()].flatMap((open) => (open.request.session === id ? [open.request] : []));
   }
 
   answerDialog(requestId: string, answer: DialogAnswer): void {
-    const open = this.openDialogs.get(requestId);
+    const open = this.openDialogsByRequestId.get(requestId);
     if (open === undefined) throw new EngineError("not_found", `No open dialog request ${requestId}`);
     const response = piResponseOf(open.request, answer);
     this.endDialog(open, "cancelled" in response ? "cancelled" : "answered");
@@ -116,7 +94,7 @@ class ExtensionUi {
       case "editor":
         return this.openDialog(live, event);
       case "setStatus":
-        return this.setStatusLine(live, String(event.statusKey), textOrNull(event.statusText));
+        return this.setStatusLine(live, String(event.statusKey), nonEmptyStringOrNull(event.statusText));
       case "notify":
         return this.raiseNotice(live, event);
     }
@@ -130,21 +108,20 @@ class ExtensionUi {
       open.timeout = setTimeout(() => this.endDialog(open, "timed_out"), request.timeoutMs);
       open.timeout.unref();
     }
-    this.openDialogs.set(request.requestId, open);
+    this.openDialogsByRequestId.set(request.requestId, open);
     this.appendEvent(live.id, { type: "dialog.requested", request });
   }
 
   private endDialog(open: OpenDialog, outcome: DialogOutcome): void {
-    if (this.openDialogs.get(open.request.requestId) !== open) return;
-    this.openDialogs.delete(open.request.requestId);
+    if (this.openDialogsByRequestId.get(open.request.requestId) !== open) return;
+    this.openDialogsByRequestId.delete(open.request.requestId);
     clearTimeout(open.timeout);
     this.appendEvent(open.request.session, { type: "dialog.ended", requestId: open.request.requestId, outcome });
   }
 
-  /** Called as a turn of `id` stops running: the dialogs its turn asked no longer have an asker. */
   private cancelDialogsOfEndedTurns(id: SessionId): void {
     const runningKey = this.sessions.runningTurnOf(id)?.key;
-    for (const open of [...this.openDialogs.values()]) {
+    for (const open of [...this.openDialogsByRequestId.values()]) {
       const isOfEndedTurn = open.request.session === id && open.turnKey !== null && open.turnKey !== runningKey;
       if (!isOfEndedTurn) continue;
       this.endDialog(open, "cancelled");
@@ -153,7 +130,7 @@ class ExtensionUi {
   }
 
   private processEnded(live: LiveSession): void {
-    for (const open of [...this.openDialogs.values()]) {
+    for (const open of [...this.openDialogsByRequestId.values()]) {
       if (open.live === live) this.endDialog(open, "cancelled");
     }
     for (const [key, line] of this.statusLinesBySession.get(live.id) ?? []) {
@@ -210,7 +187,6 @@ function turnOf(live: LiveSession): TurnId {
   return encodeTurnId(live.id, live.activeTurnKey ?? NO_TURN_KEY);
 }
 
-/** The contract's request for Pi's dialog `event`, one of `select`, `confirm`, `input`, `editor`. */
 function dialogRequestOf(session: SessionId, requestId: string, event: PiRecord): DialogRequest {
   const timeoutMs = typeof event.timeout === "number" ? event.timeout : null;
   const base = { requestId, session, title: String(event.title ?? ""), timeoutMs };
@@ -220,15 +196,14 @@ function dialogRequestOf(session: SessionId, requestId: string, event: PiRecord)
       return { ...base, kind: "select", message: null, options };
     }
     case "confirm":
-      return { ...base, kind: "confirm", message: textOrNull(event.message) };
+      return { ...base, kind: "confirm", message: nonEmptyStringOrNull(event.message) };
     case "editor":
-      return { ...base, kind: "input", message: null, placeholder: null, prefill: textOrNull(event.prefill), multiline: true };
+      return { ...base, kind: "input", message: null, placeholder: null, prefill: nonEmptyStringOrNull(event.prefill), multiline: true };
     default:
-      return { ...base, kind: "input", message: null, placeholder: textOrNull(event.placeholder), prefill: null, multiline: false };
+      return { ...base, kind: "input", message: null, placeholder: nonEmptyStringOrNull(event.placeholder), prefill: null, multiline: false };
   }
 }
 
-/** What Pi gets for `answer`; rejects `invalid_input` for an answer that does not fit the dialog's kind. */
 function piResponseOf(request: DialogRequest, answer: DialogAnswer): PiDialogResponse {
   if ("cancelled" in answer && answer.cancelled === true) return { cancelled: true };
   if (request.kind === "confirm") {
@@ -249,7 +224,6 @@ function wrongAnswer(request: DialogRequest, expected: string): EngineError {
   );
 }
 
-/** A non-empty string as it is; anything else (absent, empty) as `null`. */
-function textOrNull(value: unknown): string | null {
+function nonEmptyStringOrNull(value: unknown): string | null {
   return typeof value === "string" && value !== "" ? value : null;
 }

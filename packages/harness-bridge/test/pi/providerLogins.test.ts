@@ -1,5 +1,3 @@
-// The login kind `provider` over a temporary agent dir, with the services' answers faked at `fetch`: what lands in
-// `auth.json`, what stays there after a failure, what is listed, and that a refusal quotes nothing it must not.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -16,7 +14,6 @@ const ENVIRONMENT_KEY = "MISTRAL_API_KEY";
 let agentDir: string;
 let logins: LoginKind;
 let savedEnvironmentKey: string | undefined;
-/** What the faked service answers; a request without one fails the sign-in. */
 let serviceReply: () => Response;
 let requests: string[];
 
@@ -52,7 +49,6 @@ async function listed(name: string): Promise<Login | undefined> {
   return (await logins.list()).find(({ id }) => id === `provider:${name}`);
 }
 
-/** An owner who gives `answer` to every question, or none at all, and what was asked and shown. */
 function owner(answer?: string): SignInInteraction & { asked: SignInQuestion[]; shown: SignInInfo[]; abort: AbortController } {
   const abort = new AbortController();
   const asked: SignInQuestion[] = [];

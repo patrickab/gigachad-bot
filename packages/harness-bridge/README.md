@@ -49,6 +49,15 @@ Gates: `bun run types` and `bun test`.
 
 **Accepted exception:** `PiExtras` with its path validators, and `piAgentDir` which it relies on, stay in the main entry. They describe what a role hands to Pi as `extras`; no operation of the contract may depend on them.
 
+## End of a turn
+
+Once `awaitTurn` resolved, and from the turn's `turn.ended` on:
+- `transcript` holds every item of the turn with its outputs
+- The usage figures include the turn
+- The session takes the next `send`
+
+Only what is added after a turn (a wake, an injection into an idle session) arrives later.
+
 ## Role files: context files and Pi extras per harness
 
 A role file (`*.role.md`, read by `loadRole`) can give each harness its own context files, and link or copy entries of the user's Pi agent dir (`~/.pi/agent`) into a Pi thread.
@@ -171,6 +180,8 @@ A place file (`place.md`) has the role-file format (YAML frontmatter, body = sys
 - `defaults` optional and partial (e.g. only `model`)
 - An empty body sets no system prompt
 
+The frontmatter stands between two `---` lines, which may end in blanks. Role, place and agent files and skills are split by this one rule.
+
 ```markdown
 ---
 role: roles/coder.role.md            # role file this place picks; relative to this file's folder, ~ allowed
@@ -287,8 +298,8 @@ You review the change; you do not edit it.
 - `include: <path>`: the base role; a chain of any length is read base first, each file one layer of the role place
   - A missing base: `RoleError` `not_found` with the missing file's path
   - A cycle: `RoleError` `invalid` with an issue starting `include:` that names the chain
-- `defaults`: a role file with `include` may leave it out or give it partially; the chain as a whole must set `defaults.harness` and `defaults.model`, else `RoleError` `invalid` (also when a place would set them). A role file without `include` sets both, as before
-- `name`: each file's own, matching its file stem as before; `handoff`: the nearest along the chain wins
+- `defaults`: a role file with `include` may leave it out or give it partially; the chain as a whole must set `defaults.harness` and `defaults.model`, else `RoleError` `invalid` (also when a place would set them). A role file without `include` sets both
+- `name`: each file's own, matching its file stem; `handoff`: the nearest along the chain wins
 - `categories_findings_additional`: a map of finding category to one sentence, a key of role files only (a place file refuses it)
   - The chain's maps add up; `loadRole` answers `Role.categoriesFindingsAdditional`, absent when no file sets the key
   - `RoleError` `invalid`: the same name in two files of the chain, a blank name or sentence, an empty map, a value that is no map
@@ -402,6 +413,7 @@ for (const grant of grants) await grant.bind(session.id);
 - `agentDirCopies`: replaced by `agentDirFiles`, the files read from `piAgentDir()` at the call
   - A directory gives every regular file under it, keyed by its path relative to the agent dir
   - A missing path is skipped; any other read failure rejects `invalid_input`
+  - A copy that overlaps an `agentDirEntries` link is refused before any file is copied: by `resolvePlace` when one layer (thread deviations too) holds both; when only the merge of two layers brings them together, `resolvePlace` passes and `completedDefinition` or `copiedAgentDirFiles` rejects `invalid_input`
 - Left to the caller: tool server grants, and a version that covers the copied files (`copiedAgentDirFiles(extras)` answers them; the config version does not)
 
 ### Config version
@@ -431,8 +443,8 @@ const run = await runRole(engine, role, {
 });
 ```
 
-- Without `places`: only the role layer; session, definition, harness, model and thinking as before; no global or project file is read
-  - One difference: an item a role lists twice (a context file in both its global and harness lists, a repeated tool or extras list item) is sent once, as items are deduplicated by identity
+- Without `places`: only the role layer; no global or project file is read
+  - An item a role lists twice (a context file in both its global and harness lists, a repeated tool or extras list item) is sent once, as items are deduplicated by identity
 - With `places`:
   - The role passed is the role layer; a `role:` pick of another layer is ignored
   - Global and project layers apply as above
@@ -912,7 +924,7 @@ A program that runs agents for itself, e.g. subagents, creates them with `visibi
 
 One harness, `pi-bare` (label `Pi`). Its models are those Pi's `get_available_models` lists, as `<provider>/<id>`.
 
-Declared by `pi-bare` in `src/pi/wire/operations.ts`, one operation group each with its handlers under `src/pi/service/`; each passes the conformance suite on the fake Pi (`test/pi/conformance.test.ts`):
+Declared by `pi-bare` in `src/pi/wire/operations.ts`, one operation group each; a group with operations of its own has its handlers under `src/pi/service/`. Each passes the conformance suite on the fake Pi (`test/pi/conformance.test.ts`):
 
 | Capability | Group | Operations |
 | --- | --- | --- |
@@ -926,7 +938,7 @@ Declared by `pi-bare` in `src/pi/wire/operations.ts`, one operation group each w
 | `modelRequests` | `modelRequests.ts` (requests read in `src/pi/transcriptItems.ts`) | `modelRequests`, `model.request` events: one per assistant message of a turn, also of sessions that ran before |
 | `rename` | `rename.ts` | `rename`: Pi's own session name, also shown by a terminal Pi |
 | `contextUsage` | `contextUsage.ts` | `contextUsage`, `contextBreakdown` |
-| `contextFold`, `contextPrune` | `contextEdits.ts` | `context_folded` / `context_pruned` items, live and stored |
+| `contextFold`, `contextPrune` | no operation (records read in `src/pi/contextEdits.ts`) | `context_folded` / `context_pruned` items, live and stored |
 | `injectContext`, `idleContext` | `injectedContext.ts` | `injectContext` (see "On Pi" under "Session setup and injected context") |
 | `toolHooks` | `toolHooks.ts` (client side in `src/pi/runHooks.ts`) | `createSession` / `attachHooks` with `beforeTool`: the session's Pi processes load `src/pi/toolHookExtension.ts` for its whole life (also after `setAgent` and restarts); a call waits unrun while no connection holds the hook, and any failure leaves the tool unrun |
 | `stepHooks` | `stepHooks.ts` (client side in `src/pi/runHooks.ts`) | `createSession` / `attachHooks` with `afterStep` (see "Step hook") |
@@ -937,7 +949,7 @@ Declared by `pi-bare` in `src/pi/wire/operations.ts`, one operation group each w
 | `fork` | `fork.ts` | `fork` |
 | `delete` | `sessionDeletion.ts` | `deleteSession`, `requireDeletable` |
 | `btw` | `btw.ts` (asked in Pi by `src/pi/piExtension.ts`) | `btw`, `handoff` (see "Ask on the side", "Hand off") |
-| `structuredOutput` | `structuredOutput.ts` (reading the result in `src/pi/structuredOutput.ts`) | `send` with `outputSchema` |
+| `structuredOutput` | no operation (request written by `turnControl.ts`; request and result in `src/pi/structuredOutput.ts`) | `send` with `outputSchema` |
 | `toolLimit` | `toolLimit.ts` (applied at launch by `src/pi/launch.ts`) | `createSession` / `setAgent` with `AgentDefinition.toolLimit` (tools outside it are neither declared nor callable) or a server listing `McpServer.tools`; an older service rejects both `outdated` |
 | `resourceUsage` | `resourceUsage.ts` (measured in `src/pi/piProcess.ts`) | `resourceUsage`: each Pi process runs in a systemd scope of its own (in the slice `PiExtras.slice` names, else the service's), which ends with the service's unit only where that unit ends its whole group (`KillMode`); figures are null where the service cannot start one |
 
@@ -971,7 +983,7 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 - A gated call waits, its tool not run, until some connection decides it, also one that attaches after the first was closed or lost. It ends undecided, its tool not run, when its turn ends or its Pi process exits
 - A throwing `decide` denies the call
 - A call's `writes`: the resolved `path` for `write` and `edit`, nothing for Pi's read-only built-ins, "unknown" for every other tool (bash, MCP, extension tools)
-- `attachHooks` requires `beforeTool` exactly on a gated session, else `invalid_input`
+- `attachHooks` takes `AttachedRunHooks`: of `beforeTool` only `decide`, as which calls ask it was fixed at `createSession`. It requires `beforeTool` exactly on a gated session, else `invalid_input`
 - A `createSession` whose run hooks cannot be registered deletes the session it just created and rejects with the registration error, so no session is left behind. If that `deleteSession` itself fails, the session stays and the caller sees only the registration error
 - Deleting a session removes its tool gate and its waiting tool calls
 - An allowance with `input` runs the tool with that input instead

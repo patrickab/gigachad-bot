@@ -1,8 +1,6 @@
-// A consumer of the message pools as `endToEnd.test.ts` needs it: pools with a table as owner, and a tool server that
-// serves them. Run as a program (`bun poolConsumer.ts <agentDir> <stateDir> <directory>`, the first two of a running Pi
-// service) it prints the server's URL and lives until it is killed.
-// - Everything it keeps lies in `directory`, so a second one continues what the first left; only one can be open at a time
-// - The owner reads `owner.json` at every call: a test changes who is in the pool by writing it
+// Test consumer of the message pools: one pool with a table as owner, and a tool server that serves it. Run as a
+// program (`bun poolConsumer.ts <agentDir> <stateDir> <directory>`, the first two of a running Pi service) it prints the
+// server's URL and lives until it is killed; a later one on the same `directory` continues what it left.
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -25,6 +23,7 @@ export type PoolConsumer = { pools: MessagePools; server: RunningToolServer };
 
 const seatingFileOf = (directory: string) => join(directory, "owner.json");
 
+/** Changes who is in the pool, also of a running consumer. */
 export async function writeSeating(directory: string, seating: Seating): Promise<void> {
   await writeFile(seatingFileOf(directory), JSON.stringify(seating));
 }
@@ -34,11 +33,12 @@ export async function openPoolConsumer(directory: string, engine: Engine): Promi
     owner: tableOwner(directory),
     engine,
     statePath: join(directory, "messages.sqlite"),
+    toolName: TOOL_NAME,
   });
   const server = await createToolServer({
     name: SERVER_NAME,
     engine,
-    tools: [pools.tool({ name: TOOL_NAME })],
+    tools: [pools.tool],
     statePath: join(directory, "tool-tokens.json"),
     fixedTokens: [{ token: OUTSIDE_TOKEN, role: "terminal", tools: [TOOL_NAME] }],
     messagePools: pools,

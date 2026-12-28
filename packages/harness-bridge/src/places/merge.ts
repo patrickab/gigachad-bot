@@ -1,18 +1,5 @@
-// The one place where place layers become a definition (contract `places`, "Merge rules" and "Provenance"; shapes of
-// contract `places-internals`). Works on `PlaceLayer` values only: it reads no place or role file, only the existence
-// of `workspace:` context files.
-// - Layers arrive lowest first; nearest wins for scalars, lists are additive by identity (a repeated item keeps its
-//   first position and takes the highest layer's value), and a layer's `hide` removes items of lower layers only
-//   - `"*"` hides every item inherited at that point, each recorded as if named; not in `hide.harness`
-// - `mcpTools` sets the tools of the merged MCP server of that name (`-` and `_` alike, as for connector names),
-//   whichever layer brought the server; one for a server nobody brought has no effect here (`resolvePlace` reports an
-//   agent's)
-// - `worktree` resolves `false` when no layer sets it
-// - `resolveLayers` builds the definition for one harness with provenance; `flattenLayers` merges a role chain or an
-//   agent's layers into one layer whose `hide` still applies to the places below it; both share `mergeList` and `mergeHarnessExtras`
-// - Context file positions follow the place order (adjacent role layers are one place: their global lists, then
-//   their harness lists), not the layer order
-// Used by `runRole` (one role layer plus the run's own harness/model/thinking) and by `resolvePlace`.
+// Merges place layers, given lowest first, into an agent definition. The highest single value wins, lists add up, a
+// repeated item keeps its first position with its highest value, and a layer hides items of lower layers only.
 import { resolve } from "node:path";
 import { isSameConnectorName } from "../connectors/connector";
 import type { AgentDefinition, BuiltinTool, HarnessId, Json, McpServer, ModelId, ThinkingLevel } from "../contract";
@@ -30,14 +17,12 @@ type Skill = PlaceLayer["skills"][number];
 type ServerTool = { server: string; tool: string };
 type SetValue<T> = { value: T; from: PlaceSource };
 
-/** One item of a merged list; `introducedAt` is the index of the layer it last entered the list at. */
+/** `introducedAt`: the index of the layer the item last entered the list at. */
 type MergedItem<T> = { identity: string; value: T; from: PlaceSource; introducedAt: number };
 type HiddenItem = { identity: string; from: PlaceSource; hiddenBy: PlaceSource };
 type MergedList<T> = { items: MergedItem<T>[]; hidden: HiddenItem[] };
 
-/** The identities a layer hides, given the items it inherits. */
 type HiddenIdentities<T> = (inherited: MergedItem<T>[]) => string[];
-/** One layer's part of a list: what it hides of lower layers, then the items it lists. */
 type ListContribution<T> = {
   source: PlaceSource;
   hiddenIdentities: HiddenIdentities<T>;
@@ -59,11 +44,7 @@ type MergedLayers = {
   skills: MergedList<Skill>;
 };
 
-/**
- * Merge layers given in precedence order (lowest first) and build the definition for the resolved harness.
- * Layers of `source.place === "role"` standing next to each other are one place for the context file order.
- * Throws `PlaceError` `invalid` (path: `workspace`) when no layer sets harness or model.
- */
+/** The definition for the harness the layers set. Rejects `PlaceError` `invalid` when none sets a harness or a model. */
 export async function resolveLayers(
   layers: PlaceLayer[],
   workspace: string,
@@ -112,7 +93,7 @@ export async function resolveLayers(
   };
 }
 
-/** Merge the layers of one place (a role's chain, base first, or an agent's) into one with the last layer's `source`: `hide` is what they hide of lower places. No workspace is known: `workspace` context files compare by their relative path. */
+/** The layers of one place as one layer with the last one's `source`; its `hide` is all they hide of lower places. */
 export function flattenLayers(layers: PlaceLayer[]): PlaceLayer {
   const top = layers.at(-1);
   if (top === undefined) throw new Error("flattenLayers needs at least one layer");
@@ -150,7 +131,6 @@ export function flattenLayers(layers: PlaceLayer[]): PlaceLayer {
   };
 }
 
-/** A `Role` as the one role layer it is (`source`: `{ place: "role", path: role.path, name: role.name }`). */
 export function roleLayer(role: Role): PlaceLayer {
   const { harness, model, thinking } = role.defaults;
   return {
@@ -173,7 +153,6 @@ export function roleLayer(role: Role): PlaceLayer {
   };
 }
 
-/** A layer that sets nothing, hides nothing and lists nothing. */
 export function emptyLayer(source: PlaceSource): PlaceLayer {
   return {
     source,
@@ -188,7 +167,7 @@ export function emptyLayer(source: PlaceSource): PlaceLayer {
   };
 }
 
-/** The harness-independent part of the merge, shared by `resolveLayers` and `flattenLayers`. */
+/** The part of the merge that is the same for every harness. */
 function mergeLayers(layers: PlaceLayer[]): MergedLayers {
   return {
     role: nearest(layers, (layer) => layer.role),
@@ -248,13 +227,11 @@ function contribution<T>(
   };
 }
 
-/** The hidden names, `"*"` standing for every inherited item. */
 function namedOrAll<T>(names: readonly string[] = []): HiddenIdentities<T> {
   return (inherited) =>
     names.flatMap((name) => (name === HIDE_ALL ? inherited.map((item) => item.identity) : [name]));
 }
 
-/** The hidden tools per server, `"*"` standing for every inherited tool of its server. */
 function namedOrAllServerTools(serverTools: PlaceHide["serverTools"] = {}): HiddenIdentities<ServerTool> {
   return (inherited) =>
     serverToolsOf(serverTools).flatMap((hidden) => {
@@ -263,7 +240,6 @@ function namedOrAllServerTools(serverTools: PlaceHide["serverTools"] = {}): Hidd
     });
 }
 
-/** Merge one additive list over the layers, lowest first: each layer hides inherited items, then adds its own. */
 function mergeList<T>(contributions: ListContribution<T>[]): MergedList<T> {
   const present = new Map<string, MergedItem<T>>();
   const hidden = new Map<string, HiddenItem>();
@@ -295,14 +271,13 @@ function serverToolIdentity({ server, tool }: ServerTool): string {
   return `${server}/${tool}`;
 }
 
-/** Tool names per server, servers in the order of their first remaining tool; a server with none left is absent. */
 function groupServerTools(serverTools: ServerTool[]): { [server: string]: string[] } {
   const grouped: { [server: string]: string[] } = {};
   for (const { server, tool } of serverTools) (grouped[server] ??= []).push(tool);
   return grouped;
 }
 
-/** `workspace` null: a workspace file's identity is its `workspace:` form, else its absolute path. */
+/** `workspace` null: not known yet, so a workspace file is told by its relative path. */
 function contextFileIdentity(file: ContextFileRef, workspace: string | null): string {
   if (file.root === "role") return file.path;
   return workspace === null ? `${WORKSPACE_PREFIX}${file.path}` : resolve(workspace, file.path);
@@ -330,7 +305,7 @@ function mergeContextFiles(
   );
 }
 
-/** The definition's context files in place order; a `workspace:` file absent from the workspace is left out. */
+/** In the order of the places; a workspace file that does not exist is left out. */
 async function mergeDefinitionContextFiles(
   layers: PlaceLayer[],
   harness: HarnessId,
@@ -350,7 +325,7 @@ async function mergeDefinitionContextFiles(
   return { items: ordered.filter((_, index) => isPresent[index]), hidden: merged.hidden };
 }
 
-/** Every listed context file with its layer, per place: the place's global lists, then its `harness` lists. */
+/** Every listed context file: of each place first the general ones, then those of its harness. */
 function contextFilePlaceOrder(
   layers: PlaceLayer[],
   harness: HarnessId,
@@ -366,7 +341,7 @@ function contextFilePlaceOrder(
   ]);
 }
 
-/** Layer indexes per place: adjacent role layers form one place, every other layer its own. */
+/** Layer indexes per place: role layers next to each other are one place. */
 function placeGroups(layers: PlaceLayer[]): number[][] {
   const groups: number[][] = [];
   layers.forEach((layer, layerIndex) => {
@@ -379,10 +354,7 @@ function placeGroups(layers: PlaceLayer[]): number[][] {
   return groups;
 }
 
-/**
- * One harness's merged extras: a mapping merges per key (list keys additive with `hide.harness`, others nearest
- * wins); when any layer's block is not a mapping, the highest block wins whole and has no provenance.
- */
+/** Mappings merge key by key; as soon as one layer's extras are no mapping, the highest win whole, without provenance. */
 function mergeHarnessExtras(
   layers: PlaceLayer[],
   harness: string,
@@ -422,7 +394,6 @@ function mergeHarnessExtras(
   return { value, provenance };
 }
 
-/** A string with a leading `~` expanded to home (hide entries are such strings too); any other item its JSON. */
 function extrasItemIdentity(item: Json): string {
   return typeof item === "string" ? expandHome(item) : JSON.stringify(item);
 }

@@ -42,8 +42,8 @@ const realFetch = globalThis.fetch;
 beforeEach(async () => {
   savedEnv = Object.fromEntries(ENV_NAMES.map((name) => [name, process.env[name]]));
   directory = await mkdtemp(join(tmpdir(), "terminal-wake-"));
-  pools = await openMessagePools({ owner, engine, statePath: join(directory, "messages.sqlite") });
-  intercom = pools.tool({ name: "intercom" });
+  pools = await openMessagePools({ owner, engine, statePath: join(directory, "messages.sqlite"), toolName: "intercom" });
+  intercom = pools.tool;
   server = await createToolServer({
     name: "gigachad",
     engine,

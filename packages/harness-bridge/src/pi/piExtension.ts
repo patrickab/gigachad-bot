@@ -1,93 +1,36 @@
-// The Pi engine's own Pi extension, loaded into every Pi process the service starts (`--extension <this file>`).
-// - Command `/harness-bridge-turn <key> [<message key as JSON>]`: appends the turn marker (contract `pi-engine-seams`,
-//   "Identity"), a `custom` entry `harness-bridge.turn` with `data: { turn: <key>, messageKey? }`; the service sends it right before the prompt that starts
-//   the turn, so the marker lies directly before the turn's user entry. Pi answers the prompt `handled` and emits
-//   `entry_appended`
-// - Command `/harness-bridge-turn-handled <key>`: appends the turn-handled record, a `custom` entry
-//   `harness-bridge.turn-handled` with `data: { turn: <key> }`; the service sends it after Pi answered the turn's
-//   prompt `handled` (no run started), so the file says the turn ended. It also ends the turn's opening, which no user
-//   message took
-// - Command `/harness-bridge-turn-refused`: the service sends it after Pi refused the prompt behind a marker. No run
-//   settles then, so it closes the turn, or the next run Pi starts by itself would get no marker. Nothing is recorded
-// - Steer mark: every `user` message that is not the first message after a turn marker is a steer the agent read
-//   (the engine starts every other user message as a turn of its own, behind a marker). Its `message_end` handler
-//   appends `harness-bridge.steer` with the message's `timestamp`; Pi runs it before it appends the user entry, so the
-//   mark lies right before it
-//   (the opening message of a turn an injection starts is that custom message: it ends the opening without a mark).
-//   A `system` message (Pi's loadout declaration, emitted before the turn's user message when the prompt or tools
-//   changed) neither opens the turn nor ends its opening
-// - A run Pi starts by itself (an extension's message with `triggerTurn`) is a turn too: when no turn is open at its
-//   `agent_start`, that handler appends a turn marker with a key of its own, which Pi awaits before the run's first
-//   message. The service takes the turn over when it reads the marker (`LiveSession`). A turn is open from its marker
-//   until `agent_settled`, so Pi's further runs of one turn (a retry, a follow-up) get no marker.
-//   Limit: a run started from an `agent_settled` handler has its marker, but the service, which still sees Pi busy,
-//   counts it to the turn before
-// - Steer opening: Pi reads steers right after its `turn_end` handlers (a turn there is one model answer with its tool
-//   calls), so that handler asks the service for the ones it holds, with an `input` dialog titled
-//   `STEER_OPENING_TITLE`, and Pi waits. The service queues them in Pi, then answers (`service/turnControl.ts`). Not
-//   asked after an answer that failed or was aborted: Pi reads no steer then
-// - Step: the same ask's placeholder holds the step's tool calls (JSON of `StepCall[]`), which `service/stepHooks.ts`
-//   puts to `RunHooks.afterStep`. Answered `STEP_STOP_ANSWER`, the handler appends `harness-bridge.step-stop` and
-//   aborts the run: Pi 1.11 lets a `turn_end` handler ask for more turns, not for an end. The abort ends the run
-//   with an empty aborted answer without a model request; the record makes the turn read completed
-// - Command `/harness-bridge-inject <json>`: sends an injected context (contract `pi-engine-seams`, "Identity") as
-//   Pi's custom message `harness-bridge.injected-context`, its content the text verbatim, by the delivery the service
-//   chose: `start` starts a run with it (right after a turn marker), `running` steers it into the run going on, or
-//   starts a run of the same turn when Pi is between two of its runs, `idle` appends it without a run
-// - Command `/harness-bridge-rewind <json>`: moves the session tree's leaf with Pi's `navigateTree` (no summary), then
-//   appends the rewind record, a `custom` entry `harness-bridge.rewind` with `data: { request }`, whose `parentId` is
-//   the new leaf (contract `pi-session-tree`). A file's leaf on load is its last line, so the record is what makes the
-//   move survive a reload. Pi must be idle; a target Pi refuses throws before the record, so no record means no move.
-//   The active tools stay as they were: Pi's `navigateTree` restores the tool loadout the target branch recorded,
-//   which may hold a tool the session's current setup no longer grants (the launch's `--tools` decide them at start)
-// - Command `/harness-bridge-btw <json>`: asks the session's model one question outside the conversation (`Engine.btw`)
-//   and writes the answer to the file the input names, never an entry
-//   - The core idea: reuse the agent's entire context and create output on cached input. So the request is the last
-//     one the session sent (`context` handler: what the other extensions made of the conversation), then what the
-//     conversation gained since, then the question, with the same session id, model, level, prompt and tools
-//   - Before the first request of this process, or once a rewind or compaction dropped what it held, the session
-//     file's own projection is asked instead
-//   - Trap: the `context` handler must run last, so nothing may load a `context` extension after this one. A session
-//     without a stored setup loads its discovered extensions later: their edits are missed, at the price of the cache
-// - Images of nested calls: Pi hands the results of a script's calls only to the script, so a screenshot it does not
-//   return would be lost to the user. The `tool_result` handler keeps their images and adds those the script's own
-//   result lacks to its `details.nestedImages`: stored in the session file and shown, never sent to the model.
-//   Pi resizes a large image after that handler, so the script may hold a smaller one: both count as the same image.
-//   Only the latest `MAX_NESTED_IMAGES` are kept; `details.nestedImagesLeftOut` counts the others, for the transcript to say
-// - Pi lists the commands in `get_commands`: the engine's `commands` hides every name in `ENGINE_COMMANDS`, and
-//   `runCommand` refuses them as unknown. A command registered here must be listed there
-// - No import but Pi's own packages, and those only while a question is asked or an image compared: Pi loads this file by path into its own
-//   process, where harness-bridge's package does not resolve, and the service imports it for its constants. The record types therefore repeat `TURN_MARKER_TYPE` / `STEER_MARK_TYPE` / `INJECTED_CONTEXT_TYPE` /
-//   `TURN_HANDLED_TYPE` / `STEP_STOP_TYPE` of `transcriptItems.ts`; they must stay equal
-// - A further command or event handler of the engine is added here, inside `registerHarnessBridge`
-// Its path is passed to `launch.ts` as an extension by the service's live sessions (`service/liveSession.ts`).
+// The engine's own Pi extension, loaded into every Pi process the service starts: it marks turns and steers in the
+// session file and gives the service commands for what Pi's RPC cannot do (inject context, rewind, ask outside the
+// conversation). Pi loads it by path, so it imports nothing at run time but Pi's packages, and those only lazily.
 
 import type { AssistantMessage, Message, SystemMessage, ThinkingLevel, UserMessage } from "@earendil-works/pi-ai";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 
 /** The prompt `/<TURN_MARKER_COMMAND> <key> [<message key as JSON>]` makes Pi append the turn marker of `key`. */
 export const TURN_MARKER_COMMAND = "harness-bridge-turn";
-const TURN_MARKER_TYPE = "harness-bridge.turn";
+export const TURN_MARKER_TYPE = "harness-bridge.turn";
 /** The prompt `/<TURN_HANDLED_COMMAND> <key>` makes Pi append the turn-handled record of `key`. */
 export const TURN_HANDLED_COMMAND = "harness-bridge-turn-handled";
 /** The prompt `/<TURN_REFUSED_COMMAND>` tells the extension that the marked turn starts no run. */
 export const TURN_REFUSED_COMMAND = "harness-bridge-turn-refused";
-const TURN_HANDLED_TYPE = "harness-bridge.turn-handled";
-const STEER_MARK_TYPE = "harness-bridge.steer";
-const STEP_STOP_TYPE = "harness-bridge.step-stop";
+export const TURN_HANDLED_TYPE = "harness-bridge.turn-handled";
+export const STEER_MARK_TYPE = "harness-bridge.steer";
+export const STEP_STOP_TYPE = "harness-bridge.step-stop";
 /** The prompt `/<INJECT_COMMAND> <InjectCommandInput as JSON>` makes Pi take an injected context. */
 export const INJECT_COMMAND = "harness-bridge-inject";
-const INJECTED_CONTEXT_TYPE = "harness-bridge.injected-context";
+export const INJECTED_CONTEXT_TYPE = "harness-bridge.injected-context";
 /** The prompt `/<REWIND_COMMAND> <RewindCommandInput as JSON>` makes Pi move its leaf and record the move. */
 export const REWIND_COMMAND = "harness-bridge-rewind";
 export const REWIND_RECORD_TYPE = "harness-bridge.rewind";
 /** The prompt `/<BTW_COMMAND> <BtwCommandInput as JSON>` makes Pi answer a question outside the conversation. */
 export const BTW_COMMAND = "harness-bridge-btw";
-/** The title of the dialog that asks the service for the steers it holds; its answer says they are queued. */
+/**
+ * The title of the dialog that asks the service for the steers it holds. Its placeholder is the step's `StepCall[]` as
+ * JSON; its answer says the steers are queued in Pi, or is `STEP_STOP_ANSWER`.
+ */
 export const STEER_OPENING_TITLE = "harness-bridge: steer opening";
 /** The answer to a steer opening that ends the turn there. */
 export const STEP_STOP_ANSWER = "stop";
-/** The commands this extension registers: the engine's own, never offered to a consumer. */
+/** Every command this extension registers: the engine's own, never offered to a consumer. */
 export const ENGINE_COMMANDS: ReadonlySet<string> = new Set([
   TURN_MARKER_COMMAND,
   TURN_HANDLED_COMMAND,
@@ -97,14 +40,16 @@ export const ENGINE_COMMANDS: ReadonlySet<string> = new Set([
   BTW_COMMAND,
 ]);
 
-/** `target`: the entry `navigateTree` goes to; `request`: names the rewind record, so the service finds its own. */
+/** `target`: the entry the conversation goes back to; `request`: names the rewind record of this call. */
 export type RewindCommandInput = { target: string; request: string };
-/** The `data` of a rewind record. */
 export type RewindRecordData = { request: string };
 
-/** How the injected context reaches the agent. */
+/**
+ * How the injected context reaches the agent: `start` begins a run with it, `running` adds it to the run going on and
+ * does nothing once that run is over, `idle` appends it without a run.
+ */
 export type InjectDelivery = "start" | "running" | "idle";
-/** `details`: the stored record's details, `{ turn, text, summary, outcome, source, react }`. */
+/** `details` are stored with the message as they are. */
 export type InjectCommandInput = { delivery: InjectDelivery; details: { text: string } & Record<string, unknown> };
 
 /** `answerFile`: where the `BtwAnswer` goes, as JSON; it exists once the command's prompt is answered. */
@@ -113,7 +58,7 @@ export type BtwAnswer = { message: AssistantMessage } | { error: string };
 
 type Projection = ReturnType<ExtensionContext["sessionManager"]["buildSessionProjection"]>;
 type SessionMessage = Projection["messages"][number];
-/** A request the session sent: its messages without the system ones, the system prompt, and the conversation it came from. */
+/** A request the session sent; `messages` are without the system ones. */
 type SentRequest = { messages: SessionMessage[]; systemPrompt: string; projection: Projection };
 
 /** The most images of nested calls one result keeps, the latest ones: a script may take screenshots in a loop. */
@@ -133,10 +78,16 @@ type CommandContext = ExtensionContext & {
 };
 type ToolResultEvent = { toolCallId: string; parentToolCallId?: string; content: { type: string }[]; details?: unknown };
 type ImageBlock = { type: "image"; data: string; mimeType: string };
-/** Images of a call's nested calls; `leftOut`: how many earlier ones `MAX_NESTED_IMAGES` dropped. */
+/** `leftOut`: how many earlier images `MAX_NESTED_IMAGES` dropped. */
 type NestedImages = { images: ImageBlock[]; leftOut: number };
 type CustomMessage = { customType: string; content: string; display: boolean; details: unknown };
 type SendMessageOptions = { triggerTurn?: boolean; deliverAs?: "steer" };
+
+const SEND_OPTIONS: Record<InjectDelivery, SendMessageOptions> = {
+  start: { triggerTurn: true },
+  running: { deliverAs: "steer" },
+  idle: { triggerTurn: false },
+};
 
 /** The part of Pi's extension API this extension uses. */
 type PiExtensionApi = {
@@ -193,8 +144,10 @@ export default function registerHarnessBridge(pi: PiExtensionApi): void {
     description: "harness-bridge: gives the agent an injected context",
     handler: (args, context) => {
       const { delivery, details } = JSON.parse(args) as InjectCommandInput;
+      // Pi is idle only once the turn's last run settled: a run started now would go on with an ended turn
+      if (delivery === "running" && context.isIdle()) return;
       const message = { customType: INJECTED_CONTEXT_TYPE, content: details.text, display: true, details };
-      pi.sendMessage(message, sendOptionsOf(delivery, context.isIdle()));
+      pi.sendMessage(message, SEND_OPTIONS[delivery]);
     },
   });
   pi.registerCommand(REWIND_COMMAND, {
@@ -358,11 +311,4 @@ function stepCallsOf({ message, toolResults }: TurnEndEvent): StepCall[] {
     const isError = toolResults.some((result) => result.toolCallId === id && result.isError);
     return { callId: id!, name: name!, isError };
   });
-}
-
-/** Pi's delivery of a custom message for `delivery`; a running turn between two runs gets a run of its own. */
-function sendOptionsOf(delivery: InjectDelivery, isPiIdle: boolean): SendMessageOptions {
-  if (delivery === "start") return { triggerTurn: true };
-  if (delivery === "idle") return { triggerTurn: false };
-  return isPiIdle ? { triggerTurn: true } : { deliverAs: "steer" };
 }

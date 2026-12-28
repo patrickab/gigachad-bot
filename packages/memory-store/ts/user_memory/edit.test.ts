@@ -446,7 +446,10 @@ describe("a topic move a crash interrupted", () => {
     await expectNextEditFinishes(state!, { archive: [], "archive/job": [], home: HOME_FACTS, work: WORK_FACTS, "work/people": ["Bob"] });
   });
 
-  test("keeps the children readable at the old path when an older release added one at the new path", async () => {
+  test.each([
+    ["", undefined],
+    [", also after a crash that tore the new topic there", '{"seq":1,'],
+  ])("keeps the children readable at the old path when an older release added one at the new path%s", async (_, tornLog) => {
     const states = await crashStates();
     const isBetweenRenames = await Promise.all(
       states.map(async (state) => (await exists(join(state, "user", "archive", "job.jsonl"))) && (await exists(join(state, "user", "work")))),
@@ -456,6 +459,7 @@ describe("a topic move a crash interrupted", () => {
     const newLog = join(state, "user", "archive", "job", "people.jsonl");
     await topicLog(newLog).event({ descriptor: "New colleagues" }, "user");
     const newLogText = await readFile(newLog, "utf8");
+    if (tornLog !== undefined) await writeFile(join(state, "user", "work.jsonl"), tornLog);
 
     await expectNextEditFinishes(state, {
       archive: [], "archive/job": WORK_FACTS, "archive/job/people": [], home: HOME_FACTS, work: [], "work/people": ["Bob"],

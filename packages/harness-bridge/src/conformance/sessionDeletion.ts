@@ -1,15 +1,9 @@
-// Conformance suite: `deleteSession` on a session with a running turn, a written workspace file and (with `fork`) a
-// fork. One deletion runs before the tests, which then check its effects: the running turn ends interrupted before
-// `session.deleted`, the `{ session }` iteration ends after it, scope `{ all: true }` carries it and replays it exactly
-// from a cursor, the id and an unknown id fail `not_found`, the workspace and the fork stay. Runs only when the
-// subject's harness declares `delete`; the capability suite covers the other side. Uses the `Engine` contract only.
+// Conformance suite: `deleteSession` ends the running turn and removes the session, not its workspace or forks.
 import { beforeAll, describe, expect, test } from "bun:test";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import {
-  EngineError,
-  type AgentDefinition,
   type Engine,
   type EngineEvent,
   type SessionId,
@@ -18,15 +12,19 @@ import {
   type TurnResult,
 } from "harness-bridge";
 
-import { useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import {
+  createSubjectSession,
+  expectAllNotFound,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceSubject,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const UNKNOWN_SESSION = "unknown-session" as SessionId;
 const WRITTEN_FILE = "kept.txt";
 const WRITTEN_CONTENT = "kept\n";
 
-/** What the deletion before the tests left to check. */
 type Deletion = {
   session: SessionSummary;
   busyTurn: TurnId;
@@ -87,12 +85,14 @@ export function registerSessionDeletionSuite(subject: ConformanceSubject): void 
       if (!isDeleteDeclared()) return;
       const { session } = deletion;
       for (const id of [session.id, UNKNOWN_SESSION]) {
-        await expectNotFound(engine().getSession(id));
-        await expectNotFound(engine().transcript(id));
-        await expectNotFound(engine().send(id, { message: [{ type: "text", text: subject.scenarios.reply("x") }] }));
-        await expectNotFound(engine().interrupt(id));
-        await expectNotFound(engine().deleteSession(id));
-        await expectNotFound(engine().events({ session: id })[Symbol.asyncIterator]().next());
+        await expectAllNotFound([
+          () => engine().getSession(id),
+          () => engine().transcript(id),
+          () => engine().send(id, { message: [{ type: "text", text: subject.scenarios.reply("x") }] }),
+          () => engine().interrupt(id),
+          () => engine().deleteSession(id),
+          () => engine().events({ session: id })[Symbol.asyncIterator]().next(),
+        ]);
       }
       const { items } = await engine().list({ workspace: session.workspace });
       expect(items.map((listed) => listed.id)).not.toContain(session.id);
@@ -114,12 +114,7 @@ export function registerSessionDeletionSuite(subject: ConformanceSubject): void 
 
 /** Writes a file, forks (when `isForkDeclared`), starts a busy turn and deletes the session while it runs. */
 async function deleteRunningSession(engine: Engine, subject: ConformanceSubject, isForkDeclared: boolean): Promise<Deletion> {
-  const session = await engine.createSession({
-    agent: EMPTY_AGENT,
-    harness: subject.harness,
-    model: subject.model,
-    workspace: await subject.workspace(),
-  });
+  const session = await createSubjectSession(engine, subject);
   const writeTurn = await engine.send(session.id, {
     message: [{ type: "text", text: subject.scenarios.writeFile(WRITTEN_FILE, WRITTEN_CONTENT) }],
   });
@@ -177,11 +172,3 @@ async function eventsUntilDone(events: AsyncIterator<EngineEvent>): Promise<Engi
   return collected;
 }
 
-async function expectNotFound(operation: Promise<unknown>): Promise<void> {
-  const error = await operation.then(
-    () => undefined,
-    (rejection: unknown) => rejection,
-  );
-  expect(error).toBeInstanceOf(EngineError);
-  expect((error as EngineError).code).toBe("not_found");
-}

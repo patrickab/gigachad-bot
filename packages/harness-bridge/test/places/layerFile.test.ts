@@ -1,5 +1,3 @@
-// `parsePlaceFile` and `readRoleChain` on place and role files written to a temp dir: the layers they answer and the
-// errors they reject. The home directory is never read: a `~` path is served by a `readText` fake.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";

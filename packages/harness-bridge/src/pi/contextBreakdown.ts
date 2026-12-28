@@ -1,31 +1,5 @@
-// The one mapping of a session's used tokens onto the parts of a context breakdown (`contextBreakdown`, capability
-// `contextUsage`) of the Pi engine: estimates from the agent definition and the transcript, replaced part by part by
-// what Pi's context-usage extension reported.
-// - Pure and engine-neutral: no wire, process or file. The adapter finds the definition, the report, the usage and the
-//   transcript items itself (`src/pi/service/contextUsage.ts`)
-// - `conversation` is the used tokens minus the definition's parts, floored at 0
-// - Each part is estimated as ceil(characters / 4) of what the definition holds: the system prompt plus each skill's
-//   name and path, each context file's labelled block, the built-in tool names, each MCP server's entry as JSON; of an
-//   `isOnDemand` server its name and description alone, all the model has of it before it looks for its tools
-// - Pi's context-usage extension reports its numbers as a widget `context_usage` whose one line is the event's JSON
-//   (`readPiContextUsage` takes the widget's `{ lines }`); each part it reports replaces the estimate
-//   (`estimated: false`). Its `system` + `skills` categories are `systemPrompt`; a tool item `mcp__<server>__<tool>`
-//   belongs to the longest matching MCP server name, every other tool item (the browser's reserved server too when the
-//   definition has no such server) to `builtinTools`. A malformed widget reads as no report
-// - Trap: bare Pi runs with `--no-context-files`, so a real Pi's `contextFiles` category is empty and the adapter's
-//   `<project_instructions>` blocks are one `system` item named `project_instructions`. Its tokens leave
-//   `systemPrompt` and are split over the definition's context files in proportion to their estimates; a non-empty
-//   `contextFiles` category (the fake Pi's) is read by path instead and the item stays in `systemPrompt`
-// - Without a definition the parts come from the report alone; with neither the breakdown is `null`
-// - Detail, each field from the report where it reports it, else estimated:
-//   - Rows (`builtinTools.tools`, `mcpServers[].tools`, `skills`): the report's items (an MCP tool without its
-//     `mcp__<server>__` prefix); estimated rows are the definition's tools and skills, sharing out their part's
-//     estimate by characters so they never sum above it; MCP tool rows only from the report. Largest first, ties by
-//     name; an empty row list is absent
-//   - `conversationParts`: the report's conversation categories (`summaries` + `other` as `other` when above 0),
-//     each missing one estimated; estimated from the transcript items when the report has none of the five (an
-//     injected context counts as user text: the harness gets it as a user message)
-//   - `compactionReserveTokens`: only from a report whose compaction is enabled
+// Splits a session's used tokens into the parts of a `ContextBreakdown`: estimated from its agent definition and
+// transcript, and replaced part by part by what Pi's context-usage extension reported.
 import type {
   AgentDefinition,
   ContextBreakdown,
@@ -36,22 +10,19 @@ import type {
   TokenCount,
   TranscriptItem,
 } from "harness-bridge";
-import { isPlainObject, parsedJson } from "./values";
+import { isPlainObject, parsedJson } from "../values";
 
-/** Rule of thumb converting characters to estimated tokens. */
+/** A rule of thumb, for estimates only. */
 export const CHARACTERS_PER_TOKEN = 4;
 const CONTEXT_USAGE_EVENT_TYPE = "context_usage";
 const CONTEXT_USAGE_EVENT_VERSION = 1;
 const MCP_TOOL_PREFIX = "mcp__";
 const MCP_TOOL_SEPARATOR = "__";
-/** The tag Pi's context-usage extension names the item of the adapter's `<project_instructions>` blocks by. */
+/** The one `system` item that counts the context files' blocks, which a session with a definition has in its system prompt. */
 const PROJECT_INSTRUCTIONS_ITEM = "project_instructions";
-/** Pi's conversation categories that are rows of `conversationParts` under the same name. */
 const CONVERSATION_PART_NAMES = ["user", "assistant", "thinking", "toolCalls", "toolResults"] as const;
-/** Pi's conversation categories that `conversationParts.other` sums. */
 const OTHER_CONVERSATION_CATEGORIES = ["summaries", "other"];
 
-/** The widget key of Pi's context-usage extension. */
 export const CONTEXT_USAGE_WIDGET_KEY = "context_usage";
 
 /** A definition as the breakdown sizes it: each context file as the block the agent gets. */
@@ -59,59 +30,43 @@ export type SizedDefinition = Pick<AgentDefinition, "systemPrompt" | "tools" | "
   contextFiles: { path: string; block: string }[];
 };
 
+const NO_DEFINITION: SizedDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
+
 type ConversationPartName = (typeof CONVERSATION_PART_NAMES)[number];
 type ConversationParts = NonNullable<ContextBreakdown["conversationParts"]>;
 
-/** The tokens of each named item of a category, its share of the category's tokens by characters. */
 type ReportedItem = { name: string; tokens: number };
 
-/** What Pi's context-usage widget reports for the contract's parts; `null`: the category is not in the widget. */
+/** The tokens Pi's context-usage extension reports for the contract's parts; `null` where it reports none. */
 export type PiContextReport = {
-  /** `system` + `skills`, the `project_instructions` item included. */
+  /** Includes the skills' tokens and `projectInstructions`. */
   systemPrompt: number | null;
-  /** The tokens of the `system` items named `project_instructions`: the context files' blocks; 0 when none. */
+  /** The context files' blocks in the system prompt; 0 when it has none. */
   projectInstructions: number;
-  contextFiles: ReportedItem[] | null;
+  /** Files Pi loaded itself, as it does for a session without a definition; named by path. */
+  contextFiles: ReportedItem[];
   tools: ReportedItem[] | null;
   skills: ReportedItem[] | null;
-  /** The tokens of each of the five conversation categories the widget has. */
   conversation: Partial<Record<ConversationPartName, number>>;
-  /** `summaries` + `other`; 0 when the widget has neither. */
   otherConversation: number;
-  /** `null` when compaction is off or not reported. */
+  /** Also `null` when compaction is off. */
   compactionReserveTokens: number | null;
 };
 
 type DefinitionParts = Omit<ContextBreakdown, "usedTokens" | "windowTokens" | "conversation">;
 
-/** One category of the widget's `breakdown.categories`, as far as this module reads it. */
 type PiCategory = { id: string; tokens: number; chars: number; items?: { name: string; chars: number }[] };
 
-/** The widget's `breakdown`, as far as this module reads it. */
 type PiBreakdown = { categories: PiCategory[]; compaction?: Json };
 
-/** The breakdown of `usage` into the parts; `null` when neither a definition nor a report gives them. */
-export function breakdownOf(
-  usage: ContextUsage,
-  definition: SizedDefinition,
-  report: PiContextReport | null,
-  transcriptItems: readonly TranscriptItem[],
-): ContextBreakdown;
+/** The breakdown of `usage`. Without a `definition` its parts are those `report` names; with neither, all is conversation. */
 export function breakdownOf(
   usage: ContextUsage,
   definition: SizedDefinition | undefined,
   report: PiContextReport | null,
   transcriptItems: readonly TranscriptItem[],
-): ContextBreakdown | null;
-export function breakdownOf(
-  usage: ContextUsage,
-  definition: SizedDefinition | undefined,
-  report: PiContextReport | null,
-  transcriptItems: readonly TranscriptItem[],
-): ContextBreakdown | null {
-  const estimate = definition !== undefined ? estimatedParts(definition) : report !== null ? partsNamedByReport(report) : null;
-  if (estimate === null) return null;
-  const parts = report === null ? estimate : withReportedParts(estimate, report);
+): ContextBreakdown {
+  const parts = partsOf(definition, report);
   const estimatedConversation = estimatedConversationParts(transcriptItems);
   const conversationParts = report === null ? estimatedConversation : withReportedConversation(estimatedConversation, report);
   const compactionReserveTokens = report?.compactionReserveTokens ?? null;
@@ -125,9 +80,9 @@ export function breakdownOf(
   };
 }
 
-/** The report in a `context_usage` widget's `{ lines }`; `null` for anything not shaped as the extension writes it. */
-export function readPiContextUsage(widgetOutput: Json | undefined): PiContextReport | null {
-  const breakdown = recordedBreakdownOf(widgetOutput);
+/** The report in the lines of the extension's widget; `null` for anything not shaped as the extension writes it. */
+export function readPiContextUsage(widgetLines: unknown): PiContextReport | null {
+  const breakdown = recordedBreakdownOf(widgetLines);
   if (breakdown === null) return null;
   const categoryById = new Map(breakdown.categories.map((category) => [category.id, category]));
   const systemCategories = ["system", "skills"].flatMap((categoryId) => categoryById.get(categoryId) ?? []);
@@ -139,7 +94,7 @@ export function readPiContextUsage(widgetOutput: Json | undefined): PiContextRep
   return {
     systemPrompt: systemCategories.length === 0 ? null : sum(systemCategories.map((category) => category.tokens)),
     projectInstructions: sumOfTokens(projectInstructionItems),
-    contextFiles: itemsOf("contextFiles"),
+    contextFiles: itemsOf("contextFiles") ?? [],
     tools: itemsOf("tools"),
     skills: itemsOf("skills"),
     conversation: Object.fromEntries(
@@ -158,10 +113,16 @@ export function withoutConversation(report: PiContextReport): PiContextReport {
   return { ...report, conversation: {}, otherConversation: 0 };
 }
 
+function partsOf(definition: SizedDefinition | undefined, report: PiContextReport | null): DefinitionParts {
+  if (report === null) return estimatedParts(definition ?? NO_DEFINITION);
+  if (definition === undefined) return withReportedParts(partsNamedByReport(report), report);
+  return withContextFilesSplitOff(withReportedParts(estimatedParts(definition), report), report.projectInstructions);
+}
+
 function estimatedParts(definition: SizedDefinition): DefinitionParts {
   const skillCharacters = definition.skills.map((skill) => skill.name.length + skill.path.length);
   const systemPrompt = estimatedTokens(definition.systemPrompt.length + sum(skillCharacters));
-  const [, ...skillShares] = sharesByCharacters(systemPrompt.tokens, [definition.systemPrompt.length, ...skillCharacters]);
+  const [, ...skillShares] = proportionalShares(systemPrompt.tokens, [definition.systemPrompt.length, ...skillCharacters]);
   const toolRows = definition.tools.map((tool) => ({
     name: tool,
     tokens: estimatedTokens(tool.length).tokens,
@@ -179,6 +140,7 @@ function estimatedParts(definition: SizedDefinition): DefinitionParts {
   };
 }
 
+/** The characters of `server` that the model has before it looks for tools: of an on-demand one no tool definitions. */
 function charactersFromTheStart(server: McpServer): number {
   if (server.isOnDemand !== true) return JSON.stringify(server).length;
   return server.name.length + (server.description ?? "").length;
@@ -192,7 +154,6 @@ function estimatedRows(names: string[], tokens: number[]): NamedTokenCount[] {
   return names.map((name, index) => ({ name, tokens: tokens[index]!, estimated: true }));
 }
 
-/** The estimated conversation parts: the characters of the transcript items of each kind, converted. */
 function estimatedConversationParts(items: readonly TranscriptItem[]): ConversationParts {
   const characters: Record<ConversationPartName, number> = { user: 0, assistant: 0, thinking: 0, toolCalls: 0, toolResults: 0 };
   for (const item of items) {
@@ -230,7 +191,6 @@ function conversationCharactersOf(item: TranscriptItem): { part: ConversationPar
   }
 }
 
-/** The report's conversation categories in place of the estimate, each missing one estimated; the estimate when it has none. */
 function withReportedConversation(estimate: ConversationParts, report: PiContextReport): ConversationParts {
   const reportsConversation = CONVERSATION_PART_NAMES.some((name) => report.conversation[name] !== undefined);
   if (!reportsConversation) return estimate;
@@ -248,39 +208,29 @@ function withReportedConversation(estimate: ConversationParts, report: PiContext
   };
 }
 
-/** Zero-token estimates for the context files and MCP servers a report names, for a session without a definition. */
+/** The parts of a session without a definition: the context files as reported, a zero-token estimate for all others. */
 function partsNamedByReport(report: PiContextReport): DefinitionParts {
   const unknown = estimatedTokens(0);
   const serverNames = (report.tools ?? []).flatMap((tool) => serverNameIn(tool.name) ?? []);
   return {
     systemPrompt: unknown,
-    contextFiles: (report.contextFiles ?? []).map((file) => ({ path: file.name, ...unknown })),
+    contextFiles: report.contextFiles.map((file) => ({ path: file.name, ...reportedTokens(file.tokens) })),
     builtinTools: unknown,
     mcpServers: [...new Set(serverNames)].map((name) => ({ name, ...unknown })),
   };
 }
 
+/** `estimate` with every part but the context files replaced where `report` has it. */
 function withReportedParts(estimate: DefinitionParts, report: PiContextReport): DefinitionParts {
   const tools = report.tools;
   const serverNamesLongestFirst = estimate.mcpServers.map((server) => server.name).sort((first, second) => second.length - first.length);
   const serverOf = (toolName: string) =>
     serverNamesLongestFirst.find((name) => toolName.startsWith(mcpToolPrefixOf(name)));
   const builtinTools = tools?.filter((tool) => serverOf(tool.name) === undefined);
-  const isContextFilesReportedByPath = (report.contextFiles ?? []).length > 0;
-  const isProjectInstructionsSplit =
-    !isContextFilesReportedByPath && report.projectInstructions > 0 && estimate.contextFiles.length > 0;
-  const contextFiles = isProjectInstructionsSplit
-    ? splitByEstimate(report.projectInstructions, estimate.contextFiles)
-    : estimate.contextFiles.map((file) => {
-        const reported = report.contextFiles?.filter((item) => item.name === file.path);
-        return { path: file.path, ...replacedBy(reported, file) };
-      });
-  const tokensMovedToFiles = isProjectInstructionsSplit ? report.projectInstructions : 0;
   const skillRows = report.skills === null ? (estimate.skills ?? []) : report.skills.map(reportedRow);
   return {
-    systemPrompt:
-      report.systemPrompt === null ? estimate.systemPrompt : reportedTokens(report.systemPrompt - tokensMovedToFiles),
-    contextFiles,
+    systemPrompt: report.systemPrompt === null ? estimate.systemPrompt : reportedTokens(report.systemPrompt),
+    contextFiles: estimate.contextFiles,
     builtinTools:
       builtinTools === undefined
         ? estimate.builtinTools
@@ -295,14 +245,20 @@ function withReportedParts(estimate: DefinitionParts, report: PiContextReport): 
   };
 }
 
-/** `total` reported tokens over `files` in proportion to their estimates (equally when all are 0), summing to `total`. */
-function splitByEstimate(total: number, files: DefinitionParts["contextFiles"]): DefinitionParts["contextFiles"] {
-  const shares = sharesByCharacters(total, files.map((file) => file.tokens));
-  return files.map((file, index) => ({ path: file.path, ...reportedTokens(shares[index]!) }));
+/** Moves the reported `projectInstructions` tokens from the system prompt to the context files, by their estimates. */
+function withContextFilesSplitOff(parts: DefinitionParts, projectInstructions: number): DefinitionParts {
+  const { systemPrompt, contextFiles } = parts;
+  if (projectInstructions === 0 || contextFiles.length === 0) return parts;
+  const shares = proportionalShares(projectInstructions, contextFiles.map((file) => file.tokens));
+  return {
+    ...parts,
+    systemPrompt: reportedTokens(systemPrompt.tokens - projectInstructions),
+    contextFiles: contextFiles.map((file, index) => ({ path: file.path, ...reportedTokens(shares[index]!) })),
+  };
 }
 
-/** `total` split over `weights` in proportion (equally when all are 0), the shares summing to exactly `total`. */
-function sharesByCharacters(total: number, weights: number[]): number[] {
+/** `total` split in proportion to `weights`, equally when all are 0; the shares sum to exactly `total`. */
+function proportionalShares(total: number, weights: number[]): number[] {
   const weightTotal = sum(weights);
   const shares = weightTotal > 0 ? weights : weights.map(() => 1);
   const shareTotal = weightTotal > 0 ? weightTotal : weights.length;
@@ -328,13 +284,6 @@ function reportedRow(item: ReportedItem): NamedTokenCount {
   return { name: item.name, ...reportedTokens(item.tokens) };
 }
 
-/** The reported items' tokens, or the estimate when none was reported. */
-function replacedBy(reported: ReportedItem[] | undefined, estimate: TokenCount): TokenCount {
-  const isReported = reported !== undefined && reported.length > 0;
-  return isReported ? reportedTokens(sumOfTokens(reported)) : { tokens: estimate.tokens, estimated: estimate.estimated };
-}
-
-/** The reserve of a widget's `compaction`; `null` unless compaction is enabled with a valid reserve. */
 function compactionReserveOf(compaction: Json | undefined): number | null {
   if (!isPlainObject(compaction) || compaction.enabled !== true) return null;
   const reserveTokens = compaction.reserveTokens;
@@ -364,11 +313,9 @@ function reportedItemsOf(category: PiCategory): ReportedItem[] {
   return (category.items ?? []).map((item) => ({ name: item.name, tokens: Math.round(item.chars * tokensPerCharacter) }));
 }
 
-/** The widget's breakdown; `null` unless its lines are the extension's one-line `context_usage` event. */
-function recordedBreakdownOf(widgetOutput: Json | undefined): PiBreakdown | null {
-  const lines = isPlainObject(widgetOutput) ? widgetOutput.lines : undefined;
-  if (!Array.isArray(lines) || typeof lines[0] !== "string") return null;
-  const event = parsedJson(lines[0]);
+function recordedBreakdownOf(widgetLines: unknown): PiBreakdown | null {
+  if (!Array.isArray(widgetLines) || typeof widgetLines[0] !== "string") return null;
+  const event = parsedJson(widgetLines[0]);
   const isContextUsageEvent =
     isPlainObject(event) && event.type === CONTEXT_USAGE_EVENT_TYPE && event.version === CONTEXT_USAGE_EVENT_VERSION;
   if (!isContextUsageEvent || !isPlainObject(event.breakdown)) return null;

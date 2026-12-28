@@ -1,32 +1,6 @@
-// Operation group of `search` (capability `search`): finds the sessions whose conversation holds a query, newest
-// session first, at most one match per session (its conversation's first matching text).
-// - Searches what `transcript` shows of the active branch: the text of `user` and `assistant` items. An abandoned
-//   branch, the session header and the engine's own records never match, since the conversation is read as the
-//   transcript reads it (`readConversation`); a match's `item` is the id of the item holding the text
-// - Reads Pi's session files through the catalogue (`Sessions.sessionsOnDisk`), so a terminal Pi's sessions are found
-//   too. Nothing is indexed or kept in `stateDir`: each search scans the files again. In memory it keeps the texts of the
-//   files parsed last, so a query typed letter by letter parses each file once
-// - `workspace` and `sessions` narrow the sessions before the scan, so `limit` counts matches among the wanted ones only
-// - Parsing files blocks the service, which streams every running turn, so ripgrep (`rg`, on the service's PATH) does the
-//   scan: it answers the message lines that hold the query as JSON writes it. A file is parsed only when the text of one of
-//   those messages holds it. A missing or failing `rg` rejects the search (`unavailable`)
-// - The files are scanned in growing batches, newest first, until enough sessions match
-// - `rg` must never drop a file the item match would find: it gets each file by name (so hidden and ignored folders
-//   count), reads binary-looking ones as text, ignores the user's config and takes the query literally
-// - Known gap: `rg` 16.0.0 folds no case for 56 letters Unicode 16 and 17 added (U+A7CE to U+A7D5 in part, U+16EA0 to
-//   U+16ED3), so a query holding one misses a file that holds it in the other case only
-// - Memory: the files that pass are parsed one after another, so a search holds at most one whole file, however many
-//   there are. The runtime alone lets parsed files pile up to over 1 GB before it frees them, so the search frees them
-//   itself (`freeParsedFiles`)
-// - Files are parsed outside `Sessions.sessionFiles`: a search must not push the files of sessions in use out of it
-// - A session running a turn here is read from its live conversation, which holds text its file may not hold yet
-// - A file that vanishes after the listing (a deletion, a user removing it) is no match; every other read error rejects
-//   the search. `rg` exits with an error for a vanished file too, so its error lines are told apart (`isOnlyMissingFiles`)
-// - Matching is case-insensitive and literal; the query is trimmed, 2 to 200 characters, at most 50 matches, else
-//   `invalid_input`
-// - Each search gives one performance record per phase (`SearchPhase`), all batches summed; they hold counts, never the
-//   query or a file's name
-// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `SEARCH_METHODS`.
+// Finds the sessions whose current conversation holds a query in a user or assistant text, literally and ignoring case.
+// Newest session first, one match per session (its first), at most 50. Rejects `invalid_input` for a query not of 2 to
+// 200 characters after trimming, and `unavailable` when `rg` cannot be run.
 import { execFile, type ExecFileException } from "node:child_process";
 import { stat } from "node:fs/promises";
 import { promisify } from "node:util";
@@ -46,37 +20,30 @@ import { validLimit } from "../../values";
 const QUERY_MIN_LENGTH = 2;
 const QUERY_MAX_LENGTH = 200;
 const MAX_MATCHES = 50;
-/** Characters a snippet shows on each side of the match. */
 const SNIPPET_CONTEXT_LENGTH = 60;
 const ELLIPSIS = "…";
-/** Files of the first `rg` run: most searches end in it. Each further run takes several times as many. */
 const FIRST_RUN_FILES = 100;
 const RUN_GROWTH = 4;
-/** Keeps the arguments of one `rg` run well below the system's limit on their total size. */
+// Keeps the arguments of one `rg` run well below the system's limit
 const MAX_RUN_FILES = 1000;
-/** What the line of a user or assistant message holds; inside a text the quotes would be escaped. */
+// Matches a message's role only: inside a text the quotes are escaped
 const MESSAGE_ROLE = String.raw`"role":\s*"(?:user|assistant)"`;
-/** Any bytes of one line, also those that are no UTF-8. */
+// Also bytes that are no UTF-8
 const REST_OF_LINE = String.raw`(?-u:[^\n])*`;
-/** The exit codes of `rg`: files matched, none did, something failed. */
 const RG_NO_MATCH = 1;
 const RG_FAILED = 2;
 const execFileAsync = promisify(execFile);
-/** The text of parsed files that may await collection: a collection blocks the service, so not one per small file. */
+// A collection blocks the service, so there is not one per small file
 const MAX_UNFREED_CHARACTERS = 64 * 1024 * 1024;
 
-/** Characters of the files parsed since `freeParsedFiles` last freed them, by all searches of this process. */
 let unfreedCharacters = 0;
 
-/** A text a search looks in, and the id of the transcript item holding it. */
 type SearchableText = { item: string; text: string };
-/** `version` tells the file as it was read from any later state of it. */
 type KeptTexts = { version: string; texts: readonly SearchableText[] };
 
-/** The texts of the files parsed last, least recently used first, by all searches of this process. */
-const textsByFile = new Map<string, KeptTexts>();
+// Least recently used first
+const recentTextsByFile = new Map<string, KeptTexts>();
 let keptCharacters = 0;
-/** Room for what a common word finds: typing it further parses none of these files again. */
 const MAX_KEPT_CHARACTERS = 32 * 1024 * 1024;
 
 const search: OperationGroup = {
@@ -88,10 +55,9 @@ const search: OperationGroup = {
 
 export default search;
 
-/** How one query is looked for: in the line of a session file, in `rg`'s syntax, and in a text. */
-type QueryPatterns = { inLine: string; inText: RegExp };
+type QueryPatterns = { rgPattern: string; textPattern: RegExp };
 
-/** Adds up the time a search spends in one of its phases, which alternate from batch to batch. */
+/** Sums the time of a phase over all batches and records it once. */
 class SearchPhase {
   private ms = 0;
   private outcome: Outcome = "ok";
@@ -133,7 +99,6 @@ async function listedCandidates(sessions: Sessions, input: SearchInput): Promise
   }
 }
 
-/** The matches among `candidates`, in their order, up to `limit`. */
 async function matchesAmong(
   sessions: Sessions,
   candidates: CatalogueEntry[],
@@ -151,7 +116,7 @@ async function matchesAmong(
     for (const batch of batchesOf(candidates)) {
       const files = batch.filter((session) => !running.has(session)).map((session) => session.file);
       scannedFiles += files.length;
-      const filesToParse = await scan.time(() => filesWithMessage(patterns, files));
+      const filesToParse = await scan.time(() => filesWithMatchingMessage(patterns, files));
       for (const session of batch) {
         if (!running.has(session) && !filesToParse.has(session.file)) continue;
         parsedSessions++;
@@ -205,31 +170,31 @@ function validQuery(query: string): string {
 
 function patternsOf(query: string): QueryPatterns {
   const asJson = escapeRegExp(JSON.stringify(query).slice(1, -1));
-  const inLine = `${MESSAGE_ROLE}${REST_OF_LINE}${asJson}|${asJson}${REST_OF_LINE}${MESSAGE_ROLE}`;
-  return { inLine, inText: new RegExp(escapeRegExp(query), "iu") };
+  const rgPattern = `${MESSAGE_ROLE}${REST_OF_LINE}${asJson}|${asJson}${REST_OF_LINE}${MESSAGE_ROLE}`;
+  return { rgPattern, textPattern: new RegExp(escapeRegExp(query), "iu") };
 }
 
 function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
-/** The files among `files` with a user or assistant message, on whichever branch, whose text holds the query. */
-async function filesWithMessage({ inLine, inText }: QueryPatterns, files: string[]): Promise<Set<string>> {
+async function filesWithMatchingMessage({ rgPattern, textPattern }: QueryPatterns, files: string[]): Promise<Set<string>> {
   const holding = new Set<string>();
   // Without files `rg` would search the working directory instead
   if (files.length === 0) return holding;
-  for (const outputLine of (await rgOutput(inLine, files)).split("\n")) {
+  for (const outputLine of (await rgOutput(rgPattern, files)).split("\n")) {
     const fileEnd = outputLine.indexOf("\0");
     const file = outputLine.slice(0, Math.max(fileEnd, 0));
     if (file === "" || holding.has(file)) continue;
     const texts = parseEntries(outputLine.slice(fileEnd + 1)).flatMap(messageTextsOf);
-    if (texts.some((text) => inText.test(text))) holding.add(file);
+    if (texts.some((text) => textPattern.test(text))) holding.add(file);
   }
   return holding;
 }
 
-/** The lines `rg` found `pattern` in, each after the name of its file and a NUL. */
+/** The matching lines, each after its file's name and a NUL. */
 async function rgOutput(pattern: string, files: string[]): Promise<string> {
+  // `rg` must not drop a file the text match would find. It folds no case for some letters of Unicode 16 and 17
   const options = [
     "--no-config", "--with-filename", "--null", "--no-heading", "--no-line-number", "--color=never", "--text", "--ignore-case",
   ];
@@ -240,12 +205,12 @@ async function rgOutput(pattern: string, files: string[]): Promise<string> {
     return stdout;
   } catch (error) {
     const { code, stdout = "", stderr = "", message } = error as ExecFileException & { stdout?: string; stderr?: string };
+    // `rg` also fails for a file that vanished after the listing, which is no match
     if (code === RG_NO_MATCH || (code === RG_FAILED && isOnlyMissingFiles(stderr))) return stdout;
     throw new EngineError("unavailable", `Search needs ripgrep (rg), which failed: ${stderr.trim() || message}`);
   }
 }
 
-/** Whether every error `rg` reports is a file that does not exist (`ENOENT`, os error 2). */
 function isOnlyMissingFiles(stderr: string): boolean {
   const errorLines = stderr.split("\n").filter(Boolean);
   return errorLines.length > 0 && errorLines.every((line) => line.endsWith("(os error 2)"));
@@ -260,45 +225,44 @@ async function firstMatchIn(
     ? searchableTextsOf((await sessions.conversationOf(session.id)).items)
     : await storedTexts(session);
   for (const { item, text } of texts) {
-    const found = patterns.inText.exec(text);
+    const found = patterns.textPattern.exec(text);
     if (found !== null) return { session: session.id, snippet: snippetAround(text, found.index, found[0].length), item };
   }
   return null;
 }
 
-/** The texts of the session's file; none when the file is gone. */
 async function storedTexts(session: CatalogueEntry): Promise<readonly SearchableText[]> {
   const stats = await stat(session.file).catch(unlessMissing);
   if (stats === undefined) return [];
   const version = `${stats.ino}:${stats.size}:${stats.mtimeMs}`;
-  const kept = textsByFile.get(session.file);
+  const kept = recentTextsByFile.get(session.file);
   if (kept?.version === version) {
-    textsByFile.delete(session.file);
-    textsByFile.set(session.file, kept);
+    recentTextsByFile.delete(session.file);
+    recentTextsByFile.set(session.file, kept);
     return kept.texts;
   }
   const content = await readFileUnlessMissing(session.file);
   if (content === undefined) return [];
   unfreedCharacters += content.length;
+  // Not through `Sessions.sessionFiles`: a search must not evict the files of sessions in use
   const texts = searchableTextsOf(readConversation(session.id, activeBranch(parseSessionFile(content).entries)).items);
   keepTexts(session.file, { version, texts });
   return texts;
 }
 
-/** Keeps the texts, and drops those used longest ago beyond `MAX_KEPT_CHARACTERS`. */
 function keepTexts(file: string, kept: KeptTexts): void {
   forgetTexts(file);
-  textsByFile.set(file, kept);
+  recentTextsByFile.set(file, kept);
   keptCharacters += lengthOf(kept.texts);
-  for (const oldestFile of textsByFile.keys()) {
+  for (const oldestFile of recentTextsByFile.keys()) {
     if (keptCharacters <= MAX_KEPT_CHARACTERS) return;
     forgetTexts(oldestFile);
   }
 }
 
 function forgetTexts(file: string): void {
-  keptCharacters -= lengthOf(textsByFile.get(file)?.texts ?? []);
-  textsByFile.delete(file);
+  keptCharacters -= lengthOf(recentTextsByFile.get(file)?.texts ?? []);
+  recentTextsByFile.delete(file);
 }
 
 function lengthOf(texts: readonly SearchableText[]): number {
@@ -309,7 +273,7 @@ function unlessMissing(error: NodeJS.ErrnoException): undefined {
   if (error.code !== "ENOENT") throw error;
 }
 
-/** Collects the parsed files, which nothing holds any more, once they are many or large. */
+// Bun would let parsed files pile up to over 1 GB before collecting them
 function freeParsedFiles(): void {
   if (unfreedCharacters <= MAX_UNFREED_CHARACTERS) return;
   Bun.gc(true);
@@ -320,7 +284,7 @@ function isRunningHere(sessions: Sessions, session: CatalogueEntry): boolean {
   return sessions.runningTurnOf(session.id) !== undefined;
 }
 
-/** The texts of a user or assistant message, which hold every text `searchableTextsOf` its items gives. */
+// Must give every text `searchableTextsOf` gives, or a match is missed
 function messageTextsOf(entry: PiEntry): string[] {
   if (entry.type !== "message") return [];
   const { message } = entry;

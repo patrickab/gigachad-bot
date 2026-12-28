@@ -1,7 +1,3 @@
-// What the Pi service records of its work (`perf`), on the fake Pi: calls with method and trace, the phases of a turn, the
-// wait for the model's first output, the phases of a search without its text, and that no Pi process gets the variable
-// that turns recording on. One service plays these scenarios; its records are read once it stopped, which writes the rest.
-// The agents sample has a service of its own: the test waits for the sample, about 10 s after that service's start.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -9,13 +5,14 @@ import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-import type { AgentDefinition, Engine, HarnessId, ModelId, SessionId } from "harness-bridge";
+import type { AgentDefinition, Engine, ModelId, SessionId } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 import { runWithTrace, type PerfRecord } from "perf";
 
 import { stopService } from "../../src/pi/client";
 import { FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, reply, streamedText, toolCall } from "../support/fakePi";
 import { startQuietService } from "../support/quietService";
+import { createFakeSession } from "../support/piSessions";
 
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -28,7 +25,6 @@ const NEVER_MS = 60_000;
 const SETUP_TIMEOUT_MS = 60_000;
 const SAMPLE_TIMEOUT_MS = 30_000;
 const SAMPLE_POLL_MS = 200;
-/** Keeps a fake tool running well past the first sample. */
 const PARTIAL_OUTPUTS = Array<string>(100).fill("working");
 
 let root: string;
@@ -62,7 +58,7 @@ beforeAll(async () => {
 
 afterAll(() => rm(root, { recursive: true, force: true }));
 
-/** The service inherits this process's environment, which is as before once it runs. */
+// The service inherits this process's environment, which is as before once it runs.
 async function startRecordingService(service: Parameters<typeof startQuietService>[0], perfDir: string): Promise<void> {
   process.env.GIGACHAD_PERF_INSTANCE = "dev";
   process.env.GIGACHAD_PERF_DIR = perfDir;
@@ -75,8 +71,7 @@ async function startRecordingService(service: Parameters<typeof startQuietServic
 }
 
 async function newSession(engine: Engine): Promise<SessionId> {
-  const harness = "pi-bare" as HarnessId;
-  return (await engine.createSession({ agent: EMPTY_AGENT, harness, model: MODEL, workspace: join(root, "workspace") })).id;
+  return createFakeSession(engine, { agent: EMPTY_AGENT, workspace: join(root, "workspace") });
 }
 
 const messageOf = (text: string) => [{ type: "text" as const, text }];
@@ -111,7 +106,6 @@ async function activityReached(engine: Engine, id: SessionId, kind: "tools" | "w
   }
 }
 
-/** The agents of the first agents sample taken after now. */
 async function nextSampledAgents(perfDir: string): Promise<unknown> {
   const since = new Date().toISOString();
   for (;;) {

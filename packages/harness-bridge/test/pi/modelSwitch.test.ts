@@ -1,11 +1,3 @@
-// The Pi engine's `setModel` end to end, on the fake Pi's native mode with throwaway agent and state dirs: a change on
-// an idle session with and without a running Pi process shows in `getSession` and in the session file as Pi records
-// it, and the next turn runs on the new model; with a running Pi whose settings give a model switch another level, the
-// reported level is the one Pi runs with and a level passed along holds; a thinking level alone changes only the
-// level; `rename`, which is recorded the same way; both while a turn's Pi process starts or is replaced; an unknown
-// model rejects `invalid_input` and leaves the session and its file as they were. Turns another writer added before a model change or a rename stay in the conversation, and a
-// terminal Pi in the same folder blocks no later message (that test runs its own service, since the quiet one sees no
-// other process).
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { appendFile, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
@@ -36,6 +28,7 @@ import {
   revealConversation,
 } from "../support/fakePi";
 import { startQuietService } from "../support/quietService";
+import { createFakeSession, findSessionFile } from "../support/piSessions";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
@@ -69,10 +62,9 @@ afterAll(async () => {
 });
 
 async function newSession(thinking: ThinkingLevel = "off", agent: AgentDefinition = AGENT): Promise<SessionId> {
-  return (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, thinking, workspace })).id;
+  return createFakeSession(engine, { agent, thinking, workspace });
 }
 
-/** The session file's last `thinking_level_change`: the level Pi runs with. */
 async function lastThinkingLevelChange(session: SessionId): Promise<PiEntry | undefined> {
   return (await entriesOf(session)).findLast((entry) => entry.type === "thinking_level_change");
 }
@@ -82,7 +74,6 @@ async function runTurn(session: SessionId, text: string, through: Engine = engin
   expect((await through.awaitTurn(turn)).status).toBe("completed");
 }
 
-/** Appends a user message and its answer as a terminal Pi would, chained to the file's last entry. */
 async function appendTerminalExchange(session: SessionId, userText: string, answerText: string): Promise<void> {
   const parentId = (await entriesOf(session)).at(-1)!.id;
   const userId = crypto.randomUUID().slice(0, 8);
@@ -106,7 +97,6 @@ async function appendTerminalExchange(session: SessionId, userText: string, answ
   await appendFile(await sessionFileOf(session), lines.map((line) => `${JSON.stringify(line)}\n`).join(""));
 }
 
-/** The user and assistant texts of the session's transcript, in order. */
 async function transcriptTexts(session: SessionId): Promise<string[]> {
   const { items } = await engine.transcript(session);
   return items.flatMap((item) => {
@@ -116,7 +106,6 @@ async function transcriptTexts(session: SessionId): Promise<string[]> {
   });
 }
 
-/** Starts a stand-in for a terminal Pi in `workspace` that names no session; answers its pid. */
 async function startTerminalPi(): Promise<number> {
   const piProgram = join(await mkdtemp(join(root, "stand-in-")), "pi");
   await symlink(process.execPath, piProgram);
@@ -129,18 +118,12 @@ async function startTerminalPi(): Promise<number> {
   return Number(stdout.trim());
 }
 
-/** The session's file below the agent dir, found by Pi's file name `<timestamp>_<id>.jsonl`. */
-async function sessionFileOf(session: SessionId): Promise<string> {
-  const matches = await Array.fromAsync(new Bun.Glob(`sessions/*/*_${session}.jsonl`).scan({ cwd: agentDir }));
-  expect(matches).toHaveLength(1);
-  return join(agentDir, matches[0]!);
-}
+const sessionFileOf = (session: SessionId) => findSessionFile(agentDir, session);
 
 async function entriesOf(session: SessionId): Promise<PiEntry[]> {
   return parseSessionFile(await readFile(await sessionFileOf(session))).entries;
 }
 
-/** The model of the session's last assistant message, as `<provider>/<id>`. */
 async function lastAssistantModel(session: SessionId): Promise<string> {
   const assistantMessages = (await entriesOf(session)).flatMap((entry) =>
     entry.type === "message" && entry.message.role === "assistant" ? [entry.message] : [],
@@ -153,7 +136,6 @@ function countOf(entries: readonly PiEntry[], type: PiEntry["type"]): number {
   return entries.filter((entry) => entry.type === type).length;
 }
 
-/** The ids of the processes whose command line names `pattern`. */
 async function processesNaming(pattern: string): Promise<string[]> {
   const { stdout } = await execFileAsync("pgrep", ["-f", pattern]).catch((error: { code?: number }) => {
     if (error.code === 1) return { stdout: "" };
@@ -326,8 +308,8 @@ test(
       const turn = await sent;
       await slowEngine.interrupt(id);
       expect((await slowEngine.awaitTurn(turn)).status).toBe("interrupted");
-      const [file] = await Array.fromAsync(new Bun.Glob(`sessions/*/*_${id}.jsonl`).scan({ cwd: slow.agentDir }));
-      const { entries } = parseSessionFile(await readFile(join(slow.agentDir, file!)));
+      const file = await findSessionFile(slow.agentDir, id);
+      const { entries } = parseSessionFile(await readFile(file));
       expect(countOf(entries, "session_info")).toBe(1);
       expect(entries.filter((entry) => entry.type === "model_change" && "modelId" in entry && entry.modelId === FAKE_PI_SECOND_MODEL.id)).toHaveLength(1);
     } finally {

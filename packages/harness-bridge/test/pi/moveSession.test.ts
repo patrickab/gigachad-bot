@@ -1,5 +1,3 @@
-// `moveSession` with `readOnly`, on the fake Pi's native mode started under the real bubblewrap, with throwaway agent and
-// state dirs: the fake's `write` tool really writes, so each test looks at the files on disk.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
@@ -8,22 +6,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-import type { AgentDefinition, Engine, HarnessId, ModelId, SessionId } from "harness-bridge";
+import type { AgentDefinition, Engine, SessionId } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
 import {
   busyUntilAborted,
-  FAKE_PI_MODEL,
   fakePiNativeCommand,
   fakePiPrompt,
   reply,
   writeFileToolCall,
 } from "../support/fakePi";
+import { createFakeSession } from "../support/piSessions";
 
 const execFileAsync = promisify(execFile);
-const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TEST_TIMEOUT_MS = 30_000;
 
@@ -46,7 +42,6 @@ afterAll(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-/** A fresh folder below `root` with a `.git` directory. */
 async function newRepository(): Promise<string> {
   const repository = await mkdtemp(join(root, "repository-"));
   await mkdir(join(repository, ".git"));
@@ -54,10 +49,10 @@ async function newRepository(): Promise<string> {
 }
 
 async function newSession(on: Engine, workspace: string): Promise<SessionId> {
-  return (await on.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace })).id;
+  return createFakeSession(on, { agent: AGENT, workspace });
 }
 
-/** Whether a turn of `session` that writes `path` leaves the file there; each call needs a path of its own. */
+// Each call needs a path of its own.
 async function canWrite(session: SessionId, path: string): Promise<boolean> {
   const text = fakePiPrompt(writeFileToolCall(path, "written"), reply("done"));
   await engine.awaitTurn(await engine.send(session, { message: [{ type: "text", text }] }));
@@ -115,7 +110,6 @@ test(
   TEST_TIMEOUT_MS,
 );
 
-/** The pid of the bwrap that runs `session`'s Pi: the process the service started. */
 async function bubblewrapPidOf(session: SessionId): Promise<number> {
   const { stdout } = await execFileAsync("pgrep", ["-f", `^bwrap .*${session}`]);
   return Number(stdout.trim());
@@ -137,7 +131,6 @@ test(
   TEST_TIMEOUT_MS,
 );
 
-/** Runs `work` with an engine whose service finds `env` but no `bwrap` on its `PATH`. */
 async function withEngineLackingBubblewrap(work: (engine: Engine) => Promise<void>): Promise<void> {
   const programs = join(root, "programs");
   await mkdir(programs);
