@@ -72,6 +72,7 @@ import { findBrainstorm, lookBrainstorm, sessionsOf, stoppedStores, storesOfPlan
 import { supervisorOf } from "./plan-supervisors.ts";
 import { hasEverLanded, planStandings, planStoreWaves, type PlanStanding } from "./plan-standing.ts";
 import { approvedSpecifications, elsewhereWithWave, goalUpstreams, holdingDeclaration, repositoriesOf, requireStartable, type GoalUpstreams, storeOf, storeTarget, waveDependencies, type ApprovedPlan, type ApprovedSpecification } from "./plan-startable.ts";
+import { noteFailureOnce } from "./plan-notes.ts";
 import { readPlanState, runDir } from "./plan-state.ts";
 import { createPlanStore, landingLockPath, lastEndedWave, specificationMarkdown, specificationRepo, unfinishedLanding, wavePlanSteps, WAVE_PLAN_STEPS } from "./plan-store.ts";
 
@@ -544,10 +545,8 @@ async function noteStuckPlan(planName: string, specifications: ApprovedSpecifica
   const title = `the plan ${planName} is stuck: ${waiting.map((specification) => specification.id).join(", ")} can get no wave`;
   const advice = "Nothing of the plan runs: retry or replace what they wait for, or change their links.";
   const text = `${title}. ${rows.map((row) => `${row.label} ${row.text}`).join(". ")}. ${advice}`;
-  const isNoted = lastEnded.events.some((event) => event.kind === "note" && event.by === "plan_failed" && event.text === text);
-  if (isNoted) return;
   const noteCard = card("plan", "attention", title, { rows: [{ label: "plan", text: planName }, ...rows], text: advice });
-  await noteToSupervisor(lastEnded.fold.id, text, null, "plan_failed", noteCard);
+  await noteFailureOnce([lastEnded], text, "", noteCard);
 }
 
 /** The plan name a written plan or specification item belongs to; undefined for any other record or a purge. */

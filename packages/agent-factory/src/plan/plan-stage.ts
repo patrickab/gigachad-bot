@@ -24,13 +24,14 @@ import { startApprovedPlan } from "./plan-approval.ts";
 import { pokeDuePlans } from "./plan-due.ts";
 import type { PlanState } from "../answers.ts";
 import { readPlanState } from "./plan-state.ts";
-import { errorText, FactoryError, oneLine } from "../base/util.ts";
+import { errorText } from "../base/util.ts";
 import { upstreamsHolding } from "../wave-graph/upstreams.ts";
 import { planUpstreams } from "../wave/wave-links.ts";
 import { waveFinal, type WaveFold } from "../wave/wave-record.ts";
 import { noteToSupervisor, planNameOf, readWave } from "../wave/wave-store.ts";
 import { targetMoved } from "../central-worktree/central.ts";
 import type { LandPlanStore, PlanLanding } from "./plan-landing.ts";
+import { landingFailureText, noteFailureOnce } from "./plan-notes.ts";
 
 /**
  * Runs the plan's approval first, so a dependent it declares keeps the plan open; a failed approval is noted and the
@@ -108,12 +109,6 @@ async function landPlanStores(plan: PlanState, fold: WaveFold, landPlanStore: La
   return false;
 }
 
-/** The note of a store's failed landing; the message of an error that is not the factory's own, e.g. git's, on one line. */
-function landingFailureText({ plan, repo }: PlanState, error: unknown): string {
-  const reason = error instanceof FactoryError ? error.message : oneLine(errorText(error));
-  return `plan ${planNameOf(plan)}: plans.finish of ${plan} (repository ${repo}) did not land, the stores after it wait: ${reason}`;
-}
-
 /**
  * Finishes the interrupted landing of `store`, if it has one; false when that failed. The due plans'
  * sweep tries again every few minutes, so the same failure is noted once.
@@ -125,10 +120,7 @@ async function finishInterruptedLanding(store: string, fold: WaveFold, landPlanS
     await landPlanStore(store, { origin: fold.origin ?? undefined, env: undefined });
     return true;
   } catch (error) {
-    const text = landingFailureText(state, error);
-    const { events } = await readWave(fold.id);
-    const isNoted = events.some((event) => event.kind === "note" && event.text === text);
-    if (!isNoted) await noteToSupervisor(fold.id, text, null, "plan_failed");
+    await noteFailureOnce([await readWave(fold.id)], landingFailureText(state, error));
     return false;
   }
 }

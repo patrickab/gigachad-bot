@@ -59,6 +59,7 @@ import { appendPlanEvent, clearLandingIntent, readPlanState, writeLandingIntent,
 import { declareConflictWave, fixWaveOrigin, fixWavesOf, withNextFixTag, type FixWave } from "./plan-fix-waves.ts";
 import { isLandedWith, isPlanSetAside, landingLockPath, lastEndedWave, manualTargetMergeText, mergedGoals, newlyCoveredWaves, planCentral, planConflictOf, planSpecifications, primaryRepo, syncConflictText, unfinishedLanding, WAVE_PLAN_STEPS, wavesOfPlan } from "./plan-store.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
+import { isNoted, noteFailureOnce } from "./plan-notes.ts";
 import { pokeDuePlans } from "./plan-due.ts";
 import { landedCommits } from "./sync-facts.ts";
 import { appendOwnerNotes, ownerNotesPath, waveOwnerNotes } from "./owner-notes.ts";
@@ -292,16 +293,12 @@ async function finishLanding(plan: PlanState, waves: WaveFile[], landing: Landin
 async function waitOnCheckout(plan: PlanState, waves: WaveFile[], tip: string, files: string[]): Promise<PlanLanding> {
   const { branch, target } = plan;
   const waiting = `plan ${plan.plan} waits to land ${branch} at ${tip} on ${target}`;
-  const wave = lastEndedWave(waves);
-  const isUnreported = wave !== undefined && !wave.events.some((event) => event.kind === "note" && event.text.startsWith(waiting));
-  if (isUnreported) {
-    const text = [
-      `${waiting}: the uncommitted changes of ${target}'s checkout (in ${await primaryRepo(plan.repo)} or a worktree of it) collide with it on ${files.join(", ")}; nothing moved, the checkout is as it was.`,
-      "If a factory record of yours (a task, wave or plan) names these files, commit or remove the changes yourself; else they are the owner's: ask the owner to commit, stash or drop them.",
-      "The plan lands by itself once they are gone.",
-    ].join(" ");
-    await noteToSupervisor(wave.declaration.id, text, null, "plan_failed");
-  }
+  const advice = [
+    `: the uncommitted changes of ${target}'s checkout (in ${await primaryRepo(plan.repo)} or a worktree of it) collide with it on ${files.join(", ")}; nothing moved, the checkout is as it was.`,
+    "If a factory record of yours (a task, wave or plan) names these files, commit or remove the changes yourself; else they are the owner's: ask the owner to commit, stash or drop them.",
+    "The plan lands by itself once they are gone.",
+  ].join(" ");
+  await noteFailureOnce(waves, waiting, advice);
   return { plan: plan.plan, branch, target, commit: tip, checkoutCollides: files };
 }
 
@@ -497,8 +494,7 @@ async function reportLanding(plan: PlanState, waves: WaveFile[], landed: Landing
     () => ({ appended: covered.flatMap(waveOwnerNotes).length, failure: "" }),
     (error: unknown) => ({ appended: 0, failure: `; writing its owner notes failed: ${errorText(error)}` }),
   );
-  const isNoted = waves.some(({ events }) => events.some((event) => event.kind === "note" && event.text.startsWith(landing)));
-  if (wave !== undefined && !isNoted) {
+  if (wave !== undefined && !isNoted(waves, { by: "plan", beginning: landing })) {
     const scope = { waves: covered.map((candidate) => candidate.declaration.id), ownerNotes: ownerNotes.appended };
     const landingCard = await planCard(plan.plan, scope).catch((error: unknown) => card("plan", "quiet", landing, { text: `summary failed: ${errorText(error)}` }));
     const renderFailure = landed.renderError === null ? "" : `; ${landed.renderError}`;

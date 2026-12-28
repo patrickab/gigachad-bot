@@ -21,8 +21,9 @@ import * as architect from "./architect.ts";
 import { appendArchitectEvent, architectJob, MAX_CUT_OFF_TURNS } from "./architect.ts";
 import { lookBrainstorm, openBrainstorm } from "./brainstorm.ts";
 import { startDuePlans } from "./plan-due.ts";
+import { landFinishedPlan } from "./plan-stage.ts";
 import { planStandings, planStoreWaves } from "./plan-standing.ts";
-import { appendPlanEvent, writeLandingIntent } from "./plan-state.ts";
+import { appendPlanEvent, readPlanState, writeLandingIntent } from "./plan-state.ts";
 import { createPlanStore, landingLockPath } from "./plan-store.ts";
 
 const test = useWaveFixture();
@@ -396,7 +397,6 @@ test("a finished plan whose landing died is woken, one that is worked on, failed
   const failed = await finishedPlan("failed");
   await appendPlanEvent(failed.store, { kind: "landing_failed", reason: "the gate is red" });
   const noted = await finishedPlan("noted");
-  await waveStore.noteToSupervisor(noted.waveId, `plan noted: plans.finish of ${noted.store} (repository ${repo}) did not land`, null, "plan_failed");
   const building = await finishedPlan("building");
   const openWave = crypto.randomUUID();
   await createWave(declaration(openWave, { repo, plan: building.store, tag: "building/open", specifications: [] }));
@@ -404,6 +404,11 @@ test("a finished plan whose landing died is woken, one that is worked on, failed
 
   const pokeWave = spyOn(waveStore, "pokeWave").mockResolvedValue(true);
   try {
+    // A failure the plan's log does not hold: the note alone tells of it.
+    await landFinishedPlan((await readWave(noted.waveId)).fold, () => Promise.reject(new Error("git failed")));
+    expect((await readPlanState(noted.store))!.landingFailure).toBeNull();
+    expect(await ownerNotes(noted.waveId)).toEqual([expect.stringContaining("git failed")]);
+    pokeWave.mockClear();
     await startDuePlans(repo, {});
     expect(pokeWave.mock.calls.map(([waveId]) => waveId)).toEqual([leftUnlanded.waveId]);
 
