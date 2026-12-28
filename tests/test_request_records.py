@@ -86,6 +86,14 @@ async def item_socket(websocket: WebSocket, item_id: str) -> None:
     await websocket.close()
 
 
+@items.websocket("/{item_id}/ws-type-last")
+async def type_last_socket(websocket: WebSocket, item_id: str) -> None:
+    await websocket.accept()
+    await websocket.send_json({"data": "a", "type": "small"})
+    await websocket.send_json({"data": "a" * request_records.MAX_PARSED_MESSAGE_CHARACTERS, "type": "large"})
+    await websocket.close()
+
+
 @pytest.fixture
 def read_records(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[ReadRecords]:
     """Record into a folder of the test, and stop to read what was recorded."""
@@ -266,6 +274,17 @@ def test_socket_messages_are_summed_per_type(client: TestClient, read_records: R
     route = "/api/items/{item_id}/ws"
     assert counts == {f"{route} changed": 2, f"{route} other": 3, f"{route} binary": 1}
     assert (sizes[f"{route} changed"], sizes[f"{route} binary"]) == (received_bytes, 5)
+
+
+def test_a_type_that_does_not_lead_is_read_only_from_a_small_message(
+    client: TestClient, read_records: ReadRecords
+) -> None:
+    with client.websocket_connect("/api/items/alice/ws-type-last") as socket:
+        for _ in range(2):
+            socket.receive_text()
+
+    route = "/api/items/{item_id}/ws-type-last"
+    assert {entry["name"] for entry in read_records()} == {f"{route} small", f"{route} other"}
 
 
 def test_a_block_shorter_than_a_stall_shows_in_the_loop_sample(

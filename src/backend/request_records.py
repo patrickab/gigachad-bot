@@ -20,7 +20,7 @@ from starlette.requests import ClientDisconnect
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from lib.foundation.background import repeat
-from lib.foundation.perf import Action, Outcome, action, record, tally
+from lib.foundation.perf import Action, Outcome, action, is_recording, record, tally
 from lib.foundation.process_owner import owned_environment
 
 PROCESS_NAME = "backend"
@@ -28,6 +28,8 @@ TRACE_HEADER = "x-trace-id"
 PAGE_HEADER = "x-page"
 NO_ROUTE = "(no route)"
 UNNAMED_MESSAGE = "other"
+# Parsing for the type holds up the event loop, about 28 ms per MB of plot data
+MAX_PARSED_MESSAGE_CHARACTERS = 64 * 1024
 # `-` stands for no size class
 _PAGE = re.compile(
     r"(?P<cause>user|background);"
@@ -164,7 +166,8 @@ def _outcome(status: int) -> Outcome:
 
 
 def _route_template(scope: Scope) -> str:
-    """The matched route's path with its parameters' names. `scope["route"]` alone lacks the prefix of an included router."""
+    """The matched route's path with its parameters' names."""
+    # `scope["route"]` alone lacks the prefix of an included router
     included = scope["fastapi"].get("effective_route_context")
     route = getattr(included, "starlette_route", None) or included or scope.get("route")
     return getattr(route, "path_format", NO_ROUTE)
@@ -173,7 +176,7 @@ def _route_template(scope: Scope) -> str:
 def _recording_socket_send(scope: Scope, send: Send) -> Send:
     async def send_recorded(message: Message) -> None:
         await send(message)
-        if message["type"] == "websocket.send":
+        if message["type"] == "websocket.send" and is_recording():
             message_type, byte_count = _describe_socket_message(message)
             tally("ws.sent", f"{_route_template(scope)} {message_type}", byte_count)
 
@@ -190,10 +193,15 @@ def _describe_socket_message(message: Message) -> tuple[str, int]:
 
 
 def _message_type(text: str) -> str:
-    """The `type` of a JSON object, `UNNAMED_MESSAGE` when it has none that is a plain name."""
+    """The `type` of a JSON object, `UNNAMED_MESSAGE` when it has none that is a plain name.
+
+    A text longer than `MAX_PARSED_MESSAGE_CHARACTERS` is `UNNAMED_MESSAGE` too, unless its type leads.
+    """
     # Most messages lead with their type, which spares parsing them
     if leading := _LEADING_MESSAGE_TYPE.match(text):
         return leading[1]
+    if len(text) > MAX_PARSED_MESSAGE_CHARACTERS:
+        return UNNAMED_MESSAGE
     try:
         message = json.loads(text)
     except (ValueError, RecursionError):  # relayed messages may hold anything
@@ -238,7 +246,6 @@ async def compact_forever() -> None:
 
 
 async def export_factory_figures_forever() -> None:
-    """Bring the stored factory figures up to date, now and then regularly."""
     await repeat(
         partial(_run_low_priority, FACTORY_EXPORT_MODULE),
         FACTORY_EXPORT_INTERVAL_SECONDS,
