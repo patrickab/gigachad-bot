@@ -189,29 +189,24 @@ async function pointAnswers(view: WaveView, key: string): Promise<Map<string, Fi
 }
 
 /**
- * Each done minors task of the wave settles the points it was given that are still open: one it answered `fixed`
- * closes, any other stays open, with the reason of its answer (`pointAnswers`) as its why. Points no minors task of the
- * wave was given stay as they are.
+ * Settles each still open point a done minors task of the wave was given, by the last answer such a task gave to it:
+ * `fixed` closes it, any other stays open with the answer's reason as its why. Points none was given stay as they are.
  */
 async function settleMinorPoints(store: string, view: WaveView, events: readonly WaveEvent[]): Promise<Pick<PointsSummary, "fixed" | "left">> {
   const settled = { fixed: 0, left: 0 };
   const done = doneMinorsTasks(view, events);
   const storeItems = done.length === 0 ? null : await storePointItems(store);
   if (storeItems === null) return settled;
-  const openItems = new Map(storeItems.items.filter((item) => item.state === "open").map((item) => [item.key, item]));
-  for (const task of done) {
-    const answers = await pointAnswers(view, task.key);
-    for (const id of task.points) {
-      const item = openItems.get(id);
-      if (item === undefined) continue;
-      // A point given to two done tasks settles once: its record's seq moves with the edit.
-      openItems.delete(id);
-      const answer = answers.get(id);
-      const isFixed = answer?.answer === "fixed";
-      if (answer !== undefined) await storeItems.brainstorm.logs.point.edit(item.id, isFixed ? { state: "closed" } : { why: answer.reason }, "factory", item.seq);
-      if (isFixed) settled.fixed++;
-      else settled.left++;
-    }
+  const givenIds = new Set(done.flatMap((task) => task.points));
+  const givenOpenItems = storeItems.items.filter((item) => item.state === "open" && givenIds.has(item.key));
+  const answersByTask = await Promise.all(done.map((task) => pointAnswers(view, task.key)));
+  const lastAnswers = new Map(answersByTask.flatMap((answers) => [...answers]));
+  for (const item of givenOpenItems) {
+    const answer = lastAnswers.get(item.key);
+    const isFixed = answer?.answer === "fixed";
+    if (answer !== undefined) await storeItems.brainstorm.logs.point.edit(item.id, isFixed ? { state: "closed" } : { why: answer.reason }, "factory", item.seq);
+    if (isFixed) settled.fixed++;
+    else settled.left++;
   }
   return settled;
 }
