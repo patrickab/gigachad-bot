@@ -1,6 +1,6 @@
 # `src/lib/foundation/heavy_jobs.py`
 
-Runs PDF parsing and deep research as separate processes in their own Python environment.
+Runs PDF parsing as separate processes in their own Python environment.
 
 Consumes:
 - The programs in `src/heavy_jobs/` and its uv environment
@@ -10,6 +10,7 @@ Provides:
 
 Facts:
 - The environment of the main checkout is used when this checkout has none
+- A missing or outdated environment raises an error with the install command; nothing installs it here
 
 ## Directory
 

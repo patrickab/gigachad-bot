@@ -2,7 +2,7 @@
 
 Small helpers without knowledge of the app: running git, locks, safe file writes, text merging, child processes.
 
-The backend and its other libraries share these modules, so that rules such as how git is run, how a file is replaced or how a failed request to another service is reported and its answer checked have one home. The base classes of the models of other services' answers lie there too. PDF parsing, whose libraries have an environment of their own, is started from here as a process (`heavy_jobs.py`); a missing or outdated environment is refused with the command that installs it. The app also reaches the recorder of performance measurements from here (`perf.py`), whose code lies in `perf/` at the repository's root.
+The backend and its other libraries share these modules, so that rules such as how git is run, how a file is replaced or how a failed request to another service is reported and its answer checked have one home. PDF parsing, whose libraries have an environment of their own, is started from here as a process (`heavy_jobs.py`); a missing or outdated environment is refused with the command that installs it. The app also reaches the recorder of performance measurements from here (`perf.py`), whose code lies in `perf/` at the repository's root.
 
 ## Boundaries
 
@@ -25,10 +25,10 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`background.py`](foundation/background.py.md)             | Periodic background work of the backend: how a job repeats, and how all jobs start and stop together. |
 | [`clock.py`](foundation/clock.py.md)                       | Gives the current UTC time as an ISO 8601 text. |
 | [`cron.py`](foundation/cron.py.md)                         | Five-field cron expressions (minute, hour, day of month, month, day of week) as slots on the clocks of a timezone. |
-| [`file_lock.py`](foundation/file_lock.py.md)               | Named locks that hold across processes, for work the backend's several workers must not do at once. |
+| [`file_lock.py`](foundation/file_lock.py.md)               | Locks that hold across processes, for work the backend's several workers must not do at once. |
 | [`git.py`](foundation/git.py.md)                           | The common way to run git commands, with a timeout and one error type, and to snapshot a folder's files as a tree. |
 | [`git_worktree.py`](foundation/git_worktree.py.md)         | Manages git clones and their worktrees: clone, list, create, remove, and delete branches. |
-| [`heavy_jobs.py`](foundation/heavy_jobs.py.md)             | Runs PDF parsing and deep research as separate processes in their own Python environment. |
+| [`heavy_jobs.py`](foundation/heavy_jobs.py.md)             | Runs PDF parsing as separate processes in their own Python environment. |
 | [`json_io.py`](foundation/json_io.py.md)                   | Defines how the app writes and parses its stored JSON documents. |
 | [`llm_json.py`](foundation/llm_json.py.md)                 | Pulls the JSON object out of a model's answer that wraps it in code fences or prose. |
 | [`machine_settings.py`](foundation/machine_settings.py.md) | This machine's settings for Python code: the values of `packages/machine-settings`, asked through its shell reader. |
