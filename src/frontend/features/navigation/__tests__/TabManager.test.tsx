@@ -2,7 +2,7 @@
 // file no tab holds any more is announced once. Which tab the app's chrome sees and acts on. And which performance records
 // opening something starts.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { createRef, useContext } from "react"
+import { createRef, StrictMode, useContext } from "react"
 import { act, cleanup, render } from "@testing-library/react"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { TabStripContext, filesOfTabs, nextTab, type TabStripValue } from "@/features/navigation/tabs"
@@ -100,6 +100,29 @@ describe("a file closed in its tab", () => {
     act(() => announceFileRemoval(doc.path))
     expect(manager.current!.getTabs()).toHaveLength(1)
     expect(probe.tab!.tab.id).not.toBe(id)
+  })
+})
+
+describe("what waits for the restored tabs", () => {
+  const saved = [notebookTab(), nextTab()]
+
+  it.each<[string, Tab[]]>([["stored tabs", saved], ["no stored tabs", []]])("runs once and acts on them, with %s", (_case, stored) => {
+    sessionStorage.clear()
+    if (stored.length > 0) sessionStorage.setItem("gigachad:tabs", JSON.stringify({ tabs: stored, activeId: stored[1].id }))
+    const manager = createRef<TabManagerHandle>()
+    const idsWhenRestored: string[][] = []
+    const onTabsRestored = () => {
+      idsWhenRestored.push(manager.current!.getTabs().map(({ id }) => id))
+      manager.current!.showItem(doc)
+    }
+    const tabManager = () => <StrictMode><TabManager ref={manager} onTabsRestored={onTabsRestored}>{null}</TabManager></StrictMode>
+    const { rerender } = render(tabManager())
+    rerender(tabManager())
+    const tabs = manager.current!.getTabs()
+    expect(idsWhenRestored).toEqual([tabs.map(({ id }) => id)])
+    if (stored.length > 0) expect(tabs.map(({ id }) => id)).toEqual(stored.map(({ id }) => id))
+    expect(tabs.filter(({ workspaceItem }) => workspaceItem?.path === doc.path)).toHaveLength(1)
+    expect(tabs.at(-1)!.workspaceItem).toEqual(doc)
   })
 })
 

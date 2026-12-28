@@ -208,21 +208,16 @@ export function AppShell() {
   }, [openNewTab])
 
   // A link into the app names its chat or workspace item in `?open=`, opened once at startup.
-  const openFromLink = useEffectEvent(() => {
+  const openFromLink = () => {
     const target = parseOpenParam(window.location.search)
     if (!target) return
     window.history.replaceState(window.history.state, "", withoutOpenParam(new URL(window.location.href)))
     if (target.kind === "chat") handleOpenChat(target.historyFile)
     else tabManagerRef.current?.showItem(target.item)
-  })
-  // A tick later: until then the tab manager's handle still holds the placeholder tab, not the tabs restored after a reload
-  useEffect(() => {
-    const timer = setTimeout(() => openFromLink())
-    return () => clearTimeout(timer)
-  }, [])
+  }
 
   // Another host's composer switched here: its draft goes on in the same project, or in a new chat where this host lacks it
-  const openHandoff = useEffectEvent(async () => {
+  const openHandoff = async () => {
     const handoff = takeHostHandoff()
     if (!handoff) return
     const tab = nextTab(settings.tabDefaults)
@@ -233,8 +228,12 @@ export function AppShell() {
     const repository = repositories.find(({ name }) => name === handoff.repo)
     appendComposerDraft(repository ? piDraftKey(newThreadSessionKey(repository.path)) : newChatDraftKey(tab.id), handoff.text)
     tabManagerRef.current?.openTab(repository ? { ...tab, ...showingItem(newPiItem(repository.path, null)) } : tab)
-  })
-  useEffect(() => void openHandoff(), [])
+  }
+
+  const openRequestedAtStartup = () => {
+    openFromLink()
+    void openHandoff()
+  }
 
   const handleHistoriesMoved = useCallback((moves: ReadonlyMap<string, string>) => {
     tabManagerRef.current?.relocateHistories(moves)
@@ -287,6 +286,7 @@ export function AppShell() {
             onCloseTab={closeViewsOfTab}
             busyTabs={busyTabs}
             onActiveTabChange={handleActiveTabChange}
+            onTabsRestored={openRequestedAtStartup}
             defaultConfig={settings.tabDefaults}
             chrome={(stack) => (
               <AppChrome
