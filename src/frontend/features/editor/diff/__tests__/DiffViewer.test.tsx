@@ -1,5 +1,6 @@
+// The diff view of a checkout, from its files and patches to notes and editing; the API, Neovim and the file watch are faked.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, waitFor, within } from "@testing-library/react"
 import { DiffViewer } from "@/features/editor/diff/DiffViewer"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 
@@ -59,23 +60,11 @@ beforeEach(() => {
   neovim.enabled = false
   neovim.setContent.mockReset()
   follow.files = []
-  Object.defineProperty(Range.prototype, "getBoundingClientRect", { configurable: true, value: () => ({ right: 100, bottom: 100 }) })
   api.fetchRootDiffFiles.mockReset().mockResolvedValue({ is_git_repository: true, files: [{ path: "a.txt", status: "modified", stamp: "1", added: 1, removed: 1 }, { path: "dir/b.png", status: "added", stamp: "1", added: null, removed: null }] })
   api.fetchRootFileDiff.mockReset().mockImplementation(async (_root, path) => path === "a.txt" ? { supported: true, status: "modified", patch: PATCH } : { supported: false })
   api.fetchRootDiffContent.mockReset().mockReturnValue(new Promise(() => {}))
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => { stored.set(key, value) },
-    removeItem: (key: string) => { stored.delete(key) },
-  })
 })
-afterEach(() => {
-  cleanup()
-  window.getSelection()?.removeAllRanges()
-  delete (Range.prototype as Partial<Range>).getBoundingClientRect
-  vi.unstubAllGlobals()
-})
+afterEach(() => { window.getSelection()?.removeAllRanges() })
 
 describe("DiffViewer", () => {
   it("does not report pending notes as gone from the diff of an unreadable folder", async () => {
@@ -121,9 +110,11 @@ describe("DiffViewer", () => {
 
   it("does not render the changed-files tree again while patches arrive, and still marks a selected file", async () => {
     const arrive = new Map<string, () => void>()
-    api.fetchRootFileDiff.mockImplementation((_root, path) => new Promise((resolve) => {
+    api.fetchRootFileDiff.mockImplementation((_root, path) => {
+      const { promise, resolve } = Promise.withResolvers<Awaited<ReturnType<typeof api.fetchRootFileDiff>>>()
       arrive.set(path, () => resolve({ supported: true, status: "modified", patch: PATCH.replace("+new", `+new ${path}`) }))
-    }))
+      return promise
+    })
     const view = render(<DiffViewer root="/repo" />)
     await waitFor(() => expect([...arrive.keys()]).toEqual(["a.txt", "dir/b.png"]))
     const sidebar = within(view.getByLabelText("Changed files"))

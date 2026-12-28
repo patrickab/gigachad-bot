@@ -83,9 +83,9 @@ it("follows and reads nothing while the page is hidden, and reads once when it s
 
 it("reads once more after a slow read during which reports came, so the newest list stays", async () => {
   const listing = (path: string) => ({ is_git_repository: true, files: [{ path, status: "modified" as const, stamp: "1", added: 1, removed: 1 }] })
-  let endSlowRead = () => {}
+  const slowRead = Promise.withResolvers<ReturnType<typeof listing>>()
   api.fetchRootDiffFiles
-    .mockImplementationOnce(() => new Promise((resolve) => { endSlowRead = () => resolve(listing("old.txt")) }))
+    .mockReturnValueOnce(slowRead.promise)
     .mockResolvedValue(listing("new.txt"))
   const { result, rerender } = renderHook(({ revision }) => useRootDiff("root", revision), { initialProps: { revision: 0 } })
   act(() => { watch.registered!.onChange(); watch.registered!.onSaved() })
@@ -93,7 +93,7 @@ it("reads once more after a slow read during which reports came, so the newest l
   await passTime(POLL_INTERVAL_MS)
   expect(listReads()).toBe(1)
 
-  endSlowRead()
+  slowRead.resolve(listing("old.txt"))
   await passTime(POLL_INTERVAL_MS)
   expect(listReads()).toBe(2)
   expect(result.current.changes?.files[0].path).toBe("new.txt")

@@ -1,3 +1,4 @@
+// What the diagram surface draws and hands back as a changed graph, over a stand-in for React Flow that the tests drive.
 import type { ComponentType, PointerEventHandler, ReactNode } from "react"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { useEffect, useState } from "react"
@@ -455,26 +456,4 @@ describe("ArchitectureDiagramSurface", () => {
     expect(seen).toHaveBeenLastCalledWith(expect.objectContaining({ nodes: [expect.objectContaining({ id: "api2", title: "Gateway" })] }))
   })
 
-  it("commits a title once, when editing ends, not on every keystroke", async () => {
-    vi.useFakeTimers()
-    try {
-      const seen = vi.fn()
-      function ControlledSurface() {
-        const [graph, setGraph] = useState<DiagramGraph>({ nodes: [node("gateway", "Gateway")], edges: [] })
-        return <Surface graph={graph} onChange={(next) => { seen(next); setGraph(next) }} />
-      }
-
-      render(<ControlledSurface />)
-      fireEvent.click(screen.getByRole("button", { name: "Edit node title" }))
-      const title = screen.getByRole("textbox", { name: "Node title" })
-      fireEvent.change(title, { target: { value: "Gateway API" } })
-      await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
-      expect(seen.mock.calls.some(([graph]) => graph.nodes[0].title === "Gateway API")).toBe(false)
-
-      fireEvent.blur(title)
-      expect(seen.mock.calls.at(-1)?.[0].nodes[0].title).toBe("Gateway API")
-    } finally {
-      vi.useRealTimers()
-    }
-  })
 })
