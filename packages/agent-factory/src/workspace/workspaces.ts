@@ -29,7 +29,7 @@ import { defaultBranch } from "harness-bridge";
 import type { Static } from "harness-bridge/schema";
 import type { workspaceTargetsSchema } from "../answer-schemas.ts";
 import { WORKSPACE_ACTIONS, type WorkspaceActionName, type WorkspaceState, type WorkspaceView } from "../answers.ts";
-import { git } from "../base/git.ts";
+import { git, sharedCommit } from "../base/git.ts";
 import { lockHeld, withLock } from "../base/lock.ts";
 import { loadTaskFiles } from "../base/config.ts";
 import { type Exec, runCommand } from "../base/run.ts";
@@ -223,15 +223,17 @@ async function fullRunView({ id, state, fullRun }: WorkspaceRecord): Promise<Ful
 
 /**
  * Where the branch stands on its target. Without one of the two it has no base and is behind by nothing: a release deletes
- * a branch its target holds, and anyone may delete a picked target.
+ * a branch its target holds, and anyone may delete a picked target. A target whose history was rewritten leaves no base
+ * either, but the branch is behind by all of it: its host then syncs it and passes on to the agent why that is refused (`requireSharedHistory`).
  */
 async function branchPosition({ repo, branch, target }: WorkspaceRecord): Promise<{ base: string; behind: number }> {
   // The tip read once: a release may delete the branch between two reads.
   const tip = await runCommand(["git", "rev-parse", "--verify", "--quiet", `refs/heads/${branch}`], { cwd: repo, maxStdoutChars: COMMIT_MAX_CHARS });
   if (tip.exitCode !== 0 || !(await localBranchExists(repo, target))) return { base: "", behind: 0 };
-  const base = await git(runCommand, repo, ["merge-base", tip.stdout.trim(), `refs/heads/${target}`]);
-  const behind = Number(await git(runCommand, repo, ["rev-list", "--count", `${base}..refs/heads/${target}`]));
-  return { base, behind };
+  const commit = tip.stdout.trim();
+  const base = await sharedCommit(runCommand, repo, commit, `refs/heads/${target}`);
+  const behind = Number(await git(runCommand, repo, ["rev-list", "--count", `${base ?? commit}..refs/heads/${target}`]));
+  return { base: base ?? "", behind };
 }
 
 export type WorkspaceTargets = Static<typeof workspaceTargetsSchema>;
@@ -271,10 +273,19 @@ async function branchesWithFactoryFile(repo: string, branches: string[]): Promis
   return branches.filter((_, index) => types[index] === "blob");
 }
 
-/** Refuses a workspace whose target branch was deleted since it opened: nothing to review against or land on. */
-export async function requireTargetBranch({ id, repo, branch, target }: WorkspaceRecord): Promise<void> {
-  if (await localBranchExists(repo, target)) return;
+/** Refuses a workspace whose target branch was deleted or rewritten since it opened: nothing to review against or land on. */
+export async function requireTargetBranch(record: WorkspaceRecord): Promise<void> {
+  const { id, repo, branch, target } = record;
+  if (await localBranchExists(repo, target)) return requireSharedHistory(record);
   throw new FactoryError("refused", `the target branch ${target} of workspace ${short(id)} is gone from ${repo}: create it again (git branch ${target} <commit>), the work stays on ${branch}`);
+}
+
+/** Refuses a workspace whose branch shares no commit with its existing target: the target's history was rewritten. */
+export async function requireSharedHistory({ id, repo, path, branch, target }: WorkspaceRecord): Promise<void> {
+  if ((await sharedCommit(runCommand, repo, `refs/heads/${branch}`, `refs/heads/${target}`)) !== null) return;
+  const repair = `commit open work, then run in ${path ?? repo}: git rebase --onto ${target} <last commit of the old ${target} it holds>`;
+  const message = `the branch ${branch} of workspace ${short(id)} shares no commit with its target ${target}, whose history was rewritten. To move its own commits over, ${repair}`;
+  throw new FactoryError("refused", message, { unrelatedHistory: true });
 }
 
 async function requireRegistered(repo: string): Promise<void> {

@@ -52,6 +52,7 @@ Facts:
 - [`src/lib/previews/preview_cleanup.py`](../previews/preview_cleanup.py.md)
 - [`src/lib/threads/review_translations.py`](../threads/review_translations.py.md)
 - [`src/lib/threads/spare_threads.py`](../threads/spare_threads.py.md)
+- [`src/lib/threads/thread_sends.py`](../threads/thread_sends.py.md)
 - [`src/lib/threads/thread_workspaces.py`](../threads/thread_workspaces.py.md)
 - [`src/lib/threads/workspace_follow_ups.py`](../threads/workspace_follow_ups.py.md)
 - [`src/lib/threads/workspace_reviews.py`](../threads/workspace_reviews.py.md)
@@ -60,17 +61,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkspaceConflict`](#interface-WorkspaceConflict) | class | ×3 | ×7 | The files that conflict with the workspace's target branch, as the browser gets them. | `src/lib/factory_client/factory_workspaces.py:87-91` |
-| [`WorkspaceReview`](#interface-WorkspaceReview) | class | ×3 | ×9 | The workspace's review: running, or done with its verdict and findings. | `src/lib/factory_client/factory_workspaces.py:137-169` |
-| [`FactoryBusy`](#interface-FactoryBusy) | class | ×2 | ×3 | No free slot, or a session's turn still holds the workspace. | `src/lib/factory_client/factory_workspaces.py:83-84` |
+| [`WorkspaceConflict`](#interface-WorkspaceConflict) | class | ×3 | ×7 | The files that conflict with the workspace's target branch, as the browser gets them. | `src/lib/factory_client/factory_workspaces.py:91-95` |
+| [`WorkspaceReview`](#interface-WorkspaceReview) | class | ×3 | ×9 | The workspace's review: running, or done with its verdict and findings. | `src/lib/factory_client/factory_workspaces.py:141-173` |
+| [`FactoryBusy`](#interface-FactoryBusy) | class | ×2 | ×3 | No free slot, or a session's turn still holds the workspace. | `src/lib/factory_client/factory_workspaces.py:87-88` |
 | [`LANDABLE_STATES`](#interface-LANDABLE_STATES) | constant | ×2 | ×2 |  | `src/lib/factory_client/factory_workspaces.py:42` |
 | [`UnknownToFactory`](#interface-UnknownToFactory) | class | ×2 | ×5 | The factory knows no such repository, target branch or workspace. | `src/lib/factory_client/factory_workspaces.py:75-76` |
-| [`WorkspaceFinding`](#interface-WorkspaceFinding) | class | ×2 | ×14 | A finding of a workspace's review; `file` is empty when an older factory's line named none. | `src/lib/factory_client/factory_workspaces.py:113-134` |
-| [`WorkspaceLanding`](#interface-WorkspaceLanding) | class | ×2 | ×3 | The outcome of the workspace's last landing as one flat object; `detail` of a successful one says what stayed on the… | `src/lib/factory_client/factory_workspaces.py:94-110` |
+| [`WorkspaceFinding`](#interface-WorkspaceFinding) | class | ×2 | ×14 | A finding of a workspace's review; `file` is empty when an older factory's line named none. | `src/lib/factory_client/factory_workspaces.py:117-138` |
+| [`WorkspaceLanding`](#interface-WorkspaceLanding) | class | ×2 | ×3 | The outcome of the workspace's last landing as one flat object; `detail` of a successful one says what stayed on the… | `src/lib/factory_client/factory_workspaces.py:98-114` |
 | [`ENDED_STATES`](#interface-ENDED_STATES) | constant | ×1 | ×1 |  | `src/lib/factory_client/factory_workspaces.py:38` |
 | [`NoWorktreeHere`](#interface-NoWorktreeHere) | class | ×1 | ×2 | The repository's sessions work in its main checkout: no committed `factory.yaml`, or one with `worktree: false`. | `src/lib/factory_client/factory_workspaces.py:79-80` |
 | [`SEVERITIES`](#interface-SEVERITIES) | constant | ×1 | ×1 |  | `src/lib/factory_client/factory_workspaces.py:53` |
 | [`SYNCABLE_STATES`](#interface-SYNCABLE_STATES) | constant | ×1 | ×1 |  | `src/lib/factory_client/factory_workspaces.py:41` |
+| [`UnrelatedHistory`](#interface-UnrelatedHistory) | class | ×1 | ×1 | The workspace's branch shares no commit with its target, whose history was rewritten; the message says how to move it. | `src/lib/factory_client/factory_workspaces.py:83-84` |
 | [`WORKING_STATES`](#interface-WORKING_STATES) | constant | ×1 | ×1 |  | `src/lib/factory_client/factory_workspaces.py:39` |
 | [`WorkspaceTargets`](generated_models.py.md#interface-WorkspaceTargets) | re-export | ×1 | ×1 | from src/lib/factory_client/generated_models.py | `src/lib/factory_client/factory_workspaces.py:34` |
 | [`is_rejecting`](#interface-is_rejecting) | function | ×1 | ×1 | Whether a finding of *severity* rejects the work; only the lowest does not. | `src/lib/factory_client/factory_workspaces.py:70-72` |
@@ -79,24 +81,24 @@ Facts:
 | [`MAX_REMEMBERED_WORKSPACES`](#interface-MAX_REMEMBERED_WORKSPACES) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_workspaces.py:48` |
 | [`RECORDED_FIELDS`](#interface-RECORDED_FIELDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_workspaces.py:50` |
 | [`UNANSWERED_FIELDS`](#interface-UNANSWERED_FIELDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_workspaces.py:52` |
-| [`commit_message_command`](#interface-commit_message_command) | function | ×0 | ×0 | The shell command with which an agent stores the message its landing commits. | `src/lib/factory_client/factory_workspaces.py:260-262` |
-| [`gate_progress`](#interface-gate_progress) | function | ×0 | ×0 | How far the gates of *workspace*'s landing or full run are; None while neither runs or nothing is known. | `src/lib/factory_client/factory_workspaces.py:306-321` |
-| [`get_workspace`](#interface-get_workspace) | function | ×0 | ×0 | The workspace as it is now; callers must not change the answer, which others share. | `src/lib/factory_client/factory_workspaces.py:291-303` |
-| [`land_workspace`](#interface-land_workspace) | function | ×0 | ×0 | Start the landing; `FactoryBusy`, with nothing changed, while a session's turn runs in the worktree. | `src/lib/factory_client/factory_workspaces.py:240-243` |
-| [`list_targets`](#interface-list_targets) | function | ×0 | ×0 |  | `src/lib/factory_client/factory_workspaces.py:184-185` |
-| [`list_workspaces`](#interface-list_workspaces) | function | ×0 | ×0 | Every workspace that has not ended. | `src/lib/factory_client/factory_workspaces.py:204-206` |
-| [`open_workspace`](#interface-open_workspace) | function | ×0 | ×0 | Open a workspace on *target*, else the default branch, going on with the ended workspace *earlier_id* if given. | `src/lib/factory_client/factory_workspaces.py:188-201` |
+| [`commit_message_command`](#interface-commit_message_command) | function | ×0 | ×0 | The shell command with which an agent stores the message its landing commits. | `src/lib/factory_client/factory_workspaces.py:264-266` |
+| [`gate_progress`](#interface-gate_progress) | function | ×0 | ×0 | How far the gates of *workspace*'s landing or full run are; None while neither runs or nothing is known. | `src/lib/factory_client/factory_workspaces.py:310-325` |
+| [`get_workspace`](#interface-get_workspace) | function | ×0 | ×0 | The workspace as it is now; callers must not change the answer, which others share. | `src/lib/factory_client/factory_workspaces.py:295-307` |
+| [`land_workspace`](#interface-land_workspace) | function | ×0 | ×0 | Start the landing; `FactoryBusy`, with nothing changed, while a session's turn runs in the worktree. | `src/lib/factory_client/factory_workspaces.py:244-247` |
+| [`list_targets`](#interface-list_targets) | function | ×0 | ×0 |  | `src/lib/factory_client/factory_workspaces.py:188-189` |
+| [`list_workspaces`](#interface-list_workspaces) | function | ×0 | ×0 | Every workspace that has not ended. | `src/lib/factory_client/factory_workspaces.py:208-210` |
+| [`open_workspace`](#interface-open_workspace) | function | ×0 | ×0 | Open a workspace on *target*, else the default branch, going on with the ended workspace *earlier_id* if given. | `src/lib/factory_client/factory_workspaces.py:192-205` |
 | [`read_severity`](#interface-read_severity) | function | ×0 | ×0 | The severity of a stored or received *name*, an older one included; `ValueError` for one that never was a severity. | `src/lib/factory_client/factory_workspaces.py:60-67` |
-| [`release_workspace`](#interface-release_workspace) | function | ×0 | ×0 | End the workspace; its work stays on its branch. | `src/lib/factory_client/factory_workspaces.py:250-252` |
-| [`rename_workspace`](#interface-rename_workspace) | function | ×0 | ×0 |  | `src/lib/factory_client/factory_workspaces.py:246-247` |
-| [`report_moved_target`](#interface-report_moved_target) | function | ×0 | ×0 | Have every workspace that lands on *target* brought up to it, after the branch moved without the factory. | `src/lib/factory_client/factory_workspaces.py:255-257` |
-| [`start_review`](#interface-start_review) | function | ×0 | ×0 | Start a review with the agent's *brief* and the *earlier* findings. | `src/lib/factory_client/factory_workspaces.py:214-222` |
-| [`store_changelog`](#interface-store_changelog) | function | ×0 | ×0 | Store the next landing's changelog entry, or the thread the factory asks for a missing one. | `src/lib/factory_client/factory_workspaces.py:233-237` |
-| [`sync_workspace`](#interface-sync_workspace) | function | ×0 | ×0 | Merge the target into the worktree and return the conflict that is left. | `src/lib/factory_client/factory_workspaces.py:209-211` |
+| [`release_workspace`](#interface-release_workspace) | function | ×0 | ×0 | End the workspace; its work stays on its branch. | `src/lib/factory_client/factory_workspaces.py:254-256` |
+| [`rename_workspace`](#interface-rename_workspace) | function | ×0 | ×0 |  | `src/lib/factory_client/factory_workspaces.py:250-251` |
+| [`report_moved_target`](#interface-report_moved_target) | function | ×0 | ×0 | Have every workspace that lands on *target* brought up to it, after the branch moved without the factory. | `src/lib/factory_client/factory_workspaces.py:259-261` |
+| [`start_review`](#interface-start_review) | function | ×0 | ×0 | Start a review with the agent's *brief* and the *earlier* findings. | `src/lib/factory_client/factory_workspaces.py:218-226` |
+| [`store_changelog`](#interface-store_changelog) | function | ×0 | ×0 | Store the next landing's changelog entry, or the thread the factory asks for a missing one. | `src/lib/factory_client/factory_workspaces.py:237-241` |
+| [`sync_workspace`](#interface-sync_workspace) | function | ×0 | ×0 | Merge the target into the worktree and return the conflict that is left. | `src/lib/factory_client/factory_workspaces.py:213-215` |
 
 <a id="interface-WorkspaceConflict"></a>
 
-**`WorkspaceConflict`** · `src/lib/factory_client/factory_workspaces.py:87-91` · class · ×3 files · ×7 uses
+**`WorkspaceConflict`** · `src/lib/factory_client/factory_workspaces.py:91-95` · class · ×3 files · ×7 uses
 
 ```python
 class WorkspaceConflict(BaseModel)
@@ -106,7 +108,7 @@ The files that conflict with the workspace's target branch, as the browser gets 
 
 <a id="interface-WorkspaceReview"></a>
 
-**`WorkspaceReview`** · `src/lib/factory_client/factory_workspaces.py:137-169` · class · ×3 files · ×9 uses
+**`WorkspaceReview`** · `src/lib/factory_client/factory_workspaces.py:141-173` · class · ×3 files · ×9 uses
 
 ```python
 class WorkspaceReview(BaseModel)
@@ -119,7 +121,7 @@ The workspace's review: running, or done with its verdict and findings.
 
 <a id="interface-FactoryBusy"></a>
 
-**`FactoryBusy`** · `src/lib/factory_client/factory_workspaces.py:83-84` · class · ×2 files · ×3 uses
+**`FactoryBusy`** · `src/lib/factory_client/factory_workspaces.py:87-88` · class · ×2 files · ×3 uses
 
 ```python
 class FactoryBusy(FactoryCallError)
@@ -147,7 +149,7 @@ The factory knows no such repository, target branch or workspace.
 
 <a id="interface-WorkspaceFinding"></a>
 
-**`WorkspaceFinding`** · `src/lib/factory_client/factory_workspaces.py:113-134` · class · ×2 files · ×14 uses
+**`WorkspaceFinding`** · `src/lib/factory_client/factory_workspaces.py:117-138` · class · ×2 files · ×14 uses
 
 ```python
 class WorkspaceFinding(Finding)
@@ -157,7 +159,7 @@ A finding of a workspace's review; `file` is empty when an older factory's line 
 
 <a id="interface-WorkspaceLanding"></a>
 
-**`WorkspaceLanding`** · `src/lib/factory_client/factory_workspaces.py:94-110` · class · ×2 files · ×3 uses
+**`WorkspaceLanding`** · `src/lib/factory_client/factory_workspaces.py:98-114` · class · ×2 files · ×3 uses
 
 ```python
 class WorkspaceLanding(BaseModel)
@@ -199,6 +201,16 @@ SEVERITIES: tuple[Severity, ...]
 ```python
 SYNCABLE_STATES: frozenset[WorkspaceState]
 ```
+
+<a id="interface-UnrelatedHistory"></a>
+
+**`UnrelatedHistory`** · `src/lib/factory_client/factory_workspaces.py:83-84` · class · ×1 files · ×1 uses
+
+```python
+class UnrelatedHistory(FactoryCallError)
+```
+
+The workspace's branch shares no commit with its target, whose history was rewritten; the message says how to move it.
 
 <a id="interface-WORKING_STATES"></a>
 
@@ -266,7 +278,7 @@ UNANSWERED_FIELDS
 
 <a id="interface-commit_message_command"></a>
 
-**`commit_message_command`** · `src/lib/factory_client/factory_workspaces.py:260-262` · function · ×0 files · ×0 uses
+**`commit_message_command`** · `src/lib/factory_client/factory_workspaces.py:264-266` · function · ×0 files · ×0 uses
 
 ```python
 def commit_message_command(workspace_id: str) -> str
@@ -276,7 +288,7 @@ The shell command with which an agent stores the message its landing commits.
 
 <a id="interface-gate_progress"></a>
 
-**`gate_progress`** · `src/lib/factory_client/factory_workspaces.py:306-321` · function · ×0 files · ×0 uses
+**`gate_progress`** · `src/lib/factory_client/factory_workspaces.py:310-325` · function · ×0 files · ×0 uses
 
 ```python
 def gate_progress(workspace: Workspace | WorkspaceBase) -> GateProgress | None
@@ -286,7 +298,7 @@ How far the gates of *workspace*'s landing or full run are; None while neither r
 
 <a id="interface-get_workspace"></a>
 
-**`get_workspace`** · `src/lib/factory_client/factory_workspaces.py:291-303` · function · ×0 files · ×0 uses
+**`get_workspace`** · `src/lib/factory_client/factory_workspaces.py:295-307` · function · ×0 files · ×0 uses
 
 ```python
 async def get_workspace(workspace_id: str) -> Workspace
@@ -296,7 +308,7 @@ The workspace as it is now; callers must not change the answer, which others sha
 
 <a id="interface-land_workspace"></a>
 
-**`land_workspace`** · `src/lib/factory_client/factory_workspaces.py:240-243` · function · ×0 files · ×0 uses
+**`land_workspace`** · `src/lib/factory_client/factory_workspaces.py:244-247` · function · ×0 files · ×0 uses
 
 ```python
 async def land_workspace(workspace_id: str, *, skips_gates: bool) -> Workspace
@@ -306,7 +318,7 @@ Start the landing; `FactoryBusy`, with nothing changed, while a session's turn r
 
 <a id="interface-list_targets"></a>
 
-**`list_targets`** · `src/lib/factory_client/factory_workspaces.py:184-185` · function · ×0 files · ×0 uses
+**`list_targets`** · `src/lib/factory_client/factory_workspaces.py:188-189` · function · ×0 files · ×0 uses
 
 ```python
 async def list_targets(repo: Path) -> WorkspaceTargets
@@ -314,7 +326,7 @@ async def list_targets(repo: Path) -> WorkspaceTargets
 
 <a id="interface-list_workspaces"></a>
 
-**`list_workspaces`** · `src/lib/factory_client/factory_workspaces.py:204-206` · function · ×0 files · ×0 uses
+**`list_workspaces`** · `src/lib/factory_client/factory_workspaces.py:208-210` · function · ×0 files · ×0 uses
 
 ```python
 async def list_workspaces() -> list[Workspace]
@@ -324,7 +336,7 @@ Every workspace that has not ended.
 
 <a id="interface-open_workspace"></a>
 
-**`open_workspace`** · `src/lib/factory_client/factory_workspaces.py:188-201` · function · ×0 files · ×0 uses
+**`open_workspace`** · `src/lib/factory_client/factory_workspaces.py:192-205` · function · ×0 files · ×0 uses
 
 ```python
 async def open_workspace(
@@ -346,7 +358,7 @@ The severity of a stored or received *name*, an older one included; `ValueError`
 
 <a id="interface-release_workspace"></a>
 
-**`release_workspace`** · `src/lib/factory_client/factory_workspaces.py:250-252` · function · ×0 files · ×0 uses
+**`release_workspace`** · `src/lib/factory_client/factory_workspaces.py:254-256` · function · ×0 files · ×0 uses
 
 ```python
 async def release_workspace(workspace_id: str) -> Workspace
@@ -356,7 +368,7 @@ End the workspace; its work stays on its branch.
 
 <a id="interface-rename_workspace"></a>
 
-**`rename_workspace`** · `src/lib/factory_client/factory_workspaces.py:246-247` · function · ×0 files · ×0 uses
+**`rename_workspace`** · `src/lib/factory_client/factory_workspaces.py:250-251` · function · ×0 files · ×0 uses
 
 ```python
 async def rename_workspace(workspace_id: str, branch: str) -> Workspace
@@ -364,7 +376,7 @@ async def rename_workspace(workspace_id: str, branch: str) -> Workspace
 
 <a id="interface-report_moved_target"></a>
 
-**`report_moved_target`** · `src/lib/factory_client/factory_workspaces.py:255-257` · function · ×0 files · ×0 uses
+**`report_moved_target`** · `src/lib/factory_client/factory_workspaces.py:259-261` · function · ×0 files · ×0 uses
 
 ```python
 async def report_moved_target(repo: str, target: str) -> None
@@ -374,7 +386,7 @@ Have every workspace that lands on *target* brought up to it, after the branch m
 
 <a id="interface-start_review"></a>
 
-**`start_review`** · `src/lib/factory_client/factory_workspaces.py:214-222` · function · ×0 files · ×0 uses
+**`start_review`** · `src/lib/factory_client/factory_workspaces.py:218-226` · function · ×0 files · ×0 uses
 
 ```python
 async def start_review(workspace_id: str, brief: str, earlier: list[FindingToSettle]) -> Workspace
@@ -386,7 +398,7 @@ The answer is not `reviewing` when the last approval still holds.
 
 <a id="interface-store_changelog"></a>
 
-**`store_changelog`** · `src/lib/factory_client/factory_workspaces.py:233-237` · function · ×0 files · ×0 uses
+**`store_changelog`** · `src/lib/factory_client/factory_workspaces.py:237-241` · function · ×0 files · ×0 uses
 
 ```python
 async def store_changelog(workspace_id: str, *, text: str | None = None, author_thread_id: str | None = None) -> None
@@ -396,7 +408,7 @@ Store the next landing's changelog entry, or the thread the factory asks for a m
 
 <a id="interface-sync_workspace"></a>
 
-**`sync_workspace`** · `src/lib/factory_client/factory_workspaces.py:209-211` · function · ×0 files · ×0 uses
+**`sync_workspace`** · `src/lib/factory_client/factory_workspaces.py:213-215` · function · ×0 files · ×0 uses
 
 ```python
 async def sync_workspace(workspace_id: str) -> RecordedConflict | None

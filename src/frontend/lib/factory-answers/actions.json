@@ -2533,7 +2533,7 @@
   },
   "workspaces.sync": {
     "summary": "Merge the target's green commits into the workspace's central worktree",
-    "help": "- Call it at the agent's turn boundary, never while its tool runs. A session with the factory's Pi extension is also synced without it: at its steps, and at rest once the target moved\n- A merge, never a rebase; uncommitted work kept; a file both sides changed holds conflict markers, listed in `conflict` (state conflict)\n- Answers `{merged, base, conflict, reinstalled}`: reinstalled, the package directories whose lockfile changed\n- Refused for a released or landing workspace",
+    "help": "- Call it at the agent's turn boundary, never while its tool runs. A session with the factory's Pi extension is also synced without it: at its steps, and at rest once the target moved\n- A merge, never a rebase; uncommitted work kept; a file both sides changed holds conflict markers, listed in `conflict` (state conflict)\n- Answers `{merged, base, conflict, reinstalled}`: reinstalled, the package directories whose lockfile changed\n- Refused for a released or landing workspace and, with the detail `unrelatedHistory`, for a branch that shares no commit with its target (its history was rewritten); land and review refuse that too",
     "params": {
       "type": "object",
       "properties": {

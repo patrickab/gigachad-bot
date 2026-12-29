@@ -119,6 +119,25 @@ test("a target branch deleted meanwhile leaves the workspace readable, unlandabl
   expect(await slotOwners()).not.toContain(id);
 });
 
+test("a target whose history was rewritten leaves the list readable; only its workspace refuses to sync, land and review", async () => {
+  const repo = await registeredRepo();
+  git(repo, "branch", "feature");
+  const { id, path, branch } = await callAction("workspaces.open", { repo, title: "on feature", target: "feature" });
+  const healthy = await open(repo);
+  writeFileSync(join(path!, "work.txt"), "work\n");
+  git(repo, "update-ref", "refs/heads/feature", git(repo, "commit-tree", "-m", "squashed", "feature^{tree}"));
+
+  const { workspaces } = await callAction("workspaces.list", { repo });
+  expect(workspaces.map((each) => [each.id, each.base === "", each.behind])).toEqual([[id, true, 1], [healthy.id, false, 0]]);
+  const unrelated = { code: "refused", message: expect.stringContaining(path!), detail: { unrelatedHistory: true } };
+  await expect(callAction("workspaces.sync", { id })).rejects.toMatchObject(unrelated);
+  await expect(callAction("workspaces.land", { id })).rejects.toMatchObject(unrelated);
+  await expect(callAction("workspaces.review", { id })).rejects.toMatchObject(unrelated);
+
+  expect(await callAction("workspaces.release", { id })).toMatchObject({ state: "released", path: null });
+  expect(git(repo, "show", `${branch}:work.txt`)).toBe("work");
+});
+
 test("open with every pi-slot held fails as busy and leaves no branch behind", async () => {
   setMachine({ agentSlots: 1 });
   const repo = await registeredRepo();

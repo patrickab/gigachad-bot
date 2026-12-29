@@ -80,6 +80,10 @@ class NoWorktreeHere(FactoryCallError):
     """The repository's sessions work in its main checkout: no committed `factory.yaml`, or one with `worktree: false`."""
 
 
+class UnrelatedHistory(FactoryCallError):
+    """The workspace's branch shares no commit with its target, whose history was rewritten; the message says how to move it."""
+
+
 class FactoryBusy(FactoryCallError):
     """No free slot, or a session's turn still holds the workspace."""
 
@@ -362,4 +366,6 @@ async def _call(action: str, params: dict[str, Any]) -> Any:  # noqa: ANN401 - t
                 raise FactoryBusy(exc.code, exc.message, exc.detail) from exc
             case "refused" if exc.detail and "noWorktree" in exc.detail:
                 raise NoWorktreeHere(exc.code, exc.message, exc.detail) from exc
+            case "refused" if exc.detail and "unrelatedHistory" in exc.detail:
+                raise UnrelatedHistory(exc.code, exc.message, exc.detail) from exc
         raise

@@ -26,6 +26,7 @@ Facts:
 
 ## Imports
 
+- [`src/lib/factory_client/factory_workspaces.py`](../factory_client/factory_workspaces.py.md)
 - [`src/lib/threads/engine.py`](engine.py.md)
 - [`src/lib/threads/spare_threads.py`](spare_threads.py.md)
 - [`src/lib/threads/thread_shell.py`](thread_shell.py.md)
@@ -43,16 +44,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MERGE_FOLLOWS`](#interface-MERGE_FOLLOWS) | constant | ×0 | ×0 |  | `src/lib/threads/thread_sends.py:31-34` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/threads/thread_sends.py:29` |
-| [`run_command`](#interface-run_command) | function | ×0 | ×0 | Run a command of the agent program where the thread's next turn belongs. | `src/lib/threads/thread_sends.py:65-71` |
-| [`send`](#interface-send) | function | ×0 | ×0 | Send *text* where the thread's next turn belongs; the id of its turn. | `src/lib/threads/thread_sends.py:42-62` |
-| [`take_back`](#interface-take_back) | function | ×0 | ×0 | Take a message that still waits off the queue and answer it as typed, to be changed and sent again. | `src/lib/threads/thread_sends.py:74-81` |
-| [`typed_texts`](#interface-typed_texts) | function | ×0 | ×0 | Messages sent to a running turn as the user typed them, without what `send` added. | `src/lib/threads/thread_sends.py:118-123` |
+| [`MERGE_FOLLOWS`](#interface-MERGE_FOLLOWS) | constant | ×0 | ×0 |  | `src/lib/threads/thread_sends.py:32-35` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/threads/thread_sends.py:30` |
+| [`run_command`](#interface-run_command) | function | ×0 | ×0 | Run a command of the agent program where the thread's next turn belongs. | `src/lib/threads/thread_sends.py:66-72` |
+| [`send`](#interface-send) | function | ×0 | ×0 | Send *text* where the thread's next turn belongs; the id of its turn. | `src/lib/threads/thread_sends.py:43-63` |
+| [`take_back`](#interface-take_back) | function | ×0 | ×0 | Take a message that still waits off the queue and answer it as typed, to be changed and sent again. | `src/lib/threads/thread_sends.py:75-82` |
+| [`typed_texts`](#interface-typed_texts) | function | ×0 | ×0 | Messages sent to a running turn as the user typed them, without what `send` added. | `src/lib/threads/thread_sends.py:119-124` |
 
 <a id="interface-MERGE_FOLLOWS"></a>
 
-**`MERGE_FOLLOWS`** · `src/lib/threads/thread_sends.py:31-34` · constant · ×0 files · ×0 uses
+**`MERGE_FOLLOWS`** · `src/lib/threads/thread_sends.py:32-35` · constant · ×0 files · ×0 uses
 
 ```python
 MERGE_FOLLOWS
@@ -60,7 +61,7 @@ MERGE_FOLLOWS
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/threads/thread_sends.py:29` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/threads/thread_sends.py:30` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -68,7 +69,7 @@ log
 
 <a id="interface-run_command"></a>
 
-**`run_command`** · `src/lib/threads/thread_sends.py:65-71` · function · ×0 files · ×0 uses
+**`run_command`** · `src/lib/threads/thread_sends.py:66-72` · function · ×0 files · ×0 uses
 
 ```python
 async def run_command(pool: ConnectionPool, thread_id: str, name: str, args: str) -> None
@@ -80,7 +81,7 @@ Run a command of the agent program where the thread's next turn belongs.
 
 <a id="interface-send"></a>
 
-**`send`** · `src/lib/threads/thread_sends.py:42-62` · function · ×0 files · ×0 uses
+**`send`** · `src/lib/threads/thread_sends.py:43-63` · function · ×0 files · ×0 uses
 
 ```python
 async def send(
@@ -100,7 +101,7 @@ With a *message_key*, which only mode `prompt` takes, `MessageAlreadySent` when 
 
 <a id="interface-take_back"></a>
 
-**`take_back`** · `src/lib/threads/thread_sends.py:74-81` · function · ×0 files · ×0 uses
+**`take_back`** · `src/lib/threads/thread_sends.py:75-82` · function · ×0 files · ×0 uses
 
 ```python
 async def take_back(pool: ConnectionPool, thread_id: str, message_id: str) -> engine.TakenBackMessage
@@ -113,7 +114,7 @@ another send is at work.
 
 <a id="interface-typed_texts"></a>
 
-**`typed_texts`** · `src/lib/threads/thread_sends.py:118-123` · function · ×0 files · ×0 uses
+**`typed_texts`** · `src/lib/threads/thread_sends.py:119-124` · function · ×0 files · ×0 uses
 
 ```python
 async def typed_texts(pool: ConnectionPool, thread_id: str, texts: list[str]) -> list[str]

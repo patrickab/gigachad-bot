@@ -57,10 +57,10 @@ Actions run through its command line tool (`factory_cli.py`), and answers the ba
 | [`FactoryCliMissing`](factory_client/factory_cli.py.md#interface-FactoryCliMissing) | class | ×5 | ×6 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:24-25` |
 | [`FactoryTaskRef`](factory_client/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×3 | ×9 | What locates a task's code. | `src/lib/factory_client/factory_task_code.py:22-29` |
 | [`TaskCodeUnavailable`](factory_client/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×3 | ×4 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_client/factory_task_code.py:32-33` |
-| [`WorkspaceConflict`](factory_client/factory_workspaces.py.md#interface-WorkspaceConflict) | class | ×3 | ×7 | The files that conflict with the workspace's target branch, as the browser gets them. | `src/lib/factory_client/factory_workspaces.py:87-91` |
-| [`WorkspaceReview`](factory_client/factory_workspaces.py.md#interface-WorkspaceReview) | class | ×3 | ×9 | The workspace's review: running, or done with its verdict and findings. | `src/lib/factory_client/factory_workspaces.py:137-169` |
+| [`WorkspaceConflict`](factory_client/factory_workspaces.py.md#interface-WorkspaceConflict) | class | ×3 | ×7 | The files that conflict with the workspace's target branch, as the browser gets them. | `src/lib/factory_client/factory_workspaces.py:91-95` |
+| [`WorkspaceReview`](factory_client/factory_workspaces.py.md#interface-WorkspaceReview) | class | ×3 | ×9 | The workspace's review: running, or done with its verdict and findings. | `src/lib/factory_client/factory_workspaces.py:141-173` |
 | [`DiffStart`](factory_client/factory_task_code.py.md#interface-DiffStart) | unknown | ×2 | ×3 |  | `src/lib/factory_client/factory_task_code.py` |
-| [`FactoryBusy`](factory_client/factory_workspaces.py.md#interface-FactoryBusy) | class | ×2 | ×3 | No free slot, or a session's turn still holds the workspace. | `src/lib/factory_client/factory_workspaces.py:83-84` |
+| [`FactoryBusy`](factory_client/factory_workspaces.py.md#interface-FactoryBusy) | class | ×2 | ×3 | No free slot, or a session's turn still holds the workspace. | `src/lib/factory_client/factory_workspaces.py:87-88` |
 | [`FindingAnswer`](factory_client/generated_models.py.md#interface-FindingAnswer) | class | ×2 | ×5 |  | `src/lib/factory_client/generated_models.py:284-290` |
 | [`FindingRuling`](factory_client/generated_models.py.md#interface-FindingRuling) | class | ×2 | ×2 |  | `src/lib/factory_client/generated_models.py:300-306` |
 | [`FindingTranslation`](factory_client/generated_models.py.md#interface-FindingTranslation) | class | ×2 | ×6 |  | `src/lib/factory_client/generated_models.py:331-335` |
@@ -68,8 +68,8 @@ Actions run through its command line tool (`factory_cli.py`), and answers the ba
 | [`RecordedConflict`](factory_client/generated_models.py.md#interface-RecordedConflict) | class | ×2 | ×4 |  | `src/lib/factory_client/generated_models.py:28-34` |
 | [`TaskDiff`](factory_client/factory_task_code.py.md#interface-TaskDiff) | class | ×2 | ×2 | *files* are all changed files, *omitted* those that `diff` leaves out to stay within its size limit. | `src/lib/factory_client/factory_task_code.py:56-64` |
 | [`UnknownToFactory`](factory_client/factory_workspaces.py.md#interface-UnknownToFactory) | class | ×2 | ×5 | The factory knows no such repository, target branch or workspace. | `src/lib/factory_client/factory_workspaces.py:75-76` |
-| [`WorkspaceFinding`](factory_client/factory_workspaces.py.md#interface-WorkspaceFinding) | class | ×2 | ×14 | A finding of a workspace's review; `file` is empty when an older factory's line named none. | `src/lib/factory_client/factory_workspaces.py:113-134` |
-| [`WorkspaceLanding`](factory_client/factory_workspaces.py.md#interface-WorkspaceLanding) | class | ×2 | ×3 | The outcome of the workspace's last landing as one flat object; `detail` of a successful one says what stayed on the… | `src/lib/factory_client/factory_workspaces.py:94-110` |
+| [`WorkspaceFinding`](factory_client/factory_workspaces.py.md#interface-WorkspaceFinding) | class | ×2 | ×14 | A finding of a workspace's review; `file` is empty when an older factory's line named none. | `src/lib/factory_client/factory_workspaces.py:117-138` |
+| [`WorkspaceLanding`](factory_client/factory_workspaces.py.md#interface-WorkspaceLanding) | class | ×2 | ×3 | The outcome of the workspace's last landing as one flat object; `detail` of a successful one says what stayed on the… | `src/lib/factory_client/factory_workspaces.py:98-114` |
 | [`WorkspaceTargets`](factory_client/generated_models.py.md#interface-WorkspaceTargets) | class | ×2 | ×3 | The branches a workspace can fork from and land on; `current` is the one it takes when none is named. | `src/lib/factory_client/generated_models.py:16-22` |
 | [`task_diff`](factory_client/factory_task_code.py.md#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last; a diff over `MAX_PATCH_CHARS` leaves out whole files. | `src/lib/factory_client/factory_task_code.py:183-199` |
 | [`ENDED_STATES`](factory_client/factory_workspaces.py.md#interface-ENDED_STATES) | constant | ×1 | ×1 |  | `src/lib/factory_client/factory_workspaces.py:38` |
@@ -88,6 +88,7 @@ Actions run through its command line tool (`factory_cli.py`), and answers the ba
 | [`TaskLocation`](factory_client/generated_models.py.md#interface-TaskLocation) | class | ×1 | ×2 | Where a task's code is, of the answer of `tasks.get`. | `src/lib/factory_client/generated_models.py:240-250` |
 | [`Topics`](factory_client/factory_changes.py.md#interface-Topics) | unknown | ×1 | ×1 |  | `src/lib/factory_client/factory_changes.py` |
 | [`TranslatedFinding`](factory_client/generated_models.py.md#interface-TranslatedFinding) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:322-328` |
+| [`UnrelatedHistory`](factory_client/factory_workspaces.py.md#interface-UnrelatedHistory) | class | ×1 | ×1 | The workspace's branch shares no commit with its target, whose history was rewritten; the message says how to move it. | `src/lib/factory_client/factory_workspaces.py:83-84` |
 | [`WORKING_STATES`](factory_client/factory_workspaces.py.md#interface-WORKING_STATES) | constant | ×1 | ×1 |  | `src/lib/factory_client/factory_workspaces.py:39` |
 | [`Workspace`](factory_client/generated_models.py.md#interface-Workspace) | class | ×1 | ×2 | A workspace as the factory reports it, without what only its other clients read. | `src/lib/factory_client/generated_models.py:148-171` |
 | [`WorkspaceBase`](factory_client/generated_models.py.md#interface-WorkspaceBase) | class | ×1 | ×1 | What a workspace of the factory and one shown in the browser have in common. | `src/lib/factory_client/generated_models.py:126-145` |
@@ -136,7 +137,7 @@ class TaskCodeUnavailable(LookupError)
 
 The task's code or its base cannot be found any more (or yet).
 
-**`WorkspaceConflict`** · `src/lib/factory_client/factory_workspaces.py:87-91` · class · ×3 files · ×7 uses
+**`WorkspaceConflict`** · `src/lib/factory_client/factory_workspaces.py:91-95` · class · ×3 files · ×7 uses
 
 ```python
 class WorkspaceConflict(BaseModel)
@@ -144,7 +145,7 @@ class WorkspaceConflict(BaseModel)
 
 The files that conflict with the workspace's target branch, as the browser gets them.
 
-**`WorkspaceReview`** · `src/lib/factory_client/factory_workspaces.py:137-169` · class · ×3 files · ×9 uses
+**`WorkspaceReview`** · `src/lib/factory_client/factory_workspaces.py:141-173` · class · ×3 files · ×9 uses
 
 ```python
 class WorkspaceReview(BaseModel)
@@ -157,7 +158,7 @@ The workspace's review: running, or done with its verdict and findings.
 
 **`DiffStart`** · `src/lib/factory_client/factory_task_code.py` · unknown · ×2 files · ×3 uses
 
-**`FactoryBusy`** · `src/lib/factory_client/factory_workspaces.py:83-84` · class · ×2 files · ×3 uses
+**`FactoryBusy`** · `src/lib/factory_client/factory_workspaces.py:87-88` · class · ×2 files · ×3 uses
 
 ```python
 class FactoryBusy(FactoryCallError)
@@ -211,7 +212,7 @@ class UnknownToFactory(FactoryCallError)
 
 The factory knows no such repository, target branch or workspace.
 
-**`WorkspaceFinding`** · `src/lib/factory_client/factory_workspaces.py:113-134` · class · ×2 files · ×14 uses
+**`WorkspaceFinding`** · `src/lib/factory_client/factory_workspaces.py:117-138` · class · ×2 files · ×14 uses
 
 ```python
 class WorkspaceFinding(Finding)
@@ -219,7 +220,7 @@ class WorkspaceFinding(Finding)
 
 A finding of a workspace's review; `file` is empty when an older factory's line named none.
 
-**`WorkspaceLanding`** · `src/lib/factory_client/factory_workspaces.py:94-110` · class · ×2 files · ×3 uses
+**`WorkspaceLanding`** · `src/lib/factory_client/factory_workspaces.py:98-114` · class · ×2 files · ×3 uses
 
 ```python
 class WorkspaceLanding(BaseModel)
@@ -351,6 +352,14 @@ Where a task's code is, of the answer of `tasks.get`.
 ```python
 class TranslatedFinding(AnswerModel)
 ```
+
+**`UnrelatedHistory`** · `src/lib/factory_client/factory_workspaces.py:83-84` · class · ×1 files · ×1 uses
+
+```python
+class UnrelatedHistory(FactoryCallError)
+```
+
+The workspace's branch shares no commit with its target, whose history was rewritten; the message says how to move it.
 
 **`WORKING_STATES`** · `src/lib/factory_client/factory_workspaces.py:39` · constant · ×1 files · ×1 uses
 

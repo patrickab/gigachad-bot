@@ -2,6 +2,21 @@
 
 # 2026-12-29
 
+## fix(workspace): keep sessions usable when target history is rewritten
+
+*Interactive session*
+
+- The session list keeps loading when one session's branch no longer fits its target branch, for example after the history was rewritten
+- You can still write to such a session: its agent is told what is wrong and how to move its commits over
+- Syncing, merging and reviewing such a session is refused with a clear reason instead of "killed"
+
+<details><summary>What changed</summary>
+
+- `workspaces.sync`, `workspaces.land` and `workspaces.review` refuse a branch without a shared commit with the detail `unrelatedHistory`
+- A git command that fails without output is reported with its exit code
+
+</details>
+
 ## docs(map): describe every folder and file of the repository
 
 *Interactive session*

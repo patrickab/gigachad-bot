@@ -70,6 +70,7 @@ class FakeFactory:
         self.is_workspace_known = True
         self.release_refusals: list[FactoryCallError] = []  # one per call, before it succeeds
         self.conflict: dict[str, Any] | None = None
+        self.sync_refusal: FactoryCallError | None = None
         self.view = workspace_answer(WORKSPACE_ID, repo=str(repo), path=str(worktree), base="abc")
 
     def actions(self) -> list[str]:
@@ -96,6 +97,8 @@ class FakeFactory:
         elif action in ("workspaces.get", "workspaces.release") and not self.is_workspace_known:
             raise FactoryCallError("not_found", f"No workspace {params['id']}")
         elif action == "workspaces.sync":
+            if self.sync_refusal is not None:
+                raise self.sync_refusal
             return {"merged": 1, "base": "abd", "conflict": self.conflict, "reinstalled": []}
         elif action == "workspaces.release":
             if self.release_refusals:
@@ -568,6 +571,20 @@ def test_a_send_syncs_only_a_workspace_that_is_behind_or_in_conflict(client, fol
     assert behind[0][0].startswith("This worktree conflicts with") and behind[1] == 1
     assert behind_again == behind
     assert in_conflict == ([], 1)
+
+
+def test_a_message_reaches_the_agent_with_the_reason_when_the_target_was_rewritten(client, folders, fake_engine, factory):
+    thread_id = _start(client, folders)
+    factory.view |= {"base": "", "behind": 1}
+    refusal = "the branch shares no commit with its target"
+    factory.sync_refusal = FactoryCallError("refused", refusal, {"unrelatedHistory": True})
+    fake_engine.added.clear()
+
+    response = client.post(f"/api/threads/{thread_id}/send", json={"text": "move your commits over"})
+
+    assert response.status_code == 204
+    assert fake_engine.sent[-1] == "move your commits over"
+    assert len(fake_engine.added) == 1 and refusal in fake_engine.added[0]
 
 
 def test_no_sync_while_the_thread_runs(client, folders, fake_engine, factory):

@@ -13,6 +13,7 @@ from typing import TYPE_CHECKING
 
 import psycopg
 
+from lib.factory_client.factory_workspaces import UnrelatedHistory
 from lib.threads import engine, spare_threads, thread_shell, thread_workspaces, workspace_follow_up_store
 from lib.threads.thread_ui_parts import ThreadUiParts
 
@@ -150,9 +151,14 @@ async def _send_from(
     worktree = None if place is None or place.is_reading else place
     # Not while the thread runs: a sync would change the folder under the running turn.
     is_to_sync = worktree is not None and not worktree.is_running
-    conflict = await thread_workspaces.conflict_to_tell(pool, thread_id, worktree.workspace) if is_to_sync else None
+    conflict, sync_refusal = None, None
+    if is_to_sync:
+        try:
+            conflict = await thread_workspaces.conflict_to_tell(pool, thread_id, worktree.workspace)
+        except UnrelatedHistory as exc:  # the message still goes out: the agent can move the branch
+            sync_refusal = exc.message
     if place is not None:
-        await _tell_place(pool, thread_id, place, conflict)
+        await _tell_place(pool, thread_id, place, conflict, sync_refusal)
     ui_parts = ThreadUiParts(pool)
     shell_context = await asyncio.to_thread(ui_parts.take_pending_context, thread_id)
     message = thread_shell.with_context(shell_context, text)
@@ -171,7 +177,9 @@ async def _send_from(
     return turn
 
 
-async def _tell_place(pool: ConnectionPool, thread_id: str, place: TurnPlace, conflict: WorkspaceConflict | None) -> None:
+async def _tell_place(
+    pool: ConnectionPool, thread_id: str, place: TurnPlace, conflict: WorkspaceConflict | None, sync_refusal: str | None
+) -> None:
     """Tell the agent, apart from the user's message, what it does not know yet of the *place* its turn runs in."""
     folder_note = await thread_workspaces.folder_note(pool, thread_id, place)
     texts, summaries = [], []
@@ -184,13 +192,15 @@ async def _tell_place(pool: ConnectionPool, thread_id: str, place: TurnPlace, co
     if conflict is not None:
         texts.append(thread_workspaces.conflict_message(conflict))
         summaries.append(f"conflict with {conflict.target}")
+    if sync_refusal is not None:
+        texts.append(f"This worktree cannot be synced, landed or reviewed: {sync_refusal}")
+        summaries.append("history of the target branch was rewritten")
     if not texts:
         return
     summary = ", ".join(summaries)
+    level = "info" if conflict is None and sync_refusal is None else "warning"
     try:
-        await engine.add_context(
-            thread_id, "\n\n".join(texts), summary[0].upper() + summary[1:], "info" if conflict is None else "warning"
-        )
+        await engine.add_context(thread_id, "\n\n".join(texts), summary[0].upper() + summary[1:], level)
     except Exception:
         if conflict is not None:
             await thread_workspaces.untell_conflict(pool, thread_id)

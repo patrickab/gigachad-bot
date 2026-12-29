@@ -34,8 +34,9 @@ export type NoWorktree = NonNullable<Static<typeof workspaceTargetsSchema>["noWo
  * - `force`: a refused `tasks.remove` that `force: true` would carry out
  * - `field`: the field of the setup form an invalid value stands in, its path joined by dots
  * - `noWorktree`: a refused `workspaces.open` whose session belongs in the main checkout
+ * - `unrelatedHistory`: a workspace whose branch shares no commit with its target; its agent can still work and move the branch
  */
-export type FactoryErrorDetail = { force: true } | { field: string } | { noWorktree: NoWorktree };
+export type FactoryErrorDetail = { force: true } | { field: string } | { noWorktree: NoWorktree } | { unrelatedHistory: true };
 
 /** One sentence with a code, one of `FACTORY_ERROR_CODES`. */
 export class FactoryError extends Error {

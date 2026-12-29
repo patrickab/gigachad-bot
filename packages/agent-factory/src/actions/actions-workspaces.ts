@@ -94,7 +94,7 @@ export const WORKSPACES = namespace({
         "- Call it at the agent's turn boundary, never while its tool runs. A session with the factory's Pi extension is also synced without it: at its steps, and at rest once the target moved",
         "- A merge, never a rebase; uncommitted work kept; a file both sides changed holds conflict markers, listed in `conflict` (state conflict)",
         "- Answers `{merged, base, conflict, reinstalled}`: reinstalled, the package directories whose lockfile changed",
-        "- Refused for a released or landing workspace",
+        "- Refused for a released or landing workspace and, with the detail `unrelatedHistory`, for a branch that shares no commit with its target (its history was rewritten); land and review refuse that too",
       ].join("\n"),
       params: { id: WORKSPACE_ID },
       mutates: true,

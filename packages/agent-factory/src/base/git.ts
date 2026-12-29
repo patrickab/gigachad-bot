@@ -30,11 +30,12 @@ export const CONFIG_PATH = "factory.yaml";
 /** Lockfiles: their bodies are noise in a review and go last in a patch. A change to one makes a merge run `hooks.after_merge`. */
 export const LOCKFILES = ["uv.lock", "package-lock.json", "bun.lock", "bun.lockb"];
 
-/** Stdout of `git <args>` in `cwd`, trimmed. Throws with the end of the output when git fails. */
+/** Stdout of `git <args>` in `cwd`, trimmed. Throws with the end of the output when git fails, with the exit code when it printed nothing. */
 export async function git(exec: Exec, cwd: string, args: string[], env?: Record<string, string>): Promise<string> {
   const result = await exec(["git", ...args], { cwd, env, maxStdoutChars: GIT_STDOUT_MAX_CHARS });
   if (result.exitCode !== 0 || result.killed) {
-    throw new Error(`git ${args.join(" ")}: ${outputTail(result.output)}`);
+    const isSilentExit = !result.killed && result.output.trim() === "";
+    throw new Error(`git ${args.join(" ")}: ${isSilentExit ? `exit ${result.exitCode} without output` : outputTail(result.output)}`);
   }
   if (result.stdoutTruncated) throw new Error(`git ${args.join(" ")}: more than ${GIT_STDOUT_MAX_CHARS} characters of output`);
   return result.stdout.trim();
@@ -306,6 +307,16 @@ export async function isAncestor(exec: Exec, root: string, ancestor: string, com
   const result = await exec(["git", "merge-base", "--is-ancestor", ancestor, commit], { cwd: root });
   if (result.exitCode === 0 || result.exitCode === 1) return result.exitCode === 0 && !result.killed;
   throw new Error(`git merge-base --is-ancestor ${ancestor} ${commit}: ${outputTail(result.output)}`);
+}
+
+/** The latest commit both hold; null when their histories share none, as after a rewrite of one. */
+export async function sharedCommit(exec: Exec, root: string, one: string, other: string): Promise<string | null> {
+  const args = ["merge-base", one, other];
+  const result = await exec(["git", ...args], { cwd: root, maxStdoutChars: GIT_STDOUT_MAX_CHARS });
+  if (result.exitCode === 0) return result.stdout.trim();
+  const isUnrelated = result.exitCode === 1 && !result.killed && result.output.trim() === "";
+  if (isUnrelated) return null;
+  throw new Error(`git ${args.join(" ")}: ${outputTail(result.output)}`);
 }
 
 /** Whether the repository still has `commit`, a hash or a ref. */

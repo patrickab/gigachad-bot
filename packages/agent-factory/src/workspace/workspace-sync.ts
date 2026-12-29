@@ -13,6 +13,7 @@
  * - Neither found clears `conflict`; the state follows it unless a review runs
  * - The slot's packages are refreshed after every sync, a merge or not: the agent may have edited a lockfile
  * - A target branch deleted since the open has nothing to merge: the answer has no base, so the work can go on
+ * - A target whose history was rewritten shares no commit with the branch: every sync is refused (`requireSharedHistory`)
  * - What a busy workspace missed it catches up once it rests (`catchUp`): after a turn, after a review
  * - The whole sync holds the record's lock, so a land or release cannot start while the worktree is merged into
  */
@@ -25,7 +26,7 @@ import { affectedFiles, changedFiles, commitConflicts, markedFiles, syncCentral,
 import { landedCommits, syncRecords } from "../plan/sync-facts.ts";
 import { refreshSlotPackages } from "../pool/pi-slots-folder.ts";
 import { localBranchExists } from "../task/launch.ts";
-import { findWorkspace, isTurnRunning, listWorkspaces, requireWorkspaceAction, restingState, withWorkspace, workspaceCentral, workspaceRefusal, type WorkspaceRecord } from "./workspaces.ts";
+import { findWorkspace, isTurnRunning, listWorkspaces, requireSharedHistory, requireWorkspaceAction, restingState, withWorkspace, workspaceCentral, workspaceRefusal, type WorkspaceRecord } from "./workspaces.ts";
 
 /** States in which the factory syncs without being asked: a reviewer reads a worktree that holds still. */
 const RESTING_STATES: readonly WorkspaceState[] = ["open", "conflict"];
@@ -59,8 +60,11 @@ export async function syncWorkspace(id: string, env: RunnerEnv): Promise<Workspa
 }
 
 /** The answer of a sync that changed nothing. */
-async function unsynced({ repo, target, conflict }: WorkspaceRecord, path: string): Promise<WorkspaceSync> {
-  const base = (await localBranchExists(repo, target)) ? await git(runCommand, path, ["merge-base", "HEAD", `refs/heads/${target}`]) : "";
+async function unsynced(record: WorkspaceRecord, path: string): Promise<WorkspaceSync> {
+  const { repo, target, conflict } = record;
+  if (!(await localBranchExists(repo, target))) return { merged: 0, base: "", conflict, reinstalled: [] };
+  await requireSharedHistory(record);
+  const base = await git(runCommand, path, ["merge-base", "HEAD", `refs/heads/${target}`]);
   return { merged: 0, base, conflict, reinstalled: [] };
 }
 
@@ -89,6 +93,7 @@ export async function syncAtStep(id: string, session: string, env: RunnerEnv): P
   return withWorkspace(id, async (record, save) => {
     if (record.path === null || !RESTING_STATES.includes(record.state) || (await isTurnRunning(id, session))) return null;
     if (await hasStagedChanges(record.path)) return null;
+    await requireSharedHistory(record);
     const from = await git(runCommand, record.path, ["merge-base", "HEAD", `refs/heads/${record.target}`]);
     const { sync: { merged, base, conflict }, isNewConflict } = await syncRecord(record, save, { env, isAtStep: true });
     const texts = conflict !== null && isNewConflict ? [conflictText(conflict)] : [];
@@ -148,6 +153,7 @@ async function syncRecord(record: WorkspaceRecord, save: (changed: WorkspaceReco
   requireWorkspaceAction(record, "workspaces.sync");
   const path = record.path!;
   if (!(await localBranchExists(record.repo, record.target))) return { sync: { merged: 0, base: "", conflict: record.conflict, reinstalled: await refreshSlotPackages(path) }, centralSync: null, isNewConflict: false };
+  await requireSharedHistory(record);
   const tip = commit ?? (await tipOf(record.repo, record.target));
   const proof = commit === null ? { landed: landedCommits, env } : undefined;
   const standing = await standingConflict(record, path);

@@ -73,7 +73,7 @@ Apart from workspaces, the directory holds the setup form of a repository's `fac
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`listWorkspaces`](workspace/workspaces.ts.md#interface-listWorkspaces) | function | ×2 | ×2 | The workspaces that hold a worktree, oldest first; `repo` a primary checkout. | `packages/agent-factory/src/workspace/workspaces.ts:176-181` |
-| [`openWorkspace`](workspace/workspaces.ts.md#interface-openWorkspace) | function | ×2 | ×2 | A new workspace in state `open`; `repo` a primary checkout registered with `repos.add`, `target` the branch it forks… | `packages/agent-factory/src/workspace/workspaces.ts:288-328` |
+| [`openWorkspace`](workspace/workspaces.ts.md#interface-openWorkspace) | function | ×2 | ×2 | A new workspace in state `open`; `repo` a primary checkout registered with `repos.add`, `target` the branch it forks… | `packages/agent-factory/src/workspace/workspaces.ts:299-339` |
 | [`readWorkspace`](workspace/workspace-land.ts.md#interface-readWorkspace) | function | ×2 | ×3 | The view of the workspace `id` (or a unique prefix) for a caller; its interrupted land or review starts again first. | `packages/agent-factory/src/workspace/workspace-land.ts:141-145` |
 | [`workspaceView`](workspace/workspaces.ts.md#interface-workspaceView) | function | ×2 | ×8 | The published view: `base` and `behind` from git, `cost` the sum of `costs`, `repo` the primary checkout as… | `packages/agent-factory/src/workspace/workspaces.ts:206-212` |
 | [`RecordedWorkspaceReview`](workspace/workspace-review-log.ts.md#interface-RecordedWorkspaceReview) | type | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-review-log.ts:13-32` |
@@ -81,19 +81,19 @@ Apart from workspaces, the directory holds the setup form of a repository's `fac
 | [`findWorkspace`](workspace/workspaces.ts.md#interface-findWorkspace) | function | ×1 | ×1 | By id or a unique prefix; `not_found` else. | `packages/agent-factory/src/workspace/workspaces.ts:171-173` |
 | [`readAllWorkspaceReviews`](workspace/workspace-review-log.ts.md#interface-readAllWorkspaceReviews) | function | ×1 | ×1 | The recorded reviews of every workspace, landed and released ones included, each workspace's oldest first. | `packages/agent-factory/src/workspace/workspace-review-log.ts:53-60` |
 | [`readForm`](workspace/config-form.ts.md#interface-readForm) | function | ×1 | ×1 | The form of `repo`, a primary checkout. Reads only. | `packages/agent-factory/src/workspace/config-form.ts:260-267` |
-| [`releaseWorkspace`](workspace/workspaces.ts.md#interface-releaseWorkspace) | function | ×1 | ×1 | Frees the workspace's slot; its open work committed onto its branch first. The branch stays while it holds commits its… | `packages/agent-factory/src/workspace/workspaces.ts:361-367` |
-| [`renameCentralBranch`](workspace/workspaces.ts.md#interface-renameCentralBranch) | function | ×1 | ×1 | Renames the workspace's central branch (`git branch -m`: its worktree follows). Refused while it lands or is reviewed… | `packages/agent-factory/src/workspace/workspaces.ts:406-418` |
+| [`releaseWorkspace`](workspace/workspaces.ts.md#interface-releaseWorkspace) | function | ×1 | ×1 | Frees the workspace's slot; its open work committed onto its branch first. The branch stays while it holds commits its… | `packages/agent-factory/src/workspace/workspaces.ts:372-378` |
+| [`renameCentralBranch`](workspace/workspaces.ts.md#interface-renameCentralBranch) | function | ×1 | ×1 | Renames the workspace's central branch (`git branch -m`: its worktree follows). Refused while it lands or is reviewed… | `packages/agent-factory/src/workspace/workspaces.ts:417-429` |
 | [`reviewSessionDir`](workspace/workspace-review-log.ts.md#interface-reviewSessionDir) | constant | ×1 | ×1 | The folder of a workspace's reviewer sessions, which keeps the diff of every review. | `packages/agent-factory/src/workspace/workspace-review-log.ts:37` |
 | [`saveForm`](workspace/config-form.ts.md#interface-saveForm) | function | ×1 | ×1 | Commits `changes` to the file `text`, the one the form showed, and registers the repository. | `packages/agent-factory/src/workspace/config-form.ts:293-302` |
 | [`startLand`](workspace/workspace-land.ts.md#interface-startLand) | function | ×1 | ×1 | Puts the workspace in state `landing` at once and starts its land job; `busy` while an agent's turn runs in it. | `packages/agent-factory/src/workspace/workspace-land.ts:99-125` |
 | [`startReview`](workspace/workspace-review.ts.md#interface-startReview) | function | ×1 | ×1 | Puts the workspace in state `reviewing` with its review running at once and starts the review job; a blank `brief`… | `packages/agent-factory/src/workspace/workspace-review.ts:69-105` |
-| [`storeChangelog`](workspace/workspaces.ts.md#interface-storeChangelog) | function | ×1 | ×1 | Stores who words the workspace's landing: the changelog entry `text`, `thread` to ask for what is not written yet. Each… | `packages/agent-factory/src/workspace/workspaces.ts:434-443` |
-| [`storeCommitMessage`](workspace/workspaces.ts.md#interface-storeCommitMessage) | function | ×1 | ×1 | Stores the message the workspace's landing commits, replacing an earlier one. Refused while it lands and once it ended. | `packages/agent-factory/src/workspace/workspaces.ts:421-428` |
-| [`syncWorkspace`](workspace/workspace-sync.ts.md#interface-syncWorkspace) | function | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-sync.ts:50-59` |
+| [`storeChangelog`](workspace/workspaces.ts.md#interface-storeChangelog) | function | ×1 | ×1 | Stores who words the workspace's landing: the changelog entry `text`, `thread` to ask for what is not written yet. Each… | `packages/agent-factory/src/workspace/workspaces.ts:445-454` |
+| [`storeCommitMessage`](workspace/workspaces.ts.md#interface-storeCommitMessage) | function | ×1 | ×1 | Stores the message the workspace's landing commits, replacing an earlier one. Refused while it lands and once it ended. | `packages/agent-factory/src/workspace/workspaces.ts:432-439` |
+| [`syncWorkspace`](workspace/workspace-sync.ts.md#interface-syncWorkspace) | function | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-sync.ts:51-60` |
 | [`workspaceCentral`](workspace/workspaces.ts.md#interface-workspaceCentral) | constant | ×1 | ×1 | The workspace's central branch as the shared code of `central-worktree/` takes it. | `packages/agent-factory/src/workspace/workspaces.ts:102` |
 | [`workspaceOfRoot`](workspace/workspace-turns.ts.md#interface-workspaceOfRoot) | function | ×1 | ×1 | The workspace whose worktree is `root`, also a landed one whose folder is not freed yet; undefined when it is none. A… | `packages/agent-factory/src/workspace/workspace-turns.ts:23-29` |
 | [`workspaceReviewDiffFile`](workspace/workspace-review-log.ts.md#interface-workspaceReviewDiffFile) | constant | ×1 | ×1 | The diff (`{paths, patch}`) the reviewer of `session` was given. | `packages/agent-factory/src/workspace/workspace-review-log.ts:40` |
-| [`workspaceTargets`](workspace/workspaces.ts.md#interface-workspaceTargets) | function | ×1 | ×1 | The local branches of `repo` that hold a `factory.yaml`, the last committed first, without those a pi-slot has checked… | `packages/agent-factory/src/workspace/workspaces.ts:246-258` |
+| [`workspaceTargets`](workspace/workspaces.ts.md#interface-workspaceTargets) | function | ×1 | ×1 | The local branches of `repo` that hold a `factory.yaml`, the last committed first, without those a pi-slot has checked… | `packages/agent-factory/src/workspace/workspaces.ts:248-260` |
 | [`workspacesDir`](workspace/workspaces.ts.md#interface-workspacesDir) | constant | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspaces.ts:89` |
 
 **`listWorkspaces`** · `packages/agent-factory/src/workspace/workspaces.ts:176-181` · function · ×2 files · ×2 uses
@@ -104,7 +104,7 @@ export async function listWorkspaces(filter: { repo?: string; owner?: string } =
 
 The workspaces that hold a worktree, oldest first; `repo` a primary checkout.
 
-**`openWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:288-328` · function · ×2 files · ×2 uses
+**`openWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:299-339` · function · ×2 files · ×2 uses
 
 ```ts
 export async function openWorkspace(input: { repo: string; title: string; owner?: string; target?: string; from?: string }): Promise<WorkspaceRecord>
@@ -167,7 +167,7 @@ export async function readForm(repo: string): Promise<ConfigForm>
 
 The form of `repo`, a primary checkout. Reads only.
 
-**`releaseWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:361-367` · function · ×1 files · ×1 uses
+**`releaseWorkspace`** · `packages/agent-factory/src/workspace/workspaces.ts:372-378` · function · ×1 files · ×1 uses
 
 ```ts
 export async function releaseWorkspace(id: string): Promise<WorkspaceRecord>
@@ -177,7 +177,7 @@ Frees the workspace's slot; its open work committed onto its branch first. The b
 target lacks. Idempotent; refused while it lands, `busy` while an agent's turn runs in it.
 Under the record's lock: no land and no turn starts meanwhile.
 
-**`renameCentralBranch`** · `packages/agent-factory/src/workspace/workspaces.ts:406-418` · function · ×1 files · ×1 uses
+**`renameCentralBranch`** · `packages/agent-factory/src/workspace/workspaces.ts:417-429` · function · ×1 files · ×1 uses
 
 ```ts
 export async function renameCentralBranch(id: string, branch: string): Promise<WorkspaceRecord>
@@ -219,7 +219,7 @@ export async function startReview(id: string, { brief, earlier }: ReviewRequest,
 Puts the workspace in state `reviewing` with its review running at once and starts the review job; a blank `brief`
 counts as none. Answers the open workspace as it is while its approval still holds.
 
-**`storeChangelog`** · `packages/agent-factory/src/workspace/workspaces.ts:434-443` · function · ×1 files · ×1 uses
+**`storeChangelog`** · `packages/agent-factory/src/workspace/workspaces.ts:445-454` · function · ×1 files · ×1 uses
 
 ```ts
 export async function storeChangelog(id: string, { text, thread }: { text?: string; thread?: string }): Promise<WorkspaceRecord>
@@ -228,7 +228,7 @@ export async function storeChangelog(id: string, { text, thread }: { text?: stri
 Stores who words the workspace's landing: the changelog entry `text`, `thread` to ask for what is not written yet. Each
 replaces an earlier one. Refused while it lands and once it ended.
 
-**`storeCommitMessage`** · `packages/agent-factory/src/workspace/workspaces.ts:421-428` · function · ×1 files · ×1 uses
+**`storeCommitMessage`** · `packages/agent-factory/src/workspace/workspaces.ts:432-439` · function · ×1 files · ×1 uses
 
 ```ts
 export async function storeCommitMessage(id: string, message: string): Promise<WorkspaceRecord>
@@ -236,7 +236,7 @@ export async function storeCommitMessage(id: string, message: string): Promise<W
 
 Stores the message the workspace's landing commits, replacing an earlier one. Refused while it lands and once it ended.
 
-**`syncWorkspace`** · `packages/agent-factory/src/workspace/workspace-sync.ts:50-59` · function · ×1 files · ×1 uses
+**`syncWorkspace`** · `packages/agent-factory/src/workspace/workspace-sync.ts:51-60` · function · ×1 files · ×1 uses
 
 ```ts
 export async function syncWorkspace(id: string, env: RunnerEnv): Promise<WorkspaceSync>
@@ -268,7 +268,7 @@ export const workspaceReviewDiffFile
 
 The diff (`{paths, patch}`) the reviewer of `session` was given.
 
-**`workspaceTargets`** · `packages/agent-factory/src/workspace/workspaces.ts:246-258` · function · ×1 files · ×1 uses
+**`workspaceTargets`** · `packages/agent-factory/src/workspace/workspaces.ts:248-260` · function · ×1 files · ×1 uses
 
 ```ts
 export async function workspaceTargets(repo: string): Promise<WorkspaceTargets>
