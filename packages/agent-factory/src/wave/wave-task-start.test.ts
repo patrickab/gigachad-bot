@@ -13,19 +13,27 @@ import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { listTasks, writeTask } from "../task/tasks.ts";
 import { appendWaveEvent, createWave, lockWave, readWave, waveLockPath } from "./wave-store.ts";
+import type { WaveEvent } from "./wave-record.ts";
+import { declaration } from "./wave-test-kit.ts";
 
 const agents = useInProcessAgents();
 useCoreFixture();
 
 const test = caseTests();
 
+/** Declares the wave `waveId(2, n)` with `tasks` on `repo`, its central branch made off main; answers its id. */
+async function declareTaskWave(repo: string, n: number, tasks: Extract<WaveEvent, { kind: "tasks" }>["tasks"]): Promise<string> {
+  git(repo, "branch", "main-factory-w9");
+  const id = waveId(2, n);
+  await createWave(declaration(id, { repo, tag: "factory/w9", plan: null, branch: "main-factory-w9", base: git(repo, "rev-parse", "main"), origin: null }));
+  await appendWaveEvent(id, { kind: "tasks", tasks });
+  return id;
+}
+
 describe("waves", () => {
   test("a record of the wave no task event names (its runner died after the launch) is adopted, not launched again", async () => {
     const repo = makeRepo();
-    git(repo, "branch", "main-factory-w9");
-    const id = waveId(2, 2);
-    await createWave({ id, repo, tag: "factory/w9", plan: null, title: "feat: w", request: "r", branch: "main-factory-w9", target: "main", base: git(repo, "rev-parse", "main"), origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
-    await appendWaveEvent(id, { kind: "tasks", tasks: [{ ...spec("a"), id: taskId(1) }] });
+    const id = await declareTaskWave(repo, 2, [{ ...spec("a"), id: taskId(1) }]);
     const orphan = { ...fakeRecord(taskId(1), repo), title: "feat: Task a", tag: "factory/w9", wave: id };
     await writeTask(orphan);
     // Another wave's record is no orphan of this task.
@@ -49,10 +57,7 @@ describe("waves", () => {
     const hold = `touch ${held}/$$; until [ -e ${gate} ]; do sleep 0.05; done`;
     writeFileSync(join(repo, "factory.yaml"), Bun.YAML.stringify({ hooks: { after_create: [["sh", "-c", hold]] }, gates: [] }));
     git(repo, "commit", "--quiet", "-am", "a held hook");
-    git(repo, "branch", "main-factory-w9");
-    const id = waveId(2, 6);
-    await createWave({ id, repo, tag: "factory/w9", plan: null, title: "feat: w", request: "r", branch: "main-factory-w9", target: "main", base: git(repo, "rev-parse", "main"), origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
-    await appendWaveEvent(id, { kind: "tasks", tasks: [taskEntry("a"), taskEntry("b")] });
+    const id = await declareTaskWave(repo, 6, [taskEntry("a"), taskEntry("b")]);
     const starting = startWaveTasks(id);
     await until(() => readdirSync(held).length === 2);
     expect((await readWave(id)).fold.tasks.map((task) => task.started)).toEqual([false, false]);
@@ -65,11 +70,8 @@ describe("waves", () => {
     const repo = makeRepo();
     writeFileSync(join(repo, "factory.yaml"), 'hooks:\n  after_create:\n    - ["sleep", "2"]\ngates: []\n');
     git(repo, "commit", "--quiet", "-am", "a slow hook");
-    git(repo, "branch", "main-factory-w9");
-    const id = waveId(2, 4);
-    await createWave({ id, repo, tag: "factory/w9", plan: null, title: "feat: w", request: "r", branch: "main-factory-w9", target: "main", base: git(repo, "rev-parse", "main"), origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
     const tasks = [taskEntry("a"), taskEntry("b")];
-    await appendWaveEvent(id, { kind: "tasks", tasks });
+    const id = await declareTaskWave(repo, 4, tasks);
     const stopped = new AbortController();
     stopped.abort();
     expect(await startWaveTasks(id, undefined, stopped.signal)).toEqual([]);
@@ -88,14 +90,11 @@ describe("waves", () => {
   test("a task whose passed predecessors conflict stays pending: repeated starts record no launch, and tasks.cancel works", async () => {
     const repo = makeRepo();
     const base = git(repo, "rev-parse", "main");
-    git(repo, "branch", "main-factory-w9");
-    const id = waveId(2, 7);
-    await createWave({ id, repo, tag: "factory/w9", plan: null, title: "feat: w", request: "r", branch: "main-factory-w9", target: "main", base, origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
     const predecessors = [
       { key: "a", taskId: taskId(1) },
       { key: "b", taskId: taskId(2) },
     ];
-    await appendWaveEvent(id, { kind: "tasks", tasks: [...predecessors.map(({ key, taskId }) => ({ ...spec(key), id: taskId })), taskEntry("c", ["a", "b"])] });
+    const id = await declareTaskWave(repo, 7, [...predecessors.map(({ key, taskId }) => ({ ...spec(key), id: taskId })), taskEntry("c", ["a", "b"])]);
     for (const { key, taskId } of predecessors) {
       const record = await writeRestingTask(repo, "reviewing", { id: taskId, wave: id });
       await appendWaveEvent(id, { kind: "task", key, taskId, sessionId: record.sessionId });

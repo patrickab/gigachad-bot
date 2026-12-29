@@ -5,7 +5,7 @@ import { join } from "node:path";
 import type { ReviewPreview } from "../base/config.ts";
 import { CommandRunner, runCommand, type Exec } from "../base/run.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { git } from "../base/base-test-kit.ts";
+import { git, putCommandOnPath } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { recordedUiChecks, withWavePreview, type PreviewState, type WavePreviewDeps, type WavePreviewRequest } from "./review-preview.ts";
 
@@ -43,8 +43,6 @@ function depsWithFakeBrowser(): { deps: WavePreviewDeps; closedSessions: string[
 
 /** Puts an `agent-browser` first on PATH whose close ends only once the preview's stop has run, then logs its arguments. */
 function fakeBrowserClosingAfterStop(logs: string): void {
-  const bin = join(caseDir, "bin");
-  mkdirSync(bin);
   const script = `#!/bin/sh
 for _ in $(seq 100); do
   [ -s ${join(logs, "stop.log")} ] && echo "$*" >> ${join(logs, "browser.log")} && exit 0
@@ -52,8 +50,7 @@ for _ in $(seq 100); do
 done
 exit 1
 `;
-  writeFileSync(join(bin, "agent-browser"), script, { mode: 0o755 });
-  process.env.PATH = `${bin}:${process.env.PATH}`;
+  putCommandOnPath("agent-browser", script);
 }
 
 /** Deps on a real `CommandRunner` as the wave runner's; `ownersAtCleanup`: the borrowed folder and its owner as each clean-up command ended. */
