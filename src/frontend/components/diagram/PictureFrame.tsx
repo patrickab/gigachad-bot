@@ -8,11 +8,12 @@ import { FillsHostContext } from "@/components/diagram/PictureHost"
 import { useIsVisualOutput, VisualActions, type Visual } from "@/components/content/VisualActions"
 import { DIAGRAM_EXTENSION } from "@/components/content/visualFiles"
 import { HostScaleContext } from "@/contexts/HostScaleContext"
-import { prefersReducedMotion, useCameraGestures } from "@/hooks/useCameraGestures"
+import { useCameraGestures } from "@/hooks/useCameraGestures"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useViewportReframe } from "@/hooks/useViewportReframe"
 import { copyText } from "@/lib/copyText"
 import type { Point } from "@/lib/domain/edgeRouting"
+import { prefersReducedMotion } from "@/lib/utils"
 import "./PictureFrame.css"
 
 const MAX_HEIGHT_PX = 640

@@ -1,39 +1,21 @@
 from datetime import UTC, date, datetime
-import json
 from pathlib import Path
 
 import polars as pl
 import pytest
 
 from perf import store
+from tests.support.perf_records import perf_dir_fixture, record_line, write_raw  # noqa: F401
 
 FIRST_DAY = date(2026, 1, 1)
 SECOND_DAY = date(2026, 1, 2)
 THIRD_DAY = date(2026, 1, 3)
 
-
-@pytest.fixture(autouse=True)
-def perf_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    monkeypatch.setenv("GIGACHAD_PERF_DIR", str(tmp_path))
-    return tmp_path
+pytestmark = pytest.mark.usefixtures("perf_dir")
 
 
 def raw_line(name: str, day: date, **fields: object) -> str:
-    record = {
-        "at": f"{day}T10:00:00.123Z",
-        "instance": "dev",
-        "commit": "abc",
-        "area": "http.request",
-        "name": name,
-        "outcome": "ok",
-    }
-    return json.dumps(record | fields) + "\n"
-
-
-def write_raw(day: date, file_name: str, text: str | bytes) -> None:
-    path = store.raw_day_dir(day) / file_name
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(text if isinstance(text, bytes) else text.encode())
+    return record_line(f"{day}T10:00:00.123", name, **fields)
 
 
 def write_parquet(path: Path, frame: pl.DataFrame) -> None:

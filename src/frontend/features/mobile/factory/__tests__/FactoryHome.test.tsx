@@ -39,7 +39,7 @@ beforeEach(() => {
   cleanup()
   api.callFactory.mockReset().mockImplementation(async (action: string, params: { all?: boolean }) => {
     if (action === "repos.list") return { repos: [REPO] }
-    if (action === "waves.list") return { waveRows: [] }
+    if (action === "waves.list") return { version: 1, waveRows: [] }
     if (action === "tasks.list") return { tasks: params.all ? [...CURRENT_TASKS, OLDER_TASK] : CURRENT_TASKS }
     throw new Error(`unexpected ${action}`)
   })

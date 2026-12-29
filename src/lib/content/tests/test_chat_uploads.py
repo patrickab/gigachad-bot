@@ -1,3 +1,5 @@
+"""Files uploaded to a chat are named, parsed and replaced without collisions or stale extracted text."""
+
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 import multiprocessing
@@ -18,7 +20,7 @@ from lib.storage.changes import UserScope
 from lib.storage.storage_namespace import library_markdown
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.documents import documents_root_fixture  # noqa: F401
-from tests.support.stores import MemoryAssetStore
+from tests.support.stores import MemoryAssetStore, write_as_the_replacement_arrives
 
 pytestmark = pytest.mark.usefixtures("documents_root")
 
@@ -157,7 +159,6 @@ def test_a_parse_ending_while_another_chat_replaces_the_pdf_leaves_no_old_text(m
     old, new = ChatUploads(assets, "chat-1"), ChatUploads(assets, "chat-2")
     old.store("paper.pdf", b"old", "application/pdf", overwrite=False)
     replacement = Thread(target=new.store, args=("paper.pdf", b"new", "application/pdf"), kwargs={"overwrite": False})
-    write = assets.write
 
     async def parse_pdf(_: Path, output_dir: Path) -> tuple[Path, Path]:
         output_dir.mkdir(parents=True, exist_ok=True)
@@ -165,14 +166,8 @@ def test_a_parse_ending_while_another_chat_replaces_the_pdf_leaves_no_old_text(m
         markdown.write_bytes(b"old text")
         return markdown, output_dir / "images"
 
-    def write_as_the_replacement_arrives(kind: str, *args, **kwargs):
-        if kind == "mineru_markdown":
-            replacement.start()
-            replacement.join(timeout=0.5)  # ends early unless the store keeps it out
-        return write(kind, *args, **kwargs)
-
     monkeypatch.setattr(attachments, "parse_pdf", parse_pdf)
-    monkeypatch.setattr(assets, "write", write_as_the_replacement_arrives)
+    write_as_the_replacement_arrives(monkeypatch, assets, replacement)
     asyncio.run(old.parse(["paper.pdf"]))
     replacement.join()
 

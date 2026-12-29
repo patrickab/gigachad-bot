@@ -1,4 +1,4 @@
-"""A silent or faked engine and an in-memory repository store for tests that reach the agent threads.
+"""A silent or faked engine, an in-memory repository store and thread data for tests that reach the agent threads.
 
 A test module that reaches `lib.threads.engine` or `lib.threads.repository_index`, also through the backend or a helper,
 imports both fixtures, which then apply to all its tests: without them its requests are refused and it needs the database.
@@ -6,15 +6,20 @@ imports both fixtures, which then apply to all its tests: without them its reque
 
 import asyncio
 from collections.abc import AsyncIterator, Iterator
+import inspect
 import json
+from uuid import UUID
 
 import httpx
+from psycopg_pool import ConnectionPool
 import pytest
 
 from lib.threads import engine, repository_index
 from lib.threads.repository_index import Repository
+from lib.threads.thread_owners import ThreadOwners
+from tests.support.database import create_user
+from tests.support.genai_host import TOKEN
 
-TOKEN = "secret-token"
 THREAD_ID = "thread-1"
 SESSION = {
     "id": THREAD_ID,
@@ -62,6 +67,51 @@ class FakeEngine:
         return [args for name, args in self.calls if name == method]
 
 
+def thread_summary(thread_id: str = THREAD_ID, **fields: object) -> engine.ThreadSummary:
+    """An idle, listed Pi thread in `/repo`, *fields* replacing its values."""
+    values = {
+        "thread_id": thread_id,
+        "title": None,
+        "cwd": "/repo",
+        "harness": "pi",
+        "model": engine.ModelRef(harness="pi", model="sonnet"),
+        "created_at": "2026-11-19T10:00:00Z",
+        "updated_at": "2026-11-19T10:00:00Z",
+        "status": "idle",
+        "archived": False,
+        "pinned": False,
+    }
+    return engine.ThreadSummary(**values | fields)
+
+
+def install_engine(monkeypatch: pytest.MonkeyPatch, fake: object) -> None:
+    """Replace each function of the engine for which the class of *fake* has a public method of the same name."""
+    for name, _ in inspect.getmembers(type(fake), inspect.isfunction):
+        is_public = not name.startswith("_")
+        is_engine_function = inspect.isfunction(getattr(engine, name, None))
+        if is_public and is_engine_function:
+            monkeypatch.setattr(engine, name, getattr(fake, name))
+
+
+async def silent_events(*_request: object) -> AsyncIterator[engine.Event]:
+    """Stands in for `engine.events` with a stream that never delivers."""
+
+    async def silent_stream() -> AsyncIterator[engine.Event]:
+        await asyncio.Event().wait()
+        yield {}
+
+    return silent_stream()
+
+
+def thread_owner(pool: ConnectionPool, *thread_ids: str) -> UUID:
+    """A new user who owns *thread_ids*, registered in that order."""
+    user_id = create_user(pool)
+    owners = ThreadOwners(pool, user_id)
+    for thread_id in thread_ids:
+        owners.register(thread_id)
+    return user_id
+
+
 class MemoryRepositoryStore:
     def __init__(self) -> None:
         self.repositories: list[Repository] = []
@@ -89,12 +139,4 @@ def repository_store_fixture() -> Iterator[MemoryRepositoryStore]:
 @pytest.fixture(name="idle_all_threads_events", autouse=True)
 def idle_all_threads_events_fixture(monkeypatch: pytest.MonkeyPatch) -> None:
     """An all-threads engine stream that stays silent."""
-
-    async def silent_events() -> AsyncIterator[engine.Event]:
-        await asyncio.Event().wait()
-        yield {}
-
-    async def open_silent_events(cursor: engine.Cursor | None = None) -> AsyncIterator[engine.Event]:
-        return silent_events()
-
-    monkeypatch.setattr(engine, "open_all_events", open_silent_events)
+    monkeypatch.setattr(engine, "open_all_events", silent_events)

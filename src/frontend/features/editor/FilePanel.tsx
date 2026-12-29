@@ -431,14 +431,6 @@ function PinnedTabLabel({ label, icon: Icon, isActive, isShown }: { label: strin
   return <><Icon className="h-3.5 w-3.5 shrink-0" /><span className={cn("truncate", !isShown && "@max-lg:sr-only")}>{label}</span>{isActive && <StatusDot tone="active" />}</>
 }
 
-function CloseButton({ label, onClick }: { label: string; onClick: () => void }) {
-  return (
-    <button type="button" aria-label={label} onClick={onClick} className="rounded-md p-1 text-ink-subtle transition-colors hover:bg-surface-elevated hover:text-ink">
-      <X className="h-3.5 w-3.5" />
-    </button>
-  )
-}
-
 /** The panel's header: collapse toggle, then the tabs, or the owner's name when it is all there is, then the owner's actions and close. */
 function PanelHeader({ owner }: { owner: HeaderOwner | null }) {
   const { pinnedTabs, launchers, shownTab, showTab, panelId, toggleExpanded } = useFilePanelContext()
@@ -479,7 +471,7 @@ function PanelHeader({ owner }: { owner: HeaderOwner | null }) {
       ) : <span className="min-w-0 flex-1 truncate">{owner?.label}</span>}
       {detach && <IconButton icon={PictureInPicture2} label={detach.label} onClick={detach.onClick} className="h-6 w-6" />}
       {owner?.actions}
-      {owner && !hasTabs && <CloseButton label="Close panel" onClick={owner.onClose} />}
+      {owner && !hasTabs && <IconButton icon={X} label="Close panel" onClick={owner.onClose} className="h-auto w-auto p-1 hover:bg-surface-elevated" />}
     </div>
   )
 }

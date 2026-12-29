@@ -18,7 +18,7 @@ let lastFocused: HTMLElement | null = null
 function visibleOrNull(box: HTMLElement | null): Element | null {
   if (!box?.isConnected) return null
   // Opacity counts: a collapsed side panel is only faded out
-  return box.checkVisibility?.({ opacityProperty: true }) === false ? null : box
+  return box.checkVisibility({ opacityProperty: true }) ? box : null
 }
 
 function boxNamed(name: string): HTMLElement | null {

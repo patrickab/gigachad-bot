@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
+from typing import TYPE_CHECKING
 from urllib.parse import unquote
 
 from lib.factory_client.factory_changes import factory_home
+from lib.foundation.process_owner import process_stat
+
+if TYPE_CHECKING:
+    from pathlib import Path
 
 # Kept for good: the first line of a wave's log never changes.
 _origin_by_log: dict[Path, str | None] = {}
@@ -27,11 +31,10 @@ def sessions_with_subagents() -> set[str]:
 def _is_held(lock: Path) -> bool:
     try:
         pid, started = lock.read_text(encoding="utf-8").split()
-        stat = Path(f"/proc/{int(pid)}/stat").read_text(encoding="utf-8")
-    except (OSError, ValueError):  # released or replaced meanwhile, or its process ended
+        stat = process_stat(int(pid))
+    except (OSError, ValueError):  # released or replaced meanwhile
         return False
-    # The start time (field 22) tells a reused pid. The command's name in parentheses may hold spaces, so count behind it.
-    return stat[stat.rindex(")") + 2 :].split(" ")[19] == started
+    return stat is not None and str(stat.start_ticks) == started
 
 
 def _origin_of(log: Path) -> str | None:

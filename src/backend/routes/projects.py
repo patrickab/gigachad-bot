@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict
 from backend.http_plumbing import http_errors
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes.deps import get_chat_cleanup, get_file_roots, get_project_store
-from backend.routes.schemas import ChatSnapshot, StatusResponse
+from backend.routes.schemas import ChatSnapshot
 from lib.assistant.chat_cleanup import ChatCleanup
 from lib.content.project_store import ProjectStore, may_move_project_folders
 from lib.host_files.file_roots import FileRoots
@@ -38,7 +38,7 @@ class SaveTabRequest(ChatSnapshot):
     tab_name: str | None = None
 
 
-class SavedTab(StatusResponse):
+class SavedTab(BaseModel):
     # The saved chat's revision.
     revision: str
 
@@ -134,14 +134,14 @@ def update_project(
     return updated
 
 
-@router.delete("/{slug}", response_model=StatusResponse)
+@router.delete("/{slug}", status_code=204)
 async def delete_project(
     slug: str,
     store: ProjectStore = Depends(get_project_store),
     cleanup: ChatCleanup = Depends(get_chat_cleanup),
-) -> dict[str, str]:
+) -> None:
     with http_errors(_PROJECT_NOT_FOUND):
-        return await cleanup.after(lambda released: store.delete_project(slug, released=released))
+        await cleanup.after(lambda released: store.delete_project(slug, released=released))
 
 
 @router.post("/{slug}/cards", response_model=KanbanCard)
@@ -161,10 +161,10 @@ def move_card(
         return store.update_card(slug, card_id, {"state": req.state})
 
 
-@router.delete("/{slug}/cards/{card_id}", response_model=StatusResponse)
-def delete_card(slug: str, card_id: str, store: ProjectStore = Depends(get_project_store)) -> dict[str, str]:
+@router.delete("/{slug}/cards/{card_id}", status_code=204)
+def delete_card(slug: str, card_id: str, store: ProjectStore = Depends(get_project_store)) -> None:
     with http_errors(_PROJECT_NOT_FOUND):
-        return store.delete_card(slug, card_id)
+        store.delete_card(slug, card_id)
 
 
 @router.put("/{slug}/tabs/{filename:path}", response_model=SavedTab)

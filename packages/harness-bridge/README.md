@@ -407,7 +407,7 @@ for (const grant of grants) await grant.bind(session.id);
 `completedDefinition(place)` answers a `ResolvedPlace`'s definition with its extras as the Pi engine takes them. A caller of `resolvePlace` does it before `createSession` and `setAgent`.
 
 - `extensions`: absolute paths; a leading `~` expanded, a relative path against the folder of the layer that listed it
-  - A relative path no file listed (thread deviations) rejects `EngineError` `invalid_input`
+  - A relative path no file listed rejects `EngineError` `invalid_input`
 - `agentDirCopies`: replaced by `agentDirFiles`, the files read from `piAgentDir()` at the call
   - A directory gives every regular file under it, keyed by its path relative to the agent dir
   - A missing path is skipped; any other read failure rejects `invalid_input`

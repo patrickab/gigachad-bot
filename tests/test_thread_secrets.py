@@ -1,5 +1,4 @@
 import asyncio
-from collections.abc import AsyncIterator
 import os
 from pathlib import Path
 import sys
@@ -7,14 +6,19 @@ from uuid import UUID
 
 import pytest
 
-from backend.identity import RequestIdentity, get_request_identity
+from backend.identity import get_request_identity
 from backend.routes import threads
 from lib.threads import engine
-from lib.threads.thread_owners import ThreadOwners
 from lib.threads.thread_secrets import MAX_REQUEST_TIMEOUT_SECONDS, SecretRequestNotFound, ThreadSecrets
-from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
-from tests.support.routes import route_client
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.database import clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.routes import request_identity, route_client, route_pool_fixture  # noqa: F401
+from tests.support.threads import (
+    idle_all_threads_events_fixture,  # noqa: F401
+    repository_store_fixture,  # noqa: F401
+    silent_events,
+    thread_owner,
+    thread_summary,
+)
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -57,34 +61,17 @@ def stubbed_clis(tmp_path, monkeypatch) -> None:
 
 
 @pytest.fixture
-def pool(postgres_pool, monkeypatch):
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
-    return postgres_pool
-
-
-@pytest.fixture
 def secrets(pool) -> ThreadSecrets:
     return ThreadSecrets(pool)
 
 
 @pytest.fixture
 def alice(pool) -> UUID:
-    user_id = create_user(pool)
-    ThreadOwners(pool, user_id).register("mine")
-    ThreadOwners(pool, user_id).register("other")
-    return user_id
-
-
-@pytest.fixture
-def bob(pool) -> UUID:
-    user_id = create_user(pool)
-    ThreadOwners(pool, user_id).register("theirs")
-    return user_id
+    return thread_owner(pool, "mine", "other")
 
 
 def _client(user_id: UUID):
-    identity = RequestIdentity(user_id, "someone@example.test", None, has_host_access=True)
-    return route_client(threads.router, overrides={get_request_identity: identity})
+    return route_client(threads.router, overrides={get_request_identity: request_identity(user_id=user_id)})
 
 
 def _open_request_ids(client, thread_id: str) -> list[str]:
@@ -189,17 +176,6 @@ def test_a_request_of_another_thread_or_a_settled_one_is_404(secrets, alice):
         secrets.resolve("mine", other_threads_request)
 
 
-@pytest.mark.parametrize("thread_id", ["theirs", "unknown"])
-def test_a_foreign_or_unknown_threads_secrets_route_is_404(secrets, alice, bob, thread_id):
-    request_id = secrets.open("theirs", "TOKEN", "use it")
-    client = _client(alice)
-
-    assert client.get(f"/api/threads/{thread_id}/secrets").status_code == 404
-    response = client.post(f"/api/threads/{thread_id}/secrets/{request_id}", json={"decline": True})
-    assert response.status_code == 404
-    assert [request.request_id for request in secrets.open_requests("theirs")] == [request_id]
-
-
 def test_wait_returns_the_outcome_and_times_out_while_open(secrets, alice):
     declined = secrets.open("mine", "TOKEN", "use it")
     still_open = secrets.open("mine", "OTHER", "use it")
@@ -214,16 +190,8 @@ def test_wait_returns_the_outcome_and_times_out_while_open(secrets, alice):
         asyncio.run(secrets.wait(still_open, timeout_seconds=0.2))
 
 
-async def _endless_events(thread_id: str, cursor: str | None) -> AsyncIterator[engine.Event]:
-    async def silent_stream() -> AsyncIterator[engine.Event]:
-        await asyncio.Event().wait()
-        yield {}
-
-    return silent_stream()
-
-
-def test_a_change_reaches_the_sockets_subscribed_to_the_thread_as_secrets_changed(secrets, alice, bob, monkeypatch):
-    monkeypatch.setattr(engine, "events", _endless_events)
+def test_a_change_reaches_the_sockets_subscribed_to_the_thread_as_secrets_changed(secrets, alice, monkeypatch):
+    monkeypatch.setattr(engine, "events", silent_events)
 
     with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
         socket.send_json({"type": "subscribe", "threadId": "mine"})
@@ -256,18 +224,7 @@ def test_a_running_thread_waits_while_its_secret_request_is_open(secrets, pool, 
 
 
 def test_a_secret_shows_as_waiting_in_the_list_but_not_in_the_status_an_open_view_follows(secrets, alice, monkeypatch):
-    running = engine.ThreadSummary(
-        thread_id="mine",
-        title=None,
-        cwd="/w",
-        harness="pi",
-        model=engine.ModelRef(harness="pi", model="sonnet"),
-        created_at="2026-11-19T10:00:00Z",
-        updated_at="2026-11-19T10:00:00Z",
-        status="running",
-        archived=False,
-        pinned=False,
-    )
+    running = thread_summary("mine", status="running")
 
     async def list_threads(_thread_ids) -> list[engine.ThreadSummary]:
         return [running]
@@ -293,8 +250,6 @@ def test_stopping_the_turn_declines_what_it_asked_for(secrets, alice, monkeypatc
     secrets.open("mine", "TOKEN", "use it")
     secrets.open("other", "TOKEN", "another thread")
 
-    identity = RequestIdentity(alice, "alice@example.test", None, has_host_access=True)
-    client = route_client(threads.router, overrides={get_request_identity: identity})
-    assert client.post("/api/threads/mine/interrupt").status_code == 204
+    assert _client(alice).post("/api/threads/mine/interrupt").status_code == 204
 
     assert secrets.threads_with_open_requests(["mine", "other"]) == {"other"}

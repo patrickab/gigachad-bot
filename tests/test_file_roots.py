@@ -44,7 +44,7 @@ from tests.support.git import git
 from tests.support.routes import request_identity, route_client
 from tests.support.scope import RecordingScope
 from tests.support.stores import MemoryAssetStore, MemoryDataStore
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture, thread_summary  # noqa: F401
 
 # Replacing a PDF deletes its Nextcloud markdown copy, which must not be the developer's own
 pytestmark = pytest.mark.usefixtures("documents_root")
@@ -238,7 +238,8 @@ class _Project:
         return self.files
 
 
-def _reference_client(roots: FileRoots, project: _Project) -> TestClient:
+def _reference_client(roots: FileRoots, project: _Project, scope: RecordingScope | None = None) -> TestClient:
+    """A client of the attach and document routes, which records the disk changes in *scope*."""
     return route_client(
         file_attach_route.router,
         documents_route.router,
@@ -249,7 +250,16 @@ def _reference_client(roots: FileRoots, project: _Project) -> TestClient:
             file_attach_route.get_extraction_publisher: None,
             file_attach_route.get_document_store: None,
             documents_route.get_architecture_store: SimpleNamespace(source_paths=lambda: []),
+            documents_route.get_disk_files: DiskFiles(roots, scope or RecordingScope()),
         },
+    )
+
+
+def _save_client(folder: Path, scope: RecordingScope) -> TestClient:
+    """A client of the file roots routes with *folder* mounted."""
+    return route_client(
+        file_roots_route.router,
+        overrides={file_roots_route.get_file_roots: mounted_roots(folder), get_user_scope: scope},
     )
 
 
@@ -310,18 +320,7 @@ def test_workspace_files_join_a_project_by_reference_and_leave_it_without_touchi
     note.write_text("v1")
     project = _Project()
     scope = RecordingScope()
-    client = route_client(
-        file_attach_route.router,
-        documents_route.router,
-        overrides={
-            file_attach_route.get_file_roots: mounted_roots(tmp_path),
-            file_attach_route.get_project_store: project,
-            file_attach_route.get_asset_store: None,
-            file_attach_route.get_extraction_publisher: None,
-            documents_route.get_document_store: None,
-            documents_route.get_disk_files: DiskFiles(mounted_roots(tmp_path), scope),
-        },
-    )
+    client = _reference_client(mounted_roots(tmp_path), project, scope)
 
     added = client.post("/api/fileroots/add-to-project", json={"slug": "test", "paths": [str(note)]})
 
@@ -332,7 +331,7 @@ def test_workspace_files_join_a_project_by_reference_and_leave_it_without_touchi
     removed = client.delete("/api/documents", params={"slug": "test", "path": str(note.resolve())})
 
     assert removed.status_code == 200
-    assert removed.json() == {"status": "ok", "removed": []}
+    assert removed.json() == {"removed": []}
     assert project.files == []
     assert note.read_text() == "v1"
     assert scope.changes == []
@@ -347,18 +346,7 @@ def test_a_mounted_latex_folder_joins_a_project_as_one_folder_and_leaves_it_with
     notes.mkdir()
     (notes / "a.md").write_text("a")
     project = _Project()
-    client = route_client(
-        file_attach_route.router,
-        documents_route.router,
-        overrides={
-            file_attach_route.get_file_roots: mounted_roots(tmp_path),
-            file_attach_route.get_project_store: project,
-            file_attach_route.get_asset_store: None,
-            file_attach_route.get_extraction_publisher: None,
-            documents_route.get_document_store: None,
-            documents_route.get_disk_files: DiskFiles(mounted_roots(tmp_path), RecordingScope()),
-        },
-    )
+    client = _reference_client(mounted_roots(tmp_path), project)
 
     added = client.post("/api/fileroots/add-to-project", json={"slug": "test", "paths": [str(report), str(notes)]})
 
@@ -369,7 +357,7 @@ def test_a_mounted_latex_folder_joins_a_project_as_one_folder_and_leaves_it_with
 
     removed = client.delete("/api/documents", params={"slug": "test", "path": str(report.resolve())})
 
-    assert removed.json() == {"status": "ok", "removed": []}
+    assert removed.json() == {"removed": []}
     assert project.files == [str((notes / "a.md").resolve())]
     assert (report / "imgs" / "plot.png").is_file()
 
@@ -624,10 +612,7 @@ def test_writing_a_file_records_a_document_change_keyed_by_its_resolved_path(tmp
     note = tmp_path / "docs" / "notes.md"
     note.write_text("v1")
     scope = RecordingScope()
-    client = route_client(
-        file_roots_route.router,
-        overrides={file_roots_route.get_file_roots: mounted_roots(tmp_path), get_user_scope: scope},
-    )
+    client = _save_client(tmp_path, scope)
 
     saved = client.post("/api/fileroots/file", json={"path": str(tmp_path / "docs" / ".." / "docs" / "notes.md"), "content": "v2"})
     refused = client.post("/api/fileroots/file", json={"path": str(tmp_path.parent / "outside.md"), "content": "x"})
@@ -651,10 +636,7 @@ def test_a_save_over_a_file_changed_on_disk(tmp_path, body, status, answered, st
     note = tmp_path / "notes.md"
     note.write_text("1\n2\nTHREE\n")
     scope = RecordingScope()
-    client = route_client(
-        file_roots_route.router,
-        overrides={file_roots_route.get_file_roots: mounted_roots(tmp_path), get_user_scope: scope},
-    )
+    client = _save_client(tmp_path, scope)
 
     saved = client.post("/api/fileroots/file", json={"path": str(note), **body})
 
@@ -674,10 +656,7 @@ def test_a_save_over_a_file_changed_on_disk(tmp_path, body, status, answered, st
 def test_a_save_over_a_crlf_file_compares_lf_text_and_keeps_crlf(tmp_path, base, answered, stored):
     note = tmp_path / "windows.md"
     note.write_bytes(b"1\r\n2\r\nTHREE\r\n")
-    client = route_client(
-        file_roots_route.router,
-        overrides={file_roots_route.get_file_roots: mounted_roots(tmp_path), get_user_scope: RecordingScope()},
-    )
+    client = _save_client(tmp_path, RecordingScope())
 
     saved = client.post("/api/fileroots/file", json={"path": str(note), "content": "ONE\n2\n3\n", "base": base})
 
@@ -687,10 +666,7 @@ def test_a_save_over_a_crlf_file_compares_lf_text_and_keeps_crlf(tmp_path, base,
 
 def test_a_save_over_a_file_that_is_gone_writes_it_anew(tmp_path):
     note = tmp_path / "notes.md"
-    client = route_client(
-        file_roots_route.router,
-        overrides={file_roots_route.get_file_roots: mounted_roots(tmp_path), get_user_scope: RecordingScope()},
-    )
+    client = _save_client(tmp_path, RecordingScope())
 
     saved = client.post("/api/fileroots/file", json={"path": str(note), "content": "mine", "base": "old"})
 
@@ -783,13 +759,6 @@ def test_host_access_admits_a_home_file_without_listing_the_clones_worktrees(tmp
     assert listed == []
 
 
-def _thread(thread_id: str, cwd: Path) -> engine.ThreadSummary:
-    return engine.ThreadSummary(
-        thread_id=thread_id, title=None, cwd=str(cwd), harness="pi", model=engine.ModelRef(harness="pi", model="sonnet"),
-        created_at="2025-01-01T00:00:00Z", updated_at="2025-01-01T00:00:00Z", status="idle", archived=False, pinned=False,
-    )
-
-
 def test_listing_threads_mounts_each_thread_repository_once_with_its_project(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     repository, user_mount, plain = tmp_path / "git" / "repo_map", tmp_path / "notes", tmp_path / "plain"
@@ -806,7 +775,7 @@ def test_listing_threads_mounts_each_thread_repository_once_with_its_project(tmp
     folders = {"in-src": repository / "src", "in-root": repository, "in-worktree": worktree, "plain": plain}
 
     async def list_threads(thread_ids):
-        return [_thread(thread_id, folders[thread_id]) for thread_id in thread_ids]
+        return [thread_summary(thread_id, cwd=str(folders[thread_id])) for thread_id in thread_ids]
 
     monkeypatch.setattr(engine, "list_threads", list_threads)
     client = route_client(threads_route.router, overrides={

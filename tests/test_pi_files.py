@@ -49,7 +49,6 @@ def test_a_repository_lists_its_files_relative_to_the_folder_and_respects_ignore
     files = _client().get("/api/pi/files", params={"repo": "app"})
 
     assert _paths(files) == [".gitignore", "src/.gitignore", "src/app.py"]
-    assert {file["score"] for file in files.json()["files"]} == {0}
 
 
 def test_generated_map_pages_and_repomix_dumps_are_left_out(app_repository):

@@ -20,7 +20,7 @@ const MODELS: ModelsResponse = {
   tab_order: ["Pi", "OpenRouter"],
   unavailable: ["openrouter/acme/gone"],
 }
-const MODEL_PROPS: PiCatalogProps = { models: MODELS, onProvidersChange: async () => {}, onDefaultsChange: async () => {}, placement: "below" }
+const MODEL_PROPS: PiCatalogProps = { models: MODELS, onProvidersChange: async () => {}, onDefaultsChange: async () => {} }
 
 const HAIKU: PiModel = { provider: "anthropic", id: "claude-haiku-4-5", name: "Claude Haiku 4.5", reasoning: true }
 const OPUS: PiModel = { provider: "anthropic", id: "claude-opus-4-5", name: "Claude Opus 4.5", reasoning: true }

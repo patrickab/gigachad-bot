@@ -3,7 +3,6 @@
 "use client"
 
 import { useState } from "react"
-import { Ban, MoreHorizontal, RotateCw } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import "@/components/content/markdown/MarkdownRenderer"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
@@ -17,13 +16,13 @@ import { sessionPlaceholder, useTaskSession } from "@/features/factory/useTaskSe
 import { useTaskTimeline } from "@/features/factory/useTaskTimeline"
 import { callFactory } from "@/lib/client"
 import { cancelInteraction, startInteraction } from "@/lib/perf"
-import { describeError } from "@/lib/utils"
 import { MobileComposer } from "../MobileComposer"
 import { MobileScreen } from "../MobileScreen"
 import { DiffView } from "../review/DiffView"
 import { FACTORY_HREF } from "../routes"
 import { TranscriptItems } from "../thread/TranscriptList"
-import { BottomSheet, EmptyNote, ICON_BUTTON, Segments, SheetRow, useShownSurface } from "../ui"
+import { EmptyNote, Segments, useShownSurface } from "../ui"
+import { useRetryCancelMenu } from "./retryCancelMenu"
 
 type TaskPane = "session" | "brief" | "handoff" | "changes"
 
@@ -49,9 +48,6 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
   const lastMessage = detail?.lastMessage ?? null
   const handoff = isRunning ? null : lastMessage
   const [chosen, setPane] = useState<TaskPane | null>(null)
-  const [isMenuOpen, setMenuOpen] = useState(false)
-  const [confirmsCancel, setConfirmsCancel] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   // A finished task opens on its outcome, a running one on what its agent does
   const pane: TaskPane = chosen === null || (chosen === "handoff" && !handoff) ? (handoff ? "handoff" : "session") : chosen
   const { diff, review } = useTaskReview(taskId, task, timeline.entries.length, pane === "changes", refresh)
@@ -62,20 +58,7 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
     else if (next !== "changes") cancelInteraction("open_diff")
     setPane(next)
   }
-
-  const closeMenu = () => { setMenuOpen(false); setConfirmsCancel(false) }
-  const run = async (command: "retry" | "cancel") => {
-    closeMenu()
-    setError(null)
-    try {
-      await callFactory(`tasks.${command}`, { id: taskId })
-      await refresh()
-    } catch (reason) {
-      setError(describeError(reason))
-    }
-  }
-  const canRetry = task?.actions.includes("tasks.retry") ?? false
-  const canCancel = task?.actions.includes("tasks.cancel") ?? false
+  const { menu, error } = useRetryCancelMenu({ subject: "task", id: taskId, actions: task?.actions ?? [], refresh })
   const shownError = error || listError || timeline.error || diff.error || detailError
 
   return (
@@ -83,7 +66,7 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
       title={task?.title ?? "Task"}
       subtitle={task && <span className="flex items-center gap-1.5"><StatusDot tone={taskTone(task)} /><span className="truncate">{taskStatusLine(task)}</span></span>}
       back={FACTORY_HREF}
-      actions={(canRetry || canCancel) && <button type="button" aria-label="Task actions" onClick={() => setMenuOpen(true)} className={ICON_BUTTON}><MoreHorizontal className="h-5 w-5" aria-hidden="true" /></button>}
+      actions={menu}
     >
       <div className="flex h-full flex-col">
         <Segments label="Task view" value={pane} onChange={showPane} options={[
@@ -105,11 +88,6 @@ export function TaskScreen({ repo, taskId }: { repo: string; taskId: string }) {
             onSend={async (text) => { await callFactory("tasks.message", { id: taskId, text }); await refresh() }} />
         )}
       </div>
-      <BottomSheet title={confirmsCancel ? "Cancel this task?" : "Task"} isOpen={isMenuOpen} onClose={closeMenu}>
-        {canRetry && !confirmsCancel && <SheetRow icon={RotateCw} label="Retry" onClick={() => void run("retry")} />}
-        {canCancel && <SheetRow icon={Ban} danger label={confirmsCancel ? "Yes, cancel it" : "Cancel the task"} onClick={() => confirmsCancel ? void run("cancel") : setConfirmsCancel(true)} />}
-        {confirmsCancel && <SheetRow label="Keep it running" onClick={closeMenu} />}
-      </BottomSheet>
     </MobileScreen>
   )
 }

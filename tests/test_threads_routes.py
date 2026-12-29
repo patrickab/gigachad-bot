@@ -12,30 +12,35 @@ from urllib.parse import quote
 from uuid import UUID
 
 from fastapi.routing import APIRoute
-import httpx
 from PIL import Image
 import psycopg
 import pytest
 from starlette import status
 from starlette.websockets import WebSocketDisconnect
 
-from backend import thread_feed
-from backend.identity import RequestIdentity, get_request_identity
+from backend import sync, thread_feed
+from backend.identity import get_request_identity
 from backend.routes import deps, threads
 from lib.host_files.file_roots import FileRoots
 from lib.host_files.file_roots_repository import PostgresFileRootRepository
-from lib.model_access import genai_host
 from lib.storage.changes import UserScope
 from lib.threads import engine, thread_sends, thread_shell, thread_tool_status
 from lib.threads.thread_configs import AgentRef, Deviations, ThreadAgent, ThreadConfig, ThreadConfigs
 from lib.threads.thread_imports import ImportedThread
 from lib.threads.thread_owners import ThreadOwners
 from lib.threads.thread_ui_parts import WIDGET_TOOL, ThreadUiParts, UiPart
-from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.database import clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.genai_host import genai_host_token_fixture, serve_genai_host  # noqa: F401
 from tests.support.git import git
-from tests.support.routes import route_client
+from tests.support.routes import request_identity, route_client, route_pool_fixture  # noqa: F401
 from tests.support.thread_imports import record_import
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.threads import (  # noqa: F401
+    idle_all_threads_events_fixture,
+    install_engine,
+    repository_store_fixture,
+    thread_owner,
+    thread_summary,
+)
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -67,21 +72,6 @@ REVIEWER = ThreadAgent(id="library:pr-review", version="3f2a", name="PR review")
 REVIEWER_ISSUES = [{"kind": "sign_in", "login": "linear", "text": "Sign in to Linear"}]
 
 
-def _summary(thread_id: str) -> engine.ThreadSummary:
-    return engine.ThreadSummary(
-        thread_id=thread_id,
-        title=None,
-        cwd="/home/me/git/app",
-        harness="pi",
-        model=engine.ModelRef(harness="pi", model="sonnet"),
-        created_at="2026-11-19T10:00:00Z",
-        updated_at="2026-11-19T10:00:00Z",
-        status="idle",
-        archived=False,
-        pinned=False,
-    )
-
-
 class FakeEngine:
     """The engine functions the tests reach, recording their calls and raising the failure a test sets."""
 
@@ -101,7 +91,7 @@ class FakeEngine:
         self.calls.append(("create_thread", (cwd, model, role, title, agent)))
         if self.create_failure is not None:
             raise self.create_failure
-        return _summary("created")
+        return thread_summary("created")
 
     async def resolve(self, cwd, role, deviations=None, agent: AgentRef | None = None) -> engine.Resolution:
         if self.resolve_failure is not None:
@@ -118,10 +108,10 @@ class FakeEngine:
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
         self.calls.append(("get_thread", (thread_id,)))
-        return _summary(thread_id)
+        return thread_summary(thread_id)
 
     async def list_threads(self, thread_ids) -> list[engine.ThreadSummary]:
-        return [_summary(thread_id) for thread_id in thread_ids]
+        return [thread_summary(thread_id) for thread_id in thread_ids]
 
     async def send(self, thread_id, text, images, mode) -> None:
         self.calls.append(("send", (thread_id, text, images, mode)))
@@ -159,10 +149,7 @@ class FakeEngine:
 
     async def fork(self, thread_id: str, checkpoint_id: str) -> engine.ThreadSummary:
         self.calls.append(("fork", (thread_id, checkpoint_id)))
-        return _summary("forked").model_copy(update={"parent_thread_id": thread_id})
-
-    async def rewind(self, thread_id: str, checkpoint_id: str, restore_files: bool) -> None:
-        self.calls.append(("rewind", (thread_id, checkpoint_id, restore_files)))
+        return thread_summary("forked", parent_thread_id=thread_id)
 
     async def thread_usage(self, thread_id: str) -> engine.TokenUsage:
         self.calls.append(("thread_usage", (thread_id,)))
@@ -185,8 +172,8 @@ class FakeEngine:
     async def steer_pending(self, thread_id: str, message_id: str) -> None:
         self.calls.append(("steer_pending", (thread_id, message_id)))
 
-    async def remove_turn(self, thread_id: str, turn: str, dry_run: bool, restore_files: bool) -> list[str]:
-        self.calls.append(("remove_turn", (thread_id, turn, dry_run, restore_files)))
+    async def remove_turn(self, thread_id: str, turn: str, restore_files: bool) -> list[str]:
+        self.calls.append(("remove_turn", (thread_id, turn, restore_files)))
         return [turn, "t3"]
 
     async def context_breakdown(self, thread_id: str) -> engine.ContextBreakdown:
@@ -211,61 +198,25 @@ class FakeEngine:
 
 
 @pytest.fixture
-def pool(postgres_pool, monkeypatch):
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
-    return postgres_pool
-
-
-@pytest.fixture
 def fake(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in (
-        "create_thread",
-        "resolve",
-        "get_thread",
-        "list_threads",
-        "send",
-        "send_once",
-        "sent_turn",
-        "list_sessions",
-        "interrupt",
-        "set_archived",
-        "require_deletable",
-        "delete_thread",
-        "checkpoints",
-        "fork",
-        "rewind",
-        "events",
-        "thread_usage",
-        "context_usage",
-        "pending_messages",
-        "take_back_pending",
-        "steer_pending",
-        "remove_turn",
-        "context_breakdown",
-        "image",
-    ):
-        monkeypatch.setattr(engine, name, getattr(fake, name))
+    install_engine(monkeypatch, fake)
     return fake
 
 
 def _client(user_id: UUID, overrides: dict[Callable[..., Any], Any] | None = None):
-    identity = RequestIdentity(user_id, "someone@example.test", None, has_host_access=True)
+    identity = request_identity(user_id=user_id)
     return route_client(threads.router, overrides={get_request_identity: identity, **(overrides or {})})
 
 
 @pytest.fixture
 def alice(pool) -> UUID:
-    user_id = create_user(pool)
-    ThreadOwners(pool, user_id).register("mine")
-    return user_id
+    return thread_owner(pool, "mine")
 
 
 @pytest.fixture
 def bob(pool) -> UUID:
-    user_id = create_user(pool)
-    ThreadOwners(pool, user_id).register("theirs")
-    return user_id
+    return thread_owner(pool, "theirs")
 
 
 # With valid bodies: a route without the ownership check gets as far as its effect.
@@ -277,7 +228,6 @@ THREAD_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("DELETE", "", None),
     ("GET", "/checkpoints", None),
     ("POST", "/fork", {"checkpointId": "cp-1"}),
-    ("POST", "/rewind", {"checkpointId": "cp-1", "restoreFiles": True}),
     ("GET", "/usage", None),
     ("GET", "/context-usage", None),
     ("GET", "/pending", None),
@@ -312,16 +262,10 @@ THREAD_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
 @pytest.mark.parametrize("thread_id", ["theirs", "unknown"])
 @pytest.mark.parametrize(("method", "path", "body"), THREAD_ROUTES)
 def test_a_foreign_or_unknown_thread_answers_404_without_reaching_the_engine(
-    fake, alice, bob, monkeypatch, thread_id, method, path, body
+    fake, alice, bob, genai_host_token, monkeypatch, thread_id, method, path, body
 ):
-    genai_host_requests: list[httpx.Request] = []
-
-    def answer_genai_host(request: httpx.Request) -> httpx.Response:
-        genai_host_requests.append(request)
-        return httpx.Response(200, json={"result": None})
-
     run_shell = AsyncMock()
-    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(answer_genai_host))
+    genai_host = serve_genai_host(monkeypatch, (200, {"result": None}))
     monkeypatch.setattr(thread_shell, "run_shell", run_shell)
     stores = MagicMock()
     store_dependencies = (
@@ -339,7 +283,7 @@ def test_a_foreign_or_unknown_thread_answers_404_without_reaching_the_engine(
     # The detail too: some routes answer another 404 of their own, after reading a store.
     assert (response.status_code, response.json()) == (404, {"detail": "Thread not found"})
     assert fake.calls == []
-    assert genai_host_requests == []
+    assert genai_host.requests == []
     assert run_shell.mock_calls == []
     assert stores.mock_calls == []
 
@@ -489,15 +433,6 @@ def test_an_agent_genai_host_refuses_leaves_no_thread(fake, pool, alice, failure
     assert ThreadOwners(pool, alice).owned() == ["mine"]
 
 
-def test_an_agent_beside_another_role_than_coding_answers_400(fake, alice):
-    client = _client(alice)
-    choice = {"cwd": "/home/me/git/app", "role": "review", "agent": REVIEWER.id}
-
-    assert client.post("/api/threads", json=choice).status_code == 400
-    assert client.get("/api/threads/defaults", params=choice).status_code == 400
-    assert fake.calls == []
-
-
 def test_the_defaults_with_an_agent_name_it_as_the_models_place(fake, alice):
     defaults = _client(alice).get("/api/threads/defaults", params={"cwd": "/home/me/git/app", "agent": REVIEWER.id})
 
@@ -640,22 +575,11 @@ def test_fork_registers_the_new_thread_to_the_requester_and_announces_it(fake, p
     assert ThreadOwners(pool, alice).owned() == ["forked", "mine"]
 
 
-def test_rewind_passes_the_checkpoint_and_announces_the_thread(fake, alice):
-    client = _client(alice)
-
-    with client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
-        response = client.post("/api/threads/mine/rewind", json={"checkpointId": "cp-1", "restoreFiles": True})
-        assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["mine"]}
-
-    assert response.status_code == 204
-    assert fake.calls == [("rewind", ("mine", "cp-1", True))]
-
-
 _LISTENERS = "FROM pg_stat_activity WHERE datname = current_database() AND query = %s"
 
 
 def test_a_socket_is_closed_to_re_read_once_a_lost_listen_stands_again(fake, alice, pool, monkeypatch):
-    monkeypatch.setattr(thread_feed, "CHANGES_LISTEN_RETRY_SECONDS", 0.1)
+    monkeypatch.setattr(sync, "RETRY_SECONDS", 0.1)
     listen_query = (f'LISTEN "{thread_tool_status.CHANGES_CHANNEL}"',)
 
     with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
@@ -697,20 +621,7 @@ def test_the_waiting_messages_of_an_event_come_without_the_merge_note(fake, alic
     assert frame["event"]["pending"] == [message | {"text": "later"}]
 
 
-def test_a_dry_run_removal_answers_the_dropped_turns_and_announces_nothing(fake, alice):
-    client = _client(alice)
-
-    with client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
-        response = client.post("/api/threads/mine/remove-turn", json={"turn": "t2", "dryRun": True, "restoreFiles": False})
-        # Frames are in order: an error frame first means no `threads_changed` was sent.
-        socket.send_json({"type": "subscribe", "threadId": "unknown"})
-        assert socket.receive_json()["type"] == "error"
-
-    assert response.json() == {"droppedTurns": ["t2", "t3"]}
-    assert fake.calls == [("remove_turn", ("mine", "t2", True, False))]
-
-
-def test_a_removal_restores_files_by_default_and_announces_the_thread(fake, alice):
+def test_a_removal_restores_files_by_default_answers_the_dropped_turns_and_announces_the_thread(fake, alice):
     client = _client(alice)
 
     with client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
@@ -718,13 +629,7 @@ def test_a_removal_restores_files_by_default_and_announces_the_thread(fake, alic
         assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["mine"]}
 
     assert response.json() == {"droppedTurns": ["t2", "t3"]}
-    assert fake.calls == [("remove_turn", ("mine", "t2", False, True))]
-
-
-def test_the_list_holds_only_owned_threads(fake, alice, bob):
-    response = _client(alice).get("/api/threads")
-
-    assert [summary["threadId"] for summary in response.json()] == ["mine"]
+    assert fake.calls == [("remove_turn", ("mine", "t2", True))]
 
 
 def test_the_list_answers_only_the_named_threads_and_leaves_out_foreign_ones(fake, pool, alice, bob):
@@ -745,7 +650,7 @@ def test_listing_threads_leaves_a_repository_unmounted_that_the_user_removed(fak
     git(repository, "init", "-q")
 
     async def list_threads(thread_ids) -> list[engine.ThreadSummary]:
-        return [_summary(thread_id).model_copy(update={"cwd": str(repository)}) for thread_id in thread_ids]
+        return [thread_summary(thread_id, cwd=str(repository)) for thread_id in thread_ids]
 
     def mounts() -> list[str]:
         return PostgresFileRootRepository(UserScope(pool, alice)).load()

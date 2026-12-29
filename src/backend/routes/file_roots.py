@@ -9,7 +9,7 @@ from pydantic import BaseModel
 from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
 from backend.routes.deps import get_disk_files, get_file_roots
-from backend.routes.schemas import FileContent, OkResponse, RootFile, RootFileWrite, RootFileWritten
+from backend.routes.schemas import FileContent, RootFile, RootFileWrite, RootFileWritten
 from lib.factory_client import mounted_repositories
 from lib.foundation import git_worktree
 from lib.foundation.git import GitError
@@ -120,34 +120,31 @@ def list_tree(
 _MOUNTING = host_access_only("mounting host folders")
 
 
-@router.post("/roots", response_model=OkResponse, dependencies=[_MOUNTING])
+@router.post("/roots", status_code=204, dependencies=[_MOUNTING])
 def add_root(
     body: RootBody, roots: Annotated[FileRoots, Depends(get_file_roots)], after_answer: BackgroundTasks
-) -> dict[str, bool]:
+) -> None:
     with http_errors((ValueError, 400, None)):
         folder = roots.add_root(body.path)
     repository_index.add(folder)
     after_answer.add_task(mounted_repositories.register, [str(folder)])
-    return {"ok": True}
 
 
-@router.post("/clone", response_model=OkResponse, dependencies=[_MOUNTING])
+@router.post("/clone", status_code=204, dependencies=[_MOUNTING])
 def clone_root(
     body: CloneBody, roots: Annotated[FileRoots, Depends(get_file_roots)], after_answer: BackgroundTasks
-) -> dict[str, bool]:
+) -> None:
     """Clone an https or ssh link into `~/git/<repository>` and mount it."""
     with http_errors((GitError, 400, None)):
         folder = git_worktree.clone_repository(body.url)
     roots.add_root(str(folder))
     repository_index.add(folder)
     after_answer.add_task(mounted_repositories.register, [str(folder)])
-    return {"ok": True}
 
 
-@router.delete("/roots", response_model=OkResponse)
-def remove_root(path: Annotated[str, Query()], roots: Annotated[FileRoots, Depends(get_file_roots)]) -> dict[str, bool]:
+@router.delete("/roots", status_code=204)
+def remove_root(path: Annotated[str, Query()], roots: Annotated[FileRoots, Depends(get_file_roots)]) -> None:
     roots.remove_root(path)
-    return {"ok": True}
 
 
 @router.get("/browse", response_model=DirectoryListing, dependencies=[_MOUNTING])
@@ -172,9 +169,9 @@ def write_file(body: RootFileWrite, files: Annotated[DiskFiles, Depends(get_disk
     ):
         if body.base is None:
             files.write(body.path, body.content)
-            return RootFileWritten(ok=True)
+            return RootFileWritten()
         stored = files.write_over(body.path, body.content, body.base)
-    return RootFileWritten(ok=True, content=None if stored == body.content else stored)
+    return RootFileWritten(content=None if stored == body.content else stored)
 
 
 @router.get("/rendered", response_model=FileContent)

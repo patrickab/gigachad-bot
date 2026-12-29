@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from functools import cache
 import os
 from pathlib import Path
 import re
@@ -36,27 +37,39 @@ def change_files(repository: Path, *paths: str) -> None:
             changed_file.write("\n")
 
 
-@pytest.fixture
-def selected_steps(repository_copy: Path) -> Iterator[Callable[..., dict[str, str]]]:
-    """`selected_steps(path, *arguments)`: the commands per step for a change of file *path*."""
-
-    def select(path: str, *arguments: str) -> dict[str, str]:
-        change_files(repository_copy, path)
-        return dict(STEP_OUTPUT.findall(run_gates(repository_copy, "--dry-run", *arguments)))
-
-    yield select
-    undo_changes(repository_copy)
-
-
 @pytest.fixture(scope="module")
-def steps_of_changes_in_three_parts(repository_copy: Path) -> dict[str, str]:
-    # One run for three facts: each part is judged for itself, and starting the import graph is most of a run's cost.
-    paths = ["tests/support/stores.py", "packages/harness-bridge/src/contract.ts", "src/frontend/lib/platform/desktop.ts"]
-    change_files(repository_copy, *paths)
-    try:
-        return dict(STEP_OUTPUT.findall(run_gates(repository_copy, "--dry-run", "--affected")))
-    finally:
-        undo_changes(repository_copy)
+def selected_steps(repository_copy: Path) -> Callable[..., dict[str, str]]:
+    """`selected_steps(paths, *arguments)`: the commands per step for a change of the files *paths*, one path or a tuple.
+
+    Starting the script is nearly all of this file's time, so tests that ask the same share one run.
+    """
+
+    @cache
+    def select(paths: str | tuple[str, ...], *arguments: str) -> dict[str, str]:
+        change_files(repository_copy, *((paths,) if isinstance(paths, str) else paths))
+        try:
+            return dict(STEP_OUTPUT.findall(run_gates(repository_copy, "--dry-run", *arguments)))
+        finally:
+            undo_changes(repository_copy)
+
+    return select
+
+
+PYTHON_MODULE = "src/lib/foundation/text_merge.py"
+PACKAGE_MODULE = "src/lib/sample_base/leaf.py"
+FRONTEND_MODULE = "src/frontend/lib/domain/edgeRouting.ts"
+HARNESS_CONTRACT = "packages/harness-bridge/src/contract.ts"
+SETTINGS_READER = "packages/machine-settings/src/reader.ts"
+DIAGRAM_SERVICE = "src/c4/workspace.ts"
+DATABASE_SCHEMA = "db/schema/0057_schema.sql"
+EXPLORER_ZOOM = "packages/memory-store/apps/repo-map-explorer/page/zoom.ts"
+EXPLORER_STYLES = "packages/memory-store/ts/repo_map/visualize/styles.css"
+
+# Changes that share a run: a test may only ask for what no other path of its tuple reaches.
+HELPER_SETTINGS_AND_PLATFORM = ("tests/support/stores.py", SETTINGS_READER, "src/frontend/lib/platform/desktop.ts")
+MODULE_AND_ZOOM = (PACKAGE_MODULE, EXPLORER_ZOOM)
+DIAGRAM_SERVICE_AND_STYLES = (DIAGRAM_SERVICE, EXPLORER_STYLES)
+CONFTEST_AND_FACTORY_README = ("conftest.py", "packages/agent-factory/README.md")
 
 
 def pytest_files(python_step: str) -> set[str]:
@@ -77,18 +90,11 @@ def test_the_desktop_addition_is_refused_on_a_narrowed_run(repository_copy: Path
     assert gates_result(repository_copy, "--dry-run", "--with-changed-desktop", narrowing).returncode == 2
 
 
-def test_a_changed_module_runs_the_tests_that_import_it_or_read_the_sources(selected_steps) -> None:
-    selected = pytest_files(selected_steps("src/lib/host_files/git_diff.py", "--affected")["python"])
-
-    reading_the_sources = {"tests/test_desktop_origin.py", "tests/test_jupyter.py"}
-    assert {"tests/test_git_diff.py"} | reading_the_sources <= selected
-    assert "src/lib/foundation/tests/test_text_merge.py" not in selected
-    assert len(selected) < BROAD_SUITE_FILES
-
-
-@pytest.mark.parametrize("path", ["conftest.py", "pyproject.toml", "db/schema/0001_postgres_storage.sql"])
-def test_a_change_the_import_graph_cannot_judge_runs_every_python_test(selected_steps, path) -> None:
-    python_step = selected_steps(path, "--affected")["python"]
+@pytest.mark.parametrize(
+    "paths", [CONFTEST_AND_FACTORY_README, DATABASE_SCHEMA], ids=["root conftest", "database schema"]
+)
+def test_a_change_the_import_graph_cannot_judge_runs_every_python_test(selected_steps, paths) -> None:
+    python_step = selected_steps(paths, "--affected")["python"]
 
     assert "-m pytest" in python_step
     assert pytest_files(python_step) == set()
@@ -101,7 +107,7 @@ JOINING_TEST = "tests/test_sample_join.py"
 PYTHON_PACKAGE_FILES = {
     "src/lib/sample_base/__init__.py": "",
     "src/lib/sample_base/pyproject.toml": "",
-    "src/lib/sample_base/leaf.py": "LEAF = 1\n",
+    PACKAGE_MODULE: "LEAF = 1\n",
     PACKAGE_TEST: "from lib.sample_base import leaf\ndef test_leaf(): assert leaf.LEAF\n",
     "src/lib/sample_user/__init__.py": "",
     "src/lib/sample_user/user.py": "from lib.sample_base.leaf import LEAF\n",
@@ -126,10 +132,11 @@ def python_packages(repository_copy: Path) -> Iterator[None]:
     git(repository_copy, "reset", "-q", "--hard", "HEAD~")
 
 
-def test_a_changed_module_of_a_package_runs_its_tests_and_those_of_its_users(python_packages, selected_steps) -> None:
-    selected = pytest_files(selected_steps("src/lib/sample_base/leaf.py", "--affected")["python"])
+def test_a_changed_module_runs_the_tests_that_import_it_and_those_that_read_the_sources(python_packages, selected_steps) -> None:
+    selected = pytest_files(selected_steps(MODULE_AND_ZOOM, "--affected")["python"])
 
-    assert {PACKAGE_TEST, USING_PACKAGE_TEST, JOINING_TEST} <= selected
+    reading_the_sources = "tests/test_jupyter.py"
+    assert {PACKAGE_TEST, USING_PACKAGE_TEST, JOINING_TEST, reading_the_sources} <= selected
     assert UNRELATED_PACKAGE_TEST not in selected
     assert len(selected) < BROAD_SUITE_FILES
 
@@ -170,20 +177,21 @@ def test_a_wave_task_runs_the_package_test_it_changed(repository_copy, python_pa
     assert "== python: passed" in run.stdout
 
 
-def test_a_test_helper_is_never_handed_to_pytest(steps_of_changes_in_three_parts) -> None:
-    selected = pytest_files(steps_of_changes_in_three_parts["python"])
+def test_a_test_helper_is_never_handed_to_pytest(selected_steps) -> None:
+    selected = pytest_files(selected_steps(HELPER_SETTINGS_AND_PLATFORM, "--affected")["python"])
 
-    assert selected
+    test_using_the_helper = "src/lib/assistant/tests/test_image_paths.py"
+    assert test_using_the_helper in selected
     assert all(Path(path).name.startswith("test_") for path in selected)
 
 
 @pytest.mark.parametrize("mode", ["--changed", "--affected"])
 def test_the_changelog_every_landing_writes_reaches_no_step(selected_steps, mode) -> None:
-    assert selected_steps("CHANGELOG.md", mode) == selected_steps("README.md", mode) == {}
+    assert selected_steps(("CHANGELOG.md", "README.md"), mode) == {}
 
 
 def test_affected_checks_types_and_openapi_but_neither_lint_nor_a_size(selected_steps) -> None:
-    steps = selected_steps("packages/agent-factory/README.md", "--affected")
+    steps = selected_steps(CONFTEST_AND_FACTORY_README, "--affected")
 
     assert "openapi:generate" in steps["openapi"]
     assert ANSWERS_COPY_CHECK in steps["openapi"]
@@ -194,29 +202,19 @@ def test_affected_checks_types_and_openapi_but_neither_lint_nor_a_size(selected_
     assert not re.search(r"bun run gates", steps["packages"])
 
 
-@pytest.mark.parametrize(
-    "path", ["packages/agent-factory/src/answers.ts", "src/frontend/lib/factory-answers/actions.json"], ids=["source", "copy"]
-)
-def test_a_change_of_the_factory_answers_or_their_copy_compares_them(selected_steps, path) -> None:
-    steps = selected_steps(path, "--changed", "openapi")
-
-    assert ANSWERS_COPY_CHECK in steps["openapi"]
-
-
 FACTORY_SCHEMAS = "packages/agent-factory/src/answer-schemas.ts"
 GENAI_HOST_SCHEMAS = "genai-host/src/answer-schemas.ts"
-FACTORY_MODELS = "src/lib/factory_client/generated_models.py"
-GENAI_HOST_MODELS = "src/lib/model_access/generated_models.py"
-GENERATED_TYPES = "packages/agent-factory/src/generated-answers.ts"
+FRONTEND_ANSWERS = "src/frontend/lib/factory-answers/actions.json"
 
 
-@pytest.mark.parametrize("path", [FACTORY_SCHEMAS, GENAI_HOST_SCHEMAS, FACTORY_MODELS, GENAI_HOST_MODELS, GENERATED_TYPES])
+# One path per pattern of the script. The generated models are Python modules like any other.
+@pytest.mark.parametrize("path", [FACTORY_SCHEMAS, GENAI_HOST_SCHEMAS, FRONTEND_ANSWERS, PYTHON_MODULE])
 def test_a_change_of_an_answer_schema_or_a_file_generated_from_it_compares_them(selected_steps, path) -> None:
     assert ANSWERS_COPY_CHECK in selected_steps(path, "--changed")["openapi"]
 
 
-def test_the_gate_after_a_coders_turn_checks_the_types_of_a_changed_package(selected_steps) -> None:
-    steps = selected_steps("packages/agent-factory/src/base/config.ts", "--changed", "lint", "types")
+def test_a_changed_package_has_its_types_checked(selected_steps) -> None:
+    steps = selected_steps(FACTORY_SCHEMAS, "--changed")
 
     assert type_checked_packages(steps["types"]) == ["packages/agent-factory"]
     assert "checked: genai-host pi-extensions packages/agent-factory" in steps["types"].splitlines()
@@ -240,37 +238,39 @@ def test_a_changed_contract_of_the_agents_checks_everything_that_compiles_or_loa
     assert "checked: genai-host pi-extensions" in steps["types"]
 
 
-@pytest.mark.parametrize("mode", ["--changed", "--affected"])
-@pytest.mark.parametrize("cases", ["fuzzyCases.json", "piModelCases.json"])
-def test_a_change_of_cases_the_two_languages_share_runs_the_tests_of_both(selected_steps, cases, mode) -> None:
-    steps = selected_steps(f"src/frontend/lib/__tests__/{cases}", mode)
+def test_a_change_of_cases_the_two_languages_share_runs_the_tests_of_both(selected_steps) -> None:
+    steps = selected_steps("src/frontend/lib/__tests__/fuzzyCases.json", "--changed")
 
     assert {"python", "frontend"} <= set(steps)
     assert pytest_files(steps["python"]) == set()
 
 
-def test_a_change_of_harness_bridge_checks_the_frontend_that_compiles_against_it(selected_steps) -> None:
-    steps = selected_steps("packages/harness-bridge/src/contract.ts", "--changed", "types")
+@pytest.mark.parametrize("path", [HARNESS_CONTRACT, EXPLORER_ZOOM])
+def test_a_change_of_a_package_module_the_frontend_compiles_against_checks_its_types(selected_steps, path) -> None:
+    steps = selected_steps(path, "--changed")
 
     checked = next(line for line in steps["types"].splitlines() if line.startswith("checked: "))
     assert "frontend" in checked.split()
 
 
 def test_a_changed_package_also_has_the_types_of_its_dependents_checked(selected_steps) -> None:
-    steps = selected_steps("packages/harness-bridge/src/contract.ts", "--changed", "types", "packages")
+    steps = selected_steps(HARNESS_CONTRACT, "--changed")
 
     dependents = ["packages/agent-catalogues", "packages/agent-factory"]
     assert type_checked_packages(steps["types"]) == [*dependents, "packages/harness-bridge"]
     assert not any(dependent in steps["packages"] for dependent in dependents)
 
 
+UNCHANGED = ()
+
+
 @pytest.mark.parametrize(
     "arguments", [[], ["packages"], ["types", "packages/memory-store:types"]], ids=["full", "packages alone", "named twice"]
 )
-def test_a_run_checks_the_types_of_each_package_once(repository_copy, arguments) -> None:
-    output = run_gates(repository_copy, "--dry-run", *arguments)
+def test_a_run_checks_the_types_of_each_package_once(selected_steps, arguments) -> None:
+    steps = selected_steps(UNCHANGED, *arguments)
 
-    assert type_checked_packages(output) == every_package()
+    assert type_checked_packages("".join(steps.values())) == every_package()
 
 
 def test_a_pass_that_left_the_types_to_the_types_step_does_not_count_without_it(repository_copy, sample_package) -> None:
@@ -286,29 +286,37 @@ def test_a_pass_that_left_the_types_to_the_types_step_does_not_count_without_it(
     assert alone.returncode == 1
 
 
-def test_the_full_run_leaves_the_factory_scenarios_to_its_release(repository_copy) -> None:
-    packages_step = run_gates(repository_copy, "--dry-run", "packages")
+def test_the_full_run_leaves_the_factory_scenarios_to_its_release(selected_steps) -> None:
+    packages_step = selected_steps(UNCHANGED)["packages"]
 
     assert "./src/task/gates.test.ts" in packages_step
     assert "src/scenarios/" not in packages_step
 
 
-@pytest.mark.parametrize(
-    ("changed", "steps"),
-    [
-        (["src/frontend/lib/domain/edgeRouting.ts", "tests/support/stores.py"], set()),
-        (["src/frontend/lib/domain/edgeRouting.ts", "tests/test_gates_selection.py", "tests/test_deleted.py"], {"python"}),
-        (["packages/agent-factory/src/task/gates.test.ts"], {"packages"}),
-        (["packages/agent-factory/src/scenarios/scenarios-wave.test.ts"], set()),
-    ],
-)
-def test_a_wave_task_runs_only_the_test_files_it_changed(repository_copy, changed, steps) -> None:
-    run = run_own_tests(repository_copy, changed, "--reuse", "--dry-run")
+NO_TESTS_OF_A_WAVE_TASK = [
+    FRONTEND_MODULE,
+    "tests/support/stores.py",
+    "tests/test_deleted.py",
+    "packages/agent-factory/src/scenarios/scenarios-wave.test.ts",
+]
+
+
+def test_a_wave_task_runs_only_the_test_files_it_changed(repository_copy) -> None:
+    own_tests = ["tests/test_gates_selection.py", "packages/agent-factory/src/task/gates.test.ts"]
+    run = run_own_tests(repository_copy, [*NO_TESTS_OF_A_WAVE_TASK, *own_tests], "--reuse", "--dry-run")
+
     assert run.returncode == 0, run.stdout + run.stderr
     selected = dict(STEP_OUTPUT.findall(run.stdout))
-    assert set(selected) == steps
-    if "python" in steps:
-        assert pytest_files(selected["python"]) == {"tests/test_gates_selection.py"}
+    assert set(selected) == {"python", "packages"}
+    assert pytest_files(selected["python"]) == {"tests/test_gates_selection.py"}
+    assert re.findall(r"\S+\.test\.ts", selected["packages"]) == ["./src/task/gates.test.ts"]
+
+
+def test_a_wave_task_without_a_test_of_its_own_runs_no_step(repository_copy) -> None:
+    run = run_own_tests(repository_copy, NO_TESTS_OF_A_WAVE_TASK, "--reuse", "--dry-run")
+
+    assert run.returncode == 0, run.stdout + run.stderr
+    assert STEP_OUTPUT.findall(run.stdout) == []
 
 
 API_TYPES_CHECK = "openapi:generate -- --check"
@@ -322,21 +330,22 @@ MANIFESTS_CHECK = "tests/test_package_manifests.py"
         (["src/lib/host_files/git_diff.py"], [API_TYPES_CHECK, MANIFESTS_CHECK]),
         (["src/lib/host_files/pyproject.toml"], [MANIFESTS_CHECK]),
         (["pyproject.toml"], [MANIFESTS_CHECK]),
-        (["packages/agent-factory/src/answers.ts"], [ANSWERS_COPY_CHECK]),
-        (["packages/harness-bridge/src/contract.ts"], [ANSWERS_COPY_CHECK]),
-        ([FACTORY_SCHEMAS], [ANSWERS_COPY_CHECK]),
+        ([HARNESS_CONTRACT], [ANSWERS_COPY_CHECK]),
         ([GENAI_HOST_SCHEMAS], [ANSWERS_COPY_CHECK]),
-        ([GENERATED_TYPES], [ANSWERS_COPY_CHECK]),
-        ([FACTORY_MODELS], [API_TYPES_CHECK, ANSWERS_COPY_CHECK, MANIFESTS_CHECK]),
-        ([GENAI_HOST_MODELS], [API_TYPES_CHECK, ANSWERS_COPY_CHECK, MANIFESTS_CHECK]),
-        (["src/frontend/lib/factory-answers/actions.json"], [ANSWERS_COPY_CHECK]),
+        (["src/lib/factory_client/generated_models.py"], [API_TYPES_CHECK, ANSWERS_COPY_CHECK, MANIFESTS_CHECK]),
+        ([FRONTEND_ANSWERS], [ANSWERS_COPY_CHECK]),
         (["agents/scout.md"], [ANSWERS_COPY_CHECK]),
         (["src/frontend/lib/client/generated/openapi.ts"], [API_TYPES_CHECK]),
-        (["src/frontend/components/ui/BoardColumn.tsx"], []),
-        (["packages/agent-factory/src/task/gates.test.ts"], []),
-        (["src/lib/foundation/tests/test_text_merge.py"], []),
-        ([".docs/agent-factory.md"], []),
-        (["src/config.py", "packages/agent-factory/src/answers.ts"], [API_TYPES_CHECK, ANSWERS_COPY_CHECK, MANIFESTS_CHECK]),
+        (
+            [
+                "src/frontend/components/ui/BoardColumn.tsx",
+                "packages/agent-factory/src/task/gates.test.ts",
+                "src/lib/foundation/tests/test_text_merge.py",
+                ".docs/agent-factory.md",
+            ],
+            [],
+        ),
+        (["src/config.py", FACTORY_SCHEMAS], [API_TYPES_CHECK, ANSWERS_COPY_CHECK, MANIFESTS_CHECK]),
     ],
     ids=" ".join,
 )
@@ -348,7 +357,7 @@ def test_a_wave_task_checks_the_generated_files_and_manifests_its_paths_can_brea
 
 
 def test_a_wave_tasks_pass_of_one_comparison_does_not_count_for_the_whole_step(repository_copy) -> None:
-    changed = ["src/frontend/lib/factory-answers/actions.json"]
+    changed = [FRONTEND_ANSWERS]
     (repository_copy / "scripts/sync-factory-answers.sh").write_text("exit 0\n")
     try:
         first_run = run_own_tests(repository_copy, changed, "--reuse")
@@ -363,12 +372,12 @@ def test_a_wave_tasks_pass_of_one_comparison_does_not_count_for_the_whole_step(r
     assert ANSWERS_COPY_CHECK in whole_step
 
 
-def test_affected_builds_the_desktop_app_for_a_changed_platform_module(steps_of_changes_in_three_parts) -> None:
-    assert "desktop" in steps_of_changes_in_three_parts
+def test_affected_builds_the_desktop_app_for_a_changed_platform_module(selected_steps) -> None:
+    assert "desktop" in selected_steps(HELPER_SETTINGS_AND_PLATFORM, "--affected")
 
 
-def test_a_package_imported_by_name_runs_the_tests_of_its_users(steps_of_changes_in_three_parts) -> None:
-    assert "engine.test.ts" in steps_of_changes_in_three_parts["genai-host"]
+def test_a_package_imported_by_name_runs_the_tests_of_its_users(selected_steps) -> None:
+    assert "engine.test.ts" in selected_steps(HELPER_SETTINGS_AND_PLATFORM, "--affected")["genai-host"]
 
 
 def test_a_package_runs_the_test_files_on_disk(repository_copy, selected_steps) -> None:
@@ -380,46 +389,53 @@ def test_a_package_runs_the_test_files_on_disk(repository_copy, selected_steps) 
     assert "./test/places/merge.test.ts" not in steps["packages"]
 
 
-@pytest.mark.parametrize("mode", ["--changed", "--affected"])
+@pytest.mark.parametrize(
+    ("paths", "mode"), [(DIAGRAM_SERVICE, "--changed"), (DIAGRAM_SERVICE_AND_STYLES, "--affected")], ids=["changed", "affected"]
+)
 def test_a_change_to_the_diagram_service_checks_its_types_and_runs_its_tests_and_the_python_tests_that_start_it(
-    selected_steps, mode
+    selected_steps, paths, mode
 ) -> None:
-    steps = selected_steps("src/c4/workspace.ts", mode)
+    steps = selected_steps(paths, mode)
 
     assert "tsc --noEmit -p src/c4" in steps["types"]
     assert "node --test" in steps["c4"]
     assert "-m pytest" in steps["python"]
-    assert not {"frontend", "genai-host"} & set(steps)
 
 
-@pytest.mark.parametrize("mode", ["--changed", "--affected"])
-def test_a_change_of_the_typescript_recorder_checks_the_packages_that_depend_on_it(selected_steps, mode) -> None:
-    steps = selected_steps("perf/recorder.ts", mode)
+def test_a_change_to_the_diagram_service_runs_no_tests_of_the_frontend_or_genai_host(selected_steps) -> None:
+    assert not {"frontend", "genai-host"} & set(selected_steps(DIAGRAM_SERVICE, "--changed"))
+
+
+def test_a_change_of_the_typescript_recorder_checks_the_packages_that_depend_on_it(selected_steps) -> None:
+    steps = selected_steps("perf/recorder.ts", "--changed")
 
     assert "test/pi/perfRecords.test.ts" in steps["packages"]
     assert "packages/harness-bridge" in type_checked_packages(steps["types"])
 
 
-def test_a_change_of_no_known_part_checks_every_package(selected_steps) -> None:
-    assert "packages/memory-store" in selected_steps("pyproject.toml", "--changed")["packages"]
+NO_KNOWN_PART = [("pyproject.toml", "--changed"), ("scripts/machine-settings.sh", "--affected")]
+
+
+@pytest.mark.parametrize(("path", "mode"), NO_KNOWN_PART)
+def test_a_change_of_no_known_part_runs_every_python_and_package_test(selected_steps, path, mode) -> None:
+    steps = selected_steps(path, mode)
+
+    assert "-m pytest" in steps["python"]
+    assert pytest_files(steps["python"]) == set()
+    assert packages_with_a_test_run(steps["packages"]) == set(every_package())
 
 
 TY = "-m ty check"
 IMPORT_RULES = "lint_imports_command()"
 
 
-# The import graph judges no `__init__.py`, so the --affected runs do not start it.
 @pytest.mark.parametrize(
-    ("path", "mode"),
-    [
-        ("src/lib/foundation/text_merge.py", "--changed"),
-        ("src/backend/__init__.py", "--affected"),
-        ("pyproject.toml", "--changed"),
-        ("pyproject.toml", "--affected"),
-    ],
+    ("paths", "mode"),
+    [(PYTHON_MODULE, "--changed"), (MODULE_AND_ZOOM, "--affected"), *NO_KNOWN_PART],
+    ids=["changed module", "affected module", "changed manifest", "affected script"],
 )
-def test_a_change_of_a_python_source_runs_ty_and_the_import_rules(selected_steps, path, mode) -> None:
-    steps = selected_steps(path, mode)
+def test_a_change_of_a_python_source_runs_ty_and_the_import_rules(python_packages, selected_steps, paths, mode) -> None:
+    steps = selected_steps(paths, mode)
 
     assert TY in steps["types"]
     assert "".join(steps.values()).count(IMPORT_RULES) == 1
@@ -427,16 +443,12 @@ def test_a_change_of_a_python_source_runs_ty_and_the_import_rules(selected_steps
 
 
 @pytest.mark.parametrize(
-    ("typescript_paths", "projects"),
-    [([], ""), (["src/frontend/lib/domain/edgeRouting.ts"], " frontend"), (["pi-extensions/files.ts"], " genai-host pi-extensions")],
-    ids=["python alone", "with the frontend", "with an extension"],
+    ("paths", "projects"),
+    [(PYTHON_MODULE, ""), ((PYTHON_MODULE, "pi-extensions/files.ts"), " genai-host pi-extensions")],
+    ids=["python alone", "with an extension"],
 )
-def test_a_python_change_checks_only_the_typescript_projects_it_also_touches(
-    repository_copy, selected_steps, typescript_paths, projects
-) -> None:
-    change_files(repository_copy, *typescript_paths)
-
-    steps = selected_steps("src/lib/foundation/text_merge.py", "--changed")
+def test_a_python_change_checks_only_the_typescript_projects_it_also_touches(selected_steps, paths, projects) -> None:
+    steps = selected_steps(paths, "--changed")
 
     assert {"lint", "types", "python", "openapi"} <= set(steps)
     assert TY in steps["types"]
@@ -454,12 +466,15 @@ def test_a_change_of_the_type_baseline_runs_only_ty(selected_steps, mode) -> Non
     assert checked == "checked: src/lib src/backend perf"
 
 
+def test_a_change_of_the_frontend_alone_checks_no_other_typescript_project(selected_steps) -> None:
+    assert "checked: frontend" in selected_steps(FRONTEND_MODULE, "--changed")["types"].splitlines()
+
+
 @pytest.mark.parametrize(
-    ("path", "mode"),
-    [("src/frontend/lib/domain/edgeRouting.ts", "--changed"), ("packages/agent-factory/README.md", "--affected")],
+    ("paths", "mode"), [(FRONTEND_MODULE, "--changed"), (CONFTEST_AND_FACTORY_README, "--affected")], ids=["changed", "affected"]
 )
-def test_a_change_without_python_runs_neither_ty_nor_the_import_rules(selected_steps, path, mode) -> None:
-    steps = selected_steps(path, mode)
+def test_a_change_without_a_python_source_runs_neither_ty_nor_the_import_rules(selected_steps, paths, mode) -> None:
+    steps = selected_steps(paths, mode)
 
     assert "tsc" in steps["types"]
     assert TY not in steps["types"]
@@ -472,23 +487,20 @@ def test_a_change_of_the_explorers_units_runs_the_python_tests_that_read_them(se
     assert set(steps) == {"packages", "types", "genai-host", "python"}
 
 
-EXPLORER_ZOOM = "packages/memory-store/apps/repo-map-explorer/page/zoom.ts"
-EXPLORER_STYLES = "packages/memory-store/ts/repo_map/visualize/styles.css"
-
-
 @pytest.mark.parametrize(
-    ("path", "mode", "frontend_tests"),
+    ("paths", "mode", "frontend_tests"),
     [
         (EXPLORER_ZOOM, "--changed", "--changed"),
-        (EXPLORER_ZOOM, "--affected", "lib/platform/__tests__/platform.test.ts"),
+        (MODULE_AND_ZOOM, "--affected", "lib/platform/__tests__/platform.test.ts"),
         (EXPLORER_STYLES, "--changed", "every"),
-        (EXPLORER_STYLES, "--affected", "every"),
+        (DIAGRAM_SERVICE_AND_STYLES, "--affected", "every"),
     ],
+    ids=["changed zoom", "affected zoom", "changed styles", "affected styles"],
 )
 def test_a_change_of_the_explorers_zoom_or_styles_runs_the_frontend_tests_that_read_them(
-    selected_steps, path, mode, frontend_tests
+    python_packages, selected_steps, paths, mode, frontend_tests
 ) -> None:
-    steps = selected_steps(path, mode)
+    steps = selected_steps(paths, mode)
 
     assert "vitest run" in steps["frontend"]
     if frontend_tests == "every":
@@ -498,11 +510,16 @@ def test_a_change_of_the_explorers_zoom_or_styles_runs_the_frontend_tests_that_r
     assert re.search(r"^-- packages/memory-store$", steps["packages"], re.M)
 
 
-def test_a_change_of_the_explorers_zoom_checks_the_frontend_that_compiles_against_it(selected_steps) -> None:
-    steps = selected_steps(EXPLORER_ZOOM, "--changed", "types")
+@pytest.mark.parametrize(
+    ("path", "projects"),
+    [("src/c4/wire.ts", "frontend c4"), ("src/c4/layout.ts", "frontend c4"), (DIAGRAM_SERVICE, "c4")],
+)
+def test_a_change_of_the_diagram_service_checks_the_frontend_only_for_files_it_compiles_against(
+    selected_steps, path, projects
+) -> None:
+    steps = selected_steps(path, "--changed")
 
-    checked = next(line for line in steps["types"].splitlines() if line.startswith("checked: "))
-    assert "frontend" in checked.split()
+    assert f"checked: {projects}" in steps["types"].splitlines()
 
 
 FULL_RUN_STEPS = set(STEPS.split("|")) - {"desktop"}
@@ -514,13 +531,12 @@ def without_temporary_names(steps: dict[str, str]) -> dict[str, str]:
 
 @pytest.mark.parametrize(
     ("path", "desktop_steps"),
-    [("src/desktop/build.rs", {"desktop"}), ("db/schema/0001_postgres_storage.sql", set())],
+    [("src/desktop/build.rs", {"desktop"}), (DATABASE_SCHEMA, set())],
     ids=["reaching the app", "not reaching the app"],
 )
 def test_with_changed_desktop_adds_only_a_reached_desktop_build_to_the_full_run(selected_steps, path, desktop_steps) -> None:
     steps = without_temporary_names(selected_steps(path, "--with-changed-desktop"))
-    # Appends to the same file again, so both runs see the same change.
-    full_run = without_temporary_names(selected_steps(path))
+    full_run = without_temporary_names(selected_steps(UNCHANGED))
     second_gate = selected_steps(path, "--changed", "--reuse", "desktop")
 
     assert set(steps) == FULL_RUN_STEPS | desktop_steps
@@ -638,9 +654,9 @@ def test_a_failed_types_step_names_the_imports_that_break_a_rule(repository_copy
     assert "- lib.foundation.text_merge -> lib.host_files.disk_files (l." in run.stdout
 
 
-def test_a_change_to_the_machine_settings_runs_the_python_tests_that_read_them(repository_copy, selected_steps) -> None:
-    changed = selected_steps("packages/machine-settings/src/reader.ts", "--changed")
-    affected = selected_steps("packages/machine-settings/src/reader.ts", "--affected")
+def test_a_change_to_the_machine_settings_runs_the_python_tests_that_read_them(selected_steps) -> None:
+    changed = selected_steps(SETTINGS_READER, "--changed")
+    affected = selected_steps(HELPER_SETTINGS_AND_PLATFORM, "--affected")
 
     assert "-m pytest" in changed["python"]
     assert "packages/machine-settings" in changed["packages"]
@@ -669,29 +685,19 @@ def test_a_change_of_the_common_bun_preload_runs_the_tests_of_every_folder_that_
 
 
 def test_a_change_no_preload_loads_runs_the_tests_of_its_own_package(selected_steps) -> None:
-    steps = selected_steps("packages/machine-settings/src/reader.ts", "--changed")
+    steps = selected_steps(SETTINGS_READER, "--changed")
 
     assert packages_with_a_test_run(steps["packages"]) == {"packages/machine-settings"}
-
-
-@pytest.mark.parametrize("mode", ["--changed", "--affected"])
-def test_a_change_to_the_machine_settings_script_runs_every_python_and_package_test(selected_steps, mode) -> None:
-    steps = selected_steps("scripts/machine-settings.sh", mode)
-
-    assert "-m pytest" in steps["python"]
-    assert pytest_files(steps["python"]) == set()
-    assert "./test/machineSettings.test.ts" in steps["packages"]
 
 
 @pytest.mark.parametrize(
     ("fixed_path", "is_reused"),
     [
         ("src/desktop/build.rs", True),
-        ("src/lib/foundation/text_merge.py", False),
+        (PYTHON_MODULE, False),
         ("factory/gates.sh", False),
-        # Read by the Python tests that run the factory's CLI or select from the whole tree.
-        ("packages/agent-factory/src/cli.ts", False),
-        ("src/frontend/lib/domain/edgeRouting.ts", False),
+        # Reaches no Python step, but Python tests select from the whole tree.
+        (FRONTEND_MODULE, False),
     ],
 )
 def test_a_pass_is_reused_until_a_file_the_step_reads_changes(selected_steps, passed_run, fixed_path, is_reused) -> None:
@@ -723,9 +729,7 @@ def test_a_pass_does_not_count_for_other_installed_python_packages(repository_co
     installed = environment.readlink()
     environment.unlink()
     (environment / "bin").mkdir(parents=True)
-    python = environment / "bin/python3"
-    python.write_text(f'#!/bin/sh\nPYTHONPATH="{tmp_path}:$PYTHONPATH" exec {installed}/bin/python3 "$@"\n')
-    python.chmod(0o755)
+    fake_command(environment / "bin", "python3", f'PYTHONPATH="{tmp_path}:$PYTHONPATH" exec {installed}/bin/python3 "$@"')
     try:
         output = run_gates(repository_copy, "--dry-run", "--reuse", PYTEST_SAMPLE)
     finally:
@@ -920,50 +924,56 @@ def fake_install(worktree: Path, body: str) -> None:
     fake_command(home, "bun", f'[[ $1 == install ]] || exec {shutil.which("bun")} "$@"\n{body}')
 
 
-PACKAGE_FAULTS = pytest.mark.parametrize(
-    ("package", "damage"),
-    [("typescript-7", empty_package), ("zod", Path.unlink), ("merge-queue", Path.unlink)],
-    ids=["emptied package", "absent package", "missing workspace link"],
-)
+EMPTIED_PACKAGE, ABSENT_PACKAGE, UNLINKED_WORKSPACE_PACKAGE = "typescript-7", "zod", "merge-queue"
+DAMAGED_PACKAGES = [EMPTIED_PACKAGE, ABSENT_PACKAGE, UNLINKED_WORKSPACE_PACKAGE]
 
 
-@PACKAGE_FAULTS
-def test_a_worktree_repairs_an_incomplete_install(worktree, package, damage) -> None:
-    damaged = worktree / "node_modules" / package
-    damage(damaged)
-    fake_install(worktree, f"rm -rf {damaged}; ln -s {REPOSITORY}/node_modules/{package} {damaged}")
+def damage_install(packages: Path) -> None:
+    empty_package(packages / EMPTIED_PACKAGE)
+    (packages / ABSENT_PACKAGE).unlink()
+    (packages / UNLINKED_WORKSPACE_PACKAGE).unlink()
+
+
+def assert_every_fault_is_named(output: str) -> None:
+    """Each kind of fault, so that none hides behind another of the same install."""
+    assert [package for package in DAMAGED_PACKAGES if f"node_modules/{package}" not in output] == []
+
+
+def test_a_worktree_repairs_an_incomplete_install(worktree) -> None:
+    packages = worktree / "node_modules"
+    damage_install(packages)
+    links = [f"rm -rf {packages / name}; ln -s {REPOSITORY}/node_modules/{name} {packages / name}" for name in DAMAGED_PACKAGES]
+    fake_install(worktree, "\n".join(links))
 
     run = gates_result(worktree, "--changed", "types")
 
     assert run.returncode == 0, run.stdout + run.stderr
-    assert (damaged / "package.json").is_file()
+    assert all((packages / name / "package.json").is_file() for name in DAMAGED_PACKAGES)
 
 
-@PACKAGE_FAULTS
 @pytest.mark.parametrize("install", ["exit 1", "exit 0"], ids=["failed install", "install without effect"])
-def test_an_incomplete_install_nothing_repairs_is_a_broken_environment(worktree, package, damage, install) -> None:
-    damage(worktree / "node_modules" / package)
+def test_an_incomplete_install_nothing_repairs_is_a_broken_environment(worktree, install) -> None:
+    damage_install(worktree / "node_modules")
     fake_install(worktree, install)
 
     run = gates_result(worktree, "--changed", "types")
 
     assert run.returncode == 75, run.stdout + run.stderr
-    assert f"node_modules/{package}" in run.stdout
+    assert_every_fault_is_named(run.stdout)
     assert "bun install --frozen-lockfile`" in run.stdout
 
 
-@PACKAGE_FAULTS
-def test_the_main_checkout_reports_an_incomplete_install_and_leaves_it(repository_copy, root_packages, package, damage) -> None:
-    damage(root_packages / package)
+def test_the_main_checkout_reports_an_incomplete_install_and_leaves_it(repository_copy, root_packages) -> None:
+    damage_install(root_packages)
     change_files(repository_copy, "src/c4/server.ts")
 
     run = gates_result(repository_copy, "--changed", "types")
     undo_changes(repository_copy)
 
     assert run.returncode == 75, run.stdout + run.stderr
-    assert f"node_modules/{package}" in run.stdout
+    assert_every_fault_is_named(run.stdout)
     assert "packages.lock bun install --frozen-lockfile`" in run.stdout
-    assert not (root_packages / package / "package.json").exists()
+    assert not any((root_packages / name / "package.json").exists() for name in DAMAGED_PACKAGES)
 
 
 @pytest.mark.parametrize("has_main_same_version", [False, True], ids=["copied before main's install", "main past the lockfile"])

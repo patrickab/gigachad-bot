@@ -1,3 +1,5 @@
+"""The shell functions of deploy/lib.sh and the launchers: process trees, install locks, deploy areas and environment."""
+
 from pathlib import Path
 import shutil
 import subprocess
@@ -5,14 +7,8 @@ import subprocess
 import pytest
 
 from tests.shell import REPOSITORY, bash_output, environment_with, fake_command
-
-
-def _gone(pid: int) -> bool:
-    stat = Path(f"/proc/{pid}/stat")
-    try:
-        return stat.read_text().rsplit(")", 1)[1].split()[0] == "Z"
-    except FileNotFoundError:
-        return True
+from tests.support.git import git
+from tests.support.processes import is_running
 
 
 def test_stop_tree_kills_a_tree_ignoring_term_within_one_grace_period():
@@ -31,7 +27,7 @@ stop_tree 2 "$parent"
     parent, child = map(int, pids.split())
 
     assert sum(map(float, grace_pauses)) == 2
-    assert _gone(parent) and _gone(child)
+    assert not is_running(parent) and not is_running(child)
     assert str(child) in done.stderr
 
 
@@ -54,7 +50,7 @@ def test_the_launchers_workspace_install_holds_the_lock_copies_of_the_packages_w
         folder.mkdir(parents=True)
     shutil.copy(REPOSITORY / "deploy/lib.sh", checkout / "deploy")
     (checkout / "package.json").touch()
-    subprocess.run(["git", "init", "-q", checkout], check=True)
+    git(checkout, "init", "-q")
     is_lock_free = f"flock -n -s {checkout}/.git/packages.lock true"
     fake_command(binaries, "bun", f"mkdir {checkout}/node_modules; if {is_lock_free}; then echo free; else echo held; fi\n")
 

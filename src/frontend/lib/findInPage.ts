@@ -107,7 +107,7 @@ const BLOCK = ":not(a, abbr, b, bdi, cite, code, del, em, i, ins, kbd, mark, q, 
 const BLOCK_BREAK = "\uFFFC"
 
 export function isShown(element: Element): boolean {
-  return element.checkVisibility?.({ opacityProperty: true, visibilityProperty: true }) ?? true
+  return element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
 }
 
 /** Roughly the text a markdown is shown as. Formulas and tables stay as written. */

@@ -46,17 +46,23 @@ export function nestCards<Card extends NestableCard, Content extends object>(car
   })
 }
 
-/** Live flow nodes as cards in absolute coordinates. */
-export function routeCards(nodes: readonly RoutableNode[]): RouteCard[] {
+/** Looks up the absolute position of a flow node among `nodes`; a parent that is not among them counts as none. */
+export function absolutePositions(nodes: readonly Node[]): (node: Node) => Point {
   const byId = new Map(nodes.map((node) => [node.id, node]))
-  const absolute = (node: RoutableNode): Point => {
+  const absolute = (node: Node): Point => {
     const parent = node.parentId ? byId.get(node.parentId) : undefined
     if (!parent) return node.position
     const origin = absolute(parent)
     return { x: origin.x + node.position.x, y: origin.y + node.position.y }
   }
+  return absolute
+}
+
+/** Live flow nodes as cards in absolute coordinates. */
+export function routeCards(nodes: readonly RoutableNode[]): RouteCard[] {
+  const positionOf = absolutePositions(nodes)
   return nodes.map((node) => ({
-    id: node.id, ...absolute(node),
+    id: node.id, ...positionOf(node),
     width: node.measured?.width ?? FALLBACK_SIZE.width, height: node.measured?.height ?? FALLBACK_SIZE.height,
     parent: node.parentId ?? null, compound: node.data.compound,
   }))

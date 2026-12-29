@@ -35,6 +35,7 @@ from lib.foundation.atomic_write import write_atomically
 from lib.foundation.file_lock import path_lock
 from lib.foundation.heavy_jobs import MAIN_CHECKOUT_VARIABLE
 from lib.foundation.machine_settings import MachineFileError, MachineSettingsUnavailable, machine_settings
+from lib.foundation.process_owner import process_stat
 from lib.foundation.ttl_cache import TtlCache
 from lib.storage.db_schema import database_url
 
@@ -212,15 +213,10 @@ class PreviewConfig(ConfigModel):
 
     def live_variant(self) -> "PreviewConfig":
         """This section as a workspace's live preview runs it."""
-
-        def live_process(process: PreviewProcess) -> PreviewProcess:
-            argv = self.live.argv.get(process.name)
-            return process if argv is None else process.model_copy(update={"argv": argv})
-
         return self.model_copy(update={
             "setup": self.setup if self.live.setup is None else self.live.setup,
-            "processes": [live_process(process) for process in self.processes],
-            "review_gate": self.review_gate and live_process(self.review_gate),
+            "processes": [with_replaced_argv(process, self.live.argv) for process in self.processes],
+            "review_gate": self.review_gate and with_replaced_argv(self.review_gate, self.live.argv),
             "env": {**self.env, **self.live.env},
         })
 
@@ -296,6 +292,12 @@ def move_onto(url: str, gate_url: str) -> str:
     if parts.hostname != LOOPBACK or parts.port not in PREVIEW_PORTS:
         return url
     return f"{gate_url}{url.removeprefix(f'{parts.scheme}://{parts.netloc}')}"
+
+
+def with_replaced_argv(process: PreviewProcess, replacements: dict[str, list[str]]) -> PreviewProcess:
+    """*process* with the argv *replacements* holds under its name, unchanged when it holds none."""
+    argv = replacements.get(process.name)
+    return process if argv is None else process.model_copy(update={"argv": argv})
 
 
 def preview_processes(config: PreviewConfig, with_review_gate: bool) -> list[PreviewProcess]:
@@ -376,13 +378,9 @@ def start_processes(
     """
     values = placeholder_values(state, paths)
     environment = process_environment(config, values)
-    setup_commands = [[fill_placeholders(argument, values) for argument in argv] for argv in config.setup]
+    setup_commands = [fill_argv(argv, values) for argv in config.setup]
     commands = [
-        (
-            process.name,
-            [fill_placeholders(argument, values) for argument in process.argv],
-            fill_placeholders(process.ready_url, values),
-        )
+        (process.name, fill_argv(process.argv, values), fill_placeholders(process.ready_url, values))
         for process in preview_processes(config, with_review_gate)
     ]
     directory = preview_directory(state.task_id)
@@ -541,6 +539,10 @@ def fill_placeholders(template: str, values: dict[str, str]) -> str:
     return _PLACEHOLDER.sub(value, template)
 
 
+def fill_argv(argv: list[str], values: dict[str, str]) -> list[str]:
+    return [fill_placeholders(argument, values) for argument in argv]
+
+
 def allocate_ports(names: list[str]) -> dict[str, int]:
     """A free port of `PREVIEW_PORTS` per name. Only a written state takes them, so hold `shared_lock` until then."""
     root = state_root()
@@ -587,9 +589,8 @@ def spawn_process(name: str, argv: list[str], ready_url: str, workspace: Path, e
         )
     stat = process_stat(process.pid)
     assert stat is not None  # not reaped yet, so `/proc` still has it even if it ended already
-    _, _, start_ticks = stat
     _children[process.pid] = process
-    return ProcessState(name=name, pid=process.pid, start_ticks=start_ticks, ready_url=ready_url, log=str(log))
+    return ProcessState(name=name, pid=process.pid, start_ticks=stat.start_ticks, ready_url=ready_url, log=str(log))
 
 
 def reap_children() -> None:
@@ -603,21 +604,11 @@ def current_boot_id() -> str:
     return Path("/proc/sys/kernel/random/boot_id").read_text().strip()
 
 
-def process_stat(pid: int) -> tuple[str, int, int] | None:
-    """State letter, process group and start time (clock ticks since boot) of *pid*, None when there is no such process."""
-    try:
-        stat = Path(f"/proc/{pid}/stat").read_text()
-    except OSError:
-        return None
-    # The fields after the command name, which may itself hold spaces and brackets: state is field 3 of `proc(5)`.
-    fields = stat[stat.rindex(")") + 2 :].split()
-    return fields[0], int(fields[2]), int(fields[19])
-
-
 def still_runs(state: PreviewState, process: ProcessState) -> bool:
     """Whether the recorded *process* itself still runs: same boot, same start time, not a zombie."""
     stat = process_stat(process.pid)
-    return state.boot_id == current_boot_id() and stat is not None and stat[0] != "Z" and stat[2] == process.start_ticks
+    is_same_process = stat is not None and stat.start_ticks == process.start_ticks
+    return state.boot_id == current_boot_id() and is_same_process and stat.state != "Z"
 
 
 def own_groups(state: PreviewState) -> list[int]:
@@ -629,7 +620,7 @@ def own_groups(state: PreviewState) -> list[int]:
         stat = process_stat(process.pid)
         # Without its leader a group still holds what it started (`npm exec` and the server under it), and the kernel
         # keeps its id from new processes.
-        if stat is None or stat[2] == process.start_ticks:
+        if stat is None or stat.start_ticks == process.start_ticks:
             groups.append(process.pid)
     return groups
 
@@ -637,13 +628,13 @@ def own_groups(state: PreviewState) -> list[int]:
 def _running_groups() -> set[int]:
     """The process groups with a process that still runs, zombies not counted."""
     stats = [process_stat(int(entry)) for entry in os.listdir("/proc") if entry.isdigit()]
-    return {stat[1] for stat in stats if stat is not None and stat[0] != "Z"}
+    return {stat.process_group for stat in stats if stat is not None and stat.state != "Z"}
 
 
 def _runs_at_a_glance(group: int) -> bool | None:
     """Whether *group* still runs, None when only a look at every process of the machine tells."""
     leader = process_stat(group)
-    if leader is not None and leader[0] != "Z" and leader[1] == group:
+    if leader is not None and leader.state != "Z" and leader.process_group == group:
         return True
     try:
         os.killpg(group, 0)

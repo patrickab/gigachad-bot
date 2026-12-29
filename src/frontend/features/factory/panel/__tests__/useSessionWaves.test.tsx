@@ -30,10 +30,11 @@ const SAMPLE = ANSWER_SAMPLES["waves.list"]
 const wave: FactoryWaveRow = {
   id: "w1", tag: "p/w1", repo: "/git/repo", title: "feat: w1", stage: "building", reason: null, running: true, interrupted: false, attention: false,
   counts: { done: 1, total: 2 }, tasks: [{ id: "t1", state: "done" }, { id: "t2", state: "running" }],
+  origin: null, createdAt: "2026-01-01T00:00:00Z", usage: null, endedAt: null,
 }
 const activeAgent: FactoryAgentRow = { ...SAMPLE.agents.rows[0], active: true }
 
-const LIST: FactoryWaveListParts = { waveRows: [wave], activeAgents: [activeAgent], cost: 1.25, brainstormRef: null }
+const LIST: FactoryWaveListParts = { version: 1, waveRows: [wave], activeAgents: [activeAgent], cost: 1.25, brainstormRef: null }
 /** What the hook shows of `LIST`. */
 const SHOWN = { waves: [wave], activeAgents: [activeAgent], cost: 1.25, brainstorm: null }
 
@@ -129,7 +130,7 @@ describe("useSessionWaves store", () => {
 
   it("removes the stored entry when the session has no factory work", async () => {
     const stored = stubWritableStorage({ [STORE_KEY]: JSON.stringify(LIST) })
-    const empty: FactoryWaveListParts = { waveRows: [], activeAgents: [], cost: null, brainstormRef: null }
+    const empty: FactoryWaveListParts = { version: 1, waveRows: [], activeAgents: [], cost: null, brainstormRef: null }
     api.callFactory.mockResolvedValue(empty)
     renderHook()
     await waitFor(() => expect(stored[STORE_KEY]).toBeUndefined())
@@ -161,7 +162,7 @@ describe("useSessionWaves store", () => {
 
 describe("useSessionWaves brainstorm", () => {
   const BRAINSTORM_REF = { repo: "/git/repo", store: "repo/brainstorm" }
-  const BRAINSTORM_LIST: FactoryWaveListParts = { waveRows: [], activeAgents: [], cost: null, brainstormRef: BRAINSTORM_REF }
+  const BRAINSTORM_LIST: FactoryWaveListParts = { version: 1, waveRows: [], activeAgents: [], cost: null, brainstormRef: BRAINSTORM_REF }
 
   it.each([
     ["with a brainstorm", BRAINSTORM_LIST, BRAINSTORM_REF],
@@ -184,7 +185,7 @@ describe("useSessionWaves failed reads", () => {
 
   it.each([
     ["a failed call", new Error("502 upstream"), "waves.list failed: 502 upstream"],
-    ["an answer of an unknown shape", { waves: [], brainstorm: { repo: "/r", store: "r/b" } }, "waves.list: brainstormRef is missing"],
+    ["an answer of an unknown shape", { version: 1, waves: [], brainstorm: { repo: "/r", store: "r/b" } }, "waves.list: brainstormRef is missing"],
   ])("reports %s and keeps the stored list", async (_name, answer, message) => {
     stubStorage(JSON.stringify(LIST))
     vi.spyOn(console, "error").mockImplementation(() => {})

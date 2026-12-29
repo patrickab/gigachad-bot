@@ -632,7 +632,8 @@ Keep the private hostname and loopback port stable.
 2. Restore a known-good code revision in `$PROD` and its matching locked dependencies.
    - Restore configuration only if changed.
    - Restore database or mirror backups only when reverting data is necessary. **Do not overwrite newer user data merely to roll back code.**
-   - Applied `db/schema/` steps stay applied: older code ignores additive ones such as `0011` (document `meta` and `sha256` columns, `STORAGE EXTERNAL`); chat metadata it leaves stale is rederived from the chat body once newer code runs again.
+   - Applied `db/schema/` steps stay applied: older code ignores what they added; chat metadata it leaves stale is rederived from the chat body once newer code runs again.
+   - A revision from before the base `0057_schema.sql` starts only on a database that applied the steps the base replaced, as production's did. On one created from the base it runs its own steps again and fails at startup, changing nothing.
 3. Start the services and repeat loopback/Tailnet health checks:
 
    ```bash
@@ -647,8 +648,7 @@ Keep the private hostname and loopback port stable.
 
 Schema and sync after a code rollback:
 
-- Step 0013 only deleted superseded `changes` rows (replay output identical) and added an index; older code just stops pruning.
-- Step 0044 added `usage_daily.host`: code from before it cannot read the table with it, so its usage dashboard answers 500 until rolled forward. Everything else works.
+- Code from before the column `usage_daily.host` cannot read the table with it, so its usage dashboard answers 500 until rolled forward. Everything else works.
 - The sync stream tolerates frontend and backend from different revisions either way; an older backend replays from `since=0`.
 
 Repeat health, CORS, SSE and persistence verification before resuming use.

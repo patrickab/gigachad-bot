@@ -7,9 +7,11 @@ import pytest
 
 from backend.identity import get_request_identity
 from backend.routes.pi import router
-from lib.model_access import genai_host
+from tests.support.genai_host import genai_host_token_fixture, serve_genai_host  # noqa: F401
 from tests.support.routes import request_identity, route_client
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+
+pytestmark = pytest.mark.usefixtures("genai_host_token")
 
 REF = {"exploration": "shop/explorations/reported", "id": "finding-3"}
 HEAD = {
@@ -78,13 +80,6 @@ WRITE_ROUTES = [
 
 
 @pytest.fixture(autouse=True)
-def token_file(tmp_path, monkeypatch):
-    path = tmp_path / "genai-host.token"
-    path.write_text("secret-token\n")
-    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(path))
-
-
-@pytest.fixture(autouse=True)
 def primary_checkout(tmp_path, monkeypatch) -> Path:
     """Every folder is a worktree of the repository `shop`."""
     checkout = tmp_path / "shop"
@@ -92,25 +87,8 @@ def primary_checkout(tmp_path, monkeypatch) -> Path:
     return checkout
 
 
-class FakeHost:
-    def __init__(self, status: int, body: object) -> None:
-        self.status = status
-        self.body = body
-        self.requests: list[httpx.Request] = []
-
-    def handle(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        return httpx.Response(self.status, json=self.body)
-
-
-def _serve(monkeypatch, body: object, status: int = 200) -> FakeHost:
-    host = FakeHost(status, body)
-    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(host.handle))
-    return host
-
-
-def _client(has_host_access: bool = True) -> TestClient:
-    return route_client(router, overrides={get_request_identity: request_identity(has_host_access)})
+def _client() -> TestClient:
+    return route_client(router, overrides={get_request_identity: request_identity()})
 
 
 def _post(route: str, body: dict[str, object]) -> httpx.Response:
@@ -118,7 +96,7 @@ def _post(route: str, body: dict[str, object]) -> httpx.Response:
 
 
 def test_the_panel_of_a_worktree_is_that_of_its_primary_checkout(monkeypatch, primary_checkout):
-    host = _serve(monkeypatch, PANEL)
+    host = serve_genai_host(monkeypatch, (200, PANEL))
 
     response = _client().get(
         "/api/pi/findings/panel",
@@ -137,7 +115,7 @@ def test_the_panel_of_a_worktree_is_that_of_its_primary_checkout(monkeypatch, pr
 
 
 def test_details_pass_through_with_the_primary_checkout_as_directory(monkeypatch, primary_checkout):
-    host = _serve(monkeypatch, DETAILS)
+    host = serve_genai_host(monkeypatch, (200, DETAILS))
 
     response = _post("details", {"findings": [REF]})
 
@@ -154,7 +132,7 @@ def test_details_pass_through_with_the_primary_checkout_as_directory(monkeypatch
     ],
 )
 def test_writes_reach_genai_host(monkeypatch, primary_checkout, route, body, relayed):
-    host = _serve(monkeypatch, {})
+    host = serve_genai_host(monkeypatch, (200, {}))
     if "directory" in relayed:
         relayed = {**relayed, "directory": str(primary_checkout)}
 
@@ -177,7 +155,7 @@ def test_writes_reach_genai_host(monkeypatch, primary_checkout, route, body, rel
     ],
 )
 def test_a_ref_outside_the_repositorys_explorations_is_refused(monkeypatch, route, body, exploration):
-    host = _serve(monkeypatch, {})
+    host = serve_genai_host(monkeypatch, (200, {}))
     foreign = {"exploration": exploration, "id": "finding-1"}
 
     response = _post(route, {**body, "findings": [REF, foreign]})
@@ -188,26 +166,8 @@ def test_a_ref_outside_the_repositorys_explorations_is_refused(monkeypatch, rout
 
 def test_a_refusal_of_genai_host_passes_through(monkeypatch):
     refusal = {"code": "refused", "message": "a clean-up runs already"}
-    _serve(monkeypatch, refusal, status=409)
+    serve_genai_host(monkeypatch, (409, refusal))
 
     response = _post("clean-up", {})
 
     assert (response.status_code, response.json()) == (409, refusal)
-
-
-@pytest.mark.parametrize(
-    ("method", "route"),
-    [("GET", "panel"), ("POST", "details"), ("POST", "dismiss"), ("POST", "reopen"), ("POST", "clean-up")],
-)
-def test_a_login_without_host_access_is_refused(monkeypatch, method, route):
-    host = _serve(monkeypatch, {})
-
-    response = _client(has_host_access=False).request(
-        method,
-        f"/api/pi/findings/{route}",
-        params={"repo": "/shop"},
-        json={"repo": "/shop", "findings": [], "reason": ""} if method == "POST" else None,
-    )
-
-    assert response.status_code == 403
-    assert host.requests == []

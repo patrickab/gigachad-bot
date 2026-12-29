@@ -1,15 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
-import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
+import { SAMPLE_BRAINSTORM as SAMPLE } from "@/lib/domain/__tests__/brainstormSample"
 import { clearComments, commentsFor } from "@/components/content/passages/commentStore"
 import { commentsMessage } from "@/components/content/passages/passage"
-import { narrowBrainstorm, type Brainstorm } from "@/lib/domain/brainstorm"
+import { type Brainstorm } from "@/lib/domain/brainstorm"
 import { BrainstormDocument, type PlanDiscussion } from "../BrainstormDocument"
 import type { OverviewActions } from "../BrainstormCards"
 import { documentOf, OVERVIEW_TAB } from "../brainstormDocument"
 import { brainstormOverview } from "../brainstormOverview"
 
-const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
 const none = { seq: 1, items: [] }
 const BRAINSTORM: Brainstorm = {
   ...SAMPLE,

@@ -8,7 +8,8 @@ import { useViewportReframe } from "@/hooks/useViewportReframe"
 import { isInOwnAttachment } from "@/features/editor/canvas/attachments/canvasTransfer"
 import { cameraToOffset, offsetToCamera, type ZoomAnchor } from "@/lib/domain/viewport"
 import type { Point } from "@/lib/domain/edgeRouting"
-import { createLiveCamera } from "./liveCamera"
+import { createStore } from "@/lib/store"
+import type { CameraFrame } from "./liveCamera"
 
 const MIN_SCALE = 0.15
 const MAX_SCALE = 3
@@ -37,7 +38,7 @@ interface CanvasCameraOptions {
 export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, { viewport, hostScale, depth }: CanvasCameraOptions) {
   const zoomAnchor: ZoomAnchor = depth > 0 ? "viewport-center" : "cursor"
   const [laidOut, setLaidOut] = useState(() => ({ offset: { x: 40, y: 40 }, scale: (viewport?.scale ?? 0.5) * hostScale }))
-  const [liveCamera] = useState(() => createLiveCamera({ ...laidOut, isMoving: false }))
+  const [liveCamera] = useState(() => createStore<CameraFrame>({ ...laidOut, isMoving: false }))
   const laidOutRef = useRef(laidOut)
   const scaleRef = useRef(laidOut.scale)
   const offsetRef = useRef(laidOut.offset)
@@ -76,7 +77,7 @@ export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, 
   useEffect(() => () => window.clearTimeout(settleTimer.current), [])
 
   /** One step of a gesture or glide. */
-  const moveCamera = useCallback((nextOffset: Point, nextScale = scaleRef.current) => {
+  const moveCamera = (nextOffset: Point, nextScale = scaleRef.current) => {
     scaleRef.current = nextScale
     offsetRef.current = nextOffset
     liveCamera.set({ offset: nextOffset, scale: nextScale, isMoving: true })
@@ -93,11 +94,11 @@ export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, 
     moveLayers()
     window.clearTimeout(settleTimer.current)
     settleTimer.current = window.setTimeout(settle, SETTLE_MS)
-  }, [containerRef, liveCamera, layOut, moveLayers, settle])
+  }
 
   // The canvas's own zoom is clamped; its host's zoom rides on top of it.
   const clampScale = (next: number) => Math.min(MAX_SCALE * hostScaleRef.current, Math.max(MIN_SCALE * hostScaleRef.current, next))
-  const isNested = useCallback((target: Element) => !!containerRef.current && isInOwnAttachment(target, containerRef.current), [containerRef])
+  const isNested = (target: Element) => !!containerRef.current && isInOwnAttachment(target, containerRef.current)
   const { stop: stopMotion, rescaleGlide, startDrag, drag, endDrag } = useCameraGestures(containerRef, {
     read: () => ({ offset: offsetRef.current, scale: scaleRef.current }),
     move: moveCamera,
@@ -107,13 +108,13 @@ export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, 
   })
 
   /** A camera that belongs to a new layout anyway: the first view, a resize, the host's zoom. */
-  const setCamera = useCallback((nextOffset: Point, nextScale: number) => {
+  const setCamera = (nextOffset: Point, nextScale: number) => {
     // A zoom still gliding ends at the same zoom of the canvas's own
     rescaleGlide(nextScale / scaleRef.current)
     scaleRef.current = nextScale
     offsetRef.current = nextOffset
     settle()
-  }, [settle, rescaleGlide])
+  }
 
   const restoreViewport = useEffectEvent(() => {
     const el = containerRef.current
@@ -144,37 +145,37 @@ export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, 
     return () => el.removeEventListener("pointerdown", settleNow, true)
   }, [containerRef, liveCamera, stopMotion, settle])
 
-  const screenToCanvas = useCallback((clientX: number, clientY: number): [number, number] => {
+  const screenToCanvas = (clientX: number, clientY: number): [number, number] => {
     const el = containerRef.current
     if (!el) return [0, 0]
     const rect = el.getBoundingClientRect()
     return [(clientX - rect.left - offsetRef.current.x) / scaleRef.current, (clientY - rect.top - offsetRef.current.y) / scaleRef.current]
-  }, [containerRef])
+  }
 
   /** Canvas position of the top-left corner that centers a box of height / width `aspect` in the view. */
-  const pointAtCenter = useCallback((w: number, aspect: number) => {
+  const pointAtCenter = (w: number, aspect: number) => {
     const el = containerRef.current
     const center = offsetToCamera(offsetRef.current, scaleRef.current, { width: el ? el.clientWidth : 800, height: el ? el.clientHeight : 600 })
     return { cx: center.centerX - w / 2, cy: center.centerY - (w * aspect) / 2 }
-  }, [containerRef])
+  }
 
   const [isPanning, setIsPanning] = useState(false)
 
-  const startPan = useCallback((e: ReactPointerEvent) => {
+  const startPan = (e: ReactPointerEvent) => {
     e.preventDefault()
     setIsPanning(true)
     startDrag(e)
     ;(e.target as Element).setPointerCapture(e.pointerId)
-  }, [startDrag])
+  }
 
-  const movePan = useCallback((e: ReactPointerEvent) => {
+  const movePan = (e: ReactPointerEvent) => {
     if (isPanning) drag(e)
-  }, [isPanning, drag])
+  }
 
-  const endPan = useCallback(() => {
+  const endPan = () => {
     if (isPanning) endDrag()
     setIsPanning(false)
-  }, [isPanning, endDrag])
+  }
 
   return { scale: laidOut.scale, offset: laidOut.offset, liveCamera, inkLayerRef, windowLayerRef, scaleRef, offsetRef, screenToCanvas, pointAtCenter, isPanning, startPan, movePan, endPan }
 }

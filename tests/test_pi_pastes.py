@@ -25,8 +25,8 @@ def git_root(tmp_path, monkeypatch):
     return root
 
 
-def _client(*mounts, has_host_access: bool = True) -> TestClient:
-    overrides = {get_request_identity: request_identity(has_host_access), get_file_roots: mounted_roots(*mounts)}
+def _client(*mounts) -> TestClient:
+    overrides = {get_request_identity: request_identity(), get_file_roots: mounted_roots(*mounts)}
     return route_client(router, overrides=overrides)
 
 
@@ -119,7 +119,3 @@ def test_a_symlinked_pastes_folder_is_refused(tmp_path):
     assert _paste(_client(vault), {"cwd": str(vault / "other")}).status_code == 400
     assert list(pastes.iterdir()) == [pastes / ".gitignore"]
     assert list(elsewhere.iterdir()) == []
-
-
-def test_logins_without_host_access_are_refused(tmp_path):
-    assert _paste(_client(tmp_path, has_host_access=False), {"cwd": str(tmp_path)}).status_code == 403

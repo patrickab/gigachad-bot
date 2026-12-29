@@ -1,14 +1,15 @@
 import json
 
 from fastapi.testclient import TestClient
-import httpx
 import pytest
 
 from backend.identity import get_request_identity
 from backend.routes.pi import router
-from lib.model_access import genai_host
+from tests.support.genai_host import genai_host_token_fixture, serve_genai_host  # noqa: F401
 from tests.support.routes import request_identity, route_client
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+
+pytestmark = pytest.mark.usefixtures("genai_host_token")
 
 TREE = [
     {
@@ -28,46 +29,13 @@ TOPIC = {
 EDIT_RESULTS = {"results": [{"ok": True, "id": "f2"}, {"ok": True}, {"ok": False, "code": "conflict", "message": "changed meanwhile"}]}
 
 
-@pytest.fixture(autouse=True)
-def token_file(tmp_path, monkeypatch):
-    path = tmp_path / "genai-host.token"
-    path.write_text("secret-token\n")
-    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(path))
-
-
-class FakeHost:
-    def __init__(self, routes: dict[str, tuple[int, object]]) -> None:
-        self.routes = routes
-        self.requests: list[httpx.Request] = []
-
-    def handle(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        status, body = self.routes[f"{request.method} {request.url.path}"]
-        return httpx.Response(status, json=body)
-
-
-def _serve(monkeypatch, routes: dict[str, tuple[int, object]]) -> FakeHost:
-    host = FakeHost(routes)
-    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(host.handle))
-    return host
-
-
-def _client(has_host_access: bool = True) -> TestClient:
-    return route_client(router, overrides={get_request_identity: request_identity(has_host_access)})
-
-
-def test_a_login_without_host_access_is_refused(monkeypatch):
-    host = _serve(monkeypatch, {"GET /memory/tree": (200, TREE)})
-
-    response = _client(has_host_access=False).get("/api/pi/memory/tree")
-
-    assert response.status_code == 403
-    assert host.requests == []
+def _client() -> TestClient:
+    return route_client(router, overrides={get_request_identity: request_identity()})
 
 
 def test_genai_hosts_answers_pass_through_unchanged(monkeypatch):
     routes = {"GET /memory/tree": (200, TREE), "GET /memory/topic": (200, TOPIC), "POST /memory/edit": (200, EDIT_RESULTS)}
-    host = _serve(monkeypatch, routes)
+    host = serve_genai_host(monkeypatch, routes)
     edits = [
         {"op": "add", "topic": "coding/python", "text": "Likes ruff", "why": "user said so"},
         {"op": "remove", "topic": "coding/python", "id": "f1", "why": "outdated"},
@@ -95,7 +63,7 @@ def test_genai_hosts_answers_pass_through_unchanged(monkeypatch):
     ],
 )
 def test_genai_hosts_error_status_and_body_pass_through(monkeypatch, method, path, status, body):
-    _serve(monkeypatch, {f"{method} {path}": (status, body)})
+    serve_genai_host(monkeypatch, {f"{method} {path}": (status, body)})
 
     response = _client().request(method, f"/api/pi{path}", json={"edits": []} if method == "POST" else None)
 
@@ -126,7 +94,7 @@ NOTE = {**NOTE_ENTRY, "body": "Text", "source": "---\ntitle: Raft\n---\n\nText\n
     ],
 )
 def test_zettelkasten_reads_pass_through_unchanged(monkeypatch, path, params, answer):
-    host = _serve(monkeypatch, {f"GET {path}": (200, answer)})
+    host = serve_genai_host(monkeypatch, {f"GET {path}": (200, answer)})
 
     response = _client().get(f"/api/pi{path}", params=params)
 
@@ -148,16 +116,9 @@ ZETTELKASTEN_CHANGES = [
 @pytest.mark.parametrize(("path", "body"), ZETTELKASTEN_CHANGES)
 @pytest.mark.parametrize(("status", "answer"), [(200, {"ok": True}), (409, {"code": "conflict", "message": "changed meanwhile"})])
 def test_zettelkasten_changes_and_their_refusals_pass_through(monkeypatch, path, body, status, answer):
-    host = _serve(monkeypatch, {f"POST {path}": (status, answer)})
+    host = serve_genai_host(monkeypatch, {f"POST {path}": (status, answer)})
 
     response = _client().post(f"/api/pi{path}", json=body)
 
     assert (response.status_code, response.json()) == (status, answer)
     assert json.loads(host.requests[0].content) == body
-
-
-def test_the_zettelkasten_needs_host_access(monkeypatch):
-    host = _serve(monkeypatch, {})
-
-    assert _client(has_host_access=False).get("/api/pi/zettelkasten/notes").status_code == 403
-    assert host.requests == []

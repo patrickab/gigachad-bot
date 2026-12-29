@@ -54,7 +54,7 @@ function Tab({ isActive, shows = null }: { isActive: boolean; shows?: WorkspaceI
       ...(item && showingItem(item)),
     },
     isActive,
-    setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: setItem, setHistoryFile: noop, setTitle: noop,
+    updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: setItem, setHistoryFile: noop, setTitle: noop,
   }
   return (
     <SidebarProvider>

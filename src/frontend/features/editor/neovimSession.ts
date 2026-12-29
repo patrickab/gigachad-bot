@@ -1,7 +1,7 @@
 // One backend Neovim session over its socket: takes commands from the start, answers saves and pastes, reports what happens in Neovim.
 import { neovimSessionUrl } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
-import { WAITS_FOR_OPEN, wireFrame, type NeovimCommand, type NeovimEvent, type NeovimReport, type NeovimSessionFrame } from "./neovimProtocol"
+import { WAITS_FOR_OPEN, type NeovimCommand, type NeovimEvent, type NeovimReport, type NeovimSessionFrame } from "./neovimProtocol"
 
 export interface TerminalSize { rows: number; cols: number }
 
@@ -57,7 +57,7 @@ export function createNeovimSession(): NeovimSession {
 
   const send = (command: NeovimCommand) => {
     if (isOpen()) {
-      sendFrame(wireFrame(command))
+      sendFrame(command)
       return true
     }
     if (waiting === null || !WAITS_FOR_OPEN.has(command.type)) return false
@@ -112,7 +112,7 @@ export function createNeovimSession(): NeovimSession {
       const frame = openFrame()
       sentSize = { rows: frame.rows, cols: frame.cols }
       sendFrame(frame)
-      waiting?.forEach((command) => sendFrame(wireFrame(command)))
+      waiting?.forEach(sendFrame)
       waiting = null
       if (isBackgroundLight !== null) sendFrame({ type: "background", light: isBackgroundLight })
     }

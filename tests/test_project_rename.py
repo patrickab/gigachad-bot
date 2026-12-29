@@ -1,3 +1,5 @@
+"""Tests that renaming a project moves everything stored under it and every reference to it."""
+
 import json
 from types import SimpleNamespace
 from urllib.parse import quote, unquote
@@ -121,6 +123,15 @@ def get(docs, key):
     return json.loads(docs.read_bytes(key)[0])
 
 
+def insert_mutations(pool, user, canvas, values):
+    with pool.connection() as conn, conn.transaction(), conn.cursor() as cursor:
+        cursor.executemany(
+            "INSERT INTO canvas_mutations (mutation_id,user_id,canvas_key,revision,position,kind,entity,entity_id,value)"
+            " VALUES (%s,%s,%s,1,%s,'upsert','attachment','a',%s)",
+            [(uuid4(), user, canvas, position, Jsonb(value)) for position, value in enumerate(values)],
+        )
+
+
 def test_rename_cascades_consumers_and_preserves_identity(stores, postgres_pool, tmp_path):
     docs, projects, assets, user = stores
     projects.create_project("Old")
@@ -149,13 +160,8 @@ def test_rename_cascades_consumers_and_preserves_identity(stores, postgres_pool,
     put(docs, "model/unrelated.json", {"slug": "old"})
     put(docs, "project/older/document/untouched.json", {"text": "old"})
     asset = assets.write("upload", "attachment/project/old/chat/parent/image.png", b"\x00\xffimage", mime="image/png")
-    mutation = uuid4()
+    insert_mutations(postgres_pool, user, canvas, [attachment])
     with postgres_pool.connection() as conn, conn.transaction():
-        conn.execute(
-            "INSERT INTO canvas_mutations (mutation_id,user_id,canvas_key,revision,position,kind,entity,entity_id,value)"
-            " VALUES (%s,%s,%s,1,0,'upsert','attachment','a',%s)",
-            (mutation, user, canvas, Jsonb(attachment)),
-        )
         conn.execute(
             "INSERT INTO share_links (secret_hash,user_id,document_key,asset_path)"
             " VALUES ('canvas',%s,%s,NULL), ('asset',%s,NULL,%s)",
@@ -177,8 +183,8 @@ def test_rename_cascades_consumers_and_preserves_identity(stores, postgres_pool,
     assert docs.read_bytes("graph/new-name/system.c4")[0] == b"model {}"
     assert isinstance(ArchitectureStore.for_project(docs, "new-name", [str(mount)])._files, DirectoryFiles)
     assert source.read_text() == "model { system = system 'Original' }"
-    moved = assets.read_by_id(asset.id)
-    assert moved.logical_path == "attachment/project/new-name/chat/parent/image.png"
+    moved = assets.read("attachment/project/new-name/chat/parent/image.png")
+    assert moved.id == asset.id
     assert moved.content == asset.content and moved.sha256 == asset.sha256
     with pytest.raises(StorageNotFoundError):
         assets.read(asset.logical_path)
@@ -190,7 +196,7 @@ def test_rename_cascades_consumers_and_preserves_identity(stores, postgres_pool,
         ).fetchall()
         assert {("document", "chat/old/main.json"), ("document", "chat/new-name/main.json"), ("asset", asset.logical_path)} \
             <= set(events)
-        assert conn.execute("SELECT canvas_key,value FROM canvas_mutations WHERE mutation_id=%s", (mutation,)).fetchone() == (
+        assert conn.execute("SELECT canvas_key,value FROM canvas_mutations").fetchone() == (
             "project/new-name/document/board.canvas",
             {**attachment, "path": "project/new-name/document/report.md", "projectSlug": "new-name"},
         )
@@ -361,11 +367,7 @@ def test_relocating_a_document_moves_every_reference_and_only_exact_ones(stores,
     canvas = "project/old/document/board.canvas"
     put(docs, canvas, {"attachments": [{"id": "a", "path": old}]})
     docs.write_bytes("note/links.md", f"[r]({old}) and {old}x".encode())
-    mutation = uuid4()
-    with postgres_pool.connection() as conn, conn.transaction():
-        conn.execute(
-            "INSERT INTO canvas_mutations (mutation_id,user_id,canvas_key,revision,position,kind,entity,entity_id,value)"
-            " VALUES (%s,%s,%s,1,0,'upsert','attachment','a',%s)", (mutation, user, canvas, Jsonb({"id": "a", "path": old})))
+    insert_mutations(postgres_pool, user, canvas, [{"id": "a", "path": old}])
 
     PostgresKeyRelocator(UserScope(postgres_pool, user)).relocate(old, new)
 
@@ -376,7 +378,7 @@ def test_relocating_a_document_moves_every_reference_and_only_exact_ones(stores,
     assert not docs.exists(old)
     assert new.startswith("/") or docs.read_bytes(new)[0] == b"%PDF"
     with postgres_pool.connection() as conn:
-        value = conn.execute("SELECT value FROM canvas_mutations WHERE mutation_id=%s", (mutation,)).fetchone()[0]
+        value = conn.execute("SELECT value FROM canvas_mutations").fetchone()[0]
     assert value == {"id": "a", "path": new}
 
 
@@ -388,11 +390,7 @@ def test_relocating_a_disk_path_repoints_references_without_touching_rows_and_re
     put(docs, WORKBENCH_CHATS, {old: {"active": "s1", "sessions": ["s1"]}, "/mnt/docs/c.md": "s2"})
     canvas = "note/board.canvas"
     put(docs, canvas, {"attachments": [{"id": "a", "path": old}]})
-    mutation = uuid4()
-    with postgres_pool.connection() as conn, conn.transaction():
-        conn.execute(
-            "INSERT INTO canvas_mutations (mutation_id,user_id,canvas_key,revision,position,kind,entity,entity_id,value)"
-            " VALUES (%s,%s,%s,1,0,'upsert','attachment','a',%s)", (mutation, user, canvas, Jsonb({"id": "a", "path": old})))
+    insert_mutations(postgres_pool, user, canvas, [{"id": "a", "path": old}])
 
     PostgresKeyRelocator(UserScope(postgres_pool, user)).relocate(old, new)
 
@@ -400,7 +398,7 @@ def test_relocating_a_disk_path_repoints_references_without_touching_rows_and_re
     assert get(docs, WORKBENCH_CHATS) == {new: {"active": "s1", "sessions": ["s1"], "moved": ["s1"]}, "/mnt/docs/c.md": "s2"}
     assert get(docs, canvas)["attachments"][0]["path"] == new
     with postgres_pool.connection() as conn:
-        value = conn.execute("SELECT value FROM canvas_mutations WHERE mutation_id=%s", (mutation,)).fetchone()[0]
+        value = conn.execute("SELECT value FROM canvas_mutations").fetchone()[0]
     assert value == {"id": "a", "path": new}
     moved_to = {row["resource_key"]: row["moved_to"] for row in latest_changes(postgres_pool, user, 0)}
     assert moved_to[old] == new and moved_to[new] is None
@@ -500,15 +498,6 @@ def test_rename_without_host_access_leaves_the_workbench_folders(stores, postgre
 
 
 BINARY = bytes(range(256)) * 4096  # 1 MiB
-
-
-def insert_mutations(pool, user, canvas, values):
-    with pool.connection() as conn, conn.transaction(), conn.cursor() as cursor:
-        cursor.executemany(
-            "INSERT INTO canvas_mutations (mutation_id,user_id,canvas_key,revision,position,kind,entity,entity_id,value)"
-            " VALUES (%s,%s,%s,1,%s,'upsert','attachment','a',%s)",
-            [(uuid4(), user, canvas, position, Jsonb(value)) for position, value in enumerate(values)],
-        )
 
 
 @pytest.mark.parametrize("stored_id", [{"id": "a"}, {}], ids=["stored-id", "derived-id"])

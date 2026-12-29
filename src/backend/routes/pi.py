@@ -34,7 +34,7 @@ from lib.threads.thread_owners import ThreadOwners
 
 log = logging.getLogger(__name__)
 
-MAX_COMPLETION_FILES = 20_000
+MAX_COMPLETION_FILES = 500
 # Rendered map pages and repomix dumps would crowd out the files a user means.
 GENERATED_FILE = re.compile(r"(^|/)\.docs/map/|(^|/)repomix-output[^/]*$")
 
@@ -52,10 +52,9 @@ class RepositoryOut(BaseModel):
 
 
 class FileMatch(BaseModel):
-    """A file, `path` relative to the folder; `score` is always 0."""
+    """A file, `path` relative to the folder."""
 
     path: str
-    score: float = 0
 
 
 class FileList(BaseModel):
@@ -165,13 +164,13 @@ async def get_files(
     roots: Annotated[FileRoots, Depends(get_file_roots)],
     repo: str | None = None,
     cwd: str | None = None,
-    limit: int | None = Query(default=None, ge=1, le=500),
+    limit: int = Query(default=MAX_COMPLETION_FILES, ge=1, le=MAX_COMPLETION_FILES),
 ) -> FileList:
     """Files of the repository `repo`, or of the absolute folder `cwd`, unranked."""
     if (repo is None) == (cwd is None):
         raise HTTPException(status_code=400, detail="Give either repo or cwd")
     folder = await asyncio.to_thread(_cwd, repo) if repo is not None else await asyncio.to_thread(_allowed_cwd, cwd, roots)
-    paths = await asyncio.to_thread(_completion_files, Path(folder), limit or MAX_COMPLETION_FILES)
+    paths = await asyncio.to_thread(_completion_files, Path(folder), limit)
     return FileList(files=[FileMatch(path=path) for path in paths])
 
 

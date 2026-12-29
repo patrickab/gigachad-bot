@@ -80,7 +80,7 @@ function threadActions(threadId: string, live: LiveThread): ThreadActions {
     fork: (checkpointId) => forkListedThread(threadId, checkpointId),
     removeTurn: async (turn, opts = {}) => {
       const droppedTurns = await removeThreadTurn(threadId, turn, opts)
-      if (!opts.dryRun) await live.reread() // the engine announces no removed items
+      await live.reread() // the engine announces no removed items
       return droppedTurns
     },
   }

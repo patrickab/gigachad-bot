@@ -3,6 +3,9 @@
 /** Interface inside the content, and the hidden second copy KaTeX makes of a formula. */
 const NOT_TEXT = "button, style, script, svg, nav, .sr-only, .katex-mathml, .gc-markdown-gutter, .gc-markdown-block-editor, [data-passage-ui]"
 
+/** `node` itself, or the element around a text. */
+export const elementOf = (node: Node) => node instanceof Element ? node : node.parentElement
+
 interface ShownNode { node: Text; from: number }
 export interface ShownText { text: string; nodes: ShownNode[] }
 

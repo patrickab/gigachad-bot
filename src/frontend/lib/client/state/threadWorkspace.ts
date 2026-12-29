@@ -3,6 +3,7 @@
 import type { ThreadWorkspaceState } from "@/lib/domain/threads"
 import { readSubagentThreads, readThreadWorkspace, readUnmergedThreads } from "../api"
 import { createResource, resourceFamily } from "./resource"
+import { KEEP_EQUAL } from "./resources"
 
 const FAST_POLL_MS = 2_000
 const SLOW_POLL_MS = 10_000
@@ -10,19 +11,19 @@ const SLOW_POLL_MS = 10_000
 /** The workspace and preview of each thread, by its id. */
 export const threadWorkspaceResource = resourceFamily<ThreadWorkspaceState>(
   (threadId, signal) => readThreadWorkspace(threadId, signal),
-  { same: (current, next) => JSON.stringify(current) === JSON.stringify(next) },
+  KEEP_EQUAL,
 )
 
 /** The ids of the threads whose workspace holds work not merged yet, also once its worktree was released. */
 export const unmergedThreadsResource = createResource<string[]>(
   (signal) => readUnmergedThreads(signal),
-  { same: (current, next) => JSON.stringify(current) === JSON.stringify(next) },
+  KEEP_EQUAL,
 )
 
 /** The ids of the threads whose subagents still work. */
 export const subagentThreadsResource = createResource<string[]>(
   (signal) => readSubagentThreads(signal),
-  { same: (current, next) => JSON.stringify(current) === JSON.stringify(next) },
+  KEEP_EQUAL,
 )
 
 /** How long an archive waits for a fresh answer before it goes by the last one. */

@@ -1,42 +1,12 @@
 import pytest
 
-from backend.routes import documents as documents_route
-from backend.routes.deps import (
-    get_asset_store,
-    get_disk_files,
-    get_document_store,
-    get_file_roots,
-    get_project_store,
-    get_references,
-    get_relocate,
-)
-from lib.content.chat_store import ChatStore
-from lib.content.project_store import ProjectStore
-from lib.content.references import References
 from lib.host_files import latex_references
-from lib.host_files.disk_files import DiskFiles
 from tests.support.file_roots import mounted_roots
-from tests.support.routes import route_client
+from tests.support.routes import document_route_client
 from tests.support.scope import RecordingScope
-from tests.support.stores import MemoryAssetStore, MemoryDataStore
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 PAPER = "\\documentclass{article}\n\\begin{document}\n\\includegraphics{imgs/a}\n\\end{document}\n"
-
-
-def client_for(roots, scope):
-    docs = MemoryDataStore()
-    assets = MemoryAssetStore()
-    overrides = {
-        get_file_roots: roots,
-        get_project_store: ProjectStore(ChatStore(data_store=docs), rename=lambda *_: None),
-        get_document_store: docs,
-        get_asset_store: assets,
-        get_relocate: lambda old, new: None,
-        get_references: References(docs, assets),
-        get_disk_files: DiskFiles(roots, scope),
-    }
-    return route_client(documents_route.router, overrides=overrides)
 
 
 @pytest.fixture
@@ -55,7 +25,7 @@ def scope():
 
 @pytest.fixture
 def client(folder, scope):
-    return client_for(mounted_roots(folder.parent), scope)
+    return document_route_client(mounted_roots(folder.parent), scope)
 
 
 def rename(client, path, name):
@@ -85,7 +55,7 @@ def test_a_folder_reached_only_by_host_access_cascades_too(tmp_path, monkeypatch
     monkeypatch.setenv("HOME", str(home))
     scope = RecordingScope()
 
-    response = rename(client_for(mounted_roots(host_access=True), scope), folder / "imgs" / "a.png", "b.png")
+    response = rename(document_route_client(mounted_roots(host_access=True), scope), folder / "imgs" / "a.png", "b.png")
 
     assert response.status_code == 200
     assert response.json()["changed"] == [str(folder / "main.tex")]

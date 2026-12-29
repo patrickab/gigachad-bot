@@ -7,7 +7,7 @@ from pydantic import BaseModel, ConfigDict
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import get_chat_cleanup, get_chat_store
-from backend.routes.schemas import ChatSnapshot, StatusResponse
+from backend.routes.schemas import ChatSnapshot
 from lib.assistant.chat_cleanup import ChatCleanup
 from lib.content.chat_store import ChatStore, ParentDiverged
 
@@ -98,22 +98,22 @@ class ChatHistory(BaseModel):
     filename: str
 
 
-class SavedChat(StatusResponse):
+class SavedChat(BaseModel):
     filename: str
     revision: str
 
 
-class CascadeDeleted(StatusResponse):
+class CascadeDeleted(BaseModel):
     deleted: list[str]
 
 
-class MovedChat(StatusResponse):
+class MovedChat(BaseModel):
     new_path: str
     # The new path of every moved chat, descendants included, by its old one.
     new_paths: dict[str, str]
 
 
-class CreatedBranch(StatusResponse):
+class CreatedBranch(BaseModel):
     child_file: str
     chat_id: str
 
@@ -172,20 +172,20 @@ async def cascade_delete(
     filename: str,
     store: ChatStore = Depends(get_chat_store),
     cleanup: ChatCleanup = Depends(get_chat_cleanup),
-) -> dict[str, Any]:
+) -> dict[str, list[str]]:
     """Delete a chat and all its descendant branches, with the uploads and files only they use."""
     with http_errors((FileNotFoundError, 404, "Chat history not found")):
-        return await cleanup.after(lambda released: store.cascade_delete(filename, released=released))
+        return {"deleted": await cleanup.after(lambda released: store.cascade_delete(filename, released=released))}
 
 
-@router.delete("/{filename:path}", response_model=StatusResponse)
+@router.delete("/{filename:path}", status_code=204)
 async def delete_chat_history(
     filename: str,
     store: ChatStore = Depends(get_chat_store),
     cleanup: ChatCleanup = Depends(get_chat_cleanup),
-) -> dict[str, str]:
+) -> None:
     with http_errors((FileNotFoundError, 404, "Chat history not found")):
-        return await cleanup.after(lambda released: store.delete(filename, released=released))
+        await cleanup.after(lambda released: store.delete(filename, released=released))
 
 
 @router.post("/move", response_model=MovedChat)
@@ -200,12 +200,12 @@ def create_branch(req: BranchRequest, store: ChatStore = Depends(get_chat_store)
         return store.branch(req.parent_file, req.branch_message_idx)
 
 
-@router.post("/merge", response_model=StatusResponse)
+@router.post("/merge", status_code=204)
 async def merge_branch(
     req: MergeRequest,
     store: ChatStore = Depends(get_chat_store),
     cleanup: ChatCleanup = Depends(get_chat_cleanup),
-) -> dict[str, Any]:
+) -> None:
     """Merge a branch back into its parent and delete it, 409 when the parent went on after the branch point."""
     with http_errors((FileNotFoundError, 404, "Child chat history not found"), (ParentDiverged, 409, None), (ValueError, 400, None)):
-        return await cleanup.after(lambda released: store.merge(req.child_file, released=released))
+        await cleanup.after(lambda released: store.merge(req.child_file, released=released))

@@ -13,7 +13,7 @@ import { useEventListener } from "@/hooks/useEventListener"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { registerFoldingColumn, REVEAL_EVENT } from "@/lib/findInPage"
 import { listenForReaderScroll } from "@/lib/readerScroll"
-import { isModKey, isKeyOwnedByTarget } from "@/lib/utils"
+import { isModKey, isKeyOwnedByTarget, prefersReducedMotion } from "@/lib/utils"
 import { ConversationTurnCard } from "./ConversationTurnCard"
 import { TurnRail } from "./TurnRail"
 import { WideModeToggle } from "./WideModeToggle"
@@ -138,8 +138,7 @@ function glideToTurn(root: HTMLElement, key: string, onDone: () => void): () => 
     return Math.max(-root.scrollTop, Math.min(wanted, root.scrollHeight - root.clientHeight - root.scrollTop))
   }
   const total = distance()
-  const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-  const duration = still ? 0 : Math.min(GLIDE_MAX_MS, GLIDE_MIN_MS + Math.abs(total) / 20)
+  const duration = prefersReducedMotion() ? 0 : Math.min(GLIDE_MAX_MS, GLIDE_MIN_MS + Math.abs(total) / 20)
   let began: number | null = null
   let frame = requestAnimationFrame(function step(now) {
     began ??= now

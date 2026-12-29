@@ -3,15 +3,12 @@
 import {
   EngineError,
   type Capability,
-  type Cursor,
   type Engine,
   type Harness,
   type HandoffResult,
   type HarnessId,
-  type Page,
   type SessionId,
   type SessionSummary,
-  type TranscriptItem,
   type TurnId,
   type TurnResult,
 } from "../../src/contract";
@@ -21,7 +18,6 @@ type SendInput = Parameters<Engine["send"]>[1];
 
 export type FakeTurn = {
   result: TurnResult;
-  assistantTexts?: string[];
   awaitError?: EngineError;
 };
 
@@ -35,11 +31,10 @@ export class FakeEngine implements Engine {
   readonly capabilities: ReadonlySet<Capability>;
   readonly createSessionCalls: CreateSessionInput[] = [];
   readonly sendCalls: { session: SessionId; input: SendInput }[] = [];
-  transcriptPageSize = 2;
 
   private readonly scriptedTurns: FakeTurn[] = [];
   private readonly turns = new Map<TurnId, FakeTurn>();
-  private readonly transcripts = new Map<SessionId, TranscriptItem[]>();
+  private readonly sessionIds = new Set<SessionId>();
 
   constructor(private readonly harnessList: Harness[]) {
     this.capabilities = new Set(harnessList.flatMap((harness) => [...harness.capabilities]));
@@ -57,7 +52,7 @@ export class FakeEngine implements Engine {
   async createSession(input: CreateSessionInput): Promise<SessionSummary> {
     this.createSessionCalls.push(input);
     const id = `session-${this.createSessionCalls.length}` as SessionId;
-    this.transcripts.set(id, []);
+    this.sessionIds.add(id);
     const now = new Date().toISOString();
     return {
       id,
@@ -77,15 +72,11 @@ export class FakeEngine implements Engine {
   }
 
   async send(session: SessionId, input: SendInput): Promise<TurnId> {
-    const transcript = this.requireTranscript(session);
+    if (!this.sessionIds.has(session)) throw new EngineError("not_found", `Unknown session ${session}`);
     this.sendCalls.push({ session, input });
     const turnId = `turn-${this.sendCalls.length}` as TurnId;
     const turn = this.scriptedTurns.shift() ?? COMPLETED_TURN;
     this.turns.set(turnId, turn);
-    for (const text of turn.assistantTexts ?? []) {
-      const id = `item-${transcript.length + 1}`;
-      transcript.push({ id, turn: turnId, at: new Date().toISOString(), type: "assistant", text });
-    }
     return turnId;
   }
 
@@ -96,28 +87,15 @@ export class FakeEngine implements Engine {
     return turn.result;
   }
 
-  async transcript(session: SessionId, opts?: { cursor?: Cursor; limit?: number }): Promise<Page<TranscriptItem>> {
-    const transcript = this.requireTranscript(session);
-    const start = opts?.cursor === undefined ? 0 : Number(opts.cursor);
-    const end = start + this.transcriptPageSize;
-    const nextCursor = end < transcript.length ? (String(end) as Cursor) : null;
-    return { items: transcript.slice(start, end), nextCursor };
-  }
-
   async handoff(): Promise<HandoffResult> {
     throw new EngineError("unsupported", "No handoff is scripted", "handoff");
-  }
-
-  private requireTranscript(session: SessionId): TranscriptItem[] {
-    const transcript = this.transcripts.get(session);
-    if (transcript === undefined) throw new EngineError("not_found", `Unknown session ${session}`);
-    return transcript;
   }
 
   modelRequests = unsupported<Engine["modelRequests"]>("modelRequests");
   resourceUsage = unsupported<Engine["resourceUsage"]>("resourceUsage");
   sessionUsage = unsupported<Engine["sessionUsage"]>("sessionUsage");
   getSession = unsupported<Engine["getSession"]>("getSession");
+  transcript = unsupported<Engine["transcript"]>("transcript");
   list = unsupported<Engine["list"]>("list");
   search = unsupported<Engine["search"]>("search");
   archive = unsupported<Engine["archive"]>("archive");

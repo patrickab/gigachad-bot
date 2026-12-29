@@ -7,7 +7,7 @@ import { useAsyncAction } from "@/hooks/useAsyncAction"
 import type { ProjectListItem } from "@/lib/domain/projects"
 import { useBranchActions } from "./BranchContext"
 
-export function useProjectActions(onProjectRenamed?: (oldSlug: string, newSlug: string) => void) {
+export function useProjectActions(onProjectRenamed: (oldSlug: string, newSlug: string) => void) {
   const { deleteProject, setProjectArchived, renameProject } = useProject()
   const { refreshAll } = useBranchActions()
   const { schedule } = useUndoDelete()
@@ -16,7 +16,7 @@ export function useProjectActions(onProjectRenamed?: (oldSlug: string, newSlug: 
   const renameProjectTo = async (target: ProjectListItem, name: string) => {
     const slug = await renameProject(target.slug, name)
     if (slug !== target.slug) {
-      onProjectRenamed?.(target.slug, slug)
+      onProjectRenamed(target.slug, slug)
       void refreshAll().catch(() => {})
     }
   }

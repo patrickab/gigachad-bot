@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from typing import TYPE_CHECKING
 
 import psycopg
@@ -14,6 +13,7 @@ from lib.foundation import perf
 from lib.previews.preview_runtime import PreviewConfig, process_environment
 from lib.storage import postgres_pool
 from tests.support.database import database_url_fixture  # noqa: F401
+from tests.support.perf_records import perf_dir_fixture, stop_and_read_records  # noqa: F401
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -44,18 +44,12 @@ def test_query_succeeds_after_every_pooled_backend_is_terminated(process_pool, d
 
 
 @pytest.fixture
-def recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[[], list[perf.PerfRecord]]:
+def recorded(perf_dir: Path) -> Callable[[], list[perf.PerfRecord]]:
     """Records performance under `TRACE`. Calling it stops the recording and answers what was written."""
-    monkeypatch.setenv("GIGACHAD_PERF_DIR", str(tmp_path))
     perf.start_recording("backend", "dev")
 
-    def read() -> list[perf.PerfRecord]:
-        perf.stop_recording()
-        return [json.loads(line) for file in tmp_path.glob("raw/*/*.jsonl") for line in file.read_text().splitlines()]
-
     with perf.action(TRACE):
-        yield read
-    perf.stop_recording()
+        yield lambda: stop_and_read_records(perf_dir)
 
 
 def test_a_slow_statement_is_recorded_without_its_values_and_a_fast_one_is_not(process_pool, recorded) -> None:

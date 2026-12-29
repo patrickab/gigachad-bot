@@ -12,6 +12,7 @@ from websockets.asyncio.server import ServerConnection, serve
 from lib.model_access import genai_host
 from lib.threads import engine
 from lib.threads.thread_configs import Deviations, ThreadAgent
+from tests.support.genai_host import genai_host_token_fixture  # noqa: F401
 from tests.support.threads import (
     SESSION,
     THREAD_ID,
@@ -21,16 +22,11 @@ from tests.support.threads import (
     repository_store_fixture,  # noqa: F401
 )
 
+pytestmark = pytest.mark.usefixtures("genai_host_token")
+
 UNSUPPORTED = (409, {"error": {"code": "unsupported", "message": "no dialogs", "capability": "dialogs"}})
 
 Answer = Callable[[list], object]
-
-
-@pytest.fixture(autouse=True)
-def token_file(tmp_path, monkeypatch):
-    path = tmp_path / "genai-host.token"
-    path.write_text(f"{TOKEN}\n")
-    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(path))
 
 
 def _fake(monkeypatch, answers: dict[str, object]) -> FakeEngine:
@@ -102,12 +98,6 @@ async def test_create_thread_names_its_agent_without_the_stored_name(monkeypatch
     agent = {"id": "own:reviewer", "version": None}
     expected = {"role": "coding", "workspace": str(tmp_path), "deviations": {}, "agent": agent}
     assert fake.args_of("createSession") == [[expected]]
-
-
-async def test_a_genai_host_that_knows_no_agents_yet_answers_none(monkeypatch):
-    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(lambda _request: httpx.Response(404, text="not found")))
-
-    assert await engine.agents() == []
 
 
 async def test_list_threads_leaves_unknown_threads_out(monkeypatch):
@@ -372,34 +362,14 @@ async def test_each_error_code_raises_its_exception(monkeypatch, code, exception
         assert (raised.value.status, raised.value.code) == (status, code)
 
 
-async def test_a_read_only_move_needs_an_answer_that_says_so(monkeypatch, tmp_path):
+async def test_a_move_asks_for_read_only_only_when_told_to(monkeypatch, tmp_path):
     fake = _fake(monkeypatch, {"moveSession": SESSION | {"status": "idle", "isReadOnly": True}})
-    moved = await engine.move_thread(THREAD_ID, tmp_path, read_only=True)
-    fake.answers["moveSession"] = SESSION | {"status": "idle"}  # an engine that ignores the option
-    with pytest.raises(engine.EngineOutdated):
-        await engine.move_thread(THREAD_ID, tmp_path, read_only=True)
+
+    await engine.move_thread(THREAD_ID, tmp_path, read_only=True)
     await engine.move_thread(THREAD_ID, tmp_path)
 
-    assert moved.is_read_only
     read_only_call = [THREAD_ID, str(tmp_path), {"readOnly": True}]
-    assert fake.args_of("moveSession") == [read_only_call, read_only_call, [THREAD_ID, str(tmp_path)]]
-
-
-async def test_an_engine_that_can_move_threads_passes_the_check(monkeypatch):
-    refusal = {"error": {"code": "invalid_input", "message": "folder is empty"}}
-    fake = _fake(monkeypatch, {"moveSession": (engine.ERROR_STATUS["invalid_input"], refusal)})
-
-    await engine.require_move(THREAD_ID)
-
-    assert fake.calls == [("moveSession", [THREAD_ID, ""])]
-
-
-@pytest.mark.parametrize(("code", "exception"), [("outdated", engine.EngineOutdated), ("conflict", engine.EngineRejected)])
-async def test_the_move_check_raises_every_other_refusal(monkeypatch, code, exception):
-    _fake(monkeypatch, {"moveSession": (engine.ERROR_STATUS[code], {"error": {"code": code, "message": "refused"}})})
-
-    with pytest.raises(exception):
-        await engine.require_move(THREAD_ID)
+    assert fake.args_of("moveSession") == [read_only_call, [THREAD_ID, str(tmp_path)]]
 
 
 @pytest.mark.parametrize(("failure", "is_unreached"), [(httpx.ConnectError, True), (httpx.ReadTimeout, False)])
@@ -466,17 +436,12 @@ async def test_fork_passes_thread_and_checkpoint_and_answers_the_new_summary(mon
     assert fake.args_of("fork") == [[THREAD_ID, "cp-1"]]
 
 
-@pytest.mark.parametrize(
-    ("restore_files", "engine_arguments"),
-    [(True, [THREAD_ID, "cp-1"]), (False, [THREAD_ID, "cp-1", {"restoreFiles": False}])],
-    ids=["restoring files", "keeping files"],
-)
-async def test_rewind_calls_the_engine_with_the_checkpoint(monkeypatch, restore_files, engine_arguments):
-    fake = _fake(monkeypatch, {"rewind": None})
+@pytest.mark.parametrize("restore_files", [True, False])
+async def test_remove_turn_tells_the_engine_whether_to_restore_files_and_answers_the_dropped_turns(monkeypatch, restore_files):
+    fake = _fake(monkeypatch, {"removeTurn": ["t2", "t3"]})
 
-    await engine.rewind(THREAD_ID, "cp-1", restore_files=restore_files)
-
-    assert fake.args_of("rewind") == [engine_arguments]
+    assert await engine.remove_turn(THREAD_ID, "t2", restore_files) == ["t2", "t3"]
+    assert fake.args_of("removeTurn") == [[THREAD_ID, "t2", {"restoreFiles": restore_files}]]
 
 
 @pytest.mark.parametrize("cost_usd", [0.25, None])

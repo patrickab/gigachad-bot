@@ -3,9 +3,9 @@
 
 import type { LucideIcon } from "lucide-react"
 import { createPortal } from "react-dom"
+import { QUIET_BUTTON_CLASS } from "@/components/ui/controlClasses"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 
-const QUIET_BUTTON_CLASS = "rounded-full px-3 py-1.5 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink"
 const CONFIRM_BUTTON_CLASS = "rounded-full border border-divider bg-surface-elevated px-3 py-1.5 text-xs font-medium text-danger transition-colors focus-visible:outline-offset-2"
 
 export function ConfirmDialog({ open, icon, title, body, confirmLabel, onConfirm, onCancel }: {

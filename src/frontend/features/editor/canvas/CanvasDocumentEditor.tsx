@@ -4,16 +4,9 @@
 import { CollaborativeCanvasEditor } from "./CanvasEditor"
 import type { DocumentEditorProps } from "@/features/editor/TextDocumentEditor"
 import { canvasEndpoint } from "@/lib/client"
-import { baseName } from "@/lib/paths"
-import { useDisplayName } from "@/contexts/ProjectContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
-import { useModeLabel } from "@/hooks/useModeLabel"
 
-export function CanvasDocumentEditor({ path, slug, onClose, onModeLabel }: DocumentEditorProps) {
-  const shownName = useDisplayName()(slug, path) ?? baseName(path)
-
-  useModeLabel(shownName, true, onModeLabel)
-
+export function CanvasDocumentEditor({ path, slug, onClose }: DocumentEditorProps) {
   useEscapeLayer(onClose)
 
   return (

@@ -26,9 +26,7 @@ export async function createWorkbenchDocument(slug: string, name: string, templa
 
 /** Store a pasted PNG in the image folder next to the workbench file at absolute *path*, resolving to it, its placeholder path and the line to insert. */
 export function storeWorkbenchImage(path: string, image: Blob): Promise<StoredImage> {
-  // The schema types the file part as a string: the serializer sends the form in place of the body
-  const bodySerializer = () => fileForm(image, "image.png")
-  return dataOf(apiClient.POST("/api/workbench/image", { params: { query: { path } }, body: { file: "" }, bodySerializer }))
+  return dataOf(apiClient.POST("/api/workbench/image", { params: { query: { path } }, body: fileForm(image, "image.png") }))
 }
 
 /** Store the saved plot *plot* as a still image next to the workbench file at *path*: a PDF for LaTeX, a PNG for Markdown. */

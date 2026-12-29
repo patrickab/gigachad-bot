@@ -1,21 +1,22 @@
-import asyncio
-from collections.abc import AsyncIterator
 from uuid import UUID
 
 import pytest
 
-from backend.identity import RequestIdentity, get_request_identity
+from backend.identity import get_request_identity
 from backend.routes import threads, tool_server
 from lib.threads import engine
-from lib.threads.thread_owners import ThreadOwners
-from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
-from tests.support.routes import route_client
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.database import clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.genai_host import AUTHORIZED, genai_host_token_fixture  # noqa: F401
+from tests.support.routes import request_identity, route_client, route_pool_fixture  # noqa: F401
+from tests.support.threads import (
+    idle_all_threads_events_fixture,  # noqa: F401
+    repository_store_fixture,  # noqa: F401
+    silent_events,
+    thread_owner,
+)
 
-pytestmark = pytest.mark.usefixtures("clean_database")
+pytestmark = pytest.mark.usefixtures("clean_database", "genai_host_token")
 
-GENAI_HOST_TOKEN = "genai-host-full-token"
-AUTHORIZED = {"Authorization": f"Bearer {GENAI_HOST_TOKEN}"}
 ORIGIN = "http://localhost:2999"
 SOCKET = "/api/threads/ws"
 TERMINAL = {"kind": "toolServer", "server": "gigachad"}
@@ -38,30 +39,13 @@ NOTICE = {
 }
 
 
-@pytest.fixture(autouse=True)
-def genai_host_token(tmp_path, monkeypatch) -> None:
-    path = tmp_path / "genai-host.token"
-    path.write_text(GENAI_HOST_TOKEN)
-    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(path))
-
-
-@pytest.fixture
-def pool(postgres_pool, monkeypatch):
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
-    return postgres_pool
-
-
 @pytest.fixture
 def alice(pool) -> UUID:
-    user_id = create_user(pool)
-    ThreadOwners(pool, user_id).register("mine")
-    ThreadOwners(pool, user_id).register("other")
-    return user_id
+    return thread_owner(pool, "mine", "other")
 
 
 def _client(user_id: UUID):
-    identity = RequestIdentity(user_id, "someone@example.test", None, has_host_access=True)
-    return route_client(threads.router, overrides={get_request_identity: identity})
+    return route_client(threads.router, overrides={get_request_identity: request_identity(user_id=user_id)})
 
 
 def _post_item(thread_id: str, body: dict) -> int:
@@ -92,16 +76,8 @@ def test_an_item_for_a_thread_that_is_no_gigachad_thread_answers_404(alice, body
     assert _post_item("unknown", body) == 404
 
 
-async def _endless_events(thread_id: str, cursor: str | None) -> AsyncIterator[engine.Event]:
-    async def silent_stream() -> AsyncIterator[engine.Event]:
-        await asyncio.Event().wait()
-        yield {}
-
-    return silent_stream()
-
-
 def test_status_changes_and_notices_reach_the_subscribed_sockets_and_notices_are_not_stored(alice, monkeypatch):
-    monkeypatch.setattr(engine, "events", _endless_events)
+    monkeypatch.setattr(engine, "events", silent_events)
 
     with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
         socket.send_json({"type": "subscribe", "threadId": "mine"})

@@ -12,11 +12,10 @@ function deferred<T>() {
 
 function Resource({ label, load }: { label: string; load: (signal: AbortSignal) => Promise<string> }) {
   const [value, setValue] = useState("No data")
-  const { loading, error, retry } = useStartupRead(label, load, setValue)
+  const error = useStartupRead(label, load, setValue)
   return <section aria-label={label}>
     <output>{value}</output>
-    <span>{loading ? "Loading" : error ? "Unavailable" : "Ready"}</span>
-    <button onClick={retry}>Refresh {label}</button>
+    {error && <span>Unavailable</span>}
   </section>
 }
 
@@ -47,7 +46,7 @@ describe("startup read recovery", () => {
     render(<StartupReadProvider><Resource label="Models" load={load} /></StartupReadProvider>)
     await passTime(0)
     expect(screen.queryByLabelText("Startup connection problems")).not.toBeInTheDocument()
-    expect(screen.getByText("Loading")).toBeVisible()
+    expect(screen.getByText("No data")).toBeVisible()
     await passTime(QUIET_RETRY_MS)
     expect(screen.getByText("Recovered models")).toBeVisible()
     expect(screen.queryByLabelText("Startup connection problems")).not.toBeInTheDocument()
@@ -93,19 +92,6 @@ describe("startup read recovery", () => {
     await act(async () => { late.resolve("Obsolete") })
     expect(screen.queryByText("Obsolete")).not.toBeInTheDocument()
     expect(screen.getByText("Recovered")).toBeVisible()
-  })
-
-  it("keeps last good content on a later failure and does not retry automatically", async () => {
-    const load = vi.fn<(signal: AbortSignal) => Promise<string>>()
-      .mockResolvedValueOnce("Last good models")
-      .mockRejectedValueOnce(new Error("Disconnected"))
-    render(<StartupReadProvider><Resource label="Models" load={load} /></StartupReadProvider>)
-    await screen.findByText("Last good models")
-    fireEvent.click(screen.getByRole("button", { name: "Refresh Models" }))
-    await screen.findByText("Disconnected")
-    expect(screen.getByText("Last good models")).toBeVisible()
-    expect(screen.getByText("Unavailable")).toBeVisible()
-    expect(load).toHaveBeenCalledTimes(2)
   })
 
   it("ignores obsolete navigation responses and removes unmounted failures", async () => {

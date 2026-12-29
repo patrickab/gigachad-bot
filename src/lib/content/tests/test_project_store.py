@@ -1,3 +1,5 @@
+"""The project store writes only what changed and keeps what another device writes meanwhile."""
+
 import json
 
 import pytest
@@ -5,9 +7,9 @@ import pytest
 from lib.content.chat_store import ChatStore
 from lib.content.project_store import ProjectStore
 from lib.content.references import Released
-from lib.storage.data_store import StorageNotFoundError
 from lib.storage.storage_namespace import PROJECTS_META, project_json
 from tests.support.database import clean_database_fixture, data_store_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.stores import compete_once
 
 SLUG = "proj"
 FILENAME = "chat.json"
@@ -82,17 +84,11 @@ def test_adding_several_files_writes_once_and_lists_them_as_adding_one_by_one_di
 
 
 def write_between_read_and_write(data_store, monkeypatch, competing_write, *, key: str = project_json(SLUG)) -> None:
-    """Run *competing_write* right after the next read of *key*, before its reader writes."""
-    read_bytes = data_store.read_bytes
-    pending = [competing_write]
-
-    def read_then_compete(read_key: str):
-        found = read_bytes(read_key)
-        if read_key == key and pending:
-            pending.pop()()
-        return found
-
-    monkeypatch.setattr(data_store, "read_bytes", read_then_compete)
+    """Run *competing_write* right after the next read of *key*, found or not, before its reader writes."""
+    compete_once(
+        monkeypatch, data_store, ("read_bytes",), competing_write,
+        is_moment=lambda read_key: read_key == key, is_after=True,
+    )
 
 
 def project_content(projects) -> tuple[list[str], list[str], list[str]]:
@@ -121,25 +117,9 @@ def test_a_write_keeps_what_another_device_wrote_since_it_read_the_project(proje
     assert project_content(projects) == expected
 
 
-def write_while_absent(data_store, monkeypatch, key: str, competing_write) -> None:
-    """Run *competing_write* right after the next read that finds no *key*, before its reader writes."""
-    read_bytes = data_store.read_bytes
-    pending = [competing_write]
-
-    def read_then_compete(read_key: str):
-        try:
-            return read_bytes(read_key)
-        except StorageNotFoundError:
-            if read_key == key and pending:
-                pending.pop()()
-            raise
-
-    monkeypatch.setattr(data_store, "read_bytes", read_then_compete)
-
-
 def test_two_writers_that_both_create_the_project_file_keep_both_changes(projects, data_store, monkeypatch) -> None:
     data_store.delete(project_json(SLUG))
-    write_while_absent(data_store, monkeypatch, project_json(SLUG), lambda: projects.add_card(SLUG, "theirs"))
+    write_between_read_and_write(data_store, monkeypatch, lambda: projects.add_card(SLUG, "theirs"))
 
     projects.add_card(SLUG, "mine")
 
@@ -148,7 +128,7 @@ def test_two_writers_that_both_create_the_project_file_keep_both_changes(project
 
 def test_two_writers_that_both_create_the_catalog_keep_both_projects(data_store, monkeypatch) -> None:
     projects = ProjectStore(ChatStore(data_store=data_store), rename=lambda *_: None)
-    write_while_absent(data_store, monkeypatch, PROJECTS_META, lambda: projects.create_project("Theirs"))
+    write_between_read_and_write(data_store, monkeypatch, lambda: projects.create_project("Theirs"), key=PROJECTS_META)
 
     projects.create_project("Mine")
 
@@ -157,15 +137,10 @@ def test_two_writers_that_both_create_the_catalog_keep_both_projects(data_store,
 
 def compete_with_the_catalog_write(data_store, monkeypatch, competing_change) -> None:
     """Run *competing_change* right before the next write of the catalog, after its writer read it."""
-    apply = data_store.apply
-    pending = [competing_change]
-
-    def compete_then_write(writes, *args, **kwargs):
-        if pending and any(key == PROJECTS_META for key, *_ in writes):
-            pending.pop()()
-        return apply(writes, *args, **kwargs)
-
-    monkeypatch.setattr(data_store, "apply", compete_then_write)
+    compete_once(
+        monkeypatch, data_store, ("apply",), competing_change,
+        is_moment=lambda writes, *_: any(key == PROJECTS_META for key, *_ in writes),
+    )
 
 
 def catalog(projects) -> list[tuple[str, str, bool]]:
@@ -178,7 +153,7 @@ def catalog(projects) -> list[tuple[str, str, bool]]:
         (lambda projects: projects.create_project("New"), [(SLUG, SLUG, False), ("New", "new", False), ("New", "new-2", False)]),
         (lambda projects: projects.update_project(SLUG, name="Proj"), [("Proj", SLUG, False), ("New", "new", False)]),
         (lambda projects: projects.update_project(SLUG, archived=True), [(SLUG, SLUG, True), ("New", "new", False)]),
-        (lambda projects: projects.delete_project(SLUG), [("New", "new", False)]),
+        (lambda projects: projects.delete_project(SLUG, released=Released()), [("New", "new", False)]),
     ],
     ids=["create under the same name", "rename", "archive", "delete"],
 )
@@ -221,7 +196,7 @@ def test_the_project_list_answers_the_folder_of_each_project(projects) -> None:
 
 
 def test_changing_a_project_deleted_meanwhile_does_not_bring_it_back(projects, data_store, monkeypatch) -> None:
-    compete_with_the_catalog_write(data_store, monkeypatch, lambda: projects.delete_project(SLUG))
+    compete_with_the_catalog_write(data_store, monkeypatch, lambda: projects.delete_project(SLUG, released=Released()))
 
     with pytest.raises(FileNotFoundError):
         projects.update_project(SLUG, archived=True)

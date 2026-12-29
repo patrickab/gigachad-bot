@@ -85,7 +85,6 @@ export function NotebookWorkbench({ path, tabId, ...chatProps }: NotebookWorkben
         </PanePage>
       )}
       chat={<WorkbenchChat state={chat} {...chatProps} />}
-      raised
     />
   )
 }

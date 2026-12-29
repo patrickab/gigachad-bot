@@ -13,10 +13,11 @@ from backend.routes.factory import router
 from lib.factory_client import factory_cli
 from lib.previews import preview_runtime
 from lib.threads import engine
+from tests.support.git import git
 from tests.support.routes import request_identity, route_client
+from tests.support.threads import install_engine, thread_summary
 
 TASK_ID = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
-ACTIONS = {"tasks.get": {"summary": "One task", "params": {"type": "object", "required": ["id"], "properties": {}}, "mutates": False}}
 STATUS = {
     "invalid": 400,
     "not_found": 404,
@@ -58,9 +59,6 @@ class FakeCore:
             raise factory_cli.FactoryCallError(code, message, detail[0] if detail else None)
         return self._call(action, params)
 
-    async def factory_actions(self) -> dict[str, Any]:
-        return ACTIONS
-
     def _call(self, action: str, params: dict[str, Any]) -> Any:
         match action:
             case "tasks.get":
@@ -84,7 +82,6 @@ class FakeCore:
 def host(monkeypatch) -> FakeCore:
     fake = FakeCore()
     monkeypatch.setattr(factory_cli, "factory_call", fake.factory_call)
-    monkeypatch.setattr(factory_cli, "factory_actions", fake.factory_actions)
     return fake
 
 
@@ -173,20 +170,6 @@ def test_a_core_refusal_answers_its_status_with_code_and_message(client, host, c
     assert response.json() == {"detail": {"code": code, "message": "task 6f1c2a3b is done, retry needs blocked or cancelled"}}
 
 
-def test_actions_are_the_cores(client):
-    response = client.get("/api/factory/actions")
-
-    assert (response.status_code, response.json()) == (200, {"actions": ACTIONS})
-
-
-def test_the_routes_need_host_access(host):
-    outsider = route_client(router, overrides={get_request_identity: request_identity(has_host_access=False)})
-
-    assert outsider.post("/api/factory/call", json={"action": "repos.list", "params": {}}).status_code == 403
-    assert outsider.get("/api/factory/actions").status_code == 403
-    assert host.calls == []
-
-
 def test_remove_stops_the_removed_tasks_preview_by_its_full_id(client, host, stopped_previews):
     host.tasks[TASK_ID] = _view()
 
@@ -198,25 +181,20 @@ def test_remove_stops_the_removed_tasks_preview_by_its_full_id(client, host, sto
     assert host.calls[-1] == ("tasks.remove", {"id": "6f1c", "force": True})
 
 
-def _git(repo: Path, *args: str) -> str:
-    import subprocess
-
-    return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout.strip()
-
-
 def _repo_with_merged_task(tmp_path: Path) -> tuple[Path, str]:
     repo = tmp_path / "repo"
     repo.mkdir()
-    _git(repo, "init", "-q", "-b", "main")
-    _git(repo, "config", "user.email", "t@t")
-    _git(repo, "config", "user.name", "t")
+    git(repo, "init", "-q", "-b", "main")
+    # The route's revert commits under the repository's own identity.
+    git(repo, "config", "user.email", "t@t")
+    git(repo, "config", "user.name", "t")
     (repo / "a.txt").write_text("base\n")
-    _git(repo, "add", ".")
-    _git(repo, "commit", "-qm", "base")
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", "base")
     (repo / "feature.txt").write_text("feature\n")
-    _git(repo, "add", ".")
-    _git(repo, "commit", "-qm", "task")
-    return repo, _git(repo, "rev-parse", "HEAD")
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", "task")
+    return repo, git(repo, "rev-parse", "HEAD")
 
 
 def _merged_host(host: FakeCore, repo: Path, commit: str) -> None:
@@ -254,7 +232,7 @@ def test_a_waves_merged_task_is_kept_with_its_code(client, host, stopped_preview
 def test_a_failed_revert_keeps_the_task(client, host, stopped_previews, tmp_path):
     repo, commit = _repo_with_merged_task(tmp_path)
     (repo / "feature.txt").write_text("changed later\n")
-    _git(repo, "commit", "-qam", "later")
+    git(repo, "commit", "-qam", "later")
     _merged_host(host, repo, commit)
 
     response = client.post("/api/factory/call", json={"action": "tasks.remove", "params": {"id": TASK_ID}})
@@ -262,11 +240,11 @@ def test_a_failed_revert_keeps_the_task(client, host, stopped_previews, tmp_path
     assert response.status_code == 409
     assert TASK_ID in host.tasks
     assert (repo / "feature.txt").read_text() == "changed later\n"
-    assert _git(repo, "status", "--porcelain") == ""
+    assert git(repo, "status", "--porcelain") == ""
 
 
 def _check_out_foreign_branch(repo: Path) -> None:
-    _git(repo, "checkout", "-q", "-b", "foreign")
+    git(repo, "checkout", "-q", "-b", "foreign")
 
 
 def _change_reverted_file(repo: Path) -> None:
@@ -275,44 +253,44 @@ def _change_reverted_file(repo: Path) -> None:
 
 def _stage_unrelated_change(repo: Path) -> None:
     (repo / "a.txt").write_text("the owner's work\n")
-    _git(repo, "add", "a.txt")
+    git(repo, "add", "a.txt")
 
 
 def _put_ignored_file_in_the_way(repo: Path) -> None:
     """The task deleted a file, and the owner has an ignored one at its path."""
-    _git(repo, "rm", "-q", "a.txt")
-    _git(repo, "commit", "-q", "--amend", "-m", "task")
+    git(repo, "rm", "-q", "a.txt")
+    git(repo, "commit", "-q", "--amend", "-m", "task")
     (repo / ".git" / "info" / "exclude").write_text("a.txt\n")
     (repo / "a.txt").write_text("the owner's work\n")
 
 
 def _commit_other_file(repo: Path) -> None:
     (repo / "other.txt").write_text("other\n")
-    _git(repo, "add", ".")
-    _git(repo, "commit", "-qm", "other")
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", "other")
 
 
 def _open_revert(repo: Path) -> None:
     _commit_other_file(repo)
-    _git(repo, "revert", "--no-commit", "HEAD")
+    git(repo, "revert", "--no-commit", "HEAD")
 
 
 def _open_revert_without_changes(repo: Path) -> None:
     """A revert resolved to no change, which only the git directory tells of."""
     _open_revert(repo)
-    _git(repo, "checkout", "-q", "HEAD", "--", "other.txt")
+    git(repo, "checkout", "-q", "HEAD", "--", "other.txt")
 
 
 def _open_merge(repo: Path) -> None:
-    _git(repo, "checkout", "-q", "-b", "side")
+    git(repo, "checkout", "-q", "-b", "side")
     _commit_other_file(repo)
-    _git(repo, "checkout", "-q", "main")
-    _git(repo, "merge", "-q", "--no-ff", "--no-commit", "side")
+    git(repo, "checkout", "-q", "main")
+    git(repo, "merge", "-q", "--no-ff", "--no-commit", "side")
 
 
 def _open_rebase(repo: Path) -> None:
     _commit_other_file(repo)
-    _git(repo, "-c", "sequence.editor=sed -i 1ibreak", "rebase", "-q", "-i", "HEAD^")
+    git(repo, "-c", "sequence.editor=sed -i 1ibreak", "rebase", "-q", "-i", "HEAD^")
 
 
 def _repository_state(repo: Path) -> dict[str, bytes]:
@@ -320,7 +298,7 @@ def _repository_state(repo: Path) -> dict[str, bytes]:
     operation_files = [path for pattern in ("*_HEAD", "sequencer/*", "rebase-merge/*") for path in git_dir.glob(pattern)]
     checkout_files = [path for path in repo.rglob("*") if git_dir not in path.parents]
     files = [git_dir / "HEAD", *operation_files, *checkout_files]
-    refs_and_index = _git(repo, "show-ref") + _git(repo, "ls-files", "--stage")
+    refs_and_index = git(repo, "show-ref") + git(repo, "ls-files", "--stage")
     return {str(path): path.read_bytes() for path in files if path.is_file()} | {"refs and index": refs_and_index.encode()}
 
 
@@ -339,7 +317,7 @@ def test_a_checkout_the_revert_cannot_use_keeps_the_task_and_stays_untouched(
 ):
     repo, _ = _repo_with_merged_task(tmp_path)
     occupy_checkout(repo)
-    _merged_host(host, repo, _git(repo, "log", "--all", "--grep=^task$", "--format=%H", "-1"))
+    _merged_host(host, repo, git(repo, "log", "--all", "--grep=^task$", "--format=%H", "-1"))
     state_before = _repository_state(repo)
 
     response = client.post("/api/factory/call", json={"action": "tasks.remove", "params": {"id": TASK_ID}})
@@ -377,15 +355,15 @@ def test_a_revert_opened_while_the_task_is_removed_is_not_aborted(client, host, 
 
 def test_a_task_whose_change_is_gone_already_is_removed_without_a_revert(client, host, stopped_previews, tmp_path):
     repo, commit = _repo_with_merged_task(tmp_path)
-    _git(repo, "rm", "-q", "feature.txt")
-    _git(repo, "commit", "-qm", "drop the feature by hand")
+    git(repo, "rm", "-q", "feature.txt")
+    git(repo, "commit", "-qm", "drop the feature by hand")
     _merged_host(host, repo, commit)
-    head = _git(repo, "rev-parse", "HEAD")
+    head = git(repo, "rev-parse", "HEAD")
 
     response = client.post("/api/factory/call", json={"action": "tasks.remove", "params": {"id": TASK_ID}})
 
     assert response.status_code == 200, response.text
-    assert _git(repo, "rev-parse", "HEAD") == head
+    assert git(repo, "rev-parse", "HEAD") == head
 
 
 def test_a_task_that_merged_nothing_is_removed_without_a_revert(client, host, stopped_previews, tmp_path):
@@ -399,11 +377,11 @@ def test_a_task_that_merged_nothing_is_removed_without_a_revert(client, host, st
 def test_a_task_whose_commit_is_not_on_the_checkout_is_kept(client, host, stopped_previews, tmp_path):
     """The target's history was rewritten: it holds the task's change, but not its commit."""
     repo, commit = _repo_with_merged_task(tmp_path)
-    _git(repo, "reset", "-q", "--hard", "HEAD^")
-    _git(repo, "branch", "-M", "main")
+    git(repo, "reset", "-q", "--hard", "HEAD^")
+    git(repo, "branch", "-M", "main")
     (repo / "feature.txt").write_text("feature\n")
-    _git(repo, "add", ".")
-    _git(repo, "commit", "-qm", "rewritten")
+    git(repo, "add", ".")
+    git(repo, "commit", "-qm", "rewritten")
     _merged_host(host, repo, commit)
 
     response = client.post("/api/factory/call", json={"action": "tasks.remove", "params": {"id": TASK_ID}})
@@ -456,11 +434,11 @@ def test_a_preview_that_does_not_stop_after_the_removal_is_502(client, host, mon
 @pytest.mark.parametrize("names_base", [True, False], ids=["core names the base", "older core without the field"])
 def test_the_task_diff_route_diffs_committed_and_uncommitted_changes(client, host, tmp_path, names_base):
     repo, stack = _repo_with_merged_task(tmp_path)
-    _git(repo, "branch", "task")
-    _git(repo, "reset", "-q", "--hard", "HEAD^")
-    _git(repo, "branch", "-M", "main")
+    git(repo, "branch", "task")
+    git(repo, "reset", "-q", "--hard", "HEAD^")
+    git(repo, "branch", "-M", "main")
     worktree = tmp_path / "worktree"
-    _git(repo, "worktree", "add", "-q", str(worktree), "task")
+    git(repo, "worktree", "add", "-q", str(worktree), "task")
     (worktree / "uncommitted.txt").write_text("new\n")
     host.tasks[TASK_ID] = _view(state="running", running=True) | {"repo": str(repo)}
     host.diff_base = stack if names_base else None
@@ -471,16 +449,16 @@ def test_the_task_diff_route_diffs_committed_and_uncommitted_changes(client, hos
     body = response.json()
     branch_files = [] if names_base else [{"path": "feature.txt", "added": 1, "removed": 0}]
     assert body["files"] == [*branch_files, {"path": "uncommitted.txt", "added": 1, "removed": 0}]
-    assert body["base"] == (stack if names_base else _git(repo, "rev-parse", "main"))
+    assert body["base"] == (stack if names_base else git(repo, "rev-parse", "main"))
     assert "b/uncommitted.txt" in body["diff"]
     assert host.calls == [("tasks.get", {"id": TASK_ID}), ("tasks.diff", {"id": TASK_ID})]
 
 
 def test_the_task_diff_since_the_session_start_asks_the_core_for_that_base(client, host, tmp_path):
     host.tasks[TASK_ID] = _view(state="running", running=True) | {"repo": str(_repo_with_merged_task(tmp_path)[0])}
-    _git(Path(host.tasks[TASK_ID]["repo"]), "branch", "task")
-    _git(Path(host.tasks[TASK_ID]["repo"]), "branch", "-M", "main")
-    host.diff_base = _git(Path(host.tasks[TASK_ID]["repo"]), "rev-parse", "HEAD^")
+    git(Path(host.tasks[TASK_ID]["repo"]), "branch", "task")
+    git(Path(host.tasks[TASK_ID]["repo"]), "branch", "-M", "main")
+    host.diff_base = git(Path(host.tasks[TASK_ID]["repo"]), "rev-parse", "HEAD^")
 
     response = client.get(f"/api/factory/tasks/{TASK_ID}/diff", params={"since": "session"})
 
@@ -515,12 +493,7 @@ class FakeThreads:
         self.steps: list[tuple[Any, ...]] = []
 
     def _summary(self, is_read_only: bool) -> engine.ThreadSummary:
-        return engine.ThreadSummary(
-            thread_id="question", title=None, cwd="/repo", harness="pi",
-            model=engine.ModelRef(harness="pi", model="anthropic/sonnet"),
-            created_at="2026-12-26T01:00:00Z", updated_at="2026-12-26T01:00:00Z",
-            status="idle", archived=False, pinned=False, parent_thread_id=None, is_read_only=is_read_only,
-        )
+        return thread_summary("question", is_read_only=is_read_only)
 
     async def create_thread(self, folder: Path, _deviations: engine.Deviations) -> engine.ThreadSummary:
         self.steps.append(("create", folder))
@@ -540,15 +513,14 @@ class FakeThreads:
 
 
 def _question_client(monkeypatch, threads: FakeThreads) -> TestClient:
-    for name in ("create_thread", "move_thread", "delete_thread"):
-        monkeypatch.setattr(engine, name, getattr(threads, name))
+    install_engine(monkeypatch, threads)
     return route_client(router, overrides={get_request_identity: request_identity(), get_thread_owners: threads})
 
 
 def test_a_question_gets_a_hidden_thread_that_only_reads_the_tasks_folder(host, tmp_path, monkeypatch):
     repo, _ = _repo_with_merged_task(tmp_path)
     worktree = tmp_path / "worktree"
-    _git(repo, "worktree", "add", "-q", "-b", "task", str(worktree))
+    git(repo, "worktree", "add", "-q", "-b", "task", str(worktree))
     host.tasks[TASK_ID] = _view() | {"repo": str(repo)}
     threads = FakeThreads()
 

@@ -9,6 +9,7 @@ import pytest
 
 from backend.machine_samples import LOCK_NAME, MachineSampler
 from lib.foundation import perf
+from tests.support.perf_records import perf_dir_fixture, stop_and_read_records  # noqa: F401
 
 TICK_MS = 1000 // os.sysconf("SC_CLK_TCK")
 PAGE_BYTES = os.sysconf("SC_PAGE_SIZE")
@@ -89,32 +90,24 @@ class Machine:
             (folder / "io").chmod(0)
 
 
-def written_details(directory: Path) -> list[dict]:
-    perf.stop_recording()
-    lines = [line for path in directory.glob("raw/*/*.jsonl") for line in path.read_text().splitlines()]
-    return [json.loads(line)["detail"] for line in lines]
-
-
 def by_kind(detail: dict) -> dict[str, dict]:
     return {entry["kind"]: entry for entry in detail["kinds"]}
 
 
 @pytest.fixture
-def machine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Machine]:
-    monkeypatch.setenv("GIGACHAD_PERF_DIR", str(tmp_path / "perf"))
+def machine(tmp_path: Path, perf_dir: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Machine]:
     monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path / "pi"))
     perf.start_recording("backend", "dev")
     made_up_machine = Machine(tmp_path)
     made_up_machine.processes[SYSTEMD] = FakeProcess("/sbin/init", parent=0, started=1, program="systemd")
     yield made_up_machine
     made_up_machine.sampler.close()
-    perf.stop_recording()
 
 
 @pytest.fixture
-def details(tmp_path: Path) -> Callable[[], list[dict]]:
+def details(perf_dir: Path) -> Callable[[], list[dict]]:
     """Read what was recorded, which ends the recording."""
-    return lambda: written_details(tmp_path / "perf")
+    return lambda: [record["detail"] for record in stop_and_read_records(perf_dir)]
 
 
 FACTORY = "/home/a/.pi/agent/factory/releases/1/packages/agent-factory/src"
@@ -328,9 +321,9 @@ def test_the_machine_s_figures_are_those_of_the_interval_and_missing_ones_are_le
     assert "swap_used_bytes" not in detail
 
 
-def test_while_another_process_holds_the_lock_nothing_is_written(machine, details, tmp_path) -> None:
-    (tmp_path / "perf").mkdir(exist_ok=True)
-    with (tmp_path / "perf" / LOCK_NAME).open("ab") as other_holder:
+def test_while_another_process_holds_the_lock_nothing_is_written(machine, details, perf_dir) -> None:
+    perf_dir.mkdir(exist_ok=True)
+    with (perf_dir / LOCK_NAME).open("ab") as other_holder:
         fcntl.flock(other_holder, fcntl.LOCK_EX)
         machine.sample()
         machine.sample()
@@ -340,9 +333,9 @@ def test_while_another_process_holds_the_lock_nothing_is_written(machine, detail
     assert len(details()) == 1
 
 
-def test_while_recording_is_off_nothing_is_written_and_no_lock_is_taken(machine, tmp_path) -> None:
+def test_while_recording_is_off_nothing_is_written_and_no_lock_is_taken(machine, perf_dir) -> None:
     perf.stop_recording()
     machine.sample()
     machine.sample()
 
-    assert not (tmp_path / "perf").exists()
+    assert not perf_dir.exists()

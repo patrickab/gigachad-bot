@@ -10,7 +10,7 @@ function hasContent(text: string): boolean {
   return CANVAS_COLLECTIONS.some((collection) => doc[collection].length > 0)
 }
 
-/** Stores it as `Scratch <date>`. It leaves `localStorage` only once the server stored it; text that is no canvas stays. */
+/** Stores it as `Scratch <date>`. It leaves `localStorage` only once the server stored it; text `parseCanvasDoc` refuses stays. */
 export async function storeOldScratch(): Promise<void> {
   const text = readStorage(SCRATCH_STORAGE_KEY)
   if (!text?.trim()) return

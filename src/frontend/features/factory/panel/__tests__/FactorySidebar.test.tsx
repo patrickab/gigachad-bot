@@ -1,8 +1,8 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { BrainstormRecordName, GraphStatus } from "agent-factory/answers"
-import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
-import { narrowBrainstorm, type Brainstorm, type BrainstormGraphNode, type BrainstormItem, type BrainstormRef } from "@/lib/domain/brainstorm"
+import { SAMPLE_BRAINSTORM as SAMPLE } from "@/lib/domain/__tests__/brainstormSample"
+import { type Brainstorm, type BrainstormGraphNode, type BrainstormItem, type BrainstormRef } from "@/lib/domain/brainstorm"
 
 const api = vi.hoisted(() => {
   class ApiError extends Error {
@@ -30,7 +30,6 @@ import { BrainstormWithPage } from "./brainstormWithPage"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 
-const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
 const sampleItem = <R extends BrainstormRecordName>(record: R): BrainstormItem<R> => SAMPLE.logs[record].items[0]
 const idea = (id: string, title: string, parked: "yes" | "no" = "no") =>
   ({ ...sampleItem("idea"), id, title, text: `${title}, in detail`, priority: 0, parked, from: [] })
@@ -43,7 +42,7 @@ const specification = (id: string, planName: string, title: string, repo: string
   ...sampleItem("specification"), id, plan_name: planName, title, repo, today: [], requirements: ["Must"], constraints: [], priority: 0, from,
 })
 const graphNode = (kind: BrainstormGraphNode["kind"], id: string, title: string, status: GraphStatus, from: string[] = [], extra: Partial<BrainstormGraphNode> = {}): BrainstormGraphNode =>
-  ({ ...SAMPLE.graph.nodes[0], kind, id, title, state: null, cost: 0, tokens: { input: 0, output: 0 }, status, needsOwner: false, from, ...extra })
+  ({ ...SAMPLE.graph.nodes[0], kind, id, title, state: null, cost: 0, tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, status, needsOwner: false, from, ...extra })
 
 /**
  * - Map idea: an open question (Needs you), one of two ideas the landed plan lean-3 comes from
@@ -52,8 +51,7 @@ const graphNode = (kind: BrainstormGraphNode["kind"], id: string, title: string,
  */
 const BRAINSTORM: Brainstorm = {
   ...SAMPLE, ...REF,
-  // Without the plan graph the panel shows the list these tests read
-  work: undefined,
+  work: { nodes: [] },
   logs: {
     idea: { seq: 1, items: [idea("iA", "Map idea"), idea("iB", "Root idea"), idea("iP", "Parked idea", "yes")] },
     question: {
@@ -84,7 +82,7 @@ const BRAINSTORM: Brainstorm = {
   graph: {
     nodes: [
       graphNode("idea", "iA", "Map idea", "open"),
-      graphNode("idea", "iB", "Root idea", "landed", [], { cost: 5, tokens: { input: 1200, output: 34 } }),
+      graphNode("idea", "iB", "Root idea", "landed", [], { cost: 5, tokens: { input: 1200, output: 34, cacheRead: 0, cacheWrite: 0 } }),
       graphNode("idea", "iP", "Parked idea", "parked"),
       graphNode("question", "qA", "Where does it go?", "open", ["iA"]),
       graphNode("question", "qB", "Which store?", "answered", ["iB"]),
@@ -94,7 +92,7 @@ const BRAINSTORM: Brainstorm = {
       graphNode("specification", "sL2", "Map pages", "landed", ["iA"]),
       graphNode("specification", "sN", "feat(pi): flat overview", "planned"),
       graphNode("specification", "sB", "Build it", "building", ["missing-id"], { missing: ["missing-id"] }),
-      graphNode("plan", "pL", "lean-3", "landed", [], { cost: 70.67, tokens: { input: 5000, output: 900 } }),
+      graphNode("plan", "pL", "lean-3", "landed", [], { cost: 70.67, tokens: { input: 5000, output: 900, cacheRead: 0, cacheWrite: 0 } }),
       graphNode("plan", "pN", "overview", "planned"),
       graphNode("plan", "pB", "building-plan", "building"),
       { ...graphNode("wave", "wB", "m1/w1: Build", "building", ["sB"]), state: "reviewing" },

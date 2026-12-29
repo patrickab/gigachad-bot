@@ -1,14 +1,13 @@
 // @vitest-environment node
 import type { BrainstormRecordName, GraphNodeKind } from "agent-factory/answers"
-import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
+import { SAMPLE_BRAINSTORM as SAMPLE } from "@/lib/domain/__tests__/brainstormSample"
 import { describe, expect, it } from "vitest"
-import { narrowBrainstorm, type Brainstorm, type BrainstormGraphNode, type BrainstormItem } from "@/lib/domain/brainstorm"
+import { type Brainstorm, type BrainstormGraphNode, type BrainstormItem } from "@/lib/domain/brainstorm"
 import { brainstormOverview } from "../brainstormOverview"
 import {
   documentHeadings, documentOf, OVERVIEW_TAB, resolvedTab, type IdeaDocument, type PlanDocument,
 } from "../brainstormDocument"
 
-const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
 const sampleItem = <R extends BrainstormRecordName>(record: R): BrainstormItem<R> => {
   const [item] = SAMPLE.logs[record].items
   if (item === undefined) throw new Error(`the sample has no ${record} item`)

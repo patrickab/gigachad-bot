@@ -21,11 +21,7 @@ afterEach(() => {
 describe("useGitStatus", () => {
   it("reads when the sidebar opens, when a checkout changes and on focus, never on a timer", async () => {
     vi.useFakeTimers()
-    const hook = renderHook(({ active }) => useGitStatus(["/repo"], active), { initialProps: { active: false } })
-    await act(async () => { await vi.advanceTimersByTimeAsync(60_000) })
-    expect(api.fetchRootDiffFiles).not.toHaveBeenCalled()
-
-    hook.rerender({ active: true })
+    const hook = renderHook(() => useGitStatus(["/repo"]))
     await act(async () => {})
     expect(api.fetchRootDiffFiles).toHaveBeenCalledTimes(1)
     expect(hook.result.current("/repo/a.txt")).toBe("modified")
@@ -40,21 +36,21 @@ describe("useGitStatus", () => {
     await act(async () => { watch.listeners.get("/repo")!("/repo") })
     expect(["/repo/a.txt", "/repo/src/b.txt", "/repo/src"].map(hook.result.current)).toEqual([undefined, "untracked", "dirty"])
 
-    hook.rerender({ active: false })
+    hook.unmount()
     expect(watch.listeners.size).toBe(0)
   })
 
   it("keeps the newest state when an earlier read answers last", async () => {
     const slow = Promise.withResolvers<{ files: { path: string; status: string }[] }>()
     api.fetchRootDiffFiles.mockReturnValueOnce(slow.promise).mockResolvedValueOnce({ files: [] })
-    const hook = renderHook(() => useGitStatus(["/repo"], true))
+    const hook = renderHook(() => useGitStatus(["/repo"]))
     await act(async () => { watch.listeners.get("/repo")!("/repo") })
     await act(async () => { slow.resolve({ files: [{ path: "a.txt", status: "modified" }] }) })
     expect(hook.result.current("/repo/a.txt")).toBeUndefined()
   })
 
   it("reads only the checkout that changed and keeps the marks of the others", async () => {
-    const hook = renderHook(() => useGitStatus(["/repo", "/other"], true))
+    const hook = renderHook(() => useGitStatus(["/repo", "/other"]))
     await act(async () => {})
     api.fetchRootDiffFiles.mockClear()
     api.fetchRootDiffFiles.mockResolvedValueOnce({ files: [] })

@@ -1,3 +1,5 @@
+"""Tests of chat completions and their messages, against a scripted gateway."""
+
 import asyncio
 import base64
 from contextlib import aclosing
@@ -48,15 +50,11 @@ def gateway(monkeypatch: pytest.MonkeyPatch) -> Gateway:
 
     transport = httpx.MockTransport(scripted.handle)
 
-    def client(base_url: str, api_key: str) -> openai.OpenAI:
-        return openai.OpenAI(base_url=base_url, api_key=api_key, max_retries=0, http_client=httpx.Client(transport=transport))
-
     def async_client(base_url: str, api_key: str) -> openai.AsyncOpenAI:
         http_client = httpx.AsyncClient(transport=transport)
         return openai.AsyncOpenAI(base_url=base_url, api_key=api_key, max_retries=0, http_client=http_client)
 
     monkeypatch.setattr(genai_host, "token", lambda: "gateway-token")
-    monkeypatch.setattr(completions, "_client", client)
     monkeypatch.setattr(completions, "_async_client", async_client)
     return scripted
 
@@ -82,20 +80,16 @@ async def test_stream_sends_the_gateway_id_tools_and_usage_option_and_keeps_thin
     assert chunks[-1].usage.total_tokens == 3
 
 
-def test_text_returns_the_answer_and_names_an_unserved_model(gateway: Gateway) -> None:
-    gateway.replies.append(
-        httpx.Response(200, json={"id": "c", "object": "chat.completion", "created": 0, "model": "m", "choices": [
-            {"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "{}"}}
-        ]})
-    )
+async def test_stream_drops_the_proxy_prefix_and_names_an_unserved_model(gateway: Gateway) -> None:
+    gateway.replies.append(httpx.Response(200, content=_sse(_chunk(content="{}"))))
     gateway.replies.append(
         httpx.Response(404, json={"error": {"message": "unknown model nope/foo", "type": "gateway_error", "code": 404}})
     )
 
-    assert completions.text("litellm_proxy/anthropic/claude-haiku-5-5", []) == "{}"
+    assert [part async for part in completions.stream_text("litellm_proxy/anthropic/claude-haiku-5-5", [])] == ["{}"]
     unserved = r"Model nope/foo is not served by genai-host's gateway \(unknown model nope/foo\)"
     with pytest.raises(completions.ModelNotServed, match=unserved):
-        completions.text("nope/foo", [])
+        [part async for part in completions.stream_text("nope/foo", [])]
     assert [body["model"] for body in gateway.requests] == ["anthropic/claude-haiku-5-5", "nope/foo"]
 
 
