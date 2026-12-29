@@ -1,8 +1,8 @@
 /**
  * The map gaps of a change: changed code files without a header comment, overviews the change made stale and stale
  * notes, at a commit (a snapshot of the coder's worktree).
- * - A coder's round asks `mapGaps` for the headerless files only (`pipeline.ts`); stale overviews and notes return no
- *   task and refuse no task's merge, they are for the wave's map update
+ * - A coder's round asks `headerlessFiles` (`pipeline.ts`), which opens no map store
+ * - The wave's map update asks `staleMapPages`; stale overviews and notes return no task and refuse no task's merge
  * - `confirmCarriedNotes` runs after each coder turn (`ops.ts`)
  * - A path that is no file of the module tree (deleted, a test file, ignored) is never headerless
  * - A stale overview counts only for reasons on a path of the change or a directory holding one
@@ -12,13 +12,13 @@
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { confirmNotes, noteStates, readDirectories, type Author, type DirectoryPath, type StaleReason, type StoreOptions } from "memory-store/repo-map";
+import { confirmNotes, noteStates, readDirectories, readHeaders, type Author, type DirectoryPath, type StaleReason, type StoreOptions } from "memory-store/repo-map";
 
 /** Extensions of the files a header comment is asked for; markup, docs and data files never. */
 const CODE_EXTENSIONS = new Set(["ts", "tsx", "js", "jsx", "mjs", "cjs", "py", "sh", "go", "rs", "java", "kt", "c", "h", "cpp", "hpp", "cs", "swift", "rb", "php", "lua", "sql", "css", "scss"]);
 
 export type StaleOverview = { directory: DirectoryPath; reasons: StaleReason[] };
-export type MapGaps = { headerless: string[]; staleOverviews: StaleOverview[]; staleNotes: string[] };
+export type StaleMapPages = { staleOverviews: StaleOverview[]; staleNotes: string[] };
 
 const isCodeFile = (path: string): boolean => CODE_EXTENSIONS.has(path.split(".").at(-1) ?? "");
 
@@ -66,17 +66,22 @@ export async function overviewsUpFrom(repositoryDir: string, directories: string
   return read.directories.filter(({ path, overview }) => overview && upFrom.has(path)).map(({ path }) => path);
 }
 
-/** The gaps the change of `paths` leaves in the map of `repositoryDir` at `options.commit`. */
-export async function mapGaps(repositoryDir: string, paths: string[], options: StoreOptions & { commit: string }): Promise<MapGaps> {
-  const { directories, headers } = await readDirectories(repositoryDir, options);
+/** The code files among `paths` without a header comment at `options.commit`, sorted. */
+export async function headerlessFiles(repositoryDir: string, paths: string[], options: { commit: string }): Promise<string[]> {
+  const headers = await readHeaders(repositoryDir, options);
+  return [...new Set(paths)].filter((path) => isCodeFile(path) && headers.get(path) === null).sort();
+}
+
+/** The overviews and notes the change of `paths` leaves stale in the map of `repositoryDir` at `options.commit`. */
+export async function staleMapPages(repositoryDir: string, paths: string[], options: StoreOptions & { commit: string }): Promise<StaleMapPages> {
+  const { directories } = await readDirectories(repositoryDir, options);
   const isChangeReason = (reason: StaleReason) => paths.some((path) => path === reason.path || isInside(path, reason.path));
 
-  const headerless = [...new Set(paths)].filter((path) => isCodeFile(path) && headers.get(path) === null);
   const changedDirectories = directoriesAbove(paths);
   const staleOverviews = directories.flatMap(({ path, overview }) => {
     if (!changedDirectories.has(path)) return [];
     const reasons = overview?.stale.filter(isChangeReason) ?? [];
     return reasons.length === 0 ? [] : [{ directory: path, reasons }];
   });
-  return { headerless: headerless.sort(), staleOverviews, staleNotes: await staleNotes(repositoryDir, paths, options) };
+  return { staleOverviews, staleNotes: await staleNotes(repositoryDir, paths, options) };
 }

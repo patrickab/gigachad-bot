@@ -8,6 +8,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 import { headCommit } from "memory-store/repo-map";
 import { toolError } from "../actions/factory-call.ts";
 import { MAP_TOOL_SPECS, mapLocation, SUPERVISOR_MAP_READ, type MapTool, type MapToolContext, type MapToolName } from "../actions/map-tools.ts";
+import { errorText } from "../base/util.ts";
 
 type MapContextOf<Context = MapToolContext> = (ctx: ExtensionContext) => Promise<Context>;
 /** Registers one map tool under `name`; `context` is asked at every call. */
@@ -28,7 +29,7 @@ function mapTool<Params, Context>({ run, ...definition }: MapTool<Params, Contex
         try {
           return await run(params, await context(ctx));
         } catch (error) {
-          return toolError(`${name}: ${error instanceof Error ? error.message : String(error)}`);
+          return toolError(`${name}: ${errorText(error)}`);
         }
       },
     });

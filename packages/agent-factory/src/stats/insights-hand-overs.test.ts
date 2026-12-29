@@ -10,7 +10,7 @@ function turn(overrides: Partial<HandOverFact>): HandOverFact {
 }
 
 const FACTS: RunFacts = {
-  coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], commands: [], agentReadings: [], machineSamples: [],
+  coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], waves: [], contextChanges: [], orchestratorTurns: [], commands: [], agentReadings: [], machineSamples: [],
   handOvers: [
     turn({ wasMissing: true }),
     turn({ outcome: "refused", malformed: 2, refused: 1 }),

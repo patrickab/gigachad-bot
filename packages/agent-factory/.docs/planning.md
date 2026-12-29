@@ -56,7 +56,6 @@ A link from goal A to goal B means: A needs the *result* of B. A's wave is the *
 - **Between goals, not waves**: a goal can be linked before it has a wave, and a new wave for a cancelled one is the upstream at once
   - A goal's wave is the newest one serving it that is not cancelled, else the cancelled one
 - **The same inside a plan and across plans** of one brainstorm: there is no second kind of link
-- **Links between plans**, which an older release stored on plans, become links of their goals once, before a plan starts. One that cannot be turned is told to the supervisor
 - **Waves without a goal** (e.g. declared without a plan) name the waves they come after in their own `after`, and only waves of the same plan on the same target. So no loop between plans escapes the check of the goals' links. A plan's fix wave names none
 
 ### What a link holds back

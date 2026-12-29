@@ -1,7 +1,7 @@
 /** `waves.retry` and the automatic retry (`wave-retry.ts`): which blocked waves run again. */
 import { expect } from "bun:test";
 import { join } from "node:path";
-import type { WaveReason, WaveStage, WaveView } from "../answers.ts";
+import type { WaveReason, WaveStage } from "../answers.ts";
 import { proofRests, proofsOfCommit, proofView, proveBranch, type ProofState } from "../central-worktree/central.ts";
 import { recordProof } from "../central-worktree/central-test-kit.ts";
 import { callAction } from "../core.ts";
@@ -14,7 +14,6 @@ import { conflictTask } from "./wave-fixes.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { isRetryDue, retryOnGreenTarget } from "./wave-retry.ts";
 import { appendWaveEvent, appendWaveEvents, createWave, pokeWave, readWave } from "./wave-store.ts";
-import { startWaveTasks } from "./wave-task-start.ts";
 import { BRANCH, caseDir, commit, declaration, eachWave, getWave, setState, taskId, useWaveFixture, uuid, WAVE, waveCommit, waveRepo } from "./wave-test-kit.ts";
 
 useInProcessAgents();
@@ -62,52 +61,20 @@ test("an interrupted task whose cancel is asked for is not run again but ends ca
   expect((await getWave()).tasks.map((task) => task.state)).toEqual(["done", "cancelled"]);
 });
 
-/**
- * A blocked wave whose last conflict task, of an earlier release, was cancelled: its branch sits on the target's tip `onto`, its own tip was `head`.
- * No conflict task is left, so a retry's review that conflicts again blocks the wave and moves nothing.
- */
-async function cancelledConflictWave() {
+test("a retry lands what someone merged by hand after the conflict task was cancelled", async () => {
   const repo = await waveRepo();
   waveCommit(repo, "a.txt", "wave's a\n", "feat: change a");
-  const head = git(repo, "rev-parse", BRANCH);
-  const onto = commit(repo, "a.txt", "main's a\n", "main: change a");
-  await appendWaveEvent(WAVE(), { kind: "conflict", phase: "review", key: "conflict-1", head, onto, files: ["a.txt"] });
-  const conflict = await conflictTask((await readWave(WAVE())).fold, "review", []);
-  if (conflict === null) throw new Error("no conflict task");
-  // An earlier release wrote no `from`.
-  for (const event of conflict.events) await appendWaveEvent(WAVE(), event.kind === "conflict" ? { ...event, from: undefined } : event);
-  expect(await startWaveTasks(WAVE())).toEqual([conflict.key]);
-  await appendWaveEvent(WAVE(), { kind: "stage", stage: "blocked", reason: "infra" });
-  const task = (await getWave()).tasks.find(({ key }) => key === conflict.key);
-  await callAction("tasks.cancel", { id: task?.taskId });
+  commit(repo, "a.txt", "main's a\n", "main: change a");
+  const cancelled = await conflictTask((await readWave(WAVE())).fold, "review", []);
+  for (const event of cancelled?.events ?? []) await appendWaveEvent(WAVE(), event);
+  await callAction("tasks.cancel", { id: (await getWave()).tasks.find(({ key }) => key === cancelled?.key)?.id });
+  await pokeWave(WAVE());
   await runners.ended();
-  expect(git(repo, "rev-parse", BRANCH)).toBe(onto);
-  return { repo, head, onto };
-}
-
-test("a retry after the conflict task was cancelled reviews the wave's own tip, not the target's", async () => {
-  const { repo, head } = await cancelledConflictWave();
-  await callAction("waves.retry", { id: WAVE() });
-  await runners.ended();
-  expect(git(repo, "rev-parse", BRANCH)).toBe(head);
-});
-
-test("a wave whose branch a worktree holds after its conflict task was cancelled stays blocked until that worktree is gone", async () => {
-  const { repo, head, onto } = await cancelledConflictWave();
-  const folder = join(caseDir, "holder");
+  const folder = join(caseDir, "by-hand");
   git(repo, "worktree", "add", "--quiet", folder, BRANCH);
-  const { wave } = await callAction("waves.retry", { id: WAVE() }) as { wave: WaveView };
-  await runners.ended();
-  expect([wave.stage, wave.reason, git(repo, "rev-parse", BRANCH)]).toEqual(["blocked", "conflict", onto]);
+  expect(() => git(folder, "merge", "--quiet", "main")).toThrow();
+  commit(folder, "a.txt", "both\n", "Merge main by hand");
   git(repo, "worktree", "remove", folder);
-  await callAction("waves.retry", { id: WAVE() });
-  await runners.ended();
-  expect(git(repo, "rev-parse", BRANCH)).toBe(head);
-});
-
-test("a retry lands what someone merged by hand after the conflict task was cancelled", async () => {
-  const { repo } = await cancelledConflictWave();
-  waveCommit(repo, "a.txt", "both\n", "feat: the wave's change, merged by hand");
   await callAction("waves.retry", { id: WAVE() });
   await runners.ended();
   expect(git(repo, "show", "main:a.txt")).toBe("both");

@@ -246,6 +246,25 @@ describe("spawnDetached", () => {
     });
   });
 
+  test("a process starts a runner with its own command line", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "factory-spawn-"));
+    dirs.push(dir);
+    const script = join(dir, "script.ts");
+    const started = join(dir, "started");
+    writeFileSync(
+      script,
+      `import { writeFileSync } from "node:fs";
+      import { spawnDetached } from ${JSON.stringify(SPAWN_MODULE)};
+      if (process.env.IS_RUNNER) writeFileSync(${JSON.stringify(started)}, String(process.pid));
+      else console.log(await spawnDetached([process.execPath, ${JSON.stringify(script)}], { ...process.env, IS_RUNNER: "1" }, ${JSON.stringify(join(dir, "log"))}, "/"));`,
+    );
+
+    const starter = Bun.spawn([process.execPath, script], { env: { PATH: dir }, stdout: "pipe", timeout: 10_000 });
+    const answered = await new Response(starter.stdout).text();
+    await until(() => existsSync(started) && readFileSync(started, "utf8") !== "");
+    expect(answered).toBe(`${readFileSync(started, "utf8")}\n`);
+  });
+
   test("without systemd-run the command is started as it is", async () => {
     const dir = mkdtempSync(join(tmpdir(), "factory-spawn-"));
     dirs.push(dir);

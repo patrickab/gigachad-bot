@@ -202,7 +202,7 @@ describe("useFactoryRead", () => {
 
   it.each([
     ["tasks.list", FACTORY_VIEWS.board.tasks(REPO), { tasks: [] }, "tasks"],
-    ["waves.list", FACTORY_VIEWS.agentWindow.waves(PARAMS), ANSWER_SAMPLES["waves.list"], "tree"],
+    ["waves.list", FACTORY_VIEWS.agentWindow.waves(PARAMS), ANSWER_SAMPLES["waves.list"], "agents"],
     ["brainstorm.get", FACTORY_VIEWS.plansPanel.brainstorm(REPO), ANSWER_SAMPLES["brainstorm.get"], "graph"],
   ] as const)("keeps the last %s answer and sets the problem line when the parser rejects one", async (action, declared, good, field) => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})

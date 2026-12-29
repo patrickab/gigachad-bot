@@ -335,11 +335,6 @@ export async function landHooksOf(origin: string): Promise<{ ended: LandHookEnd[
   return { ended, isRunning: jobs.some((job) => job.state === "running") };
 }
 
-/** The ended hooks `origin` declared. */
-export async function endedLandHooksOf(origin: string): Promise<LandHookEnd[]> {
-  return (await landHooksOf(origin)).ended;
-}
-
 /** Runs the commands with the runner's stdio (the log file); the exit code of the first that fails, else 0. */
 async function runCommands(commands: string[][]): Promise<number> {
   for (const argv of commands) {

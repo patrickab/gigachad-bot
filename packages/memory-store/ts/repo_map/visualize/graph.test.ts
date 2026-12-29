@@ -1,8 +1,7 @@
 /** Tests of the viewer's graph, node pages and search index, from given snapshots and from real repositories. */
 import { afterEach, expect, test } from "bun:test";
 import { readMapViews, resolveStore, type FileInterface, type FileNote, type FileView, type Overview, type RepositorySnapshot } from "../index.ts";
-import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
-import { appendOverview } from "../pages/overviews.ts";
+import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile, writeTestOverview } from "../module-map/test-support.ts";
 import { createRepositoryReader, graphOf, searchIndexOf, viewRequestOf } from "./graph.ts";
 
 afterEach(cleanUpTestWorld);
@@ -11,9 +10,9 @@ function fileView(path: string, imports: string[] = [], importedBy: string[] = [
   return { path, status: { state: "unexplored" }, summary: null, note: null, imports, importedBy };
 }
 
-function overview(text: string, stale: Overview["stale"] = []): Overview {
-  const parts = { summary: null, description: text, boundaries: [], whereToChange: [] };
-  return { text, parts, version: "v1", author: { role: "coder", id: "c-1" }, time: "2024-01-01T00:00:00.000Z", stale };
+function overview(summary: string, description: string, stale: Overview["stale"] = []): Overview {
+  const parts = { summary, description, boundaries: [], whereToChange: [] };
+  return { text: `${summary}\n\n${description}`.trim(), parts, version: "v1", author: { role: "coder", id: "c-1" }, time: "2024-01-01T00:00:00.000Z", stale };
 }
 
 const snapshot: RepositorySnapshot = {
@@ -25,8 +24,8 @@ const snapshot: RepositorySnapshot = {
   ],
   directories: [
     { path: "", overview: null },
-    { path: "src", overview: overview("About src.\n\nMore lines.") },
-    { path: "src/lib", overview: overview("About lib.", [{ kind: "file_added", path: "src/lib/c.ts" }]) },
+    { path: "src", overview: overview("About src.", "More lines.") },
+    { path: "src/lib", overview: overview("About lib.", "", [{ kind: "file_added", path: "src/lib/c.ts" }]) },
   ],
   interfaces: [],
   diagnostics: { parseErrorFiles: [] },
@@ -162,11 +161,11 @@ test("the reader's graph names the repository by its store and holds its files",
   expect(graph.nodes.find((node) => node.id === "src/b.ts")).toMatchObject({ bytes: "export const b = 1;\n".length });
 });
 
-test("a directory with a free-prose overview has the summary of the map views, and its page and search text hold the whole text", async () => {
+test("a directory has the summary of the map views, its page holds the whole overview and its search text what follows the summary", async () => {
   const repositoryDir = createCommittedRepository();
   const store = await resolveStore(repositoryDir, { store: "repo", root: createTemporaryDirectory() });
-  const prose = `The source of the app,\nwhich ${"does a great many things ".repeat(20)}until the last word.\n\nA second paragraph.`;
-  await appendOverview(store, { directory: "src", base: null, author: { role: "coder", id: "c-1" }, text: prose, baseline: { files: {}, children: {} } });
+  const summary = "The app's source.";
+  await writeTestOverview(repositoryDir, "src", { summary, description: "A second paragraph." }, store);
 
   const reader = createRepositoryReader(store.root);
   const graph = (await reader.graph("repo")).graph!;
@@ -174,9 +173,8 @@ test("a directory with a free-prose overview has the summary of the map views, a
   const page = await reader.page("repo", "src/");
   const searchIndex = await reader.searchIndex("repo");
 
-  const { summary } = graph.nodes.find((node) => node.id === "src/")!;
-  expect(summary).toStartWith("The source of the app, which does");
+  expect(graph.nodes.find((node) => node.id === "src/")).toMatchObject({ summary });
   expect(view).toMatchObject({ summary });
-  expect(page).toMatchObject({ summary, full: { overview: { text: prose } } });
-  expect(searchIndex.entries.find((entry) => entry.id === "src/")).toEqual({ id: "src/", summary, text: prose });
+  expect(page).toMatchObject({ summary, full: { overview: { text: `${summary}\n\nA second paragraph.` } } });
+  expect(searchIndex.entries.find((entry) => entry.id === "src/")).toEqual({ id: "src/", summary, text: "A second paragraph." });
 });

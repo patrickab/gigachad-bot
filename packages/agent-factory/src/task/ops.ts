@@ -48,9 +48,10 @@ import {
 } from "../base/git.ts";
 import { publishLanding, targetMoved } from "../central-worktree/central.ts";
 import { refreshTarget } from "./upstream.ts";
-import { confirmCarriedNotes, mapGaps } from "./map-gaps.ts";
+import { confirmCarriedNotes, headerlessFiles } from "./map-gaps.ts";
 import { needsAfterMerge } from "./after-merge.ts";
-import { mergeTask, type GateRequirement, type MergeRecord } from "./merge.ts";
+import type { GateRecord } from "./gates.ts";
+import { mergeTask, type GateRequirement } from "./merge.ts";
 import { prepareTaskBranch, rebaseWorktree } from "./prepare-branch.ts";
 import { commitAnswerDrafts, messageRoundDrafts, reviewedDrafts, runMerge, runRound, type PipelineSteps, type RoundResult } from "./pipeline.ts";
 import { CommandRunner, runCommand, type Exec } from "../base/run.ts";
@@ -285,10 +286,9 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
     if (liveness) deps.setStatus(LIVENESS_KEY, text);
   };
   /** Whose this task's gate runs and merge are in the run facts: a wave's task by its key, any other by its id. */
-  const scope = async (): Promise<Omit<MergeRecord, "kind">> => {
+  const scope = async (): Promise<Omit<GateRecord, "kind">> => {
     const [wave, record] = await Promise.all([deps.wave(), deps.taskRecord()]);
-    const taskId = record?.id ?? null;
-    return { wave: wave?.id ?? null, plan: wave?.plan ?? null, task: wave?.key ?? taskId, taskId };
+    return { wave: wave?.id ?? null, plan: wave?.plan ?? null, task: wave?.key ?? record?.id ?? null };
   };
   return {
     status,
@@ -310,7 +310,7 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
       };
       const message = session.snapshot?.commitMessage ?? commitMessageFallback(task.title);
       const gates = taskMergeGates(config, task.settings, wave !== null);
-      const recordAs: MergeRecord = { ...(await scope()), kind: "merge" };
+      const recordAs: GateRecord = { ...(await scope()), kind: "merge" };
       const changelog = [{ title: message.title, text: changelogText(message), origin: "Factory task" }];
       const render = wave === null && renderFailed ? { renderFailed, changelog, refreshTarget: refreshTarget(root, task.mainBranch, config) } : {};
       const outcome = await mergeTask({ recordAs, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, lands: { kind: "committed-worktree", message }, gates, intent, status: mergeStatus, stop: () => runner.cancelled, ...render });
@@ -329,19 +329,22 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
     askCommitMessage: (inWave) => (!inWave && taskFilesNow.config.changelog) || !isConventionalTitle(task.title) || session.snapshot?.mergedCommit != null,
     inWave: async () => (await deps.wave()) !== null,
     testFiles: async () => (await deps.wave())?.testFiles ?? [],
-    mapGaps: async (paths) => {
-      const store = await repoStoreName(root);
+    headerlessFiles: async (paths) => {
       const record = await deps.taskRecord();
       if (record !== undefined) {
         const author = { role: record.role ?? "coder", id: record.id };
-        // Never blocks the task: a note left carried is confirmed after the next turn, a failed log write is dropped.
-        const confirmed = await confirmCarriedNotes(root, paths, { store, author }).catch(() => []);
+        const store = await repoStoreName(root);
+        // Never blocks the task: a note left carried is confirmed after the next turn, a failed log write is only reported.
+        const confirmed = await confirmCarriedNotes(root, paths, { store, author }).catch((error: unknown) => {
+          console.error(`factory: the notes of moved files were not confirmed: ${errorText(error)}`);
+          return [];
+        });
         const uses = confirmed.map((path) => ({ kind: "note" as const, role: author.role, session: deps.sessionId(), author: author.id, path, outcome: "confirm" as const }));
-        await recordMapUse(record.plan, uses).catch(() => undefined);
+        await recordMapUse(record.plan, uses).catch((error: unknown) => console.error(`factory: the map use of the confirmed notes was not recorded: ${errorText(error)}`));
       }
-      if (session.snapshot?.mapReturned) return { headerless: [], staleOverviews: [], staleNotes: [] };
+      if (session.snapshot?.mapReturned) return [];
       const commit = await snapshotCommit(runner.run, root, "factory: map gaps");
-      return mapGaps(root, paths, { store, commit });
+      return headerlessFiles(root, paths, { commit });
     },
   };
 }
@@ -553,14 +556,14 @@ export async function cancelLeftTask(deps: RecordingDeps, taskRecord: TaskRecord
 }
 
 /** The task as its start would have recorded it. */
-async function unstartedTask({ session, cwd }: RecordingDeps, { id, start, branch }: TaskRecord): Promise<Task> {
-  const payload = await storedStartPayload({ id, start });
+async function unstartedTask({ session, cwd }: RecordingDeps, { id, branch }: TaskRecord): Promise<Task> {
+  const payload = await storedStartPayload({ id });
   const baseSha = await git(session.runner.cleanup, cwd, ["rev-parse", "--verify", `refs/heads/${branch}^{commit}`]);
   return startedTask(payload, { branch, mainBranch: payload.settings.branch, baseSha });
 }
 
-function startedTask({ title, request, settings, agents, baseSha, mergesIn }: StartPayload, taskGitFacts: TaskGit): Task {
-  return { title, request, settings, agents, ...taskGitFacts, baseSha: baseSha ?? taskGitFacts.baseSha, ...(mergesIn === undefined ? {} : { mergesIn }) };
+function startedTask({ title, request, settings, agents, mergesIn }: StartPayload, taskGitFacts: TaskGit): Task {
+  return { title, request, settings, agents, ...taskGitFacts, ...(mergesIn === undefined ? {} : { mergesIn }) };
 }
 
 async function guarded(body: () => Promise<OpResult>): Promise<OpResult> {

@@ -2,7 +2,6 @@
  * Computes the repository index and the views of directories and files by detail level. A path the map does not know is
  * answered as unknown.
  */
-import { paragraphLine } from "../module-map/module-lines.ts";
 import { noteStates, readNotesWithInterfaces } from "../notes/read.ts";
 import { readDirectories, readRepository } from "../notes/snapshot.ts";
 import type { FileEntry, FileInterface, FileView, NoteRead, NotesReadOptions, RepositorySnapshot } from "../notes/types.ts";
@@ -178,14 +177,8 @@ function outsideDirectoriesOf(paths: readonly string[], directory: DirectoryPath
   return [...new Set(outsidePaths.map(parentDirectoryOf))].sort();
 }
 
-/** For an overview of free prose: its first paragraph as one line, cut when long. */
-export function directorySummaryOf(overview: Overview | null): string | null {
-  if (overview === null) return null;
-  return overview.parts.summary ?? paragraphLine(overview.text);
-}
-
 function indexDirectoryOf(path: DirectoryPath, overview: Overview | null): IndexDirectory {
-  return { path, state: directoryStateOf(overview), summary: directorySummaryOf(overview) };
+  return { path, state: directoryStateOf(overview), summary: overview?.parts.summary ?? null };
 }
 
 function indexFileOf(entry: FileEntry): IndexFile {

@@ -12,9 +12,7 @@ import { renderChangelog } from "memory-store/changelog";
 import { readNote, repoStoreName, writeNote } from "memory-store/repo-map";
 import { DEFAULT_PROTECTED, type FactoryConfig } from "../base/config.ts";
 import { abortLeftoverRebase, mergeWithMarkers, snapshotTree, taskBase, taskGit, treeDiff } from "../base/git.ts";
-import { STACK_SUBJECT } from "./launch.ts";
 import { SCRATCH_FOLDER } from "../agents/prompts.ts";
-import { mergeLandingCommit } from "./landing-commit.ts";
 import { commitMessageFallback } from "./commitmsg.ts";
 import { mergeTask, type MergeInput, type MergeOutcome } from "./merge.ts";
 import { commitRestingWork, createScratchFolder, rebaseWorktree } from "./prepare-branch.ts";
@@ -87,17 +85,17 @@ const mergeQueue = (): Pool<string> => pool<string>({ dir: join(repo(), ".git", 
 function input(root: string, task: Task, config: FactoryConfig, round = 1): MergeInput {
   const lands = { kind: "committed-worktree" as const, message: commitMessageFallback(task.title) };
   const gates = { kind: "change" as const, list: config.merge_gates, ownTests: false, roundGates: config.gates };
-  return { recordAs: { kind: "merge", wave: null, plan: null, task: null, taskId: null }, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, lands, gates, intent: () => undefined };
+  return { recordAs: { kind: "merge", wave: null, plan: null, task: null }, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, lands, gates, intent: () => undefined };
 }
 
 type CentralLandingKind = Pick<MergeInput, "lands" | "gates">;
 /** A wave's landing: a merge commit after the full suite, its branch's commits kept under a ref. */
 const waveLanding = (name: string): CentralLandingKind => ({
-  lands: { kind: "merge-commit", merge: { ref: `refs/factory/waves/${name}`, message: () => "landed", replaced: [] } },
+  lands: { kind: "merge-commit", merge: { ref: `refs/factory/waves/${name}`, message: () => "landed" } },
   gates: { kind: "full-suite" },
 });
 /** A plan's landing: a merge commit after the full suite, without a ref since its branch stays. */
-const planLanding: CentralLandingKind = { lands: { kind: "merge-commit", merge: { ref: null, message: () => "landed", replaced: [] } }, gates: { kind: "full-suite" } };
+const planLanding: CentralLandingKind = { lands: { kind: "merge-commit", merge: { ref: null, message: () => "landed" } }, gates: { kind: "full-suite" } };
 const parentsOf = (revision: string): string[] => gitIn(repo(), "show", "-s", "--format=%P", revision).split(" ");
 
 describe("taskGit and the task's diff", () => {
@@ -268,29 +266,6 @@ describe("mergeTask", () => {
     expect(gitIn(repo(), "rev-parse", "main")).toBe(before);
   });
 
-  test("a merged task leaves one merge fact: the landed commit and the lines added and removed per file, null for a binary file", async () => {
-    const worktree = addWorktree("task-facts");
-    const task = await taskIn(worktree, "Change files");
-    writeFileSync(join(worktree, "README.md"), "new readme\nsecond line\n");
-    writeFileSync(join(worktree, "blob.bin"), Buffer.from([0, 1, 2, 0, 255]));
-    const wave = crypto.randomUUID();
-    const recordAs = { kind: "merge" as const, wave, plan: "plan-a", task: "key-a", taskId: "task-id-a" };
-
-    mergeData(await mergeTask({ ...input(worktree, task, noGates), recordAs }));
-
-    const { merges } = await readRunFacts({ wave });
-    expect(merges).toHaveLength(1);
-    const [fact] = merges;
-    expect(fact).toMatchObject({ wave, plan: "plan-a", task: "key-a", taskId: "task-id-a", commit: gitIn(repo(), "rev-parse", "HEAD") });
-    expect(fact.files).toHaveLength(2);
-    expect(fact.files).toEqual(
-      expect.arrayContaining([
-        { path: "README.md", added: 2, removed: 1 },
-        { path: "blob.bin", added: null, removed: null },
-      ]),
-    );
-  });
-
   // The user's uncommitted change to `lines.txt` in the primary checkout, the task's change to it (or none).
   const lines = "1\n2\n3\n4\n5\n";
   for (const [name, task, user, after] of [
@@ -405,34 +380,6 @@ describe("mergeTask", () => {
     expect(mergeData(outcome).ok).toBe(true);
     const reachable = gitIn(repo(), "rev-list", "main").split("\n");
     expect(branchCommits.filter((commit) => !reachable.includes(commit))).toEqual([]);
-  });
-
-  test("mergeLandingCommit takes the commits of a replaced tip into the landing's history and lists them, never its stack commit", async () => {
-    const onto = gitIn(repo(), "rev-parse", "main");
-    const commit = (file: string, subject: string) => {
-      writeFileSync(join(repo(), file), `${file}\n`);
-      gitIn(repo(), "add", "-A");
-      gitIn(repo(), "commit", "--quiet", "-m", subject);
-    };
-    gitIn(repo(), "checkout", "--quiet", "--detach", "main");
-    commit("stack.txt", `${STACK_SUBJECT} of 1 reviewed changes`);
-    commit("a.txt", "feat: a");
-    commit("b.txt", "feat: b");
-    const replaced = gitIn(repo(), "rev-parse", "HEAD");
-    gitIn(repo(), "reset", "--quiet", "--hard", onto);
-    commit("c.txt", "fix: resolve the conflict");
-    const head = gitIn(repo(), "rev-parse", "HEAD");
-    gitIn(repo(), "checkout", "--quiet", "main");
-
-    let subjects: string[] = [];
-    const message = (listed: string[]) => ((subjects = listed), "landed");
-    const tree = gitIn(repo(), "rev-parse", `${head}^{tree}`);
-    const landed = await mergeLandingCommit(runner.run, repo(), { head, onto, tree }, { ref: "refs/factory/waves/stack", message, replaced: [replaced] });
-    expect([...subjects].sort()).toEqual(["feat: a", "feat: b", "fix: resolve the conflict"]);
-    expect(gitIn(repo(), "rev-parse", `${landed}^{tree}`)).toBe(tree);
-    const lastCommit = gitIn(repo(), "rev-parse", "refs/factory/waves/stack");
-    expect(parentsOf(landed)).toEqual([onto, lastCommit]);
-    expect(parentsOf(lastCommit)).toEqual([head, replaced]);
   });
 
   test("a wave whose target moves during its merge gates gets it merged in, and they run again on the tree that lands", async () => {
@@ -1092,8 +1039,8 @@ describe("a batch of the merge queue", () => {
   test("is recorded with its merges and verdict, one of wave landings (full suites) told from one of task merges", async () => {
     const wave = `wave-${caseSerial()}`;
     const taskKey = `task-${caseSerial()}`;
-    const landWave = (name: string) => change(name, { [`${name}.txt`]: name }, { ...waveLanding(name), recordAs: { kind: "landing", wave, plan: null, task: null, taskId: null } });
-    const taskMerge = (name: string, file = `${name}.txt`) => change(name, { [file]: name }, { recordAs: { kind: "merge", wave: null, plan: null, task: taskKey, taskId: null } });
+    const landWave = (name: string) => change(name, { [`${name}.txt`]: name }, { ...waveLanding(name), recordAs: { kind: "landing", wave, plan: null, task: null } });
+    const taskMerge = (name: string, file = `${name}.txt`) => change(name, { [file]: name }, { recordAs: { kind: "merge", wave: null, plan: null, task: taskKey } });
 
     expect(await runQueued([await landWave("one"), await landWave("two")])).toEqual(["merged", "merged"]);
     expect(await runQueued([await taskMerge("three"), await taskMerge("broken", "bad.txt")])).toEqual(["merged", "gate_failed"]);

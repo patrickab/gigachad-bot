@@ -1,7 +1,6 @@
 /** The role tools of the agent tool table and the orchestrator's closing, against a wave written into the core fixture. */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
-import { readReportedFindings } from "memory-store/exploration";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { describe, expect, spyOn, test } from "bun:test";
 import { noticeInputs } from "../views/tree-input.ts";
@@ -19,7 +18,7 @@ import type { OrchestrationDone } from "agent-definitions/contracts";
 import { recordOrchestration } from "../wave/orchestration-closing.ts";
 import { HAND_OVER_CHECKS } from "./hand-over-tool.ts";
 import { callInProcess, runToolCallsInProcess } from "./actions-test-kit.ts";
-import { AGENT_TOOLS, isToolOfRole, type AgentToolResult } from "./agent-tools.ts";
+import { AGENT_TOOLS, type AgentToolResult } from "./agent-tools.ts";
 import * as cliCalls from "./factory-call.ts";
 import { threadRecordPath, type ThreadRecord } from "../agents/tool-server.ts";
 
@@ -60,23 +59,8 @@ async function heldWave(): Promise<{ id: string; release: () => Promise<void> }>
 describe("role tools", () => {
   test("map_read reads the map of the planner's folder, though no plan store is the planner's", async () => {
     const repo = makeRepo();
-    const answer = await call({ FACTORY_PLANNER_RUN: "run-1", FACTORY_PLANNER_REPO: repo }, "map_read", {}, repo);
+    const answer = await call({ FACTORY_AGENT_ROLE: "planner", FACTORY_PLANNER_RUN: "run-1", FACTORY_PLANNER_REPO: repo }, "map_read", {}, repo);
     expect(answer).toMatchObject({ isError: false, text: expect.stringContaining(basename(repo)) });
-  });
-
-  test("feedback in the fit pass (no task) is stored as a friction finding of its wave, also when the categories lack friction", async () => {
-    const repo = makeRepo(true, "fit-feedback-repo");
-    const { plan } = await approvedPlanStore(repo);
-    const id = crypto.randomUUID();
-    await createWave({ id, repo: plan.repo, tag: "rt/fb", plan: plan.plan, title: "wave", request: "r", branch: "main-rt-fb", target: "main", base: "abc", origin: null, createdAt: new Date().toISOString(), overrides: {} });
-    const values = reviewerValues(id, null, plan.plan);
-    writeThread("reviewer-session", { values, findingCategories: { speed: "A user waits." } });
-
-    const result = await call(values, "feedback", { kind: "context", what: "the fit pass read every task's diff again" }, repo);
-
-    expect(result.isError).toBe(false);
-    expect(await readReportedFindings(basename(repo))).toMatchObject([{ category: "friction", impact: "medium", title: "the fit pass read every task's diff again", task: "", wave: id, plan: plan.plan }]);
-    expect(await (await openBrainstorm(repo)).logs.feedback.state()).toEqual([]);
   });
 
   type Orchestrator = {
@@ -91,7 +75,7 @@ describe("role tools", () => {
     if (plan === undefined) writeStore(root, store, { memories: {}, docs: {}, dirs: ["run"] });
     const id = crypto.randomUUID();
     await createWave({ id, repo: plan?.repo ?? makeRepo(), tag: "team/w@1", plan: store, title: "wave", request: "r", branch: "main-adv", target: "main", base: "abc", origin: null, createdAt: new Date().toISOString(), overrides: {} });
-    const env = { MEMORY_STORE_ROOT: root, FACTORY_ORCHESTRATOR_PLAN: store, FACTORY_ORCHESTRATOR_WAVE: id, FACTORY_ORCHESTRATOR_WORKTREE: caseDir };
+    const env = { MEMORY_STORE_ROOT: root, FACTORY_AGENT_ROLE: "orchestrator", FACTORY_ORCHESTRATOR_PLAN: store, FACTORY_ORCHESTRATOR_WAVE: id, FACTORY_ORCHESTRATOR_WORKTREE: caseDir };
     const saved = { ...process.env };
     Object.assign(process.env, env);
     try {
@@ -190,19 +174,16 @@ describe("role tools", () => {
     });
   });
 
-  test("the orchestrator's feedback lands in the repository's findings; orchestration_done's decisions only in the wave's contract", async () => {
+  test("orchestration_done's decisions land only in the wave's contract, never in the brainstorm", async () => {
     const repo = makeRepo(true, "returns-repo");
     const { plan } = await approvedPlanStore(repo);
-    await withOrchestratedWave(async (orchestrator, root, id) => {
-      writeThread("reviewer-session", { role: "orchestrator", values: { FACTORY_ORCHESTRATOR_WAVE: id, FACTORY_ORCHESTRATOR_PLAN: plan.plan } });
-      await orchestrator.run("feedback", { kind: "context", what: "read much" }, repo);
+    await withOrchestratedWave(async (orchestrator, root) => {
       const decisions = [
         { key: "parser", decision: "parser owns tokens", reason: "one home per enum" },
         { key: "cache", decision: "no cache", reason: "files change often" },
       ];
       await orchestrator.close({ summary: "s", decisions });
       const brainstorm = await openBrainstorm(repo);
-      expect(await readReportedFindings(basename(repo))).toMatchObject([{ title: "read much", wave: id }]);
       expect(await brainstorm.logs.decision.state()).toEqual([]);
       const stored = readStore(root, plan.plan).memories["run/contract/wave-team-w-1/decisions"]!;
       expect(decisionsOfFact(stored[0]!)).toEqual(decisions.map(({ decision }) => decision));
@@ -237,7 +218,7 @@ describe("role tools", () => {
       expect((await notify("contract api lacks the error case")).isError).toBe(false);
       const { tasks, waves } = await noticeInputs(ORIGIN);
       // Only the note: the wave's other notice (interrupted: no runner drives it in this test) is not the reviewer's.
-      const notices = pendingNotices(tasks, waves).filter((notice) => notice.key.includes(":note:"));
+      const notices = pendingNotices(tasks, waves, {}, null, () => []).filter((notice) => notice.key.includes(":note:"));
       expect(notices.map((notice) => [notice.origin, notice.card.tone])).toEqual([[ORIGIN, "quiet"]]);
       expect((await notify(" ")).isError).toBe(true);
     } finally {
@@ -248,25 +229,21 @@ describe("role tools", () => {
 
 describe("spawn_subagent", () => {
   test.each([
-    { old: { concern: "how a works", questions: ["why?"], length: "brief", writes: ["src"] }, role: "scout", params: { questions: ["why?"], length: "brief", writes: ["src"] } },
-    { old: { concern: "is it so?", role: "explainer", questions: ["why?"], length: "brief", writes: ["src"] }, role: "explainer", params: { questions: ["why?"] } },
-  ])("the retired scout tool turns its old arguments into the call of a $role and waits for its report", async ({ old, role, params }) => {
+    { type: "scout", params: { questions: ["why?"], length: "brief", writes: ["src"] } },
+    { type: "explainer", params: { questions: ["why?"] } },
+  ])("a factory agent's call sends a $type and waits for its report", async ({ type, params }) => {
     const actionCall = spyOn(cliCalls, "factoryCall").mockImplementation(callInProcess);
     const undos = [startIdleScouts(), runToolCallsInProcess(), () => actionCall.mockRestore()];
     try {
-      const answer = call({}, "scout", old, makeRepo());
+      const answer = call({}, "spawn_subagent", { type, task: "how a works", params }, makeRepo());
       await until(async () => (await scoutDirs()).length > 0);
       const [dir] = await scoutDirs();
       await reportScout(dir, "RESULT\nthe answer");
       expect(await answer).toMatchObject({ isError: false, text: expect.stringContaining("the answer") });
-      expect((await readScout(dir)).declaration).toMatchObject({ role, concern: old.concern, params });
+      expect((await readScout(dir)).declaration).toMatchObject({ role: type, concern: "how a works", params });
     } finally {
       for (const undo of undos) undo();
     }
-  });
-
-  test("only an orchestrator may still call the retired scout tool", () => {
-    expect(["orchestrator", "planner", "reviewer", "supervisor"].filter((role) => isToolOfRole(role, "scout"))).toEqual(["orchestrator"]);
   });
 
   test.each([
@@ -301,26 +278,5 @@ describe("report_finding", () => {
     expect(refused.isError).toBe(true);
     for (const name of names) expect(refused.text).toContain(name);
     expect(await report({ category: names[0], evidence: [] })).toMatchObject({ isError: true, text: expect.stringContaining("evidence") });
-  });
-
-  test("an orchestrator an older release granted ask_supervisor can still call it, no other role", () => {
-    expect(AGENT_TOOLS.map(({ name }) => name)).toContain("ask_supervisor");
-    expect(["orchestrator", "planner", "reviewer", "supervisor"].filter((role) => isToolOfRole(role, "ask_supervisor"))).toEqual(["orchestrator"]);
-  });
-
-  test("a thread an older release granted feedback can still call it", async () => {
-    const { plan } = await approvedPlanStore(makeRepo(true, "old-thread-repo"));
-    const workspace = writeThread(SESSION, { role: "orchestrator", values: { FACTORY_ORCHESTRATOR_WAVE: "wave-1", FACTORY_ORCHESTRATOR_PLAN: plan.plan } });
-    // The child the tool server runs a call in: it refuses a tool outside the role's.
-    const child = Bun.spawn(["bun", join(import.meta.dir, "..", "agent-call.ts"), "feedback", "--session", SESSION], {
-      env: process.env,
-      stdin: new Blob([JSON.stringify({ kind: "context", what: "read much" })]),
-      stdout: "pipe",
-      stderr: "inherit",
-    });
-    const answer = (await new Response(child.stdout).json()) as AgentToolResult;
-
-    expect(answer.isError).toBe(false);
-    expect(await readReportedFindings(basename(workspace))).toMatchObject([{ title: "read much", wave: "wave-1" }]);
   });
 });

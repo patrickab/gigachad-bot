@@ -11,8 +11,7 @@ import { dirname, join } from "node:path";
 import type { Engine, ResourceUsage, SessionId } from "harness-bridge";
 import type { MachineUsage } from "../answers.ts";
 import { usageBetween } from "../base/control-group.ts";
-import { recordRunFact } from "../base/run-facts.ts";
-import { factoryHome } from "../base/home.ts";
+import { machineFactsDir, recordRunFact } from "../base/run-facts.ts";
 import { errorText } from "../base/util.ts";
 import { isAssistantEnd, type PiEvent } from "../base/pi-events.ts";
 
@@ -29,7 +28,6 @@ export interface ThreadMeasurement {
 
 const UNKNOWN_USAGE: MachineUsage = { cpuUserMs: null, cpuSystemMs: null, cpuStalledMs: null, memoryPeakBytes: null, pidsPeak: null };
 
-const machineFactsDir = () => join(factoryHome(), "run-facts", "machine");
 /** Holds the pid of the process that measures the launch of `session`, while it does. */
 export const runningMarker = (session: string) => join(machineFactsDir(), "running", session);
 

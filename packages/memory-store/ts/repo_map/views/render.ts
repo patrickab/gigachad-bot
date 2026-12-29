@@ -161,7 +161,7 @@ function overviewLines(overview: Overview | null): string[] {
 }
 
 export function renderOverview(directory: DirectoryPath, overview: Overview): string {
-  const title = `# ${labelled(directoryName(directory), overview.parts.summary ?? "")}`;
+  const title = `# ${labelled(directoryName(directory), overview.parts.summary)}`;
   return `${[title, ...overviewLines(overview)].join("\n")}\n`;
 }
 

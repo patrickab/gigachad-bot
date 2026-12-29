@@ -539,7 +539,7 @@ test("approving a plan records one spec_inputs fact per plan store, with its spe
   const store = `${basename(repo)}/p`;
   const [wave] = await listWaves({ repo });
   // The wave's own fact names its plan, which a wave-scoped read follows to the plan's spec inputs.
-  await recordRunFact({ fact: "wave", at: new Date().toISOString(), wave: wave.declaration.id, plan: store, repo, base: "main", factoryYaml: null });
+  await recordRunFact({ fact: "wave", at: new Date().toISOString(), wave: wave.declaration.id, plan: store, repo, base: "main" });
   const { specInputs } = await readRunFacts({ wave: wave.declaration.id });
   const textChars = (item: typeof estimated) => specificationMarkdown({ ...item, repo }).length;
   expect(specInputs.map(({ at: _at, ...inputs }) => inputs)).toEqual([

@@ -19,7 +19,7 @@ import {
   git,
   heldTargetCommit,
   mergeCommit,
-  mergeTrees,
+  mergePreferringOurs,
   nulList,
   rebaseInProgress,
   snapshotCommit,
@@ -27,16 +27,15 @@ import {
   targetMergeBase,
   targetMoved,
   taskBase,
-  treeWithPathsOf,
   worktreeChanges,
 } from "../base/git.ts";
 import { isRegisteredWorktree } from "../pool/pi-slots-folder.ts";
 import type { PiSlot, SlotOwner } from "../pool/pi-slots.ts";
 import { runCommand, type CommandResult, type Exec } from "../base/run.ts";
-import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { SCRATCH_FOLDER } from "../agents/prompts.ts";
 import { SCOUT_SNAPSHOT_REFS } from "../agents/scouts.ts";
-import { passed, rebuild, type Task } from "./state.ts";
+import { recordedTask } from "./session-inbox.ts";
+import { passed, type Task } from "./state.ts";
 import { readTask } from "./tasks.ts";
 import { attemptUndo, errorText, FactoryError, outputTail, withLeftovers } from "../base/util.ts";
 
@@ -74,8 +73,7 @@ export async function commitRestingWork(exec: Exec, root: string, task: MergedTa
 /** `commitRestingWork` for the task `taskId` as its session records it; why nothing was committed, else null. */
 async function commitDeadTaskWork(root: string, taskId: string): Promise<string | null> {
   const record = await readTask(taskId).catch(() => undefined);
-  const session = record === undefined ? null : await sessionFile({ dir: record.sessionDir, id: record.sessionId });
-  const task = rebuild(await sessionEntries(session, "factory-task"))?.task;
+  const task = record === undefined ? undefined : await recordedTask(record.sessionDir, record.sessionId);
   if (task === undefined) return `no factory-task entry of task ${taskId}`;
   return await commitRestingWork(runCommand, root, task);
 }
@@ -191,9 +189,7 @@ export async function integrateTarget(exec: Exec, cleanup: Exec, root: string, t
  * itself when nothing goes. What the branch changed of them stays as the branch has it: no conflict is left to solve.
  */
 async function withoutStackLeftovers(exec: Exec, root: string, mergeBase: string, head: string, target: string, message: string): Promise<string> {
-  const merged = await mergeTrees(exec, root, mergeBase, head, target, { prefersOurs: true });
-  // Preferring lines settles no file that one side deleted: those are taken from `head` whole.
-  const tree = merged.conflicts.length === 0 ? merged.tree : await treeWithPathsOf(exec, root, merged.tree, head, merged.conflicts);
+  const tree = await mergePreferringOurs(exec, root, mergeBase, head, target);
   if (tree === (await git(exec, root, ["rev-parse", `${head}^{tree}`]))) return head;
   return git(exec, root, ["commit-tree", "--no-gpg-sign", tree, "-p", head, "-p", target, "-m", message]);
 }

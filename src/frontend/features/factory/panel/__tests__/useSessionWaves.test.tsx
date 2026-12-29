@@ -203,14 +203,14 @@ describe("useSessionWaves failed reads", () => {
     const result = renderHook()
     await waitFor(() => expect(result.current?.waves).toEqual([wave]))
 
-    waveList = { ...LIST, version: 2 }
+    waveList = { ...LIST, version: 3 }
     act(() => result.current?.refresh())
-    await waitFor(() => expect(result.current?.error).toBe("waves.list: answer version 2, this frontend knows 1: the frontend is older than the factory"))
+    await waitFor(() => expect(result.current?.error).toBe("waves.list: answer version 3, this frontend knows 2: the frontend is older than the factory"))
     expect(result.current).toMatchObject(SHOWN)
   })
 
   it("drops a stored answer the parser rejects and removes its entry", () => {
-    const stored = stubWritableStorage({ [STORE_KEY]: JSON.stringify({ ...LIST, version: 2 }) })
+    const stored = stubWritableStorage({ [STORE_KEY]: JSON.stringify({ ...LIST, version: 3 }) })
     vi.spyOn(console, "error").mockImplementation(() => {})
     api.callFactory.mockImplementation(() => new Promise(() => {}))
     expect(renderHook().current).toMatchObject({ waves: [], isRead: false })

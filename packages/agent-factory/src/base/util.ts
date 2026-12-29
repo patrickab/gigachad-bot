@@ -1,6 +1,6 @@
 /**
  * Small helpers every factory module shares: the error clients see, error text, undo steps that report what they left
- * over, record check, the end of a command's
+ * over, record check, the text of a message's content, the end of a command's
  * output or the line of it that states the error (`errorLine`), usage sums, the `quantile` of numbers, units and text
  * forms (cents, durations, titles, shell words), the id lookup (`byId`), absolute paths scrubbed from text (`withoutPaths`), reading
  * the factory's own files, and `checked`, the one formatter of a schema check's errors; the file helpers are
@@ -37,7 +37,7 @@ export type NoWorktree = NonNullable<Static<typeof workspaceTargetsSchema>["noWo
  */
 export type FactoryErrorDetail = { force: true } | { field: string } | { noWorktree: NoWorktree };
 
-/** One sentence with a code (`core.ts` names them). */
+/** One sentence with a code, one of `FACTORY_ERROR_CODES`. */
 export class FactoryError extends Error {
   readonly code: FactoryErrorCode;
   readonly detail: FactoryErrorDetail | undefined;
@@ -46,6 +46,16 @@ export class FactoryError extends Error {
     this.name = "FactoryError";
     this.code = code;
     this.detail = detail;
+  }
+}
+
+/** What `read` answers, null when what it names was removed. */
+export async function unlessRemoved<T>(read: Promise<T>): Promise<T | null> {
+  try {
+    return await read;
+  } catch (error) {
+    if (error instanceof FactoryError && error.code === "not_found") return null;
+    throw error;
   }
 }
 
@@ -88,6 +98,16 @@ export function withLeftovers(error: unknown, leftovers: readonly string[]): unk
 
 export function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/** The text of a message's or tool result's content. */
+export function contentText(content: unknown): string {
+  if (typeof content === "string") return content;
+  if (!Array.isArray(content)) return "";
+  return content
+    .filter((part): part is { type: "text"; text: string } => typeof part === "object" && part !== null && part.type === "text" && typeof part.text === "string")
+    .map((part) => part.text)
+    .join("\n");
 }
 
 /** The input of a `read` without a range, ranged from the file start; null for any other call. A range is the only read

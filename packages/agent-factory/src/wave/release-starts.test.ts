@@ -53,10 +53,12 @@ type Execute = (id: string, params: unknown, signal: undefined, onUpdate: undefi
 /** What a chat in `repo` that loaded the plugin from the release at `root` calls: its `factory` and `brainstorm` tools, answering their text. */
 async function openChat(root: string, repo: string) {
   const { registerFactoryTool } = (await import(join(root, "src/pi/register-factory-tool.ts"))) as typeof import("../pi/register-factory-tool.ts");
+  const { createScoutTracker } = (await import(join(root, "src/actions/spawn-subagent-tool.ts"))) as typeof import("../actions/spawn-subagent-tool.ts");
   const { supervisorBrainstormTool } = (await import(join(root, "src/actions/brainstorm-session.ts"))) as typeof import("../actions/brainstorm-session.ts");
   const { openBrainstorm } = (await import(join(root, "src/plan/brainstorm.ts"))) as typeof import("../plan/brainstorm.ts");
   let execute: Execute | undefined;
-  registerFactoryTool({ registerTool: (tool: { execute: Execute }) => (execute = tool.execute) } as unknown as ExtensionAPI);
+  const pi = { registerTool: (tool: { execute: Execute }) => (execute = tool.execute) } as unknown as ExtensionAPI;
+  registerFactoryTool(pi, createScoutTracker({ isCoder: () => false }), { agentText: false });
   const context = { cwd: repo, sessionManager: { getSessionId: () => CHAT, getBranch: () => [] } };
   const brainstormTool = supervisorBrainstormTool(await openBrainstorm(repo, CHAT), CHAT);
   const text = (answer: ToolAnswer) => answer.content.map((part) => part.text).join("\n");

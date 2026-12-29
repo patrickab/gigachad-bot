@@ -24,7 +24,7 @@ import { openWorkspace, workspaceCentral } from "../workspace/workspaces.ts";
 import type { GateStep } from "../answers.ts";
 import { INFRA_EXIT } from "../task/state.ts";
 import { proofsDir, RULES, type CentralBranch, type CentralKind } from "./central.ts";
-import type { CentralFork } from "./fork.ts";
+import { forkCentral, type CentralFork } from "./fork.ts";
 import type { CentralLanding } from "./land.ts";
 
 export const KINDS: readonly CentralKind[] = ["plan", "wave", "chat"];
@@ -93,6 +93,9 @@ export const forkOf = (kind: CentralKind, repo: string, base: string | null = "r
   base,
   rules: RULES[kind],
 });
+
+/** Makes `fork` with a record step that succeeds; answers the branch the step was given. */
+export const recordedFork = (fork: CentralFork): Promise<CentralBranch> => forkCentral(fork, async (central) => central);
 
 export const branchExists = (repo: string, branch = FORK_BRANCH): boolean => git(repo, "branch", "--list", branch) !== "";
 export const isCheckedOut = (repo: string, branch = FORK_BRANCH): boolean => git(repo, "worktree", "list", "--porcelain").includes(`branch refs/heads/${branch}`);
@@ -168,6 +171,6 @@ export async function landingOf(central: CentralBranch): Promise<CentralLanding>
     config,
     recordAs: { kind: "landing", wave: null, plan: null, task: null },
     message: { title: "feat: landed", body: "" },
-    merge: { ref: COMMITS_REF, message: () => "feat: landed", replaced: [] },
+    merge: { ref: COMMITS_REF, message: () => "feat: landed" },
   };
 }

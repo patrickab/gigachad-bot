@@ -1,7 +1,7 @@
 // Public types of the message pools: agents that share a pool message each other through one tool. The owner of the
 // pools implements `PoolOwner` and gets `MessagePools` back.
 import type { Json, SessionId } from "../contract";
-import type { Tool } from "../tools/types";
+import type { Tool, ToolContext } from "../tools/types";
 
 /**
  * Stands for whoever is in charge of something, unique in one store. The session behind it may change: the owner looks
@@ -102,6 +102,11 @@ export interface PoolOwner {
   onStored?(message: PoolMessage): Promise<void>;
 }
 
+/** A tool that needs only the calling session, so the program can also call it itself, without a tool server. */
+export type PoolTool = Omit<Tool, "call"> & {
+  call(input: Parameters<Tool["call"]>[0], context: Pick<ToolContext, "session">): ReturnType<Tool["call"]>;
+};
+
 /**
  * The open pools of one message store. What the tool or `post` answered as stored survives a crash and a restart.
  * - A plain session is woken with its message, for which the pools need a tool server; a message to a post waits for
@@ -115,7 +120,7 @@ export interface PoolOwner {
  */
 export interface MessagePools {
   /** The tool through which agents use their pools. Several tool servers of the process may serve it. */
-  readonly tool: Tool;
+  readonly tool: PoolTool;
   /**
    * Stores a message the program itself writes and resolves once its first `onStored` call ended.
    * - An `id` the store already holds stores nothing and answers the stored message, whatever else the call says

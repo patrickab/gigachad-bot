@@ -33,6 +33,7 @@ import {
   makeCentralWithWork,
   makeWaveOfPlan,
   recordAsWaveMerge,
+  recordedFork,
 } from "./central-test-kit.ts";
 import type { CentralBranch, CentralKind } from "./central.ts";
 import { cleanUpCentral, forkCentral } from "./fork.ts";
@@ -49,7 +50,7 @@ describe("fork", () => {
   test.each(KINDS)("%s: the branch at the base, checked out in the worktree its rules give it", async (kind) => {
     const repo = makeRepo();
 
-    const { worktree } = await forkCentral(forkOf(kind, repo));
+    const { worktree } = await recordedFork(forkOf(kind, repo));
 
     expect(tipOf(repo, FORK_BRANCH)).toBe(tipOf(repo, "main"));
     expect(worktree === null).toBe(kind === "wave");
@@ -74,11 +75,11 @@ describe("fork", () => {
 
   test.each(KINDS)("%s: an existing branch is refused and stays, an unknown base is not found", async (kind) => {
     const repo = makeRepo();
-    await expectError(forkCentral(forkOf(kind, repo, "missing")), "not_found");
+    await expectError(recordedFork(forkOf(kind, repo, "missing")), "not_found");
     expect(branchExists(repo)).toBe(false);
     git(repo, "branch", FORK_BRANCH);
 
-    await expectError(forkCentral(forkOf(kind, repo)), "refused");
+    await expectError(recordedFork(forkOf(kind, repo)), "refused");
 
     expect(branchExists(repo)).toBe(true);
   });

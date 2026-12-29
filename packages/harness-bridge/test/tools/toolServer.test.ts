@@ -494,6 +494,19 @@ describe("wake", () => {
     expect(injections).toMatchObject([{ text: LONG_TEXT, summary: "one line", react: injectedReact }]);
   });
 
+  test.each([
+    ["bound", true],
+    ["no longer bound", false],
+  ])("a wake with a key is injected with it into the engine's own session of a %s one", async (_case, isBound) => {
+    const { server, engine } = await startServer({ engineSessionOf: async () => engineSession });
+    const engineSession = await createEngineSession(engine, IDLE_CONTEXT_HARNESS.id);
+    const session = "consumer-session" as SessionId;
+    if (isBound) await boundToken(server, ["alpha"], session);
+
+    await server.wake(session, { text: LONG_TEXT, summary: "one line", react: true, key: "message-1" });
+    expect(engine.injectContextCalls).toMatchObject([{ session: engineSession, input: { text: LONG_TEXT, key: "message-1" } }]);
+  });
+
   test("a wake with a text of its own is a steer of that text on a harness without injectContext", async () => {
     const { server, engine } = await startServer();
     const session = await createEngineSession(engine, STEERING_HARNESS.id);

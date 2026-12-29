@@ -9,7 +9,7 @@ import { until } from "../base/base-test-kit.ts";
 import { runCommand } from "../base/run.ts";
 import { isAfterMergeOwed, runAfterMerge } from "./after-merge.ts";
 import { bringUpstreamIn, gatesOnMerge, refreshTarget } from "./upstream.ts";
-import { endedLandHooksOf, landHookEnv, landHooksDir, pushLanded, startLandHook, type LandHook } from "./land-hook.ts";
+import { landHookEnv, landHooksDir, landHooksOf, pushLanded, startLandHook, type LandHook } from "./land-hook.ts";
 import type { GateRequirement } from "./merge.ts";
 import { taskMergeGates } from "./ops.ts";
 
@@ -32,7 +32,7 @@ describe("startLandHook", () => {
     const origin = `session-${crypto.randomUUID()}`;
     const hook: LandHook = { repo, branch: "main", commit: "f".repeat(40), plan: null, origin, commands: [["sh", "-c", `echo ran >> ${ranLog}`]], pushError: null };
     await Promise.all([startLandHook(hook, process.env), startLandHook(hook, process.env)]);
-    await until(async () => (await endedLandHooksOf(origin)).length > 0);
+    await until(async () => (await landHooksOf(origin)).ended.length > 0);
     await startLandHook(hook, process.env);
 
     const declarationsOfRepo = readdirSync(landHooksDir())
@@ -364,9 +364,9 @@ describe("pushLanded", () => {
 
     const push = await pushLanded(repo, "main", commit, config, loneTaskGates(config));
     await startLandHook({ repo, branch: "main", commit, plan: null, origin, commands: config.hooks.after_land, pushError: push?.error ?? null }, process.env);
-    await until(async () => (await endedLandHooksOf(origin)).length > 0);
+    await until(async () => (await landHooksOf(origin)).ended.length > 0);
 
-    const [ended] = await endedLandHooksOf(origin);
+    const [ended] = (await landHooksOf(origin)).ended;
     expect(run(remote, "rev-parse", "main")).toBe(remoteHolds === "landed" ? commit : pushedBefore);
     expect(push === null).toBe(!config.push);
     expect(ended.pushError !== null).toBe(isPushRefused);

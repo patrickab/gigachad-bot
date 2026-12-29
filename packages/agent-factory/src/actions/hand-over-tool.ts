@@ -44,9 +44,7 @@ function handOverTool(contract: AgentContract<unknown>): AgentTool {
   const { name, description, schema } = contract;
   return {
     name,
-    label: name,
     description,
-    promptSnippet: description,
     parameters: schema,
     inOrder: true,
     async listingFor(_role, session) {

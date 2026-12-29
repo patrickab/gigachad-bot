@@ -11,15 +11,13 @@
  * - The agent tool table (`agent-tools.ts`) builds a factory agent's tool from `FACTORY_AGENT_SPAWN_TOOL`,
  *   `describeFactoryAgentSpawnTool` and `spawnForFactoryAgent`; a supervisor's Pi session registers its own
  *   (`pi/spawn-subagent-tool.ts`)
- * - `RETIRED_SCOUT_TOOL` is the tool's form before subagents had types: orchestrator threads of an older release know
- *   only its name and arguments, which `callOfRetiredScout` turns into today's call
  */
-import { obj, oneOf, opt, str } from "harness-bridge/schema";
+import { obj } from "harness-bridge/schema";
 import { present, scoutCard, scoutEndTitle } from "../views/cards.ts";
 import { FINAL_SCOUT_STATES } from "../answers.ts";
 import type { ScoutView } from "../agents/scouts.ts";
 import { FactoryError, isRecord, short } from "../base/util.ts";
-import { CALL_PARAMS, describeSubagentsOrFault, SPAWN_SUBAGENT_TOOL_NAME, SUBAGENT_START_PARAMS, SUBAGENT_TYPES, SUBAGENTS } from "../agents/subagents.ts";
+import { CALL_PARAMS, describeSubagentsOrFault, SPAWN_SUBAGENT_TOOL_NAME, SUBAGENT_START_PARAMS } from "../agents/subagents.ts";
 import { callFactoryToolChild, factoryCall, factoryView } from "./factory-call.ts";
 
 /** The custom message that carries a scout's report to a coder. */
@@ -172,37 +170,12 @@ const { tier: _tier, ...FACTORY_AGENT_PARAMS } = SUBAGENT_START_PARAMS;
 /** The tool of a factory agent: it always waits, and the subagent explores the agent's own folder on its type's tier. */
 export const FACTORY_AGENT_SPAWN_TOOL = {
   name: SPAWN_SUBAGENT_TOOL_NAME,
-  label: "Subagent",
-  promptSnippet: "Give a read-only agent one task and wait for its report",
   parameters: obj(FACTORY_AGENT_PARAMS),
 };
 
 /** Names a faulty definition instead of failing: a thread lists its tools as a whole. */
 export const describeFactoryAgentSpawnTool = (): string =>
   `Give a read-only agent one task in your folder; the call waits for its report, 15 minutes at the latest.\n${describeSubagentsOrFault(CALL_PARAMS)}`;
-
-const { questions, length, writes } = SUBAGENTS.scout.params;
-const RETIRED_SCOUT_PARAMS = { questions, length, writes };
-
-export const RETIRED_SCOUT_TOOL = {
-  name: "scout",
-  label: "Scout",
-  description: "Send a read-only scout into your folder: it answers a concern (and questions); the call waits for its report, 15 minutes at the latest.",
-  promptSnippet: "Ask a read-only scout about the code and wait for its report",
-  parameters: obj({
-    concern: str({ description: "What the scout finds out" }),
-    role: opt(oneOf(SUBAGENT_TYPES, { description: "scout (default) or explainer, which checks and explains what its concern gives it" })),
-    ...RETIRED_SCOUT_PARAMS,
-  }),
-};
-
-/** Today's call for the arguments of the retired `scout` tool; those its type does not take never had an effect and are left out. */
-export function callOfRetiredScout({ concern, role, ...given }: Record<string, unknown>): Record<string, unknown> {
-  const type = SUBAGENT_TYPES.find((name) => name === (role ?? "scout"));
-  const hasNoEffect = (name: string) => type !== undefined && Object.hasOwn(RETIRED_SCOUT_PARAMS, name) && !Object.hasOwn(SUBAGENTS[type].params, name);
-  const params = Object.fromEntries(Object.entries(given).filter(([name]) => !hasNoEffect(name)));
-  return { type: type ?? role, task: concern, params };
-}
 
 // Instead of where its report would arrive: a factory agent cannot read it later.
 const LATE_REPORT = "its report did not arrive in time: go on without it";

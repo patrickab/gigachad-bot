@@ -12,7 +12,8 @@ import { startPlanStore, caseDir, fakeRecord, makeRepo, runnerHolding, spec, TAS
 import { registeredRepo } from "../actions/actions-test-kit.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
-import { ANSWER_VERSIONS, type BrainstormAnswer, type BrainstormGraph, type FactoryTree } from "../answers.ts";
+import { ANSWER_VERSIONS, type BrainstormAnswer, type BrainstormGraph } from "../answers.ts";
+import { sessionTree } from "./view-fixtures.ts";
 import { factoryHome } from "../base/home.ts";
 import { removeTask, taskLockPath, writeTask } from "../task/tasks.ts";
 import * as taskViews from "../task/task-views.ts";
@@ -153,21 +154,22 @@ describe("waves", () => {
     await callAction("brainstorm.call", { repo, record: "question", op: "add", data: { title: "a question", text: "t" } }, { origin: "view-session" });
     const marked = `marked-${crypto.randomUUID()}`;
     await markBrainstormSession(marked, repo);
-    type BrainstormListing = { brainstormRef: unknown; brainstorm: unknown; tree: FactoryTree };
+    type BrainstormListing = { brainstormRef: unknown; brainstorm: unknown };
+    const hasBrainstormRow = async (origin: string) => (await sessionTree(origin)).plans.some((row) => row.kind === "brainstorm");
     const list = async (origin: string, params: object = {}) => (await callAction("waves.list", { origin, ...params }, { cwd: repo })) as BrainstormListing;
     const markedList = await list(marked);
     expect(markedList.brainstorm).toEqual(await callAction("brainstorm.get", { repo }));
-    expect(markedList.tree.plans.some((row) => row.kind === "brainstorm")).toBe(true);
+    expect(await hasBrainstormRow(marked)).toBe(true);
     const { repo: brainstormRepo, store } = markedList.brainstorm as { repo: string; store: string };
     expect(markedList.brainstormRef).toEqual({ repo: brainstormRepo, store });
     const briefList = await list(marked, { brief: true });
     expect(briefList.brainstormRef).toEqual(markedList.brainstormRef);
     expect(briefList.brainstorm).toBeNull();
-    expect(briefList.tree.plans.some((row) => row.kind === "brainstorm")).toBe(false);
-    const unmarkedList = await list(`unmarked-${crypto.randomUUID()}`);
+    const unmarked = `unmarked-${crypto.randomUUID()}`;
+    const unmarkedList = await list(unmarked);
     expect(unmarkedList.brainstormRef).toBeNull();
     expect(unmarkedList.brainstorm).toBeNull();
-    expect(unmarkedList.tree.plans.some((row) => row.kind === "brainstorm")).toBe(false);
+    expect(await hasBrainstormRow(unmarked)).toBe(false);
   });
 
   test("waves.list answers a standalone task from an idea in the brainstorm graph", async () => {

@@ -3,7 +3,7 @@
  * role. Nothing is stored for them: each is read from what exists.
  * - The figures that need session figures (`outputBeforeFirstChange`, `linesPerThousandOutput`, `beforeFirstTask`) are
  *   the table's assembly's (`wave-table.ts`), which calls these
- * - A relay turn changed the plan when it made a `factory` or `contract_write` call, whatever the call did
+ * - A relay turn counts as changed when one of its calls acted (`isActingCall`), else as acknowledged
  * - A rejected task review's finding led to a change when the task's next `task_review` tree differs from its tree in the
  *   finding's file
  */
@@ -15,11 +15,8 @@ import { newFindings } from "../task/findings.ts";
 import type { TaskView } from "../answers.ts";
 import type { ScoutView } from "../agents/scouts.ts";
 import type { FlowTask } from "../agents/wave-flow.ts";
-import { isWavesAddCall, type WaveOrchestrator } from "./orchestrator-session.ts";
+import { isActingCall, isWavesAddCall, type WaveOrchestrator } from "./orchestrator-session.ts";
 import { orchestratorTurnAt, type WaveFile, type WaveFold, type WaveTaskReview } from "./wave-record.ts";
-
-/** The tools whose call in a relay turn counts as changing the plan. */
-const PLAN_CHANGING_TOOLS = ["factory", "contract_write"];
 
 /** Input of every kind plus output. */
 function usageTokens(usage: Usage): number {
@@ -52,7 +49,7 @@ export function orchestratorFigures(wave: Pick<WaveFile, "fold" | "events">, tur
   const addedKeys = new Set(turns.flatMap((turn) => turn.calls.filter(isWavesAddCall).flatMap((call) => (call.arguments.tasks as Record<string, unknown>[]).map((task) => String(task.key)))));
   const cutTasks = wave.fold.tasks.filter((task) => addedKeys.has(task.key));
   const relayTurns = turns.filter((turn) => orchestratorTurnAt(wave.events, turn.began) === "relaying");
-  const changed = relayTurns.filter((turn) => turn.calls.some((call) => PLAN_CHANGING_TOOLS.includes(call.name))).length;
+  const changed = relayTurns.filter((turn) => turn.calls.some(isActingCall)).length;
   return { tasksCut: cutTasks.length, longestChain: longestAfterChain(cutTasks), relays: { changed, acknowledged: relayTurns.length - changed } };
 }
 

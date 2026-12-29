@@ -12,7 +12,7 @@
  */
 import type { CoderFigures, CommandFact, CommandUse, InsightTask, MachineUsage, RoundTrigger, TaskRound, TaskTime } from "../answers.ts";
 import { sumAll, sumKnown } from "../agents/metrics.ts";
-import type { AgentReading, GateFact, LaunchFact, RunFacts, RuntimeSpan } from "../base/run-facts.ts";
+import { readingsByLaunch, type AgentReading, type GateFact, type LaunchFact, type RunFacts, type RuntimeSpan } from "../base/run-facts.ts";
 import type { InsightWave } from "./insights.ts";
 
 const TEST_USES: readonly (CommandUse | null)[] = ["check", "suite", "probe"];
@@ -33,7 +33,7 @@ type FactsIndex = {
   gates: Map<string, GateFact[]>;
   commands: Map<string, CommandFact[]>;
   launches: Map<string, LaunchFact[]>;
-  readings: Map<string, AgentReading[]>;
+  readings: Map<LaunchFact, AgentReading[]>;
 };
 
 export function taskTimesOf(tasks: readonly InsightTask[], waves: readonly InsightWave[], facts: RunFacts): TaskTime[] {
@@ -68,7 +68,7 @@ function indexFacts(facts: RunFacts): FactsIndex {
     gates: Map.groupBy(facts.gates, taskOfFact),
     commands: Map.groupBy(facts.commands, taskOfFact),
     launches: Map.groupBy(facts.launches, (launch) => launch.agent),
-    readings: Map.groupBy(facts.agentReadings, (reading) => reading.session),
+    readings: readingsByLaunch(facts.launches, facts.agentReadings),
   };
 }
 
@@ -87,13 +87,9 @@ function taskFacts(wave: string, task: { key: string; id: string }, agent: strin
   };
 }
 
-/** Each reading belongs to the latest launch of its session at or before it. */
-function measuredLaunches(launches: readonly LaunchFact[], readingsBySession: FactsIndex["readings"]): MeasuredLaunch[] {
-  const ordered = launches.toSorted((first, second) => first.at.localeCompare(second.at));
-  return ordered.map((launch, position) => {
-    const next = ordered.slice(position + 1).find((later) => later.session === launch.session);
-    const span: RoundSpan = { startedAt: launch.at, endedAt: next?.at ?? null };
-    const readings = (readingsBySession.get(launch.session) ?? []).filter((reading) => isWithin(reading.at, span));
+function measuredLaunches(launches: readonly LaunchFact[], readingsOfLaunch: FactsIndex["readings"]): MeasuredLaunch[] {
+  return launches.map((launch) => {
+    const readings = readingsOfLaunch.get(launch) ?? [];
     return { at: launch.at, readings: readings.map(({ at, usage }) => ({ at, cpuMs: cpuMs(usage) })) };
   });
 }

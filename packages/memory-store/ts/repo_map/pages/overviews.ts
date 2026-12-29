@@ -20,10 +20,9 @@ export interface Baseline {
 export interface StoredOverview {
   directory: DirectoryPath;
   version: OverviewVersion;
-  /** The free prose, or the rendering of `parts` made at the write. */
+  /** The rendering of `parts` made at the write. */
   text: string;
-  /** Null for free prose. */
-  parts: OverviewParts | null;
+  parts: OverviewParts;
   author: Author;
   /** ISO 8601 UTC. */
   time: string;
@@ -40,9 +39,9 @@ export interface VersionAppend {
 }
 
 export interface OverviewAppend extends VersionAppend {
+  /** The rendering of `parts`. */
   text: string;
-  /** The parts `text` renders; omitted = free prose. */
-  parts?: OverviewParts;
+  parts: OverviewParts;
 }
 
 /** `current`: the version chosen for the writer's baseline, which is not the base; nothing was stored. */
@@ -51,44 +50,25 @@ export type AppendResult = { ok: true; stored: StoredOverview } | { ok: false; c
 const OVERVIEWS_DIRECTORY = "overviews";
 const ROOT_LOG_NAME = ".root";
 const LOG_EXTENSION = ".jsonl";
-const LEGACY_LOG_FILE = "overviews.jsonl";
 
-const versionFields = {
-  text: text(),
-  author_role: line(),
-  author_id: line(),
-  baseline: text(),
-};
-
-// The two records keep different names, so an id of one log never equals an id of the other
 const directoryOverviewVersion = record("directory-overview", {
   describe: "One version of the overview of the directory the log belongs to",
-  fields: { ...versionFields, parts: json<OverviewParts>({ nullable: true }) },
-});
-
-const legacyOverviewVersion = record("overview", {
-  describe: "One version of the overview of a directory",
-  fields: { directory: line(), ...versionFields },
+  fields: { text: text(), author_role: line(), author_id: line(), baseline: text(), parts: json<OverviewParts>() },
 });
 
 type OverviewItem = Item<typeof directoryOverviewVersion.fields>;
-/** A version of either log; `parts` is absent from legacy versions and from lines stored before parts existed. */
-type VersionItem = Item<typeof versionFields> & { parts?: OverviewParts | null };
 
 function directoryLog(store: ResolvedStore, directory: DirectoryPath): Log<typeof directoryOverviewVersion.fields> {
   const logName = directory === ROOT_DIRECTORY ? ROOT_LOG_NAME : directory;
   return new Log(directoryOverviewVersion, join(store.directory, OVERVIEWS_DIRECTORY, `${logName}${LOG_EXTENSION}`), {});
 }
 
-const legacyLog = (store: ResolvedStore): Log<typeof legacyOverviewVersion.fields> =>
-  new Log(legacyOverviewVersion, join(store.directory, LEGACY_LOG_FILE), {});
-
-function storedOverview(directory: DirectoryPath, item: VersionItem): StoredOverview {
+function storedOverview(directory: DirectoryPath, item: OverviewItem): StoredOverview {
   return {
     directory,
     version: item.id,
     text: item.text,
-    parts: item.parts ?? null,
+    parts: item.parts,
     author: { role: item.author_role, id: item.author_id },
     time: item.at,
     baseline: JSON.parse(item.baseline) as Baseline,
@@ -103,13 +83,10 @@ export async function overviewVersions(
   store: ResolvedStore,
   directories: readonly DirectoryPath[],
 ): Promise<Map<DirectoryPath, StoredOverview[]>> {
-  const legacyItems = inOrderStored(await readStoreLog(legacyLog(store)));
-  const legacyItemsByDirectory = Map.groupBy(legacyItems, (item) => item.directory);
   const versionsByDirectory = new Map<DirectoryPath, StoredOverview[]>();
   // One log after the other: a large tree must not open every log at once.
   for (const directory of directories) {
-    const ownItems = inOrderStored(await readStoreLog(directoryLog(store, directory)));
-    const items: VersionItem[] = [...(legacyItemsByDirectory.get(directory) ?? []), ...ownItems];
+    const items = inOrderStored(await readStoreLog(directoryLog(store, directory)));
     if (items.length > 0) versionsByDirectory.set(directory, items.map((item) => storedOverview(directory, item)));
   }
   return versionsByDirectory;
@@ -125,13 +102,13 @@ export function versionForBaseline(versions: readonly StoredOverview[], baseline
 const itemOf = (action: Action): OverviewItem =>
   ({ ...action.data, id: action.id, seq: action.seq, at: action.at, by: action.by }) as OverviewItem;
 
-/** Append a version with a new text; throws `no_overview` for a base in a directory without any version. */
+/** Append a version with new parts; throws `no_overview` for a base in a directory without any version. */
 export function appendOverview(store: ResolvedStore, { text, parts, ...next }: OverviewAppend): Promise<AppendResult> {
   return appendVersion(store, next, (current) => {
     if (current === undefined && next.base !== null) {
       throw new RepoMapError("no_overview", `directory "${next.directory}" has no overview to base on (base ${next.base})`);
     }
-    return { text, parts: parts ?? null };
+    return { text, parts };
   });
 }
 

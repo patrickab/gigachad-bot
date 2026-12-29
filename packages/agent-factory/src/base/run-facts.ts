@@ -1,13 +1,14 @@
 /**
- * The recorded run facts (contract run-facts): their types and enumerations, the one writer (`recordRunFact`,
- * `storeText`) and the one reader (`readRunFacts`, `readRecentCommands`, `readCommands`, `readPromptText`); also the tool-failure log's record and location,
+ * The recorded run facts (contract run-facts): their types and enumerations, the one writer (`recordRunFact`)
+ * and the one reader (`readRunFacts`, `readRecentCommands`, `readCommands`), with the rules of which launch a reading
+ * belongs to and which agents work on a task; also the tool-failure log's record and location,
  * which `agents/tool-failures.ts` builds on, so a failed write here can land in it.
  * - Store under `<factoryHome()>/run-facts/`, outside every session folder: `waves/<wave>.jsonl` (a wave's facts),
  *   `plans/<plan>.jsonl` (spec inputs), `unscoped.jsonl` (facts of no wave), `sessions/<session>` (the wave of a
- *   session's launch), `texts/<sha256>` (each text once), `machine/` (what commands, agents and the machine cost)
- * - `machine/` holds the kinds `command` and `agent_usage` (`waves/<wave>.jsonl`, `unscoped.jsonl`) and
- *   `machine_sample` (`samples/<UTC day>.jsonl`): the release before throws on a kind it does not know, so after a
- *   rollback it must never meet one in the files it reads
+ *   session's launch), `machine/` (what commands, agents and the machine cost)
+ * - `machine/` (`machineFactsDir`) holds the kinds `command` and `agent_usage` (`waves/<wave>.jsonl`,
+ *   `unscoped.jsonl`) and `machine_sample` (`samples/<UTC day>.jsonl`)
+ * - A launch records the name, kind and size of each part of the agent's first context, not its text
  * - Every fact is stamped with the machine it was written on; a line without `machine` reads as unknown
  * - Session-keyed facts (`launch_parts`, `prices`, `context_change`, `agent_usage`) go to the wave of the session's recorded launch,
  *   so a `{ wave }` read parses one wave file and one plan file; a session not launched yet goes to `unscoped.jsonl`
@@ -15,7 +16,6 @@
  * - Append only: one line is one `appendFile` call with O_APPEND, so concurrent processes never interleave a line
  * - Writes never throw: a failure becomes a tool failure of the factory (`by` "factory") and the caller goes on
  */
-import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, appendFile, stat } from "node:fs/promises";
 import { hostname } from "node:os";
 import { dirname, join } from "node:path";
@@ -31,7 +31,8 @@ export type SpanKind = "agent" | "slot_wait" | "review_wait" | "answer_wait" | "
 /** `machine`: `machineName` where the fact was written; absent: unknown, recorded before machines were named. */
 type OnMachine = { machine?: string };
 
-export type PromptPart = { name: string; kind: ContextPartKind; hash: string; chars: number };
+/** A part of an agent's first context: what it is and its size. */
+export type PromptPart = { name: string; kind: ContextPartKind; chars: number };
 export type TokenPrices = { input: number; output: number; cacheRead: number; cacheWrite: number };
 
 export type LaunchFact = OnMachine & {
@@ -110,8 +111,7 @@ export type PlanSpecInputs = OnMachine & {
   specifications: { id: string; requirements: number; textChars: number; estimate: string | null }[];
 };
 
-export type MergeFact = OnMachine & { at: string; wave: string | null; plan: string | null; task: string; taskId: string; commit: string; files: { path: string; added: number | null; removed: number | null }[] };
-export type WaveFact = OnMachine & { at: string; wave: string; plan: string | null; repo: string; base: string; factoryYaml: string | null };
+export type WaveFact = OnMachine & { at: string; wave: string; plan: string | null; repo: string; base: string };
 export type ContextChange = OnMachine & { at: string; session: string; tool: string; beforeTokens: number | null; afterTokens: number | null };
 
 export type RunFacts = {
@@ -121,7 +121,6 @@ export type RunFacts = {
   gates: GateFact[];
   providerEvents: ProviderEvent[];
   specInputs: PlanSpecInputs[];
-  merges: MergeFact[];
   waves: WaveFact[];
   contextChanges: ContextChange[];
   /** In the order recorded. */
@@ -137,20 +136,17 @@ export type RunFacts = {
 /** ISO times; `from` belongs to it, `to` does not. */
 export type TimeWindow = { from: string; to: string };
 
-/** A part of an agent's first context as its writer has it; the store keeps its text once by hash. */
-export type PromptPartInput = { name: string; kind: ContextPartKind; text: string };
-type LaunchParts = { session: string; at: string; parts: PromptPartInput[] };
+type LaunchParts = { session: string; at: string; parts: PromptPart[] };
 type SessionPrices = { session: string; at: string; prices: TokenPrices };
 
 /** One fact to record; `fact` names its kind (the facts' own `kind` fields are taken), `machine` defaults to this one. */
 export type RunFactInput = OnMachine & (
-  | ({ fact: "launch" } & Omit<LaunchFact, "chars" | "parts" | "prices" | "usage"> & { parts: PromptPartInput[] })
+  | ({ fact: "launch" } & Omit<LaunchFact, "chars" | "prices" | "usage">)
   | ({ fact: "launch_parts" } & LaunchParts)
   | ({ fact: "prices" } & SessionPrices)
   | ({ fact: "span" } & RuntimeSpan)
   | ({ fact: "gate" } & GateFact)
   | ({ fact: "provider_event" } & ProviderEvent)
-  | ({ fact: "merge" } & MergeFact)
   | ({ fact: "wave" } & WaveFact)
   | ({ fact: "spec_inputs" } & PlanSpecInputs)
   | ({ fact: "context_change" } & ContextChange)
@@ -161,21 +157,13 @@ export type RunFactInput = OnMachine & (
   | ({ fact: "machine_sample" } & Omit<MachineSample, "machine">)
 );
 
-/** A fact as one stored line: part texts replaced by their hashes. */
-type StoredLaunch = { fact: "launch" } & Omit<LaunchFact, "chars" | "prices" | "usage">;
-type StoredFact =
-  | StoredLaunch
-  | ({ fact: "launch_parts"; session: string; at: string; parts: PromptPart[] })
-  | Exclude<RunFactInput, { fact: "launch" | "launch_parts" }>;
-
 const factsDir = () => join(factoryHome(), "run-facts");
-const machineDir = () => join(factsDir(), "machine");
-const samplesDir = () => join(machineDir(), "samples");
-/** The file in `dir` (`factsDir` or `machineDir`) of the wave's facts, or with null of the facts of no wave. */
+export const machineFactsDir = () => join(factsDir(), "machine");
+const samplesDir = () => join(machineFactsDir(), "samples");
+/** The file in `dir` (`factsDir` or `machineFactsDir`) of the wave's facts, or with null of the facts of no wave. */
 const scopeFile = (dir: string, wave: string | null) => (wave === null ? join(dir, "unscoped.jsonl") : join(dir, "waves", `${wave}.jsonl`));
 const planFile = (plan: string) => join(factsDir(), "plans", `${plan}.jsonl`);
 const sessionWaveFile = (session: string) => join(factsDir(), "sessions", session);
-const textFile = (hash: string) => join(factsDir(), "texts", hash);
 const utcDay = (at: string) => new Date(at).toISOString().slice(0, "YYYY-MM-DD".length);
 
 /** The name of this machine on every fact it writes. */
@@ -211,40 +199,39 @@ async function logFailedWrite(action: string, error: unknown): Promise<void> {
   }
 }
 
+// Rules over the facts
+
+/** Whether an agent of `role` works on one task. */
+export function isTaskRole(role: string): boolean {
+  return TASK_ROLES.some((taskRole) => taskRole === role);
+}
+
+/** The task a coder's or documenter's handle (`<role>:<task id>`) names; null for any other agent. */
+export function handleTask({ agent, role }: Pick<LaunchFact, "agent" | "role">): string | null {
+  return isTaskRole(role) ? agent.slice(`${role}:`.length) : null;
+}
+
+const byAt = <T extends { at: string }>(first: T, second: T) => first.at.localeCompare(second.at);
+const bySession = (launches: readonly LaunchFact[]) => Map.groupBy(launches.toSorted(byAt), (launch) => launch.session);
+
+/** The latest launch of `session` at or before `at`. */
+function launchAt(launchesBySession: Map<string, LaunchFact[]>, session: string, at: string): LaunchFact | undefined {
+  return (launchesBySession.get(session) ?? []).findLast((launch) => launch.at <= at);
+}
+
+/** Each launch's readings, oldest first: a reading belongs to the latest launch of its session at or before it. */
+export function readingsByLaunch(launches: readonly LaunchFact[], readings: readonly AgentReading[]): Map<LaunchFact, AgentReading[]> {
+  const launchesBySession = bySession(launches);
+  const joined = Map.groupBy(readings.toSorted(byAt), (reading) => launchAt(launchesBySession, reading.session, reading.at));
+  joined.delete(undefined);
+  return joined as Map<LaunchFact, AgentReading[]>;
+}
+
 // Writing
 
 async function appendLine(file: string, value: unknown): Promise<void> {
   await mkdir(dirname(file), { recursive: true });
   await appendFile(file, `${JSON.stringify(value)}\n`);
-}
-
-const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
-
-async function writeText(value: string): Promise<string> {
-  const hash = sha256(value);
-  const file = textFile(hash);
-  if ((await ifMissing(readFile(file, "utf8"), null)) !== null) return hash;
-  await mkdir(dirname(file), { recursive: true });
-  await writeAtomic(file, value);
-  return hash;
-}
-
-/** Stores `value` once per sha256 hash and answers the hash; a failed write is logged, the hash still answered. */
-export async function storeText(value: string): Promise<string> {
-  try {
-    return await writeText(value);
-  } catch (error) {
-    await logFailedWrite("storeText", error);
-    return sha256(value);
-  }
-}
-
-export async function readPromptText(hash: string): Promise<string | null> {
-  return ifMissing(readFile(textFile(hash), "utf8"), null);
-}
-
-async function storedParts(parts: PromptPartInput[]): Promise<PromptPart[]> {
-  return Promise.all(parts.map(async (part) => ({ name: part.name, kind: part.kind, hash: await writeText(part.text), chars: part.text.length })));
 }
 
 /** The wave of the session's recorded launch; null: launched for no wave, or not yet. */
@@ -254,36 +241,32 @@ async function sessionWave(session: string): Promise<string | null> {
 
 /** Whom the last recorded launch of `session` works for, its task by id; null: no factory agent. */
 export async function launchedSubject(session: string): Promise<UsageSubject | null> {
-  const facts = await readJsonl<StoredFact>(scopeFile(factsDir(), await sessionWave(session)));
+  const facts = await readJsonl<RunFactInput>(scopeFile(factsDir(), await sessionWave(session)));
   const launches = facts.filter((stored) => stored.fact === "launch");
   const launch = launches.findLast((stored) => stored.session === session);
   if (launch === undefined) return null;
-  const { wave, plan, agent, role } = launch;
-  const isTaskAgent = TASK_ROLES.some((taskRole) => taskRole === role);
-  return { wave, plan, task: isTaskAgent ? agent.slice(`${role}:`.length) : null, agent };
+  const { wave, plan, agent } = launch;
+  return { wave, plan, task: handleTask(launch), agent };
 }
 
 async function storeFact(input: RunFactInput): Promise<void> {
   switch (input.fact) {
-    case "launch": {
-      const stored: StoredLaunch = { ...input, parts: await storedParts(input.parts) };
+    case "launch":
       if (input.wave !== null) {
         await mkdir(dirname(sessionWaveFile(input.session)), { recursive: true });
         await writeAtomic(sessionWaveFile(input.session), input.wave);
       }
-      return appendLine(scopeFile(factsDir(), input.wave), stored);
-    }
+      return appendLine(scopeFile(factsDir(), input.wave), input);
     case "launch_parts":
-      return appendLine(scopeFile(factsDir(), await sessionWave(input.session)), { ...input, parts: await storedParts(input.parts) });
     case "prices":
     case "context_change":
       return appendLine(scopeFile(factsDir(), await sessionWave(input.session)), input);
     case "spec_inputs":
       return appendLine(planFile(input.plan), input);
     case "command":
-      return appendLine(scopeFile(machineDir(), input.wave), input);
+      return appendLine(scopeFile(machineFactsDir(), input.wave), input);
     case "agent_usage":
-      return appendLine(scopeFile(machineDir(), await sessionWave(input.session)), input);
+      return appendLine(scopeFile(machineFactsDir(), await sessionWave(input.session)), input);
     case "machine_sample":
       return appendLine(join(samplesDir(), `${utcDay(input.at)}.jsonl`), input);
     default:
@@ -302,10 +285,10 @@ export async function recordRunFact(input: RunFactInput): Promise<void> {
 
 // Reading
 
-async function readDirLines(dir: string): Promise<StoredFact[]> {
+async function readDirLines(dir: string): Promise<RunFactInput[]> {
   // recursive: plan ids contain a slash, so their files sit in subfolders
   const names = (await ifMissing(readdir(dir, { recursive: true }), [] as string[])).filter((name) => name.endsWith(".jsonl")).sort();
-  const files = await Promise.all(names.map((name) => readJsonl<StoredFact>(join(dir, name))));
+  const files = await Promise.all(names.map((name) => readJsonl<RunFactInput>(join(dir, name))));
   return files.flat();
 }
 
@@ -315,23 +298,17 @@ function charsByKind(parts: PromptPart[]): Record<ContextPartKind, number> {
   return chars;
 }
 
-/** The latest launch of `session` at or before `at`. */
-function launchAt(launchesBySession: Map<string, LaunchFact[]>, session: string, at: string): LaunchFact | undefined {
-  return (launchesBySession.get(session) ?? []).filter((launch) => launch.at <= at).at(-1);
-}
-
-function foldFacts(lines: StoredFact[]): RunFacts {
-  const facts: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [] };
-  const sessionAdditions: (({ fact: "launch_parts"; session: string; at: string; parts: PromptPart[] }) | ({ fact: "prices" } & SessionPrices))[] = [];
+function foldFacts(lines: RunFactInput[]): RunFacts {
+  const facts: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [] };
+  const sessionAdditions: (({ fact: "launch_parts" } & LaunchParts) | ({ fact: "prices" } & SessionPrices))[] = [];
   for (const stored of lines) {
     const { fact: kind, ...fact } = stored;
     switch (stored.fact) {
-      case "launch": facts.launches.push({ ...(fact as Omit<StoredLaunch, "fact">), parts: [...stored.parts], prices: null, usage: null, chars: charsByKind([]) }); break;
+      case "launch": facts.launches.push({ ...(fact as Omit<LaunchFact, "chars" | "prices" | "usage">), parts: [...stored.parts], prices: null, usage: null, chars: charsByKind([]) }); break;
       case "launch_parts": case "prices": sessionAdditions.push(stored); break;
       case "span": facts.spans.push(fact as RuntimeSpan); break;
       case "gate": facts.gates.push(fact as GateFact); break;
       case "provider_event": facts.providerEvents.push(fact as ProviderEvent); break;
-      case "merge": facts.merges.push(fact as MergeFact); break;
       case "wave": facts.waves.push(fact as WaveFact); break;
       case "spec_inputs": facts.specInputs.push(fact as PlanSpecInputs); break;
       case "context_change": facts.contextChanges.push(fact as ContextChange); break;
@@ -340,33 +317,30 @@ function foldFacts(lines: StoredFact[]): RunFacts {
       case "command": facts.commands.push(fact as CommandFact); break;
       case "agent_usage": facts.agentReadings.push(fact as AgentReading); break;
       case "machine_sample": facts.machineSamples.push(fact as MachineSample); break;
-      // A kind of a newer release, read after a rollback.
+      // A kind no longer recorded (`merge`), or one of a newer release read after a rollback.
       default: break;
     }
   }
-  const byAt = <T extends { at: string }>(a: T, b: T) => a.at.localeCompare(b.at);
-  const launchesBySession = Map.groupBy([...facts.launches].sort(byAt), (launch) => launch.session);
+  const launchesBySession = bySession(facts.launches);
   for (const addition of sessionAdditions.sort(byAt)) {
     const launch = launchAt(launchesBySession, addition.session, addition.at);
     if (launch === undefined) continue;
     if (addition.fact === "prices") launch.prices = addition.prices;
     else launch.parts.push(...addition.parts);
   }
-  for (const reading of facts.agentReadings.sort(byAt)) {
-    const launch = launchAt(launchesBySession, reading.session, reading.at);
-    if (launch !== undefined) launch.usage = reading.usage;
-  }
+  facts.agentReadings.sort(byAt);
+  for (const [launch, readings] of readingsByLaunch(facts.launches, facts.agentReadings)) launch.usage = readings.at(-1)!.usage;
   for (const launch of facts.launches) launch.chars = charsByKind(launch.parts);
   facts.coveredWaves = facts.waves.map((wave) => wave.wave);
   return facts;
 }
 
 /** The machine samples of `window`, from the day files it touches. */
-async function readSamples(window: TimeWindow): Promise<StoredFact[]> {
+async function readSamples(window: TimeWindow): Promise<RunFactInput[]> {
   const [firstDay, lastDay] = [utcDay(window.from), utcDay(window.to)];
   const days = (await ifMissing(readdir(samplesDir()), [] as string[])).map((name) => name.replace(/\.jsonl$/, "")).sort();
   const touchedDays = days.filter((day) => day >= firstDay && day <= lastDay);
-  const lines = await Promise.all(touchedDays.map((day) => readJsonl<StoredFact>(join(samplesDir(), `${day}.jsonl`))));
+  const lines = await Promise.all(touchedDays.map((day) => readJsonl<RunFactInput>(join(samplesDir(), `${day}.jsonl`))));
   const [fromMs, toMs] = [Date.parse(window.from), Date.parse(window.to)];
   return lines.flat().filter((sample) => sample.fact === "machine_sample" && Date.parse(sample.at) >= fromMs && Date.parse(sample.at) < toMs);
 }
@@ -376,24 +350,24 @@ const RECENT_TAIL_BYTES = 2 * 1024 * 1024;
 
 /** The commands of all scopes that ended since `sinceMs`, read only from the ends of the files written since then. */
 export async function readRecentCommands(sinceMs: number): Promise<CommandFact[]> {
-  const waveFiles = await ifMissing(readdir(join(machineDir(), "waves")), [] as string[]);
-  const paths = [scopeFile(machineDir(), null), ...waveFiles.map((name) => join(machineDir(), "waves", name))];
+  const waveFiles = await ifMissing(readdir(join(machineFactsDir(), "waves")), [] as string[]);
+  const paths = [scopeFile(machineFactsDir(), null), ...waveFiles.map((name) => join(machineFactsDir(), "waves", name))];
   const lines = await Promise.all(paths.map((path) => readRecentLines(path, sinceMs)));
   return foldFacts(lines.flat()).commands.filter((command) => Date.parse(command.endedAt) >= sinceMs);
 }
 
 /** The recorded commands of wave `wave`, null: of the work outside waves. Empty without a record. */
 export async function readCommands(wave: string | null): Promise<CommandFact[]> {
-  return foldFacts(await readRecentLines(scopeFile(machineDir(), wave), 0)).commands;
+  return foldFacts(await readRecentLines(scopeFile(machineFactsDir(), wave), 0)).commands;
 }
 
 /** The facts at the end of the file at `path`; none when it was last written before `sinceMs`. */
-async function readRecentLines(path: string, sinceMs: number): Promise<StoredFact[]> {
+async function readRecentLines(path: string, sinceMs: number): Promise<RunFactInput[]> {
   const file = await ifMissing(stat(path), null);
   if (file === null || file.mtimeMs < sinceMs) return [];
   // A line the cut tears is skipped by `jsonLines`.
   const tail = Bun.file(path).slice(Math.max(0, file.size - RECENT_TAIL_BYTES));
-  return jsonLines<StoredFact>(await tail.text());
+  return jsonLines<RunFactInput>(await tail.text());
 }
 
 /**
@@ -407,14 +381,14 @@ export async function readRunFacts(scope: { wave: string } | "all", options: { s
     const lines = await Promise.all([
       readDirLines(join(factsDir(), "waves")),
       readDirLines(join(factsDir(), "plans")),
-      readJsonl<StoredFact>(scopeFile(factsDir(), null)),
-      readDirLines(join(machineDir(), "waves")),
-      readJsonl<StoredFact>(scopeFile(machineDir(), null)),
+      readJsonl<RunFactInput>(scopeFile(factsDir(), null)),
+      readDirLines(join(machineFactsDir(), "waves")),
+      readJsonl<RunFactInput>(scopeFile(machineFactsDir(), null)),
     ]);
     return foldFacts([...lines.flat(), ...samples]);
   }
-  const [waveLines, machineLines] = await Promise.all([factsDir(), machineDir()].map((dir) => readJsonl<StoredFact>(scopeFile(dir, scope.wave))));
+  const [waveLines, machineLines] = await Promise.all([factsDir(), machineFactsDir()].map((dir) => readJsonl<RunFactInput>(scopeFile(dir, scope.wave))));
   const plan = waveLines.find((stored) => stored.fact === "wave")?.plan ?? null;
-  const planLines = plan === null ? [] : await readJsonl<StoredFact>(planFile(plan));
+  const planLines = plan === null ? [] : await readJsonl<RunFactInput>(planFile(plan));
   return foldFacts([...waveLines, ...planLines, ...machineLines, ...samples]);
 }

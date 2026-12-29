@@ -5,12 +5,10 @@
  * - Tasks and rounds count as `insights.ts` does: tasks that left `pending`, rounds 1 + the coder's or documenter's later rounds
  * - Pure: the shell (`insights.ts`) reads the waves and facts
  */
-import type { AgentType, SpecificationOutcome } from "../answers.ts";
+import type { SpecificationOutcome } from "../answers.ts";
 import { sumKnown } from "../agents/metrics.ts";
-import type { PlanSpecInputs, RunFacts } from "../base/run-facts.ts";
+import { isTaskRole, type PlanSpecInputs, type RunFacts } from "../base/run-facts.ts";
 import type { InsightWave } from "./insights.ts";
-
-const TASK_ROLES_WITH_ROUNDS: readonly AgentType[] = ["coder", "documenter"];
 
 /** One outcome per (plan, specification) served by `waves`, in the order of first appearance. */
 export function specificationsOf(waves: readonly InsightWave[], facts: RunFacts): SpecificationOutcome[] {
@@ -43,7 +41,7 @@ function inputsOf(plan: string, id: string, specInputs: readonly PlanSpecInputs[
 
 /** The task's rounds from its coder or documenter row; 0 without one. */
 export function roundsOf(wave: InsightWave, taskId: string): number {
-  const agentRun = wave.runs.find((run) => run.task === taskId && TASK_ROLES_WITH_ROUNDS.includes(run.type));
+  const agentRun = wave.runs.find((run) => run.task === taskId && isTaskRole(run.type));
   const agentRow = wave.table.rows.find((row) => row.id === agentRun?.id);
   return agentRow === undefined ? 0 : 1 + (agentRow.coder?.rounds.length ?? 0);
 }

@@ -140,14 +140,10 @@ function overviewBlocks(view: FullDirectoryView): string[][] {
   const { overview } = view.full;
   if (overview === null) return [[UNEXPLORED_MARKER]];
   const { summary, description, boundaries, whereToChange } = overview.parts;
-  // The view's one line of free prose is its first paragraph, which the whole text already holds
-  const isFreeProse = summary === null;
-  const oneLineBlock = isFreeProse || view.summary === null ? [] : [[view.summary]];
-  const isDescriptionShown = isFreeProse ? description.trim() !== "" : descriptionAdds(description, view.summary);
-  const descriptionBlock = isDescriptionShown ? [[description]] : [];
+  const descriptionBlock = descriptionAdds(description, summary) ? [[description]] : [];
   const boundariesBlock = boundaries.length === 0 ? [] : [["## Boundaries", "", ...boundaries.map((line) => `- ${line}`)]];
   const whereToChangeBlock = whereToChange.length === 0 ? [] : [["## Where to change", "", ...whereToChange.map((row) => `- ${changeRowLine(row)}`)]];
-  return [...oneLineBlock, ...descriptionBlock, ...boundariesBlock, ...whereToChangeBlock];
+  return [[summary], ...descriptionBlock, ...boundariesBlock, ...whereToChangeBlock];
 }
 
 /** Differences in case, whitespace and trailing punctuation add nothing. */

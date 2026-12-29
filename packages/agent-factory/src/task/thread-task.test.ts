@@ -46,7 +46,7 @@ import { HAND_OVER_ASK_TYPE } from "./coder-hand-over.ts";
 import { liveRunners, taskInboxPath } from "./launch.ts";
 import { OUTPUT_LIMIT_REASON, OUTPUT_REPORT_TYPE, OUTPUT_STOP_TYPE, outputStopRefusal } from "./output-limits.ts";
 import { runTaskCommand } from "./runner.ts";
-import { lastFactoryState, readInboxOffset } from "./session-inbox.ts";
+import { lastFactoryState } from "./session-inbox.ts";
 import { followUpMessages, rebuild } from "./state.ts";
 import { sessionSummary } from "./task-views.ts";
 import { listTasks, readTask, signalTaskChanged, taskChangedPath, tasksDir, type TaskRecord, writeTask } from "./tasks.ts";
@@ -875,39 +875,6 @@ describe("the messages of the coder's pool", () => {
       await answer(seat, question!.id, "THIS-WAY");
       await run(record, MESSAGES_COMMAND);
       expect([await readCount(record, "PLAIN"), await readCount(record, "THIS-WAY"), await isAllConfirmed(seat)]).toEqual([1, 1, true]);
-    },
-    ENGINE_TEST_TIMEOUT_MS,
-  );
-
-  test(
-    "an older release's runner argument and inbox line with sender lines are posted into the pool and read once, the line's offset stored after its post",
-    async () => {
-      const { record, seat } = await pausedTask();
-      const inboxPath = taskInboxPath(record.id);
-      appendFileSync(inboxPath, `${JSON.stringify({ text: "From the supervisor:\nOLDER-LINE" })}\n`);
-      const isLineTakenOver = async () => (await readInboxOffset(inboxPath)) === statSync(inboxPath).size;
-      // The resumed run stays open until the line has reached the coder: one that waits at the merge gets a round of its own.
-      const heldBy = join(caseDir, "older-release-released");
-      const resumed = fakePiPrompt(streamedText(["one ", "two"], { pauseMs: 0, heldBy }), reply("read"));
-      const offsetsAtPost: number[] = [];
-      const say = messageClient.say;
-      const posted = spyOn(messageClient, "say").mockImplementation(async (message) => {
-        offsetsAtPost.push(await readInboxOffset(inboxPath));
-        return say(message);
-      });
-      try {
-        const running = run(record, `From your orchestrator:\nOLDER-ARGUMENT ${resumed}`);
-        await until(isLineTakenOver, STATE_WAIT_MS);
-        writeFileSync(heldBy, "");
-        expect(await running).toBe(0);
-      } finally {
-        posted.mockRestore();
-      }
-
-      expect(offsetsAtPost).toEqual([0, 0]);
-      expect(await isLineTakenOver()).toBe(true);
-      expect(await snapshotOf(record)).toMatchObject({ state: "done", round: 1 });
-      expect([await readCount(record, "OLDER-ARGUMENT"), await readCount(record, "OLDER-LINE"), await isAllConfirmed(seat)]).toEqual([1, 1, true]);
     },
     ENGINE_TEST_TIMEOUT_MS,
   );

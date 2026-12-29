@@ -34,7 +34,7 @@ import {
   type StoreOptions,
 } from "memory-store/repo-map";
 import type { MapAgentView, MapPartKind, MapViewPart, MapViewRole } from "../answers.ts";
-import { CHARS_PER_TOKEN } from "./agent-contexts.ts";
+import { estimatedTokens } from "./agent-contexts.ts";
 import type { AgentRole } from "./agent-roles.ts";
 import type { ContextInput } from "./context-launcher.ts";
 import { directoryOverviewState, type MapUse, type OverviewState } from "./map-use.ts";
@@ -142,7 +142,7 @@ async function taskDirectoriesMap(
 }
 
 function mapViewPart(name: string, path: DirectoryPath, kind: MapPartKind, text: string): MapViewPart {
-  return { name, path, kind, chars: text.length, tokens: Math.ceil(text.length / CHARS_PER_TOKEN), text };
+  return { name, path, kind, chars: text.length, tokens: estimatedTokens(text), text };
 }
 
 const tokensOf = (parts: readonly MapViewPart[]): number => parts.reduce((sum, part) => sum + part.tokens, 0);

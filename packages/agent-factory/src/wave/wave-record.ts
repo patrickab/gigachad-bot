@@ -122,7 +122,7 @@ export type WaveTaskPass = { at: string; key: string; taskId: string; round: num
 /**
  * Bringing the target or a source (`from`) in conflicted: the task `key` resolves it, whose worktree holds the wave's
  * central branch `head` with the commit `onto` merged in and the markers left (`wave-fixes.ts`). `files`: the conflicting
- * paths. Without `from` an earlier release wrote it: the target's tip, onto which its task's start moves the central branch.
+ * paths. `from` is missing in logs of finished waves of earlier releases: the target.
  */
 export type WaveConflict = { at: string; phase: "review" | "merge" | "sync"; key: string; head: string; onto: string; files: string[]; from?: SyncConflict["from"] };
 
@@ -145,7 +145,7 @@ export type WaveEvent =
    * with the stage `building`, the wave came to stand still by this cause; `detail` says its reason and what helps.
    */
   | { at: string; kind: "stage"; stage: WaveStage; reason: WaveReason | null; detail?: string; built?: true; standstill?: StandstillCause }
-  /** A queued wave starts: its central branch is on `base`, the target's tip (off the target: a stack commit of an earlier release), it builds. */
+  /** A queued wave starts: its central branch is on `base`, the target's tip, it builds. */
   | { at: string; kind: "start"; base: string }
   /** `waves.retry` moved the central branch to the target's tip `base` and proved it again: `proof` absent when that tip is known green. */
   | { at: string; kind: "proof"; base: string; proof?: string }
@@ -183,16 +183,17 @@ export type WaveEvent =
    * `tasks.update` (with `key`, a pending task) or `waves.update` (without): the fields given replace the task's spec or
    * the wave's title and request; `goal` (without `key`): the new goal of an orchestrated wave, whole. `after` without `key`:
    * the ids of the waves it waits for from now on (it is queued again). `specifications` without `key`: the specification ids the wave serves from now on.
-   * `message` (with `key`): a `tasks.message` to the pending task, its sender line in, queued until it starts;
-   * `delivered` (with `key`): its first that many queued messages were handed to its session (`startWaveTasks`).
+   * Only in logs from before the message pools: `message` (with `key`), a `tasks.message` to the pending task, its sender
+   * line in, queued until it starts; `delivered` (with `key`), its first that many queued messages were handed over.
    */
   | ({ at: string; kind: "update"; key?: string; title?: string; request?: string; goal?: string; specifications?: string[]; after?: string[]; files?: string[]; model?: Tier; review?: boolean; message?: string; delivered?: number } & Partial<StructuredBody>)
-  /** The supervisor's word to the wave's orchestrator, answering its question or unasked, as earlier releases stored it; now a pool message (`wave-message.ts`). `message`: the id of the pool message handed over as this event (`older-messages.ts`). */
-  | { at: string; kind: "message"; text: string; message?: string }
+  /** The supervisor's word to the wave's orchestrator, answering its question or unasked: only in logs from before the message pools. No turn or notice is given it. */
+  | { at: string; kind: "message"; text: string }
   /** The orchestrator's question of the pool message `question` was answered or returned; null: its open question without an id (`wave-questions.ts`). */
   | { at: string; kind: "answered"; question: string | null }
   /**
-   * A turn of the orchestrator on the wave was given `count` messages it had not been told, `contracts` contract events
+   * A turn of the orchestrator on the wave was given `count` `message` events (now 0, which other releases still sum up),
+   * `contracts` contract events
    * and the handoffs of the coders who finished `handoffs` (their task keys), `syncs` messages of the central branch's syncs and the reports `stuckTests`
    * (`stuckTestKey`) of tests a coder repeats (absent: none). `messages`: the ids of the pool messages it was given;
    * `answers`: how many `answered` events without an id the log held as it began. `standstill`: the `since` of the
@@ -309,7 +310,7 @@ export type FoldedTask = {
   dropped?: boolean;
   /** The runner launches it (a `launch` event), its `task` event has not come yet. */
   launching?: boolean;
-  /** Messages sent it before it started, not yet delivered, oldest first; absent: none. */
+  /** `message` updates not `delivered`, oldest first; absent: none. Nothing acts on them any more. */
   messages?: string[];
 } & TaskBody;
 
@@ -373,7 +374,7 @@ export interface WaveFold extends WaveDeclaration {
 }
 
 /** The wave's central branch as the shared code of `central-worktree/` takes it. */
-export const waveCentral = ({ id, repo, branch, target, base }: WaveDeclaration): CentralBranch => ({ kind: "wave", id, repo, branch, target, worktree: null, rules: RULES.wave, sources: [], startedOn: base });
+export const waveCentral = ({ id, repo, branch, target }: WaveDeclaration): CentralBranch => ({ kind: "wave", id, repo, branch, target, worktree: null, rules: RULES.wave, sources: [] });
 
 /** A minors task of the wave: its key, the ids of the plan's points it was given, whether it is the wave's closing one. */
 export type WaveMinorsTask = { key: string; points: string[]; closing: boolean };
@@ -617,21 +618,6 @@ export function orchestratorTurnAt(events: readonly WaveEvent[], at: string): Or
   const time = Date.parse(at);
   const launch = events.findLast((event) => event.kind === "orchestrator_launch" && Date.parse(event.at) <= time);
   return launch?.kind === "orchestrator_launch" ? (launch.turn ?? null) : null;
-}
-
-/** The supervisor's messages no turn of the orchestrator was told yet, each with the orchestrator's question it answers (null: none). */
-export function untoldMessages(events: readonly WaveEvent[]): { at: string; text: string; question: string | null }[] {
-  const messages: { at: string; text: string; question: string | null }[] = [];
-  let told = 0;
-  let question: string | null = null;
-  for (const event of events) {
-    if (event.kind === "note" && event.by === "orchestrator" && event.taskId === null) question = event.text;
-    if (event.kind === "told") told += event.count;
-    if (event.kind !== "message") continue;
-    messages.push({ at: event.at, text: event.text, question });
-    question = null;
-  }
-  return messages.slice(told);
 }
 
 /**

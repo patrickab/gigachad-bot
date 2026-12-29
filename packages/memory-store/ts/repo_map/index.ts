@@ -1,6 +1,6 @@
 /** The public entry of repo-map: read, write and render a repository's map. */
 export { confirmOverview, writeOverview } from "./pages/page.ts";
-export { readNote, noteStates } from "./notes/read.ts";
+export { readNote, noteStates, readHeaders } from "./notes/read.ts";
 export { writeNote, writeNotes, confirmNotes } from "./notes/write.ts";
 export { readDirectories, readRepository, type DirectoriesRead } from "./notes/snapshot.ts";
 export {

@@ -2,7 +2,7 @@
 // Types of the factory release are imported as types only, so the bundle carries none of it.
 
 import type {
-  AgentRow, FactoryTree as FactoryTreeAnswer, OrchestratorView, PlanAnswer, Roles, SettingsSource, State, Tier,
+  AgentRow, OrchestratorView, PlanAnswer, Roles, SettingsSource, State, Tier,
   Promotion, RoundTrigger, TaskListRow, ReleaseStatus, ResolvedSettings, ScoutView, Settings, StoredSettings, TaskActionName,
   TaskView, TimelineData, TimelineEntry, TimelineKind, Usage, WaveListRow, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer, WavesListParts,
 } from "agent-factory/answers"
@@ -148,26 +148,17 @@ export type FactoryWaveReview = WaveReview
 /** Tasks on one branch, reviewed and merged as a whole. */
 export type FactoryWave = WaveView
 
-/**
- * The factory tree, grouped by the factory.
- *
- * - `now`: work at it or waiting for a ruling, what needs the supervisor first; empty: the factory is idle
- * - `plans`: the brainstorm row, then each open plan with its architect, scouts and waves
- * - `history`: closed rows, newest end first
- */
-export type FactoryTree = FactoryTreeAnswer
-
 /** A row of the agents table; `agent` is null before a launch is recorded. */
 export type FactoryAgentRow = AgentRow
 export type FactoryScout = ScoutView
 /** A wave's orchestrator; `wave`, its wave's id, is its key. */
 export type FactoryOrchestrator = OrchestratorView
 /** `waves.list`; `brainstorm` is null outside a factory session. */
-export type FactoryWaveList = Omit<WavesListAnswer, "workspaces">
+export type FactoryWaveList = Omit<WavesListAnswer, "workspaces" | "unknown">
 /** A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. */
 export type FactoryWaveRow = Required<WaveListRow>
 /** `waves.list` read with `parts`: only the parts asked for are there. */
-export type FactoryWaveListParts = Pick<FactoryWaveList, "version"> & Partial<Omit<FactoryWaveList, "version"> & Pick<WavesListParts, "activeAgents" | "cost"> & { waveRows: FactoryWaveRow[] }>
+export type FactoryWaveListParts = Pick<FactoryWaveList, "version"> & Partial<Omit<FactoryWaveList, "version"> & Pick<WavesListParts, "unknown" | "activeAgents" | "cost"> & { waveRows: FactoryWaveRow[] }>
 
 export type FactoryWaveTaskReview = FactoryWaveReview & { key: string; taskId: string }
 

@@ -1,5 +1,5 @@
 /** The agents' `factory` tool (`factory-tool.ts`): the actions each role is offered, and an orchestrator's calls on its own wave, over the fixture of `core-test-kit.ts`. */
-import { afterEach, expect, mock, test } from "bun:test";
+import { afterEach, expect, mock, spyOn, test } from "bun:test";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ACTIONS, type ActionName } from "../core.ts";
@@ -89,6 +89,20 @@ test.each([
   const shellCommand = /`factory [^`]+`/g;
   const toolCalls = Object.keys(ACTIONS).filter((name) => hint.replace(shellCommand, "").includes(name));
   expect(toolCalls.filter((name) => !(agentActions("supervisor") as string[]).includes(name))).toEqual([]);
+});
+
+test("an action whose cause cannot be read answers and stores no decision", async () => {
+  const repo = makeRepo(true, "repo-unreadable-cause");
+  const wave = `62000000-${RUN}-4000-8000-000000000003`;
+  const origin = `unreadable-cause-session-${RUN}`;
+  await createWave({ id: wave, repo, tag: "plan/o3", plan: null, title: "feat: Wave", request: "r", branch: "main-plan-o3", target: "main", base: "abc", origin, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+  await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "a", title: "feat: Task a", request: "do a", after: [], id: `63000000-${RUN}-4000-8000-000000000001` }] });
+  spyOn(ACTIONS["tasks.update"], "decides").mockRejectedValue(new Error("unreadable"));
+
+  const { result } = await callFactoryTool({ action: "tasks.update", wave, key: "a", title: "feat: Task b" }, "supervisor", { origin });
+
+  expect(result).toMatchObject({ key: "a", changed: true });
+  expect(await readDecisions(origin)).toEqual([]);
 });
 
 test("an orchestrator's tasks.retry acts on its own wave's task by key, and its decision is the declaring session's", async () => {

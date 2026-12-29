@@ -1,15 +1,16 @@
 /** The gate runner: verdicts, reruns and facts with a faked `exec`, the worktree's handling with real commands. */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { restoreEnv, until } from "../base/base-test-kit.ts";
+import { factoryHome } from "../base/home.ts";
 import { setMachine } from "./core-test-kit.ts";
-import { failingTests, rerunsTrailer, runGates, testSelection, type GateRecord, type GateTree } from "./gates.ts";
+import { failingTests, runGates, testSelection, type GateRecord, type GateTree } from "./gates.ts";
 import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { type CommandResult, runCommand } from "../base/run.ts";
-import { type CoreRequest, isWaitingForCores, lookCores, runBooked } from "../pool/core-budget.ts";
+import { type CoreRequest, isWaitingForCores, runBooked } from "../pool/core-budget.ts";
 import { MIN_COMMAND_RUNS } from "../pool/core-sizes.ts";
 
 const dirs: string[] = [];
@@ -20,6 +21,16 @@ afterEach(() => {
 function result(exitCode: number | null, output = "", over: Partial<CommandResult> = {}): CommandResult {
   return { exitCode, killed: false, timedOut: false, durationMs: 5, stdout: "", stdoutTruncated: false, output, ...over };
 }
+
+/** The bookings that hold cores now. */
+function heldBookings(): CoreRequest[] {
+  const dir = join(factoryHome(), "core-budget", "bookings");
+  const bookings = readdirSync(dir).map((name) => JSON.parse(readFileSync(join(dir, name), "utf8")) as CoreRequest & { gotAt: string | null });
+  return bookings.filter(({ gotAt }) => gotAt !== null);
+}
+
+/** The last output line of a step that reran tests itself, as `factory/gates.sh` prints it. */
+const rerunsTrailer = (flaky: string[], reran: string[]) => `gate-reruns: ${JSON.stringify({ flaky, reran })}`;
 
 /** A gate run of no wave: its fact lands outside every wave's facts. */
 const NO_RECORD: GateRecord = { kind: "task", wave: null, plan: null, task: null };
@@ -136,7 +147,7 @@ describe("the command facts of a gate run", () => {
     const wave = crypto.randomUUID();
     const held: CoreRequest[] = [];
     const exec = async () => {
-      held.push(...(await lookCores()).held.map(({ use, by }) => ({ use, by })));
+      held.push(...heldBookings().map(({ use, by }) => ({ use, by })));
       return result(0);
     };
     await runGates([["types"], ["tests"]], fakeTree({}, { exec, gatesQueue: [["types"]], recordAs: { kind, wave, plan: null, task: null, merges } }));
@@ -203,7 +214,7 @@ describe("the command facts of a gate run", () => {
       process.env.FACTORY_SLOT_HELD = "1";
       const run = await runGates([["sleep", "0.05"]], tree);
       expect(run.verdict).toBe("passed");
-      expect((await lookCores()).held).toHaveLength(1);
+      expect(heldBookings()).toHaveLength(1);
     });
     const { commands, gates } = await readRunFacts({ wave: tree.recordAs.wave });
     expect(commands).toEqual([]);

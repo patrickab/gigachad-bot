@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { readRepository, repoStoreName, writeOverview } from "../index.ts";
+import { readRepository } from "../index.ts";
 import {
   cleanUpTestWorld,
   commitAll,
@@ -33,7 +33,6 @@ import {
 
 const TEST_TIMEOUT_MS = 60_000;
 const LARGE_TARGET_TOKENS = 1_000_000;
-const AUTHOR = { role: "coder", id: "test" };
 
 /** Directories as repo-map paths, the root "". */
 interface FakePlan {
@@ -68,9 +67,8 @@ beforeEach(() => {
 
 afterEach(cleanUpTestWorld);
 
-test("needsOverview: true without an overview, with free prose or a stale one; false for a current structured one", async () => {
-  createRepository(["missing/a.ts", "prose/b.ts", "stale/c.ts", "current/d.ts"]);
-  await writeFreeProseOverview("prose", "Free prose.");
+test("needsOverview: true without an overview or with a stale one; false for a current one", async () => {
+  createRepository(["missing/a.ts", "stale/c.ts", "current/d.ts"]);
   await writeTestOverview(repositoryDir, "stale");
   await writeTestOverview(repositoryDir, "current");
   writeRepositoryFile(repositoryDir, "stale/added.ts", "export const e = 1;\n");
@@ -79,7 +77,7 @@ test("needsOverview: true without an overview, with free prose or a stale one; f
   const { directories } = await readRepository(repositoryDir);
   const needByDirectory = Object.fromEntries(directories.map((directory) => [directory.path, needsOverview(directory)]));
 
-  expect(needByDirectory).toMatchObject({ missing: true, prose: true, stale: true, current: false });
+  expect(needByDirectory).toMatchObject({ missing: true, stale: true, current: false });
 });
 
 test("predictedOverviewCandidates: directories needing an overview and their ancestors; every directory under rewrite", async () => {
@@ -93,9 +91,8 @@ test("predictedOverviewCandidates: directories needing an overview and their anc
 });
 
 describe("writeOverviews", () => {
-  test("every directory without a structured current overview gets one, a free-prose one included", async () => {
+  test("every directory without a current overview gets one", async () => {
     createRepository(["top.ts", "a/x.ts", "a/b/y.ts", "c/z.ts"]);
-    await writeFreeProseOverview("c", "Free prose.");
 
     const outcomes = await runPass();
 
@@ -148,7 +145,7 @@ describe("writeOverviews", () => {
     expect(await directoriesNeedingOverview()).toEqual(["a/b"]);
   }, TEST_TIMEOUT_MS);
 
-  test("a tree of current structured overviews starts no scout", async () => {
+  test("a tree of current overviews starts no scout", async () => {
     createRepository(["top.ts", "a/x.ts", "a/b/y.ts"]);
     for (const directory of ["a/b", "a", ""]) await writeTestOverview(repositoryDir, directory);
 
@@ -177,8 +174,7 @@ describe("writeOverviews", () => {
       outcomes.filter((outcome) => outcome.group.depth === 1).length;
 
     const largeTargetOutcomes = await runPass();
-    for (const directory of ["a", "b", "c", ""]) await writeFreeProseOverview(directory, "Free prose again.");
-    const smallTargetOutcomes = await runPass({ targetTokens: 1 });
+    const smallTargetOutcomes = await runPass({ targetTokens: 1, isRewrite: true });
 
     expect(scoutsAtDepthOne(largeTargetOutcomes)).toBe(1);
     expect(scoutsAtDepthOne(smallTargetOutcomes)).toBe(3);
@@ -219,20 +215,9 @@ function createRepository(paths: string[]): void {
   repositoryDir = createCommittedRepository(files).repositoryDir;
 }
 
-/** The shared kit writes structured overviews only. */
-async function writeFreeProseOverview(directory: string, text: string): Promise<void> {
-  const store = await repoStoreName(repositoryDir);
-  const { directories } = await readRepository(repositoryDir);
-  const base = directories.find((view) => view.path === directory)?.overview?.version ?? null;
-  const result = await writeOverview({ store, repositoryDir, directory, base, author: AUTHOR, text });
-  if (!result.ok) throw new Error(`overview of "${directory}" not written`);
-}
-
 async function directoriesNeedingOverview(): Promise<string[]> {
   const { directories } = await readRepository(repositoryDir);
-  const isStructuredAndCurrent = (overview: (typeof directories)[number]["overview"]): boolean =>
-    overview !== null && overview.parts.summary !== null && overview.stale.length === 0;
-  return directories.filter((directory) => !isStructuredAndCurrent(directory.overview)).map((directory) => directory.path);
+  return directories.filter(needsOverview).map((directory) => directory.path);
 }
 
 async function replyByPlan({ params }: FactoryCall): Promise<FactoryReply> {

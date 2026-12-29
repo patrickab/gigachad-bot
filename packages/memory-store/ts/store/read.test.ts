@@ -59,8 +59,7 @@ test("readMemories renders ids, no ids and failures; readMemory throws", async (
 
 test("readMemories of foreign memories, documents and missing paths", async () => {
   await createMemoryStore("p", ["run"], options);
-  const retiredFact = { id: "abc", text: "t", retired: "2026-01-01T00:00:00Z" };
-  await writeFile(join(root, "p/run/old.json"), JSON.stringify({ facts: [retiredFact] }));
+  await writeFile(join(root, "p/run/old.json"), JSON.stringify({ facts: [] }));
   await applyMemoryOps("p", [{ op: "write_doc", path: "run/c.md", text: "# v1\n\n\n" }], options);
   await writeFile(join(root, "p/run/bad.md"), new Uint8Array([0x61, 0xff]));
   await mkdir(join(root, "p/run/dir.md"));
@@ -242,7 +241,7 @@ test("listMemories order and kinds", async () => {
 test("corrupt memories in readMemory, readMemories and listMemories", async () => {
   await createMemoryStore("p", [], options);
   await add("p", "good", "fact");
-  const fact = { id: "abc", text: "t", created: null, updated: null, retired: null, superseded_by: null };
+  const fact = { id: "abc", text: "t", created: null, updated: null };
   await writeFile(join(root, "p/dup.json"), JSON.stringify({ description: "d", facts: [fact, fact] }));
   await writeFile(join(root, "p/bad.json"), "{not json");
   await writeFile(join(root, "p/bytes.json"), new Uint8Array([0xff]));

@@ -15,23 +15,19 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { appendToolFailure, toolFailureLog } from "../base/run-facts.ts";
 import { memoryStoreRoot } from "../base/store.ts";
+import { contentText } from "../base/util.ts";
 import { isCommandExitResult, isProbe } from "./session-figures.ts";
 
 export const MAX_ERROR_CHARS = 2000;
 
 export type ToolFailure = { at: string; role: string; agent: string; tool: string; action: string | null; error: string };
 
-const resultText = (result: unknown): string => {
-  const content = (result as { content?: { type: string; text?: string }[] } | undefined)?.content ?? [];
-  return content.filter((part) => part.type === "text").map((part) => part.text ?? "").join("\n");
-};
-
 /** Records the call if it failed, attributed to the role and plan `attribute` names (null: nothing is recorded). */
 export async function recordToolFailure(
   call: { tool: string; args: unknown; result: unknown; agent: string },
   attribute: () => Promise<{ role: string; plan: string | null } | null>,
 ): Promise<void> {
-  const error = resultText(call.result);
+  const error = contentText((call.result as { content?: unknown } | undefined)?.content);
   const isUncountedExitResult = isCommandExitResult(call.tool, error) && !isProbe(call.tool, error);
   if (isUncountedExitResult) return;
   try {

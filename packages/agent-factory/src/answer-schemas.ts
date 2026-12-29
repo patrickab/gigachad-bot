@@ -34,7 +34,7 @@ const workspaceActionNameSchema = oneOf(WORKSPACE_ACTIONS);
 const workspaceLandedSchema = obj({
   ok: lit(true),
   commit: str(),
-  detail: opt(str({ description: "Set only when `branch` stays with work that did not land." })),
+  detail: opt(str({ description: "Set only when `branch` stays with work that did not land, or what follows the landing (push, `hooks.after_land`) failed." })),
 });
 const workspaceLandFailureSchema = obj({
   ok: lit(false),
@@ -117,7 +117,7 @@ const workspaceViewSchema = obj(
     commitMessage: opt(str({ description: "The message the user agreed to, committed as it is by the landing; absent while none is stored." })),
     createdAt: str(),
     lastActiveAt: str({
-      description: "Always `createdAt`; nobody reads it. Kept for the same reason as `releasesAt`: both go with the next break of `waves.list`.",
+      description: "Always `createdAt`; nobody reads it. Kept for the same reason as `releasesAt`: both go with the next break of `workspaces.get`.",
     }),
     releasesAt: nullable(str(), {
       description:

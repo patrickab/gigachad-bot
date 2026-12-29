@@ -30,6 +30,8 @@ useCoreFixture();
 const ENGINE_TEST_TIMEOUT_MS = 60_000;
 /** File times come from the kernel's coarse clock and may lie this far before `Date.now()`. */
 const FILE_TIME_STEP_MS = 20;
+/** The least time between two activity marks. */
+const ACTIVITY_INTERVAL_MS = 10_000;
 const NO_AGENT = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 
 type Entry = Record<string, unknown>;
@@ -286,7 +288,6 @@ test(
   "a follower writes its session's news file at the first news, again within its own interval, and when the run ends and it closes",
   async () => {
     const pi = fakePiEngine(caseDir);
-    const activityIntervalMs = ENGINE_TEST_TIMEOUT_MS;
     try {
       writeFileSync(agentConfigPath(), pi.agentsYaml());
       const engine = (await connectEngine(() => {}))!;
@@ -295,7 +296,7 @@ test(
       const thread = (await engine.createSession({ agent: NO_AGENT, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace })).id;
       const newsPath = threadNewsPath("news-session-id");
       const writtenAt = () => statSync(newsPath).mtimeMs;
-      const follower = await ThreadFollower.follow(engine, thread, { agent: { session: "news-session-id", role: "scout", plan: null }, isNewThread: false, onEvent: () => {}, activityIntervalMs });
+      const follower = await ThreadFollower.follow(engine, thread, { agent: { session: "news-session-id", role: "scout", plan: null }, isNewThread: false, onEvent: () => {} });
       expect(existsSync(newsPath)).toBe(false);
 
       const calls = Array.from({ length: 20 }, (_, index) => toolCall({ name: "bash", input: { command: `echo ${index}` }, output: `${index}` }));
@@ -305,7 +306,7 @@ test(
         if (existsSync(newsPath) && writes.at(-1) !== writtenAt()) writes.push(writtenAt());
         return writes.length > 1;
       });
-      expect(writes[1] - writes[0]).toBeLessThan(activityIntervalMs);
+      expect(writes[1] - writes[0]).toBeLessThan(ACTIVITY_INTERVAL_MS);
 
       await engine.interrupt(thread);
       const result = await engine.awaitTurn(turn);
@@ -324,10 +325,9 @@ test(
 );
 
 test(
-  "a follower marks its session's activity at the first news, once per interval during a burst, and when the run ends and it closes",
+  "a follower marks its session's activity at the first news, not again within its interval, and when the run ends and it closes",
   async () => {
     const pi = fakePiEngine(caseDir);
-    const activityIntervalMs = 1000;
     try {
       writeFileSync(agentConfigPath(), pi.agentsYaml());
       const engine = (await connectEngine(() => {}))!;
@@ -336,25 +336,24 @@ test(
       const thread = (await engine.createSession({ agent: NO_AGENT, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace })).id;
       const markerPath = threadActivityPath("marked-session-id");
       const markedAt = () => statSync(markerPath).mtimeMs;
+      const newsAt = () => statSync(threadNewsPath("marked-session-id")).mtimeMs;
       const itemTimes = async () => (await engine.transcript(thread)).items.map((item) => Date.parse(item.at));
 
       const events: PiEvent[] = [];
-      const follower = await ThreadFollower.follow(engine, thread, { agent: { session: "marked-session-id", role: "scout", plan: null }, isNewThread: false, onEvent: (event) => void events.push(event), activityIntervalMs });
+      const follower = await ThreadFollower.follow(engine, thread, { agent: { session: "marked-session-id", role: "scout", plan: null }, isNewThread: false, onEvent: (event) => void events.push(event) });
       expect(existsSync(markerPath)).toBe(false);
 
       const calls = Array.from({ length: 20 }, (_, index) => toolCall({ name: "bash", input: { command: `echo ${index}` }, output: `${index}` }));
       const turn = await engine.send(thread, { message: [{ type: "text", text: fakePiPrompt(...calls, busyUntilAborted()) }] });
-      const marks: number[] = [];
-      await until(() => {
-        if (existsSync(markerPath) && marks.at(-1) !== markedAt()) marks.push(markedAt());
-        return marks.length > 1 && events.filter((event) => event.type === "tool_execution_end").length === calls.length;
-      });
+      await until(() => existsSync(markerPath));
+      const firstMarkAt = markedAt();
       const [firstNewsAt] = await itemTimes();
-      expect(marks[0] - firstNewsAt).toBeLessThan(activityIntervalMs);
-      // A mark's time is taken when its write is done, a little after the interval's start.
-      const gaps = marks.slice(1).map((mark, index) => mark - marks[index]);
-      expect(Math.min(...gaps)).toBeGreaterThan(activityIntervalMs / 2);
-      await until(async () => markedAt() >= Math.max(...(await itemTimes())));
+      expect(firstMarkAt - firstNewsAt).toBeLessThan(ACTIVITY_INTERVAL_MS);
+      await until(async () => {
+        const isBurstOver = events.filter((event) => event.type === "tool_execution_end").length === calls.length;
+        return isBurstOver && newsAt() + FILE_TIME_STEP_MS >= Math.max(...(await itemTimes()));
+      });
+      expect(markedAt()).toBe(firstMarkAt);
 
       await engine.interrupt(thread);
       const result = await engine.awaitTurn(turn);

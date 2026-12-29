@@ -14,7 +14,8 @@
  *   raises `SNAPSHOT_VERSION`
  * - Read by the wave's look (`wave-views.ts`), the orchestrator views of `waves.list` and the plan report
  * - The home of where that session lies (`orchestratorHome`) and of what one wake-up did and cost (`turnsSince`,
- *   `usageOutsideSince`, `isActingCall`), which `orchestrator.ts` records as a run fact
+ *   `usageOutsideSince`, `isActingCall`), which `orchestrator.ts` records as a run fact; `role-figures.ts` splits the
+ *   relay turns by `isActingCall` too
  */
 import { RULE_ON_FINDINGS } from "agent-definitions/contracts";
 import type { AgentLaunch, OrchestratorView, TaskView, Usage, WaveDeclaration } from "../answers.ts";

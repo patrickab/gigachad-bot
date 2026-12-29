@@ -15,7 +15,6 @@ import { COMMIT_MESSAGE_PROMPT, commitMessageFallback, isConventionalTitle, type
 import { protectedPaths, type FactoryConfig } from "../base/config.ts";
 import { runGates, type GateRecord, type GateTree } from "./gates.ts";
 import type { TaskDiff } from "../base/git.ts";
-import type { MapGaps } from "./map-gaps.ts";
 import type { MergeOutcome } from "./merge.ts";
 import type { State } from "../answers.ts";
 import { commandFeedback, conflictFeedback, conflictMarkersFeedback, CONFLICT_TASKS, customDraft, feedbackDraft, missingHeadersFeedback, missingTestsFeedback, protectedFeedback, reviewFeedback, roundsUsed, stateDraft, COMMIT_ASK_TYPE, type CommitAskDraft, type Draft, type RecordedReview, type Snapshot, type Trigger } from "./state.ts";
@@ -49,10 +48,10 @@ export interface PipelineSteps {
   /** The test files the task's wave names for it now; none outside a wave. */
   testFiles(): Promise<string[]>;
   /**
-   * Carries the notes of moved files among the changed `paths`, then answers the map gaps they leave in the task worktree
-   * as it is now; none once the task had its `map` round.
+   * Carries the notes of moved files among the changed `paths`, then answers which of them are code files without a header
+   * comment in the task worktree as it is now; none once the task had its `map` round.
    */
-  mapGaps(paths: string[]): Promise<MapGaps>;
+  headerlessFiles(paths: string[]): Promise<string[]>;
 }
 
 export interface RoundResult {
@@ -200,7 +199,10 @@ export async function runRound(snapshot: Snapshot, steps: PipelineSteps): Promis
       if (missing.length > 0) return problem("tests", missingTestsFeedback(round, missing));
       steps.status(`round ${round}: map`);
       // A map that cannot be read names no file: it never fails a task.
-      const headerless = await steps.mapGaps(diff.paths).then((gaps) => gaps.headerless, () => []);
+      const headerless = await steps.headerlessFiles(diff.paths).catch((error: unknown) => {
+        console.error(`factory: the map could not be read, no file is asked for a header: ${errorText(error)}`);
+        return [];
+      });
       // Asked once per task: a file that cannot take a header must not burn its rounds.
       if (!snapshot.mapReturned && headerless.length > 0) return problem("map", missingHeadersFeedback(round, headerless));
     }

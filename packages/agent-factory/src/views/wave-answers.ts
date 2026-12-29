@@ -1,8 +1,8 @@
 /**
  * The answers of `waves.get` (`waveDetail`) and `waves.list` (`listWaveAnswer`): wave looks (`wave-views.ts`) joined
- * with their reported findings, the orchestrators' views, the tree and agents table (`treeInput`, `view-rows.ts`) and
- * the session's brainstorm (`brainstormAnswer`); its workspaces are the tree input's, so answer and tree agree.
- * - A wave removed while a listing reads is left out, one this release cannot read too: the tree's `unknown` names it
+ * with their reported findings, the orchestrators' views, the agents table (`runsInput`, `view-rows.ts`) and the session's
+ * brainstorm (`brainstormAnswer`).
+ * - A wave removed while a listing reads is left out, one this release cannot read too: the part `unknown` names it
  * - Each part of a listing and each source it reads is computed on first use, so a part not asked for costs nothing
  */
 import { ANSWER_VERSIONS, WAVES_LIST_FULL_PARTS, type BrainstormAnswer, type BrainstormLook, type OrchestratorView, type Unknown, type WaveFinding, type WaveListRow, type WavesListAnswer, type WavesListPart, type WavesListParts, type WavesListPartsAnswer, type WaveView } from "../answers.ts";
@@ -10,13 +10,13 @@ import { brainstormSession, findBrainstorm, sessionBrainstormLook } from "../pla
 import { readReportedFindings } from "memory-store/exploration";
 import { basename } from "node:path";
 import { taskMarkdown } from "../task/task-shape.ts";
-import { FactoryError } from "../base/util.ts";
+import { unlessRemoved } from "../base/util.ts";
 import { waveFinal, type WaveFile } from "../wave/wave-record.ts";
 import { findWave, listReadableWaves, readWave, UnreadableWave } from "../wave/wave-store.ts";
 import { lookWave, publishedReview, sessionPart, type WaveLook } from "../wave/wave-views.ts";
 import { isWavesAddCall, turnsTime, type WaveOrchestrator } from "../wave/orchestrator-session.ts";
-import { agentTable, factoryTree, LISTED_WINDOW, sessionCost, type RunsInput, type TreeInput } from "./view-rows.ts";
-import { namedOnce, openWorkspaces, runsInput, treeInput } from "./tree-input.ts";
+import { agentTable, LISTED_WINDOW, sessionCost, sessionUnknown, type TreeInput } from "./view-rows.ts";
+import { namedOnce, openWorkspaces, runsInput } from "./tree-input.ts";
 import { brainstormAnswer } from "./brainstorm-answer.ts";
 
 /**
@@ -76,39 +76,33 @@ export async function listWaveAnswer(listing: WaveListing): Promise<WavesListPar
   const files = chosen.filter((file) => (origin === undefined || file.declaration.origin === origin) && (listing.open !== true || !waveFinal(file.fold.stage)));
   // Every open wave, for the upstreams of each listed one and what its removal would take from others (`waveUpstreams`, `removalBlockers`): a targeted or tag-narrowed answer misses them.
   const isNarrowed = listing.id !== undefined || plan !== undefined || tag !== undefined;
-  // A session's tree holds every wave it ever declared: those outside the listing from their folds.
+  // A session's cost and totals hold every wave it ever declared: those outside the listing from their folds.
   const isSessionTotal = origin !== undefined && listing.id === undefined && plan === undefined;
   const ended = isSessionTotal ? { shownIds: new Set(files.map((file) => file.declaration.id)), filter: { repo, tag } } : undefined;
   const window: TreeInput["window"] = listing.all === true ? { kind: "all" } : LISTED_WINDOW;
 
   const looks = lazy(async () => lookListed(files, isNarrowed ? (await listReadableWaves()).waves : chosen));
-  const treeSource = lazy(async () => treeInput(await looks(), { origin, repo, ended, unreadable, window }));
-  const runs = lazy(async (): Promise<RunsInput> => (asked.has("tree") ? treeSource() : runsInput(await looks(), { origin, ended, window })));
-  const readAt = lazy(async () => {
-    await runs();
-    return new Date().toISOString();
-  });
+  const runs = lazy(async () => runsInput(await looks(), { origin, ended, window }));
   const brainstorm = lazy(async () => {
     if (origin === undefined || listing.brief === true) return { brainstorm: null, unknown: [] };
-    const look = asked.has("tree") ? (await treeSource()).brainstorm : await sessionBrainstormLook(origin);
+    const look = await sessionBrainstormLook(origin);
     return look === null ? { brainstorm: null, unknown: [] } : readableBrainstorm(look);
   });
-  const tree = async () => {
-    const input = await treeSource();
-    const { brainstorm: answer, unknown } = await brainstorm();
-    return factoryTree({ ...input, brainstorm: answer === null ? null : input.brainstorm, unknown: namedOnce([...input.unknown, ...unknown]) }, await readAt());
+  const unknown = async () => {
+    const input = await runs();
+    return sessionUnknown({ ...input, unknown: namedOnce([...unreadable, ...input.unknown, ...(await brainstorm()).unknown]) });
   };
-  const agents = lazy(async () => agentTable(await runs(), await readAt()));
+  const agents = lazy(async () => agentTable(await runs(), new Date().toISOString()));
 
   const builders: { [Part in WavesListPart]: () => Promise<WavesListParts[Part]> } = {
     waves: async () => (await looks()).map((look) => look.view),
     orchestrators: async () => orchestratorViews(await looks()),
     plans: async () => [...(await runs()).plans],
-    tree,
     agents,
     brainstormRef: async () => (origin === undefined ? null : brainstormRefOf(origin)),
     brainstorm: async () => (await brainstorm()).brainstorm,
-    workspaces: async () => [...(asked.has("tree") ? (await treeSource()).workspaces : await openWorkspaces(repo))],
+    workspaces: async () => [...(await openWorkspaces(repo))],
+    unknown,
     waveRows: async () => (await looks()).map((look) => waveListRow(look.view)),
     activeAgents: async () => (await agents()).rows.filter((agent) => agent.active),
     cost: async () => sessionCost(await runs()),
@@ -119,7 +113,7 @@ export async function listWaveAnswer(listing: WaveListing): Promise<WavesListPar
 
 /** The looks of `files`, a wave removed since the listing left out. `known`: every open wave among them. */
 async function lookListed(files: readonly WaveFile[], known: readonly WaveFile[]): Promise<WaveLook[]> {
-  const looks = await Promise.all(files.map((file) => lookWave(file.declaration.id, known).catch((error: unknown) => (error instanceof FactoryError && error.code === "not_found" ? null : Promise.reject(error)))));
+  const looks = await Promise.all(files.map((file) => unlessRemoved(lookWave(file.declaration.id, known))));
   return looks.filter((look) => look !== null);
 }
 

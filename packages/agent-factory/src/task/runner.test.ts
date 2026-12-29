@@ -9,7 +9,6 @@ import { git, playQuota, until } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, setMachine, stateOf, TASK_AGENTS, useCoreFixture } from "./core-test-kit.ts";
 import { busyUntilAborted, failingTurn, fakePiPrompt, reply, streamedText, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { sessionThread } from "../agents/agent-runs.ts";
-import { pendingMessages } from "../agents/message-client.ts";
 import { transcriptItems } from "../agents/thread-transcript.ts";
 import { connectEngine } from "../base/engine.ts";
 import { sessionFolder } from "../base/session-move.ts";
@@ -21,7 +20,6 @@ import { runTaskCommand, taskLaunch } from "./runner.ts";
 import { RATE_LIMIT_WAIT_REASON } from "../answers.ts";
 import { lastFactoryState } from "./session-inbox.ts";
 import { lockTask, taskLockPath, taskLogPath, writeTask, type TaskRecord, requestCancel, isCancelRequested } from "./tasks.ts";
-import { coderSeat } from "../wave/coder-seat.ts";
 import { useInProcessAgents, useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
 
 useCoreFixture();
@@ -91,7 +89,7 @@ describe("runner with a thread coder", () => {
     return { ...c, start: `/factory start ${JSON.stringify({ title: "feat: add b", request, settings, agents: CODER })}` };
   }
 
-  const run = (c: TaskRecord & { inbox: string }, message = c.start!) => runTaskCommand(c.id, c.sessionDir, c.sessionId, c.inbox, "coder", message);
+  const run = (c: TaskRecord & { inbox: string; start?: string }, message = c.start!) => runTaskCommand(c.id, c.sessionDir, c.sessionId, c.inbox, "coder", message);
   const sessionOf = (c: TaskRecord) => ({ dir: c.sessionDir, id: c.sessionId });
   const workFile = (c: TaskRecord, name: string) => join(sessionFolder(sessionOf(c)), name);
   /** The texts of the thread's user messages. */
@@ -156,24 +154,6 @@ describe("runner with a thread coder", () => {
       expect(await run(c, "go on")).toBe(0);
       const sent = (await userMessages(c)).filter((text) => text.startsWith("use "));
       expect(sent).toEqual(["use tabs", "use spaces"]);
-    },
-    THREAD_TEST_TIMEOUT_MS,
-  );
-
-  test(
-    "an older release's argument and inbox line, each with its sender line, reach the coder once through its pool, the inbox offset stored",
-    async () => {
-      const c = await threadTask(fakePiPrompt(writeFileToolCall("fix.txt", "fixed\n"), reply("added")), [["false"]]);
-      expect(await run(c)).toBe(0);
-      appendFileSync(c.inbox, `${JSON.stringify({ text: "From your orchestrator:\nUSE-SPACES" })}\n`);
-      expect(await run(c, "From the supervisor:\nUSE-TABS")).toBe(0);
-
-      const seat = (await coderSeat(c))!;
-      expect(readFileSync(`${c.inbox}.read`, "utf8").trim()).toBe(String(readFileSync(c.inbox).length));
-      expect(await pendingMessages(seat.post)).toEqual([]);
-      const read = (await userMessages(c)).join("\n");
-      expect(["USE-TABS", "USE-SPACES", "The supervisor wrote this message"].map((text) => read.split(text).length - 1)).toEqual([1, 1, 1]);
-      expect(read).not.toContain("From the supervisor:");
     },
     THREAD_TEST_TIMEOUT_MS,
   );

@@ -19,12 +19,12 @@ import { parsePool } from "../agents/messages.ts";
 import { readThreadRecord } from "../agents/tool-server.ts";
 import { TASK_ROLES } from "../answers.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
-import { FactoryError } from "../base/util.ts";
+import { FactoryError, unlessRemoved } from "../base/util.ts";
 import { readStoredTask, sessionTask, type TaskRecord } from "../task/tasks.ts";
 import { orchestratorHome } from "../wave/orchestrator.ts";
 import type { WaveFold } from "../wave/wave-record.ts";
-import { listWaves, planNameOf, readWave } from "../wave/wave-store.ts";
-import { findBrainstorm, sessionsOf, type Brainstorm } from "./brainstorm.ts";
+import { listWavesByStore, planNameOf, readWave } from "../wave/wave-store.ts";
+import { findBrainstorm, sessionsOf, storesOfPlan, type Brainstorm } from "./brainstorm.ts";
 import { planStatusOf } from "./plan-standing.ts";
 import { readPlanState } from "./plan-state.ts";
 import { readPlannerRun } from "./planner.ts";
@@ -38,16 +38,6 @@ export type SeatHolder =
   | { role: "reviewer"; wave: string }
   | { role: "architect"; store: string }
   | null;
-
-/** What `read` answers, null when what it names was removed. */
-export async function unlessRemoved<T>(read: Promise<T>): Promise<T | null> {
-  try {
-    return await read;
-  } catch (error) {
-    if (error instanceof FactoryError && error.code === "not_found") return null;
-    throw error;
-  }
-}
 
 /** Whether another engine thread took the place of `thread` in the agent's session. */
 async function isReplaced(thread: SessionId, session: AgentSession): Promise<boolean> {
@@ -113,12 +103,11 @@ export async function supervisedPlans(brainstorm: Brainstorm, session: string): 
 export async function livePlans(brainstorm: Brainstorm, plans: readonly Item[]): Promise<Item[]> {
   if (plans.length === 0) return [];
   const specifications = await brainstorm.logs.specification.state();
+  const wavesOfStore = await listWavesByStore(new Set(plans.flatMap(storesOfPlan)));
   const isLive = async (plan: Item): Promise<boolean> => {
     const planName = String(plan.plan_name);
-    const stores = plan.factory_plans as string[];
-    const wavesOfStore = new Map(await Promise.all(stores.map(async (store) => [store, await listWaves({ plan: store })] as const)));
     const goals = specifications.filter((goal) => goal.plan_name === planName);
-    const status = await planStatusOf(brainstorm, { planName, stores, specifications: goals }, wavesOfStore);
+    const status = await planStatusOf(brainstorm, { planName, stores: storesOfPlan(plan), specifications: goals }, wavesOfStore);
     return status !== "landed" && status !== "cancelled";
   };
   const areLive = await Promise.all(plans.map(isLive));
@@ -127,7 +116,7 @@ export async function livePlans(brainstorm: Brainstorm, plans: readonly Item[]):
 
 /** The record of the plan that claims `store`, else the first one of its name: names are not unique. */
 export function planOfStore(plans: readonly Item[], store: string): Item | undefined {
-  const claiming = plans.find((plan) => (plan.factory_plans as string[]).includes(store));
+  const claiming = plans.find((plan) => storesOfPlan(plan).includes(store));
   return claiming ?? plans.find((plan) => plan.plan_name === planNameOf(store));
 }
 

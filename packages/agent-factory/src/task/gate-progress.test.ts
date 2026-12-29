@@ -1,12 +1,15 @@
 /** The progress of running gates (contract gate-progress): both ways a gate reports, and the published state. */
 import { describe, expect, test } from "bun:test";
-import { mkdir, readdir, rm, utimes, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { mkdir, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { factoryHome } from "../base/home.ts";
 import { runCommand } from "../base/run.ts";
-import { pytestProgress, readGateProgress, reportedProgress, trackGates, withTestProgress, type StepProgress } from "./gate-progress.ts";
+import { pytestProgress, reportedProgress, trackGates, withTestProgress, type StepProgress } from "./gate-progress.ts";
 import { runGates } from "./gates.ts";
+
+const publishedPath = (id: string) => join(factoryHome(), "gate-progress", `${id}.json`);
 
 describe("reportedProgress", () => {
   test.each([
@@ -62,9 +65,9 @@ test("a gate's file wins over its output, and the state is gone after the end", 
   tracker.status("queued for merge, 1 ahead");
   // Writes follow each other: the last one is there once a later one could be.
   await Bun.sleep(100);
-  expect(await readGateProgress(id)).toMatchObject({ gates: ["lint", ...gates.map((argv) => argv.join(" "))], finished: 3, startedAt: null, tests: null, status: "queued for merge, 1 ahead", tookMs: [null, expect.any(Number), expect.any(Number)] });
+  expect(JSON.parse(await readFile(publishedPath(id), "utf8"))).toMatchObject({ gates: ["lint", ...gates.map((argv) => argv.join(" "))], finished: 3, startedAt: null, tests: null, status: "queued for merge, 1 ahead", tookMs: [null, expect.any(Number), expect.any(Number)] });
   await tracker.end();
-  expect(await readGateProgress(id)).toBeNull();
+  expect(existsSync(publishedPath(id))).toBe(false);
 });
 
 test("a gate runs without progress when no temp folder can be made", async () => {

@@ -8,10 +8,10 @@
  * - A sum or peak of nothing known is null, never 0
  * - Holds the formats of these figures that `insights-card.ts` and `plan-report.ts` both print
  */
-import { TASK_ROLES, type AgentType, type CommandFact, type CommandInsight, type Insights, type MachineInsight, type MachineSample, type MachineUsage, type PressurePoint, type Spread, type SubjectUsage, type UsageSum } from "../answers.ts";
+import type { AgentType, CommandFact, CommandInsight, Insights, MachineInsight, MachineSample, MachineUsage, PressurePoint, Spread, SubjectUsage, UsageSum } from "../answers.ts";
 import { known, sumKnown } from "../agents/metrics.ts";
 import { coresUsed } from "../base/machine-usage.ts";
-import type { LaunchFact, RunFacts, TimeWindow } from "../base/run-facts.ts";
+import { handleTask, readingsByLaunch, type RunFacts, type TimeWindow } from "../base/run-facts.ts";
 import { quantile } from "../base/util.ts";
 import type { InsightWave } from "./insights.ts";
 
@@ -72,29 +72,11 @@ function isWithin(window: TimeWindow, at: string): boolean {
 
 /** The launches of the window. */
 function agentWorkOf(waves: readonly InsightWave[], facts: RunFacts, window: TimeWindow): AgentWork[] {
-  const lastReadings = lastReadingTimes(facts);
+  const readings = readingsByLaunch(facts.launches, facts.agentReadings);
   const taskByAgent = new Map(waves.flatMap((wave) => wave.runs.map((run) => [run.id, run.task] as const)));
   return facts.launches
-    .filter((launch) => isWithin(window, lastReadings.get(launch) ?? launch.at))
-    .map((launch) => ({ machine: launch.machine ?? null, wave: launch.wave, task: taskByAgent.get(launch.agent) ?? ownTask(launch), usage: launch.usage ?? UNKNOWN_USAGE, role: launch.role }));
-}
-
-/** When each launch was last read; a reading belongs to the latest launch of its session at or before it, as `readRunFacts` joins them. */
-function lastReadingTimes(facts: RunFacts): Map<LaunchFact, string> {
-  const launchesBySession = Map.groupBy(facts.launches, (launch) => launch.session);
-  const times = new Map<LaunchFact, string>();
-  for (const { session, at } of facts.agentReadings) {
-    const launchesBefore = (launchesBySession.get(session) ?? []).filter((launch) => launch.at <= at);
-    const launch = launchesBefore.toSorted((first, second) => first.at.localeCompare(second.at)).at(-1);
-    if (launch !== undefined && at >= (times.get(launch) ?? at)) times.set(launch, at);
-  }
-  return times;
-}
-
-/** The task a coder's or documenter's handle (`<role>:<task id>`) names; null for any other agent. */
-function ownTask({ agent, role }: LaunchFact): string | null {
-  const isTaskAgent = TASK_ROLES.some((taskRole) => taskRole === role);
-  return isTaskAgent ? agent.slice(`${role}:`.length) : null;
+    .filter((launch) => isWithin(window, readings.get(launch)?.at(-1)?.at ?? launch.at))
+    .map((launch) => ({ machine: launch.machine ?? null, wave: launch.wave, task: taskByAgent.get(launch.agent) ?? handleTask(launch), usage: launch.usage ?? UNKNOWN_USAGE, role: launch.role }));
 }
 
 // Commands
@@ -203,7 +185,7 @@ function highestKnown(values: readonly (number | null)[]): number | null {
   return figures.length === 0 ? null : figures.reduce((highest, figure) => Math.max(highest, figure));
 }
 
-function lowestKnown(values: readonly (number | null)[]): number | null {
+export function lowestKnown(values: readonly (number | null)[]): number | null {
   const figures = known(values);
   return figures.length === 0 ? null : figures.reduce((lowest, figure) => Math.min(lowest, figure));
 }

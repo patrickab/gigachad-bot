@@ -8,7 +8,7 @@
  * - `agentError`: an error as one line with the way out (`factoryToolError`: a thrown one). Its actions are named as
  *   shell commands: the `factory` tool of some roles, or of all, answers them with unknown
  */
-import { errorText, FactoryError, withoutPaths, type FactoryErrorDetail } from "../base/util.ts";
+import { errorText, FactoryError, oneLine, withoutPaths, type FactoryErrorDetail } from "../base/util.ts";
 
 const UUID = /\b([0-9a-f]{8})-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 /** A uuid with no `/` before it in its word, so not one inside a path. */
@@ -61,7 +61,7 @@ function wayOut(error: { code: string; message: string; detail?: FactoryErrorDet
 
 /** An error as one line: `code: message · next: the way out`. */
 export function agentError(error: { code: string; message: string; detail?: FactoryErrorDetail }): string {
-  return scrub(`${error.code}: ${error.message.replace(/\s*\n\s*/g, " ")} · next: ${wayOut(error)}`);
+  return scrub(`${error.code}: ${oneLine(error.message)} · next: ${wayOut(error)}`);
 }
 
 /** A failed tool call as the agent's one line; an error that is not a `FactoryError` is `failed`. */

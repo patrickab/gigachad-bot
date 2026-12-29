@@ -16,6 +16,7 @@ import { realpathSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { ExtensionContext, TurnEndEvent, TurnEndEventResult } from "@earendil-works/pi-coding-agent";
 import { errorText, FactoryError } from "../base/util.ts";
+import { tellUser } from "./session-messages.ts";
 
 export interface WorkspaceSession {
   sessionStart(ctx: ExtensionContext): Promise<void>;
@@ -40,9 +41,7 @@ async function workspaceAt(cwd: string) {
 /** Pi awaits `agent_start` before the first request, so the abort comes before any tool call. */
 function endRefusedRun(ctx: ExtensionContext, refusal: FactoryError): void {
   ctx.abort();
-  const text = `factory: this run was ended: ${refusal.message}`;
-  if (ctx.hasUI) ctx.ui.notify(text, "warning");
-  else console.error(text);
+  tellUser(ctx, `factory: this run was ended: ${refusal.message}`, "warning");
 }
 
 export function createWorkspaceSession(): WorkspaceSession {

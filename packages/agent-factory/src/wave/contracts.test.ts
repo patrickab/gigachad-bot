@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { readMemories } from "memory-store";
 import { contractChanges, contractCheck, contractKind, contractsForLaunch, onlyAdds, readContract, stampOf, type ContractChange, type ContractFacts } from "./contracts.ts";
 import { decisionsFactText, decisionsOfFact, waveContractName, waveContracts, writeWaveContract } from "./contracts.ts";
 import { callAction } from "../core.ts";
@@ -10,7 +11,6 @@ import { caseDir, fakeRecord, makeRepo, messagesTaken, TASK_ENTRY, useCoreFixtur
 import { sessionFile } from "../agents/agent-runs.ts";
 import { agentSessionEntries } from "../agents/thread-transcript.ts";
 import { registeredRepo } from "../actions/actions-test-kit.ts";
-import { read } from "../base/store.ts";
 import { readStore, writeStore } from "../base/store-test-kit.ts";
 import { readTask, taskStart, writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { WaveView } from "../answers.ts";
@@ -31,6 +31,12 @@ let storeRoot: string;
 async function versionOf(name: string): Promise<string | undefined> {
   const text = (await readContract(STORE, name, true)).get(`run/contract/${name}.md`);
   return /^\[version (\w+)\]\n\n/.exec(text ?? "")?.[1];
+}
+
+/** The text of the memory or document `path` as memory-store renders it, without its header line. */
+async function renderedByStore(path: string, withIds: boolean): Promise<string> {
+  const [_header, ...lines] = (await readMemories(STORE, [path], { ids: withIds })).split("\n");
+  return lines.join("\n").trim();
 }
 
 beforeEach(() => {
@@ -71,7 +77,7 @@ describe("reading a contract", () => {
   test.each(cases)("$name reads as memory-store renders it, with and without ids; ids put a document's version above it", async ({ name, kind, paths }) => {
     expect(await contractKind(STORE, name)).toBe(kind);
     for (const withIds of [false, true]) {
-      const stored = await read(STORE, paths, withIds);
+      const stored = await Promise.all(paths.map((path) => renderedByStore(path, withIds)));
       const isVersioned = withIds && kind === "document";
       const rendered = isVersioned ? [`[version ${await versionOf(name)}]\n\n${stored[0]}`] : stored;
       expect(await readContract(STORE, name, withIds)).toEqual(new Map(paths.map((path, index) => [path, rendered[index]!])));

@@ -1,13 +1,12 @@
 /**
  * The factory's settings, so a task can start without a caller supplying them, and the agent configuration.
  * - `SETTINGS` is the one table of the settings: pi-schema schema, default and the scopes it may be given in (`repo`
- *   committed, `task` and `wave` overrides). `preview` is kept for clients and never acted on
+ *   committed, `task` and `wave` overrides)
  * - A repo's committed settings are read by `config.ts` (`committedSettings`), which checks them with `checkSettings`;
  *   this module imports neither `config.ts` nor `lock.ts`, so no import cycle passes through it (`area-order.test.ts`)
  * - `models` and `roles` resolve over `defaults.yaml`, merged per name; `roleModel` alone picks a role's model
  * - `agentConfig`: the agent configuration (extensions, reading and hidden tools, prompt fragments, the machine's Pi
- *   engine, the harness per tier of its threads), the `agents` key
- *   of `defaults.yaml` with each key `<factoryHome>/agents.yaml` sets replaced whole; read on every call, so a test's
+ *   engine), the `agents` key of `defaults.yaml` with each key `<factoryHome>/agents.yaml` sets replaced whole; read on every call, so a test's
  *   agent dir and a changed file reach the next launch. A wrong key fails naming the file and the key
  * - `factoryExtensions` resolves and checks the configured extensions: a missing one fails the launch, never pi's install
  */
@@ -66,7 +65,6 @@ export const SETTINGS: Record<string, { schema: Schema; default?: unknown; scope
     scopes: ["repo"],
     form: { "": agentField("Tokens per round", "Output tokens in one round before an agent hands off and stops; 0: off.", "number") },
   },
-  preview: { schema: bool(), default: false, scopes: ["repo"], form: { "": { title: "Preview (unused)", help: "Kept for older clients, it has no effect.", group: "More", control: "switch" } } },
   fixMinors: {
     schema: bool({ description: "Minors tasks (small model) for a plan's open medium findings: a merged wave's go to the plan's next wave, the plan's last wave gets one closing task before it merges; false: neither is added" }),
     default: true,
@@ -99,15 +97,15 @@ export const unknownSettingPaths = (raw: unknown): string[][] => unknownKeyPaths
 export const DEFAULTS_PATH = join(import.meta.dirname, "..", "..", "defaults.yaml");
 
 /** The factory's default tiers and roles: every tier and role named. */
-export function loadDefaults(path = DEFAULTS_PATH): ModelSettings {
+export function loadDefaults(): ModelSettings {
   try {
-    const parsed: unknown = Bun.YAML.parse(readFileSync(path, "utf8"));
+    const parsed: unknown = Bun.YAML.parse(readFileSync(DEFAULTS_PATH, "utf8"));
     const { models, roles } = checkSettings(isRecord(parsed) ? { models: parsed.models, roles: parsed.roles } : parsed);
     const missing = [...TIERS.filter((tier) => models?.[tier] === undefined).map((tier) => `models.${tier}`), ...MODEL_ROLES.filter((role) => roles?.[role] === undefined).map((role) => `roles.${role}`)];
     if (missing.length > 0) throw new Error(`${missing.join(", ")} missing`);
     return { models, roles } as ModelSettings;
   } catch (error) {
-    throw new Error(`the factory's defaults ${path}: ${errorText(error)}`);
+    throw new Error(`the factory's defaults ${DEFAULTS_PATH}: ${errorText(error)}`);
   }
 }
 
@@ -120,8 +118,6 @@ let cachedDefaults: ModelSettings | undefined;
  * - `prompts`, `fastPrompts`: per role the fragment files leading its (fast-lane) system prompt
  * - `engine`: the machine's Pi engine (`base/engine.ts`): every agent's thread, the tool server, supervisor threads,
  *   transcripts; absent: the service already running at `connectPi`'s default place
- * - `harnesses`: tier -> harness id of the threads the factory starts (`threadHarness`); absent: pi-bare, the only
- *   harness the Pi engine serves
  */
 export interface AgentConfig {
   extensions: string[];
@@ -130,7 +126,6 @@ export interface AgentConfig {
   prompts: Record<string, string[]>;
   fastPrompts: Record<string, string[]>;
   engine?: EngineConfig;
-  harnesses?: Partial<Record<Tier, string>>;
 }
 
 /** `connectPi`'s options; an absent one takes its default (`~/.pi/agent`, the engine service gigachad's genai-host uses). */
@@ -138,11 +133,9 @@ export type EngineConfig = { agentDir?: string; stateDir?: string; piCommand?: s
 
 const ENGINE_KEYS: readonly (keyof EngineConfig)[] = ["agentDir", "stateDir", "piCommand"];
 
-const DEFAULT_THREAD_HARNESS = "pi-bare";
-
 /** The keys the shipped defaults must set; `engine` is the machine's own. */
 const SHIPPED_AGENT_KEYS: readonly (keyof AgentConfig)[] = ["extensions", "readingTools", "hiddenTools", "prompts", "fastPrompts"];
-const AGENT_CONFIG_KEYS: readonly (keyof AgentConfig)[] = [...SHIPPED_AGENT_KEYS, "engine", "harnesses"];
+const AGENT_CONFIG_KEYS: readonly (keyof AgentConfig)[] = [...SHIPPED_AGENT_KEYS, "engine"];
 
 export function agentConfigPath(): string {
   return join(factoryHome(), "agents.yaml");
@@ -155,11 +148,6 @@ export function agentConfig(): AgentConfig {
   if (missing.length > 0) throw new Error(`the factory's defaults ${DEFAULTS_PATH}: ${missing.map((key) => `agents.${key}`).join(", ")} missing`);
   const machine = existsSync(agentConfigPath()) ? readAgentKeys(agentConfigPath(), (parsed) => parsed, "") : {};
   return { ...(shipped as AgentConfig), ...machine };
-}
-
-/** The harness a thread of an agent on `tier` runs on: the configured one, else pi-bare. */
-export function threadHarness(tier: Tier): string {
-  return agentConfig().harnesses?.[tier] ?? DEFAULT_THREAD_HARNESS;
 }
 
 /** The agent keys of the YAML file at `path`, checked; an error names the file and `prefix` + the key. */
@@ -181,7 +169,6 @@ function checkAgentKeys(raw: unknown, prefix: string): Partial<AgentConfig> {
     else if (key === "readingTools" || key === "hiddenTools") checked[key] = stringList(value, name);
     else if (key === "prompts" || key === "fastPrompts") checked[key] = fragmentFiles(value, name);
     else if (key === "engine") checked.engine = engineConfig(value, name);
-    else if (key === "harnesses") checked.harnesses = tierHarnesses(value, name);
     else throw new Error(`${name} is no agent key; the keys are ${AGENT_CONFIG_KEYS.join(", ")}`);
   }
   return checked;
@@ -211,12 +198,6 @@ function engineConfig(value: unknown, name: string): EngineConfig {
     config.piCommand = piCommand;
   }
   return config;
-}
-
-function tierHarnesses(value: unknown, name: string): Partial<Record<Tier, string>> {
-  const isTierHarnesses = isRecord(value) && Object.entries(value).every(([tier, harness]) => TIERS.includes(tier as Tier) && typeof harness === "string" && harness !== "");
-  if (!isTierHarnesses) throw new Error(`${name} must be a map of tier (${TIERS.join(", ")}) to harness id`);
-  return value as Partial<Record<Tier, string>>;
 }
 
 function fragmentFiles(value: unknown, name: string): Record<string, string[]> {

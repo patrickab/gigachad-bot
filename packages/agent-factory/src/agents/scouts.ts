@@ -25,7 +25,7 @@
  * - A scout explores its caller's folder as it is, or a commit the request names, whatever that folder holds
  * - Imports only Bun, `node:` and plain plugin modules
  */
-import { realpathSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { basename, join, resolve } from "node:path";
 import { repoStoreName } from "memory-store/repo-map";
@@ -46,7 +46,7 @@ import { loadSettings } from "../base/config.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { sessionUsage } from "./metrics.ts";
-import { byId, checked, errorText, FactoryError, ifMissing } from "../base/util.ts";
+import { attemptUndo, byId, checked, errorText, FactoryError, ifMissing, oneLine, short } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 import { SCOUT_LENGTHS, SUBAGENT_TYPES, SUBAGENTS, SUPERVISOR_SCOUT_TIERS, type SubagentParams, type SubagentTaskParams, type SubagentType } from "./subagents.ts";
 
@@ -122,7 +122,7 @@ export interface ScoutDeclaration {
 }
 
 /** A scout to be stored: a parameter not given is left out. */
-export type NewScout = Omit<ScoutDeclaration, "params" | "answerContract"> & { params: SubagentTaskParams; answerContract?: string | null };
+export type NewScout = Omit<ScoutDeclaration, "params"> & { params: SubagentTaskParams };
 
 /** A scout as this package answers it: clients of `answers.ts` read all but `answer`. */
 export interface ScoutView extends PublishedScoutView {
@@ -208,12 +208,12 @@ async function readScoutItem(dir: string): Promise<Item<typeof scout.fields>> {
   return item;
 }
 
-/** A declaration without a role is a plain scout's. */
-export async function writeScoutDeclaration(dir: string, declaration: Omit<NewScout, "role"> & { role?: SubagentType }): Promise<void> {
+/** Stores the scout as queued in `dir`; refused where one is stored already. */
+export async function writeScoutDeclaration(dir: string, declaration: NewScout): Promise<void> {
   await mkdir(dir, { recursive: true });
   const log = scoutLog(dir);
   if ((await log.state()).length > 0) throw new FactoryError("invalid", `scout ${declaration.id} exists in ${dir}`);
-  const { caller, createdAt, params, agent, mapStore, answerContract = null, id: _id, ...rest } = declaration;
+  const { caller, createdAt, params, agent, mapStore, answerContract, id: _id, ...rest } = declaration;
   const oneLineQuestions = params.questions?.map((question) => question.replace(/\s*\n\s*/g, " "));
   const written = oneLineQuestions === undefined ? params : { ...params, questions: oneLineQuestions };
   await log.add({ ...rest, map_store: mapStore, caller_kind: caller.kind, caller_id: caller.id, tier: agent.tier, model: agent.model, thinking: agent.thinking, created_at: createdAt, answer_contract: answerContract, params: written, state: "queued" }, writer());
@@ -306,7 +306,7 @@ export function writtenLog(dir: string): Log<typeof written.fields> {
 }
 
 /** The directories and files the scout wrote, in add order, each once. */
-async function writtenPaths(dir: string): Promise<string[]> {
+export async function writtenPaths(dir: string): Promise<string[]> {
   const items = await writtenLog(dir).state();
   return [...new Set(items.map((item) => item.path))];
 }
@@ -318,26 +318,38 @@ async function readScoutUsage(declaration: Pick<ScoutDeclaration, "id" | "caller
   return entries.length === 0 ? null : sessionUsage(entries);
 }
 
-/** The scout's view without its usage: reads the scout's own files, never its session. */
+/**
+ * The scout's view without its usage: reads the scout's own files, never its session. A done scout whose report cannot be
+ * read says why in `error`, and still names the file while there is one.
+ */
 export async function scoutFacts(dir: string): Promise<Omit<ScoutView, "usage">> {
   const { record, state } = await readJob(scoutJob, dir);
   const { declaration, fold } = record;
   const { cwd: _cwd, params, answerContract, ...rest } = declaration;
   const reportPath = join(dir, "report.md");
-  const report = fold.state === "done" ? await readFile(reportPath, "utf8").catch(() => null) : null;
-  const hasAnswer = fold.state === "done" && answerContract !== null;
+  const isDone = fold.state === "done";
+  let report: string | null = null;
+  let reportFailure: string | null = null;
+  if (isDone) {
+    try {
+      report = await readFile(reportPath, "utf8");
+    } catch (error) {
+      reportFailure = `its report cannot be read: ${oneLine(errorText(error))}`;
+    }
+  }
+  const hasAnswer = isDone && answerContract !== null;
   const answer = hasAnswer ? (JSON.parse(await readFile(scoutAnswerPath(dir), "utf8")) as Json) : null;
   return {
     ...rest,
     ...params,
     state: fold.state,
-    error: fold.error,
+    error: fold.error ?? reportFailure,
     running: state === "running",
     interrupted: state === "interrupted",
     runningSince: fold.runningSince,
     endedAt: fold.endedAt,
     report,
-    reportPath: report === null ? null : reportPath,
+    reportPath: isDone && existsSync(reportPath) ? reportPath : null,
     answer,
     written: await writtenPaths(dir),
     contextHandle: `scout:${declaration.id}`,
@@ -375,12 +387,18 @@ export async function cancelScout(dir: string): Promise<void> {
   await stopJob(scoutJob, dir);
 }
 
-/** Cancels every scout of `caller` that has not ended (a cancelled task or wave), except those `isKept` holds for. */
-export async function cancelScouts(caller: AgentCaller, isKept: (declaration: ScoutDeclaration) => boolean = () => false): Promise<void> {
+/**
+ * Cancels every scout of `caller` that has not ended (a cancelled task or wave), except those `isKept` holds for. One that
+ * could not be cancelled keeps no other from it: it is logged and answered with its error, as it may still run and spend.
+ */
+export async function cancelScouts(caller: AgentCaller, isKept: (declaration: ScoutDeclaration) => boolean = () => false): Promise<string[]> {
   const cancel = async (dir: string) => {
     if (!isKept((await readScout(dir)).declaration)) await cancelScout(dir);
   };
-  for (const dir of await scoutDirs(caller)) await cancel(dir).catch(() => undefined);
+  const failures: string[] = [];
+  for (const dir of await scoutDirs(caller)) await attemptUndo(failures, `scout ${short(basename(dir))}`, () => cancel(dir));
+  for (const failure of failures) console.error(`${new Date().toISOString()} cancelling ${failure}`);
+  return failures;
 }
 
 /** Writes the scout's record (`queued`) under its lock and starts its runner; a runner that does not start records `failed`. Resolves with its directory. */
@@ -416,7 +434,6 @@ export async function planScouts(plan: string): Promise<PlanScout[]> {
   }));
 }
 
-/** `scout <id> reported`, or how else it ended. */
 const SCOUT_WAIT_MS = 15 * 60_000;
 const WAIT_POLL_MS = 200;
 
