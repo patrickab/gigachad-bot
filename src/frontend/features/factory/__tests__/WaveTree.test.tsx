@@ -95,12 +95,6 @@ describe("WaveContainers", () => {
     expect(wave.queryByRole("button", { name: "Task done" })).toBeNull()
   })
 
-  it("starts closed when asked", () => {
-    renderTree([factoryWave("a", { tag: "w1", title: "Wave one", stage: "merged" })], [factoryTask("t1", { title: "Task done", state: "done", wave: "a" })], vi.fn(), false)
-    expect(header("Wave one")).toHaveAttribute("aria-expanded", "false")
-    expect(screen.queryByRole("button", { name: "Task done" })).toBeNull()
-  })
-
   it("is a disclosure: its header controls the content below the meta", () => {
     renderTree([factoryWave("a", { tag: "w1", title: "Wave one", stage: "merged" })], [factoryTask("t1", { title: "Task done", state: "done", wave: "a" })])
     const title = header("Wave one")
@@ -169,12 +163,6 @@ describe("WaveContainers", () => {
   it("names a failed review by its status", async () => {
     renderTree([factoryWave("a", { tag: "w1", reviews: [review({ verdict: "failed", status: "malformed" })] })])
     expect(await screen.findByRole("list", { name: "Outcome" })).toHaveTextContent("malformed verdict")
-  })
-
-  it("shows the merged commit range short in the outcome", async () => {
-    renderTree([factoryWave("a", { tag: "w1", stage: "merged", merge: { at: "2026-01-01T03:00:00Z", from: "0123456789abcdef", to: "fedcba9876543210" } })])
-    const outcome = await screen.findByRole("list", { name: "Outcome" })
-    expect(within(outcome).getByLabelText("Merged range")).toHaveTextContent("01234567..fedcba98")
   })
 
   it("shows a failed gate run with its log, and no passed one", async () => {

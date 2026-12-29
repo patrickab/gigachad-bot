@@ -16,9 +16,9 @@ Converts between the choices of the scheduled task form ("Weekdays at 08:00") an
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ScheduledTask`](#interface-ScheduledTask) | type | ×3 | ×22 |  | `src/frontend/lib/domain/schedules.ts:6` |
+| [`ScheduledTask`](#interface-ScheduledTask) | type | ×3 | ×21 |  | `src/frontend/lib/domain/schedules.ts:6` |
 | [`TaskDefinition`](#interface-TaskDefinition) | type | ×2 | ×3 |  | `src/frontend/lib/domain/schedules.ts:7` |
-| [`TaskRun`](#interface-TaskRun) | type | ×2 | ×3 |  | `src/frontend/lib/domain/schedules.ts:8` |
+| [`TaskRun`](#interface-TaskRun) | type | ×2 | ×2 |  | `src/frontend/lib/domain/schedules.ts:8` |
 | [`Frequency`](#interface-Frequency) | type | ×1 | ×2 |  | `src/frontend/lib/domain/schedules.ts:11` |
 | [`MONTH_DAYS`](#interface-MONTH_DAYS) | constant | ×1 | ×1 | The days every month has: cron skips the months without a 29th, 30th or 31st. | `src/frontend/lib/domain/schedules.ts:38` |
 | [`ScheduleDraft`](#interface-ScheduleDraft) | interface | ×1 | ×4 | What the form holds; only the fields of its `frequency` count. | `src/frontend/lib/domain/schedules.ts:14-28` |
@@ -32,7 +32,7 @@ Converts between the choices of the scheduled task form ("Weekdays at 08:00") an
 
 <a id="interface-ScheduledTask"></a>
 
-**`ScheduledTask`** · `src/frontend/lib/domain/schedules.ts:6` · type · ×3 files · ×22 uses
+**`ScheduledTask`** · `src/frontend/lib/domain/schedules.ts:6` · type · ×3 files · ×21 uses
 
 ```ts
 export type ScheduledTask
@@ -48,7 +48,7 @@ export type TaskDefinition
 
 <a id="interface-TaskRun"></a>
 
-**`TaskRun`** · `src/frontend/lib/domain/schedules.ts:8` · type · ×2 files · ×3 uses
+**`TaskRun`** · `src/frontend/lib/domain/schedules.ts:8` · type · ×2 files · ×2 uses
 
 ```ts
 export type TaskRun

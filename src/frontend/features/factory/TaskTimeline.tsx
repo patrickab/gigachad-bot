@@ -11,7 +11,7 @@ import {
 } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
 import { knownState, statusTone } from "./states"
-import { KIND_CLASS, METER_CLASS, OUTPUT_CLASS, ReviewStep, reviewFailure, ROW_CLASS, SUMMARY_CLASS, Verdict } from "./ReviewStep"
+import { KIND_CLASS, METER_CLASS, OutputDisclosure, ReviewStep, reviewFailure, ROW_CLASS, SUMMARY_CLASS, Verdict } from "./ReviewStep"
 import { formatUsage } from "./usage"
 import { groupTimeline, type TimelineMessage, type TimelineRound, type TimelineStep } from "./useTaskTimeline"
 
@@ -51,27 +51,15 @@ function conversation(messages: readonly TimelineMessage[]): SaidTurn[] {
   return said
 }
 
-function UserStep({ text }: { text: string }) {
-  return (
-    <li>
-      <span className="text-ink-subtle">you</span>
-      <Said text={text} className="mt-0.5" />
-    </li>
-  )
-}
-
-function QuestionStep({ text }: { text: string }) {
-  return (
-    <li>
-      <span className="text-ink-subtle">question</span>
-      <Said text={text} className="mt-0.5 text-ink" />
-    </li>
-  )
-}
-
 function SaidStep({ said }: { said: SaidTurn }) {
   if (said.kind === "coder") return <CoderStep texts={said.texts} />
-  return said.kind === "user" ? <UserStep text={said.text} /> : <QuestionStep text={said.text} />
+  const isQuestion = said.kind === "question"
+  return (
+    <li>
+      <span className="text-ink-subtle">{isQuestion ? "question" : "you"}</span>
+      <Said text={said.text} className={cn("mt-0.5", isQuestion && "text-ink")} />
+    </li>
+  )
 }
 
 /** A coder turn: what it said last, the turn's earlier messages behind a disclosure. */
@@ -104,12 +92,7 @@ function GateStep({ gate }: { gate: FactoryTimelineData["gate"] }) {
         <span className={METER_CLASS}>{formatDuration(gate.durationMs)}</span>
         <Verdict ok={passed}>{passed ? "passed" : gate.killed ? "killed" : exitCode === null ? "failed" : `exit ${exitCode}`}</Verdict>
       </div>
-      {!passed && gate.outputTail && (
-        <details className="mt-1">
-          <summary className={SUMMARY_CLASS}>Output</summary>
-          <pre className={OUTPUT_CLASS}>{gate.outputTail}</pre>
-        </details>
-      )}
+      {!passed && gate.outputTail && <OutputDisclosure summary="Output" output={gate.outputTail} />}
     </li>
   )
 }
@@ -127,12 +110,7 @@ function MergeStep({ merge }: { merge: FactoryTimelineData["merge"] }) {
         <code className="min-w-0 flex-1 truncate font-mono text-ink-muted">{merge.ok ? merge.commit?.slice(0, 8) : ""}</code>
         <Verdict ok={merge.ok}>{merge.ok ? "done" : "failed"}</Verdict>
       </div>
-      {!merge.ok && merge.error && (
-        <details className="mt-1">
-          <summary className={SUMMARY_CLASS}>Error</summary>
-          <pre className={OUTPUT_CLASS}>{merge.error}</pre>
-        </details>
-      )}
+      {!merge.ok && merge.error && <OutputDisclosure summary="Error" output={merge.error} />}
     </li>
   )
 }

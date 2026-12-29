@@ -39,7 +39,6 @@ Facts:
 - [`src/backend/server.py`](../../backend/server.py.md)
 - [`src/backend/thread_feed.py`](../../backend/thread_feed.py.md)
 - [`src/lib/threads/decision_asks.py`](decision_asks.py.md)
-- [`src/lib/threads/factory_agents_migration.py`](factory_agents_migration.py.md)
 - [`src/lib/threads/factory_sessions.py`](factory_sessions.py.md)
 - [`src/lib/threads/scheduled_tasks.py`](scheduled_tasks.py.md)
 - [`src/lib/threads/spare_threads.py`](spare_threads.py.md)
@@ -70,7 +69,7 @@ Facts:
 | [`DELIVERY_BY_MODE`](#interface-DELIVERY_BY_MODE) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:66` |
 | [`DIRECTORY_RETRY_SECONDS`](#interface-DIRECTORY_RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:41` |
 | [`ERROR_STATUS`](#interface-ERROR_STATUS) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:43-52` |
-| [`EarlierItems`](#interface-EarlierItems) | class | ×0 | ×0 | What lies before a transcript page; `cursor` is the `before` that reads the next older one. | `src/lib/threads/engine.py:1018-1022` |
+| [`EarlierItems`](#interface-EarlierItems) | class | ×0 | ×0 | What lies before a transcript page; `cursor` is the `before` that reads the next older one. | `src/lib/threads/engine.py:1007-1011` |
 | [`EngineBadResponse`](#interface-EngineBadResponse) | class | ×0 | ×0 | The engine answered with a shape this client does not know. | `src/lib/threads/engine.py:81-82` |
 | [`EngineOutdated`](#interface-EngineOutdated) | class | ×0 | ×0 | The running engine is an older version that lacks the operation. | `src/lib/threads/engine.py:77-78` |
 | [`EngineRejected`](#interface-EngineRejected) | class | ×0 | ×0 | The engine refused the request. | `src/lib/threads/engine.py:85-90` |
@@ -86,10 +85,10 @@ Facts:
 | [`InjectionOutcome`](#interface-InjectionOutcome) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:61` |
 | [`Item`](#interface-Item) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:58` |
 | [`ItemNotFound`](#interface-ItemNotFound) | class | ×0 | ×0 | The transcript holds no such item. | `src/lib/threads/engine.py:103-104` |
-| [`KEPT_OUTPUT_CHARS`](#interface-KEPT_OUTPUT_CHARS) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:978` |
+| [`KEPT_OUTPUT_CHARS`](#interface-KEPT_OUTPUT_CHARS) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:967` |
 | [`LABEL`](#interface-LABEL) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:35` |
 | [`LIST_CONCURRENCY`](#interface-LIST_CONCURRENCY) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:39` |
-| [`MAX_INLINE_OUTPUT_CHARS`](#interface-MAX_INLINE_OUTPUT_CHARS) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:976` |
+| [`MAX_INLINE_OUTPUT_CHARS`](#interface-MAX_INLINE_OUTPUT_CHARS) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:965` |
 | [`McpServerCount`](#interface-McpServerCount) | class | ×0 | ×0 |  | `src/lib/threads/engine.py:242-243` |
 | [`MessageImage`](#interface-MessageImage) | class | ×0 | ×0 | An image of a message, its bytes as base64. | `src/lib/threads/engine.py:217-221` |
 | [`MissingLayerIssue`](#interface-MissingLayerIssue) | class | ×0 | ×0 | A skill, connector or model alias the agent names is not available: it runs without it. | `src/lib/threads/engine.py:506-512` |
@@ -108,7 +107,7 @@ Facts:
 | [`SignInIssue`](#interface-SignInIssue) | class | ×0 | ×0 | A connector of the agent waits for `login` to be signed in. | `src/lib/threads/engine.py:515-520` |
 | [`Skill`](#interface-Skill) | class | ×0 | ×0 | A whole skill; its relative paths refer to *directory*. | `src/lib/threads/engine.py:185-190` |
 | [`SkillSummary`](#interface-SkillSummary) | class | ×0 | ×0 | A skill of the user's library, called as `$&lt;name>`. | `src/lib/threads/engine.py:178-182` |
-| [`TRANSCRIPT_PAGE_ITEMS`](#interface-TRANSCRIPT_PAGE_ITEMS) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:1014` |
+| [`TRANSCRIPT_PAGE_ITEMS`](#interface-TRANSCRIPT_PAGE_ITEMS) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:1003` |
 | [`TURN_STARTING_STATUSES`](#interface-TURN_STARTING_STATUSES) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:65` |
 | [`TakenBackMessage`](#interface-TakenBackMessage) | class | ×0 | ×0 |  | `src/lib/threads/engine.py:224-226` |
 | [`ThreadDefaults`](#interface-ThreadDefaults) | class | ×0 | ×0 | What a thread runs on. | `src/lib/threads/engine.py:546-551` |
@@ -119,63 +118,60 @@ Facts:
 | [`ThreadSummary`](#interface-ThreadSummary) | class | ×0 | ×0 |  | `src/lib/threads/engine.py:135-156` |
 | [`TokenCount`](#interface-TokenCount) | class | ×0 | ×0 |  | `src/lib/threads/engine.py:229-231` |
 | [`TokenUsage`](#interface-TokenUsage) | class | ×0 | ×0 | The sums over a thread's turns; without a reported cost `cost_usd` is None. | `src/lib/threads/engine.py:274-281` |
-| [`TranscriptPage`](#interface-TranscriptPage) | class | ×0 | ×0 |  | `src/lib/threads/engine.py:1026-1028` |
+| [`TranscriptPage`](#interface-TranscriptPage) | class | ×0 | ×0 |  | `src/lib/threads/engine.py:1015-1017` |
 | [`TurnOutcome`](#interface-TurnOutcome) | class | ×0 | ×0 |  | `src/lib/threads/engine.py:332-333` |
 | [`TurnStatus`](#interface-TurnStatus) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:328` |
 | [`UNKNOWN_ERROR_STATUS`](#interface-UNKNOWN_ERROR_STATUS) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:53` |
 | [`UnappliedFieldIssue`](#interface-UnappliedFieldIssue) | class | ×0 | ×0 | A field of the agent has no effect here. | `src/lib/threads/engine.py:523-528` |
 | [`Visibility`](#interface-Visibility) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:63` |
-| [`add_context`](#interface-add_context) | function | ×0 | ×0 | `inject` that starts no turn: an idle thread's agent reads *text* with the next message. | `src/lib/threads/engine.py:880-883` |
-| [`agents`](#interface-agents) | function | ×0 | ×0 | The agents a thread can start with, the owner's own first. | `src/lib/threads/engine.py:593-602` |
-| [`answer_dialog`](#interface-answer_dialog) | function | ×0 | ×0 | Answer an extension dialog; one not pending on this thread is refused (404). | `src/lib/threads/engine.py:947-952` |
-| [`checkpoints`](#interface-checkpoints) | function | ×0 | ×0 | The checkpoints the thread can return to, oldest first. | `src/lib/threads/engine.py:1076-1078` |
-| [`command`](#interface-command) | function | ×0 | ×0 | Run harness command *name* (without its slash); its effects arrive as events. | `src/lib/threads/engine.py:933-935` |
-| [`commands`](#interface-commands) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:938-939` |
-| [`context_breakdown`](#interface-context_breakdown) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:1140-1141` |
-| [`context_usage`](#interface-context_usage) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:1072-1073` |
+| [`add_context`](#interface-add_context) | function | ×0 | ×0 | `inject` that starts no turn: an idle thread's agent reads *text* with the next message. | `src/lib/threads/engine.py:869-872` |
+| [`agents`](#interface-agents) | function | ×0 | ×0 | The agents a thread can start with, the owner's own first. | `src/lib/threads/engine.py:593-595` |
+| [`answer_dialog`](#interface-answer_dialog) | function | ×0 | ×0 | Answer an extension dialog; one not pending on this thread is refused (404). | `src/lib/threads/engine.py:936-941` |
+| [`checkpoints`](#interface-checkpoints) | function | ×0 | ×0 | The checkpoints the thread can return to, oldest first. | `src/lib/threads/engine.py:1065-1067` |
+| [`command`](#interface-command) | function | ×0 | ×0 | Run harness command *name* (without its slash); its effects arrive as events. | `src/lib/threads/engine.py:922-924` |
+| [`commands`](#interface-commands) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:927-928` |
+| [`context_breakdown`](#interface-context_breakdown) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:1109-1110` |
+| [`context_usage`](#interface-context_usage) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:1061-1062` |
 | [`create_thread`](#interface-create_thread) | function | ×0 | ×0 | Start a thread in *cwd* with the settings its places, *role* and *agent* give, changed by *deviations*. | `src/lib/threads/engine.py:462-476` |
-| [`delete_thread`](#interface-delete_thread) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:841-842` |
-| [`events`](#interface-events) | function | ×0 | ×0 | Connect to the thread's live events: those after *cursor*, else from now on. The stream ends once it is deleted. | `src/lib/threads/engine.py:1210-1217` |
-| [`fork`](#interface-fork) | function | ×0 | ×0 | A new thread continuing *thread_id* from *checkpoint_id*. It belongs to no user yet. | `src/lib/threads/engine.py:1081-1084` |
-| [`get_thread`](#interface-get_thread) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:630-631` |
+| [`delete_thread`](#interface-delete_thread) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:830-831` |
+| [`events`](#interface-events) | function | ×0 | ×0 | Connect to the thread's live events: those after *cursor*, else from now on. The stream ends once it is deleted. | `src/lib/threads/engine.py:1179-1186` |
+| [`fork`](#interface-fork) | function | ×0 | ×0 | A new thread continuing *thread_id* from *checkpoint_id*. It belongs to no user yet. | `src/lib/threads/engine.py:1070-1073` |
+| [`get_thread`](#interface-get_thread) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:623-624` |
 | [`harnesses`](#interface-harnesses) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:455-456` |
-| [`image`](#interface-image) | function | ×0 | ×0 | The bytes of a transcript image; an unknown one raises `ThreadNotFound`. | `src/lib/threads/engine.py:1149-1152` |
-| [`inject`](#interface-inject) | function | ×0 | ×0 | Give the agent *text* that is no user message, shown to the user as the line *summary*, and return its turn's id. | `src/lib/threads/engine.py:871-877` |
-| [`interrupt`](#interface-interrupt) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:917-918` |
-| [`items`](#interface-items) | function | ×0 | ×0 | The whole stored transcript, oldest first. | `src/lib/threads/engine.py:955-958` |
-| [`latest_turn`](#interface-latest_turn) | function | ×0 | ×0 | The id of the thread's latest turn, also while it runs. | `src/lib/threads/engine.py:891-897` |
-| [`list_sessions`](#interface-list_sessions) | function | ×0 | ×0 | Every session the engine lists, of any user, newest first; one that waits for the user has status `running`. | `src/lib/threads/engine.py:791-801` |
-| [`list_threads`](#interface-list_threads) | function | ×0 | ×0 | The summaries of *thread_ids* in their order, unknown ids left out. | `src/lib/threads/engine.py:769-777` |
+| [`image`](#interface-image) | function | ×0 | ×0 | The bytes of a transcript image; an unknown one raises `ThreadNotFound`. | `src/lib/threads/engine.py:1118-1121` |
+| [`inject`](#interface-inject) | function | ×0 | ×0 | Give the agent *text* that is no user message, shown to the user as the line *summary*, and return its turn's id. | `src/lib/threads/engine.py:860-866` |
+| [`interrupt`](#interface-interrupt) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:906-907` |
+| [`items`](#interface-items) | function | ×0 | ×0 | The whole stored transcript, oldest first. | `src/lib/threads/engine.py:944-947` |
+| [`latest_turn`](#interface-latest_turn) | function | ×0 | ×0 | The id of the thread's latest turn, also while it runs. | `src/lib/threads/engine.py:880-886` |
+| [`list_sessions`](#interface-list_sessions) | function | ×0 | ×0 | Every session the engine lists, of any user, newest first; one that waits for the user has status `running`. | `src/lib/threads/engine.py:784-794` |
+| [`list_threads`](#interface-list_threads) | function | ×0 | ×0 | The summaries of *thread_ids* in their order, unknown ids left out. | `src/lib/threads/engine.py:762-770` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/threads/engine.py:33` |
-| [`move_thread`](#interface-move_thread) | function | ×0 | ×0 | Have the idle thread's next turns run in *folder*, its history kept; the old folder may be gone already. | `src/lib/threads/engine.py:1087-1096` |
-| [`open_all_events`](#interface-open_all_events) | function | ×0 | ×0 | `events` of every thread at once. | `src/lib/threads/engine.py:1220-1223` |
-| [`pending_messages`](#interface-pending_messages) | function | ×0 | ×0 | The messages waiting for delivery, oldest first. | `src/lib/threads/engine.py:1117-1119` |
-| [`remove_turn`](#interface-remove_turn) | function | ×0 | ×0 | Remove *turn* and every later one and return them oldest first; a *dry_run* only returns them. | `src/lib/threads/engine.py:1134-1137` |
-| [`rename_thread`](#interface-rename_thread) | function | ×0 | ×0 | Name the thread, also in its harness's own UI; a blank title is refused. | `src/lib/threads/engine.py:831-833` |
-| [`require_deletable`](#interface-require_deletable) | function | ×0 | ×0 | Raise as `delete_thread` would now refuse, changing nothing. | `src/lib/threads/engine.py:836-838` |
-| [`require_move`](#interface-require_move) | function | ×0 | ×0 | Raise `EngineOutdated` when the running engine cannot move threads yet; changes nothing. | `src/lib/threads/engine.py:1099-1106` |
+| [`move_thread`](#interface-move_thread) | function | ×0 | ×0 | Have the idle thread's next turns run in *folder*, its history kept; the old folder may be gone already. | `src/lib/threads/engine.py:1076-1083` |
+| [`open_all_events`](#interface-open_all_events) | function | ×0 | ×0 | `events` of every thread at once. | `src/lib/threads/engine.py:1189-1192` |
+| [`pending_messages`](#interface-pending_messages) | function | ×0 | ×0 | The messages waiting for delivery, oldest first. | `src/lib/threads/engine.py:1086-1088` |
+| [`remove_turn`](#interface-remove_turn) | function | ×0 | ×0 | Remove *turn* and every later one and return them oldest first; with *restore_files* the workspace returns too. | `src/lib/threads/engine.py:1103-1106` |
+| [`rename_thread`](#interface-rename_thread) | function | ×0 | ×0 | Name the thread, also in its harness's own UI; a blank title is refused. | `src/lib/threads/engine.py:820-822` |
+| [`require_deletable`](#interface-require_deletable) | function | ×0 | ×0 | Raise as `delete_thread` would now refuse, changing nothing. | `src/lib/threads/engine.py:825-827` |
 | [`resolve`](#interface-resolve) | function | ×0 | ×0 | What a thread started with these would run on; starts nothing. | `src/lib/threads/engine.py:577-590` |
-| [`rewind`](#interface-rewind) | function | ×0 | ×0 | Drop every turn after *checkpoint_id*; with *restore_files* the workspace returns to it too. | `src/lib/threads/engine.py:1109-1114` |
-| [`search_threads`](#interface-search_threads) | function | ×0 | ×0 | The hits of *query* among *thread_ids*, threads in the engine's order. | `src/lib/threads/engine.py:804-816` |
-| [`send`](#interface-send) | function | ×0 | ×0 | Send a user message and return the id of its turn. | `src/lib/threads/engine.py:845-848` |
-| [`send_once`](#interface-send_once) | function | ×0 | ×0 | Send a user message to an idle thread unless it holds one with *message_key*; `EngineOutdated` when it knows no keys. | `src/lib/threads/engine.py:851-854` |
-| [`sent_turn`](#interface-sent_turn) | function | ×0 | ×0 | The turn `send_once` started with *message_key*, None while the thread holds no such message; `EngineOutdated` as there. | `src/lib/threads/engine.py:857-860` |
-| [`set_archived`](#interface-set_archived) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:819-820` |
-| [`set_model`](#interface-set_model) | function | ×0 | ×0 | Switch the thread's model and thinking level from its next turn; another harness is refused. | `src/lib/threads/engine.py:921-930` |
-| [`set_pinned`](#interface-set_pinned) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:823-824` |
-| [`set_visibility`](#interface-set_visibility) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:827-828` |
-| [`skill`](#interface-skill) | function | ×0 | ×0 | The skill of the user's library. | `src/lib/threads/engine.py:610-619` |
-| [`skills`](#interface-skills) | function | ×0 | ×0 | The skills of the user's library, by name. | `src/lib/threads/engine.py:605-607` |
-| [`start_directory`](#interface-start_directory) | function | ×0 | ×0 | Keep thread summaries in memory from now on, so that `list_threads` need not ask the engine for each. | `src/lib/threads/engine.py:750-757` |
-| [`start_process`](#interface-start_process) | function | ×0 | ×0 | Start the thread's agent process unless it runs, so that the next message need not wait for it. | `src/lib/threads/engine.py:942-944` |
-| [`steer_pending`](#interface-steer_pending) | function | ×0 | ×0 | Give a waiting follow-up to the running turn; one the agent took is refused (409). | `src/lib/threads/engine.py:1129-1131` |
-| [`stop_directory`](#interface-stop_directory) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:760-766` |
-| [`take_back_pending`](#interface-take_back_pending) | function | ×0 | ×0 | Remove a waiting message and return its content; one the agent took is refused (409). | `src/lib/threads/engine.py:1122-1126` |
-| [`thread_usage`](#interface-thread_usage) | function | ×0 | ×0 | The token and cost sums over the thread's ended turns. | `src/lib/threads/engine.py:1144-1146` |
-| [`tool_output`](#interface-tool_output) | function | ×0 | ×0 | The whole output of a call that has ended, None for any other call. | `src/lib/threads/engine.py:1065-1069` |
-| [`transcript_page`](#interface-transcript_page) | function | ×0 | ×0 | The newest page of a thread's whole *transcript*, or the one ending before item *before*, as the browser gets it. | `src/lib/threads/engine.py:1031-1062` |
-| [`turn_outcome`](#interface-turn_outcome) | function | ×0 | ×0 | How the turn ended, None while it is queued or the thread runs any turn. | `src/lib/threads/engine.py:900-914` |
-| [`with_short_outputs`](#interface-with_short_outputs) | function | ×0 | ×0 | One thread's events with long tool outputs shortened as in `transcript_page`. | `src/lib/threads/engine.py:1004-1011` |
+| [`search_threads`](#interface-search_threads) | function | ×0 | ×0 | The hits of *query* among *thread_ids*, threads in the engine's order. | `src/lib/threads/engine.py:797-809` |
+| [`send`](#interface-send) | function | ×0 | ×0 | Send a user message and return the id of its turn. | `src/lib/threads/engine.py:834-837` |
+| [`send_once`](#interface-send_once) | function | ×0 | ×0 | Send a user message to an idle thread unless it holds one with *message_key*; `EngineOutdated` when it knows no keys. | `src/lib/threads/engine.py:840-843` |
+| [`sent_turn`](#interface-sent_turn) | function | ×0 | ×0 | The turn `send_once` started with *message_key*, None while the thread holds no such message; `EngineOutdated` as there. | `src/lib/threads/engine.py:846-849` |
+| [`set_archived`](#interface-set_archived) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:812-813` |
+| [`set_model`](#interface-set_model) | function | ×0 | ×0 | Switch the thread's model and thinking level from its next turn; another harness is refused. | `src/lib/threads/engine.py:910-919` |
+| [`set_pinned`](#interface-set_pinned) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:816-817` |
+| [`skill`](#interface-skill) | function | ×0 | ×0 | The skill of the user's library. | `src/lib/threads/engine.py:603-612` |
+| [`skills`](#interface-skills) | function | ×0 | ×0 | The skills of the user's library, by name. | `src/lib/threads/engine.py:598-600` |
+| [`start_directory`](#interface-start_directory) | function | ×0 | ×0 | Keep thread summaries in memory from now on, so that `list_threads` need not ask the engine for each. | `src/lib/threads/engine.py:743-750` |
+| [`start_process`](#interface-start_process) | function | ×0 | ×0 | Start the thread's agent process unless it runs, so that the next message need not wait for it. | `src/lib/threads/engine.py:931-933` |
+| [`steer_pending`](#interface-steer_pending) | function | ×0 | ×0 | Give a waiting follow-up to the running turn; one the agent took is refused (409). | `src/lib/threads/engine.py:1098-1100` |
+| [`stop_directory`](#interface-stop_directory) | function | ×0 | ×0 |  | `src/lib/threads/engine.py:753-759` |
+| [`take_back_pending`](#interface-take_back_pending) | function | ×0 | ×0 | Remove a waiting message and return its content; one the agent took is refused (409). | `src/lib/threads/engine.py:1091-1095` |
+| [`thread_usage`](#interface-thread_usage) | function | ×0 | ×0 | The token and cost sums over the thread's ended turns. | `src/lib/threads/engine.py:1113-1115` |
+| [`tool_output`](#interface-tool_output) | function | ×0 | ×0 | The whole output of a call that has ended, None for any other call. | `src/lib/threads/engine.py:1054-1058` |
+| [`transcript_page`](#interface-transcript_page) | function | ×0 | ×0 | The newest page of a thread's whole *transcript*, or the one ending before item *before*, as the browser gets it. | `src/lib/threads/engine.py:1020-1051` |
+| [`turn_outcome`](#interface-turn_outcome) | function | ×0 | ×0 | How the turn ended, None while it is queued or the thread runs any turn. | `src/lib/threads/engine.py:889-903` |
+| [`with_short_outputs`](#interface-with_short_outputs) | function | ×0 | ×0 | One thread's events with long tool outputs shortened as in `transcript_page`. | `src/lib/threads/engine.py:993-1000` |
 
 <a id="interface-ModelRef"></a>
 
@@ -297,7 +293,7 @@ ERROR_STATUS
 
 <a id="interface-EarlierItems"></a>
 
-**`EarlierItems`** · `src/lib/threads/engine.py:1018-1022` · class · ×0 files · ×0 uses
+**`EarlierItems`** · `src/lib/threads/engine.py:1007-1011` · class · ×0 files · ×0 uses
 
 ```python
 class EarlierItems
@@ -439,7 +435,7 @@ The transcript holds no such item.
 
 <a id="interface-KEPT_OUTPUT_CHARS"></a>
 
-**`KEPT_OUTPUT_CHARS`** · `src/lib/threads/engine.py:978` · constant · ×0 files · ×0 uses
+**`KEPT_OUTPUT_CHARS`** · `src/lib/threads/engine.py:967` · constant · ×0 files · ×0 uses
 
 ```python
 KEPT_OUTPUT_CHARS
@@ -463,7 +459,7 @@ LIST_CONCURRENCY
 
 <a id="interface-MAX_INLINE_OUTPUT_CHARS"></a>
 
-**`MAX_INLINE_OUTPUT_CHARS`** · `src/lib/threads/engine.py:976` · constant · ×0 files · ×0 uses
+**`MAX_INLINE_OUTPUT_CHARS`** · `src/lib/threads/engine.py:965` · constant · ×0 files · ×0 uses
 
 ```python
 MAX_INLINE_OUTPUT_CHARS
@@ -642,7 +638,7 @@ A skill of the user's library, called as `$<name>`.
 
 <a id="interface-TRANSCRIPT_PAGE_ITEMS"></a>
 
-**`TRANSCRIPT_PAGE_ITEMS`** · `src/lib/threads/engine.py:1014` · constant · ×0 files · ×0 uses
+**`TRANSCRIPT_PAGE_ITEMS`** · `src/lib/threads/engine.py:1003` · constant · ×0 files · ×0 uses
 
 ```python
 TRANSCRIPT_PAGE_ITEMS
@@ -736,7 +732,7 @@ The sums over a thread's turns; without a reported cost `cost_usd` is None.
 
 <a id="interface-TranscriptPage"></a>
 
-**`TranscriptPage`** · `src/lib/threads/engine.py:1026-1028` · class · ×0 files · ×0 uses
+**`TranscriptPage`** · `src/lib/threads/engine.py:1015-1017` · class · ×0 files · ×0 uses
 
 ```python
 class TranscriptPage
@@ -786,7 +782,7 @@ Visibility
 
 <a id="interface-add_context"></a>
 
-**`add_context`** · `src/lib/threads/engine.py:880-883` · function · ×0 files · ×0 uses
+**`add_context`** · `src/lib/threads/engine.py:869-872` · function · ×0 files · ×0 uses
 
 ```python
 async def add_context(thread_id: ThreadId, text: str, summary: str, outcome: InjectionOutcome = "info") -> None
@@ -796,7 +792,7 @@ async def add_context(thread_id: ThreadId, text: str, summary: str, outcome: Inj
 
 <a id="interface-agents"></a>
 
-**`agents`** · `src/lib/threads/engine.py:593-602` · function · ×0 files · ×0 uses
+**`agents`** · `src/lib/threads/engine.py:593-595` · function · ×0 files · ×0 uses
 
 ```python
 async def agents() -> list[AgentChoice]
@@ -806,7 +802,7 @@ The agents a thread can start with, the owner's own first.
 
 <a id="interface-answer_dialog"></a>
 
-**`answer_dialog`** · `src/lib/threads/engine.py:947-952` · function · ×0 files · ×0 uses
+**`answer_dialog`** · `src/lib/threads/engine.py:936-941` · function · ×0 files · ×0 uses
 
 ```python
 async def answer_dialog(thread_id: ThreadId, dialog_id: str, answer: JsonValue) -> None
@@ -816,7 +812,7 @@ Answer an extension dialog; one not pending on this thread is refused (404).
 
 <a id="interface-checkpoints"></a>
 
-**`checkpoints`** · `src/lib/threads/engine.py:1076-1078` · function · ×0 files · ×0 uses
+**`checkpoints`** · `src/lib/threads/engine.py:1065-1067` · function · ×0 files · ×0 uses
 
 ```python
 async def checkpoints(thread_id: ThreadId) -> list[Checkpoint]
@@ -826,7 +822,7 @@ The checkpoints the thread can return to, oldest first.
 
 <a id="interface-command"></a>
 
-**`command`** · `src/lib/threads/engine.py:933-935` · function · ×0 files · ×0 uses
+**`command`** · `src/lib/threads/engine.py:922-924` · function · ×0 files · ×0 uses
 
 ```python
 async def command(thread_id: ThreadId, name: str, args: str) -> None
@@ -836,7 +832,7 @@ Run harness command *name* (without its slash); its effects arrive as events.
 
 <a id="interface-commands"></a>
 
-**`commands`** · `src/lib/threads/engine.py:938-939` · function · ×0 files · ×0 uses
+**`commands`** · `src/lib/threads/engine.py:927-928` · function · ×0 files · ×0 uses
 
 ```python
 async def commands(thread_id: ThreadId) -> list[HarnessCommand]
@@ -844,7 +840,7 @@ async def commands(thread_id: ThreadId) -> list[HarnessCommand]
 
 <a id="interface-context_breakdown"></a>
 
-**`context_breakdown`** · `src/lib/threads/engine.py:1140-1141` · function · ×0 files · ×0 uses
+**`context_breakdown`** · `src/lib/threads/engine.py:1109-1110` · function · ×0 files · ×0 uses
 
 ```python
 async def context_breakdown(thread_id: ThreadId) -> ContextBreakdown
@@ -852,7 +848,7 @@ async def context_breakdown(thread_id: ThreadId) -> ContextBreakdown
 
 <a id="interface-context_usage"></a>
 
-**`context_usage`** · `src/lib/threads/engine.py:1072-1073` · function · ×0 files · ×0 uses
+**`context_usage`** · `src/lib/threads/engine.py:1061-1062` · function · ×0 files · ×0 uses
 
 ```python
 async def context_usage(thread_id: ThreadId) -> JsonValue
@@ -876,7 +872,7 @@ Start a thread in *cwd* with the settings its places, *role* and *agent* give, c
 
 <a id="interface-delete_thread"></a>
 
-**`delete_thread`** · `src/lib/threads/engine.py:841-842` · function · ×0 files · ×0 uses
+**`delete_thread`** · `src/lib/threads/engine.py:830-831` · function · ×0 files · ×0 uses
 
 ```python
 async def delete_thread(thread_id: ThreadId) -> None
@@ -884,7 +880,7 @@ async def delete_thread(thread_id: ThreadId) -> None
 
 <a id="interface-events"></a>
 
-**`events`** · `src/lib/threads/engine.py:1210-1217` · function · ×0 files · ×0 uses
+**`events`** · `src/lib/threads/engine.py:1179-1186` · function · ×0 files · ×0 uses
 
 ```python
 async def events(thread_id: ThreadId, cursor: Cursor | None = None) -> AsyncIterator[Event]
@@ -897,7 +893,7 @@ Connect to the thread's live events: those after *cursor*, else from now on. The
 
 <a id="interface-fork"></a>
 
-**`fork`** · `src/lib/threads/engine.py:1081-1084` · function · ×0 files · ×0 uses
+**`fork`** · `src/lib/threads/engine.py:1070-1073` · function · ×0 files · ×0 uses
 
 ```python
 async def fork(thread_id: ThreadId, checkpoint_id: str) -> ThreadSummary
@@ -907,7 +903,7 @@ A new thread continuing *thread_id* from *checkpoint_id*. It belongs to no user 
 
 <a id="interface-get_thread"></a>
 
-**`get_thread`** · `src/lib/threads/engine.py:630-631` · function · ×0 files · ×0 uses
+**`get_thread`** · `src/lib/threads/engine.py:623-624` · function · ×0 files · ×0 uses
 
 ```python
 async def get_thread(thread_id: ThreadId) -> ThreadSummary
@@ -923,7 +919,7 @@ async def harnesses() -> list[Harness]
 
 <a id="interface-image"></a>
 
-**`image`** · `src/lib/threads/engine.py:1149-1152` · function · ×0 files · ×0 uses
+**`image`** · `src/lib/threads/engine.py:1118-1121` · function · ×0 files · ×0 uses
 
 ```python
 async def image(image_id: str, mime_type: str) -> bytes
@@ -933,7 +929,7 @@ The bytes of a transcript image; an unknown one raises `ThreadNotFound`.
 
 <a id="interface-inject"></a>
 
-**`inject`** · `src/lib/threads/engine.py:871-877` · function · ×0 files · ×0 uses
+**`inject`** · `src/lib/threads/engine.py:860-866` · function · ×0 files · ×0 uses
 
 ```python
 async def inject(thread_id: ThreadId, text: str, summary: str, outcome: InjectionOutcome = "info") -> str
@@ -945,7 +941,7 @@ A running turn gets it between its steps, an idle thread starts one with it.
 
 <a id="interface-interrupt"></a>
 
-**`interrupt`** · `src/lib/threads/engine.py:917-918` · function · ×0 files · ×0 uses
+**`interrupt`** · `src/lib/threads/engine.py:906-907` · function · ×0 files · ×0 uses
 
 ```python
 async def interrupt(thread_id: ThreadId) -> None
@@ -953,7 +949,7 @@ async def interrupt(thread_id: ThreadId) -> None
 
 <a id="interface-items"></a>
 
-**`items`** · `src/lib/threads/engine.py:955-958` · function · ×0 files · ×0 uses
+**`items`** · `src/lib/threads/engine.py:944-947` · function · ×0 files · ×0 uses
 
 ```python
 async def items(thread_id: ThreadId) -> list[Item]
@@ -963,7 +959,7 @@ The whole stored transcript, oldest first.
 
 <a id="interface-latest_turn"></a>
 
-**`latest_turn`** · `src/lib/threads/engine.py:891-897` · function · ×0 files · ×0 uses
+**`latest_turn`** · `src/lib/threads/engine.py:880-886` · function · ×0 files · ×0 uses
 
 ```python
 async def latest_turn(thread_id: ThreadId) -> str
@@ -973,7 +969,7 @@ The id of the thread's latest turn, also while it runs.
 
 <a id="interface-list_sessions"></a>
 
-**`list_sessions`** · `src/lib/threads/engine.py:791-801` · function · ×0 files · ×0 uses
+**`list_sessions`** · `src/lib/threads/engine.py:784-794` · function · ×0 files · ×0 uses
 
 ```python
 async def list_sessions() -> list[ThreadSummary]
@@ -983,7 +979,7 @@ Every session the engine lists, of any user, newest first; one that waits for th
 
 <a id="interface-list_threads"></a>
 
-**`list_threads`** · `src/lib/threads/engine.py:769-777` · function · ×0 files · ×0 uses
+**`list_threads`** · `src/lib/threads/engine.py:762-770` · function · ×0 files · ×0 uses
 
 ```python
 async def list_threads(thread_ids: Iterable[ThreadId]) -> list[ThreadSummary]
@@ -1001,7 +997,7 @@ log
 
 <a id="interface-move_thread"></a>
 
-**`move_thread`** · `src/lib/threads/engine.py:1087-1096` · function · ×0 files · ×0 uses
+**`move_thread`** · `src/lib/threads/engine.py:1076-1083` · function · ×0 files · ×0 uses
 
 ```python
 async def move_thread(thread_id: ThreadId, folder: Path, *, read_only: bool = False) -> ThreadSummary
@@ -1013,7 +1009,7 @@ With *read_only* they cannot change the folder, else they can again.
 
 <a id="interface-open_all_events"></a>
 
-**`open_all_events`** · `src/lib/threads/engine.py:1220-1223` · function · ×0 files · ×0 uses
+**`open_all_events`** · `src/lib/threads/engine.py:1189-1192` · function · ×0 files · ×0 uses
 
 ```python
 async def open_all_events(cursor: Cursor | None = None) -> AsyncIterator[Event]
@@ -1023,7 +1019,7 @@ async def open_all_events(cursor: Cursor | None = None) -> AsyncIterator[Event]
 
 <a id="interface-pending_messages"></a>
 
-**`pending_messages`** · `src/lib/threads/engine.py:1117-1119` · function · ×0 files · ×0 uses
+**`pending_messages`** · `src/lib/threads/engine.py:1086-1088` · function · ×0 files · ×0 uses
 
 ```python
 async def pending_messages(thread_id: ThreadId) -> list[PendingMessage]
@@ -1033,17 +1029,17 @@ The messages waiting for delivery, oldest first.
 
 <a id="interface-remove_turn"></a>
 
-**`remove_turn`** · `src/lib/threads/engine.py:1134-1137` · function · ×0 files · ×0 uses
+**`remove_turn`** · `src/lib/threads/engine.py:1103-1106` · function · ×0 files · ×0 uses
 
 ```python
-async def remove_turn(thread_id: ThreadId, turn: str, dry_run: bool, restore_files: bool) -> list[str]
+async def remove_turn(thread_id: ThreadId, turn: str, restore_files: bool) -> list[str]
 ```
 
-Remove *turn* and every later one and return them oldest first; a *dry_run* only returns them.
+Remove *turn* and every later one and return them oldest first; with *restore_files* the workspace returns too.
 
 <a id="interface-rename_thread"></a>
 
-**`rename_thread`** · `src/lib/threads/engine.py:831-833` · function · ×0 files · ×0 uses
+**`rename_thread`** · `src/lib/threads/engine.py:820-822` · function · ×0 files · ×0 uses
 
 ```python
 async def rename_thread(thread_id: ThreadId, title: str) -> None
@@ -1053,23 +1049,13 @@ Name the thread, also in its harness's own UI; a blank title is refused.
 
 <a id="interface-require_deletable"></a>
 
-**`require_deletable`** · `src/lib/threads/engine.py:836-838` · function · ×0 files · ×0 uses
+**`require_deletable`** · `src/lib/threads/engine.py:825-827` · function · ×0 files · ×0 uses
 
 ```python
 async def require_deletable(thread_id: ThreadId) -> None
 ```
 
 Raise as `delete_thread` would now refuse, changing nothing.
-
-<a id="interface-require_move"></a>
-
-**`require_move`** · `src/lib/threads/engine.py:1099-1106` · function · ×0 files · ×0 uses
-
-```python
-async def require_move(thread_id: ThreadId) -> None
-```
-
-Raise `EngineOutdated` when the running engine cannot move threads yet; changes nothing.
 
 <a id="interface-resolve"></a>
 
@@ -1085,19 +1071,9 @@ What a thread started with these would run on; starts nothing.
 
 A bad place, role or agent raises `EngineRejected` (400), an unknown agent `ThreadNotFound`.
 
-<a id="interface-rewind"></a>
-
-**`rewind`** · `src/lib/threads/engine.py:1109-1114` · function · ×0 files · ×0 uses
-
-```python
-async def rewind(thread_id: ThreadId, checkpoint_id: str, restore_files: bool) -> None
-```
-
-Drop every turn after *checkpoint_id*; with *restore_files* the workspace returns to it too.
-
 <a id="interface-search_threads"></a>
 
-**`search_threads`** · `src/lib/threads/engine.py:804-816` · function · ×0 files · ×0 uses
+**`search_threads`** · `src/lib/threads/engine.py:797-809` · function · ×0 files · ×0 uses
 
 ```python
 async def search_threads(thread_ids: Iterable[ThreadId], query: str) -> list[ThreadSearchResult]
@@ -1107,7 +1083,7 @@ The hits of *query* among *thread_ids*, threads in the engine's order.
 
 <a id="interface-send"></a>
 
-**`send`** · `src/lib/threads/engine.py:845-848` · function · ×0 files · ×0 uses
+**`send`** · `src/lib/threads/engine.py:834-837` · function · ×0 files · ×0 uses
 
 ```python
 async def send(thread_id: ThreadId, text: str, images: Iterable[ImageRef] = (), mode: SendMode = "prompt") -> str
@@ -1117,7 +1093,7 @@ Send a user message and return the id of its turn.
 
 <a id="interface-send_once"></a>
 
-**`send_once`** · `src/lib/threads/engine.py:851-854` · function · ×0 files · ×0 uses
+**`send_once`** · `src/lib/threads/engine.py:840-843` · function · ×0 files · ×0 uses
 
 ```python
 async def send_once(thread_id: ThreadId, text: str, images: Iterable[ImageRef], message_key: str) -> SentOnce
@@ -1127,7 +1103,7 @@ Send a user message to an idle thread unless it holds one with *message_key*; `E
 
 <a id="interface-sent_turn"></a>
 
-**`sent_turn`** · `src/lib/threads/engine.py:857-860` · function · ×0 files · ×0 uses
+**`sent_turn`** · `src/lib/threads/engine.py:846-849` · function · ×0 files · ×0 uses
 
 ```python
 async def sent_turn(thread_id: ThreadId, message_key: str) -> str | None
@@ -1137,7 +1113,7 @@ The turn `send_once` started with *message_key*, None while the thread holds no 
 
 <a id="interface-set_archived"></a>
 
-**`set_archived`** · `src/lib/threads/engine.py:819-820` · function · ×0 files · ×0 uses
+**`set_archived`** · `src/lib/threads/engine.py:812-813` · function · ×0 files · ×0 uses
 
 ```python
 async def set_archived(thread_id: ThreadId, archived: bool) -> None
@@ -1145,7 +1121,7 @@ async def set_archived(thread_id: ThreadId, archived: bool) -> None
 
 <a id="interface-set_model"></a>
 
-**`set_model`** · `src/lib/threads/engine.py:921-930` · function · ×0 files · ×0 uses
+**`set_model`** · `src/lib/threads/engine.py:910-919` · function · ×0 files · ×0 uses
 
 ```python
 async def set_model(thread_id: ThreadId, model: ModelRef) -> None
@@ -1155,23 +1131,15 @@ Switch the thread's model and thinking level from its next turn; another harness
 
 <a id="interface-set_pinned"></a>
 
-**`set_pinned`** · `src/lib/threads/engine.py:823-824` · function · ×0 files · ×0 uses
+**`set_pinned`** · `src/lib/threads/engine.py:816-817` · function · ×0 files · ×0 uses
 
 ```python
 async def set_pinned(thread_id: ThreadId, pinned: bool) -> None
 ```
 
-<a id="interface-set_visibility"></a>
-
-**`set_visibility`** · `src/lib/threads/engine.py:827-828` · function · ×0 files · ×0 uses
-
-```python
-async def set_visibility(thread_id: ThreadId, visibility: Visibility) -> None
-```
-
 <a id="interface-skill"></a>
 
-**`skill`** · `src/lib/threads/engine.py:610-619` · function · ×0 files · ×0 uses
+**`skill`** · `src/lib/threads/engine.py:603-612` · function · ×0 files · ×0 uses
 
 ```python
 async def skill(name: str) -> Skill | None
@@ -1181,7 +1149,7 @@ The skill of the user's library.
 
 <a id="interface-skills"></a>
 
-**`skills`** · `src/lib/threads/engine.py:605-607` · function · ×0 files · ×0 uses
+**`skills`** · `src/lib/threads/engine.py:598-600` · function · ×0 files · ×0 uses
 
 ```python
 async def skills() -> list[SkillSummary]
@@ -1191,7 +1159,7 @@ The skills of the user's library, by name.
 
 <a id="interface-start_directory"></a>
 
-**`start_directory`** · `src/lib/threads/engine.py:750-757` · function · ×0 files · ×0 uses
+**`start_directory`** · `src/lib/threads/engine.py:743-750` · function · ×0 files · ×0 uses
 
 ```python
 def start_directory() -> None
@@ -1201,7 +1169,7 @@ Keep thread summaries in memory from now on, so that `list_threads` need not ask
 
 <a id="interface-start_process"></a>
 
-**`start_process`** · `src/lib/threads/engine.py:942-944` · function · ×0 files · ×0 uses
+**`start_process`** · `src/lib/threads/engine.py:931-933` · function · ×0 files · ×0 uses
 
 ```python
 async def start_process(thread_id: ThreadId) -> None
@@ -1211,7 +1179,7 @@ Start the thread's agent process unless it runs, so that the next message need n
 
 <a id="interface-steer_pending"></a>
 
-**`steer_pending`** · `src/lib/threads/engine.py:1129-1131` · function · ×0 files · ×0 uses
+**`steer_pending`** · `src/lib/threads/engine.py:1098-1100` · function · ×0 files · ×0 uses
 
 ```python
 async def steer_pending(thread_id: ThreadId, message_id: str) -> None
@@ -1221,7 +1189,7 @@ Give a waiting follow-up to the running turn; one the agent took is refused (409
 
 <a id="interface-stop_directory"></a>
 
-**`stop_directory`** · `src/lib/threads/engine.py:760-766` · function · ×0 files · ×0 uses
+**`stop_directory`** · `src/lib/threads/engine.py:753-759` · function · ×0 files · ×0 uses
 
 ```python
 async def stop_directory() -> None
@@ -1229,7 +1197,7 @@ async def stop_directory() -> None
 
 <a id="interface-take_back_pending"></a>
 
-**`take_back_pending`** · `src/lib/threads/engine.py:1122-1126` · function · ×0 files · ×0 uses
+**`take_back_pending`** · `src/lib/threads/engine.py:1091-1095` · function · ×0 files · ×0 uses
 
 ```python
 async def take_back_pending(thread_id: ThreadId, message_id: str) -> TakenBackMessage
@@ -1239,7 +1207,7 @@ Remove a waiting message and return its content; one the agent took is refused (
 
 <a id="interface-thread_usage"></a>
 
-**`thread_usage`** · `src/lib/threads/engine.py:1144-1146` · function · ×0 files · ×0 uses
+**`thread_usage`** · `src/lib/threads/engine.py:1113-1115` · function · ×0 files · ×0 uses
 
 ```python
 async def thread_usage(thread_id: ThreadId) -> TokenUsage
@@ -1249,7 +1217,7 @@ The token and cost sums over the thread's ended turns.
 
 <a id="interface-tool_output"></a>
 
-**`tool_output`** · `src/lib/threads/engine.py:1065-1069` · function · ×0 files · ×0 uses
+**`tool_output`** · `src/lib/threads/engine.py:1054-1058` · function · ×0 files · ×0 uses
 
 ```python
 async def tool_output(thread_id: ThreadId, call_id: str) -> str | None
@@ -1259,7 +1227,7 @@ The whole output of a call that has ended, None for any other call.
 
 <a id="interface-transcript_page"></a>
 
-**`transcript_page`** · `src/lib/threads/engine.py:1031-1062` · function · ×0 files · ×0 uses
+**`transcript_page`** · `src/lib/threads/engine.py:1020-1051` · function · ×0 files · ×0 uses
 
 ```python
 def transcript_page(
@@ -1276,7 +1244,7 @@ The newest page of a thread's whole *transcript*, or the one ending before item 
 
 <a id="interface-turn_outcome"></a>
 
-**`turn_outcome`** · `src/lib/threads/engine.py:900-914` · function · ×0 files · ×0 uses
+**`turn_outcome`** · `src/lib/threads/engine.py:889-903` · function · ×0 files · ×0 uses
 
 ```python
 async def turn_outcome(thread_id: ThreadId, turn_id: str) -> TurnOutcome | None
@@ -1288,7 +1256,7 @@ An unknown turn raises `ThreadNotFound` once the thread runs none.
 
 <a id="interface-with_short_outputs"></a>
 
-**`with_short_outputs`** · `src/lib/threads/engine.py:1004-1011` · function · ×0 files · ×0 uses
+**`with_short_outputs`** · `src/lib/threads/engine.py:993-1000` · function · ×0 files · ×0 uses
 
 ```python
 async def with_short_outputs(thread_events: AsyncIterator[Event]) -> AsyncIterator[Event]

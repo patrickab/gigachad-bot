@@ -27,7 +27,7 @@ How a top bar and the page below it share the room: which controls collapse, whe
 | [`BARRIER_TOP`](#interface-BARRIER_TOP) | constant | ×2 | ×2 | Where a page below the bar starts, as `top-*`, `pt-*` and in px. Literals, since Tailwind cannot read computed classes. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:35` |
 | [`NO_TOP_BAR_FIT`](#interface-NO_TOP_BAR_FIT) | constant | ×2 | ×5 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:14` |
 | [`TopBarExtra`](#interface-TopBarExtra) | function | ×2 | ×6 | Part of a control that collapses when the bar is short of room. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:24-32` |
-| [`TopBarFit`](#interface-TopBarFit) | interface | ×2 | ×6 | What of a bar would cover the chat column under it. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:12` |
+| [`TopBarFit`](#interface-TopBarFit) | interface | ×2 | ×7 | What of a bar would cover the chat column under it. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:12` |
 | [`TopBarFitContext`](#interface-TopBarFitContext) | constant | ×2 | ×3 | The surrounding bar's fit; null outside a bar, where controls stay expanded. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:17` |
 | [`roundedPageClip`](#interface-roundedPageClip) | function | ×2 | ×2 | `clip-path` that cuts a box to a centered `width` (CSS length) with rounded corners. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:43-46` |
 | [`BARRIER_PAD`](#interface-BARRIER_PAD) | constant | ×1 | ×2 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:36` |
@@ -73,7 +73,7 @@ Part of a control that collapses when the bar is short of room.
 
 <a id="interface-TopBarFit"></a>
 
-**`TopBarFit`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:12` · interface · ×2 files · ×6 uses
+**`TopBarFit`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:12` · interface · ×2 files · ×7 uses
 
 ```tsx
 export interface TopBarFit

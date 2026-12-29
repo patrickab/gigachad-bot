@@ -11,6 +11,7 @@ Provides:
 - Tokens created on first use and shared through owner-only files
 - A verdict per request: 403 for a browser origin, 401 without a fitting token
 - The location of gigachad's state folder for other genai-host modules
+- The 405 answer genai-host's routes give a wrong method
 
 Invariants:
 - The gateway token opens paths under /v1/ only
@@ -33,24 +34,39 @@ Facts:
 
 - [`genai-host/src/engine/index.ts`](engine/index.ts.md)
 - [`genai-host/src/engine/threadsStore.ts`](engine/threadsStore.ts.md)
+- [`genai-host/src/explorations.ts`](explorations.ts.md)
+- [`genai-host/src/gateway/cheapModel.ts`](gateway/cheapModel.ts.md)
 - [`genai-host/src/gateway/completionBridge.ts`](gateway/completionBridge.ts.md)
+- [`genai-host/src/logins.ts`](logins.ts.md)
+- [`genai-host/src/memory/routes.ts`](memory/routes.ts.md)
 - [`genai-host/src/server.ts`](server.ts.md)
+- [`genai-host/src/tools/backend.ts`](tools/backend.ts.md)
 - [`genai-host/src/tools/process.ts`](tools/process.ts.md)
+- [`genai-host/src/zettelkasten/routes.ts`](zettelkasten/routes.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadToken`](#interface-loadToken) | function | ×3 | ×4 | The token in the file at `path`, which is created with a new one when missing. | `genai-host/src/auth.ts:33-42` |
-| [`gatewayTokenPath`](#interface-gatewayTokenPath) | constant | ×2 | ×2 |  | `genai-host/src/auth.ts:13` |
-| [`stateDir`](#interface-stateDir) | constant | ×2 | ×2 | `\|\|`: an empty XDG_STATE_HOME counts as unset for the backend too, which reads the same token files | `genai-host/src/auth.ts:11` |
-| [`Tokens`](#interface-Tokens) | type | ×1 | ×1 |  | `genai-host/src/auth.ts:15` |
-| [`authorize`](#interface-authorize) | function | ×1 | ×1 | The refusal to answer `request` with, or undefined when it may pass. | `genai-host/src/auth.ts:53-60` |
-| [`tokenPath`](#interface-tokenPath) | constant | ×0 | ×0 |  | `genai-host/src/auth.ts:12` |
+| [`methodNotAllowed`](#interface-methodNotAllowed) | function | ×7 | ×11 |  | `genai-host/src/auth.ts:53-55` |
+| [`loadToken`](#interface-loadToken) | function | ×3 | ×4 | The token in the file at `path`, which is created with a new one when missing. | `genai-host/src/auth.ts:34-43` |
+| [`gatewayTokenPath`](#interface-gatewayTokenPath) | constant | ×2 | ×2 |  | `genai-host/src/auth.ts:14` |
+| [`stateDir`](#interface-stateDir) | constant | ×2 | ×2 | `\|\|`: an empty XDG_STATE_HOME counts as unset for the backend too, which reads the same token files | `genai-host/src/auth.ts:12` |
+| [`Tokens`](#interface-Tokens) | type | ×1 | ×1 |  | `genai-host/src/auth.ts:16` |
+| [`authorize`](#interface-authorize) | function | ×1 | ×1 | The refusal to answer `request` with, or undefined when it may pass. | `genai-host/src/auth.ts:58-65` |
+| [`tokenPath`](#interface-tokenPath) | constant | ×0 | ×0 |  | `genai-host/src/auth.ts:13` |
+
+<a id="interface-methodNotAllowed"></a>
+
+**`methodNotAllowed`** · `genai-host/src/auth.ts:53-55` · function · ×7 files · ×11 uses
+
+```ts
+export function methodNotAllowed(): Response
+```
 
 <a id="interface-loadToken"></a>
 
-**`loadToken`** · `genai-host/src/auth.ts:33-42` · function · ×3 files · ×4 uses
+**`loadToken`** · `genai-host/src/auth.ts:34-43` · function · ×3 files · ×4 uses
 
 ```ts
 export async function loadToken(path = tokenPath): Promise<string>
@@ -60,7 +76,7 @@ The token in the file at `path`, which is created with a new one when missing.
 
 <a id="interface-gatewayTokenPath"></a>
 
-**`gatewayTokenPath`** · `genai-host/src/auth.ts:13` · constant · ×2 files · ×2 uses
+**`gatewayTokenPath`** · `genai-host/src/auth.ts:14` · constant · ×2 files · ×2 uses
 
 ```ts
 export const gatewayTokenPath
@@ -68,7 +84,7 @@ export const gatewayTokenPath
 
 <a id="interface-stateDir"></a>
 
-**`stateDir`** · `genai-host/src/auth.ts:11` · constant · ×2 files · ×2 uses
+**`stateDir`** · `genai-host/src/auth.ts:12` · constant · ×2 files · ×2 uses
 
 ```ts
 export const stateDir
@@ -78,7 +94,7 @@ export const stateDir
 
 <a id="interface-Tokens"></a>
 
-**`Tokens`** · `genai-host/src/auth.ts:15` · type · ×1 files · ×1 uses
+**`Tokens`** · `genai-host/src/auth.ts:16` · type · ×1 files · ×1 uses
 
 ```ts
 export type Tokens
@@ -86,7 +102,7 @@ export type Tokens
 
 <a id="interface-authorize"></a>
 
-**`authorize`** · `genai-host/src/auth.ts:53-60` · function · ×1 files · ×1 uses
+**`authorize`** · `genai-host/src/auth.ts:58-65` · function · ×1 files · ×1 uses
 
 ```ts
 export function authorize(request: Request, pathname: string, tokens: Tokens): Response | undefined
@@ -96,7 +112,7 @@ The refusal to answer `request` with, or undefined when it may pass.
 
 <a id="interface-tokenPath"></a>
 
-**`tokenPath`** · `genai-host/src/auth.ts:12` · constant · ×0 files · ×0 uses
+**`tokenPath`** · `genai-host/src/auth.ts:13` · constant · ×0 files · ×0 uses
 
 ```ts
 export const tokenPath

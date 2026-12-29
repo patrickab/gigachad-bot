@@ -1,7 +1,7 @@
 // The document picker's choices: a canvas is attached as a picture, with a message on what it leaves out. A failed attach or
 // add to the project is told with its cause, and the next success clears it.
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { act, cleanup, renderHook } from "@testing-library/react"
+import { act, renderHook } from "@testing-library/react"
 import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
 import { useProjectDocuments } from "@/features/chat/useProjectDocuments"
 
@@ -55,10 +55,7 @@ beforeEach(() => {
   loadFileViewerText.mockResolvedValue(IMAGE_CANVAS)
   uploadFile.mockResolvedValue(UPLOADED)
 })
-afterEach(() => {
-  cleanup()
-  vi.resetAllMocks()
-})
+afterEach(() => { vi.resetAllMocks() })
 
 it.each([
   ["has nothing to draw", () => loadFileViewerText.mockResolvedValue(WINDOW_ONLY_CANVAS)],

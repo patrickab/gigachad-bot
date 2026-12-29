@@ -19,6 +19,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/features/mobile/routes.ts`](routes.ts.md)
+- [`src/frontend/features/mobile/ui.tsx`](ui.tsx.md)
 - [`src/frontend/lib/settings/deviceSettings.ts`](../../lib/settings/deviceSettings.ts.md)
 
 ## Imported by
@@ -29,11 +30,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PhoneOffer`](#interface-PhoneOffer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/PhoneOffer.tsx:22-47` |
+| [`PhoneOffer`](#interface-PhoneOffer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/PhoneOffer.tsx:23-48` |
 
 <a id="interface-PhoneOffer"></a>
 
-**`PhoneOffer`** · `src/frontend/features/mobile/PhoneOffer.tsx:22-47` · function · ×1 files · ×1 uses
+**`PhoneOffer`** · `src/frontend/features/mobile/PhoneOffer.tsx:23-48` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PhoneOffer()

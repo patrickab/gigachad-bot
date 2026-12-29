@@ -29,8 +29,6 @@ Records what the user waits for in the page: views import this entry to mark whe
 - [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)
 - [`src/frontend/features/editor/NeovimEditor.tsx`](../../features/editor/NeovimEditor.tsx.md)
 - [`src/frontend/features/editor/RawFileView.tsx`](../../features/editor/RawFileView.tsx.md)
-- [`src/frontend/features/editor/RootFileView.tsx`](../../features/editor/RootFileView.tsx.md)
-- [`src/frontend/features/editor/TextDocumentEditor.tsx`](../../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../../features/editor/canvas/CanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](../../features/editor/canvas/FileCanvasEditor.tsx.md)
 - [`src/frontend/features/editor/diff/DiffSurface.tsx`](../../features/editor/diff/DiffSurface.tsx.md)
@@ -58,20 +56,19 @@ Records what the user waits for in the page: views import this entry to mark whe
 - [`src/frontend/features/mobile/ui.tsx`](../../features/mobile/ui.tsx.md)
 - [`src/frontend/features/mobile/workbench/WorkbenchList.tsx`](../../features/mobile/workbench/WorkbenchList.tsx.md)
 - [`src/frontend/features/navigation/TabManager.tsx`](../../features/navigation/TabManager.tsx.md)
-- [`src/frontend/features/notebook/NotebookEditor.tsx`](../../features/notebook/NotebookEditor.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/factory/FactoryOverview.tsx`](../../features/pi/factory/FactoryOverview.tsx.md)
 - [`src/frontend/features/pi/useThreadWorkspace.tsx`](../../features/pi/useThreadWorkspace.tsx.md)
-- [`src/frontend/features/workbench/Workbench.tsx`](../../features/workbench/Workbench.tsx.md)
+- [`src/frontend/hooks/useFileOpening.ts`](../../hooks/useFileOpening.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cancelInteraction`](interactions.ts.md#interface-cancelInteraction) | re-export | ×35 | ×60 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
-| [`interactionPainted`](interactions.ts.md#interface-interactionPainted) | re-export | ×26 | ×43 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
+| [`cancelInteraction`](interactions.ts.md#interface-cancelInteraction) | re-export | ×32 | ×56 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
+| [`interactionPainted`](interactions.ts.md#interface-interactionPainted) | re-export | ×23 | ×39 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
 | [`startInteraction`](interactions.ts.md#interface-startInteraction) | re-export | ×20 | ×29 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
 | [`showSurface`](view.ts.md#interface-showSurface) | re-export | ×6 | ×6 | from src/frontend/lib/perf/view.ts | `src/frontend/lib/perf/index.ts:14` |
 | [`InteractionName`](interactions.ts.md#interface-InteractionName) | re-export | ×3 | ×3 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:13` |
@@ -86,13 +83,13 @@ Records what the user waits for in the page: views import this entry to mark whe
 
 <a id="interface-cancelInteraction"></a>
 
-**`cancelInteraction`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×35 files · ×60 uses
+**`cancelInteraction`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×32 files · ×56 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interface-cancelInteraction)
 
 <a id="interface-interactionPainted"></a>
 
-**`interactionPainted`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×26 files · ×43 uses
+**`interactionPainted`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×23 files · ×39 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interface-interactionPainted)
 

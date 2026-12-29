@@ -21,7 +21,7 @@ Provides:
 - A health answer with Pi's version, which redeploy.sh compares with the installed Pi
 - Renewal of a Pi login
 - The sign-in, sign-out and listing of every login kind under `/logins`
-- Log lines for requests over five seconds and for an event loop blocked for more than one second
+- Log lines for requests over five seconds, and perf records of event loop stalls while recording is on
 - The tmux socket and session of a thread's running terminal processes, null when none runs, for the backend's floating terminal
 - The zettelkasten's routes under `/zettelkasten`
 - Each request to the main port runs under the trace of its `X-Trace-Id`
@@ -46,7 +46,6 @@ Facts:
 - The Pi version is fixed at start: after a Pi update health reports the old one until a restart
 - Slow engine calls are missing from the request log here, because the engine bridge logs them itself by method
 - `/logins/renew` is answered here, before the shared sign-in flow of `logins.ts` sees a request
-- The exported `watchEventLoop` here logs stalls over one second; the recorder's watch, imported as `recordEventLoopLag`, records perf data
 
 ## Directory
 
@@ -64,6 +63,7 @@ Facts:
 - [`genai-host/src/gateway/cheapModel.ts`](gateway/cheapModel.ts.md)
 - [`genai-host/src/gateway/completionBridge.ts`](gateway/completionBridge.ts.md)
 - [`genai-host/src/gateway/index.ts`](gateway/index.ts.md)
+- [`genai-host/src/json.ts`](json.ts.md)
 - [`genai-host/src/library.ts`](library.ts.md)
 - [`genai-host/src/logins.ts`](logins.ts.md)
 - [`genai-host/src/memory/routes.ts`](memory/routes.ts.md)
@@ -80,16 +80,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Health`](#interface-Health) | type | ×0 | ×0 |  | `genai-host/src/server.ts:40` |
-| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `genai-host/src/server.ts:42-55` |
-| [`piVersion`](#interface-piVersion) | function | ×0 | ×0 |  | `genai-host/src/server.ts:82-87` |
-| [`startServer`](#interface-startServer) | function | ×0 | ×0 |  | `genai-host/src/server.ts:110-174` |
-| [`storeClaudeAccount`](#interface-storeClaudeAccount) | function | ×0 | ×0 | Has the backend keep the login of a further Claude subscription; rejects with `SignInRefused` and its reason when it… | `genai-host/src/server.ts:101-108` |
-| [`watchEventLoop`](#interface-watchEventLoop) | function | ×0 | ×0 | Logs each time a synchronous job blocked the event loop for longer than `LOOP_STALL_MS`; answers how to stop. | `genai-host/src/server.ts:70-80` |
+| [`Health`](#interface-Health) | type | ×0 | ×0 |  | `genai-host/src/server.ts:41` |
+| [`ServerOptions`](#interface-ServerOptions) | type | ×0 | ×0 |  | `genai-host/src/server.ts:43-56` |
+| [`piVersion`](#interface-piVersion) | function | ×0 | ×0 |  | `genai-host/src/server.ts:68-73` |
+| [`startServer`](#interface-startServer) | function | ×0 | ×0 |  | `genai-host/src/server.ts:96-160` |
+| [`storeClaudeAccount`](#interface-storeClaudeAccount) | function | ×0 | ×0 | Has the backend keep the login of a further Claude subscription; rejects with `SignInRefused` and its reason when it… | `genai-host/src/server.ts:87-94` |
 
 <a id="interface-Health"></a>
 
-**`Health`** · `genai-host/src/server.ts:40` · type · ×0 files · ×0 uses
+**`Health`** · `genai-host/src/server.ts:41` · type · ×0 files · ×0 uses
 
 ```ts
 export type Health
@@ -97,7 +96,7 @@ export type Health
 
 <a id="interface-ServerOptions"></a>
 
-**`ServerOptions`** · `genai-host/src/server.ts:42-55` · type · ×0 files · ×0 uses
+**`ServerOptions`** · `genai-host/src/server.ts:43-56` · type · ×0 files · ×0 uses
 
 ```ts
 export type ServerOptions
@@ -105,7 +104,7 @@ export type ServerOptions
 
 <a id="interface-piVersion"></a>
 
-**`piVersion`** · `genai-host/src/server.ts:82-87` · function · ×0 files · ×0 uses
+**`piVersion`** · `genai-host/src/server.ts:68-73` · function · ×0 files · ×0 uses
 
 ```ts
 export async function piVersion(piBin: string): Promise<string>
@@ -113,7 +112,7 @@ export async function piVersion(piBin: string): Promise<string>
 
 <a id="interface-startServer"></a>
 
-**`startServer`** · `genai-host/src/server.ts:110-174` · function · ×0 files · ×0 uses
+**`startServer`** · `genai-host/src/server.ts:96-160` · function · ×0 files · ×0 uses
 
 ```ts
 export function startServer({
@@ -131,20 +130,10 @@ export function startServer({
 
 <a id="interface-storeClaudeAccount"></a>
 
-**`storeClaudeAccount`** · `genai-host/src/server.ts:101-108` · function · ×0 files · ×0 uses
+**`storeClaudeAccount`** · `genai-host/src/server.ts:87-94` · function · ×0 files · ×0 uses
 
 ```ts
 export async function storeClaudeAccount(requestBackend: BackendRequest, login: OAuthCredential): Promise<void>
 ```
 
 Has the backend keep the login of a further Claude subscription; rejects with `SignInRefused` and its reason when it refuses.
-
-<a id="interface-watchEventLoop"></a>
-
-**`watchEventLoop`** · `genai-host/src/server.ts:70-80` · function · ×0 files · ×0 uses
-
-```ts
-export function watchEventLoop(log: (message: string) => void = console.warn, clock: () => number = () => performance.now()): () => void
-```
-
-Logs each time a synchronous job blocked the event loop for longer than `LOOP_STALL_MS`; answers how to stop.

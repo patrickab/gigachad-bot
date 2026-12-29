@@ -55,6 +55,7 @@ Facts:
 - [`packages/memory-store/ts/repo_map/explore/types.ts`](explore/types.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/workflow-pass.ts`](explore/workflow-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/index.ts`](index.ts.md)
+- [`packages/memory-store/ts/repo_map/module-map/test-support.ts`](module-map/test-support.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/guidance.ts`](notes/guidance.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/kept-snapshot.ts`](notes/kept-snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](notes/read.ts.md)
@@ -69,9 +70,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ResolvedStore`](#interface-ResolvedStore) | interface | ×15 | ×51 |  | `packages/memory-store/ts/repo_map/store.ts:17-22` |
-| [`resolveStore`](#interface-resolveStore) | function | ×13 | ×23 | The store of the repository `repositoryDir` is in, by default named after its primary checkout; records that checkout… | `packages/memory-store/ts/repo_map/store.ts:35-40` |
-| [`KnownRepository`](#interface-KnownRepository) | interface | ×10 | ×21 | A repository whose checkout is recorded in a store. | `packages/memory-store/ts/repo_map/store.ts:25-32` |
+| [`ResolvedStore`](#interface-ResolvedStore) | interface | ×15 | ×49 |  | `packages/memory-store/ts/repo_map/store.ts:17-22` |
+| [`resolveStore`](#interface-resolveStore) | function | ×14 | ×22 | The store of the repository `repositoryDir` is in, by default named after its primary checkout; records that checkout… | `packages/memory-store/ts/repo_map/store.ts:35-40` |
+| [`KnownRepository`](#interface-KnownRepository) | interface | ×10 | ×20 | A repository whose checkout is recorded in a store. | `packages/memory-store/ts/repo_map/store.ts:25-32` |
 | [`listRepositories`](#interface-listRepositories) | function | ×5 | ×4 | Every known repository under the root (default memory-store's), sorted by name. | `packages/memory-store/ts/repo_map/store.ts:79-86` |
 | [`appendToStoreLog`](#interface-appendToStoreLog) | function | ×3 | ×4 | `log.appendWith` on a log of `store`; throws `store_malformed` naming file and line for a damaged log and leaves it as… | `packages/memory-store/ts/repo_map/store.ts:116-124` |
 | [`readStoreLog`](#interface-readStoreLog) | function | ×3 | ×4 | The items of a store log, none for a missing file; throws `store_malformed` naming file and line for a damaged one. | `packages/memory-store/ts/repo_map/store.ts:110-113` |
@@ -79,7 +80,7 @@ Facts:
 
 <a id="interface-ResolvedStore"></a>
 
-**`ResolvedStore`** · `packages/memory-store/ts/repo_map/store.ts:17-22` · interface · ×15 files · ×51 uses
+**`ResolvedStore`** · `packages/memory-store/ts/repo_map/store.ts:17-22` · interface · ×15 files · ×49 uses
 
 ```ts
 export interface ResolvedStore extends StoreOptions
@@ -87,7 +88,7 @@ export interface ResolvedStore extends StoreOptions
 
 <a id="interface-resolveStore"></a>
 
-**`resolveStore`** · `packages/memory-store/ts/repo_map/store.ts:35-40` · function · ×13 files · ×23 uses
+**`resolveStore`** · `packages/memory-store/ts/repo_map/store.ts:35-40` · function · ×14 files · ×22 uses
 
 ```ts
 export async function resolveStore(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<ResolvedStore>
@@ -97,7 +98,7 @@ The store of the repository `repositoryDir` is in, by default named after its pr
 
 <a id="interface-KnownRepository"></a>
 
-**`KnownRepository`** · `packages/memory-store/ts/repo_map/store.ts:25-32` · interface · ×10 files · ×21 uses
+**`KnownRepository`** · `packages/memory-store/ts/repo_map/store.ts:25-32` · interface · ×10 files · ×20 uses
 
 ```ts
 export interface KnownRepository

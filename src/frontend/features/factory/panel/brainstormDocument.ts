@@ -45,18 +45,16 @@ const uniqueById = <T>(items: readonly T[], idOf: (item: T) => string): T[] => {
 }
 
 function planDocument(card: PlanCard, planIdByName: ReadonlyMap<string, string>): PlanDocument {
-  const chainQuestions = card.chain.flatMap((group) => group.questions)
-  const allQuestions = [...card.openQuestions, ...card.answeredQuestions, ...chainQuestions]
+  const { chain } = card
+  const allQuestions = [...card.openQuestions, ...card.answeredQuestions, ...chain.questions]
   const isOpen = (line: QuestionLine) => line.answers.length === 0
   const orderedQuestions = [...allQuestions.filter(isOpen), ...allQuestions.filter((line) => !isOpen(line))]
-  const chainDecisions = card.chain.flatMap((group) => group.decisions)
-  const chainSpecifications = uniqueById(card.chain.flatMap((group) => group.specifications), (specification) => specification.id)
   return {
     kind: "plan",
     card,
     questions: uniqueById(orderedQuestions, (line) => line.question.id),
-    decisions: uniqueById([...chainDecisions, ...card.factoryDecisions], (decision) => decision.id),
-    builtOn: chainSpecifications.map((specification) => ({
+    decisions: uniqueById([...chain.decisions, ...card.factoryDecisions], (decision) => decision.id),
+    builtOn: chain.specifications.map((specification) => ({
       specification, planId: planIdByName.get(specification.plan_name ?? "") ?? null,
     })),
   }

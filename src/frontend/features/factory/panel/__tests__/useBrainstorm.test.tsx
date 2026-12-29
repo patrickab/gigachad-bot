@@ -1,8 +1,9 @@
+// Tests of the hook that reads a repository's brainstorm, keeps it current and sends its edits.
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
+import { act, renderHook, waitFor } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { SAMPLE_BRAINSTORM } from "@/lib/domain/__tests__/brainstormSample"
-import { type Brainstorm, type BrainstormRef } from "@/lib/domain/brainstorm"
+import type { Brainstorm } from "@/lib/domain/brainstorm"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 const changes = vi.hoisted(() => ({ listeners: [] as (() => void)[] }))
@@ -17,14 +18,13 @@ vi.mock("@/lib/client/streams/factoryChanges", () => ({
 }))
 
 import { useBrainstorm } from "../useBrainstorm"
+import { REF } from "./brainstormBuilders"
 
-const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 const BRAINSTORM: Brainstorm = { ...SAMPLE_BRAINSTORM, ...REF }
 const [IDEA] = BRAINSTORM.logs.idea.items
 const brainstormReads = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.get")
 
 afterEach(() => {
-  cleanup()
   api.callFactory.mockReset()
   vi.restoreAllMocks()
 })
@@ -77,20 +77,20 @@ describe("useBrainstorm", () => {
   })
 
   it("shows a slow read's answer and folds the notices that arrive meanwhile into one follow-up read", async () => {
-    const slowReads: ((brainstorm: Brainstorm) => void)[] = []
-    api.callFactory.mockImplementation(() => new Promise((resolve) => { slowReads.push(resolve) }))
+    const slowReads = [Promise.withResolvers<Brainstorm>(), Promise.withResolvers<Brainstorm>()]
+    slowReads.forEach(({ promise }) => api.callFactory.mockReturnValueOnce(promise))
     const { result } = renderHook(() => useBrainstorm(REF, "session-1"))
     act(() => {
       for (let index = 0; index < 3; index += 1) changes.listeners[0]()
     })
     expect(brainstormReads()).toHaveLength(1)
 
-    await act(async () => slowReads[0](BRAINSTORM))
+    await act(async () => slowReads[0].resolve(BRAINSTORM))
     expect(result.current.brainstorm).toEqual(BRAINSTORM)
     await waitFor(() => expect(brainstormReads()).toHaveLength(2))
 
     const changed = { ...BRAINSTORM, graph: { ...BRAINSTORM.graph, roots: [] } }
-    await act(async () => slowReads[1](changed))
+    await act(async () => slowReads[1].resolve(changed))
     expect(result.current.brainstorm).toEqual(changed)
     expect(brainstormReads()).toHaveLength(2)
   })

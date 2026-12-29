@@ -1,34 +1,21 @@
+// Tests of the `/files` command in a thread view: when an opened file shows in the file panel.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { TranscriptItem } from "@/lib/domain/threads"
 import { liveThread } from "@/lib/client"
 import { ThreadView } from "../ThreadView"
-import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
+import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket } from "@/__tests__/threadBackend"
+import { threadSummary, userItem } from "@/__tests__/threadFixtures"
 
 const openFile = vi.hoisted(() => vi.fn())
 vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => openFile }))
-vi.mock("@/hooks/useResource", async (importOriginal) => ({
-  useResourceOnMount: (await importOriginal<typeof import("@/hooks/useResource")>()).useResourceOnMount,
-  useResource: () => undefined,
-  useResourceState: () => ({ value: undefined, error: null }),
-  useResourceFamily: () => ({}),
-  useQuietResource: () => undefined,
-  useQuietResourceFamily: () => ({}),
-}))
+vi.mock("@/hooks/useResource", async (importOriginal) =>
+  (await import("@/__tests__/unreadResources")).unreadResources(await importOriginal<typeof import("@/hooks/useResource")>()))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useSettings: () => ({ ocrModel: "" }),
   useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
 }))
-
-beforeAll(() => { Element.prototype.scrollIntoView = () => {} })
-vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-const stored = new Map<string, string>()
-vi.stubGlobal("localStorage", {
-  getItem: (key: string) => stored.get(key) ?? null,
-  setItem: (key: string, value: string) => { stored.set(key, value) },
-  removeItem: (key: string) => { stored.delete(key) },
-})
 
 const CWD = "/w/repo"
 const AT = "2026-01-01T00:00:00Z"

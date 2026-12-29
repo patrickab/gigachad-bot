@@ -1,29 +1,44 @@
 // Tests of the factory's analytics page and of its agents table's columns, sorting and cell texts.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import type { Insights, RoleSum, SessionFigures, WaveTable, WaveTableRow } from "agent-factory/answers"
 import { UNKNOWN_MARK } from "@/lib/domain/factory"
-import { CAPTURED_INSIGHTS_ALL, CAPTURED_INSIGHTS_WAVE } from "@/lib/domain/__tests__/insightsCaptured"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn<(action: string, params: Record<string, unknown>) => Promise<unknown>>() }))
 vi.mock("@/lib/client/api", () => api)
 
 import { AgentWindowContext } from "../agentWindow"
 import { WaveAnalytics } from "../WaveAnalytics"
-import { nextWaveSort, roleSumCellText, sortedWaveRows, waveCellText, waveColumns, type WaveColumn } from "../waveAnalytics"
+import { roleSumCellText, sortedWaveRows, waveCellText, waveColumns, type WaveColumn } from "../waveAnalytics"
 
 const SAMPLE_ALL: Insights = { ...ANSWER_SAMPLES.insights, summary: undefined }
 const WAVE_ID = "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
 const SCOUT_OUTLIER = "scout:3f2a91c0-4"
-const SAMPLE_WAVE: Insights = {
-  ...SAMPLE_ALL,
+const ONE_WAVE = {
   scope: { kind: "wave", wave: WAVE_ID, tag: "factory/w1", plan: "agent-factory/waves" },
   waves: 1,
   lanes: [{ agent: "coder:record", role: "coder", name: "feat: record", startMs: 60_000, endMs: 660_000 }],
   trend: null,
   specifications: null,
+} satisfies Partial<Insights>
+const SAMPLE_WAVE: Insights = { ...SAMPLE_ALL, ...ONE_WAVE }
+/** As answered for waves without recorded facts: null wherever the page has to say so, and the coder figures the sample lacks. */
+const UNRECORDED_ALL: Insights = {
+  ...SAMPLE_ALL,
+  facts: { covered: [], uncovered: [WAVE_ID] },
+  context: Object.fromEntries(Object.entries(SAMPLE_ALL.context).map(([role, context]) => [role, { ...context, launch: null }])),
+  runtime: { waves: SAMPLE_ALL.runtime.waves.map((wave) => ({ ...wave, breakdown: null })), total: null },
+  overhead: { ...SAMPLE_ALL.overhead, firstTask: { median: 480_000, waves: [{ wave: WAVE_ID, tag: "factory/w1", ms: 480_000 }] } },
+  parallelism: { ...SAMPLE_ALL.parallelism, waves: SAMPLE_ALL.parallelism.waves.map((wave) => ({ ...wave, codersAverage: 0.9, codersPeak: 3 })) },
+  probes: null,
+  errors: null,
+  specifications: SAMPLE_ALL.specifications!.map((specification) => ({ ...specification, inputs: null, cost: null })),
+  measures: undefined,
+  comparison: undefined,
+  handOvers: undefined,
 }
+const UNRECORDED_WAVE: Insights = { ...UNRECORDED_ALL, ...ONE_WAVE, failures: null }
 const OTHER_WAVE = { wave: "other-wave", tag: "plan/other", figure: "$9.00" }
 const SAMPLE_SUMMARY: Insights = {
   ...SAMPLE_ALL,
@@ -46,7 +61,6 @@ const WAVES = [{ id: WAVE_ID, tag: "factory/w1" }]
 beforeEach(() => {
   api.callFactory.mockReset().mockImplementation(async (_action, params) => (params.wave ? SAMPLE_WAVE : SAMPLE_ALL))
 })
-afterEach(cleanup)
 
 function renderAnalytics(openAgentWindow: ((handle: string) => void) | null = null) {
   return render(
@@ -147,6 +161,33 @@ describe("WaveAnalytics", () => {
     expect(agentRows).toEqual(SAMPLE.rows.map(({ role, name, id }) => [role, name, id]))
   })
 
+  it("returns the agents table to the answer's order on a column's third press, unknown values last while sorted", async () => {
+    api.callFactory.mockImplementation(async (action, params) => {
+      if (action === "waves.table") return SAMPLE
+      return params.wave ? SAMPLE_WAVE : SAMPLE_ALL
+    })
+    renderAnalytics()
+    fireEvent.click(screen.getByRole("button", { name: "Scope" }))
+    fireEvent.click(screen.getByRole("option", { name: "factory/w1" }))
+    fireEvent.click(screen.getByText("Agents of factory/w1"))
+    const table = await screen.findByRole("table", { name: "Agents of analytics/x" })
+    const costHeader = within(table).getByRole("columnheader", { name: "cost" })
+    const pressCost = () => {
+      fireEvent.click(costHeader)
+      const shownIds = [...table.querySelectorAll("tbody tr")].map((agentRow) => agentRow.children[2].textContent)
+      return { order: costHeader.getAttribute("aria-sort"), shownIds }
+    }
+
+    expect(pressCost()).toEqual({ order: "ascending", shownIds: ["orchestrator:w1", "coder:a", "coder:b", "reviewer:w1"] })
+    expect(pressCost()).toEqual({ order: "descending", shownIds: ["coder:b", "coder:a", "orchestrator:w1", "reviewer:w1"] })
+    expect(pressCost()).toEqual({ order: null, shownIds: ids(SAMPLE.rows) })
+
+    pressCost()
+    fireEvent.click(within(table).getByRole("columnheader", { name: "name" }))
+    expect(within(table).getByRole("columnheader", { name: /^name/ }).getAttribute("aria-sort")).toBe("ascending")
+    expect(costHeader.getAttribute("aria-sort")).toBeNull()
+  })
+
   it.each([
     ["an unknown version", () => api.callFactory.mockResolvedValue({ ...SAMPLE_ALL, version: 99 })],
     ["a failed call", () => api.callFactory.mockRejectedValue(new Error("unknown action insights"))],
@@ -204,14 +245,14 @@ describe("WaveAnalytics", () => {
   })
 
   it.each([
-    ["all waves", CAPTURED_INSIGHTS_ALL],
-    ["one wave", CAPTURED_INSIGHTS_WAVE],
-  ])("renders the answer captured for %s without a problem line", async (_scope, captured) => {
-    api.callFactory.mockResolvedValue(captured)
+    ["all waves", UNRECORDED_ALL],
+    ["one wave", UNRECORDED_WAVE],
+  ])("renders an answer without recorded facts for %s without a problem line", async (_scope, unrecorded) => {
+    api.callFactory.mockResolvedValue(unrecorded)
     renderAnalytics()
 
     const headline = await screen.findByRole("region", { name: "Headline" })
-    expect(within(headline).getByLabelText("Cost").textContent).toMatch(/^\$\d/)
+    expect(within(headline).getByLabelText("Cost").textContent).toBe("$12.50")
     expect(screen.queryByRole("alert")).toBeNull()
     expect(within(screen.getByRole("region", { name: "What held it up" })).getAllByText("not recorded").length).toBeGreaterThan(0)
   })
@@ -287,16 +328,6 @@ describe("sortedWaveRows", () => {
 
   it("keeps the answer's order without a sort", () => {
     expect(ids(sortedWaveRows(SAMPLE.rows, COLUMNS, null))).toEqual(SAMPLE.rows.map((sampleRow) => sampleRow.id))
-  })
-})
-
-describe("nextWaveSort", () => {
-  it("starts ascending, then flips on the same column", () => {
-    const first = nextWaveSort(null, "cost")
-    expect(first).toEqual({ key: "cost", direction: "asc" })
-    expect(nextWaveSort(first, "cost")).toEqual({ key: "cost", direction: "desc" })
-    expect(nextWaveSort(nextWaveSort(first, "cost"), "cost")).toEqual({ key: "cost", direction: "asc" })
-    expect(nextWaveSort(first, "name")).toEqual({ key: "name", direction: "asc" })
   })
 })
 

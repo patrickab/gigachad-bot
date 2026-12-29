@@ -62,7 +62,6 @@ Facts:
 - [`src/lib/previews/preview_plans.py`](lib/previews/preview_plans.py.md)
 - [`src/lib/previews/preview_runtime.py`](lib/previews/preview_runtime.py.md)
 - [`src/lib/storage/database_copy.py`](lib/storage/database_copy.py.md)
-- [`src/lib/threads/factory_agents_migration.py`](lib/threads/factory_agents_migration.py.md)
 - [`src/lib/threads/factory_sessions.py`](lib/threads/factory_sessions.py.md)
 - [`src/lib/threads/own_threads.py`](lib/threads/own_threads.py.md)
 - [`src/lib/threads/spare_threads.py`](lib/threads/spare_threads.py.md)
@@ -75,10 +74,10 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`pi_agent_dir`](#interface-pi_agent_dir) | function | ×8 | ×11 |  | `src/config.py:18-19` |
-| [`state_dir`](#interface-state_dir) | function | ×7 | ×10 |  | `src/config.py:14-15` |
-| [`is_preview`](#interface-is_preview) | function | ×4 | ×6 |  | `src/config.py:49-50` |
+| [`state_dir`](#interface-state_dir) | function | ×7 | ×9 |  | `src/config.py:14-15` |
 | [`APP_ORIGINS`](#interface-APP_ORIGINS) | constant | ×3 | ×3 |  | `src/config.py:61` |
 | [`CORS_ORIGINS`](#interface-CORS_ORIGINS) | constant | ×3 | ×7 |  | `src/config.py:11` |
+| [`is_preview`](#interface-is_preview) | function | ×3 | ×5 |  | `src/config.py:49-50` |
 | [`is_production`](#interface-is_production) | function | ×3 | ×4 |  | `src/config.py:26-27` |
 | [`memory_store_root`](#interface-memory_store_root) | function | ×3 | ×3 |  | `src/config.py:22-23` |
 | [`DOCUMENTS`](#interface-DOCUMENTS) | constant | ×2 | ×5 |  | `src/config.py:7` |
@@ -106,18 +105,10 @@ def pi_agent_dir() -> Path
 
 <a id="interface-state_dir"></a>
 
-**`state_dir`** · `src/config.py:14-15` · function · ×7 files · ×10 uses
+**`state_dir`** · `src/config.py:14-15` · function · ×7 files · ×9 uses
 
 ```python
 def state_dir() -> Path
-```
-
-<a id="interface-is_preview"></a>
-
-**`is_preview`** · `src/config.py:49-50` · function · ×4 files · ×6 uses
-
-```python
-def is_preview() -> bool
 ```
 
 <a id="interface-APP_ORIGINS"></a>
@@ -134,6 +125,14 @@ APP_ORIGINS
 
 ```python
 CORS_ORIGINS
+```
+
+<a id="interface-is_preview"></a>
+
+**`is_preview`** · `src/config.py:49-50` · function · ×3 files · ×5 uses
+
+```python
+def is_preview() -> bool
 ```
 
 <a id="interface-is_production"></a>

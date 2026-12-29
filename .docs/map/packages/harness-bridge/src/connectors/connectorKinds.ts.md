@@ -5,7 +5,7 @@ Gives an agent the MCP servers of the connectors it names, and offers their logi
 A connector is an MCP server defined once and named by agents. This code decides per connector whether the agent gets it or an issue saying why not, and lists and changes the logins behind the harness's login store.
 
 Consumes:
-- Connector sources, asked in order; the first that has a name wins
+- One connector source, which answers one current version per name
 - The harness's store of connector logins
 - A question to the server itself whether a browser connector needs a login at all
 
@@ -48,17 +48,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`connectorKinds`](#interface-connectorKinds) | function | ×0 | ×0 | Make them once per process: they remember which servers need no login. Of several sources, the first with a name wins. | `packages/harness-bridge/src/connectors/connectorKinds.ts:23-95` |
+| [`connectorKinds`](#interface-connectorKinds) | function | ×0 | ×0 | Make them once per process: they remember which servers need no login. | `packages/harness-bridge/src/connectors/connectorKinds.ts:23-95` |
 
 <a id="interface-connectorKinds"></a>
 
 **`connectorKinds`** · `packages/harness-bridge/src/connectors/connectorKinds.ts:23-95` · function · ×0 files · ×0 uses
 
 ```ts
-export function connectorKinds(options: { sources: readonly ConnectorSource[]; logins: ConnectorLogins }): {
+export function connectorKinds(options: { source: ConnectorSource; logins: ConnectorLogins }): {
   layerKind: LayerKind;
   loginKind: LoginKind;
 }
 ```
 
-Make them once per process: they remember which servers need no login. Of several sources, the first with a name wins.
+Make them once per process: they remember which servers need no login.

@@ -21,6 +21,7 @@
 ## Imported by
 
 - [`src/frontend/app/`](../app.md)
+- [`src/frontend/components/content/`](../components/content.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
 - [`src/frontend/lib/settings/`](settings.md)
 
@@ -38,11 +39,14 @@
 | [`PRESETS`](theme/customTheme.ts.md#interface-PRESETS) | constant | ×1 | ×1 |  | `src/frontend/lib/theme/customTheme.ts:30-39` |
 | [`USER_SETTINGS_CACHE_KEY`](theme/startupTheme.ts.md#interface-USER_SETTINGS_CACHE_KEY) | constant | ×1 | ×3 |  | `src/frontend/lib/theme/startupTheme.ts:4` |
 | [`accentFill`](theme/customTheme.ts.md#interface-accentFill) | constant | ×1 | ×5 | The accent's fill at a strength of 0 to 100 percent. | `src/frontend/lib/theme/customTheme.ts:198` |
-| [`inGamut`](theme/customTheme.ts.md#interface-inGamut) | function | ×1 | ×1 | The color with the most chroma up to `chroma` that sRGB can show. | `src/frontend/lib/theme/customTheme.ts:120-124` |
+| [`inGamut`](theme/customTheme.ts.md#interface-inGamut) | function | ×1 | ×1 | The color with the most chroma up to `chroma` that sRGB can show. | `src/frontend/lib/theme/customTheme.ts:123-127` |
+| [`linearToSrgb`](theme/customTheme.ts.md#interface-linearToSrgb) | constant | ×1 | ×1 | The sRGB channel, 0 to 1, of a linear one. | `src/frontend/lib/theme/customTheme.ts:107` |
+| [`luminanceOfLinear`](theme/customTheme.ts.md#interface-luminanceOfLinear) | constant | ×1 | ×1 | Relative luminance as WCAG defines it, of linear channels from 0 to 1. | `src/frontend/lib/theme/customTheme.ts:110` |
+| [`oklabToLinear`](theme/customTheme.ts.md#interface-oklabToLinear) | function | ×1 | ×1 | Linear sRGB, outside 0 to 1 when the screen cannot show the color. | `src/frontend/lib/theme/customTheme.ts:95-104` |
 | [`rememberCustomTheme`](theme/customTheme.ts.md#interface-rememberCustomTheme) | function | ×1 | ×1 | Keeps `theme` in this browser for the next start, null forgets it. | `src/frontend/lib/theme/customTheme.ts:280-283` |
 | [`startupThemeScript`](theme/startupTheme.ts.md#interface-startupThemeScript) | function | ×1 | ×1 | The inline script that shows the stored theme; dark without glass where none is stored. | `src/frontend/lib/theme/startupTheme.ts:44-46` |
 | [`themeColors`](theme/customTheme.ts.md#interface-themeColors) | function | ×1 | ×3 | The colors `theme` gives one mode. | `src/frontend/lib/theme/customTheme.ts:212-224` |
-| [`toCss`](theme/customTheme.ts.md#interface-toCss) | constant | ×1 | ×13 |  | `src/frontend/lib/theme/customTheme.ts:126` |
+| [`toCss`](theme/customTheme.ts.md#interface-toCss) | constant | ×1 | ×13 |  | `src/frontend/lib/theme/customTheme.ts:129` |
 
 **`CustomTheme`** · `src/frontend/lib/theme/customTheme.ts:8` · type · ×2 files · ×8 uses
 
@@ -116,13 +120,37 @@ export const accentFill
 
 The accent's fill at a strength of 0 to 100 percent.
 
-**`inGamut`** · `src/frontend/lib/theme/customTheme.ts:120-124` · function · ×1 files · ×1 uses
+**`inGamut`** · `src/frontend/lib/theme/customTheme.ts:123-127` · function · ×1 files · ×1 uses
 
 ```ts
 export function inGamut(lightness: number, chroma: number, hue: number): Oklch
 ```
 
 The color with the most chroma up to `chroma` that sRGB can show.
+
+**`linearToSrgb`** · `src/frontend/lib/theme/customTheme.ts:107` · constant · ×1 files · ×1 uses
+
+```ts
+export const linearToSrgb
+```
+
+The sRGB channel, 0 to 1, of a linear one.
+
+**`luminanceOfLinear`** · `src/frontend/lib/theme/customTheme.ts:110` · constant · ×1 files · ×1 uses
+
+```ts
+export const luminanceOfLinear
+```
+
+Relative luminance as WCAG defines it, of linear channels from 0 to 1.
+
+**`oklabToLinear`** · `src/frontend/lib/theme/customTheme.ts:95-104` · function · ×1 files · ×1 uses
+
+```ts
+export function oklabToLinear([lightness, a, b]: Channels): Channels
+```
+
+Linear sRGB, outside 0 to 1 when the screen cannot show the color.
 
 **`rememberCustomTheme`** · `src/frontend/lib/theme/customTheme.ts:280-283` · function · ×1 files · ×1 uses
 
@@ -148,7 +176,7 @@ export function themeColors(theme: CustomTheme, mode: ThemeName): ThemeColors
 
 The colors `theme` gives one mode.
 
-**`toCss`** · `src/frontend/lib/theme/customTheme.ts:126` · constant · ×1 files · ×13 uses
+**`toCss`** · `src/frontend/lib/theme/customTheme.ts:129` · constant · ×1 files · ×13 uses
 
 ```ts
 export const toCss

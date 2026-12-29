@@ -7,7 +7,7 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { Disclosure, StaticRow } from "@/components/ui/Disclosure"
 import { compactStateLabel, formatCost, formatDuration } from "@/lib/domain/factory"
 import { SEVERITIES, severityCountLabel, type Severity } from "@/lib/domain/severities"
-import { cardBody, splitConventionalTitle, cardPoints, type FactoryCard as Card, type FactoryCardPoints, type FactoryCardChange, type FactoryCardFinding, type FactoryCardRow, type FactoryCardSection, type FactoryCardSpecification, type FactoryCardTask } from "./factoryCard"
+import { cardPoints, rowsWithoutPoints, splitConventionalTitle, type FactoryCard as Card, type FactoryCardPoints, type FactoryCardFinding, type FactoryCardRow, type FactoryCardSection, type FactoryCardSpecification, type FactoryCardTask } from "./factoryCard"
 import { WaveSummary } from "./FactoryNoticeRows"
 
 interface FactoryCardProps {
@@ -64,23 +64,6 @@ function FindingGroup({ severity, findings, onOpenFile }: { severity: Severity; 
         {findings.map((finding, index) => <FindingItem key={index} finding={finding} onOpenFile={onOpenFile} />)}
       </ul>
     </Disclosure>
-  )
-}
-
-function ChangeText({ label, text, ink }: { label: "old" | "new"; text: string; ink: string }) {
-  return <pre aria-label={label} className={`max-h-40 overflow-auto whitespace-pre-wrap break-words font-[inherit] ${ink}`}>{text}</pre>
-}
-
-function ChangeItem({ change }: { change: FactoryCardChange }) {
-  return (
-    <li className="flex min-w-0 flex-col gap-0.5">
-      <div className="flex min-w-0 gap-2">
-        <span className="shrink-0 text-ink-faint">{change.kind}</span>
-        <span className="min-w-0 break-words font-mono text-ink-muted">{change.place}</span>
-      </div>
-      {change.old !== undefined && <ChangeText label="old" text={change.old} ink="text-ink-faint" />}
-      {change.new !== undefined && <ChangeText label="new" text={change.new} ink="text-ink-muted" />}
-    </li>
   )
 }
 
@@ -222,14 +205,14 @@ export function FactoryCard({ card, onOpenFile, actions, className = "my-1" }: F
   const groups = SEVERITIES
     .map((severity) => ({ severity, findings: (card.findings ?? []).filter((finding) => finding.severity === severity) }))
     .filter((group) => group.findings.length > 0)
-  const { changes, rows } = cardBody(card)
+  const rows = rowsWithoutPoints(card)
   const text = card.text?.trim()
   const tasks = card.tasks ?? []
   const specifications = card.specifications ?? []
   const waveSummary = typeof card.summary === "string" ? card.summary.trim() : ""
   const summarySections = Array.isArray(card.summary) ? card.summary : []
   const hasPlanBody = tasks.length > 0 || specifications.length > 0 || card.minors !== undefined || summarySections.length > 0
-  const hasBody = hasPlanBody || changes.length > 0 || rows.length > 0 || groups.length > 0 || Boolean(text)
+  const hasBody = hasPlanBody || rows.length > 0 || groups.length > 0 || Boolean(text)
   const summary = (
     <>
       <span className="min-w-0 flex-1 truncate">{card.title}</span>
@@ -254,11 +237,6 @@ export function FactoryCard({ card, onOpenFile, actions, className = "my-1" }: F
         {specifications.length > 0 && <SpecificationList specifications={specifications} />}
         {card.minors && <p aria-label="minors" className="text-ink-faint">minors: {card.minors.fixed} fixed · {card.minors.open} open</p>}
         {summarySections.map((section, index) => <PlanSummarySection key={index} section={section} />)}
-        {changes.length > 0 && (
-          <ul aria-label="changes" className="flex flex-col gap-1">
-            {changes.map((change, index) => <ChangeItem key={index} change={change} />)}
-          </ul>
-        )}
         {rows.length > 0 && (
           <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-0.5">
             {groupCommitRows(rows).map((group, index) => <RowItem key={index} group={group} />)}

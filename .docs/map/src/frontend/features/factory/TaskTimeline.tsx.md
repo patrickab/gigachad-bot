@@ -45,11 +45,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskTimeline`](#interface-TaskTimeline) | function | ×1 | ×1 | `entries` in append order, `usage` the task's total. | `src/frontend/features/factory/TaskTimeline.tsx:174-204` |
+| [`TaskTimeline`](#interface-TaskTimeline) | function | ×1 | ×1 | `entries` in append order, `usage` the task's total. | `src/frontend/features/factory/TaskTimeline.tsx:151-181` |
 
 <a id="interface-TaskTimeline"></a>
 
-**`TaskTimeline`** · `src/frontend/features/factory/TaskTimeline.tsx:174-204` · function · ×1 files · ×1 uses
+**`TaskTimeline`** · `src/frontend/features/factory/TaskTimeline.tsx:151-181` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskTimeline({ entries, usage, error }: {

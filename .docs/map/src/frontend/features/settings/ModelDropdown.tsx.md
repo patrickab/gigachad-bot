@@ -48,7 +48,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`HarnessChoice`](#interface-HarnessChoice) | interface | ×3 | ×10 |  | `src/frontend/features/settings/ModelDropdown.tsx:17-21` |
-| [`ModelDropdown`](#interface-ModelDropdown) | function | ×2 | ×5 |  | `src/frontend/features/settings/ModelDropdown.tsx:50-102` |
+| [`ModelDropdown`](#interface-ModelDropdown) | function | ×2 | ×5 |  | `src/frontend/features/settings/ModelDropdown.tsx:49-101` |
 
 <a id="interface-HarnessChoice"></a>
 
@@ -60,8 +60,8 @@ export interface HarnessChoice
 
 <a id="interface-ModelDropdown"></a>
 
-**`ModelDropdown`** · `src/frontend/features/settings/ModelDropdown.tsx:50-102` · function · ×2 files · ×5 uses
+**`ModelDropdown`** · `src/frontend/features/settings/ModelDropdown.tsx:49-101` · function · ×2 files · ×5 uses
 
 ```tsx
-export function ModelDropdown({ models, pickModels, loadError, selectedModel: storedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", settingsView, harnessChoice }: ModelDropdownProps)
+export function ModelDropdown({ models, pickModels, loadError, selectedModel: storedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, settingsView, harnessChoice }: ModelDropdownProps)
 ```

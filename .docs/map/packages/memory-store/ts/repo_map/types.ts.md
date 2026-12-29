@@ -25,9 +25,9 @@ Facts:
 - [`packages/memory-store/ts/repo_map/affected-tests.ts`](affected-tests.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/grammars.ts`](analysis/grammars.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/pool.ts`](analysis/pool.ts.md)
-- [`packages/memory-store/ts/repo_map/checks/records.ts`](checks/records.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/coupling.ts`](explore/coupling.ts.md)
 - [`packages/memory-store/ts/repo_map/index.ts`](index.ts.md)
+- [`packages/memory-store/ts/repo_map/module-map/test-support.ts`](module-map/test-support.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/guidance.ts`](notes/guidance.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](notes/read.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/snapshot.ts`](notes/snapshot.ts.md)
@@ -37,6 +37,7 @@ Facts:
 - [`packages/memory-store/ts/repo_map/pages/overviews.ts`](pages/overviews.ts.md)
 - [`packages/memory-store/ts/repo_map/pages/page.ts`](pages/page.ts.md)
 - [`packages/memory-store/ts/repo_map/pages/staleness.ts`](pages/staleness.ts.md)
+- [`packages/memory-store/ts/repo_map/paths.ts`](paths.ts.md)
 - [`packages/memory-store/ts/repo_map/render/pages.ts`](render/pages.ts.md)
 - [`packages/memory-store/ts/repo_map/render/render.ts`](render/render.ts.md)
 - [`packages/memory-store/ts/repo_map/store.ts`](store.ts.md)
@@ -48,25 +49,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DirectoryPath`](#interface-DirectoryPath) | type | ×11 | ×64 | Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". | `packages/memory-store/ts/repo_map/types.ts:4` |
-| [`RepoMapError`](#interface-RepoMapError) | class | ×10 | ×26 |  | `packages/memory-store/ts/repo_map/types.ts:95-116` |
-| [`StoreOptions`](#interface-StoreOptions) | interface | ×9 | ×15 |  | `packages/memory-store/ts/repo_map/types.ts:67-71` |
+| [`DirectoryPath`](#interface-DirectoryPath) | type | ×12 | ×60 | Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". | `packages/memory-store/ts/repo_map/types.ts:4` |
+| [`RepoMapError`](#interface-RepoMapError) | class | ×9 | ×25 |  | `packages/memory-store/ts/repo_map/types.ts:95-116` |
+| [`StoreOptions`](#interface-StoreOptions) | interface | ×9 | ×13 |  | `packages/memory-store/ts/repo_map/types.ts:67-71` |
 | [`Overview`](#interface-Overview) | interface | ×8 | ×13 |  | `packages/memory-store/ts/repo_map/types.ts:49-59` |
-| [`Author`](#interface-Author) | interface | ×5 | ×8 | Who wrote a version. Both non-empty, one line. | `packages/memory-store/ts/repo_map/types.ts:7-10` |
+| [`Author`](#interface-Author) | interface | ×6 | ×10 | Who wrote a version. Both non-empty, one line. | `packages/memory-store/ts/repo_map/types.ts:7-10` |
 | [`StaleReason`](#interface-StaleReason) | type | ×4 | ×8 | Why an overview is stale; `path` is repository-relative. | `packages/memory-store/ts/repo_map/types.ts:16-18` |
-| [`OverviewParts`](#interface-OverviewParts) | interface | ×3 | ×10 |  | `packages/memory-store/ts/repo_map/types.ts:28-36` |
-| [`PageFile`](#interface-PageFile) | interface | ×3 | ×2 |  | `packages/memory-store/ts/repo_map/types.ts:61-65` |
-| [`ChangeRow`](#interface-ChangeRow) | interface | ×2 | ×3 | One row of where-to-change: a kind of change and the paths that own it. | `packages/memory-store/ts/repo_map/types.ts:21-26` |
-| [`OverviewConfirm`](#interface-OverviewConfirm) | interface | ×2 | ×3 | Which version of which overview to confirm, and who does it. | `packages/memory-store/ts/repo_map/types.ts:74-82` |
-| [`OverviewPartsWrite`](#interface-OverviewPartsWrite) | interface | ×2 | ×1 | The parts of a structured overview to write; stored trimmed, a row's paths sorted and each once. | `packages/memory-store/ts/repo_map/types.ts:39-47` |
-| [`OverviewVersion`](#interface-OverviewVersion) | type | ×2 | ×2 | Opaque version id of an overview; compare only for equality, never parse. | `packages/memory-store/ts/repo_map/types.ts:13` |
-| [`OverviewWrite`](#interface-OverviewWrite) | type | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/types.ts:87` |
+| [`OverviewParts`](#interface-OverviewParts) | interface | ×2 | ×10 |  | `packages/memory-store/ts/repo_map/types.ts:28-36` |
+| [`OverviewPartsWrite`](#interface-OverviewPartsWrite) | interface | ×2 | ×2 | The parts of a structured overview to write; stored trimmed, a row's paths sorted and each once. | `packages/memory-store/ts/repo_map/types.ts:39-47` |
+| [`PageFile`](#interface-PageFile) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/types.ts:61-65` |
 | [`WriteResult`](#interface-WriteResult) | type | ×2 | ×3 |  | `packages/memory-store/ts/repo_map/types.ts:89-93` |
+| [`ChangeRow`](#interface-ChangeRow) | interface | ×1 | ×3 | One row of where-to-change: a kind of change and the paths that own it. | `packages/memory-store/ts/repo_map/types.ts:21-26` |
+| [`OverviewConfirm`](#interface-OverviewConfirm) | interface | ×1 | ×3 | Which version of which overview to confirm, and who does it. | `packages/memory-store/ts/repo_map/types.ts:74-82` |
 | [`OverviewContent`](#interface-OverviewContent) | type | ×1 | ×1 | What a new version says: free prose or a structured overview. | `packages/memory-store/ts/repo_map/types.ts:85` |
+| [`OverviewVersion`](#interface-OverviewVersion) | type | ×1 | ×2 | Opaque version id of an overview; compare only for equality, never parse. | `packages/memory-store/ts/repo_map/types.ts:13` |
+| [`OverviewWrite`](#interface-OverviewWrite) | type | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/types.ts:87` |
 
 <a id="interface-DirectoryPath"></a>
 
-**`DirectoryPath`** · `packages/memory-store/ts/repo_map/types.ts:4` · type · ×11 files · ×64 uses
+**`DirectoryPath`** · `packages/memory-store/ts/repo_map/types.ts:4` · type · ×12 files · ×60 uses
 
 ```ts
 export type DirectoryPath
@@ -76,7 +77,7 @@ Repository-relative POSIX path of a directory: "" is the root, else no leading "
 
 <a id="interface-RepoMapError"></a>
 
-**`RepoMapError`** · `packages/memory-store/ts/repo_map/types.ts:95-116` · class · ×10 files · ×26 uses
+**`RepoMapError`** · `packages/memory-store/ts/repo_map/types.ts:95-116` · class · ×9 files · ×25 uses
 
 ```ts
 export class RepoMapError extends Error
@@ -84,7 +85,7 @@ export class RepoMapError extends Error
 
 <a id="interface-StoreOptions"></a>
 
-**`StoreOptions`** · `packages/memory-store/ts/repo_map/types.ts:67-71` · interface · ×9 files · ×15 uses
+**`StoreOptions`** · `packages/memory-store/ts/repo_map/types.ts:67-71` · interface · ×9 files · ×13 uses
 
 ```ts
 export interface StoreOptions
@@ -100,7 +101,7 @@ export interface Overview
 
 <a id="interface-Author"></a>
 
-**`Author`** · `packages/memory-store/ts/repo_map/types.ts:7-10` · interface · ×5 files · ×8 uses
+**`Author`** · `packages/memory-store/ts/repo_map/types.ts:7-10` · interface · ×6 files · ×10 uses
 
 ```ts
 export interface Author
@@ -120,43 +121,15 @@ Why an overview is stale; `path` is repository-relative.
 
 <a id="interface-OverviewParts"></a>
 
-**`OverviewParts`** · `packages/memory-store/ts/repo_map/types.ts:28-36` · interface · ×3 files · ×10 uses
+**`OverviewParts`** · `packages/memory-store/ts/repo_map/types.ts:28-36` · interface · ×2 files · ×10 uses
 
 ```ts
 export interface OverviewParts
 ```
 
-<a id="interface-PageFile"></a>
-
-**`PageFile`** · `packages/memory-store/ts/repo_map/types.ts:61-65` · interface · ×3 files · ×2 uses
-
-```ts
-export interface PageFile
-```
-
-<a id="interface-ChangeRow"></a>
-
-**`ChangeRow`** · `packages/memory-store/ts/repo_map/types.ts:21-26` · interface · ×2 files · ×3 uses
-
-```ts
-export interface ChangeRow
-```
-
-One row of where-to-change: a kind of change and the paths that own it.
-
-<a id="interface-OverviewConfirm"></a>
-
-**`OverviewConfirm`** · `packages/memory-store/ts/repo_map/types.ts:74-82` · interface · ×2 files · ×3 uses
-
-```ts
-export interface OverviewConfirm extends StoreOptions
-```
-
-Which version of which overview to confirm, and who does it.
-
 <a id="interface-OverviewPartsWrite"></a>
 
-**`OverviewPartsWrite`** · `packages/memory-store/ts/repo_map/types.ts:39-47` · interface · ×2 files · ×1 uses
+**`OverviewPartsWrite`** · `packages/memory-store/ts/repo_map/types.ts:39-47` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface OverviewPartsWrite
@@ -164,22 +137,12 @@ export interface OverviewPartsWrite
 
 The parts of a structured overview to write; stored trimmed, a row's paths sorted and each once.
 
-<a id="interface-OverviewVersion"></a>
+<a id="interface-PageFile"></a>
 
-**`OverviewVersion`** · `packages/memory-store/ts/repo_map/types.ts:13` · type · ×2 files · ×2 uses
-
-```ts
-export type OverviewVersion
-```
-
-Opaque version id of an overview; compare only for equality, never parse.
-
-<a id="interface-OverviewWrite"></a>
-
-**`OverviewWrite`** · `packages/memory-store/ts/repo_map/types.ts:87` · type · ×2 files · ×1 uses
+**`PageFile`** · `packages/memory-store/ts/repo_map/types.ts:61-65` · interface · ×2 files · ×2 uses
 
 ```ts
-export type OverviewWrite
+export interface PageFile
 ```
 
 <a id="interface-WriteResult"></a>
@@ -190,6 +153,26 @@ export type OverviewWrite
 export type WriteResult
 ```
 
+<a id="interface-ChangeRow"></a>
+
+**`ChangeRow`** · `packages/memory-store/ts/repo_map/types.ts:21-26` · interface · ×1 files · ×3 uses
+
+```ts
+export interface ChangeRow
+```
+
+One row of where-to-change: a kind of change and the paths that own it.
+
+<a id="interface-OverviewConfirm"></a>
+
+**`OverviewConfirm`** · `packages/memory-store/ts/repo_map/types.ts:74-82` · interface · ×1 files · ×3 uses
+
+```ts
+export interface OverviewConfirm extends StoreOptions
+```
+
+Which version of which overview to confirm, and who does it.
+
 <a id="interface-OverviewContent"></a>
 
 **`OverviewContent`** · `packages/memory-store/ts/repo_map/types.ts:85` · type · ×1 files · ×1 uses
@@ -199,3 +182,21 @@ export type OverviewContent
 ```
 
 What a new version says: free prose or a structured overview.
+
+<a id="interface-OverviewVersion"></a>
+
+**`OverviewVersion`** · `packages/memory-store/ts/repo_map/types.ts:13` · type · ×1 files · ×2 uses
+
+```ts
+export type OverviewVersion
+```
+
+Opaque version id of an overview; compare only for equality, never parse.
+
+<a id="interface-OverviewWrite"></a>
+
+**`OverviewWrite`** · `packages/memory-store/ts/repo_map/types.ts:87` · type · ×1 files · ×1 uses
+
+```ts
+export type OverviewWrite
+```

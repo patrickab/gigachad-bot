@@ -9,6 +9,7 @@ Failed user actions on the canvas: the one failure shown, the place it belongs t
 ## Imports
 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/components/ui/IconButton.tsx`](../../../components/ui/IconButton.tsx.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -24,15 +25,15 @@ Failed user actions on the canvas: the one failure shown, the place it belongs t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BeginCanvasAction`](#interface-BeginCanvasAction) | type | ×3 | ×3 |  | `src/frontend/features/editor/canvas/canvasFailures.tsx:21` |
-| [`CanvasFailureLine`](#interface-CanvasFailureLine) | function | ×3 | ×3 |  | `src/frontend/features/editor/canvas/canvasFailures.tsx:45-54` |
-| [`CanvasFailure`](#interface-CanvasFailure) | interface | ×2 | ×2 |  | `src/frontend/features/editor/canvas/canvasFailures.tsx:11-14` |
-| [`CanvasActionPlace`](#interface-CanvasActionPlace) | type | ×1 | ×1 |  | `src/frontend/features/editor/canvas/canvasFailures.tsx:9` |
-| [`useCanvasFailures`](#interface-useCanvasFailures) | function | ×1 | ×1 | The latest failure of a canvas's actions, until it is dismissed or an action started after it succeeds. | `src/frontend/features/editor/canvas/canvasFailures.tsx:24-43` |
+| [`BeginCanvasAction`](#interface-BeginCanvasAction) | type | ×3 | ×3 |  | `src/frontend/features/editor/canvas/canvasFailures.tsx:22` |
+| [`CanvasFailureLine`](#interface-CanvasFailureLine) | function | ×3 | ×3 |  | `src/frontend/features/editor/canvas/canvasFailures.tsx:46-53` |
+| [`CanvasFailure`](#interface-CanvasFailure) | interface | ×2 | ×2 |  | `src/frontend/features/editor/canvas/canvasFailures.tsx:12-15` |
+| [`CanvasActionPlace`](#interface-CanvasActionPlace) | type | ×1 | ×1 |  | `src/frontend/features/editor/canvas/canvasFailures.tsx:10` |
+| [`useCanvasFailures`](#interface-useCanvasFailures) | function | ×1 | ×1 | The latest failure of a canvas's actions, until it is dismissed or an action started after it succeeds. | `src/frontend/features/editor/canvas/canvasFailures.tsx:25-44` |
 
 <a id="interface-BeginCanvasAction"></a>
 
-**`BeginCanvasAction`** · `src/frontend/features/editor/canvas/canvasFailures.tsx:21` · type · ×3 files · ×3 uses
+**`BeginCanvasAction`** · `src/frontend/features/editor/canvas/canvasFailures.tsx:22` · type · ×3 files · ×3 uses
 
 ```tsx
 export type BeginCanvasAction
@@ -40,7 +41,7 @@ export type BeginCanvasAction
 
 <a id="interface-CanvasFailureLine"></a>
 
-**`CanvasFailureLine`** · `src/frontend/features/editor/canvas/canvasFailures.tsx:45-54` · function · ×3 files · ×3 uses
+**`CanvasFailureLine`** · `src/frontend/features/editor/canvas/canvasFailures.tsx:46-53` · function · ×3 files · ×3 uses
 
 ```tsx
 export function CanvasFailureLine({ failure, onDismiss, className }: { failure: CanvasFailure; onDismiss: () => void; className?: string })
@@ -48,7 +49,7 @@ export function CanvasFailureLine({ failure, onDismiss, className }: { failure: 
 
 <a id="interface-CanvasFailure"></a>
 
-**`CanvasFailure`** · `src/frontend/features/editor/canvas/canvasFailures.tsx:11-14` · interface · ×2 files · ×2 uses
+**`CanvasFailure`** · `src/frontend/features/editor/canvas/canvasFailures.tsx:12-15` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface CanvasFailure
@@ -56,7 +57,7 @@ export interface CanvasFailure
 
 <a id="interface-CanvasActionPlace"></a>
 
-**`CanvasActionPlace`** · `src/frontend/features/editor/canvas/canvasFailures.tsx:9` · type · ×1 files · ×1 uses
+**`CanvasActionPlace`** · `src/frontend/features/editor/canvas/canvasFailures.tsx:10` · type · ×1 files · ×1 uses
 
 ```tsx
 export type CanvasActionPlace
@@ -64,7 +65,7 @@ export type CanvasActionPlace
 
 <a id="interface-useCanvasFailures"></a>
 
-**`useCanvasFailures`** · `src/frontend/features/editor/canvas/canvasFailures.tsx:24-43` · function · ×1 files · ×1 uses
+**`useCanvasFailures`** · `src/frontend/features/editor/canvas/canvasFailures.tsx:25-44` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useCanvasFailures()

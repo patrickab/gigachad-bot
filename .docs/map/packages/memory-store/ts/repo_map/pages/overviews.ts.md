@@ -28,7 +28,6 @@ Facts:
 - The two logs use different record names so that a new version id can never equal an old one
 - A damaged log fails as store_malformed, on a read and on an append, and is left as it is
 - A confirmation copies the text and parts of the chosen version into a new version
-- `latestOverviews` ignores the tree; in this repository only tests call it
 
 ## Directory
 
@@ -38,6 +37,7 @@ Facts:
 
 - [`packages/memory-store/ts/plugin-kit.ts`](../../plugin-kit.ts.md)
 - [`packages/memory-store/ts/repo_map/pages/staleness.ts`](staleness.ts.md)
+- [`packages/memory-store/ts/repo_map/paths.ts`](../paths.ts.md)
 - [`packages/memory-store/ts/repo_map/store.ts`](../store.ts.md)
 - [`packages/memory-store/ts/repo_map/types.ts`](../types.ts.md)
 
@@ -51,20 +51,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Baseline`](#interface-Baseline) | interface | ×2 | ×5 | The state of a directory an overview was written against. | `packages/memory-store/ts/repo_map/pages/overviews.ts:12-17` |
-| [`StoredOverview`](#interface-StoredOverview) | interface | ×2 | ×9 |  | `packages/memory-store/ts/repo_map/pages/overviews.ts:19-30` |
+| [`Baseline`](#interface-Baseline) | interface | ×2 | ×5 | The state of a directory an overview was written against. | `packages/memory-store/ts/repo_map/pages/overviews.ts:13-18` |
+| [`StoredOverview`](#interface-StoredOverview) | interface | ×2 | ×9 |  | `packages/memory-store/ts/repo_map/pages/overviews.ts:20-31` |
 | [`overviewVersions`](#interface-overviewVersions) | function | ×2 | ×3 | Every version of each of `directories` that has one, oldest first; creates nothing. | `packages/memory-store/ts/repo_map/pages/overviews.ts:102-116` |
-| [`AppendResult`](#interface-AppendResult) | type | ×1 | ×1 | `current`: the version chosen for the writer's baseline, which is not the base; nothing was stored. | `packages/memory-store/ts/repo_map/pages/overviews.ts:48` |
-| [`VersionAppend`](#interface-VersionAppend) | interface | ×1 | ×1 | A version to append, without what it says. | `packages/memory-store/ts/repo_map/pages/overviews.ts:33-39` |
-| [`appendConfirm`](#interface-appendConfirm) | function | ×1 | ×1 | Append a version that says what its base says; throws `no_overview` in a directory without any version. | `packages/memory-store/ts/repo_map/pages/overviews.ts:148-155` |
-| [`appendOverview`](#interface-appendOverview) | function | ×1 | ×1 | Append a version with a new text; throws `no_overview` for a base in a directory without any version. | `packages/memory-store/ts/repo_map/pages/overviews.ts:138-145` |
+| [`AppendResult`](#interface-AppendResult) | type | ×1 | ×1 | `current`: the version chosen for the writer's baseline, which is not the base; nothing was stored. | `packages/memory-store/ts/repo_map/pages/overviews.ts:49` |
+| [`VersionAppend`](#interface-VersionAppend) | interface | ×1 | ×1 | A version to append, without what it says. | `packages/memory-store/ts/repo_map/pages/overviews.ts:34-40` |
+| [`appendConfirm`](#interface-appendConfirm) | function | ×1 | ×1 | Append a version that says what its base says; throws `no_overview` in a directory without any version. | `packages/memory-store/ts/repo_map/pages/overviews.ts:139-146` |
+| [`appendOverview`](#interface-appendOverview) | function | ×1 | ×1 | Append a version with a new text; throws `no_overview` for a base in a directory without any version. | `packages/memory-store/ts/repo_map/pages/overviews.ts:129-136` |
 | [`versionForBaseline`](#interface-versionForBaseline) | function | ×1 | ×1 | Of a directory's `versions` (oldest first) the newest that is current for `baseline`, else the newest. | `packages/memory-store/ts/repo_map/pages/overviews.ts:119-122` |
-| [`OverviewAppend`](#interface-OverviewAppend) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/pages/overviews.ts:41-45` |
-| [`latestOverviews`](#interface-latestOverviews) | function | ×0 | ×0 | The latest version of each of `directories` that has one, whatever tree it was written for. | `packages/memory-store/ts/repo_map/pages/overviews.ts:125-131` |
+| [`OverviewAppend`](#interface-OverviewAppend) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/pages/overviews.ts:42-46` |
 
 <a id="interface-Baseline"></a>
 
-**`Baseline`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:12-17` · interface · ×2 files · ×5 uses
+**`Baseline`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:13-18` · interface · ×2 files · ×5 uses
 
 ```ts
 export interface Baseline
@@ -74,7 +73,7 @@ The state of a directory an overview was written against.
 
 <a id="interface-StoredOverview"></a>
 
-**`StoredOverview`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:19-30` · interface · ×2 files · ×9 uses
+**`StoredOverview`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:20-31` · interface · ×2 files · ×9 uses
 
 ```ts
 export interface StoredOverview
@@ -95,7 +94,7 @@ Every version of each of `directories` that has one, oldest first; creates nothi
 
 <a id="interface-AppendResult"></a>
 
-**`AppendResult`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:48` · type · ×1 files · ×1 uses
+**`AppendResult`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:49` · type · ×1 files · ×1 uses
 
 ```ts
 export type AppendResult
@@ -105,7 +104,7 @@ export type AppendResult
 
 <a id="interface-VersionAppend"></a>
 
-**`VersionAppend`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:33-39` · interface · ×1 files · ×1 uses
+**`VersionAppend`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:34-40` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface VersionAppend
@@ -115,7 +114,7 @@ A version to append, without what it says.
 
 <a id="interface-appendConfirm"></a>
 
-**`appendConfirm`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:148-155` · function · ×1 files · ×1 uses
+**`appendConfirm`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:139-146` · function · ×1 files · ×1 uses
 
 ```ts
 export function appendConfirm(store: ResolvedStore, next: VersionAppend): Promise<AppendResult>
@@ -125,7 +124,7 @@ Append a version that says what its base says; throws `no_overview` in a directo
 
 <a id="interface-appendOverview"></a>
 
-**`appendOverview`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:138-145` · function · ×1 files · ×1 uses
+**`appendOverview`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:129-136` · function · ×1 files · ×1 uses
 
 ```ts
 export function appendOverview(store: ResolvedStore, { text, parts, ...next }: OverviewAppend): Promise<AppendResult>
@@ -145,21 +144,8 @@ Of a directory's `versions` (oldest first) the newest that is current for `basel
 
 <a id="interface-OverviewAppend"></a>
 
-**`OverviewAppend`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:41-45` · interface · ×0 files · ×0 uses
+**`OverviewAppend`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:42-46` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface OverviewAppend extends VersionAppend
 ```
-
-<a id="interface-latestOverviews"></a>
-
-**`latestOverviews`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:125-131` · function · ×0 files · ×0 uses
-
-```ts
-export async function latestOverviews(
-  store: ResolvedStore,
-  directories: readonly DirectoryPath[],
-): Promise<Map<DirectoryPath, StoredOverview>>
-```
-
-The latest version of each of `directories` that has one, whatever tree it was written for.

@@ -15,7 +15,7 @@ Invariants:
 - Controls are sized in screen pixels divided by the zoom, so they look the same at every zoom
 
 Facts:
-- When the loaded SVG image exposes no natural size, a separate image element is loaded to measure it
+- An SVG image does not tell its natural size, so each loaded image is measured through a separate image element
 - An image that fails to load shows the shared missing-file state and can still be moved or deleted
 
 ## Directory
@@ -39,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasFrameView`](#interface-CanvasFrameView) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx:23-104` |
+| [`CanvasFrameView`](#interface-CanvasFrameView) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx:23-101` |
 
 <a id="interface-CanvasFrameView"></a>
 
-**`CanvasFrameView`** · `src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx:23-104` · function · ×1 files · ×1 uses
+**`CanvasFrameView`** · `src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx:23-101` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasFrameView({ frame: f, aspect, scale, onDragStart, onRemove, onAspect }: CanvasFrameViewProps)

@@ -40,14 +40,14 @@ Facts:
 | [`DirectoryMapView`](#interface-DirectoryMapView) | interface | ×6 | ×9 |  | `packages/memory-store/ts/repo_map/views/types.ts:61-72` |
 | [`DirectoryFull`](#interface-DirectoryFull) | interface | ×5 | ×7 |  | `packages/memory-store/ts/repo_map/views/types.ts:47-59` |
 | [`FileMapView`](#interface-FileMapView) | interface | ×4 | ×6 |  | `packages/memory-store/ts/repo_map/views/types.ts:33-45` |
-| [`IndexDirectory`](#interface-IndexDirectory) | interface | ×4 | ×7 |  | `packages/memory-store/ts/repo_map/views/types.ts:18-26` |
-| [`IndexFile`](#interface-IndexFile) | interface | ×4 | ×8 |  | `packages/memory-store/ts/repo_map/views/types.ts:10-16` |
 | [`MapViewEntry`](#interface-MapViewEntry) | type | ×4 | ×8 |  | `packages/memory-store/ts/repo_map/views/types.ts:79` |
 | [`DirectoryState`](#interface-DirectoryState) | type | ×3 | ×2 | State of a directory's overview; unexplored = none written. | `packages/memory-store/ts/repo_map/views/types.ts:6` |
+| [`IndexDirectory`](#interface-IndexDirectory) | interface | ×3 | ×7 |  | `packages/memory-store/ts/repo_map/views/types.ts:18-26` |
+| [`IndexFile`](#interface-IndexFile) | interface | ×3 | ×8 |  | `packages/memory-store/ts/repo_map/views/types.ts:10-16` |
 | [`MapViewRequest`](#interface-MapViewRequest) | type | ×3 | ×2 |  | `packages/memory-store/ts/repo_map/views/types.ts:81` |
 | [`RepositoryIndex`](#interface-RepositoryIndex) | interface | ×3 | ×7 |  | `packages/memory-store/ts/repo_map/views/types.ts:28-31` |
 | [`MapDetail`](#interface-MapDetail) | type | ×2 | ×6 |  | `packages/memory-store/ts/repo_map/views/types.ts:8` |
-| [`UnknownMapPath`](#interface-UnknownMapPath) | interface | ×2 | ×5 |  | `packages/memory-store/ts/repo_map/views/types.ts:74-77` |
+| [`UnknownMapPath`](#interface-UnknownMapPath) | interface | ×1 | ×5 |  | `packages/memory-store/ts/repo_map/views/types.ts:74-77` |
 
 <a id="interface-DirectoryMapView"></a>
 
@@ -73,22 +73,6 @@ export interface DirectoryFull
 export interface FileMapView
 ```
 
-<a id="interface-IndexDirectory"></a>
-
-**`IndexDirectory`** · `packages/memory-store/ts/repo_map/views/types.ts:18-26` · interface · ×4 files · ×7 uses
-
-```ts
-export interface IndexDirectory
-```
-
-<a id="interface-IndexFile"></a>
-
-**`IndexFile`** · `packages/memory-store/ts/repo_map/views/types.ts:10-16` · interface · ×4 files · ×8 uses
-
-```ts
-export interface IndexFile
-```
-
 <a id="interface-MapViewEntry"></a>
 
 **`MapViewEntry`** · `packages/memory-store/ts/repo_map/views/types.ts:79` · type · ×4 files · ×8 uses
@@ -106,6 +90,22 @@ export type DirectoryState
 ```
 
 State of a directory's overview; unexplored = none written.
+
+<a id="interface-IndexDirectory"></a>
+
+**`IndexDirectory`** · `packages/memory-store/ts/repo_map/views/types.ts:18-26` · interface · ×3 files · ×7 uses
+
+```ts
+export interface IndexDirectory
+```
+
+<a id="interface-IndexFile"></a>
+
+**`IndexFile`** · `packages/memory-store/ts/repo_map/views/types.ts:10-16` · interface · ×3 files · ×8 uses
+
+```ts
+export interface IndexFile
+```
 
 <a id="interface-MapViewRequest"></a>
 
@@ -133,7 +133,7 @@ export type MapDetail
 
 <a id="interface-UnknownMapPath"></a>
 
-**`UnknownMapPath`** · `packages/memory-store/ts/repo_map/views/types.ts:74-77` · interface · ×2 files · ×5 uses
+**`UnknownMapPath`** · `packages/memory-store/ts/repo_map/views/types.ts:74-77` · interface · ×1 files · ×5 uses
 
 ```ts
 export interface UnknownMapPath

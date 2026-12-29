@@ -55,6 +55,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 - [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
+- [`src/frontend/lib/theme/`](../lib/theme.md)
 - [`src/frontend/packages/chat-ui/src/`](../packages/chat-ui/src.md)
 
 ## Imported by
@@ -95,15 +96,15 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×44 | ×74 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` |
+| [`LaTeXMarkdown`](content/LaTeXMarkdown.tsx.md#interface-LaTeXMarkdown) | constant | ×43 | ×73 | Render markdown with KaTeX math, diagrams and optional editing via `onContentChange`. | `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` |
 | [`FileLinks`](content/markdown/loadRenderer.ts.md#interface-FileLinks) | re-export | ×9 | ×16 | from src/frontend/components/content/markdown/loadRenderer.ts | `src/frontend/components/content/LaTeXMarkdown.tsx:8` |
 | [`FileLinks`](content/markdown/loadRenderer.ts.md#interface-FileLinks) | interface | ×9 | ×16 | Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path. | `src/frontend/components/content/markdown/loadRenderer.ts:5-9` |
-| [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×9 | ×11 | Memoized: a canvas renders its plots anew on every frame of a pan or zoom | `src/frontend/components/content/PlotElement.tsx:106-258` |
-| [`AskProps`](content/passages/Passages.tsx.md#interface-AskProps) | interface | ×6 | ×7 |  | `src/frontend/components/content/passages/Passages.tsx:30` |
+| [`PlotElement`](content/PlotElement.tsx.md#interface-PlotElement) | constant | ×8 | ×10 | Memoized: a canvas renders its plots anew on every frame of a pan or zoom | `src/frontend/components/content/PlotElement.tsx:106-258` |
 | [`Passages`](content/passages/Passages.tsx.md#interface-Passages) | function | ×6 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:62-178` |
-| [`FileImage`](content/MissingFile.tsx.md#interface-FileImage) | function | ×5 | ×5 |  | `src/frontend/components/content/MissingFile.tsx:44-49` |
+| [`AskProps`](content/passages/Passages.tsx.md#interface-AskProps) | interface | ×5 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:30` |
 | [`CommentTray`](content/passages/CommentTray.tsx.md#interface-CommentTray) | function | ×4 | ×4 |  | `src/frontend/components/content/passages/CommentTray.tsx:15-53` |
-| [`HtmlFrame`](content/HtmlFrame.tsx.md#interface-HtmlFrame) | function | ×4 | ×4 |  | `src/frontend/components/content/HtmlFrame.tsx:85-128` |
+| [`FileImage`](content/MissingFile.tsx.md#interface-FileImage) | function | ×4 | ×4 |  | `src/frontend/components/content/MissingFile.tsx:44-49` |
+| [`HtmlFrame`](content/HtmlFrame.tsx.md#interface-HtmlFrame) | function | ×4 | ×4 |  | `src/frontend/components/content/HtmlFrame.tsx:53-87` |
 | [`LazyPdfViewer`](content/LazyPdfViewer.tsx.md#interface-LazyPdfViewer) | constant | ×4 | ×4 | Import both only from here: one static import puts react-pdf and pdf.js back into the importer's bundle | `src/frontend/components/content/LazyPdfViewer.tsx:7-10` |
 | [`PdfDocument`](content/pdf/pdfLayout.ts.md#interface-PdfDocument) | type | ×4 | ×7 |  | `src/frontend/components/content/pdf/pdfLayout.ts:4` |
 | [`VisualOutputs`](content/VisualActions.tsx.md#interface-VisualOutputs) | function | ×4 | ×8 | Marks `children` as the output of a chat or thread, whose visuals can be saved. | `src/frontend/components/content/VisualActions.tsx:32-34` |
@@ -120,7 +121,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`AssistantChat`](content/AssistantChat.tsx.md#interface-AssistantChat) | function | ×2 | ×2 | Message list and composer. `renderActions` adds controls under finished replies, not under failed ones;… | `src/frontend/components/content/AssistantChat.tsx:139-196` |
 | [`FileVideo`](content/MissingFile.tsx.md#interface-FileVideo) | function | ×2 | ×2 |  | `src/frontend/components/content/MissingFile.tsx:51-55` |
 | [`PAGE_SIDE_GAP`](content/pdf/pdfLayout.ts.md#interface-PAGE_SIDE_GAP) | constant | ×2 | ×2 | Px left and right of a fitted page. | `src/frontend/components/content/pdf/pdfLayout.ts:12` |
-| [`PDF_SCOPES`](content/pdf/pdfPassages.ts.md#interface-PDF_SCOPES) | constant | ×2 | ×2 |  | `src/frontend/components/content/pdf/pdfPassages.ts:22-31` |
+| [`PDF_SCOPES`](content/pdf/pdfPassages.ts.md#interface-PDF_SCOPES) | constant | ×2 | ×2 |  | `src/frontend/components/content/pdf/pdfPassages.ts:21-30` |
 | [`PdfPageBox`](content/PdfViewer.tsx.md#interface-PdfPageBox) | type | ×2 | ×2 | Page `width`, and the space above the first page and below the last, in px. | `src/frontend/components/content/PdfViewer.tsx:22` |
 | [`PdfReveal`](content/PdfViewer.tsx.md#interface-PdfReveal) | type | ×2 | ×2 | A spot to bring into view: the page's first text line that holds one of `words`, else `y` PDF points down from its top.… | `src/frontend/components/content/PdfViewer.tsx:25` |
 | [`PdfWord`](content/pdf/pdfText.ts.md#interface-PdfWord) | type | ×2 | ×2 | The word at a double-clicked spot: `text` (empty when none), the clicked character's `offset` in it in code points, and… | `src/frontend/components/content/pdf/pdfText.ts:12` |
@@ -131,8 +132,8 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`frameFontSize`](content/MissingFile.tsx.md#interface-frameFontSize) | function | ×2 | ×2 | The notice's `fontSize` in a frame `width` canvas units wide, readable at any zoom that shows the frame whole. | `src/frontend/components/content/MissingFile.tsx:25-27` |
 | [`isDiagramPath`](content/visualFiles.ts.md#interface-isDiagramPath) | constant | ×2 | ×2 |  | `src/frontend/components/content/visualFiles.ts:7` |
 | [`isPlotPath`](content/visualFiles.ts.md#interface-isPlotPath) | constant | ×2 | ×4 |  | `src/frontend/components/content/visualFiles.ts:6` |
-| [`passageText`](content/passages/passageText.ts.md#interface-passageText) | function | ×2 | ×2 | The Markdown of `range`, the current selection, null when it reaches out of `container`. | `src/frontend/components/content/passages/passageText.ts:21-31` |
-| [`readPdfPassage`](content/pdf/pdfPassages.ts.md#interface-readPdfPassage) | function | ×2 | ×2 | The selected text when it lies on one page. | `src/frontend/components/content/pdf/pdfPassages.ts:34-39` |
+| [`passageText`](content/passages/passageText.ts.md#interface-passageText) | function | ×2 | ×2 | The Markdown of `range`, the current selection, null when it reaches out of `container`. | `src/frontend/components/content/passages/passageText.ts:20-30` |
+| [`readPdfPassage`](content/pdf/pdfPassages.ts.md#interface-readPdfPassage) | function | ×2 | ×2 | The selected text when it lies on one page. | `src/frontend/components/content/pdf/pdfPassages.ts:33-38` |
 | [`useAssistantChat`](content/AssistantChat.tsx.md#interface-useAssistantChat) | function | ×2 | ×2 | A chat whose whole history and `systemPrompt` go with every turn; nothing is stored. | `src/frontend/components/content/AssistantChat.tsx:70-96` |
 | [`useComments`](content/passages/commentStore.ts.md#interface-useComments) | function | ×2 | ×2 |  | `src/frontend/components/content/passages/commentStore.ts:124-126` |
 | [`useOneShotStream`](content/AssistantChat.tsx.md#interface-useOneShotStream) | function | ×2 | ×2 | One streamed reply to a single question; when it fails, `text` keeps what arrived. | `src/frontend/components/content/AssistantChat.tsx:99-116` |
@@ -150,7 +151,7 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`VisualActions`](content/VisualActions.tsx.md#interface-VisualActions) | function | ×1 | ×1 |  | `src/frontend/components/content/VisualActions.tsx:44-59` |
 | [`anchorOfLines`](content/passages/passage.ts.md#interface-anchorOfLines) | function | ×1 | ×1 | The whole lines `start` to `end` of `text`, null when it has none such or they are blank. | `src/frontend/components/content/passages/passage.ts:94-101` |
 | [`clearComments`](content/passages/commentStore.ts.md#interface-clearComments) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/commentStore.ts:78-80` |
-| [`elementOf`](content/passages/passageText.ts.md#interface-elementOf) | constant | ×1 | ×1 |  | `src/frontend/components/content/passages/passageText.ts:5` |
+| [`elementOf`](content/passages/shownText.ts.md#interface-elementOf) | constant | ×1 | ×1 | `node` itself, or the element around a text. | `src/frontend/components/content/passages/shownText.ts:7` |
 | [`followAnchorLink`](content/markdown/anchors.ts.md#interface-followAnchorLink) | function | ×1 | ×1 | Click handler of a root: jumps to what the clicked link names inside it, false when it names nothing there. | `src/frontend/components/content/markdown/anchors.ts:53-61` |
 | [`formulaSource`](content/markdown/katex.ts.md#interface-formulaSource) | function | ×1 | ×1 | The formula as it is written in markdown, shown until KaTeX is loaded. | `src/frontend/components/content/markdown/katex.ts:37-40` |
 | [`holdsWordsOf`](content/passages/passage.ts.md#interface-holdsWordsOf) | function | ×1 | ×1 | Whether `source` can be what `shown` was made from, judged by the words they share. False with too few words to tell by. | `src/frontend/components/content/passages/passage.ts:108-113` |
@@ -159,19 +160,19 @@ Most components work on their own; markdown and PDF are assembled from parts. Th
 | [`loadKatex`](content/markdown/katex.ts.md#interface-loadKatex) | function | ×1 | ×1 |  | `src/frontend/components/content/markdown/katex.ts:12-22` |
 | [`locate`](content/passages/passage.ts.md#interface-locate) | function | ×1 | ×1 | Where `text`, whose hash is `currentHash`, holds the passage now, null when it is gone or no single place fits best. | `src/frontend/components/content/passages/passage.ts:75-91` |
 | [`moveComments`](content/passages/commentStore.ts.md#interface-moveComments) | function | ×1 | ×1 |  | `src/frontend/components/content/passages/commentStore.ts:82-87` |
-| [`pdfSpotsOf`](content/pdf/pdfPassages.ts.md#interface-pdfSpotsOf) | function | ×1 | ×1 | The first and the last word of `range`, none when it lies outside the pages. | `src/frontend/components/content/pdf/pdfPassages.ts:53-61` |
+| [`pdfSpotsOf`](content/pdf/pdfPassages.ts.md#interface-pdfSpotsOf) | function | ×1 | ×1 | The first and the last word of `range`, none when it lies outside the pages. | `src/frontend/components/content/pdf/pdfPassages.ts:52-60` |
 | [`readPageAspects`](content/pdf/pdfLayout.ts.md#interface-readPageAspects) | function | ×1 | ×1 | Every page's height / width, `fallback` for pages that fail to load. | `src/frontend/components/content/pdf/pdfLayout.ts:35-37` |
 | [`relocateComments`](content/passages/commentStore.ts.md#interface-relocateComments) | function | ×1 | ×2 | Lets waiting comments follow their files: `relocated` answers a path's new one, or the same path. | `src/frontend/components/content/passages/commentStore.ts:105-117` |
 | [`rowAndColumn`](content/passages/sourceLines.ts.md#interface-rowAndColumn) | function | ×1 | ×2 | A place in a text as editors count it: 0-based row and 0-based UTF-8 byte column. | `src/frontend/components/content/passages/sourceLines.ts:9-12` |
-| [`selectionToMarkdown`](content/markdown/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | function | ×1 | ×1 | Markdown for the current selection inside `root`, or null when nothing is selected. | `src/frontend/components/content/markdown/selectionToMarkdown.ts:137-146` |
-| [`singleDollarEnd`](content/markdown/math.ts.md#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:49-58` |
+| [`selectionToMarkdown`](content/markdown/selectionToMarkdown.ts.md#interface-selectionToMarkdown) | function | ×1 | ×1 | Markdown for the current selection inside `root`, or null when nothing is selected. | `src/frontend/components/content/markdown/selectionToMarkdown.ts:136-145` |
+| [`singleDollarEnd`](content/markdown/math.ts.md#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:50-59` |
 | [`sourcePlaceOf`](content/passages/sourceLines.ts.md#interface-sourcePlaceOf) | function | ×1 | ×1 | Where `source` holds the text of `range`, null when the rendered blocks cannot be matched to it. A passage not found… | `src/frontend/components/content/passages/sourceLines.ts:38-56` |
 | [`takeComments`](content/passages/commentStore.ts.md#interface-takeComments) | function | ×1 | ×1 | Takes every comment of `recipient`; `restore` puts them back before those written since. | `src/frontend/components/content/passages/commentStore.ts:65-69` |
 | [`updateComment`](content/passages/commentStore.ts.md#interface-updateComment) | function | ×1 | ×2 |  | `src/frontend/components/content/passages/commentStore.ts:50-52` |
 | [`useIsVisualOutput`](content/VisualActions.tsx.md#interface-useIsVisualOutput) | constant | ×1 | ×1 |  | `src/frontend/components/content/VisualActions.tsx:36` |
-| [`wholeWords`](content/passages/shownText.ts.md#interface-wholeWords) | function | ×1 | ×1 | `range` with the words it begins and ends in taken whole. | `src/frontend/components/content/passages/shownText.ts:62-69` |
+| [`wholeWords`](content/passages/shownText.ts.md#interface-wholeWords) | function | ×1 | ×1 | `range` with the words it begins and ends in taken whole. | `src/frontend/components/content/passages/shownText.ts:65-72` |
 
-**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` · constant · ×44 files · ×74 uses
+**`LaTeXMarkdown`** · `src/frontend/components/content/LaTeXMarkdown.tsx:11-16` · constant · ×43 files · ×73 uses
 
 ```tsx
 export const LaTeXMarkdown
@@ -191,7 +192,7 @@ export interface FileLinks
 
 Local file links of an agent answer: relative ones resolve against `base`, `open` shows the absolute path.
 
-**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:106-258` · constant · ×9 files · ×11 uses
+**`PlotElement`** · `src/frontend/components/content/PlotElement.tsx:106-258` · constant · ×8 files · ×10 uses
 
 ```tsx
 export const PlotElement
@@ -199,22 +200,16 @@ export const PlotElement
 
 Memoized: a canvas renders its plots anew on every frame of a pan or zoom
 
-**`AskProps`** · `src/frontend/components/content/passages/Passages.tsx:30` · interface · ×6 files · ×7 uses
-
-```tsx
-export interface AskProps
-```
-
 **`Passages`** · `src/frontend/components/content/passages/Passages.tsx:62-178` · function · ×6 files · ×6 uses
 
 ```tsx
 export function Passages({ root, recipient, read, documentKey, isPartial = false, scopes, onAdded, linesAt, canComment = true, isShown = true, renderAsk, onPoint }: PassagesProps)
 ```
 
-**`FileImage`** · `src/frontend/components/content/MissingFile.tsx:44-49` · function · ×5 files · ×5 uses
+**`AskProps`** · `src/frontend/components/content/passages/Passages.tsx:30` · interface · ×5 files · ×6 uses
 
 ```tsx
-export function FileImage({ src, name, missingClassName, alt = name, ...props }: FileMediaProps & Omit<ComponentProps<"img">, "src" | "onError">)
+export interface AskProps
 ```
 
 **`CommentTray`** · `src/frontend/components/content/passages/CommentTray.tsx:15-53` · function · ×4 files · ×4 uses
@@ -229,10 +224,16 @@ export function CommentTray({ recipient, onSend, isSending = false, className }:
 })
 ```
 
-**`HtmlFrame`** · `src/frontend/components/content/HtmlFrame.tsx:85-128` · function · ×4 files · ×4 uses
+**`FileImage`** · `src/frontend/components/content/MissingFile.tsx:44-49` · function · ×4 files · ×4 uses
 
 ```tsx
-export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, isFilling = false, bridge, onScriptError }: HtmlFrameProps)
+export function FileImage({ src, name, missingClassName, alt = name, ...props }: FileMediaProps & Omit<ComponentProps<"img">, "src" | "onError">)
+```
+
+**`HtmlFrame`** · `src/frontend/components/content/HtmlFrame.tsx:53-87` · function · ×4 files · ×4 uses
+
+```tsx
+export function HtmlFrame({ html, title, bridge, onScriptError }: HtmlFrameProps)
 ```
 
 **`LazyPdfViewer`** · `src/frontend/components/content/LazyPdfViewer.tsx:7-10` · constant · ×4 files · ×4 uses
@@ -366,7 +367,7 @@ export const PAGE_SIDE_GAP
 
 Px left and right of a fitted page.
 
-**`PDF_SCOPES`** · `src/frontend/components/content/pdf/pdfPassages.ts:22-31` · constant · ×2 files · ×2 uses
+**`PDF_SCOPES`** · `src/frontend/components/content/pdf/pdfPassages.ts:21-30` · constant · ×2 files · ×2 uses
 
 ```ts
 export const PDF_SCOPES: PassageScopes
@@ -444,7 +445,7 @@ export const isDiagramPath
 export const isPlotPath
 ```
 
-**`passageText`** · `src/frontend/components/content/passages/passageText.ts:21-31` · function · ×2 files · ×2 uses
+**`passageText`** · `src/frontend/components/content/passages/passageText.ts:20-30` · function · ×2 files · ×2 uses
 
 ```ts
 export function passageText(range: Range, container: HTMLElement): string | null
@@ -452,7 +453,7 @@ export function passageText(range: Range, container: HTMLElement): string | null
 
 The Markdown of `range`, the current selection, null when it reaches out of `container`.
 
-**`readPdfPassage`** · `src/frontend/components/content/pdf/pdfPassages.ts:34-39` · function · ×2 files · ×2 uses
+**`readPdfPassage`** · `src/frontend/components/content/pdf/pdfPassages.ts:33-38` · function · ×2 files · ×2 uses
 
 ```ts
 export function readPdfPassage(range: Range, document: PassageDocument): ReadPassage | null
@@ -621,11 +622,13 @@ The whole lines `start` to `end` of `text`, null when it has none such or they a
 export function clearComments(recipient: string)
 ```
 
-**`elementOf`** · `src/frontend/components/content/passages/passageText.ts:5` · constant · ×1 files · ×1 uses
+**`elementOf`** · `src/frontend/components/content/passages/shownText.ts:7` · constant · ×1 files · ×1 uses
 
 ```ts
 export const elementOf
 ```
+
+`node` itself, or the element around a text.
 
 **`followAnchorLink`** · `src/frontend/components/content/markdown/anchors.ts:53-61` · function · ×1 files · ×1 uses
 
@@ -683,7 +686,7 @@ Where `text`, whose hash is `currentHash`, holds the passage now, null when it i
 export function moveComments(from: string, to: string)
 ```
 
-**`pdfSpotsOf`** · `src/frontend/components/content/pdf/pdfPassages.ts:53-61` · function · ×1 files · ×1 uses
+**`pdfSpotsOf`** · `src/frontend/components/content/pdf/pdfPassages.ts:52-60` · function · ×1 files · ×1 uses
 
 ```ts
 export function pdfSpotsOf(range: Range): PdfSpot[]
@@ -715,7 +718,7 @@ export function rowAndColumn(text: string, offset: number): [number, number]
 
 A place in a text as editors count it: 0-based row and 0-based UTF-8 byte column.
 
-**`selectionToMarkdown`** · `src/frontend/components/content/markdown/selectionToMarkdown.ts:137-146` · function · ×1 files · ×1 uses
+**`selectionToMarkdown`** · `src/frontend/components/content/markdown/selectionToMarkdown.ts:136-145` · function · ×1 files · ×1 uses
 
 ```ts
 export function selectionToMarkdown(selection: Selection, root: HTMLElement): string | null
@@ -723,7 +726,7 @@ export function selectionToMarkdown(selection: Selection, root: HTMLElement): st
 
 Markdown for the current selection inside `root`, or null when nothing is selected.
 
-**`singleDollarEnd`** · `src/frontend/components/content/markdown/math.ts:49-58` · function · ×1 files · ×1 uses
+**`singleDollarEnd`** · `src/frontend/components/content/markdown/math.ts:50-59` · function · ×1 files · ×1 uses
 
 ```ts
 export function singleDollarEnd(text: string, open: number): number
@@ -763,7 +766,7 @@ export function updateComment(recipient: string, id: string, change: Partial<Omi
 export const useIsVisualOutput
 ```
 
-**`wholeWords`** · `src/frontend/components/content/passages/shownText.ts:62-69` · function · ×1 files · ×1 uses
+**`wholeWords`** · `src/frontend/components/content/passages/shownText.ts:65-72` · function · ×1 files · ×1 uses
 
 ```ts
 export function wholeWords(range: Range): Range

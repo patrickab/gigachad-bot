@@ -11,14 +11,15 @@ Provides:
 
 Invariants:
 - The board must be remounted per project through its `key`, else a late answer lands on another project's board
+- The loading window and the loaded board's window share one React key, so the project fills the same window instead of opening another
 
 State:
-- The board in component state
+- The board, its loading state and the load error in component state
 
 Facts:
-- Nothing shows until the board is read, which happens on every opening
-- A board that fails to load closes its window
-- A move shows at once; a failed one puts the card back and shows the reason
+- The board is read on every opening; until then the window shows a loading placeholder
+- A board that fails to load shows the reason with a retry in the window
+- A move shows at once; a failed one puts the card back and shows the reason, below the columns so that its appearing moves no card
 - A successful move clears that reason only if no move was refused while it ran, so a move started before the refusal leaves it shown
 - A card waiting for its undoable delete is hidden but still exists on the backend
 - Entering and leaving a column while dragging is counted, because child elements fire leave events
@@ -31,6 +32,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/BoardColumn.tsx`](../../components/ui/BoardColumn.tsx.md)
+- [`src/frontend/components/ui/DocumentLoadState.tsx`](../../components/ui/DocumentLoadState.tsx.md)
 - [`src/frontend/components/ui/ElevatedContainer.tsx`](../../components/ui/ElevatedContainer.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/FloatingWindow.tsx`](../../components/ui/FloatingWindow.tsx.md)
@@ -50,11 +52,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectDashboard`](#interface-ProjectDashboard) | function | ×0 | ×0 |  | `src/frontend/features/projects/ProjectDashboard.tsx:147-282` |
+| [`ProjectDashboard`](#interface-ProjectDashboard) | function | ×0 | ×0 |  | `src/frontend/features/projects/ProjectDashboard.tsx:158-305` |
 
 <a id="interface-ProjectDashboard"></a>
 
-**`ProjectDashboard`** · `src/frontend/features/projects/ProjectDashboard.tsx:147-282` · function · ×0 files · ×0 uses
+**`ProjectDashboard`** · `src/frontend/features/projects/ProjectDashboard.tsx:158-305` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () => void })

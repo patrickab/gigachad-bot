@@ -27,7 +27,7 @@ Facts:
 
 ## Imports
 
-- [`packages/memory-store/ts/plugin-kit.ts`](../../plugin-kit.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/findings.ts`](findings.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/recorded-jobs.ts`](recorded-jobs.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/types.ts`](types.ts.md)
 - [`packages/memory-store/ts/repo_map/git.ts`](../git.ts.md)

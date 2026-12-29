@@ -1,33 +1,23 @@
 // The sidebar tree against a stubbed backend, alone and with the tab manager and tab picker: renaming, creating, mounting, moving, sessions.
-import { afterEach, beforeEach, describe, it, expect, vi } from "vitest"
-import { createRef, type ComponentProps, type ReactElement } from "react"
-import { act, cleanup, render as testingRender, fireEvent, waitFor, within, type RenderResult } from "@testing-library/react"
-import { Sidebar as SidebarFrame } from "@/features/navigation/Sidebar"
+import { beforeEach, describe, it, expect, vi } from "vitest"
+import { createRef, type ReactElement } from "react"
+import { act, render as testingRender, fireEvent, waitFor, within, type RenderResult } from "@testing-library/react"
+import { stubFakeSocket } from "@/__tests__/fakeSocket"
+import { fakeTabContext } from "@/__tests__/tabFixtures"
+import { threadSummary } from "@/__tests__/threadFixtures"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { TabPicker } from "@/features/navigation/TabPicker"
 import { nextTab } from "@/features/navigation/tabs"
-import { TabContext, useMarkTabActivity, useTab } from "@/contexts/TabContext"
-import {
-  addFileRoot, onFileChange, onFileMove, type FileMove, type PiRepository, resetResources,
-} from "@/lib/client"
+import { TabContext, useMarkTabActivity, useTab, type Tab } from "@/contexts/TabContext"
+import { addFileRoot, ApiError, onFileChange, onFileMove, type FileMove, type PiRepository } from "@/lib/client"
 import { BranchProvider, useBranchActions, useBranches } from "@/features/navigation/BranchContext"
 import type { BranchMeta } from "@/lib/domain/histories"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import { platform } from "@/lib/platform"
+import { dragOnto, Sidebar } from "./sidebarKit"
 
-const render = (element: ReactElement) => testingRender(
-  <TabContext.Provider value={{ tab: nextTab(), isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
-    {element}
-  </TabContext.Provider>,
-)
-
-const IDLE_PROPS: ComponentProps<typeof SidebarFrame> = {
-  onProjectSelect: () => {}, onProjectRenamed: () => {}, onNewChat: () => {}, onItemOpen: () => {},
-  renderSettings: () => null, workbench: false, activeQaIndex: null,
-}
-
-/** The sidebar with idle props for those a test leaves out. */
-const Sidebar = (props: Partial<ComponentProps<typeof SidebarFrame>>) => <SidebarFrame {...IDLE_PROPS} {...props} />
+const inTab = (tab: Tab, element: ReactElement) => <TabContext.Provider value={fakeTabContext(tab)}>{element}</TabContext.Provider>
+const render = (element: ReactElement) => testingRender(inTab(nextTab(), element))
 
 /** The entry `name` of row `row`'s "…" menu, opened in `scope`. */
 const rowMenuItem = (scope: Pick<RenderResult, "getByRole">, row: string, name: string) => {
@@ -128,13 +118,7 @@ const pi = vi.hoisted(() => ({
   threads: [] as ThreadSummary[],
   repositories: [] as PiRepository[],
 }))
-function piThread(threadId: string, cwd: string, extra: Partial<ThreadSummary> = {}): ThreadSummary {
-  return {
-    threadId, title: threadId, cwd, harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", status: "idle", archived: false, pinned: false, isReadOnly: false,
-    parentThreadId: null, imported: null, ...extra,
-  }
-}
+const piThread = (threadId: string, cwd: string) => threadSummary(threadId, { title: threadId, cwd })
 
 const piRepositories = (...names: string[]) => names.map((name) => ({ name, path: `/git/${name}`, worktrees_path: `/git/worktrees/${name}` }))
 
@@ -145,26 +129,18 @@ function linkProjToFolder() {
   fixtures.projects = unlinkedProjects.map((project) => project.slug === "proj" ? { ...project, folder: "/git/proj" } : project)
 }
 
-function resetPi() {
+// Undoes what the test before changed. Not in an `afterEach`: that would run before the set-up unmounts
+beforeEach(() => {
+  vi.unstubAllGlobals()
+  // Every mock is back at the implementation it was declared with
+  vi.resetAllMocks()
+  fixtures.projects = unlinkedProjects
   pi.threads = []
   pi.repositories = []
-}
-
-beforeEach(() => {
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => { stored.set(key, value) },
-  })
+  sidebarFrame.collapsed = false
+  login.hostAccess = false
   // A thread socket that never opens: the session lists are read over HTTP only
-  vi.stubGlobal("WebSocket", class { static OPEN = 1; readyState = 0; send() {} close() {} })
-  vi.resetAllMocks()
-})
-afterEach(() => {
-  cleanup()
-  fixtures.projects = unlinkedProjects
-  resetResources()
-  vi.unstubAllGlobals()
+  stubFakeSocket()
 })
 
 /** The contents of project "Proj", expanded with its section `section` open. */
@@ -194,8 +170,8 @@ function ActivityButton() {
 
 describe("Project navigation", () => {
   it("renames in place with Enter, blocks duplicate submits, retains failures for retry and cancels with Escape", async () => {
-    let resolveRename!: (slug: string) => void
-    fixtures.renameProject.mockImplementationOnce(() => new Promise((resolve) => { resolveRename = resolve }))
+    const rename = Promise.withResolvers<string>()
+    fixtures.renameProject.mockReturnValueOnce(rename.promise)
     const onProjectRenamed = vi.fn()
     const view = render(<Sidebar onProjectRenamed={onProjectRenamed} />)
     fireEvent.doubleClick(view.getByRole("button", { name: "Proj" }))
@@ -208,7 +184,7 @@ describe("Project navigation", () => {
     expect(input).toHaveAttribute("readonly")
     fireEvent.keyDown(input, { key: "Enter" })
     expect(fixtures.renameProject).toHaveBeenCalledTimes(1)
-    await act(async () => resolveRename("new-project"))
+    await act(async () => rename.resolve("new-project"))
     expect(onProjectRenamed).toHaveBeenCalledWith("proj", "new-project")
     expect(view.queryByRole("textbox", { name: "Rename Proj" })).not.toBeInTheDocument()
 
@@ -228,7 +204,6 @@ describe("Project navigation", () => {
   })
 
   it("reads the disk again when a folder closes, instead of showing the tree held from before it opened", async () => {
-    const listTree = api.fileRootTree.getMockImplementation()
     let files = ["first.md"]
     api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [{ path: "/source", name: "source", type: "root", children: [
       { path: "/source/docs", name: "docs", type: "folder" },
@@ -244,56 +219,40 @@ describe("Project navigation", () => {
     fireEvent.click(view.getByText("docs"))
     await act(async () => { await new Promise((resolve) => setTimeout(resolve, 20)) })
     expect(view.getByText("written.md")).toBeTruthy()
-    api.fileRootTree.mockImplementation(listTree!)
   })
 
   it("re-reads the mount tree and worktrees once when another tab comes to the front, only while the sidebar shows them", async () => {
     const [first, second] = [nextTab(), nextTab()]
-    const inTab = (tab: typeof first) => (
-      <TabContext.Provider value={{ tab, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
-        <Sidebar />
-      </TabContext.Provider>
-    )
     const reads = () => api.fileRootTree.mock.calls.length + api.fetchWorktrees.mock.calls.length
-    const view = testingRender(inTab(first))
+    const view = testingRender(inTab(first, <Sidebar />))
     await waitFor(() => expect(api.fetchWorktrees).toHaveBeenCalled())
-    try {
-      for (const collapsed of [true, false]) {
-        sidebarFrame.collapsed = collapsed
-        view.rerender(inTab(first))
-        await act(async () => {})
-        const before = reads()
-        view.rerender(inTab(second))
-        await act(async () => {})
-        expect(reads() - before).toBe(collapsed ? 0 : 2)
-      }
-    } finally {
-      sidebarFrame.collapsed = false
+    for (const collapsed of [true, false]) {
+      sidebarFrame.collapsed = collapsed
+      view.rerender(inTab(first, <Sidebar />))
+      await act(async () => {})
+      const before = reads()
+      view.rerender(inTab(second, <Sidebar />))
+      await act(async () => {})
+      expect(reads() - before).toBe(collapsed ? 0 : 2)
     }
   })
 
   describe("collapsed", () => {
-    afterEach(() => { sidebarFrame.collapsed = false })
-
-    const inTab = (tab: ReturnType<typeof nextTab>) => (
-      <TabContext.Provider value={{ tab, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
-        <Sidebar renderSettings={() => <button>Settings</button>} />
-      </TabContext.Provider>
-    )
+    const sidebarIn = (tab: Tab) => inTab(tab, <Sidebar renderSettings={() => <button>Settings</button>} />)
     const reads = () => [api.fileRootTree, api.fetchWorktrees, api.listProjectDocuments, api.listNotes].map((read) => read.mock.calls.length)
 
     it("reads nothing at startup and on a tab switch, opening shows the complete tree", async () => {
       sidebarFrame.collapsed = true
       const [first, second] = [nextTab(), nextTab()]
-      const view = testingRender(inTab(first))
+      const view = testingRender(sidebarIn(first))
       await act(async () => {})
-      view.rerender(inTab(second))
+      view.rerender(sidebarIn(second))
       await act(async () => {})
       expect(reads()).toEqual([0, 0, 0, 0])
       expect(view.queryByRole("navigation", { hidden: true })).not.toBeInTheDocument()
 
       sidebarFrame.collapsed = false
-      view.rerender(inTab(second))
+      view.rerender(sidebarIn(second))
       expect(await openedProject(view).findByRole("button", { name: "notes.md" })).toBeVisible()
       expect(await view.findByRole("button", { name: "source" })).toBeVisible()
       expect(view.getByRole("button", { name: "Settings" })).toBeVisible()
@@ -303,7 +262,7 @@ describe("Project navigation", () => {
 
     it("keeps its content until the panel is shut, and open folders, scroll position and multi-selection until it opens again", async () => {
       const tab = nextTab()
-      const view = testingRender(inTab(tab))
+      const view = testingRender(sidebarIn(tab))
       const projects = within(view.getByLabelText("Projects"))
       fireEvent.click(await projects.findByRole("button", { name: "source" }))
       fireEvent.click(projects.getByRole("button", { name: "first.md" }), { ctrlKey: true })
@@ -313,16 +272,16 @@ describe("Project navigation", () => {
       scroller.scrollTop = 120
 
       sidebarFrame.collapsed = true
-      view.rerender(inTab(tab))
+      view.rerender(sidebarIn(tab))
       expect(navigation).toBeVisible()
       await waitFor(() => expect(navigation).not.toBeVisible())
       const before = reads()
-      view.rerender(inTab(nextTab()))
+      view.rerender(sidebarIn(nextTab()))
       await act(async () => {})
       expect(reads()).toEqual(before)
 
       sidebarFrame.collapsed = false
-      view.rerender(inTab(tab))
+      view.rerender(sidebarIn(tab))
       expect(await projects.findByRole("button", { name: "first.md" })).toBeVisible()
       expect(view.getByRole("navigation", { name: "Workspace" }).querySelector(".overflow-y-auto")!.scrollTop).toBe(120)
       const setData = vi.fn()
@@ -332,22 +291,18 @@ describe("Project navigation", () => {
 
     it("keeps the file mount dialog open and adding the mount", async () => {
       login.hostAccess = true
-      try {
-        const tab = nextTab()
-        const view = testingRender(inTab(tab))
-        const navigation = view.getByRole("navigation", { name: "Workspace" })
-        fireEvent.click(view.getByRole("button", { name: "Add file mount" }))
-        sidebarFrame.collapsed = true
-        view.rerender(inTab(tab))
-        await waitFor(() => expect(navigation).not.toBeVisible())
+      const tab = nextTab()
+      const view = testingRender(sidebarIn(tab))
+      const navigation = view.getByRole("navigation", { name: "Workspace" })
+      fireEvent.click(view.getByRole("button", { name: "Add file mount" }))
+      sidebarFrame.collapsed = true
+      view.rerender(sidebarIn(tab))
+      await waitFor(() => expect(navigation).not.toBeVisible())
 
-        fireEvent.change(view.getByLabelText("File mount path"), { target: { value: "/work" } })
-        fireEvent.submit(view.getByLabelText("File mount path").closest("form")!)
-        await waitFor(() => expect(addFileRoot).toHaveBeenCalledWith("/work"))
-        await waitFor(() => expect(view.queryByLabelText("File mount path")).not.toBeInTheDocument())
-      } finally {
-        login.hostAccess = false
-      }
+      fireEvent.change(view.getByLabelText("File mount path"), { target: { value: "/work" } })
+      fireEvent.submit(view.getByLabelText("File mount path").closest("form")!)
+      await waitFor(() => expect(addFileRoot).toHaveBeenCalledWith("/work"))
+      await waitFor(() => expect(view.queryByLabelText("File mount path")).not.toBeInTheDocument())
     })
   })
 
@@ -404,21 +359,16 @@ describe("Project navigation", () => {
 
   it("reads only the renamed file's project list again, however many projects are loaded", async () => {
     fixtures.renameDocument.mockResolvedValue({ path: "project/proj/document/ideas.md", name: "ideas.md", mime: "text/markdown", changed: [] })
-    const projects = fixtures.projects
-    fixtures.projects = [...projects, ...Array.from({ length: 3 }, (_, index) => ({ slug: `other-${index}`, name: `Other ${index}`, tabs: [], folder: null }))]
-    try {
-      const view = render(<Sidebar />)
-      const file = await openedProject(view).findByRole("button", { name: "notes.md" })
-      await waitFor(() => expect(api.listProjectDocuments).toHaveBeenCalledTimes(fixtures.projects.length))
-      api.listProjectDocuments.mockClear()
-      fireEvent.doubleClick(file)
-      fireEvent.change(view.getByRole("textbox", { name: "Rename notes.md" }), { target: { value: "ideas" } })
-      fireEvent.keyDown(view.getByRole("textbox", { name: "Rename notes.md" }), { key: "Enter" })
-      await waitFor(() => expect(view.queryByRole("textbox", { name: "Rename notes.md" })).not.toBeInTheDocument())
-      expect(api.listProjectDocuments.mock.calls).toEqual([["proj", expect.anything()]])
-    } finally {
-      fixtures.projects = projects
-    }
+    fixtures.projects = [...fixtures.projects, ...Array.from({ length: 3 }, (_, index) => ({ slug: `other-${index}`, name: `Other ${index}`, tabs: [], folder: null }))]
+    const view = render(<Sidebar />)
+    const file = await openedProject(view).findByRole("button", { name: "notes.md" })
+    await waitFor(() => expect(api.listProjectDocuments).toHaveBeenCalledTimes(fixtures.projects.length))
+    api.listProjectDocuments.mockClear()
+    fireEvent.doubleClick(file)
+    fireEvent.change(view.getByRole("textbox", { name: "Rename notes.md" }), { target: { value: "ideas" } })
+    fireEvent.keyDown(view.getByRole("textbox", { name: "Rename notes.md" }), { key: "Enter" })
+    await waitFor(() => expect(view.queryByRole("textbox", { name: "Rename notes.md" })).not.toBeInTheDocument())
+    expect(api.listProjectDocuments.mock.calls).toEqual([["proj", expect.anything()]])
   })
 
   it("announces the files a rename rewrote to follow it", async () => {
@@ -580,9 +530,6 @@ describe("Project navigation", () => {
   })
 
   it("lists only mounted worktrees, switches a clone mount to one, then removes it and keeps the branch unless confirmed", async () => {
-    const { ApiError } = await vi.importActual<typeof import("@/lib/client/api")>("@/lib/client/api")
-    const listWorktrees = api.fetchWorktrees.getMockImplementation()
-    const listTree = api.fileRootTree.getMockImplementation()
     api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [
       { path: "/source", name: "source", type: "root", children: [] },
       { path: "/wt/feature", name: "feature-mount", type: "root", children: [] },
@@ -593,45 +540,38 @@ describe("Project navigation", () => {
       { path: "/source", branch: "dev", is_main: true, changed_files: 0, ahead: 0, behind: 0 },
     ] })
     api.removeWorktree.mockRejectedValueOnce(new ApiError("contains modified or untracked files", 409))
-    try {
-      const view = render(<Sidebar />)
-      const fileMounts = within(view.getByLabelText("Projects"))
-      fireEvent.click(await fileMounts.findByRole("button", { name: "source" }))
-      fireEvent.click(await fileMounts.findByRole("button", { name: /^Worktrees/ }))
-      const mainCheckout = fileMounts.getByRole("button", { name: "dev" })
-      const feature = fileMounts.getByRole("button", { name: "feature 2 changed ↑1" })
-      expect(fileMounts.queryByRole("button", { name: "agent" })).not.toBeInTheDocument()
-      expect(mainCheckout.compareDocumentPosition(feature) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-      expect(mainCheckout).toHaveAttribute("aria-current", "page")
+    const view = render(<Sidebar />)
+    const fileMounts = within(view.getByLabelText("Projects"))
+    fireEvent.click(await fileMounts.findByRole("button", { name: "source" }))
+    fireEvent.click(await fileMounts.findByRole("button", { name: /^Worktrees/ }))
+    const mainCheckout = fileMounts.getByRole("button", { name: "dev" })
+    const feature = fileMounts.getByRole("button", { name: "feature 2 changed ↑1" })
+    expect(fileMounts.queryByRole("button", { name: "agent" })).not.toBeInTheDocument()
+    expect(mainCheckout.compareDocumentPosition(feature) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(mainCheckout).toHaveAttribute("aria-current", "page")
 
-      fireEvent.click(fileMounts.getByRole("button", { name: "feature 2 changed ↑1" }))
+    fireEvent.click(fileMounts.getByRole("button", { name: "feature 2 changed ↑1" }))
 
-      expect(fileMounts.getByRole("button", { name: "source" })).toBeVisible()
-      expect(fileMounts.getByLabelText("Selected checkout: feature")).toBeVisible()
-      expect(feature).toHaveAttribute("aria-current", "page")
+    expect(fileMounts.getByRole("button", { name: "source" })).toBeVisible()
+    expect(fileMounts.getByLabelText("Selected checkout: feature")).toBeVisible()
+    expect(feature).toHaveAttribute("aria-current", "page")
 
-      fireEvent.click(mainCheckout)
-      expect(mainCheckout).toHaveAttribute("aria-current", "page")
-      expect(fileMounts.getByLabelText("Selected checkout: dev")).toBeVisible()
-      fireEvent.click(feature)
-      await waitFor(() => expect(feature).toHaveAttribute("aria-current", "page"))
+    fireEvent.click(mainCheckout)
+    expect(mainCheckout).toHaveAttribute("aria-current", "page")
+    expect(fileMounts.getByLabelText("Selected checkout: dev")).toBeVisible()
+    fireEvent.click(feature)
+    await waitFor(() => expect(feature).toHaveAttribute("aria-current", "page"))
 
-      fireEvent.click(fileMounts.getByRole("button", { name: "Delete feature" }))
-      fireEvent.click(await fileMounts.findByRole("button", { name: "Yes" }))
-      expect(api.removeWorktree).toHaveBeenLastCalledWith("/source", "/wt/feature", true)
-      fireEvent.keyDown(await fileMounts.findByRole("group", { name: "Delete branch feature?" }), { key: "Escape" })
+    fireEvent.click(fileMounts.getByRole("button", { name: "Delete feature" }))
+    fireEvent.click(await fileMounts.findByRole("button", { name: "Yes" }))
+    expect(api.removeWorktree).toHaveBeenLastCalledWith("/source", "/wt/feature", true)
+    fireEvent.keyDown(await fileMounts.findByRole("group", { name: "Delete branch feature?" }), { key: "Escape" })
 
-      expect(fileMounts.queryByRole("group", { name: "Delete branch feature?" })).not.toBeInTheDocument()
-      expect(api.deleteWorktreeBranch).not.toHaveBeenCalled()
-    } finally {
-      api.fetchWorktrees.mockImplementation(listWorktrees!)
-      api.fileRootTree.mockImplementation(listTree!)
-    }
+    expect(fileMounts.queryByRole("group", { name: "Delete branch feature?" })).not.toBeInTheDocument()
+    expect(api.deleteWorktreeBranch).not.toHaveBeenCalled()
   })
 
   it("asks for a newly selected worktree's status at once and shows its counts", async () => {
-    const listWorktrees = api.fetchWorktrees.getMockImplementation()
-    const listTree = api.fileRootTree.getMockImplementation()
     api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [
       { path: "/source", name: "source", type: "root", children: [] },
       { path: "/wt/feature", name: "feature-mount", type: "root", children: [] },
@@ -642,22 +582,17 @@ describe("Project navigation", () => {
       { path: "/wt/dev", branch: "dev", is_main: false, changed_files: 0, ahead: 0, behind: 3 },
       { path: "/wt/feature", branch: "feature", is_main: false, ...(checkout === "/wt/feature" ? { changed_files: 2, ahead: 1, behind: 0 } : {}) },
     ] })
-    try {
-      const view = render(<Sidebar />)
-      const fileMounts = within(view.getByLabelText("Projects"))
-      fireEvent.click(await fileMounts.findByRole("button", { name: "source" }))
-      fireEvent.click(await fileMounts.findByRole("button", { name: /^Worktrees/ }))
+    const view = render(<Sidebar />)
+    const fileMounts = within(view.getByLabelText("Projects"))
+    fireEvent.click(await fileMounts.findByRole("button", { name: "source" }))
+    fireEvent.click(await fileMounts.findByRole("button", { name: /^Worktrees/ }))
 
-      fireEvent.click(fileMounts.getByRole("button", { name: "feature" }))
+    fireEvent.click(fileMounts.getByRole("button", { name: "feature" }))
 
-      expect(await fileMounts.findByRole("button", { name: "feature 2 changed ↑1" })).toHaveAttribute("aria-current", "page")
-      expect(api.fetchWorktrees).toHaveBeenCalledWith("/source", "/wt/feature")
-      expect(fileMounts.getByRole("button", { name: "main 1 changed" })).toBeInTheDocument()
-      expect(fileMounts.getByRole("button", { name: "dev ↓3" })).toBeInTheDocument()
-    } finally {
-      api.fetchWorktrees.mockImplementation(listWorktrees!)
-      api.fileRootTree.mockImplementation(listTree!)
-    }
+    expect(await fileMounts.findByRole("button", { name: "feature 2 changed ↑1" })).toHaveAttribute("aria-current", "page")
+    expect(api.fetchWorktrees).toHaveBeenCalledWith("/source", "/wt/feature")
+    expect(fileMounts.getByRole("button", { name: "main 1 changed" })).toBeInTheDocument()
+    expect(fileMounts.getByRole("button", { name: "dev ↓3" })).toBeInTheDocument()
   })
 
   it("lists a renamed project file under its display name while it keeps its key", async () => {
@@ -667,9 +602,7 @@ describe("Project navigation", () => {
     const onItemOpen = vi.fn()
     const view = render(<Sidebar onItemOpen={onItemOpen} />)
 
-    fireEvent.click(view.getByRole("button", { name: "Expand Proj" }))
-    const project = within(view.getByLabelText("Proj contents"))
-    openSection(project, "Files")
+    const project = openedProject(view)
     fireEvent.click(await project.findByText("Roadmap.md"))
     expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "document", path: "project/proj/document/plan.md", projectSlug: "proj" })
     expect(project.queryByText("plan.md")).not.toBeInTheDocument()
@@ -684,9 +617,7 @@ describe("Project navigation", () => {
       : [])
     fixtures.removeDocument.mockResolvedValue([])
     const view = render(<Sidebar />)
-    fireEvent.click(view.getByRole("button", { name: "Expand Proj" }))
-    const project = within(view.getByLabelText("Proj contents"))
-    openSection(project, "Files")
+    const project = openedProject(view)
     await project.findByText("Paper.pdf")
     expect(project.queryByText("Paper.md")).toBeNull()
 
@@ -714,9 +645,7 @@ describe("Project navigation", () => {
   it("creates a blank LaTeX file and a LaTeX file from a template on disk and a Markdown file in the project, all opening in the workbench", async () => {
     const onItemOpen = vi.fn()
     const view = render(<Sidebar workbench onItemOpen={onItemOpen} />)
-    fireEvent.click(view.getByRole("button", { name: "Expand Proj" }))
-    const project = within(view.getByLabelText("Proj contents"))
-    openSection(project, "Files")
+    const project = openedProject(view)
     await waitFor(() => expect(api.loadTemplateSets).toHaveBeenCalled())
 
     fireEvent.click(await project.findByRole("button", { name: "New file in Proj" }))
@@ -771,7 +700,6 @@ describe("Project navigation", () => {
   })
 
   it("merges a project with its linked mount: the mount's Pi sessions (worktrees included) sit under the project's Sessions", async () => {
-    const listTree = api.fileRootTree.getMockImplementation()
     api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [{ path: "/git/proj", name: "proj", type: "root", children: [] }] }))
     linkProjToFolder()
     pi.repositories = piRepositories("proj", "project-old")
@@ -780,31 +708,25 @@ describe("Project navigation", () => {
       piThread("worktree", "/git/worktrees/proj/feat"),
       piThread("elsewhere", "/git/project-old"),
     ]
-    try {
-      const onItemOpen = vi.fn()
-      const view = render(<Sidebar onItemOpen={onItemOpen} />)
-      const section = within(view.getByLabelText("Projects"))
-      fireEvent.click(section.getByRole("button", { name: "Expand Proj" }))
-      fireEvent.click(await within(section.getByRole("group", { name: "Proj contents" })).findByRole("button", { name: "Sessions" }))
-      const code = within(section.getByRole("group", { name: "Sessions contents" }))
-      expect(await code.findByRole("button", { name: "worktree feat" })).toBeVisible()
-      expect(code.queryByRole("button", { name: "elsewhere" })).not.toBeInTheDocument()
+    const onItemOpen = vi.fn()
+    const view = render(<Sidebar onItemOpen={onItemOpen} />)
+    const section = within(view.getByLabelText("Projects"))
+    fireEvent.click(section.getByRole("button", { name: "Expand Proj" }))
+    fireEvent.click(await within(section.getByRole("group", { name: "Proj contents" })).findByRole("button", { name: "Sessions" }))
+    const code = within(section.getByRole("group", { name: "Sessions contents" }))
+    expect(await code.findByRole("button", { name: "worktree feat" })).toBeVisible()
+    expect(code.queryByRole("button", { name: "elsewhere" })).not.toBeInTheDocument()
 
-      fireEvent.click(code.getByRole("button", { name: "main" }))
-      await waitFor(() => expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "src", projectSlug: "proj", pi: { threadId: "main", repo: "/git/proj/src" } }))
-      fireEvent.click(code.getByRole("button", { name: "worktree feat" }))
-      await waitFor(() => expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "feat", projectSlug: "proj", pi: { threadId: "worktree", repo: "/git/worktrees/proj/feat" } }))
+    fireEvent.click(code.getByRole("button", { name: "main" }))
+    await waitFor(() => expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "src", projectSlug: "proj", pi: { threadId: "main", repo: "/git/proj/src" } }))
+    fireEvent.click(code.getByRole("button", { name: "worktree feat" }))
+    await waitFor(() => expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "feat", projectSlug: "proj", pi: { threadId: "worktree", repo: "/git/worktrees/proj/feat" } }))
 
-      fireEvent.click(section.getByRole("button", { name: "New session in proj" }))
-      expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "proj", projectSlug: "proj", pi: { threadId: null, repo: "/git/proj" } }, true)
-    } finally {
-      resetPi()
-      api.fileRootTree.mockImplementation(listTree!)
-    }
+    fireEvent.click(section.getByRole("button", { name: "New session in proj" }))
+    expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "proj", projectSlug: "proj", pi: { threadId: null, repo: "/git/proj" } }, true)
   })
 
   it("deletes a session, hiding it at once, and pins another", async () => {
-    const listTree = api.fileRootTree.getMockImplementation()
     api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [{ path: "/git/proj", name: "proj", type: "root", children: [] }] }))
     linkProjToFolder()
     pi.repositories = piRepositories("proj")
@@ -812,80 +734,65 @@ describe("Project navigation", () => {
     api.pinThread.mockImplementationOnce(async (threadId, pinned) => {
       pi.threads = pi.threads.map((listed) => listed.threadId === threadId ? { ...listed, pinned } : listed)
     })
-    try {
-      const view = render(<Sidebar />)
-      const section = within(view.getByLabelText("Projects"))
-      fireEvent.click(section.getByRole("button", { name: "Expand Proj" }))
-      fireEvent.click(await within(section.getByRole("group", { name: "Proj contents" })).findByRole("button", { name: "Sessions" }))
-      const code = within(section.getByRole("group", { name: "Sessions contents" }))
+    const view = render(<Sidebar />)
+    const section = within(view.getByLabelText("Projects"))
+    fireEvent.click(section.getByRole("button", { name: "Expand Proj" }))
+    fireEvent.click(await within(section.getByRole("group", { name: "Proj contents" })).findByRole("button", { name: "Sessions" }))
+    const code = within(section.getByRole("group", { name: "Sessions contents" }))
 
-      fireEvent.click(await code.findByRole("button", { name: "Pin keep" }))
-      await waitFor(() => expect(api.pinThread).toHaveBeenCalledWith("keep", true))
-      expect(await code.findByRole("img", { name: "Pinned" })).toBeInTheDocument()
+    fireEvent.click(await code.findByRole("button", { name: "Pin keep" }))
+    await waitFor(() => expect(api.pinThread).toHaveBeenCalledWith("keep", true))
+    expect(await code.findByRole("img", { name: "Pinned" })).toBeInTheDocument()
 
-      fireEvent.click(code.getByRole("button", { name: "Delete old" }))
-      expect(code.queryByRole("button", { name: "old" })).not.toBeInTheDocument()
-      await waitFor(() => expect(api.deleteThread).toHaveBeenCalledWith("old"))
-    } finally {
-      resetPi()
-      api.fileRootTree.mockImplementation(listTree!)
-    }
+    fireEvent.click(code.getByRole("button", { name: "Delete old" }))
+    expect(code.queryByRole("button", { name: "old" })).not.toBeInTheDocument()
+    await waitFor(() => expect(api.deleteThread).toHaveBeenCalledWith("old"))
   })
 
   it("lists checkouts with Pi sessions beside the mounts, each with its sessions under Sessions, and leaves out sessions outside every checkout", async () => {
-    const listTree = api.fileRootTree.getMockImplementation()
     api.fileRootTree.mockImplementation(async () => ({ enabled: true, tree: [{ path: "/git/proj", name: "proj", type: "root", children: [] }] }))
     linkProjToFolder()
     pi.repositories = piRepositories("proj", "tool")
     pi.threads = [piThread("linked", "/git/proj"), piThread("tooling", "/git/tool/src"), piThread("home", "/home/me")]
-    try {
-      const onItemOpen = vi.fn()
-      const view = render(<Sidebar onItemOpen={onItemOpen} />)
-      const section = within(view.getByLabelText("Projects"))
-      fireEvent.click(section.getByRole("button", { name: "Expand Proj" }))
-      const mount = within(section.getByRole("group", { name: "Proj contents" }))
-      fireEvent.click(await mount.findByRole("button", { name: "Sessions" }))
-      expect(await mount.findByRole("button", { name: "linked" })).toBeVisible()
-      expect(mount.queryByRole("button", { name: "tooling" })).not.toBeInTheDocument()
+    const onItemOpen = vi.fn()
+    const view = render(<Sidebar onItemOpen={onItemOpen} />)
+    const section = within(view.getByLabelText("Projects"))
+    fireEvent.click(section.getByRole("button", { name: "Expand Proj" }))
+    const mount = within(section.getByRole("group", { name: "Proj contents" }))
+    fireEvent.click(await mount.findByRole("button", { name: "Sessions" }))
+    expect(await mount.findByRole("button", { name: "linked" })).toBeVisible()
+    expect(mount.queryByRole("button", { name: "tooling" })).not.toBeInTheDocument()
 
-      fireEvent.click(await section.findByRole("button", { name: "tool" }))
-      const tool = within(section.getByRole("group", { name: "tool contents" }))
-      fireEvent.click(tool.getByRole("button", { name: "Sessions" }))
-      expect(tool.getByRole("button", { name: "tooling" })).toBeVisible()
-      expect(tool.queryByRole("button", { name: "linked" })).not.toBeInTheDocument()
-      expect(section.queryByRole("button", { name: "me" })).not.toBeInTheDocument()
+    fireEvent.click(await section.findByRole("button", { name: "tool" }))
+    const tool = within(section.getByRole("group", { name: "tool contents" }))
+    fireEvent.click(tool.getByRole("button", { name: "Sessions" }))
+    expect(tool.getByRole("button", { name: "tooling" })).toBeVisible()
+    expect(tool.queryByRole("button", { name: "linked" })).not.toBeInTheDocument()
+    expect(section.queryByRole("button", { name: "me" })).not.toBeInTheDocument()
 
-      fireEvent.click(section.getByRole("button", { name: "New session in tool" }))
-      expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "tool", projectSlug: null, pi: { threadId: null, repo: "/git/tool" } }, true)
-      fireEvent.click(tool.getByRole("button", { name: "tooling" }))
-      await waitFor(() => expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "src", projectSlug: null, pi: { threadId: "tooling", repo: "/git/tool/src" } }))
-    } finally {
-      resetPi()
-      api.fileRootTree.mockImplementation(listTree!)
-    }
+    fireEvent.click(section.getByRole("button", { name: "New session in tool" }))
+    expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "tool", projectSlug: null, pi: { threadId: null, repo: "/git/tool" } }, true)
+    fireEvent.click(tool.getByRole("button", { name: "tooling" }))
+    await waitFor(() => expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "pi", path: "src", projectSlug: null, pi: { threadId: "tooling", repo: "/git/tool/src" } }))
   })
 
   it("archives a directory like a project, listing it in the header popover until restored, for mounts and session-only checkouts alike", async () => {
     pi.repositories = piRepositories("tool")
     pi.threads = [piThread("tooling", "/git/tool")]
-    try {
-      const view = render(<Sidebar />)
-      const section = within(view.getByLabelText("Projects"))
-      await section.findByRole("button", { name: "source" })
-      await section.findByRole("button", { name: "tool" })
+    const view = render(<Sidebar />)
+    const section = within(view.getByLabelText("Projects"))
+    await section.findByRole("button", { name: "source" })
+    await section.findByRole("button", { name: "tool" })
 
-      fireEvent.click(rowMenuItem(section, "source", "Archive source"))
-      fireEvent.click(section.getByRole("button", { name: "Archive tool" }))
-      expect(section.queryByRole("button", { name: "source" })).not.toBeInTheDocument()
-      expect(section.queryByRole("button", { name: "tool" })).not.toBeInTheDocument()
+    fireEvent.click(rowMenuItem(section, "source", "Archive source"))
+    fireEvent.click(section.getByRole("button", { name: "Archive tool" }))
+    expect(section.queryByRole("button", { name: "source" })).not.toBeInTheDocument()
+    expect(section.queryByRole("button", { name: "tool" })).not.toBeInTheDocument()
 
-      fireEvent.click(section.getByRole("button", { name: "Show all projects" }))
-      fireEvent.click(await view.findByText("source"))
-      expect(await section.findByRole("button", { name: "source" })).toBeVisible()
-      expect(section.queryByRole("button", { name: "tool" })).not.toBeInTheDocument()
-    } finally {
-      resetPi()
-    }
+    fireEvent.click(section.getByRole("button", { name: "Show all projects" }))
+    fireEvent.click(await view.findByText("source"))
+    expect(await section.findByRole("button", { name: "source" })).toBeVisible()
+    expect(section.queryByRole("button", { name: "tool" })).not.toBeInTheDocument()
   })
 
   it("opens the factory of any workspace, registering its checkout first unless the engine knows it, for host access only", async () => {
@@ -900,37 +807,30 @@ describe("Project navigation", () => {
       return { repo: "/git/fresh", repos: ["/git/known", "/git/fresh"] }
     })
     const adds = () => api.callFactory.mock.calls.filter(([action]) => action === "repos.add")
-    try {
-      const onItemOpen = vi.fn()
-      const view = render(<Sidebar onItemOpen={onItemOpen} />)
-      await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("repos.list"))
-      await act(async () => {})
+    const onItemOpen = vi.fn()
+    const view = render(<Sidebar onItemOpen={onItemOpen} />)
+    await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("repos.list"))
+    await act(async () => {})
 
-      fireEvent.click(view.getByRole("button", { name: "Open factory for known" }))
-      await waitFor(() => expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "factory", path: "/git/known", projectSlug: null }))
-      expect(added).toBe(0)
+    fireEvent.click(view.getByRole("button", { name: "Open factory for known" }))
+    await waitFor(() => expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "factory", path: "/git/known", projectSlug: null }))
+    expect(added).toBe(0)
 
-      fireEvent.click(view.getByRole("button", { name: "Open factory for fresh" }))
-      await waitFor(() => expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "factory", path: "/git/fresh", projectSlug: null }))
-      expect(adds()).toEqual([["repos.add", { repo: "/git/fresh" }]])
+    fireEvent.click(view.getByRole("button", { name: "Open factory for fresh" }))
+    await waitFor(() => expect(onItemOpen).toHaveBeenLastCalledWith({ kind: "factory", path: "/git/fresh", projectSlug: null }))
+    expect(adds()).toEqual([["repos.add", { repo: "/git/fresh" }]])
 
-      fireEvent.click(view.getByRole("button", { name: "Open factory for fresh" }))
-      await waitFor(() => expect(onItemOpen).toHaveBeenCalledTimes(3))
-      expect(adds()).toHaveLength(1)
+    fireEvent.click(view.getByRole("button", { name: "Open factory for fresh" }))
+    await waitFor(() => expect(onItemOpen).toHaveBeenCalledTimes(3))
+    expect(adds()).toHaveLength(1)
 
-      fireEvent.click(view.getByRole("button", { name: "Open factory for broken" }))
-      expect(await view.findByRole("alert")).toHaveTextContent("/git/broken is not inside a git repository")
-      expect(onItemOpen).toHaveBeenCalledTimes(3)
+    fireEvent.click(view.getByRole("button", { name: "Open factory for broken" }))
+    expect(await view.findByRole("alert")).toHaveTextContent("/git/broken is not inside a git repository")
+    expect(onItemOpen).toHaveBeenCalledTimes(3)
 
-      login.hostAccess = false
-      view.rerender(<TabContext.Provider value={{ tab: nextTab(), isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
-        <Sidebar onItemOpen={onItemOpen} />
-      </TabContext.Provider>)
-      expect(view.queryByRole("button", { name: /Open factory for/ })).not.toBeInTheDocument()
-    } finally {
-      resetPi()
-      login.hostAccess = false
-    }
+    login.hostAccess = false
+    view.rerender(inTab(nextTab(), <Sidebar onItemOpen={onItemOpen} />))
+    expect(view.queryByRole("button", { name: /Open factory for/ })).not.toBeInTheDocument()
   })
 
   it("asks before it deletes a session with unmerged work, and brings it back on Cancel", async () => {
@@ -938,53 +838,40 @@ describe("Project navigation", () => {
     pi.threads = [piThread("open", "/git/tool")]
     const readUnmerged = vi.mocked((await import("@/lib/client/api")).readUnmergedThreads)
     readUnmerged.mockImplementation(async () => ["open"])
-    api.deleteThread.mockClear()
-    try {
-      const view = render(<Sidebar />)
-      const section = within(view.getByLabelText("Projects"))
-      fireEvent.click(await section.findByRole("button", { name: "tool" }))
-      fireEvent.click(within(section.getByRole("group", { name: "tool contents" })).getByRole("button", { name: "Sessions" }))
+    const view = render(<Sidebar />)
+    const section = within(view.getByLabelText("Projects"))
+    fireEvent.click(await section.findByRole("button", { name: "tool" }))
+    fireEvent.click(within(section.getByRole("group", { name: "tool contents" })).getByRole("button", { name: "Sessions" }))
 
-      fireEvent.click(section.getByRole("button", { name: "Delete open" }))
-      fireEvent.click(await view.findByRole("button", { name: "Cancel" }))
-      expect(await section.findByRole("button", { name: "open" })).toBeVisible()
-      expect(api.deleteThread).not.toHaveBeenCalled()
+    fireEvent.click(section.getByRole("button", { name: "Delete open" }))
+    fireEvent.click(await view.findByRole("button", { name: "Cancel" }))
+    expect(await section.findByRole("button", { name: "open" })).toBeVisible()
+    expect(api.deleteThread).not.toHaveBeenCalled()
 
-      fireEvent.click(section.getByRole("button", { name: "Delete open" }))
-      fireEvent.click(await view.findByRole("button", { name: "Delete" }))
-      await waitFor(() => expect(api.deleteThread).toHaveBeenCalledWith("open"))
-    } finally {
-      readUnmerged.mockImplementation(async () => [])
-      resetPi()
-    }
+    fireEvent.click(section.getByRole("button", { name: "Delete open" }))
+    fireEvent.click(await view.findByRole("button", { name: "Delete" }))
+    await waitFor(() => expect(api.deleteThread).toHaveBeenCalledWith("open"))
   })
 
   it("keeps a session whose delete fails, saying why", async () => {
     pi.repositories = piRepositories("tool")
     pi.threads = [piThread("busy", "/git/tool")]
-    const { ApiError } = await vi.importActual<typeof import("@/lib/client/api")>("@/lib/client/api")
     api.deleteThread.mockRejectedValueOnce(new ApiError("Engine unavailable", 503))
-    try {
-      const view = render(<Sidebar />)
-      const section = within(view.getByLabelText("Projects"))
-      fireEvent.click(await section.findByRole("button", { name: "tool" }))
-      fireEvent.click(within(section.getByRole("group", { name: "tool contents" })).getByRole("button", { name: "Sessions" }))
+    const view = render(<Sidebar />)
+    const section = within(view.getByLabelText("Projects"))
+    fireEvent.click(await section.findByRole("button", { name: "tool" }))
+    fireEvent.click(within(section.getByRole("group", { name: "tool contents" })).getByRole("button", { name: "Sessions" }))
 
-      fireEvent.click(section.getByRole("button", { name: "Delete busy" }))
-      expect(await view.findByRole("alert")).toHaveTextContent("Engine unavailable")
-      expect(section.getByRole("button", { name: "busy" })).toBeVisible()
-    } finally {
-      resetPi()
-    }
+    fireEvent.click(section.getByRole("button", { name: "Delete busy" }))
+    expect(await view.findByRole("alert")).toHaveTextContent("Engine unavailable")
+    expect(section.getByRole("button", { name: "busy" })).toBeVisible()
   })
 
   it("keeps a failed creation editable and navigates only after a successful retry", async () => {
     api.createDocument.mockRejectedValueOnce(new Error("Storage unavailable"))
     const onItemOpen = vi.fn()
     const view = render(<Sidebar onItemOpen={onItemOpen} />)
-    fireEvent.click(view.getByRole("button", { name: "Expand Proj" }))
-    const project = within(view.getByLabelText("Proj contents"))
-    openSection(project, "Canvases")
+    const project = openedProject(view, "Canvases")
     fireEvent.click(project.getByRole("button", { name: "New canvas in Proj" }))
     const input = project.getByRole("textbox", { name: "Canvas name" })
     fireEvent.change(input, { target: { value: "draft" } })
@@ -1009,9 +896,7 @@ describe("Project navigation", () => {
       return [importedDocument]
     })
     const view = render(<Sidebar />)
-    fireEvent.click(view.getByRole("button", { name: "Expand Proj" }))
-    const project = within(view.getByLabelText("Proj contents"))
-    openSection(project, "Files")
+    const project = openedProject(view)
     const shared = within(view.getByLabelText("Projects"))
     fireEvent.click(await shared.findByRole("button", { name: "source" }))
     fireEvent.click(shared.getByRole("button", { name: "docs" }))
@@ -1020,15 +905,7 @@ describe("Project navigation", () => {
     const second = shared.getByRole("button", { name: "second.md" })
     fireEvent.click(first, { ctrlKey: true })
     fireEvent.click(second, { shiftKey: true })
-    const payload = new Map<string, string>()
-    const dataTransfer = {
-      get types() { return [...payload.keys()] },
-      setData: (type: string, value: string) => { payload.set(type, value) },
-      getData: (type: string) => payload.get(type) ?? "",
-    }
-    fireEvent.dragStart(first, { dataTransfer })
-    fireEvent.dragOver(project.getByRole("button", { name: "Files" }), { dataTransfer })
-    fireEvent.drop(project.getByRole("button", { name: "Files" }), { dataTransfer })
+    dragOnto(first, project.getByRole("button", { name: "Files" }))
     expect(await project.findByRole("button", { name: "imported.md" })).toBeInTheDocument()
     expect(api.addRootFilesToProject).toHaveBeenCalledWith("proj", ["/source/first.md", "/source/second.md"])
   })
@@ -1063,15 +940,7 @@ describe("Project navigation", () => {
     // The branch shows only in its root's branch preview (the tab in front shows it), not as a row of its own
     expect(general.getAllByRole("button", { name: "child" })).toHaveLength(1)
     expect(navigation.queryByLabelText("Proj contents")).not.toBeInTheDocument()
-    const payload = new Map<string, string>()
-    const dataTransfer = {
-      get types() { return [...payload.keys()] },
-      setData: (type: string, value: string) => { payload.set(type, value) },
-      getData: (type: string) => payload.get(type) ?? "",
-    }
-    fireEvent.dragStart(history, { dataTransfer })
-    fireEvent.dragOver(navigation.getByRole("button", { name: "Proj" }), { dataTransfer })
-    fireEvent.drop(navigation.getByRole("button", { name: "Proj" }), { dataTransfer })
+    dragOnto(history, navigation.getByRole("button", { name: "Proj" }))
     await waitFor(() => expect(general.queryByRole("button", { name: "loose" })).not.toBeInTheDocument())
     fireEvent.click(navigation.getByRole("button", { name: "Expand Proj" }))
     const project = within(navigation.getByLabelText("Proj contents"))
@@ -1115,9 +984,7 @@ describe("Project navigation", () => {
     api.fetchBranchMeta.mockResolvedValue({ "loose.json": root, "child.json": child })
     const shown = (activeQaIndex: number | null) => (
       <BranchProvider onFileClick={vi.fn()}>
-        <TabContext.Provider value={{ tab: { ...nextTab(), historyFile: "loose.json" }, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
-          <Sidebar activeQaIndex={activeQaIndex} />
-        </TabContext.Provider>
+        {inTab({ ...nextTab(), historyFile: "loose.json" }, <Sidebar activeQaIndex={activeQaIndex} />)}
       </BranchProvider>
     )
     const view = testingRender(shown(null))
@@ -1211,7 +1078,8 @@ describe("Tab picker", () => {
 
   it("closes the highlighted tab with Delete or Alt+W and opens one with Alt+T, the picker stays open, the current tab closes into the start page", () => {
     const manager = createRef<TabManagerHandle>()
-    const view = render(<TabManager ref={manager}><TabPicker /></TabManager>)
+    // In the app's chrome, whose picker survives the front tab closing
+    const view = testingRender(<TabManager ref={manager} chrome={(stack) => <>{stack}<TabPicker /></>}>{null}</TabManager>)
     act(() => { for (const name of ["Alpha", "Beta", "Gamma"]) manager.current!.openTab({ ...nextTab(), title: name }) })
     const search = () => view.getByRole("combobox", { name: "Search tabs…" })
     tapSpace()
@@ -1229,9 +1097,9 @@ describe("Tab picker", () => {
     // Gamma is the current tab
     fireEvent.mouseMove(tabRow(view, "general / chats / Gamma"), { clientX: 2, clientY: 0 })
     fireEvent.keyDown(search(), { key: "Delete" })
+    expect(view.getByRole("listbox", { name: "Tabs" })).toBeInTheDocument()
     expect(rowNames(view)).not.toContain("general / chats / Gamma")
     expect(manager.current!.getTabs()).toHaveLength(1)
-    expect(view.getByRole("listbox", { name: "Tabs" })).toBeInTheDocument()
     expect(activeRow(view)).toBe("general / chats / New chat")
 
     fireEvent.keyDown(search(), { key: "t", altKey: true })

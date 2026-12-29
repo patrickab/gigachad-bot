@@ -55,7 +55,6 @@ Facts:
 | [`rewriteImages`](#interface-rewriteImages) | function | ×3 | ×3 | Point MinerU's relative `images/&lt;name>` markdown refs at the per-user library cache, keyed by the PDF's stem. | `src/frontend/lib/client/urls.ts:38-41` |
 | [`chatFileUrl`](#interface-chatFileUrl) | function | ×2 | ×2 |  | `src/frontend/lib/client/urls.ts:43-45` |
 | [`encodePath`](#interface-encodePath) | function | ×2 | ×3 |  | `src/frontend/lib/client/urls.ts:8-10` |
-| [`sandboxAssetUrl`](#interface-sandboxAssetUrl) | function | ×2 | ×3 |  | `src/frontend/lib/client/urls.ts:68-70` |
 | [`threadWidgetPageUrl`](#interface-threadWidgetPageUrl) | function | ×2 | ×2 | A widget of a thread as a page of its own, in a sandbox without access to the app. | `src/frontend/lib/client/urls.ts:54-56` |
 | [`canvasMutationStreamUrl`](#interface-canvasMutationStreamUrl) | function | ×1 | ×1 | SSE feed of a share link's canvas. | `src/frontend/lib/client/urls.ts:73-75` |
 | [`canvasSocketUrl`](#interface-canvasSocketUrl) | function | ×1 | ×1 |  | `src/frontend/lib/client/urls.ts:82-84` |
@@ -63,6 +62,7 @@ Facts:
 | [`latexPreviewUrl`](#interface-latexPreviewUrl) | function | ×1 | ×1 | The preview image of slide primitive `id` (`&lt;group>/&lt;name>`) of template set `theme`; `version` changes whenever it is… | `src/frontend/lib/client/urls.ts:59-61` |
 | [`neovimSessionUrl`](#interface-neovimSessionUrl) | function | ×1 | ×1 |  | `src/frontend/lib/client/urls.ts:86-88` |
 | [`repoMapExplorerUrl`](#interface-repoMapExplorerUrl) | function | ×1 | ×2 | The repo-map explorer's page on `repository`, by its name in the repo map. | `src/frontend/lib/client/urls.ts:64-66` |
+| [`sandboxAssetUrl`](#interface-sandboxAssetUrl) | function | ×1 | ×1 |  | `src/frontend/lib/client/urls.ts:68-70` |
 | [`terminalSessionUrl`](#interface-terminalSessionUrl) | function | ×1 | ×1 |  | `src/frontend/lib/client/urls.ts:90-92` |
 | [`threadBrowserUrl`](#interface-threadBrowserUrl) | function | ×1 | ×1 |  | `src/frontend/lib/client/urls.ts:98-100` |
 | [`threadsSocketUrl`](#interface-threadsSocketUrl) | function | ×1 | ×1 |  | `src/frontend/lib/client/urls.ts:94-96` |
@@ -122,14 +122,6 @@ export function chatFileUrl(chatId: string, filename: string, slug: string | nul
 
 ```ts
 export function encodePath(filename: string): string
-```
-
-<a id="interface-sandboxAssetUrl"></a>
-
-**`sandboxAssetUrl`** · `src/frontend/lib/client/urls.ts:68-70` · function · ×2 files · ×3 uses
-
-```ts
-export function sandboxAssetUrl(assetPath: string): string
 ```
 
 <a id="interface-threadWidgetPageUrl"></a>
@@ -195,6 +187,14 @@ export function repoMapExplorerUrl(repository: string): string
 ```
 
 The repo-map explorer's page on `repository`, by its name in the repo map.
+
+<a id="interface-sandboxAssetUrl"></a>
+
+**`sandboxAssetUrl`** · `src/frontend/lib/client/urls.ts:68-70` · function · ×1 files · ×1 uses
+
+```ts
+export function sandboxAssetUrl(assetPath: string): string
+```
 
 <a id="interface-terminalSessionUrl"></a>
 

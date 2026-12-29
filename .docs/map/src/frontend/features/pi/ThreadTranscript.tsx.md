@@ -12,7 +12,7 @@ Consumes:
 
 Provides:
 - The whole conversation column with search reveal, fork and edit of settled turns
-- Registration of the Pi item, shell, widget, memory, factory and codemode renderers on import
+- Registration of the Pi item, shell, widget, factory, zettelkasten and codemode renderers on import
 - Images a tool call returned stay visible when its details are closed, its turn is collapsed or the call is pruned
 
 Invariants:
@@ -28,12 +28,12 @@ State:
 
 Facts:
 - What a settled turn shows from outside its own items must come from a context or a subscribed store
-- The fold index, pruned index and notice keys are recomputed from the whole transcript on each new items array
+- The fold index and pruned index are recomputed from the whole transcript on each new items array
 - A call without a result gets a new run object on every render of its live turn
 - Which reasoning belongs to a pruned call is inferred from the order of the items
 - A read call is never folded into the process details
 - Neighbouring factory notices share one row
-- A merged wave's summary shows without a click also in a collapsed turn's preview, above the answer; a closed context fold still hides it with its turns
+- A merged wave's summary, taken from an injected factory notice, shows without a click also in a collapsed turn's preview, above the answer; a closed context fold still hides it with its turns
 - An unregistered harness item shows nothing, except a displayed Pi custom message
 - A fold the user closes again stays closed under a search
 - Editing a prompt that loaded a skill sends the skill block again
@@ -63,15 +63,12 @@ Facts:
 - [`src/frontend/features/pi/FactoryTool.tsx`](FactoryTool.tsx.md)
 - [`src/frontend/features/pi/FoldedContext.tsx`](FoldedContext.tsx.md)
 - [`src/frontend/features/pi/InjectedContext.tsx`](InjectedContext.tsx.md)
-- [`src/frontend/features/pi/MemoryTool.tsx`](MemoryTool.tsx.md)
 - [`src/frontend/features/pi/PrunedContext.tsx`](PrunedContext.tsx.md)
-- [`src/frontend/features/pi/ShellNotices.tsx`](ShellNotices.tsx.md)
 - [`src/frontend/features/pi/ShellOutput.tsx`](ShellOutput.tsx.md)
 - [`src/frontend/features/pi/SubagentMessages.tsx`](SubagentMessages.tsx.md)
 - [`src/frontend/features/pi/ThreadWidgets.tsx`](ThreadWidgets.tsx.md)
 - [`src/frontend/features/pi/VideoPreview.tsx`](VideoPreview.tsx.md)
 - [`src/frontend/features/pi/ZettelkastenEdit.tsx`](ZettelkastenEdit.tsx.md)
-- [`src/frontend/features/pi/factoryCard.ts`](factoryCard.ts.md)
 - [`src/frontend/features/pi/factoryView.tsx`](factoryView.tsx.md)
 - [`src/frontend/features/pi/openFile.tsx`](openFile.tsx.md)
 - [`src/frontend/features/pi/types.ts`](types.ts.md)
@@ -100,14 +97,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadTranscript`](#interface-ThreadTranscript) | function | ×4 | ×5 | The last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:597-650` |
-| [`ThreadTranscriptSearch`](#interface-ThreadTranscriptSearch) | type | ×2 | ×2 | A search in the transcript: the hit to reveal, the scroll root it is painted in and the bar above the turns. | `src/frontend/features/pi/ThreadTranscript.tsx:69` |
-| [`ThreadTurnActions`](#interface-ThreadTurnActions) | interface | ×2 | ×4 | Actions of a settled turn; an absent one shows no button. | `src/frontend/features/pi/ThreadTranscript.tsx:61-66` |
-| [`UserItem`](#interface-UserItem) | type | ×1 | ×1 |  | `src/frontend/features/pi/ThreadTranscript.tsx:53` |
+| [`ThreadTranscript`](#interface-ThreadTranscript) | function | ×4 | ×5 | The last turn is live while the thread runs or streams. | `src/frontend/features/pi/ThreadTranscript.tsx:558-611` |
+| [`ThreadTranscriptSearch`](#interface-ThreadTranscriptSearch) | type | ×2 | ×2 | A search in the transcript: the hit to reveal, the scroll root it is painted in and the bar above the turns. | `src/frontend/features/pi/ThreadTranscript.tsx:66` |
+| [`ThreadTurnActions`](#interface-ThreadTurnActions) | interface | ×2 | ×4 | Actions of a settled turn; an absent one shows no button. | `src/frontend/features/pi/ThreadTranscript.tsx:58-63` |
+| [`UserItem`](#interface-UserItem) | type | ×1 | ×1 |  | `src/frontend/features/pi/ThreadTranscript.tsx:50` |
 
 <a id="interface-ThreadTranscript"></a>
 
-**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:597-650` · function · ×4 files · ×5 uses
+**`ThreadTranscript`** · `src/frontend/features/pi/ThreadTranscript.tsx:558-611` · function · ×4 files · ×5 uses
 
 ```tsx
 export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, onLoadEarlier, interactive = false }: {
@@ -128,7 +125,7 @@ The last turn is live while the thread runs or streams.
 
 <a id="interface-ThreadTranscriptSearch"></a>
 
-**`ThreadTranscriptSearch`** · `src/frontend/features/pi/ThreadTranscript.tsx:69` · type · ×2 files · ×2 uses
+**`ThreadTranscriptSearch`** · `src/frontend/features/pi/ThreadTranscript.tsx:66` · type · ×2 files · ×2 uses
 
 ```tsx
 export type ThreadTranscriptSearch
@@ -138,7 +135,7 @@ A search in the transcript: the hit to reveal, the scroll root it is painted in 
 
 <a id="interface-ThreadTurnActions"></a>
 
-**`ThreadTurnActions`** · `src/frontend/features/pi/ThreadTranscript.tsx:61-66` · interface · ×2 files · ×4 uses
+**`ThreadTurnActions`** · `src/frontend/features/pi/ThreadTranscript.tsx:58-63` · interface · ×2 files · ×4 uses
 
 ```tsx
 export interface ThreadTurnActions
@@ -148,7 +145,7 @@ Actions of a settled turn; an absent one shows no button.
 
 <a id="interface-UserItem"></a>
 
-**`UserItem`** · `src/frontend/features/pi/ThreadTranscript.tsx:53` · type · ×1 files · ×1 uses
+**`UserItem`** · `src/frontend/features/pi/ThreadTranscript.tsx:50` · type · ×1 files · ×1 uses
 
 ```tsx
 export type UserItem

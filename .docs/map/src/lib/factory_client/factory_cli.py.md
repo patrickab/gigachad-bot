@@ -46,22 +46,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryCallError`](#interface-FactoryCallError) | class | ×7 | ×10 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:31-41` |
-| [`FactoryCliMissing`](#interface-FactoryCliMissing) | class | ×6 | ×7 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:27-28` |
-| [`factory_actions`](#interface-factory_actions) | function | ×2 | ×2 | Each action by name: its summary, the JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:98-103` |
-| [`factory_call`](#interface-factory_call) | function | ×2 | ×3 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:44-52` |
-| [`validated`](#interface-validated) | function | ×1 | ×1 | The factory's *answer* as *model*. | `src/lib/factory_client/factory_cli.py:55-60` |
-| [`FACTORY_CALL_TIMEOUT_SECONDS`](#interface-FACTORY_CALL_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:22` |
-| [`FACTORY_ERROR_CODES`](#interface-FACTORY_ERROR_CODES) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:20` |
-| [`FACTORY_SOURCE`](#interface-FACTORY_SOURCE) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:17` |
-| [`FactoryErrorCode`](#interface-FactoryErrorCode) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:19` |
-| [`SHARED_READS`](#interface-SHARED_READS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:64` |
-| [`STDERR_REFUSAL_LINE`](#interface-STDERR_REFUSAL_LINE) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:24` |
-| [`factory_read`](#interface-factory_read) | function | ×0 | ×0 | `factory_call` in which equal calls of `SHARED_READS` at one time share a CLI run. | `src/lib/factory_client/factory_cli.py:69-80` |
+| [`FactoryCallError`](#interface-FactoryCallError) | class | ×7 | ×10 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:28-38` |
+| [`FactoryCliMissing`](#interface-FactoryCliMissing) | class | ×6 | ×7 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:24-25` |
+| [`factory_actions`](#interface-factory_actions) | function | ×2 | ×2 | Each action by name: its summary, the JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:95-100` |
+| [`factory_call`](#interface-factory_call) | function | ×2 | ×3 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:41-49` |
+| [`validated`](#interface-validated) | function | ×1 | ×1 | The factory's *answer* as *model*. | `src/lib/factory_client/factory_cli.py:52-57` |
+| [`FACTORY_CALL_TIMEOUT_SECONDS`](#interface-FACTORY_CALL_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:21` |
+| [`FACTORY_ERROR_CODES`](#interface-FACTORY_ERROR_CODES) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:19` |
+| [`FACTORY_SOURCE`](#interface-FACTORY_SOURCE) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:16` |
+| [`FactoryErrorCode`](#interface-FactoryErrorCode) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:18` |
+| [`SHARED_READS`](#interface-SHARED_READS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:61` |
+| [`factory_read`](#interface-factory_read) | function | ×0 | ×0 | `factory_call` in which equal calls of `SHARED_READS` at one time share a CLI run. | `src/lib/factory_client/factory_cli.py:66-77` |
 
 <a id="interface-FactoryCallError"></a>
 
-**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:31-41` · class · ×7 files · ×10 uses
+**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:28-38` · class · ×7 files · ×10 uses
 
 ```python
 class FactoryCallError(RuntimeError)
@@ -73,7 +72,7 @@ The factory refused an action or gave no answer.
 
 <a id="interface-FactoryCliMissing"></a>
 
-**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:27-28` · class · ×6 files · ×7 uses
+**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:24-25` · class · ×6 files · ×7 uses
 
 ```python
 class FactoryCliMissing(RuntimeError)
@@ -83,7 +82,7 @@ No factory CLI could be started.
 
 <a id="interface-factory_actions"></a>
 
-**`factory_actions`** · `src/lib/factory_client/factory_cli.py:98-103` · function · ×2 files · ×2 uses
+**`factory_actions`** · `src/lib/factory_client/factory_cli.py:95-100` · function · ×2 files · ×2 uses
 
 ```python
 async def factory_actions() -> dict[str, Any]
@@ -93,7 +92,7 @@ Each action by name: its summary, the JSON schema of its params and whether it c
 
 <a id="interface-factory_call"></a>
 
-**`factory_call`** · `src/lib/factory_client/factory_cli.py:44-52` · function · ×2 files · ×3 uses
+**`factory_call`** · `src/lib/factory_client/factory_cli.py:41-49` · function · ×2 files · ×3 uses
 
 ```python
 async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any
@@ -103,7 +102,7 @@ The result of the factory's *action*, None when it answers nothing; *origin* is 
 
 <a id="interface-validated"></a>
 
-**`validated`** · `src/lib/factory_client/factory_cli.py:55-60` · function · ×1 files · ×1 uses
+**`validated`** · `src/lib/factory_client/factory_cli.py:52-57` · function · ×1 files · ×1 uses
 
 ```python
 def validated[Answer: BaseModel](model: type[Answer], answer: object) -> Answer
@@ -113,7 +112,7 @@ The factory's *answer* as *model*.
 
 <a id="interface-FACTORY_CALL_TIMEOUT_SECONDS"></a>
 
-**`FACTORY_CALL_TIMEOUT_SECONDS`** · `src/lib/factory_client/factory_cli.py:22` · constant · ×0 files · ×0 uses
+**`FACTORY_CALL_TIMEOUT_SECONDS`** · `src/lib/factory_client/factory_cli.py:21` · constant · ×0 files · ×0 uses
 
 ```python
 FACTORY_CALL_TIMEOUT_SECONDS
@@ -121,7 +120,7 @@ FACTORY_CALL_TIMEOUT_SECONDS
 
 <a id="interface-FACTORY_ERROR_CODES"></a>
 
-**`FACTORY_ERROR_CODES`** · `src/lib/factory_client/factory_cli.py:20` · constant · ×0 files · ×0 uses
+**`FACTORY_ERROR_CODES`** · `src/lib/factory_client/factory_cli.py:19` · constant · ×0 files · ×0 uses
 
 ```python
 FACTORY_ERROR_CODES: tuple[FactoryErrorCode, ...]
@@ -129,7 +128,7 @@ FACTORY_ERROR_CODES: tuple[FactoryErrorCode, ...]
 
 <a id="interface-FACTORY_SOURCE"></a>
 
-**`FACTORY_SOURCE`** · `src/lib/factory_client/factory_cli.py:17` · constant · ×0 files · ×0 uses
+**`FACTORY_SOURCE`** · `src/lib/factory_client/factory_cli.py:16` · constant · ×0 files · ×0 uses
 
 ```python
 FACTORY_SOURCE
@@ -137,7 +136,7 @@ FACTORY_SOURCE
 
 <a id="interface-FactoryErrorCode"></a>
 
-**`FactoryErrorCode`** · `src/lib/factory_client/factory_cli.py:19` · constant · ×0 files · ×0 uses
+**`FactoryErrorCode`** · `src/lib/factory_client/factory_cli.py:18` · constant · ×0 files · ×0 uses
 
 ```python
 FactoryErrorCode
@@ -145,23 +144,15 @@ FactoryErrorCode
 
 <a id="interface-SHARED_READS"></a>
 
-**`SHARED_READS`** · `src/lib/factory_client/factory_cli.py:64` · constant · ×0 files · ×0 uses
+**`SHARED_READS`** · `src/lib/factory_client/factory_cli.py:61` · constant · ×0 files · ×0 uses
 
 ```python
 SHARED_READS
 ```
 
-<a id="interface-STDERR_REFUSAL_LINE"></a>
-
-**`STDERR_REFUSAL_LINE`** · `src/lib/factory_client/factory_cli.py:24` · constant · ×0 files · ×0 uses
-
-```python
-STDERR_REFUSAL_LINE
-```
-
 <a id="interface-factory_read"></a>
 
-**`factory_read`** · `src/lib/factory_client/factory_cli.py:69-80` · function · ×0 files · ×0 uses
+**`factory_read`** · `src/lib/factory_client/factory_cli.py:66-77` · function · ×0 files · ×0 uses
 
 ```python
 async def factory_read(action: str, params: dict[str, Any], origin: str | None = None) -> Any

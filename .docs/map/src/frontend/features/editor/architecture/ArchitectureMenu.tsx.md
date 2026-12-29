@@ -13,7 +13,8 @@ Provides:
 - Menu items and buttons grow to 44 px on a coarse pointer
 
 Facts:
-- The menu sets its own `left` before paint to stay inside whatever clips it; `align` only holds where there is room
+- The menu sets its own `left` before paint to stay inside the browser window, not inside ancestors that clip it; `align` only holds where there is room
+- The menu is positioned against its `offsetParent`, because the popover wrapper around it has no box
 - The menu's layout width is measured, not its rect: the entrance animation scales the rect
 - A button with `aria-expanded` or `aria-pressed` true looks pressed without a further prop
 
@@ -37,13 +38,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureButton`](#interface-ArchitectureButton) | function | ×4 | ×10 | A button with a visible label; `iconOnly` keeps the label for assistive tech alone. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:76-91` |
-| [`ArchitectureMenu`](#interface-ArchitectureMenu) | function | ×2 | ×4 | A trigger button and the popover menu under it, closed by an outside press or Escape. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:48-61` |
-| [`ArchitectureMenuItem`](#interface-ArchitectureMenuItem) | function | ×2 | ×8 | One row of an `ArchitectureMenu`. Given `checked`, it is one choice of several. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:64-73` |
+| [`ArchitectureButton`](#interface-ArchitectureButton) | function | ×4 | ×10 | A button with a visible label; `iconOnly` keeps the label for assistive tech alone. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:61-76` |
+| [`ArchitectureMenu`](#interface-ArchitectureMenu) | function | ×2 | ×4 | A trigger button and the popover menu under it, closed by an outside press or Escape. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:34-46` |
+| [`ArchitectureMenuItem`](#interface-ArchitectureMenuItem) | function | ×2 | ×8 | One row of an `ArchitectureMenu`. Given `checked`, it is one choice of several. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:49-58` |
 
 <a id="interface-ArchitectureButton"></a>
 
-**`ArchitectureButton`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:76-91` · function · ×4 files · ×10 uses
+**`ArchitectureButton`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:61-76` · function · ×4 files · ×10 uses
 
 ```tsx
 export function ArchitectureButton({ icon: Icon, label, iconOnly = false, raised = false, className, ...props }: Omit<ButtonProps, "children"> & {
@@ -59,15 +60,14 @@ A button with a visible label; `iconOnly` keeps the label for assistive tech alo
 
 <a id="interface-ArchitectureMenu"></a>
 
-**`ArchitectureMenu`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:48-61` · function · ×2 files · ×4 uses
+**`ArchitectureMenu`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:34-46` · function · ×2 files · ×4 uses
 
 ```tsx
-export function ArchitectureMenu({ label, trigger, align, className, children }: {
+export function ArchitectureMenu({ label, trigger, align, children }: {
   label: string
   trigger: (open: boolean, toggle: () => void) => ReactNode
   /** Which edge of the trigger the menu lines up with, where there is room. */
   align: "left" | "right"
-  className?: string
   children: (close: () => void) => ReactNode
 })
 ```
@@ -76,7 +76,7 @@ A trigger button and the popover menu under it, closed by an outside press or Es
 
 <a id="interface-ArchitectureMenuItem"></a>
 
-**`ArchitectureMenuItem`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:64-73` · function · ×2 files · ×8 uses
+**`ArchitectureMenuItem`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:49-58` · function · ×2 files · ×8 uses
 
 ```tsx
 export function ArchitectureMenuItem({ checked, className, children, ...props }: ButtonProps & { checked?: boolean })

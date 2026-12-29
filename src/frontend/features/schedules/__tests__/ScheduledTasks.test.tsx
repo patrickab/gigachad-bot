@@ -262,8 +262,8 @@ it("takes over a change made elsewhere, over unsaved edits only when asked to", 
 it("does not replace the page opened while a new task was being stored", async () => {
   cleanup()
   const onCreated = vi.fn()
-  let store = (_task: ScheduledTask) => {}
-  api.createScheduledTask.mockReturnValue(new Promise<ScheduledTask>((resolve) => { store = resolve }))
+  const stored = Promise.withResolvers<ScheduledTask>()
+  api.createScheduledTask.mockReturnValue(stored.promise)
   const { unmount } = render(<ScheduledTaskPage isShown taskId="new" onCreated={onCreated} />)
   fireEvent.change(await titleField(), { target: { value: "Weekly" } })
   await writePrompt("Go.")
@@ -272,14 +272,14 @@ it("does not replace the page opened while a new task was being stored", async (
   fireEvent.click(screen.getByText("Create"))
   await waitFor(() => expect(api.createScheduledTask).toHaveBeenCalledOnce())
   unmount()
-  await act(async () => store(TASK))
+  await act(async () => stored.resolve(TASK))
   expect(onCreated).not.toHaveBeenCalled()
 })
 
 it("knows its own save when the page was left and opened again before it ended", async () => {
   cleanup()
-  let store = (_task: ScheduledTask) => {}
-  api.replaceScheduledTask.mockReturnValue(new Promise<ScheduledTask>((resolve) => { store = resolve }))
+  const stored = Promise.withResolvers<ScheduledTask>()
+  api.replaceScheduledTask.mockReturnValue(stored.promise)
   const page = <ScheduledTaskPage isShown taskId="task-1" onCreated={vi.fn()} />
   const { unmount } = render(page)
   fireEvent.change(await titleField(), { target: { value: "Renamed" } })
@@ -290,7 +290,7 @@ it("knows its own save when the page was left and opened again before it ended",
   render(page)
   expect(await screen.findByDisplayValue("Renamed")).toBeTruthy()
   expect(screen.queryByRole("status")).toBeNull()
-  await act(async () => store({ ...TASK, title: "Renamed" }))
+  await act(async () => stored.resolve({ ...TASK, title: "Renamed" }))
   expect(screen.queryByText("Save")).toBeNull()
   expect(screen.queryByRole("status")).toBeNull()
   expect(screen.getByDisplayValue("Renamed")).toBeTruthy()

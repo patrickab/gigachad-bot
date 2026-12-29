@@ -21,12 +21,12 @@ Deletes what deleted chats leave behind: uploads, derived data and sandbox files
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatCleanup`](#interface-ChatCleanup) | class | ×3 | ×6 |  | `src/lib/assistant/chat_cleanup.py:13-37` |
+| [`ChatCleanup`](#interface-ChatCleanup) | class | ×3 | ×6 |  | `src/lib/assistant/chat_cleanup.py:13-31` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/assistant/chat_cleanup.py:10` |
 
 <a id="interface-ChatCleanup"></a>
 
-**`ChatCleanup`** · `src/lib/assistant/chat_cleanup.py:13-37` · class · ×3 files · ×6 uses
+**`ChatCleanup`** · `src/lib/assistant/chat_cleanup.py:13-31` · class · ×3 files · ×6 uses
 
 ```python
 class ChatCleanup

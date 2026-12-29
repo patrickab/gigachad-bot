@@ -5,7 +5,7 @@ Reads a server-sent event stream from a POST request, for chat replies and text 
 The browser's own EventSource can only GET, while these streams need a request body.
 
 Consumes:
-- A function that sends the request and answers the response
+- A function that sends the request, answers the response and rejects a non-2xx one itself: the status is not checked here
 
 Provides:
 - An abortable stream iterated event by event
@@ -41,7 +41,7 @@ Facts:
 | [`SSEStreamResult`](#interface-SSEStreamResult) | interface | ×3 | ×3 |  | `src/frontend/lib/client/http/sse.ts:9-12` |
 | [`SSEEvent`](#interface-SSEEvent) | interface | ×1 | ×1 |  | `src/frontend/lib/client/http/sse.ts:4-7` |
 | [`UnansweredRequestError`](#interface-UnansweredRequestError) | class | ×1 | ×1 | No answer came to the request that opens a stream: a stream that breaks once answered throws a plain `TypeError`. | `src/frontend/lib/client/http/sse.ts:15` |
-| [`createSSEStream`](#interface-createSSEStream) | function | ×1 | ×1 | Streams the events of the response `open` requests at once. Iteration throws on a non-2xx and on a broken connection. | `src/frontend/lib/client/http/sse.ts:46-93` |
+| [`createSSEStream`](#interface-createSSEStream) | function | ×1 | ×1 | Streams the events of the response `open` requests at once. Iteration throws when `open` rejects and on a broken… | `src/frontend/lib/client/http/sse.ts:46-89` |
 
 <a id="interface-SSEStreamResult"></a>
 
@@ -71,10 +71,10 @@ No answer came to the request that opens a stream: a stream that breaks once ans
 
 <a id="interface-createSSEStream"></a>
 
-**`createSSEStream`** · `src/frontend/lib/client/http/sse.ts:46-93` · function · ×1 files · ×1 uses
+**`createSSEStream`** · `src/frontend/lib/client/http/sse.ts:46-89` · function · ×1 files · ×1 uses
 
 ```ts
 export function createSSEStream(open: (signal: AbortSignal) => Promise<Response>): SSEStreamResult
 ```
 
-Streams the events of the response `open` requests at once. Iteration throws on a non-2xx and on a broken connection.
+Streams the events of the response `open` requests at once. Iteration throws when `open` rejects and on a broken connection.

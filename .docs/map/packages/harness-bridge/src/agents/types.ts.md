@@ -50,7 +50,7 @@ Invariants:
 | [`AgentLayers`](#interface-AgentLayers) | type | ×3 | ×5 | All optional; an absent layer means: what the base has. `[]` is a value, not absence. | `packages/harness-bridge/src/agents/types.ts:23-39` |
 | [`AgentRef`](#interface-AgentRef) | type | ×3 | ×6 | `version`: null for an agent read live (the owner's files); else fixed, and the same ref always reads the same agent. | `packages/harness-bridge/src/agents/types.ts:10` |
 | [`LayerKind`](#interface-LayerKind) | type | ×3 | ×11 | One kind of layer: how its value is checked and what it adds to a thread. | `packages/harness-bridge/src/agents/types.ts:73-82` |
-| [`LayerRef`](#interface-LayerRef) | type | ×3 | ×15 | Something named by a layer. | `packages/harness-bridge/src/agents/types.ts:42-49` |
+| [`LayerRef`](#interface-LayerRef) | type | ×3 | ×12 | Something named by a layer. | `packages/harness-bridge/src/agents/types.ts:42-49` |
 | [`AgentRegistry`](#interface-AgentRegistry) | type | ×2 | ×4 |  | `packages/harness-bridge/src/agents/types.ts:110-129` |
 | [`AgentRegistryOptions`](#interface-AgentRegistryOptions) | type | ×2 | ×3 |  | `packages/harness-bridge/src/agents/types.ts:93-108` |
 | [`AgentHarness`](#interface-AgentHarness) | type | ×1 | ×2 | What layers need to know of a harness. | `packages/harness-bridge/src/agents/types.ts:85-91` |
@@ -125,7 +125,7 @@ One kind of layer: how its value is checked and what it adds to a thread.
 
 <a id="interface-LayerRef"></a>
 
-**`LayerRef`** · `packages/harness-bridge/src/agents/types.ts:42-49` · type · ×3 files · ×15 uses
+**`LayerRef`** · `packages/harness-bridge/src/agents/types.ts:42-49` · type · ×3 files · ×12 uses
 
 ```ts
 export type LayerRef

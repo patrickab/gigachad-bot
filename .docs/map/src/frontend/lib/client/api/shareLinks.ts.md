@@ -40,11 +40,11 @@ Facts:
 | [`SharedResource`](#interface-SharedResource) | type | ×1 | ×1 | What a link opens and how. Only the resource's name is shown, never the owner's key. | `src/frontend/lib/client/api/shareLinks.ts:15` |
 | [`createShare`](#interface-createShare) | function | ×1 | ×1 | Issue the target's link secret, replacing any previous link. The backend never shows it again. | `src/frontend/lib/client/api/shareLinks.ts:27-29` |
 | [`readShareAccess`](#interface-readShareAccess) | function | ×1 | ×1 | What the target's live link allows, null without one. | `src/frontend/lib/client/api/shareLinks.ts:21-24` |
-| [`readSharedResource`](#interface-readSharedResource) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:36-38` |
-| [`revokeShare`](#interface-revokeShare) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:31-34` |
-| [`shareLinkUrl`](#interface-shareLinkUrl) | function | ×1 | ×1 | The page opening a link. The secret rides in the fragment, which browsers never send to the page's host. | `src/frontend/lib/client/api/shareLinks.ts:49-51` |
-| [`sharedCanvasEndpoint`](#interface-sharedCanvasEndpoint) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:44-46` |
-| [`sharedContentUrl`](#interface-sharedContentUrl) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:40-42` |
+| [`readSharedResource`](#interface-readSharedResource) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:35-37` |
+| [`revokeShare`](#interface-revokeShare) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:31-33` |
+| [`shareLinkUrl`](#interface-shareLinkUrl) | function | ×1 | ×1 | The page opening a link. The secret rides in the fragment, which browsers never send to the page's host. | `src/frontend/lib/client/api/shareLinks.ts:48-50` |
+| [`sharedCanvasEndpoint`](#interface-sharedCanvasEndpoint) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:43-45` |
+| [`sharedContentUrl`](#interface-sharedContentUrl) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/shareLinks.ts:39-41` |
 
 <a id="interface-ShareAccess"></a>
 
@@ -96,7 +96,7 @@ What the target's live link allows, null without one.
 
 <a id="interface-readSharedResource"></a>
 
-**`readSharedResource`** · `src/frontend/lib/client/api/shareLinks.ts:36-38` · function · ×1 files · ×1 uses
+**`readSharedResource`** · `src/frontend/lib/client/api/shareLinks.ts:35-37` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readSharedResource(secret: string): Promise<SharedResource>
@@ -104,7 +104,7 @@ export async function readSharedResource(secret: string): Promise<SharedResource
 
 <a id="interface-revokeShare"></a>
 
-**`revokeShare`** · `src/frontend/lib/client/api/shareLinks.ts:31-34` · function · ×1 files · ×1 uses
+**`revokeShare`** · `src/frontend/lib/client/api/shareLinks.ts:31-33` · function · ×1 files · ×1 uses
 
 ```ts
 export async function revokeShare(target: ShareTarget): Promise<void>
@@ -112,7 +112,7 @@ export async function revokeShare(target: ShareTarget): Promise<void>
 
 <a id="interface-shareLinkUrl"></a>
 
-**`shareLinkUrl`** · `src/frontend/lib/client/api/shareLinks.ts:49-51` · function · ×1 files · ×1 uses
+**`shareLinkUrl`** · `src/frontend/lib/client/api/shareLinks.ts:48-50` · function · ×1 files · ×1 uses
 
 ```ts
 export function shareLinkUrl(secret: string): string
@@ -122,7 +122,7 @@ The page opening a link. The secret rides in the fragment, which browsers never 
 
 <a id="interface-sharedCanvasEndpoint"></a>
 
-**`sharedCanvasEndpoint`** · `src/frontend/lib/client/api/shareLinks.ts:44-46` · function · ×1 files · ×1 uses
+**`sharedCanvasEndpoint`** · `src/frontend/lib/client/api/shareLinks.ts:43-45` · function · ×1 files · ×1 uses
 
 ```ts
 export function sharedCanvasEndpoint(secret: string): CanvasEndpoint
@@ -130,7 +130,7 @@ export function sharedCanvasEndpoint(secret: string): CanvasEndpoint
 
 <a id="interface-sharedContentUrl"></a>
 
-**`sharedContentUrl`** · `src/frontend/lib/client/api/shareLinks.ts:40-42` · function · ×1 files · ×1 uses
+**`sharedContentUrl`** · `src/frontend/lib/client/api/shareLinks.ts:39-41` · function · ×1 files · ×1 uses
 
 ```ts
 export function sharedContentUrl(secret: string): string

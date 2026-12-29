@@ -2,7 +2,7 @@
 
 Dialog that shows a repository's factory settings read-only and edits the user's list of factory models
 
-Shows which models the factory's agents run on in a repository, where these settings are committed, and edits the user's list of models the factory may use at all. A repository's settings change only by a commit of its `factory.yaml` on the default branch, so the dialog does not edit them. A tier (mini, small, big, huge) names a model size; each agent role is assigned a tier. The new-task dialog borrows its model options and loaders.
+Shows which models the factory's agents run on in a repository, where these settings are committed, and edits the user's list of models the factory may use at all. A repository's settings change only by a commit of its `factory.yaml` on the default branch, so the dialog does not edit them. A tier (cheap, mini, small, big, huge) names a model size; each agent role is assigned a tier. The new-task dialog borrows its model options and loaders.
 
 Consumes:
 - Factory commands `settings.get`, `models.get` and `models.set`
@@ -10,7 +10,7 @@ Consumes:
 - The gateway's model catalogue, which supplies the models that can be added
 
 Provides:
-- Model select options that keep a chosen model selectable, marked, when it is not on the factory models list
+- Model select options for other factory dialogs: a fallback entry for no model, then the factory models
 - Loading of a repository's settings and of the factory models list for other factory dialogs
 
 Invariants:
@@ -55,16 +55,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactorySettingsDialog`](#interface-FactorySettingsDialog) | function | ×1 | ×1 | `onEditConfig` opens the form that changes the repository's settings. | `src/frontend/features/factory/FactorySettingsDialog.tsx:132-187` |
+| [`FactorySettingsDialog`](#interface-FactorySettingsDialog) | function | ×1 | ×1 | `onEditConfig` opens the form that changes the repository's settings. | `src/frontend/features/factory/FactorySettingsDialog.tsx:129-184` |
 | [`NO_FACTORY_MODELS`](#interface-NO_FACTORY_MODELS) | constant | ×1 | ×1 |  | `src/frontend/features/factory/FactorySettingsDialog.tsx:43` |
-| [`agentModelOptions`](#interface-agentModelOptions) | function | ×1 | ×1 | `fallback` for no model (the value ""), then `models`; a `selected` model that is not among them stays, marked. | `src/frontend/features/factory/FactorySettingsDialog.tsx:46-50` |
+| [`agentModelOptions`](#interface-agentModelOptions) | function | ×1 | ×1 | `fallback` for no model (the value ""), then `models`. | `src/frontend/features/factory/FactorySettingsDialog.tsx:46-48` |
 | [`loadFactoryModels`](#interface-loadFactoryModels) | function | ×1 | ×1 | The only models a task may use. | `src/frontend/features/factory/FactorySettingsDialog.tsx:39-41` |
-| [`loadRepoSettings`](#interface-loadRepoSettings) | function | ×1 | ×1 |  | `src/frontend/features/factory/FactorySettingsDialog.tsx:52-54` |
+| [`loadRepoSettings`](#interface-loadRepoSettings) | function | ×1 | ×1 |  | `src/frontend/features/factory/FactorySettingsDialog.tsx:50-52` |
 | [`factoryModelIds`](#interface-factoryModelIds) | function | ×0 | ×0 | The models the factory models list can hold: those of the chat's model selector, sorted, as `&lt;provider>/&lt;id>`. | `src/frontend/features/factory/FactorySettingsDialog.tsx:32-36` |
 
 <a id="interface-FactorySettingsDialog"></a>
 
-**`FactorySettingsDialog`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:132-187` · function · ×1 files · ×1 uses
+**`FactorySettingsDialog`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:129-184` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactorySettingsDialog({ repo, open, onClose, onEditConfig }: { repo: string; open: boolean; onClose: () => void; onEditConfig: () => void })
@@ -82,13 +82,13 @@ export const NO_FACTORY_MODELS
 
 <a id="interface-agentModelOptions"></a>
 
-**`agentModelOptions`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:46-50` · function · ×1 files · ×1 uses
+**`agentModelOptions`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:46-48` · function · ×1 files · ×1 uses
 
 ```tsx
-export function agentModelOptions(fallback: string, models: readonly string[], selected: string): { value: string; label: string }[]
+export function agentModelOptions(fallback: string, models: readonly string[]): { value: string; label: string }[]
 ```
 
-`fallback` for no model (the value ""), then `models`; a `selected` model that is not among them stays, marked.
+`fallback` for no model (the value ""), then `models`.
 
 <a id="interface-loadFactoryModels"></a>
 
@@ -102,7 +102,7 @@ The only models a task may use.
 
 <a id="interface-loadRepoSettings"></a>
 
-**`loadRepoSettings`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:52-54` · function · ×1 files · ×1 uses
+**`loadRepoSettings`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:50-52` · function · ×1 files · ×1 uses
 
 ```tsx
 export function loadRepoSettings(repo: string): Promise<FactoryRepoSettings>

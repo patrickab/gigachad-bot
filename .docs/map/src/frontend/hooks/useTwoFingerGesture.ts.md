@@ -25,7 +25,7 @@ Facts:
 
 - [`src/frontend/components/content/PlotElement.tsx`](../components/content/PlotElement.tsx.md)
 - [`src/frontend/components/diagram/useSurfaceCamera.ts`](../components/diagram/useSurfaceCamera.ts.md)
-- [`src/frontend/features/mobile/canvas/CanvasViewer.tsx`](../features/mobile/canvas/CanvasViewer.tsx.md)
+- [`src/frontend/features/mobile/canvas/useTouchCamera.ts`](../features/mobile/canvas/useTouchCamera.ts.md)
 - [`src/frontend/features/mobile/files/PdfFileView.tsx`](../features/mobile/files/PdfFileView.tsx.md)
 - [`src/frontend/hooks/useCameraGestures.ts`](useCameraGestures.ts.md)
 

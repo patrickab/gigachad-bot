@@ -21,7 +21,7 @@ from lib.threads.thread_configs import Deviations, ThreadConfig, ThreadConfigs
 from lib.threads.thread_owners import ThreadOwners
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.factory_workspaces import workspace_answer
-from tests.support.routes import route_client
+from tests.support.routes import route_client, route_pool_fixture  # noqa: F401
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture, thread_summary  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
@@ -123,12 +123,6 @@ def effects(monkeypatch, tmp_path: Path) -> list[str]:
         fake_preview_change(name)
     monkeypatch.setattr(workspace_preview, "forget", lambda _workspace_id: calls.append("preview.forget"))
     return calls
-
-
-@pytest.fixture
-def pool(postgres_pool, monkeypatch):
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
-    return postgres_pool
 
 
 @pytest.fixture

@@ -1,3 +1,4 @@
+// The phone's factory task and wave screens: what they read once opened, and cancelling after asking again.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 import type { FactoryTask, FactoryWave } from "@/lib/domain/factory"
@@ -22,8 +23,6 @@ const api = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), back: vi.fn(), replace: vi.fn() }), usePathname: () => "/m/task" }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...(await importOriginal<object>()), ...api }))
 vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
-
-vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {} })
 
 import { RETRY_FAILED_DETAIL_MS } from "@/features/factory/useFactoryTasks"
 import { TaskScreen } from "../factory/TaskScreen"

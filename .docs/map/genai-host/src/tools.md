@@ -78,25 +78,25 @@ Much of the work survives a restart or a failure through files. A terminal proce
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BackendRequest`](tools/backend.ts.md#interface-BackendRequest) | type | ×3 | ×3 | Calls `path` below `/api/internal/tools` and answers its JSON, unchecked against `Answer`, undefined for no content.… | `genai-host/src/tools/backend.ts:36-40` |
-| [`BackendError`](tools/backend.ts.md#interface-BackendError) | class | ×2 | ×3 | A backend answer other than success; `detail` is the backend's text without the route. | `genai-host/src/tools/backend.ts:17-25` |
-| [`createBackendRequest`](tools/backend.ts.md#interface-createBackendRequest) | function | ×2 | ×2 |  | `genai-host/src/tools/backend.ts:42-56` |
+| [`BackendRequest`](tools/backend.ts.md#interface-BackendRequest) | type | ×3 | ×3 | Calls `path` below `/api/internal/tools` and answers its JSON, unchecked against `Answer`, undefined for no content.… | `genai-host/src/tools/backend.ts:37-41` |
+| [`BackendError`](tools/backend.ts.md#interface-BackendError) | class | ×2 | ×3 | A backend answer other than success; `detail` is the backend's text without the route. | `genai-host/src/tools/backend.ts:18-26` |
+| [`createBackendRequest`](tools/backend.ts.md#interface-createBackendRequest) | function | ×2 | ×2 |  | `genai-host/src/tools/backend.ts:43-57` |
 | [`BROWSER_STREAM_PATH`](tools/browserStream.ts.md#interface-BROWSER_STREAM_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:10` |
 | [`BrowserStreamSessions`](tools/browserStream.ts.md#interface-BrowserStreamSessions) | type | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:12-25` |
 | [`BrowserStreamSocketData`](tools/browserStream.ts.md#interface-BrowserStreamSocketData) | type | ×1 | ×2 |  | `genai-host/src/tools/browserStream.ts:27-46` |
-| [`PLUGIN_TOOLS`](tools/plugins.ts.md#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 | Two tools instead of one per action: a thread's tools are fixed by its grant | `genai-host/src/tools/plugins.ts:17` |
+| [`PLUGIN_TOOLS`](tools/plugins.ts.md#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 | Two tools instead of one per action: a thread's tools are fixed by its grant | `genai-host/src/tools/plugins.ts:16` |
 | [`TOOL_FACTORIES`](tools/index.ts.md#interface-TOOL_FACTORIES) | constant | ×1 | ×1 |  | `genai-host/src/tools/index.ts:18` |
 | [`TOOL_SERVER_STATE_PATH`](tools/host.ts.md#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/host.ts:20` |
 | [`ToolHost`](tools/host.ts.md#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:55-64` |
-| [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×1 | The running app's browsers. | `genai-host/src/tools/browserSessions.ts:110-114` |
+| [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×1 | The running app's browsers. | `genai-host/src/tools/browserSessions.ts:111-115` |
 | [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 |  | `genai-host/src/tools/childEnv.ts:35-44` |
 | [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:81-249` |
 | [`runningTerminal`](tools/process.ts.md#interface-runningTerminal) | function | ×1 | ×1 | Where the running processes of `session` can be attached to, null when none runs. | `genai-host/src/tools/process.ts:112-119` |
 | [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:66-157` |
-| [`threadPath`](tools/backend.ts.md#interface-threadPath) | function | ×1 | ×2 |  | `genai-host/src/tools/backend.ts:67-69` |
+| [`threadPath`](tools/backend.ts.md#interface-threadPath) | function | ×1 | ×2 |  | `genai-host/src/tools/backend.ts:68-70` |
 | [`toolsStateDir`](tools/process.ts.md#interface-toolsStateDir) | constant | ×1 | ×1 |  | `genai-host/src/tools/process.ts:43` |
 
-**`BackendRequest`** · `genai-host/src/tools/backend.ts:36-40` · type · ×3 files · ×3 uses
+**`BackendRequest`** · `genai-host/src/tools/backend.ts:37-41` · type · ×3 files · ×3 uses
 
 ```ts
 export type BackendRequest
@@ -105,7 +105,7 @@ export type BackendRequest
 Calls `path` below `/api/internal/tools` and answers its JSON, unchecked against `Answer`, undefined for no content.
 Any status but success rejects with `BackendError`.
 
-**`BackendError`** · `genai-host/src/tools/backend.ts:17-25` · class · ×2 files · ×3 uses
+**`BackendError`** · `genai-host/src/tools/backend.ts:18-26` · class · ×2 files · ×3 uses
 
 ```ts
 export class BackendError extends Error
@@ -113,7 +113,7 @@ export class BackendError extends Error
 
 A backend answer other than success; `detail` is the backend's text without the route.
 
-**`createBackendRequest`** · `genai-host/src/tools/backend.ts:42-56` · function · ×2 files · ×2 uses
+**`createBackendRequest`** · `genai-host/src/tools/backend.ts:43-57` · function · ×2 files · ×2 uses
 
 ```ts
 export function createBackendRequest(token: string, baseUrl: string = BACKEND_URL): BackendRequest
@@ -137,7 +137,7 @@ export type BrowserStreamSessions
 export type BrowserStreamSocketData
 ```
 
-**`PLUGIN_TOOLS`** · `genai-host/src/tools/plugins.ts:17` · constant · ×1 files · ×2 uses
+**`PLUGIN_TOOLS`** · `genai-host/src/tools/plugins.ts:16` · constant · ×1 files · ×2 uses
 
 ```ts
 export const PLUGIN_TOOLS: readonly string[]
@@ -163,7 +163,7 @@ export const TOOL_SERVER_STATE_PATH
 export type ToolHost
 ```
 
-**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:110-114` · constant · ×1 files · ×1 uses
+**`browserSessions`** · `genai-host/src/tools/browserSessions.ts:111-115` · constant · ×1 files · ×1 uses
 
 ```ts
 export const browserSessions: AgentBrowser
@@ -206,7 +206,7 @@ export async function startToolHost({
 }: ToolHostOptions): Promise<ToolHost>
 ```
 
-**`threadPath`** · `genai-host/src/tools/backend.ts:67-69` · function · ×1 files · ×2 uses
+**`threadPath`** · `genai-host/src/tools/backend.ts:68-70` · function · ×1 files · ×2 uses
 
 ```ts
 export function threadPath(threadId: string, route: string): string

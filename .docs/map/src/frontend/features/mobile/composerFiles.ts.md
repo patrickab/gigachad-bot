@@ -22,6 +22,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -34,15 +35,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isImageFile`](#interface-isImageFile) | constant | ×3 | ×4 |  | `src/frontend/features/mobile/composerFiles.ts:11` |
-| [`oneByOne`](#interface-oneByOne) | function | ×2 | ×2 | `work` for one file after another: camera photos decoded all at once can exceed a phone's memory. | `src/frontend/features/mobile/composerFiles.ts:35-39` |
-| [`outgoingImages`](#interface-outgoingImages) | function | ×2 | ×2 |  | `src/frontend/features/mobile/composerFiles.ts:50-56` |
-| [`scaledPhoto`](#interface-scaledPhoto) | function | ×2 | ×2 | `file` with a long edge of at most `MAX_EDGE_PX`; unchanged when small enough or the browser cannot decode it. | `src/frontend/features/mobile/composerFiles.ts:14-32` |
-| [`filesOfMessage`](#interface-filesOfMessage) | function | ×1 | ×1 |  | `src/frontend/features/mobile/composerFiles.ts:58-63` |
+| [`isImageFile`](#interface-isImageFile) | constant | ×3 | ×4 |  | `src/frontend/features/mobile/composerFiles.ts:12` |
+| [`oneByOne`](#interface-oneByOne) | function | ×2 | ×2 | `work` for one file after another: camera photos decoded all at once can exceed a phone's memory. | `src/frontend/features/mobile/composerFiles.ts:36-40` |
+| [`outgoingImages`](#interface-outgoingImages) | function | ×2 | ×2 |  | `src/frontend/features/mobile/composerFiles.ts:42-48` |
+| [`scaledPhoto`](#interface-scaledPhoto) | function | ×2 | ×2 | `file` with a long edge of at most `MAX_EDGE_PX`; unchanged when small enough or the browser cannot decode it. | `src/frontend/features/mobile/composerFiles.ts:15-33` |
+| [`filesOfMessage`](#interface-filesOfMessage) | function | ×1 | ×1 |  | `src/frontend/features/mobile/composerFiles.ts:50-52` |
 
 <a id="interface-isImageFile"></a>
 
-**`isImageFile`** · `src/frontend/features/mobile/composerFiles.ts:11` · constant · ×3 files · ×4 uses
+**`isImageFile`** · `src/frontend/features/mobile/composerFiles.ts:12` · constant · ×3 files · ×4 uses
 
 ```ts
 export const isImageFile
@@ -50,7 +51,7 @@ export const isImageFile
 
 <a id="interface-oneByOne"></a>
 
-**`oneByOne`** · `src/frontend/features/mobile/composerFiles.ts:35-39` · function · ×2 files · ×2 uses
+**`oneByOne`** · `src/frontend/features/mobile/composerFiles.ts:36-40` · function · ×2 files · ×2 uses
 
 ```ts
 export async function oneByOne<T>(files: readonly File[], work: (file: File) => Promise<T>): Promise<T[]>
@@ -60,7 +61,7 @@ export async function oneByOne<T>(files: readonly File[], work: (file: File) => 
 
 <a id="interface-outgoingImages"></a>
 
-**`outgoingImages`** · `src/frontend/features/mobile/composerFiles.ts:50-56` · function · ×2 files · ×2 uses
+**`outgoingImages`** · `src/frontend/features/mobile/composerFiles.ts:42-48` · function · ×2 files · ×2 uses
 
 ```ts
 export function outgoingImages(files: readonly File[]): Promise<OutgoingImage[]>
@@ -68,7 +69,7 @@ export function outgoingImages(files: readonly File[]): Promise<OutgoingImage[]>
 
 <a id="interface-scaledPhoto"></a>
 
-**`scaledPhoto`** · `src/frontend/features/mobile/composerFiles.ts:14-32` · function · ×2 files · ×2 uses
+**`scaledPhoto`** · `src/frontend/features/mobile/composerFiles.ts:15-33` · function · ×2 files · ×2 uses
 
 ```ts
 export async function scaledPhoto(file: File): Promise<File>
@@ -78,7 +79,7 @@ export async function scaledPhoto(file: File): Promise<File>
 
 <a id="interface-filesOfMessage"></a>
 
-**`filesOfMessage`** · `src/frontend/features/mobile/composerFiles.ts:58-63` · function · ×1 files · ×1 uses
+**`filesOfMessage`** · `src/frontend/features/mobile/composerFiles.ts:50-52` · function · ×1 files · ×1 uses
 
 ```ts
 export function filesOfMessage(message: TakenBackMessage): File[]

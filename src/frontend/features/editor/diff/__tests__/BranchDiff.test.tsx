@@ -1,5 +1,6 @@
+// A branch's diff with its notes: jumping between them and sending them as one review.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react"
+import { fireEvent, render, waitFor, within } from "@testing-library/react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { DiffSurface, type DiffReview } from "@/features/editor/diff/DiffSurface"
 import { useBranchReview } from "@/features/editor/diff/useBranchDiff"
@@ -30,11 +31,7 @@ beforeEach(() => {
     return { top: noteIndex < 0 ? 0 : NOTE_TOPS[noteIndex]! - scrolled } as DOMRect
   })
 })
-afterEach(() => {
-  cleanup()
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
-})
+afterEach(() => { vi.restoreAllMocks() })
 
 function SendableDiff({ send }: { send: (text: string) => Promise<void> }) {
   const sendable = useBranchReview(useReviewNotes("task"), FILES, { send, canSend: true })
@@ -65,12 +62,7 @@ describe("a branch's diff", () => {
   })
 
   it("sends its notes as one review and keeps them when sending fails", async () => {
-    const stored = new Map([["diff-review:task", JSON.stringify([note(1, "first"), note(2, "second")])]])
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => stored.get(key) ?? null,
-      setItem: (key: string, value: string) => { stored.set(key, value) },
-      removeItem: (key: string) => { stored.delete(key) },
-    })
+    localStorage.setItem("diff-review:task", JSON.stringify([note(1, "first"), note(2, "second")]))
     const send = vi.fn<(text: string) => Promise<void>>().mockRejectedValueOnce(new Error("Agent is busy")).mockResolvedValue()
     const view = render(<SendableDiff send={send} />)
 

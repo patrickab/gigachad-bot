@@ -40,10 +40,10 @@ Facts:
 | [`PluginFailed`](#interface-PluginFailed) | class | ×3 | ×4 | The plugin's own code or page failed. | `src/lib/host_programs/plugins.py:52-53` |
 | [`PluginHost`](#interface-PluginHost) | class | ×2 | ×2 | Runs the servers of the plugins in use. Lives on the event loop. | `src/lib/host_programs/plugins.py:312-446` |
 | [`Listener`](#interface-Listener) | unknown | ×1 | ×1 |  | `src/lib/host_programs/plugins.py` |
+| [`PluginPage`](#interface-PluginPage) | class | ×1 | ×2 |  | `src/lib/host_programs/plugins.py:68-71` |
 | [`HTML_PAGE_FILE`](#interface-HTML_PAGE_FILE) | constant | ×0 | ×0 |  | `src/lib/host_programs/plugins.py:42` |
 | [`IDLE_SECONDS`](#interface-IDLE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/host_programs/plugins.py:36` |
 | [`MAX_LINE_BYTES`](#interface-MAX_LINE_BYTES) | constant | ×0 | ×0 |  | `src/lib/host_programs/plugins.py:40` |
-| [`Page`](#interface-Page) | class | ×0 | ×0 |  | `src/lib/host_programs/plugins.py:68-71` |
 | [`START_TIMEOUT_SECONDS`](#interface-START_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/host_programs/plugins.py:37` |
 | [`STDERR_LINES`](#interface-STDERR_LINES) | constant | ×0 | ×0 |  | `src/lib/host_programs/plugins.py:41` |
 | [`STOP_TIMEOUT_SECONDS`](#interface-STOP_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/host_programs/plugins.py:38` |
@@ -102,6 +102,14 @@ A server starts on demand, restarts once a `.py` of its plugin changed and stops
 
 **`Listener`** · `src/lib/host_programs/plugins.py` · unknown · ×1 files · ×1 uses
 
+<a id="interface-PluginPage"></a>
+
+**`PluginPage`** · `src/lib/host_programs/plugins.py:68-71` · class · ×1 files · ×2 uses
+
+```python
+class PluginPage
+```
+
 <a id="interface-HTML_PAGE_FILE"></a>
 
 **`HTML_PAGE_FILE`** · `src/lib/host_programs/plugins.py:42` · constant · ×0 files · ×0 uses
@@ -124,14 +132,6 @@ IDLE_SECONDS
 
 ```python
 MAX_LINE_BYTES
-```
-
-<a id="interface-Page"></a>
-
-**`Page`** · `src/lib/host_programs/plugins.py:68-71` · class · ×0 files · ×0 uses
-
-```python
-class Page
 ```
 
 <a id="interface-START_TIMEOUT_SECONDS"></a>
@@ -243,7 +243,7 @@ Slugs of the projects among `(slug, project state)` that belong to *folder*.
 **`read_page`** · `src/lib/host_programs/plugins.py:117-127` · function · ×0 files · ×0 uses
 
 ```python
-def read_page(plugin: Plugin) -> Page
+def read_page(plugin: Plugin) -> PluginPage
 ```
 
 The plugin's page, a React one compiled. Blocks on the compiler.

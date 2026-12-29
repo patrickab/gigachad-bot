@@ -16,6 +16,7 @@ Provides:
 - One model request per assistant message of a turn, with usage, cost by kind, tool call ids and outcome
 - A preview of a message still streaming that changes nothing
 - The fixed result of a turn handled without a run
+- One rule for adding up turn usage, whose cost stays null until a part names one
 - An extension's displayed custom message as a `native` item of harness `pi`, kind `custom/<customType>`, with its `content`, `details` (null when it has none) and `display`
 
 Invariants:
@@ -37,7 +38,6 @@ Facts:
 - Any other message before the first turn gives no item
 - A `native` item names harness `pi`, not the session's harness id `pi-bare`: the web frontend's renderers match on `pi`
 - Of a tool result's `details` only a text `patch` (as the item's `diff`) and a `card` that is not null reach consumers; an extension's other display data is dropped
-- No `subagent` item is ever made here
 - The live path must feed a turn marker or steer mark before the user message it places; the stored path reads all steer marks first
 - A user message without a steer mark starts a terminal turn unless the turn in progress holds no message yet; it needs its entry id, which only the stored path has, and throws without it
 - A turn without an end has no result here; the service reads it as running or as failed when no process runs it
@@ -75,24 +75,26 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](service/runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/search.ts`](service/search.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](service/sessions.ts.md)
+- [`packages/harness-bridge/src/pi/service/turnControl.ts`](service/turnControl.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readConversation`](#interface-readConversation) | function | ×4 | ×6 | The conversation of a session file's active branch, root first. | `packages/harness-bridge/src/pi/transcriptItems.ts:414-424` |
-| [`Conversation`](#interface-Conversation) | class | ×2 | ×5 | A session's conversation, fed message by message in the order of its active branch. A turn marker or steer mark has to… | `packages/harness-bridge/src/pi/transcriptItems.ts:101-411` |
-| [`TURN_INTERRUPTED_TYPE`](#interface-TURN_INTERRUPTED_TYPE) | constant | ×2 | ×2 | The record the service appends for a turn whose Pi it ended because the turn did not stop. | `packages/harness-bridge/src/pi/transcriptItems.ts:55` |
-| [`addUsage`](#interface-addUsage) | function | ×2 | ×4 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:530-537` |
-| [`PRUNE_NOTE_TYPE`](#interface-PRUNE_NOTE_TYPE) | constant | ×1 | ×1 | The custom message pi-context-prune adds after a turn's answer, before the step that prunes. | `packages/harness-bridge/src/pi/transcriptItems.ts:53` |
-| [`TURN_HANDLED_WITHOUT_RUN`](#interface-TURN_HANDLED_WITHOUT_RUN) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:57-60` |
-| [`contextTokensOf`](#interface-contextTokensOf) | function | ×1 | ×1 | The context size a message's usage stands for, as Pi computes it. | `packages/harness-bridge/src/pi/transcriptItems.ts:546-548` |
-| [`transcriptPage`](#interface-transcriptPage) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:430-435` |
-| [`Turn`](#interface-Turn) | type | ×0 | ×0 | `result`: `undefined` while the turn has no end in the conversation. | `packages/harness-bridge/src/pi/transcriptItems.ts:78` |
+| [`readConversation`](#interface-readConversation) | function | ×4 | ×6 | The conversation of a session file's active branch, root first. | `packages/harness-bridge/src/pi/transcriptItems.ts:412-422` |
+| [`noUsage`](#interface-noUsage) | function | ×3 | ×4 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:483-485` |
+| [`Conversation`](#interface-Conversation) | class | ×2 | ×5 | A session's conversation, fed message by message in the order of its active branch. A turn marker or steer mark has to… | `packages/harness-bridge/src/pi/transcriptItems.ts:99-409` |
+| [`TURN_INTERRUPTED_TYPE`](#interface-TURN_INTERRUPTED_TYPE) | constant | ×2 | ×2 | The record the service appends for a turn whose Pi it ended because the turn did not stop. | `packages/harness-bridge/src/pi/transcriptItems.ts:53` |
+| [`addUsage`](#interface-addUsage) | function | ×2 | ×4 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:521-530` |
+| [`PRUNE_NOTE_TYPE`](#interface-PRUNE_NOTE_TYPE) | constant | ×1 | ×1 | The custom message pi-context-prune adds after a turn's answer, before the step that prunes. | `packages/harness-bridge/src/pi/transcriptItems.ts:51` |
+| [`TURN_HANDLED_WITHOUT_RUN`](#interface-TURN_HANDLED_WITHOUT_RUN) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/transcriptItems.ts:55-58` |
+| [`addTurnUsage`](#interface-addTurnUsage) | function | ×1 | ×1 | Adds `usage` to `sum`, whose cost stays `null` until a usage names one. | `packages/harness-bridge/src/pi/transcriptItems.ts:533-539` |
+| [`contextTokensOf`](#interface-contextTokensOf) | function | ×1 | ×1 | The context size a message's usage stands for, as Pi computes it. | `packages/harness-bridge/src/pi/transcriptItems.ts:548-550` |
+| [`Turn`](#interface-Turn) | type | ×0 | ×0 | `result`: `undefined` while the turn has no end in the conversation. | `packages/harness-bridge/src/pi/transcriptItems.ts:76` |
 
 <a id="interface-readConversation"></a>
 
-**`readConversation`** · `packages/harness-bridge/src/pi/transcriptItems.ts:414-424` · function · ×4 files · ×6 uses
+**`readConversation`** · `packages/harness-bridge/src/pi/transcriptItems.ts:412-422` · function · ×4 files · ×6 uses
 
 ```ts
 export function readConversation(session: SessionId, branch: readonly PiEntry[]): Conversation
@@ -100,9 +102,17 @@ export function readConversation(session: SessionId, branch: readonly PiEntry[])
 
 The conversation of a session file's active branch, root first.
 
+<a id="interface-noUsage"></a>
+
+**`noUsage`** · `packages/harness-bridge/src/pi/transcriptItems.ts:483-485` · function · ×3 files · ×4 uses
+
+```ts
+export function noUsage(): TurnUsage
+```
+
 <a id="interface-Conversation"></a>
 
-**`Conversation`** · `packages/harness-bridge/src/pi/transcriptItems.ts:101-411` · class · ×2 files · ×5 uses
+**`Conversation`** · `packages/harness-bridge/src/pi/transcriptItems.ts:99-409` · class · ×2 files · ×5 uses
 
 ```ts
 export class Conversation
@@ -113,7 +123,7 @@ to be fed before the user message it is about.
 
 <a id="interface-TURN_INTERRUPTED_TYPE"></a>
 
-**`TURN_INTERRUPTED_TYPE`** · `packages/harness-bridge/src/pi/transcriptItems.ts:55` · constant · ×2 files · ×2 uses
+**`TURN_INTERRUPTED_TYPE`** · `packages/harness-bridge/src/pi/transcriptItems.ts:53` · constant · ×2 files · ×2 uses
 
 ```ts
 export const TURN_INTERRUPTED_TYPE
@@ -123,7 +133,7 @@ The record the service appends for a turn whose Pi it ended because the turn did
 
 <a id="interface-addUsage"></a>
 
-**`addUsage`** · `packages/harness-bridge/src/pi/transcriptItems.ts:530-537` · function · ×2 files · ×4 uses
+**`addUsage`** · `packages/harness-bridge/src/pi/transcriptItems.ts:521-530` · function · ×2 files · ×4 uses
 
 ```ts
 export function addUsage(sum: TurnUsage, usage: PiUsage): void
@@ -131,7 +141,7 @@ export function addUsage(sum: TurnUsage, usage: PiUsage): void
 
 <a id="interface-PRUNE_NOTE_TYPE"></a>
 
-**`PRUNE_NOTE_TYPE`** · `packages/harness-bridge/src/pi/transcriptItems.ts:53` · constant · ×1 files · ×1 uses
+**`PRUNE_NOTE_TYPE`** · `packages/harness-bridge/src/pi/transcriptItems.ts:51` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PRUNE_NOTE_TYPE
@@ -141,15 +151,25 @@ The custom message pi-context-prune adds after a turn's answer, before the step 
 
 <a id="interface-TURN_HANDLED_WITHOUT_RUN"></a>
 
-**`TURN_HANDLED_WITHOUT_RUN`** · `packages/harness-bridge/src/pi/transcriptItems.ts:57-60` · constant · ×1 files · ×1 uses
+**`TURN_HANDLED_WITHOUT_RUN`** · `packages/harness-bridge/src/pi/transcriptItems.ts:55-58` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TURN_HANDLED_WITHOUT_RUN: TurnResult
 ```
 
+<a id="interface-addTurnUsage"></a>
+
+**`addTurnUsage`** · `packages/harness-bridge/src/pi/transcriptItems.ts:533-539` · function · ×1 files · ×1 uses
+
+```ts
+export function addTurnUsage(sum: TurnUsage, usage: TurnUsage): void
+```
+
+Adds `usage` to `sum`, whose cost stays `null` until a usage names one.
+
 <a id="interface-contextTokensOf"></a>
 
-**`contextTokensOf`** · `packages/harness-bridge/src/pi/transcriptItems.ts:546-548` · function · ×1 files · ×1 uses
+**`contextTokensOf`** · `packages/harness-bridge/src/pi/transcriptItems.ts:548-550` · function · ×1 files · ×1 uses
 
 ```ts
 export function contextTokensOf(usage: PiUsage): number
@@ -157,20 +177,9 @@ export function contextTokensOf(usage: PiUsage): number
 
 The context size a message's usage stands for, as Pi computes it.
 
-<a id="interface-transcriptPage"></a>
-
-**`transcriptPage`** · `packages/harness-bridge/src/pi/transcriptItems.ts:430-435` · function · ×1 files · ×1 uses
-
-```ts
-export function transcriptPage(
-  items: readonly TranscriptItem[],
-  opts: { cursor?: Cursor; limit?: number } = {},
-): Page<TranscriptItem>
-```
-
 <a id="interface-Turn"></a>
 
-**`Turn`** · `packages/harness-bridge/src/pi/transcriptItems.ts:78` · type · ×0 files · ×0 uses
+**`Turn`** · `packages/harness-bridge/src/pi/transcriptItems.ts:76` · type · ×0 files · ×0 uses
 
 ```ts
 export type Turn

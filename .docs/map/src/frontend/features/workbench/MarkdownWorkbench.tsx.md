@@ -5,7 +5,6 @@ The workbench for a Markdown file: Neovim, the editable rendered preview and the
 Consumes:
 - The shared workbench, which supplies the text Neovim and the disk last agreed on and reads the file again on request
 - The shared handling of preview edits, which orders the writes and names the text each edit was made from
-- The project's display name for the file, if it has one
 
 Provides:
 - The preview follows saves and agent edits, except one that Neovim's session cannot take because it is not open
@@ -36,13 +35,12 @@ Facts:
 - [`src/frontend/components/diagram/PictureHost.tsx`](../../components/diagram/PictureHost.tsx.md)
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../components/ui/DocumentLoadState.tsx.md)
 - [`src/frontend/components/ui/pages.ts`](../../components/ui/pages.ts.md)
-- [`src/frontend/contexts/ProjectContext.tsx`](../../contexts/ProjectContext.tsx.md)
 - [`src/frontend/features/editor/useEditorView.ts`](../editor/useEditorView.ts.md)
 - [`src/frontend/features/editor/usePreviewEdits.ts`](../editor/usePreviewEdits.ts.md)
 - [`src/frontend/features/workbench/InsertIntoDocument.tsx`](InsertIntoDocument.tsx.md)
 - [`src/frontend/features/workbench/Workbench.tsx`](Workbench.tsx.md)
+- [`src/frontend/features/workbench/WorkbenchFrame.tsx`](WorkbenchFrame.tsx.md)
 - [`src/frontend/features/workbench/useWorkbenchNotice.ts`](useWorkbenchNotice.ts.md)
-- [`src/frontend/hooks/useModeLabel.ts`](../../hooks/useModeLabel.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -55,12 +53,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MarkdownWorkbench`](#interface-MarkdownWorkbench) | function | ×0 | ×0 |  | `src/frontend/features/workbench/MarkdownWorkbench.tsx:111-125` |
+| [`MarkdownWorkbench`](#interface-MarkdownWorkbench) | function | ×0 | ×0 |  | `src/frontend/features/workbench/MarkdownWorkbench.tsx:108-120` |
 
 <a id="interface-MarkdownWorkbench"></a>
 
-**`MarkdownWorkbench`** · `src/frontend/features/workbench/MarkdownWorkbench.tsx:111-125` · function · ×0 files · ×0 uses
+**`MarkdownWorkbench`** · `src/frontend/features/workbench/MarkdownWorkbench.tsx:108-120` · function · ×0 files · ×0 uses
 
 ```tsx
-export function MarkdownWorkbench({ projectSlug, onNavigate, onModeLabel, ...props }: MarkdownWorkbenchProps)
+export function MarkdownWorkbench({ projectSlug, onNavigate, ...props }: MarkdownWorkbenchProps)
 ```

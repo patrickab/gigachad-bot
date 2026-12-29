@@ -1,5 +1,176 @@
 <!-- Written on every merge: do not edit by hand. -->
 
+# 2026-12-29
+
+## test(frontend): frontend tests share their set-up and repeat no proof
+
+*Brainstorm plan slop-cleanup-app*
+
+- Nothing changes in the app: this only tidies up the frontend's automated tests
+
+<details><summary>What changed</summary>
+
+- Frontend tests share one set of stand-ins in `src/frontend/__tests__/`: `fakeSocket.ts`, `threadBackend.ts`, `threadFixtures.ts`, `tabFixtures.ts` and `unreadResources.ts`. Use these in new tests instead of writing your own
+- `vitest.setup.ts` gives every test an empty, working `localStorage`, so a test needs its own only when it must behave differently
+- Test cases that repeated another test's proof are gone
+- The test that Alt+R leaves a loaded chat alone was removed without a replacement: it only guarded a shortcut that no longer exists
+
+</details>
+
+## refactor(frontend): agent chat and factory views carry nothing they no longer need
+
+*Brainstorm plan slop-cleanup-app*
+
+- Deleting a session also deletes the unsent text you typed for it, on desktop and phone. A desktop tab that showed the session returns to the start page
+- If an agent's requests for secrets cannot be read, the thread now shows the error instead of nothing
+- The factory's analytics page shows the average and peak number of running coders for all waves, and the tokens of tool results per role. A third click on a column of a wave's agents table restores the original order
+- A plan's document and its tree now show the same state. An unfinished blocked wave shows as blocked in both, even if a later wave is building
+- Old sessions lose some special drawing: the "Show what this answers" button, the grouped old and new text of contract changes, the `todo` badge, and the short form of ended background shells
+
+<details><summary>What changed</summary>
+
+- The state of waves, specifications and plans is worked out only in `planTree.ts`; the dots in `brainstormOverview.ts` are translated from it
+- Shared parts now exist once: `ContextRow` for folded, injected and pruned context, `sortableTable.tsx` and `InsightCharts.tsx` for the analytics page, `AnswerField` for answering and overruling, and `formatAge` in `lib/domain/factory.ts`
+- Removed: `useThread`, `BarChart`, `ShellNotices.tsx`, `freedTokensEstimated` in the frontend, and 26 `useCallback` wrappers in the composer and its previews
+
+</details>
+
+## test(backend): Python tests share their set-up and repeat no proof
+
+*Brainstorm plan slop-cleanup-app*
+
+- Nothing changes in the app: this is a clean-up of the backend's Python tests, which are now about 1,180 lines shorter
+
+<details><summary>What changed</summary>
+
+- Test set-up that was copied between files now has one home in `tests/support/`: agent threads, a stand-in genai-host, route clients, workspace answers, throwaway databases, performance records, and writes that compete with a save
+- Tests that proved a rule a second time are gone, mostly refusals of logins without host access. `tests/test_route_access.py` proves those for all host routes
+- `git` in `tests/support/gates.py` is now the one from `tests/support/git.py`: its output is stripped, and it commits as `t/t@t`
+- Fake programs in the changed tests are now mostly written by `fake_command` from `tests/shell.py` and run under bash instead of sh
+
+</details>
+
+## refactor(frontend): shared code, editor and general features carry nothing they no longer need
+
+*Brainstorm plan slop-cleanup-app*
+
+- Failures now say why: the file picker names the reason it cannot show a file, the project board offers Retry when it cannot load, and the prompt editor keeps your text when a save is refused
+- On the phone, a chat keeps its newest lines in view while the message field grows, diagrams and canvases move with the same touch gestures, and request cards, search fields and notes share one look
+- Menus in the architecture editor open at their button instead of at the window's edge
+- Token counts are shortened the same way everywhere, e.g. `1M` instead of `1000k` and `259k` instead of `258.6k`
+- Markdown documents with an HTML comment, `<col>` or `<wbr>` on a line of its own can now be edited in place
+
+<details><summary>What changed</summary>
+
+- Canvases in the earliest format (`pages`, `imageEmbeds`, `pdfEmbeds`) are refused with an error instead of converted. Browser drafts in that format stay in localStorage
+- The app reads only answers of today's factory: an answer without `version`, or a wave row without `origin`, `createdAt`, `usage` or `endedAt`, shows as an error. A deploy updates the app before the factory, so a factory view can show an error in between
+- The desktop app no longer takes over a server address from localStorage. An installation set up between 19 and 21 December 2026 and not started since asks for it once
+- The tab picker no longer finds a chat by the name of the document it covers
+- Calls of the retired memory tools and of `workspace_agent` in old chats show as plain tool rows
+- `vitest.setup.ts` provides the browser functions jsdom lacks, so app code calls them without a check. `IntersectionObserver` and `Element.animate` are left out on purpose
+
+</details>
+
+## refactor(storage): one file describes today's database schema
+
+*Brainstorm plan slop-cleanup-app*
+
+- A new database is now created from one schema file instead of 61 separate steps; an existing database that applied them all keeps its data
+- A database or backup that misses some of those steps is refused at startup and stays unchanged; the error message says how to upgrade it once
+- After you remove a message, an agent is told again whether it may only read the main checkout or is back in its worktree
+- A lost database or agent engine connection is logged once instead of on every retry
+
+<details><summary>What changed</summary>
+
+- `db/schema/0057_schema.sql` replaces the steps up to 0057; later changes are still added as new numbered files, as 0058 and 0059 already are
+- Never edit `0057_schema.sql` once production has recorded it: the backend would no longer start
+- A database created from the new file cannot be run by a revision from before this change
+- `.docs/database-setup.md` explains how to bring an older backup up to date
+
+</details>
+
+## refactor(backend): the Python code carries nothing it no longer needs
+
+*Brainstorm plan slop-cleanup-app*
+
+- A tool call that a model writes as text on a single fenced line now runs instead of showing up as text in the chat.
+- After you edit or remove a turn of an agent that may only read its folder, the agent is told again that it only reads.
+- An unreachable machine is logged once until its error changes or it answers again, now also when Claude keys are exchanged.
+- If one entry of the model list or the quota answer is broken, the whole answer is reported as unavailable. Before, the entry was silently left out.
+
+<details><summary>What changed</summary>
+
+- Removed routes: `POST /api/threads/{id}/rewind` and `GET /api/factory/actions`.
+- Removed request options: `archived` and `cwd` when listing threads, `role` when starting one, `dry_run` of `remove-turn`.
+- Deleting chats, projects, cards and uploads, merging a branch, removing a worktree or its branch, deleting a prompt, saving the prompt order, and mounting, cloning or unmounting a folder now answer 204 without a body. Answer fields that no view read are gone from the usage report, the quota, the Pi catalog and the file search.
+- Schema step 0058 renames the keys of pending follow-ups, and step 0059 removes four retired keys from the stored model defaults. Old sandbox records, chat links stored as plain strings and old model provider rows are no longer read.
+- Live-change listeners share one loop and retry every second, so a long PostgreSQL or engine outage writes more errors to the log than before.
+
+</details>
+
+## refactor(genai-host): agent engine and small packages carry nothing they no longer need
+
+*Brainstorm plan slop-cleanup-app*
+
+- Event logs of agent sessions begun before 25 December are now removed after seven idle days, like all newer ones. This frees about 219 MB on this machine; the conversations stay.
+- Old read-only (frozen) threads no longer show images. Their text stays readable and no image file is deleted.
+- A role file that still has a `handoff:` field is refused with a message naming the field: delete the field there.
+- Deploy this only when no factory process of an older release still has agents to start: such a process would wait without end.
+
+<details><summary>What changed</summary>
+
+- Clean-up of harness-bridge, genai-host, completion-bridge and machine-settings: unused options, leftovers of removed features, repeated helpers and repeated tests are gone.
+- The Pi service no longer offers the second methods kept for newer optional fields, nor `lifecycle.closeIdleProcess`.
+- Removed from harness-bridge's interface, among others: `runRole`'s `places`, `briefing` and `onHandoffUsage`, `RoleRunError`, `PiExtras.idleCommand`, `ToolContext.wake`, `status` and `notice`, the event `thread-item` and the transcript item `subagent`.
+- Removed from completion-bridge: `CompletionError.body`, `Completer.close` and the entry `completion-bridge/conformance`.
+- genai-host returns thread lists and frozen transcripts whole, without page cursors, and answers an array sent to the `/explorations` POST routes with 400.
+- harness-bridge treats a path that runs through a file as missing everywhere: such a role file is `not_found` instead of `invalid`.
+- The journal no longer notes when genai-host stalls for more than 1 s; the performance records hold every stall from 200 ms on.
+
+</details>
+
+## fix: resolve the conflict of master merged into slop-cleanup-app
+
+*Brainstorm plan slop-cleanup-app*
+
+- fix: resolve the conflict of master merged into slop-cleanup-app
+
+## refactor(memory-store): memory store and repository map carry nothing they no longer need
+
+*Brainstorm plan slop-cleanup-app*
+
+- `repo-map`, `repo-map render` and `repo-map affected-tests` now say what is wrong with an argument before they print the usage. They also accept `--option=value`, e.g. `--port=4321`
+- The findings panel shows the same as before, but the app no longer sends it details that it never displayed
+- The outdated second repository map in `packages/memory-store/.docs/` is gone; the current one is under `.docs/map/packages/memory-store`
+
+<details><summary>What changed</summary>
+
+- Exports without a user are removed from the memory store:
+  - `explorationTool`, `Log.render` and `Log.diff`
+  - the slot pool's `priority` option
+  - several `repo-map` readers and exports
+- Map scouts always ask for typed answers, so an agent factory without them no longer works with `repo-map populate`
+- Finding details drop `statusReason`, `session`, `chat` and `wave`; `sightings` is now a number, and the panel's categories drop `open`
+- Path rules shared by the repository map live in `ts/repo_map/paths.ts`; its tests share their set-up in `module-map/test-support.ts`
+
+</details>
+
+## refactor(scripts): deploy, performance and diagram code carries nothing it no longer needs
+
+*Brainstorm plan slop-cleanup-app*
+
+- The performance report counts each moment of machine load once instead of twice, so its load figures are no longer inflated by duplicates. The first 17 hours of records no longer carry a load mark.
+- Everything else is clean-up: the app, the architecture editor and deploys are meant to work as before.
+
+<details><summary>What changed</summary>
+
+- The diagram service and the frontend share one declaration of their types, `src/c4/wire.ts`.
+- `run-backend.sh` watches the C4, Jupyter and plugin services in one place; a new test covers each of them dying during startup or later.
+- `redeploy.sh` no longer carries its two finished one-time host moves. A machine that last deployed before 27 December 2026 may need its old `gigachad-bot-pi-host` service removed, or a file reset, by hand.
+- `scripts/compact_stored_data.py`, the finished one-time script that shrank stored canvases and chats, is deleted.
+
+</details>
+
 # 2026-12-28
 
 ## chore(factory): run the landing checks as one gate

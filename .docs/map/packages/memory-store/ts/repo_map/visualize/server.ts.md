@@ -38,6 +38,7 @@ Facts:
 ## Imports
 
 - [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
+- [`packages/memory-store/ts/repo_map/visualize/client-lib.ts`](client-lib.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/graph.ts`](graph.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/types.ts`](types.ts.md)
 
@@ -49,14 +50,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isValidAllowedHost`](#interface-isValidAllowedHost) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/server.ts:225-227` |
-| [`startViewer`](#interface-startViewer) | function | ×1 | ×1 | Serves until `stop()`; rejects for an invalid host or allowed host, an address that cannot be bound or no free port. | `packages/memory-store/ts/repo_map/visualize/server.ts:256-283` |
-| [`Viewer`](#interface-Viewer) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/server.ts:37-44` |
-| [`ViewerOptions`](#interface-ViewerOptions) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/server.ts:25-35` |
+| [`isValidAllowedHost`](#interface-isValidAllowedHost) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/server.ts:222-224` |
+| [`startViewer`](#interface-startViewer) | function | ×1 | ×1 | Serves until `stop()`; rejects for an invalid host or allowed host, an address that cannot be bound or no free port. | `packages/memory-store/ts/repo_map/visualize/server.ts:253-280` |
+| [`Viewer`](#interface-Viewer) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/server.ts:38-45` |
+| [`ViewerOptions`](#interface-ViewerOptions) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/server.ts:26-36` |
 
 <a id="interface-isValidAllowedHost"></a>
 
-**`isValidAllowedHost`** · `packages/memory-store/ts/repo_map/visualize/server.ts:225-227` · function · ×1 files · ×1 uses
+**`isValidAllowedHost`** · `packages/memory-store/ts/repo_map/visualize/server.ts:222-224` · function · ×1 files · ×1 uses
 
 ```ts
 export function isValidAllowedHost(entry: string): boolean
@@ -64,7 +65,7 @@ export function isValidAllowedHost(entry: string): boolean
 
 <a id="interface-startViewer"></a>
 
-**`startViewer`** · `packages/memory-store/ts/repo_map/visualize/server.ts:256-283` · function · ×1 files · ×1 uses
+**`startViewer`** · `packages/memory-store/ts/repo_map/visualize/server.ts:253-280` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startViewer(options: ViewerOptions): Promise<Viewer>
@@ -74,7 +75,7 @@ Serves until `stop()`; rejects for an invalid host or allowed host, an address t
 
 <a id="interface-Viewer"></a>
 
-**`Viewer`** · `packages/memory-store/ts/repo_map/visualize/server.ts:37-44` · interface · ×0 files · ×0 uses
+**`Viewer`** · `packages/memory-store/ts/repo_map/visualize/server.ts:38-45` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface Viewer
@@ -82,7 +83,7 @@ export interface Viewer
 
 <a id="interface-ViewerOptions"></a>
 
-**`ViewerOptions`** · `packages/memory-store/ts/repo_map/visualize/server.ts:25-35` · interface · ×0 files · ×0 uses
+**`ViewerOptions`** · `packages/memory-store/ts/repo_map/visualize/server.ts:26-36` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ViewerOptions

@@ -20,7 +20,7 @@ Invariants:
 
 Facts:
 - The body is parsed as JSON but not validated
-- On the completion routes an upstream's own error body is passed through, and only without one is an OpenAI-style error built; the usage routes answer their own {message, status} error
+- The completion routes answer an OpenAI-style error built from the failure's message and status, never an upstream's own error body; the usage routes answer their own {message, status} error
 - An error of unknown status answers 500 on the completion routes but 502 on the usage routes
 
 ## Directory
@@ -41,13 +41,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`handleGateway`](#interface-handleGateway) | constant | ×1 | ×1 |  | `genai-host/src/gateway/index.ts:148` |
+| [`handleGateway`](#interface-handleGateway) | constant | ×1 | ×1 |  | `genai-host/src/gateway/index.ts:142` |
 | [`GatewayHandler`](#interface-GatewayHandler) | type | ×0 | ×0 |  | `genai-host/src/gateway/index.ts:16` |
-| [`createGateway`](#interface-createGateway) | function | ×0 | ×0 | The gateway routes over `bridge`, answering `undefined` for other routes; `pin` decides the model of every chat… | `genai-host/src/gateway/index.ts:67-146` |
+| [`createGateway`](#interface-createGateway) | function | ×0 | ×0 | The gateway routes over `bridge`, answering `undefined` for other routes; `pin` decides the model of every chat… | `genai-host/src/gateway/index.ts:61-140` |
 
 <a id="interface-handleGateway"></a>
 
-**`handleGateway`** · `genai-host/src/gateway/index.ts:148` · constant · ×1 files · ×1 uses
+**`handleGateway`** · `genai-host/src/gateway/index.ts:142` · constant · ×1 files · ×1 uses
 
 ```ts
 export const handleGateway: GatewayHandler
@@ -63,7 +63,7 @@ export type GatewayHandler
 
 <a id="interface-createGateway"></a>
 
-**`createGateway`** · `genai-host/src/gateway/index.ts:67-146` · function · ×0 files · ×0 uses
+**`createGateway`** · `genai-host/src/gateway/index.ts:61-140` · function · ×0 files · ×0 uses
 
 ```ts
 export function createGateway(bridge: CompletionBridge, pin?: PreviewPin): GatewayHandler

@@ -21,7 +21,7 @@ Facts:
 - The config version is opaque: compare it only for equality
 - A provenance entry with `hiddenBy` describes an item that is not in the definition
 - `worktree` only tells the caller to start the thread in a workspace of its own; nothing in place resolution creates one
-- A role run takes no agent: the type of its places refuses the option
+- A thread's deviations set neither `worktree` nor harness-specific context files or extras; only files do
 
 ## Directory
 
@@ -48,26 +48,25 @@ Facts:
 - [`packages/harness-bridge/src/places/projectFile.ts`](projectFile.ts.md)
 - [`packages/harness-bridge/src/places/resolvePlace.ts`](resolvePlace.ts.md)
 - [`packages/harness-bridge/src/roles/role.ts`](../roles/role.ts.md)
-- [`packages/harness-bridge/src/roles/runRole.ts`](../roles/runRole.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlaceError`](#interface-PlaceError) | class | ×9 | ×19 | A place file, role file or agent that is missing, invalid or unreadable; `issues` lists every problem, each naming its… | `packages/harness-bridge/src/places/types.ts:115-124` |
+| [`PlaceError`](#interface-PlaceError) | class | ×9 | ×19 | A place file, role file or agent that is missing, invalid or unreadable; `issues` lists every problem, each naming its… | `packages/harness-bridge/src/places/types.ts:112-121` |
 | [`PlaceSource`](#interface-PlaceSource) | type | ×5 | ×13 |  | `packages/harness-bridge/src/places/types.ts:8-15` |
 | [`PlaceHide`](#interface-PlaceHide) | type | ×4 | ×9 | Items of lower layers to leave out; what the hiding layer lists itself stays. | `packages/harness-bridge/src/places/types.ts:24-31` |
-| [`ResolvedPlace`](#interface-ResolvedPlace) | type | ×4 | ×7 |  | `packages/harness-bridge/src/places/types.ts:82-101` |
-| [`ThreadDeviations`](#interface-ThreadDeviations) | type | ×4 | ×8 | What one thread sets itself, above every file. Paths are absolute. | `packages/harness-bridge/src/places/types.ts:34-52` |
-| [`ResolveOptions`](#interface-ResolveOptions) | type | ×2 | ×4 |  | `packages/harness-bridge/src/places/types.ts:103-110` |
-| [`ConfigVersion`](#interface-ConfigVersion) | type | ×1 | ×2 | Opaque; compare with === only. Changes when a layer is added, dropped or edited, but not when a file it refers to is… | `packages/harness-bridge/src/places/types.ts:58` |
-| [`ProvenanceEntry`](#interface-ProvenanceEntry) | type | ×1 | ×7 | The entries of one list's items stand in the order of the definition, the hidden ones behind them. | `packages/harness-bridge/src/places/types.ts:61-80` |
-| [`PlaceErrorCode`](#interface-PlaceErrorCode) | type | ×0 | ×0 |  | `packages/harness-bridge/src/places/types.ts:112` |
+| [`ResolvedPlace`](#interface-ResolvedPlace) | type | ×3 | ×5 |  | `packages/harness-bridge/src/places/types.ts:79-98` |
+| [`ThreadDeviations`](#interface-ThreadDeviations) | type | ×3 | ×6 | What one thread sets itself, above every file. Paths are absolute. | `packages/harness-bridge/src/places/types.ts:34-49` |
+| [`ConfigVersion`](#interface-ConfigVersion) | type | ×1 | ×2 | Opaque; compare with === only. Changes when a layer is added, dropped or edited, but not when a file it refers to is… | `packages/harness-bridge/src/places/types.ts:55` |
+| [`ProvenanceEntry`](#interface-ProvenanceEntry) | type | ×1 | ×7 | The entries of one list's items stand in the order of the definition, the hidden ones behind them. | `packages/harness-bridge/src/places/types.ts:58-77` |
+| [`ResolveOptions`](#interface-ResolveOptions) | type | ×1 | ×2 |  | `packages/harness-bridge/src/places/types.ts:100-107` |
+| [`PlaceErrorCode`](#interface-PlaceErrorCode) | type | ×0 | ×0 |  | `packages/harness-bridge/src/places/types.ts:109` |
 | [`PlaceName`](#interface-PlaceName) | type | ×0 | ×0 | In precedence order, lowest first. | `packages/harness-bridge/src/places/types.ts:7` |
 
 <a id="interface-PlaceError"></a>
 
-**`PlaceError`** · `packages/harness-bridge/src/places/types.ts:115-124` · class · ×9 files · ×19 uses
+**`PlaceError`** · `packages/harness-bridge/src/places/types.ts:112-121` · class · ×9 files · ×19 uses
 
 ```ts
 export class PlaceError extends Error
@@ -99,7 +98,7 @@ Items of lower layers to leave out; what the hiding layer lists itself stays.
 
 <a id="interface-ResolvedPlace"></a>
 
-**`ResolvedPlace`** · `packages/harness-bridge/src/places/types.ts:82-101` · type · ×4 files · ×7 uses
+**`ResolvedPlace`** · `packages/harness-bridge/src/places/types.ts:79-98` · type · ×3 files · ×5 uses
 
 ```ts
 export type ResolvedPlace
@@ -107,7 +106,7 @@ export type ResolvedPlace
 
 <a id="interface-ThreadDeviations"></a>
 
-**`ThreadDeviations`** · `packages/harness-bridge/src/places/types.ts:34-52` · type · ×4 files · ×8 uses
+**`ThreadDeviations`** · `packages/harness-bridge/src/places/types.ts:34-49` · type · ×3 files · ×6 uses
 
 ```ts
 export type ThreadDeviations
@@ -115,17 +114,9 @@ export type ThreadDeviations
 
 What one thread sets itself, above every file. Paths are absolute.
 
-<a id="interface-ResolveOptions"></a>
-
-**`ResolveOptions`** · `packages/harness-bridge/src/places/types.ts:103-110` · type · ×2 files · ×4 uses
-
-```ts
-export type ResolveOptions
-```
-
 <a id="interface-ConfigVersion"></a>
 
-**`ConfigVersion`** · `packages/harness-bridge/src/places/types.ts:58` · type · ×1 files · ×2 uses
+**`ConfigVersion`** · `packages/harness-bridge/src/places/types.ts:55` · type · ×1 files · ×2 uses
 
 ```ts
 export type ConfigVersion
@@ -136,7 +127,7 @@ edited, except the prompt files of the agent.
 
 <a id="interface-ProvenanceEntry"></a>
 
-**`ProvenanceEntry`** · `packages/harness-bridge/src/places/types.ts:61-80` · type · ×1 files · ×7 uses
+**`ProvenanceEntry`** · `packages/harness-bridge/src/places/types.ts:58-77` · type · ×1 files · ×7 uses
 
 ```ts
 export type ProvenanceEntry
@@ -144,9 +135,17 @@ export type ProvenanceEntry
 
 The entries of one list's items stand in the order of the definition, the hidden ones behind them.
 
+<a id="interface-ResolveOptions"></a>
+
+**`ResolveOptions`** · `packages/harness-bridge/src/places/types.ts:100-107` · type · ×1 files · ×2 uses
+
+```ts
+export type ResolveOptions
+```
+
 <a id="interface-PlaceErrorCode"></a>
 
-**`PlaceErrorCode`** · `packages/harness-bridge/src/places/types.ts:112` · type · ×0 files · ×0 uses
+**`PlaceErrorCode`** · `packages/harness-bridge/src/places/types.ts:109` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlaceErrorCode

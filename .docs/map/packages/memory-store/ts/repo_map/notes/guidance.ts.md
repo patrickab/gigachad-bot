@@ -45,23 +45,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readWriterGuidance`](#interface-readWriterGuidance) | function | ×2 | ×1 | What a note writer of this repository receives: the general rules, then the owner's instructions. | `packages/memory-store/ts/repo_map/notes/guidance.ts:89-96` |
 | [`NOTE_READER_GUIDANCE`](#interface-NOTE_READER_GUIDANCE) | constant | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/guidance.ts:60-66` |
 | [`NOTE_WRITER_GUIDANCE`](#interface-NOTE_WRITER_GUIDANCE) | constant | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/guidance.ts:29-47` |
 | [`OVERVIEW_WRITER_GUIDANCE`](#interface-OVERVIEW_WRITER_GUIDANCE) | constant | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/guidance.ts:49-58` |
+| [`readWriterGuidance`](#interface-readWriterGuidance) | function | ×1 | ×1 | What a note writer of this repository receives: the general rules, then the owner's instructions. | `packages/memory-store/ts/repo_map/notes/guidance.ts:89-96` |
 | [`readWriterInstructions`](#interface-readWriterInstructions) | function | ×1 | ×0 | The repository's writer instructions, null when it has none; throws `invalid_instructions` for a text over the limit. | `packages/memory-store/ts/repo_map/notes/guidance.ts:69-86` |
 | [`MAX_WRITER_INSTRUCTIONS_CHARACTERS`](#interface-MAX_WRITER_INSTRUCTIONS_CHARACTERS) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/notes/guidance.ts:12` |
 | [`WRITER_INSTRUCTIONS_FILE_NAME`](#interface-WRITER_INSTRUCTIONS_FILE_NAME) | constant | ×0 | ×0 | The owner's writer instructions, in the directory of the repository's store. | `packages/memory-store/ts/repo_map/notes/guidance.ts:11` |
-
-<a id="interface-readWriterGuidance"></a>
-
-**`readWriterGuidance`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:89-96` · function · ×2 files · ×1 uses
-
-```ts
-export async function readWriterGuidance(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<string>
-```
-
-What a note writer of this repository receives: the general rules, then the owner's instructions.
 
 <a id="interface-NOTE_READER_GUIDANCE"></a>
 
@@ -86,6 +76,16 @@ export const NOTE_WRITER_GUIDANCE
 ```ts
 export const OVERVIEW_WRITER_GUIDANCE
 ```
+
+<a id="interface-readWriterGuidance"></a>
+
+**`readWriterGuidance`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:89-96` · function · ×1 files · ×1 uses
+
+```ts
+export async function readWriterGuidance(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<string>
+```
+
+What a note writer of this repository receives: the general rules, then the owner's instructions.
 
 <a id="interface-readWriterInstructions"></a>
 

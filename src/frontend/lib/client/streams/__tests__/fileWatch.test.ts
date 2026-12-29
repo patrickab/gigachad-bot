@@ -1,6 +1,7 @@
 // The file watch over a fake socket: which files and folders it registers, the changes it announces, and its reconnect.
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { FakeSocket, latestSocket, stubFakeSocket } from "@/__tests__/fakeSocket"
 import { onFileChange } from "../../state/fileEvents"
 import { connectionState } from "../connection"
 import { watchCheckouts, watchFiles, type WatchTargets } from "../fileWatch"
@@ -11,50 +12,11 @@ vi.mock("../changes", () => ({ subscribeToChanges: () => () => {} }))
 // What happened in order: the watch frames the sockets sent and the paths the listeners heard.
 const timeline: string[] = []
 
-class FakeSocket {
-  static readonly CONNECTING = 0
-  static readonly OPEN = 1
-  static readonly CLOSED = 3
-  static instances: FakeSocket[] = []
-  readyState = FakeSocket.CONNECTING
-  closedByClient = false
-  sent: string[] = []
-  onopen: (() => void) | null = null
-  onmessage: ((event: { data: unknown }) => void) | null = null
-  onclose: (() => void) | null = null
-
-  constructor(readonly url: string) {
-    FakeSocket.instances.push(this)
-  }
-
-  send(data: string) {
-    if (this.readyState !== FakeSocket.OPEN) throw new Error("send on a socket that is not open")
-    this.sent.push(data)
+class TimelineSocket extends FakeSocket {
+  send(data: string): void {
+    super.send(data)
     timeline.push("watch frame")
   }
-
-  close() {
-    this.closedByClient = true
-    this.readyState = FakeSocket.CLOSED
-    this.onclose?.()
-  }
-
-  open() {
-    this.readyState = FakeSocket.OPEN
-    this.onopen?.()
-  }
-
-  /** The connection breaks under the client. */
-  drop() {
-    this.readyState = FakeSocket.CLOSED
-    this.onclose?.()
-  }
-
-  receive(message: object) { this.onmessage?.({ data: JSON.stringify(message) }) }
-
-  receiveRaw(data: unknown) { this.onmessage?.({ data }) }
-
-  get frames(): Record<string, unknown>[] { return this.sent.map((frame) => JSON.parse(frame)) }
 }
 
 const SETTLED_MS = 100
@@ -75,14 +37,15 @@ function listen(match: string | ((path: string) => boolean), listener: (path: st
 /** Let the debounced set update go out and open the socket it created. */
 function connect(): FakeSocket {
   vi.advanceTimersByTime(SETTLED_MS)
-  const socket = FakeSocket.instances.at(-1)!
+  const socket = latestSocket()
   socket.open()
   return socket
 }
 
 beforeEach(() => {
   vi.useFakeTimers()
-  vi.stubGlobal("WebSocket", FakeSocket)
+  stubFakeSocket()
+  vi.stubGlobal("WebSocket", TimelineSocket)
   // The platform's online and focus signals listen on both, the only DOM a stream needs
   vi.stubGlobal("window", new EventTarget())
   vi.stubGlobal("document", new EventTarget())
@@ -91,7 +54,6 @@ beforeEach(() => {
 afterEach(() => {
   for (const cleanup of cleanups.splice(0)) cleanup()
   vi.runOnlyPendingTimers()
-  FakeSocket.instances = []
   timeline.length = 0
   vi.useRealTimers()
   vi.unstubAllGlobals()
@@ -202,7 +164,7 @@ describe("watchCheckouts", () => {
     leave()
     socket.drop()
     vi.runOnlyPendingTimers()
-    FakeSocket.instances.at(-1)!.open()
+    latestSocket().open()
     expect([marks, tree, other, file].map((heard) => heard.mock.calls.length)).toEqual([1, 2, 1, 0])
   })
 
@@ -231,7 +193,7 @@ describe("watchCheckouts", () => {
 
     socket.drop()
     vi.runOnlyPendingTimers()
-    FakeSocket.instances.at(-1)!.open()
+    latestSocket().open()
     follow(afterReconnect)
     expect(afterReconnect).not.toHaveBeenCalled()
   })

@@ -1,7 +1,8 @@
 // Tests of a thread's workspace Diff tab, with the API, the file panel and the diff view faked, and of how the workspace is polled.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
+import { openWorkspace } from "@/__tests__/threadFixtures"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { useReviewNotes, type ReviewNote } from "@/features/editor/diff/review"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
@@ -28,10 +29,7 @@ vi.mock("../ThreadWorkspaceControls", () => ({
 
 import { useThreadWorkspace } from "../useThreadWorkspace"
 
-const OPEN: ThreadWorkspace = {
-  id: "w1", title: "Session", repo: "/w/repo", branch: "ws/session", target: "master", path: "/w/worktrees/repo/1",
-  state: "open", behind: 0, conflict: null, last_land: null, review: null, review_rounds: [], follow_up: null, has_uncommitted_changes: false, has_unmerged_work: false,
-}
+const OPEN = openWorkspace()
 
 function Harness({ threadId }: { threadId: string }) {
   const { controls, panel } = useThreadWorkspace(threadId)
@@ -77,17 +75,7 @@ async function openDiffTab(workspace: ThreadWorkspace, notes: ReviewNote[] = [])
   return threadId
 }
 
-beforeEach(() => {
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => { stored.set(key, value) },
-    removeItem: (key: string) => { stored.delete(key) },
-  })
-})
-
 afterEach(() => {
-  vi.unstubAllGlobals()
   cleanup()
   vi.useRealTimers()
   vi.clearAllMocks()

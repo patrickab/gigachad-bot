@@ -2,7 +2,7 @@
 
 Shows an untrusted HTML document in an isolated frame that cannot reach the app or the network APIs.
 
-HTML written by agents or plugins has to be displayed without giving it the user's session. Tool output, widgets in the thread's panel, the file preview and plugins' HTML pages show such documents through this one sandbox; a widget opened as a browser tab of its own gets the same limits from the backend, and a plugin's React page runs in the app itself. Small scripts injected ahead of the document report its height and script errors back to the app.
+HTML written by agents or plugins has to be displayed without giving it the user's session. Thread widgets (on desktop and phone), the file preview and plugins' HTML pages show such documents through this one sandbox. A small script injected ahead of the document reports its script errors back to the app.
 
 Consumes:
 - Untrusted HTML text, plus an optional app-written bridge script that runs before the page's own scripts
@@ -10,8 +10,9 @@ Consumes:
 
 Provides:
 - Isolation: scripts run in an opaque origin without access to the app's cookies, storage or DOM, and without popups, top navigation or form posts
-- Inline frames grow to the document's height up to a cap; filling frames take the height of their flex column
+- A frame that takes the height of the flex column it sits in; it does not grow with the document
 - A message bridge that lets a plugin page call the app and receive replies
+- A report of each uncaught script error and unhandled rejection to the caller
 
 Invariants:
 - The sandbox must stay `allow-scripts` only: adding same-origin would hand the document the app's session
@@ -20,11 +21,12 @@ Invariants:
 - The injected preamble goes after the doctype, or the document falls out of standards mode
 
 Facts:
+- The parent must be a flex column with a height, since the frame has none of its own
 - The message listener is attached in a layout effect: a passive effect can come after the frame's first message, which would be lost
-- The bridge handler receives every message of the frame, the height and error reports included, so it must ignore what it does not know
+- The bridge handler receives every message of the frame, error reports included, so it must ignore what it does not know
 - Replies are posted with target `*` because an opaque origin has no name to address
 - Scripts, styles and images may still load from any https address
-- A filling frame is painted white, otherwise default black text would be unreadable on the dark app; an inline frame is transparent
+- The frame is painted white, otherwise default black text would be unreadable on the dark app
 
 ## Directory
 
@@ -41,41 +43,32 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HtmlFrame`](#interface-HtmlFrame) | function | ×4 | ×4 |  | `src/frontend/components/content/HtmlFrame.tsx:85-128` |
-| [`HTML_FRAME_ERROR_MESSAGE`](#interface-HTML_FRAME_ERROR_MESSAGE) | constant | ×0 | ×0 |  | `src/frontend/components/content/HtmlFrame.tsx:8` |
-| [`HTML_FRAME_HEIGHT_MESSAGE`](#interface-HTML_FRAME_HEIGHT_MESSAGE) | constant | ×0 | ×0 |  | `src/frontend/components/content/HtmlFrame.tsx:7` |
-| [`withFramePreamble`](#interface-withFramePreamble) | function | ×0 | ×0 | The document with the content policy, the reporters and `script` ahead of its own markup. | `src/frontend/components/content/HtmlFrame.tsx:65-69` |
+| [`HtmlFrame`](#interface-HtmlFrame) | function | ×4 | ×4 |  | `src/frontend/components/content/HtmlFrame.tsx:53-87` |
+| [`HTML_FRAME_ERROR_MESSAGE`](#interface-HTML_FRAME_ERROR_MESSAGE) | constant | ×0 | ×0 |  | `src/frontend/components/content/HtmlFrame.tsx:7` |
+| [`withFramePreamble`](#interface-withFramePreamble) | function | ×0 | ×0 | The document with the content policy, the error reporter and `script` ahead of its own markup. | `src/frontend/components/content/HtmlFrame.tsx:41-45` |
 
 <a id="interface-HtmlFrame"></a>
 
-**`HtmlFrame`** · `src/frontend/components/content/HtmlFrame.tsx:85-128` · function · ×4 files · ×4 uses
+**`HtmlFrame`** · `src/frontend/components/content/HtmlFrame.tsx:53-87` · function · ×4 files · ×4 uses
 
 ```tsx
-export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, isFilling = false, bridge, onScriptError }: HtmlFrameProps)
+export function HtmlFrame({ html, title, bridge, onScriptError }: HtmlFrameProps)
 ```
 
 <a id="interface-HTML_FRAME_ERROR_MESSAGE"></a>
 
-**`HTML_FRAME_ERROR_MESSAGE`** · `src/frontend/components/content/HtmlFrame.tsx:8` · constant · ×0 files · ×0 uses
+**`HTML_FRAME_ERROR_MESSAGE`** · `src/frontend/components/content/HtmlFrame.tsx:7` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const HTML_FRAME_ERROR_MESSAGE
 ```
 
-<a id="interface-HTML_FRAME_HEIGHT_MESSAGE"></a>
-
-**`HTML_FRAME_HEIGHT_MESSAGE`** · `src/frontend/components/content/HtmlFrame.tsx:7` · constant · ×0 files · ×0 uses
-
-```tsx
-export const HTML_FRAME_HEIGHT_MESSAGE
-```
-
 <a id="interface-withFramePreamble"></a>
 
-**`withFramePreamble`** · `src/frontend/components/content/HtmlFrame.tsx:65-69` · function · ×0 files · ×0 uses
+**`withFramePreamble`** · `src/frontend/components/content/HtmlFrame.tsx:41-45` · function · ×0 files · ×0 uses
 
 ```tsx
 export function withFramePreamble(html: string, script?: string): string
 ```
 
-The document with the content policy, the reporters and `script` ahead of its own markup.
+The document with the content policy, the error reporter and `script` ahead of its own markup.

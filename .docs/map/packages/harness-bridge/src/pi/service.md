@@ -6,7 +6,7 @@ This service owns the Pi processes of the running sessions in a process of its o
 
 Writer lock: a turn holds its session's lock from before its turn marker until it ended, so other writes wait or are sent through that turn's Pi process. The lock is not reentrant, so a caller that already holds it writes through the session's Pi process with `writeThroughPiHoldingLock` instead of calling `writeThroughPi`, which would take the lock again. Deleting a session first checks without the lock that no outside Pi holds it, asking the session's own Pi to tell a running turn's writes from another writer's, so a refused deletion leaves the turn running; it checks again under the lock. Event order: a live session takes Pi's events one at a time, and steps of other modules run between two of them, so what they read of the running turn holds until they are done. Turn end: once the live session's ending work is done, the end event is logged and the turn stops running in one synchronous step, end listeners start the next held message, the session is announced and only then the turn's result resolves. Injection and steering: `turnControl.ts` holds unread messages until Pi asks for steers between two model calls, and `injectedContext.ts` tracks each injection until Pi reports it read, delivering it again when the turn ended first; steers wait while an injection is unread.
 
-A turn's message goes from turn control to the sessions, which take the lock, get a Pi process and send the turn; the live session turns Pi's events into transcript events that the event log stores. A message sent with a key of the caller's, to be sent at most once, goes from `sendOnce.ts` to the sessions instead: the key is written into the turn's marker, and that marker followed by the message in the session file is the only lasting record of it, so a repeat adds nothing, also after a restart, until a rewind drops the message. Agent setups, marks, tool gates, step hooks and the running turns are files in the state directory; pending messages, open dialogs and unread injections are memory and lost on a restart, after which `lifecycle.ts` ends the turns recorded as running before any client is answered.
+A turn's message goes from turn control to the sessions, which take the lock, get a Pi process and send the turn; the live session turns Pi's events into transcript events that the event log stores. A message sent with a key of the caller's, to be sent at most once, goes from `sendOnce.ts` to the sessions instead: the key is written into the turn's marker, and that marker followed by the message in the session file is the only lasting record of it, so a repeat adds nothing, also after a restart, until a rewind drops the message. Where a client has to decide on a tool call or a finished step, Pi waits and `waitingAsks.ts` offers the ask by long poll until it is decided, its turn or process ends or the session is deleted. Agent setups, marks, tool gates, step hooks and the running turns are files in the state directory; waiting asks, pending messages, open dialogs and unread injections are memory and lost on a restart, after which `lifecycle.ts` ends the turns recorded as running before any client is answered.
 
 ## Boundaries
 
@@ -65,9 +65,9 @@ A turn's message goes from turn control to the sessions, which take the lock, ge
 | [`setAgent.ts`](service/setAgent.ts.md)               | Replaces a session's agent setup, such as its prompt and tools, for the Pi processes started from then on. |
 | [`stepHooks.ts`](service/stepHooks.ts.md)             | Holds an agent's run after each tool step until a connected client decides whether it continues or stops. |
 | [`toolHooks.ts`](service/toolHooks.ts.md)             | Holds an agent's tool calls until a client allows or denies them. |
-| [`toolLimit.ts`](service/toolLimit.ts.md)             | Takes the sessions and setups whose agent definition limits its tools. |
 | [`turnControl.ts`](service/turnControl.ts.md)         | Handles messages sent to a session: start a turn, steer the running one, queue a follow-up or interrupt. |
-| [`visibility.ts`](service/visibility.ts.md)           | Sets a session's visibility, and creates, forks and lists sessions with one. |
+| [`visibility.ts`](service/visibility.ts.md)           | Offers the Pi service's method that changes whether an existing session is listed or hidden. |
+| [`waitingAsks.ts`](service/waitingAsks.ts.md)         | The asks of one kind of run hook that Pi waits on until a client decides them, offered to clients by long poll. An ask… |
 | [`writerLock.ts`](service/writerLock.ts.md)           | Makes those who write a session file under its lock take turns and refuses sessions open in another Pi. |
 
 ## Entry points
@@ -89,16 +89,16 @@ A turn's message goes from turn control to the sessions, which take the lock, ge
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OperationGroup`](service/sessionMethods.ts.md#interface-OperationGroup) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/sessionMethods.ts:44-47` |
-| [`ServiceModule`](service/server.ts.md#interface-ServiceModule) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/server.ts:59` |
+| [`OperationGroup`](service/sessionMethods.ts.md#interface-OperationGroup) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/sessionMethods.ts:43-46` |
+| [`ServiceModule`](service/server.ts.md#interface-ServiceModule) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/server.ts:60` |
 
-**`OperationGroup`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:44-47` · type · ×1 files · ×3 uses
+**`OperationGroup`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:43-46` · type · ×1 files · ×3 uses
 
 ```ts
 export type OperationGroup
 ```
 
-**`ServiceModule`** · `packages/harness-bridge/src/pi/service/server.ts:59` · type · ×1 files · ×2 uses
+**`ServiceModule`** · `packages/harness-bridge/src/pi/service/server.ts:60` · type · ×1 files · ×2 uses
 
 ```ts
 export type ServiceModule

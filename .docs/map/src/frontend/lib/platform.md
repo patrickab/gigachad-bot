@@ -47,10 +47,9 @@ The object is chosen once, when the module loads: the desktop version if Tauri's
 | --- | --- | --- | --- | --- | --- |
 | [`platform`](platform/index.ts.md#interface-platform) | constant | ×8 | ×18 |  | `src/frontend/lib/platform/index.ts:46` |
 | [`DesktopSettings`](platform/desktop.ts.md#interface-DesktopSettings) | interface | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:13-16` |
-| [`OWN_WHEEL_ATTRIBUTE`](platform/desktop.ts.md#interface-OWN_WHEEL_ATTRIBUTE) | constant | ×1 | ×2 | Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the app's zoom alone. | `src/frontend/lib/platform/desktop.ts:30` |
-| [`SERVER_ORIGIN_STORAGE_KEY`](platform/desktop.ts.md#interface-SERVER_ORIGIN_STORAGE_KEY) | constant | ×1 | ×1 | The old place of the server origin. | `src/frontend/lib/platform/desktop.ts:23` |
-| [`ZOOM_STORAGE_KEY`](platform/desktop.ts.md#interface-ZOOM_STORAGE_KEY) | constant | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:24` |
-| [`injectedSettings`](platform/desktop.ts.md#interface-injectedSettings) | function | ×1 | ×2 | Its source also runs inline in the page (`themeStylesheetScript`): it may use only its parameter | `src/frontend/lib/platform/desktop.ts:76-78` |
+| [`OWN_WHEEL_ATTRIBUTE`](platform/desktop.ts.md#interface-OWN_WHEEL_ATTRIBUTE) | constant | ×1 | ×2 | Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the app's zoom alone. | `src/frontend/lib/platform/desktop.ts:28` |
+| [`ZOOM_STORAGE_KEY`](platform/desktop.ts.md#interface-ZOOM_STORAGE_KEY) | constant | ×1 | ×1 |  | `src/frontend/lib/platform/desktop.ts:22` |
+| [`injectedSettings`](platform/desktop.ts.md#interface-injectedSettings) | function | ×1 | ×2 | Its source also runs inline in the page (`themeStylesheetScript`): it may use only its parameter | `src/frontend/lib/platform/desktop.ts:74-76` |
 
 **`platform`** · `src/frontend/lib/platform/index.ts:46` · constant · ×8 files · ×18 uses
 
@@ -64,7 +63,7 @@ export const platform: Platform
 export interface DesktopSettings
 ```
 
-**`OWN_WHEEL_ATTRIBUTE`** · `src/frontend/lib/platform/desktop.ts:30` · constant · ×1 files · ×2 uses
+**`OWN_WHEEL_ATTRIBUTE`** · `src/frontend/lib/platform/desktop.ts:28` · constant · ×1 files · ×2 uses
 
 ```ts
 export const OWN_WHEEL_ATTRIBUTE
@@ -72,21 +71,13 @@ export const OWN_WHEEL_ATTRIBUTE
 
 Marks an element that zooms itself: Ctrl+wheel and pinches inside it leave the app's zoom alone.
 
-**`SERVER_ORIGIN_STORAGE_KEY`** · `src/frontend/lib/platform/desktop.ts:23` · constant · ×1 files · ×1 uses
-
-```ts
-export const SERVER_ORIGIN_STORAGE_KEY
-```
-
-The old place of the server origin.
-
-**`ZOOM_STORAGE_KEY`** · `src/frontend/lib/platform/desktop.ts:24` · constant · ×1 files · ×1 uses
+**`ZOOM_STORAGE_KEY`** · `src/frontend/lib/platform/desktop.ts:22` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ZOOM_STORAGE_KEY
 ```
 
-**`injectedSettings`** · `src/frontend/lib/platform/desktop.ts:76-78` · function · ×1 files · ×2 uses
+**`injectedSettings`** · `src/frontend/lib/platform/desktop.ts:74-76` · function · ×1 files · ×2 uses
 
 ```ts
 export function injectedSettings(page: Window): InjectedGlobal | undefined

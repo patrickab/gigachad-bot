@@ -25,15 +25,19 @@ Facts:
 
 - [`genai-host/extensions/`](../extensions.md)
 
+## Imports
+
+- [`genai-host/src/json.ts`](../src/json.ts.md)
+
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `genai-host/extensions/user-memory.ts:8-25` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `genai-host/extensions/user-memory.ts:9-26` |
 
 <a id="interface-default"></a>
 
-**`default`** · `genai-host/extensions/user-memory.ts:8-25` · function · ×0 files · ×0 uses
+**`default`** · `genai-host/extensions/user-memory.ts:9-26` · function · ×0 files · ×0 uses
 
 ```ts
 export default function (pi: ExtensionAPI)

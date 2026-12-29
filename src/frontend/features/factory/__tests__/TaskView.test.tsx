@@ -128,18 +128,12 @@ beforeEach(() => {
   core.timeline.mockReset().mockResolvedValue({ entries: [], next: 0 })
   api.getFactoryPreview.mockReset().mockResolvedValue(null)
   core.message.mockReset().mockResolvedValue({})
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => { stored.set(key, value) },
-    removeItem: (key: string) => { stored.delete(key) },
-  })
 })
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
   window.getSelection()?.removeAllRanges()
-  delete (Range.prototype as Partial<Range>).getBoundingClientRect
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
 
@@ -336,7 +330,7 @@ const reviewMessage = (location: string, note: string) => [
 
 describe("TaskView review", () => {
   beforeEach(() => {
-    Object.defineProperty(Range.prototype, "getBoundingClientRect", { configurable: true, value: () => ({ left: 100, bottom: 100, height: 10 }) })
+    vi.spyOn(Range.prototype, "getBoundingClientRect").mockReturnValue({ left: 100, bottom: 100, height: 10 } as DOMRect)
     core.diff.mockResolvedValue(DIFF("a.txt"))
   })
 

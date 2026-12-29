@@ -36,6 +36,7 @@ Facts:
 - [`packages/memory-store/ts/repo_map/checks/types.ts`](../checks/types.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/types.ts`](../explore/types.ts.md)
 - [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
+- [`packages/memory-store/ts/repo_map/paths.ts`](../paths.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/overview-pass.ts`](overview-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/types.ts`](types.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/report-lines.ts`](../scouting/report-lines.ts.md)
@@ -49,20 +50,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CheckSummary`](#interface-CheckSummary) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/populate/report.ts:43-45` |
-| [`ExploringPlan`](#interface-ExploringPlan) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/populate/report.ts:53-56` |
-| [`ExploringSummary`](#interface-ExploringSummary) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/populate/report.ts:47-51` |
-| [`FileCounts`](#interface-FileCounts) | interface | ×1 | ×2 | A snapshot's files counted per state and by whether they have a note. | `packages/memory-store/ts/repo_map/populate/report.ts:31-35` |
-| [`PassSummary`](#interface-PassSummary) | interface | ×1 | ×1 | Outcomes in run order. | `packages/memory-store/ts/repo_map/populate/report.ts:38-41` |
-| [`dryRunListing`](#interface-dryRunListing) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/populate/report.ts:99-111` |
-| [`runReport`](#interface-runReport) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/populate/report.ts:113-136` |
-| [`DryRunSummary`](#interface-DryRunSummary) | interface | ×0 | ×0 | A pass that would not run is null. | `packages/memory-store/ts/repo_map/populate/report.ts:79-88` |
-| [`RunSummary`](#interface-RunSummary) | interface | ×0 | ×0 | A pass that did not run is null. | `packages/memory-store/ts/repo_map/populate/report.ts:59-76` |
-| [`StateCounts`](#interface-StateCounts) | type | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/report.ts:28` |
+| [`CheckSummary`](#interface-CheckSummary) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/populate/report.ts:44-46` |
+| [`ExploringPlan`](#interface-ExploringPlan) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/populate/report.ts:54-57` |
+| [`ExploringSummary`](#interface-ExploringSummary) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/populate/report.ts:48-52` |
+| [`FileCounts`](#interface-FileCounts) | interface | ×1 | ×2 | A snapshot's files counted per state and by whether they have a note. | `packages/memory-store/ts/repo_map/populate/report.ts:32-36` |
+| [`PassSummary`](#interface-PassSummary) | interface | ×1 | ×1 | Outcomes in run order. | `packages/memory-store/ts/repo_map/populate/report.ts:39-42` |
+| [`dryRunListing`](#interface-dryRunListing) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/populate/report.ts:100-112` |
+| [`runReport`](#interface-runReport) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/populate/report.ts:114-137` |
+| [`DryRunSummary`](#interface-DryRunSummary) | interface | ×0 | ×0 | A pass that would not run is null. | `packages/memory-store/ts/repo_map/populate/report.ts:80-89` |
+| [`RunSummary`](#interface-RunSummary) | interface | ×0 | ×0 | A pass that did not run is null. | `packages/memory-store/ts/repo_map/populate/report.ts:60-77` |
+| [`StateCounts`](#interface-StateCounts) | type | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/report.ts:29` |
 
 <a id="interface-CheckSummary"></a>
 
-**`CheckSummary`** · `packages/memory-store/ts/repo_map/populate/report.ts:43-45` · interface · ×1 files · ×1 uses
+**`CheckSummary`** · `packages/memory-store/ts/repo_map/populate/report.ts:44-46` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface CheckSummary extends CheckOutcome
@@ -70,7 +71,7 @@ export interface CheckSummary extends CheckOutcome
 
 <a id="interface-ExploringPlan"></a>
 
-**`ExploringPlan`** · `packages/memory-store/ts/repo_map/populate/report.ts:53-56` · interface · ×1 files · ×2 uses
+**`ExploringPlan`** · `packages/memory-store/ts/repo_map/populate/report.ts:54-57` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface ExploringPlan
@@ -78,7 +79,7 @@ export interface ExploringPlan
 
 <a id="interface-ExploringSummary"></a>
 
-**`ExploringSummary`** · `packages/memory-store/ts/repo_map/populate/report.ts:47-51` · interface · ×1 files · ×2 uses
+**`ExploringSummary`** · `packages/memory-store/ts/repo_map/populate/report.ts:48-52` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface ExploringSummary
@@ -86,7 +87,7 @@ export interface ExploringSummary
 
 <a id="interface-FileCounts"></a>
 
-**`FileCounts`** · `packages/memory-store/ts/repo_map/populate/report.ts:31-35` · interface · ×1 files · ×2 uses
+**`FileCounts`** · `packages/memory-store/ts/repo_map/populate/report.ts:32-36` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface FileCounts
@@ -96,7 +97,7 @@ A snapshot's files counted per state and by whether they have a note.
 
 <a id="interface-PassSummary"></a>
 
-**`PassSummary`** · `packages/memory-store/ts/repo_map/populate/report.ts:38-41` · interface · ×1 files · ×1 uses
+**`PassSummary`** · `packages/memory-store/ts/repo_map/populate/report.ts:39-42` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PassSummary<Outcome>
@@ -106,7 +107,7 @@ Outcomes in run order.
 
 <a id="interface-dryRunListing"></a>
 
-**`dryRunListing`** · `packages/memory-store/ts/repo_map/populate/report.ts:99-111` · function · ×1 files · ×1 uses
+**`dryRunListing`** · `packages/memory-store/ts/repo_map/populate/report.ts:100-112` · function · ×1 files · ×1 uses
 
 ```ts
 export function dryRunListing(summary: DryRunSummary): string
@@ -114,7 +115,7 @@ export function dryRunListing(summary: DryRunSummary): string
 
 <a id="interface-runReport"></a>
 
-**`runReport`** · `packages/memory-store/ts/repo_map/populate/report.ts:113-136` · function · ×1 files · ×1 uses
+**`runReport`** · `packages/memory-store/ts/repo_map/populate/report.ts:114-137` · function · ×1 files · ×1 uses
 
 ```ts
 export function runReport(summary: RunSummary): string
@@ -122,7 +123,7 @@ export function runReport(summary: RunSummary): string
 
 <a id="interface-DryRunSummary"></a>
 
-**`DryRunSummary`** · `packages/memory-store/ts/repo_map/populate/report.ts:79-88` · interface · ×0 files · ×0 uses
+**`DryRunSummary`** · `packages/memory-store/ts/repo_map/populate/report.ts:80-89` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface DryRunSummary
@@ -132,7 +133,7 @@ A pass that would not run is null.
 
 <a id="interface-RunSummary"></a>
 
-**`RunSummary`** · `packages/memory-store/ts/repo_map/populate/report.ts:59-76` · interface · ×0 files · ×0 uses
+**`RunSummary`** · `packages/memory-store/ts/repo_map/populate/report.ts:60-77` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface RunSummary
@@ -142,7 +143,7 @@ A pass that did not run is null.
 
 <a id="interface-StateCounts"></a>
 
-**`StateCounts`** · `packages/memory-store/ts/repo_map/populate/report.ts:28` · type · ×0 files · ×0 uses
+**`StateCounts`** · `packages/memory-store/ts/repo_map/populate/report.ts:29` · type · ×0 files · ×0 uses
 
 ```ts
 export type StateCounts

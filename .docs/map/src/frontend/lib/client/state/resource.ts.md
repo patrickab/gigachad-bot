@@ -53,7 +53,7 @@ Facts:
 | [`createResource`](#interface-createResource) | function | ×7 | ×25 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:50-181` |
 | [`onResourcesReset`](#interface-onResourcesReset) | function | ×5 | ×5 | Run `forget` with every `resetResources`, for state kept beside a resource. | `src/frontend/lib/client/state/resource.ts:228-230` |
 | [`resourceFamily`](#interface-resourceFamily) | function | ×5 | ×9 | Share `read`'s result per key, e.g. the reasoning levels of each model. | `src/frontend/lib/client/state/resource.ts:191-205` |
-| [`Resource`](#interface-Resource) | interface | ×4 | ×13 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:4-19` |
+| [`Resource`](#interface-Resource) | interface | ×3 | ×11 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:4-19` |
 | [`HUNG_REQUEST_MS`](#interface-HUNG_REQUEST_MS) | constant | ×1 | ×1 | How long a request may go unanswered before it counts as hanging on a dead connection. | `src/frontend/lib/client/state/resource.ts:42` |
 | [`ResourceFamily`](#interface-ResourceFamily) | interface | ×1 | ×5 | One resource per key, created on first use. | `src/frontend/lib/client/state/resource.ts:184-188` |
 | [`resetResources`](#interface-resetResources) | function | ×1 | ×1 | Forget every value and read in progress without notifying, so one test's values never reach the next. | `src/frontend/lib/client/state/resource.ts:233-236` |
@@ -109,7 +109,7 @@ Share `read`'s result per key, e.g. the reasoning levels of each model.
 
 <a id="interface-Resource"></a>
 
-**`Resource`** · `src/frontend/lib/client/state/resource.ts:4-19` · interface · ×4 files · ×13 uses
+**`Resource`** · `src/frontend/lib/client/state/resource.ts:4-19` · interface · ×3 files · ×11 uses
 
 ```ts
 export interface Resource<T>

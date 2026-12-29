@@ -32,35 +32,26 @@ Facts:
 
 - [`src/c4/fqn.ts`](fqn.ts.md)
 - [`src/c4/layout.ts`](layout.ts.md)
+- [`src/c4/wire.ts`](wire.ts.md)
 - [`src/c4/workspace.ts`](workspace.ts.md)
 
 ## Imported by
 
 - [`src/c4/ops/apply.ts`](ops/apply.ts.md)
-- [`src/c4/ops/operation.ts`](ops/operation.ts.md)
 - [`src/c4/server.ts`](server.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`renderModel`](#interface-renderModel) | function | ×2 | ×2 | Layout files are written anew for every pinned view drawn and kept unchanged for the others. | `src/c4/payload.ts:149-177` |
-| [`ModelPayload`](#interface-ModelPayload) | interface | ×1 | ×1 |  | `src/c4/payload.ts:73-81` |
+| [`renderModel`](#interface-renderModel) | function | ×2 | ×2 | Layout files are written anew for every pinned view drawn and kept unchanged for the others. | `src/c4/payload.ts:74-102` |
 
 <a id="interface-renderModel"></a>
 
-**`renderModel`** · `src/c4/payload.ts:149-177` · function · ×2 files · ×2 uses
+**`renderModel`** · `src/c4/payload.ts:74-102` · function · ×2 files · ×2 uses
 
 ```ts
 export async function renderModel(ws: Workspace, { files, pins, unreadable }: SavedLayouts): Promise<Rendered>
 ```
 
 Layout files are written anew for every pinned view drawn and kept unchanged for the others.
-
-<a id="interface-ModelPayload"></a>
-
-**`ModelPayload`** · `src/c4/payload.ts:73-81` · interface · ×1 files · ×1 uses
-
-```ts
-export interface ModelPayload
-```

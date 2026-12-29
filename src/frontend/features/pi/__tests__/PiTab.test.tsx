@@ -14,7 +14,8 @@ import { frontThread } from "../frontThread"
 import { PiTab, useLaunchHarness, type CarriedDraft } from "../PiTab"
 import { PiWorkspacePicker } from "../PiWorkspacePicker"
 import { ThreadView, type ThreadViewProps } from "../ThreadView"
-import { THREAD_DEFAULTS, backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
+import { THREAD_DEFAULTS, backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, socket } from "@/__tests__/threadBackend"
+import { openWorkspace, threadSummary, userItem } from "@/__tests__/threadFixtures"
 
 vi.mock("../ThreadView", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../ThreadView")>()
@@ -115,14 +116,7 @@ beforeAll(() => {
 })
 
 describe("PiTab", () => {
-  let stored: Map<string, string>
   beforeEach(() => {
-    stored = new Map<string, string>()
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => stored.get(key) ?? null,
-      setItem: (key: string, value: string) => { stored.set(key, value) },
-      removeItem: (key: string) => { stored.delete(key) },
-    })
     backend.harnesses = [PI, CODEX]
   })
   afterEach(() => {
@@ -174,8 +168,7 @@ describe("PiTab", () => {
     })
 
     it("locks the composer while the branches are still read, so no second message starts a second thread", async () => {
-      let answer = () => {}
-      const read = new Promise<void>((resolve) => { answer = resolve })
+      const { promise: read, resolve: answer } = Promise.withResolvers<void>()
       answerRoutes((path) => path === "/threads/branches" ? read.then(() => Response.json({ current: null, branches: [], no_worktree: "off" })) : null)
       render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} slots={topBarSlots()} />)
       await screen.findByRole("button", { name: "Reasoning: low" })
@@ -359,8 +352,7 @@ describe("PiTab", () => {
 
     it("waits for the agent's defaults instead of sending the last used model over them", async () => {
       setUserSetting("last_model", LAST_MODEL)
-      let answerDefaults = () => {}
-      const areAgentDefaultsAnswered = new Promise<void>((resolve) => { answerDefaults = resolve })
+      const { promise: areAgentDefaultsAnswered, resolve: answerDefaults } = Promise.withResolvers<void>()
       answerAgents(async (agent) => {
         if (agent === null) return Response.json(THREAD_DEFAULTS)
         await areAgentDefaultsAnswered
@@ -529,7 +521,7 @@ describe("PiTab", () => {
   it("keeps an empty tab's draft per repo", () => {
     render(<PiTab view={NEW_VIEW} onViewChange={vi.fn()} {...TAB_PROPS} />)
     typeInto(composerEditor(), "half a thought")
-    expect(stored.get("gigachad:draft:pi:new:/w/repo")).toBe("half a thought")
+    expect(localStorage.getItem("gigachad:draft:pi:new:/w/repo")).toBe("half a thought")
   })
 
   it("uploads an empty tab's image under a conversation without slashes, which the backend refuses", async () => {
@@ -697,10 +689,7 @@ describe("PiTab", () => {
     const browserCall: TranscriptItem = { id, turn, at, type: "tool_call", callId: "c1", name: "mcp__gigachad__browser", input: {} }
     backend.threads.set("t9", { summary: threadSummary("t9"), items: [browserCall] })
     const preview = { state: "stopped", url: null, agent_url: "http://127.0.0.1:8150", error: null, app: false }
-    const workspace = {
-      id: "w1", title: "Work", repo: "/w/repo", branch: "work", target: "master", path: "/w/worktree",
-      state: "open", behind: 0, conflict: null, last_land: null, review: null, review_rounds: [], follow_up: null,
-    }
+    const workspace = openWorkspace({ title: "Work", branch: "work", path: "/w/worktree" })
     answerRoutes((path) => path === "/threads/t9/workspace" ? Response.json({ workspace, preview }) : null)
     render(<PiTab view={{ repo: "/w/repo", threadId: "t9" }} onViewChange={vi.fn()} {...TAB_PROPS} />)
     socket()

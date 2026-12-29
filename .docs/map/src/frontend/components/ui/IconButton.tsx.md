@@ -27,9 +27,13 @@ Provides:
 - [`src/frontend/components/ui/PopoverSelector.tsx`](PopoverSelector.tsx.md)
 - [`src/frontend/components/ui/SidebarTakeover.tsx`](SidebarTakeover.tsx.md)
 - [`src/frontend/components/ui/snap-view/SidebarView.tsx`](snap-view/SidebarView.tsx.md)
+- [`src/frontend/features/editor/EditorSidebar.tsx`](../../features/editor/EditorSidebar.tsx.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)
+- [`src/frontend/features/editor/OCRPanel.tsx`](../../features/editor/OCRPanel.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](../../features/editor/RootFileView.tsx.md)
 - [`src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx`](../../features/editor/architecture/ArchitectureDiagramSurface.tsx.md)
+- [`src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`](../../features/editor/canvas/attachments/CanvasAddMenu.tsx.md)
+- [`src/frontend/features/editor/canvas/canvasFailures.tsx`](../../features/editor/canvas/canvasFailures.tsx.md)
 - [`src/frontend/features/editor/diff/diffTree.tsx`](../../features/editor/diff/diffTree.tsx.md)
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
 - [`src/frontend/features/factory/FactoryBoard.tsx`](../../features/factory/FactoryBoard.tsx.md)
@@ -61,11 +65,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`IconButton`](#interface-IconButton) | function | ×40 | ×77 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
+| [`IconButton`](#interface-IconButton) | function | ×44 | ×83 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
 
 <a id="interface-IconButton"></a>
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:19-30` · function · ×40 files · ×77 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:19-30` · function · ×44 files · ×83 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps)

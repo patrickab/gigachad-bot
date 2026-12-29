@@ -6,7 +6,8 @@ Consumes:
 - The storage interface and the stored JSON format
 
 Provides:
-- Reading one or many parsed documents with a fallback, listing metadata, and writing
+- Reading one parsed document with the caller's fallback, or many with None for a missing or malformed one
+- Listing metadata, and writing
 
 Facts:
 - Metadata that is missing or lacks a required field is derived from the content on read and stored back
@@ -24,19 +25,18 @@ Facts:
 
 - [`src/lib/content/chat_store.py`](../content/chat_store.py.md)
 - [`src/lib/content/references.py`](../content/references.py.md)
-- [`src/lib/content/sandbox_store.py`](../content/sandbox_store.py.md)
 - [`src/lib/content/workbench_links.py`](../content/workbench_links.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`JsonDocs`](#interface-JsonDocs) | class | ×4 | ×7 |  | `src/lib/storage/json_docs.py:17-101` |
+| [`JsonDocs`](#interface-JsonDocs) | class | ×3 | ×6 |  | `src/lib/storage/json_docs.py:17-101` |
 | [`JsonValue`](#interface-JsonValue) | constant | ×0 | ×0 |  | `src/lib/storage/json_docs.py:14` |
 
 <a id="interface-JsonDocs"></a>
 
-**`JsonDocs`** · `src/lib/storage/json_docs.py:17-101` · class · ×4 files · ×7 uses
+**`JsonDocs`** · `src/lib/storage/json_docs.py:17-101` · class · ×3 files · ×6 uses
 
 ```python
 class JsonDocs

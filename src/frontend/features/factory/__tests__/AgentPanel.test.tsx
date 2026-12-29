@@ -1,5 +1,5 @@
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { useState, type ReactNode } from "react"
 import { installClickHints } from "@gigachad/chat-ui/hints"
 import { composerEditor, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
@@ -40,13 +40,6 @@ function renderPanel(canMessage = true) {
 
 beforeEach(() => {
   api.callFactory.mockReset().mockResolvedValue({})
-  // The composer fits its height to the text
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-})
-
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
 })
 
 describe("AgentPanel", () => {
@@ -110,12 +103,6 @@ describe("the agent composer in a task view", () => {
   beforeEach(() => {
     store.task = factoryTask("t1", { title: "Fix the header" })
     store.refreshes = 0
-    const stored = new Map<string, string>()
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => stored.get(key) ?? null,
-      setItem: (key: string, value: string) => { stored.set(key, value) },
-      removeItem: (key: string) => { stored.delete(key) },
-    })
     api.callFactory.mockImplementation(async (action) => (action === "tasks.timeline" ? { entries: [], next: 0 } : {}))
   })
 

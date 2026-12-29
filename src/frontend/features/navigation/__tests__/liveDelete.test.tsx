@@ -1,8 +1,7 @@
-// The sidebar, the tabs and the tab picker together: deletions and moves here and elsewhere, reads retried on a tab switch, closing the front tab.
+// The sidebar, the tabs and the tab picker together: deletions and moves here and elsewhere, reads retried on a tab switch.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { createRef, type ComponentProps, type RefObject } from "react"
+import { createRef, type RefObject } from "react"
 import { act, cleanup, fireEvent, render, waitFor, within, type RenderResult } from "@testing-library/react"
-import { Sidebar as SidebarFrame } from "@/features/navigation/Sidebar"
 import { TabPicker } from "@/features/navigation/TabPicker"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { nextTab } from "@/features/navigation/tabs"
@@ -10,6 +9,7 @@ import { showingItem, type WorkspaceItem } from "@/contexts/TabContext"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
 import { useQuietResource } from "@/hooks/useResource"
 import { notesResource, onFileMove, resetResources, watchDocumentLists, type ChangeEvent } from "@/lib/client"
+import { dragOnto, Sidebar } from "./sidebarKit"
 
 const FOLDER = "/data/workbench/latex/proj/paper"
 const TREE = [
@@ -71,14 +71,6 @@ const emit = (key: string, operation: ChangeEvent["operation"]) => act(() => {
 const tabShowing = (item: WorkspaceItem) =>
   ({ ...nextTab(), ...showingItem(item) })
 
-const IDLE_PROPS: ComponentProps<typeof SidebarFrame> = {
-  onProjectSelect: () => {}, onProjectRenamed: () => {}, onNewChat: () => {}, onItemOpen: () => {},
-  renderSettings: () => null, workbench: false, activeQaIndex: null,
-}
-
-/** The sidebar with idle props for those a test leaves out. */
-const Sidebar = (props: Partial<ComponentProps<typeof SidebarFrame>>) => <SidebarFrame {...IDLE_PROPS} {...props} />
-
 /** The sidebar and tab manager with tabs of the paper project open, the note's in front. */
 async function renderWorkspace(openTabs = true) {
   const manager = createRef<TabManagerHandle>()
@@ -112,8 +104,7 @@ let stopFollowingMoves = () => {}
 
 beforeEach(() => {
   // The project's Files section open, where folder entries list
-  const stored = new Map<string, string>([["expanded_workspace_projects", JSON.stringify({ "project:proj:chats": false, "project:proj:files": true })]])
-  vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) } })
+  localStorage.setItem("expanded_workspace_projects", JSON.stringify({ "project:proj:chats": false, "project:proj:files": true }))
   fixtures.documents = [ENTRY, NOTE]
   api.listProjectDocuments.mockImplementation(async (slug) => slug === "proj" ? fixtures.documents : [])
   api.removeDocument.mockImplementation(async (_slug, path) => {
@@ -128,7 +119,7 @@ afterEach(() => {
   stopFollowingMoves()
   cleanup()
   vi.useRealTimers()
-  vi.unstubAllGlobals()
+  sidebarFrame.collapsed = false
   fixtures.listeners.clear()
   vi.clearAllMocks()
 })
@@ -214,15 +205,8 @@ describe("moving a document to another project", () => {
   it("points its open tab at the new file and project", async () => {
     api.moveDocument.mockResolvedValue({ path: MOVED })
     const { manager, view, note } = await renderWorkspace()
-    const payload = new Map<string, string>()
-    const dataTransfer = {
-      get types() { return [...payload.keys()] },
-      setData: (type: string, value: string) => { payload.set(type, value) },
-      getData: (type: string) => payload.get(type) ?? "",
-    }
 
-    fireEvent.dragStart(await sidebar(view).findByRole("button", { name: "notes.md" }), { dataTransfer })
-    fireEvent.drop(view.getByRole("button", { name: "Next" }), { dataTransfer })
+    dragOnto(await sidebar(view).findByRole("button", { name: "notes.md" }), view.getByRole("button", { name: "Next" }))
 
     await waitFor(() => expect(manager.current!.getTabs().find((tab) => tab.id === note.id))
       .toMatchObject({ projectSlug: "next", workspaceItem: { path: MOVED, projectSlug: "next" } }))
@@ -254,20 +238,16 @@ describe("a tab switch in the app's one sidebar", () => {
     sidebarFrame.collapsed = true
     api.listNotes.mockRejectedValueOnce(new Error("backend restarts"))
     const manager = createRef<TabManagerHandle>()
-    try {
-      render(<UndoDeleteProvider>
-        <TabManager ref={manager} chrome={(stack) => <><Sidebar />{stack}<NotesReader /></>}>{null}</TabManager>
-      </UndoDeleteProvider>)
-      await settle()
-      expect(api.listNotes).toHaveBeenCalledTimes(1)
+    render(<UndoDeleteProvider>
+      <TabManager ref={manager} chrome={(stack) => <><Sidebar />{stack}<NotesReader /></>}>{null}</TabManager>
+    </UndoDeleteProvider>)
+    await settle()
+    expect(api.listNotes).toHaveBeenCalledTimes(1)
 
-      act(() => manager.current!.openTab(nextTab()))
-      await settle()
+    act(() => manager.current!.openTab(nextTab()))
+    await settle()
 
-      expect(api.listNotes).toHaveBeenCalledTimes(2)
-    } finally {
-      sidebarFrame.collapsed = false
-    }
+    expect(api.listNotes).toHaveBeenCalledTimes(2)
   })
 
   it("leaves no focus on a row that switched tabs, so a tapped Space opens the tab picker", async () => {
@@ -284,28 +264,5 @@ describe("a tab switch in the app's one sidebar", () => {
     fireEvent.keyUp(target, { key: " ", code: "Space" })
 
     expect(view.getByRole("listbox", { name: "Tabs" })).toBeInTheDocument()
-  })
-})
-
-describe("the tab picker closing the front tab", () => {
-  const openPicker = (view: RenderResult) => {
-    const target = document.activeElement ?? document.body
-    fireEvent.keyDown(target, { key: " ", code: "Space" })
-    fireEvent.keyUp(target, { key: " ", code: "Space" })
-    return view.getByRole("combobox", { name: "Search tabs…" })
-  }
-
-  it("closes the highlighted front tab on Alt+W and stays open over the tab that took its place", async () => {
-    const { manager, view, note } = await renderWorkspace()
-    const search = openPicker(view)
-
-    fireEvent.keyDown(search, { key: "w", altKey: true })
-    expect(manager.current!.getTabs().map((tab) => tab.id)).not.toContain(note.id)
-    expect(view.getByRole("listbox", { name: "Tabs" })).toBeInTheDocument()
-
-    // Esc closes the picker and the app goes on with the tab that took the front
-    fireEvent.keyDown(search, { key: "Escape" })
-    expect(view.queryByRole("listbox", { name: "Tabs" })).not.toBeInTheDocument()
-    expect(manager.current!.getTabs().map((tab) => tab.id)).not.toContain(note.id)
   })
 })

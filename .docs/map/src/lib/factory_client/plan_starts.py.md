@@ -12,7 +12,8 @@ Provides:
 
 Facts:
 - Each round is one factory process for the repository list, one per registered repository and one for the explainers
-- A failing call logs one warning, repeated only when its message changes
+- A failing `plans.start` of a repository or `explainers.wake` warns once, again when its message changes or after a success in between
+- A failing `repos.list`, and each due plan that did not start, warns every time
 - It is a timer because what it looks for, a died process or a machine that was off, reports no change
 
 ## Directory
@@ -35,9 +36,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`SWEEP_SECONDS`](#interface-SWEEP_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/plan_starts.py:11` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/factory_client/plan_starts.py:9` |
-| [`sweep`](#interface-sweep) | function | ×0 | ×0 | Have the factory start the due plans of every registered repository. | `src/lib/factory_client/plan_starts.py:18-27` |
-| [`sweep_forever`](#interface-sweep_forever) | function | ×0 | ×0 |  | `src/lib/factory_client/plan_starts.py:74-75` |
-| [`sweep_round`](#interface-sweep_round) | function | ×0 | ×0 |  | `src/lib/factory_client/plan_starts.py:69-71` |
+| [`sweep`](#interface-sweep) | function | ×0 | ×0 | Have the factory start the due plans of every registered repository. | `src/lib/factory_client/plan_starts.py:19-28` |
+| [`sweep_forever`](#interface-sweep_forever) | function | ×0 | ×0 |  | `src/lib/factory_client/plan_starts.py:66-67` |
+| [`sweep_round`](#interface-sweep_round) | function | ×0 | ×0 |  | `src/lib/factory_client/plan_starts.py:61-63` |
 
 <a id="interface-SWEEP_SECONDS"></a>
 
@@ -57,7 +58,7 @@ log
 
 <a id="interface-sweep"></a>
 
-**`sweep`** · `src/lib/factory_client/plan_starts.py:18-27` · function · ×0 files · ×0 uses
+**`sweep`** · `src/lib/factory_client/plan_starts.py:19-28` · function · ×0 files · ×0 uses
 
 ```python
 async def sweep() -> None
@@ -67,7 +68,7 @@ Have the factory start the due plans of every registered repository.
 
 <a id="interface-sweep_forever"></a>
 
-**`sweep_forever`** · `src/lib/factory_client/plan_starts.py:74-75` · function · ×0 files · ×0 uses
+**`sweep_forever`** · `src/lib/factory_client/plan_starts.py:66-67` · function · ×0 files · ×0 uses
 
 ```python
 async def sweep_forever() -> None
@@ -75,7 +76,7 @@ async def sweep_forever() -> None
 
 <a id="interface-sweep_round"></a>
 
-**`sweep_round`** · `src/lib/factory_client/plan_starts.py:69-71` · function · ×0 files · ×0 uses
+**`sweep_round`** · `src/lib/factory_client/plan_starts.py:61-63` · function · ×0 files · ×0 uses
 
 ```python
 async def sweep_round() -> None

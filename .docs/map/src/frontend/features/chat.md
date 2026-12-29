@@ -29,7 +29,7 @@ A message starts in the shared message box, which hands text and attachments to 
 
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
-| [`messages/`](chat/messages.md)                            | Draws the messages of a chat: questions, answers with their reasoning, and code results. |
+| [`messages/`](chat/messages.md)                            | Draws the messages of a chat: questions with their attachments, and answers with their reasoning. |
 | [`ChatContainer.tsx`](chat/ChatContainer.tsx.md)           | The chat view: the conversation's question and answer pairs, the floating composer and attachment previews. |
 | [`ChatPair.tsx`](chat/ChatPair.tsx.md)                     | Draws one question and answer of a chat, open as a full card or collapsed as a short preview. |
 | [`ChatPicker.tsx`](chat/ChatPicker.tsx.md)                 | The Alt+C picker: finds saved chats by title or content, with a preview, and opens them in the active tab. |
@@ -40,7 +40,7 @@ A message starts in the shared message box, which hands text and attachments to 
 | [`attachments.ts`](chat/attachments.ts.md)                 | The chat's side of attachments: what the model reads of them, their URLs, the request and deleting uploads. |
 | [`chatStore.ts`](chat/chatStore.ts.md)                     | Holds one tab's chat messages and usage, and streams the model's reply into them. |
 | [`tokenPacer.ts`](chat/tokenPacer.ts.md)                   | Smooths streamed reply text, so it appears at a steady pace instead of in bursts. |
-| [`toolRenderers.tsx`](chat/toolRenderers.tsx.md)           | Draws a chat's tool call: its row and, below it, the result such as a plot, diagram, sources or files. |
+| [`toolRenderers.tsx`](chat/toolRenderers.tsx.md)           | Draws a chat's tool call: its row and, below it, the result such as a plot, diagram or sources. |
 | [`toolRun.tsx`](chat/toolRun.tsx.md)                       | Converts a chat's tool call into the form agent sessions use, so both share one tool row. |
 | [`tools.ts`](chat/tools.ts.md)                             | Defines how chat tools look and start: their labels, icons and whether they are on by default. |
 | [`useChatConfig.ts`](chat/useChatConfig.ts.md)             | Gives every tab the available models and system prompts, and saves changes to the model setup. |
@@ -91,7 +91,7 @@ A message starts in the shared message box, which hands text and attachments to 
 | [`ChatContextUsage`](chat/ContextUsage.tsx.md#interface-ChatContextUsage) | function | ×1 | ×1 | Reads like `12.3k \| 1%`, tokens only when the context window is unknown; hidden before the first turn. | `src/frontend/features/chat/ContextUsage.tsx:13-32` |
 | [`ChatPicker`](chat/ChatPicker.tsx.md#interface-ChatPicker) | function | ×1 | ×1 | Panel over every chat of the login, opened by Alt+C in the active tab. | `src/frontend/features/chat/ChatPicker.tsx:67-70` |
 | [`NO_MODEL`](chat/useChatTurns.ts.md#interface-NO_MODEL) | constant | ×1 | ×1 |  | `src/frontend/features/chat/useChatTurns.ts:50` |
-| [`PlotCallBody`](chat/toolRenderers.tsx.md#interface-PlotCallBody) | function | ×1 | ×1 | Nothing for calls that are no plot. | `src/frontend/features/chat/toolRenderers.tsx:51-73` |
+| [`PlotCallBody`](chat/toolRenderers.tsx.md#interface-PlotCallBody) | function | ×1 | ×1 | Nothing for calls that are no plot. | `src/frontend/features/chat/toolRenderers.tsx:35-57` |
 | [`buildAttachedSend`](chat/attachments.ts.md#interface-buildAttachedSend) | function | ×1 | ×1 | Parse what is still unparsed and build the request with prior and new image paths; rejects when the parsing fails. | `src/frontend/features/chat/attachments.ts:150-178` |
 | [`chatUnsaved`](chat/useChatTurns.ts.md#interface-chatUnsaved) | constant | ×1 | ×1 |  | `src/frontend/features/chat/useChatTurns.ts:54` |
 | [`createChatStore`](chat/chatStore.ts.md#interface-createChatStore) | function | ×1 | ×1 |  | `src/frontend/features/chat/chatStore.ts:39-118` |
@@ -197,7 +197,7 @@ Panel over every chat of the login, opened by Alt+C in the active tab.
 export const NO_MODEL
 ```
 
-**`PlotCallBody`** · `src/frontend/features/chat/toolRenderers.tsx:51-73` · function · ×1 files · ×1 uses
+**`PlotCallBody`** · `src/frontend/features/chat/toolRenderers.tsx:35-57` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PlotCallBody({ record }: { record: ToolCallRecord })

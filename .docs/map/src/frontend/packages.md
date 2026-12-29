@@ -35,6 +35,7 @@ Chats, agent threads, the editor and the factory screens all show model output. 
 - [`src/frontend/features/conversation/preview/`](features/conversation/preview.md)
 - [`src/frontend/features/conversation/tools/`](features/conversation/tools.md)
 - [`src/frontend/features/editor/`](features/editor.md)
+- [`src/frontend/features/editor/diff/`](features/editor/diff.md)
 - [`src/frontend/features/factory/`](features/factory.md)
 - [`src/frontend/features/pi/`](features/pi.md)
 - [`src/frontend/features/sharing/`](features/sharing.md)
@@ -48,8 +49,8 @@ Chats, agent threads, the editor and the factory screens all show model output. 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`copyText`](packages/chat-ui/src/copyText.ts.md#interface-copyText) | function | ×9 | ×9 | Rejects when the text could not be copied. | `src/frontend/packages/chat-ui/src/copyText.ts:4-12` |
-| [`fenceCode`](packages/chat-ui/src/fenceCode.ts.md#interface-fenceCode) | function | ×5 | ×5 |  | `src/frontend/packages/chat-ui/src/fenceCode.ts:3-7` |
-| [`fenceCode`](packages/chat-ui/src/fenceCode.ts.md#interface-fenceCode) | re-export | ×5 | ×5 | from src/frontend/packages/chat-ui/src/fenceCode.ts | `src/frontend/packages/chat-ui/src/index.ts:9` |
+| [`fenceCode`](packages/chat-ui/src/fenceCode.ts.md#interface-fenceCode) | function | ×6 | ×7 |  | `src/frontend/packages/chat-ui/src/fenceCode.ts:3-7` |
+| [`fenceCode`](packages/chat-ui/src/fenceCode.ts.md#interface-fenceCode) | re-export | ×6 | ×7 | from src/frontend/packages/chat-ui/src/fenceCode.ts | `src/frontend/packages/chat-ui/src/index.ts:9` |
 | [`useActionFeedback`](packages/chat-ui/src/useActionFeedback.ts.md#interface-useActionFeedback) | function | ×5 | ×5 | Runs an action and reports its outcome for a moment once it has settled; a rejection counts as failed. | `src/frontend/packages/chat-ui/src/useActionFeedback.ts:15-28` |
 | [`COPY_ICONS`](packages/chat-ui/src/useActionFeedback.ts.md#interface-COPY_ICONS) | constant | ×3 | ×3 |  | `src/frontend/packages/chat-ui/src/useActionFeedback.ts:12` |
 | [`CodeBlock`](packages/chat-ui/src/CodeBlock.tsx.md#interface-CodeBlock) | function | ×3 | ×3 | Highlighted code with numbered lines under a header with its language and a copy button. Needs `code.css`. | `src/frontend/packages/chat-ui/src/CodeBlock.tsx:24-56` |
@@ -89,7 +90,7 @@ Chats, agent threads, the editor and the factory screens all show model output. 
 | [`TurnRegion`](packages/chat-ui/src/Turn.tsx.md#interface-TurnRegion) | re-export | ×1 | ×4 | from src/frontend/packages/chat-ui/src/Turn.tsx | `src/frontend/packages/chat-ui/src/index.ts:10` |
 | [`drawDiagramForPrint`](packages/chat-ui/src/diagramPrint.ts.md#interface-drawDiagramForPrint) | function | ×1 | ×1 | Draws a whole Markdown fence, a mind map with every branch open. Rejects when it is no diagram or cannot be drawn. | `src/frontend/packages/chat-ui/src/diagramPrint.ts:14-18` |
 | [`drawDiagramForPrint`](packages/chat-ui/src/diagramPrint.ts.md#interface-drawDiagramForPrint) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/diagramPrint.ts | `src/frontend/packages/chat-ui/src/index.ts:5` |
-| [`installClickHints`](packages/chat-ui/src/hints.ts.md#interface-installClickHints) | function | ×1 | ×1 | Listen for `f` on this window until the returned cleanup runs. | `src/frontend/packages/chat-ui/src/hints.ts:185-202` |
+| [`installClickHints`](packages/chat-ui/src/hints.ts.md#interface-installClickHints) | function | ×1 | ×1 | Listen for `f` on this window until the returned cleanup runs. | `src/frontend/packages/chat-ui/src/hints.ts:180-197` |
 | [`itemEnd`](packages/chat-ui/src/listEditing.ts.md#interface-itemEnd) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`itemEnd`](packages/chat-ui/src/listEditing.ts.md#interface-itemEnd) | function | ×1 | ×1 | The end of the `index`-th list item's first line in `text`, or the end of `text`. | `src/frontend/packages/chat-ui/src/listEditing.ts:21-31` |
 | [`listEnter`](packages/chat-ui/src/listEditing.ts.md#interface-listEnter) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:3` |
@@ -97,7 +98,7 @@ Chats, agent threads, the editor and the factory screens all show model output. 
 | [`listTab`](packages/chat-ui/src/listEditing.ts.md#interface-listTab) | re-export | ×1 | ×2 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`listTab`](packages/chat-ui/src/listEditing.ts.md#interface-listTab) | function | ×1 | ×2 | What Tab does in a list item, null outside of one. An item that can't move answers an edit without change. | `src/frontend/packages/chat-ui/src/listEditing.ts:74-89` |
 | [`useHighlightedHtml`](packages/chat-ui/src/useHighlightedHtml.ts.md#interface-useHighlightedHtml) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/useHighlightedHtml.ts | `src/frontend/packages/chat-ui/src/index.ts:11` |
-| [`useHighlightedHtml`](packages/chat-ui/src/useHighlightedHtml.ts.md#interface-useHighlightedHtml) | function | ×1 | ×1 | Highlighted HTML of `code`, "" until the first highlight is ready or when it fails. Changed code shows the previous… | `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:8-22` |
+| [`useHighlightedHtml`](packages/chat-ui/src/useHighlightedHtml.ts.md#interface-useHighlightedHtml) | function | ×1 | ×1 | Highlighted HTML of `code`, "" until the first highlight is ready or when Shiki fails to load. Changed code shows the… | `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:8-22` |
 | [`useHighlightedLines`](packages/chat-ui/src/useHighlightedHtml.ts.md#interface-useHighlightedLines) | function | ×1 | ×1 | Like `useHighlightedHtml` for code that grows at its end, such as a streamed fence. Null instead of "", also while not… | `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:25-41` |
 | [`usePreviewInteraction`](packages/chat-ui/src/previewHead.ts.md#interface-usePreviewInteraction) | re-export | ×1 | ×1 | from src/frontend/packages/chat-ui/src/previewHead.ts | `src/frontend/packages/chat-ui/src/index.ts:8` |
 | [`usePreviewInteraction`](packages/chat-ui/src/previewHead.ts.md#interface-usePreviewInteraction) | function | ×1 | ×1 | `full` turns true with the reader's first scroll or focus in a collapsed turn's preview. `attach` is the ref of an… | `src/frontend/packages/chat-ui/src/previewHead.ts:32-46` |
@@ -110,13 +111,13 @@ export async function copyText(text: string): Promise<void>
 
 Rejects when the text could not be copied.
 
-**`fenceCode`** · `src/frontend/packages/chat-ui/src/fenceCode.ts:3-7` · function · ×5 files · ×5 uses
+**`fenceCode`** · `src/frontend/packages/chat-ui/src/fenceCode.ts:3-7` · function · ×6 files · ×7 uses
 
 ```ts
 export function fenceCode(language: string, code: string): string
 ```
 
-**`fenceCode`** · `src/frontend/packages/chat-ui/src/index.ts:9` · re-export · ×5 files · ×5 uses
+**`fenceCode`** · `src/frontend/packages/chat-ui/src/index.ts:9` · re-export · ×6 files · ×7 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/fenceCode.ts`](packages/chat-ui/src/fenceCode.ts.md#interface-fenceCode)
 
@@ -211,7 +212,7 @@ Defined in [`src/frontend/packages/chat-ui/src/previewHead.ts`](packages/chat-ui
 **`previewHead`** · `src/frontend/packages/chat-ui/src/previewHead.ts:13-26` · function · ×2 files · ×2 uses
 
 ```ts
-export function previewHead(markdown: string, limit: number = PREVIEW_HEAD_CHARS): string
+export function previewHead(markdown: string, limit: number): string
 ```
 
 The start of `markdown`, a little more than `limit` characters: it ends between two blocks, so it parses like the start of the whole.
@@ -370,7 +371,7 @@ Draws a whole Markdown fence, a mind map with every branch open. Rejects when it
 
 Defined in [`src/frontend/packages/chat-ui/src/diagramPrint.ts`](packages/chat-ui/src/diagramPrint.ts.md#interface-drawDiagramForPrint)
 
-**`installClickHints`** · `src/frontend/packages/chat-ui/src/hints.ts:185-202` · function · ×1 files · ×1 uses
+**`installClickHints`** · `src/frontend/packages/chat-ui/src/hints.ts:180-197` · function · ×1 files · ×1 uses
 
 ```ts
 export function installClickHints(): () => void
@@ -424,7 +425,7 @@ Defined in [`src/frontend/packages/chat-ui/src/useHighlightedHtml.ts`](packages/
 export function useHighlightedHtml(code: string, lang: string): string
 ```
 
-Highlighted HTML of `code`, "" until the first highlight is ready or when it fails. Changed code shows the previous HTML meanwhile.
+Highlighted HTML of `code`, "" until the first highlight is ready or when Shiki fails to load. Changed code shows the previous HTML meanwhile.
 
 **`useHighlightedLines`** · `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:25-41` · function · ×1 files · ×1 uses
 
@@ -432,7 +433,7 @@ Highlighted HTML of `code`, "" until the first highlight is ready or when it fai
 export function useHighlightedLines(code: string, lang: string, enabled = true): HighlightedLines | null
 ```
 
-Like `useHighlightedHtml` for code that grows at its end, such as a streamed fence. Null instead of "", also while not `enabled` and after a change of `lang`.
+Like `useHighlightedHtml` for code that grows at its end, such as a streamed fence. Null instead of "", also while not `enabled` and after a change of `lang` until its first highlight.
 
 **`usePreviewInteraction`** · `src/frontend/packages/chat-ui/src/index.ts:8` · re-export · ×1 files · ×1 uses
 

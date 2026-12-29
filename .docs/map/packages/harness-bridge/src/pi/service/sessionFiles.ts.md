@@ -31,7 +31,7 @@ Facts:
 
 ## Imports
 
-- [`packages/harness-bridge/src/pi/files.ts`](../files.ts.md)
+- [`packages/harness-bridge/src/files.ts`](../../files.ts.md)
 - [`packages/harness-bridge/src/pi/sessionFile.ts`](../sessionFile.ts.md)
 
 ## Imported by

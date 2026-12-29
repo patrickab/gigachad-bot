@@ -37,7 +37,6 @@ Facts:
 - [`src/frontend/components/content/pdf/pdfjsWorker.ts`](../components/content/pdf/pdfjsWorker.ts.md)
 - [`src/frontend/components/ui/snap-view/openViews.ts`](../components/ui/snap-view/openViews.ts.md)
 - [`src/frontend/features/chat/attachToComposer.ts`](../features/chat/attachToComposer.ts.md)
-- [`src/frontend/features/chat/messages/SandboxOutputElement.tsx`](../features/chat/messages/SandboxOutputElement.tsx.md)
 - [`src/frontend/features/chat/useProjectDocuments.ts`](../features/chat/useProjectDocuments.ts.md)
 - [`src/frontend/features/conversation/preview/AttachmentView.tsx`](../features/conversation/preview/AttachmentView.tsx.md)
 - [`src/frontend/features/editor/DocumentEditor.tsx`](../features/editor/DocumentEditor.tsx.md)
@@ -47,8 +46,6 @@ Facts:
 - [`src/frontend/features/editor/RawFileView.tsx`](../features/editor/RawFileView.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](../features/editor/RootFileView.tsx.md)
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../features/editor/TextDocumentEditor.tsx.md)
-- [`src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx`](../features/editor/canvas/CanvasDocumentEditor.tsx.md)
-- [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](../features/editor/canvas/FileCanvasEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`](../features/editor/canvas/attachments/CanvasAddMenu.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/CanvasFrameView.tsx`](../features/editor/canvas/attachments/CanvasFrameView.tsx.md)
 - [`src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts`](../features/editor/canvas/attachments/useCanvasAttachments.ts.md)
@@ -58,7 +55,11 @@ Facts:
 - [`src/frontend/features/editor/snapViews.tsx`](../features/editor/snapViews.tsx.md)
 - [`src/frontend/features/editor/useWorkbenchEditor.ts`](../features/editor/useWorkbenchEditor.ts.md)
 - [`src/frontend/features/factory/FactoryBoard.tsx`](../features/factory/FactoryBoard.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryDocs.tsx`](../features/factory/panel/FactoryDocs.tsx.md)
+- [`src/frontend/features/factory/panel/brainstormOverview.ts`](../features/factory/panel/brainstormOverview.ts.md)
+- [`src/frontend/features/factory/panel/mapAgentView.ts`](../features/factory/panel/mapAgentView.ts.md)
 - [`src/frontend/features/factory/panel/setup/FactorySetupDialog.tsx`](../features/factory/panel/setup/FactorySetupDialog.tsx.md)
+- [`src/frontend/features/factory/useFactoryRepos.ts`](../features/factory/useFactoryRepos.ts.md)
 - [`src/frontend/features/latex/LatexBuildStatus.tsx`](../features/latex/LatexBuildStatus.tsx.md)
 - [`src/frontend/features/latex/LatexRootPicker.tsx`](../features/latex/LatexRootPicker.tsx.md)
 - [`src/frontend/features/latex/present/presentParams.ts`](../features/latex/present/presentParams.ts.md)
@@ -122,17 +123,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`baseName`](#interface-baseName) | function | ×53 | ×81 |  | `src/frontend/lib/paths.ts:3-6` |
+| [`baseName`](#interface-baseName) | function | ×51 | ×80 |  | `src/frontend/lib/paths.ts:3-6` |
 | [`isInside`](#interface-isInside) | function | ×17 | ×27 | Whether `path` is `root` or below it. | `src/frontend/lib/paths.ts:75-78` |
-| [`dirName`](#interface-dirName) | function | ×13 | ×20 | Everything before the last slash, "" when there is none. | `src/frontend/lib/paths.ts:9-12` |
+| [`dirName`](#interface-dirName) | function | ×14 | ×21 | Everything before the last slash, "" when there is none. | `src/frontend/lib/paths.ts:9-12` |
 | [`kindOf`](#interface-kindOf) | function | ×13 | ×17 |  | `src/frontend/lib/paths.ts:50-56` |
 | [`shortPath`](#interface-shortPath) | function | ×11 | ×19 |  | `src/frontend/lib/paths.ts:14-16` |
 | [`relativeIn`](#interface-relativeIn) | function | ×9 | ×13 | Unchanged when `path` is not below `base`. | `src/frontend/lib/paths.ts:81-84` |
 | [`isDiskPath`](#interface-isDiskPath) | constant | ×8 | ×12 | A relative path like `project/notes.md` is a stored key, not a file on disk. | `src/frontend/lib/paths.ts:64` |
 | [`appPath`](#interface-appPath) | function | ×7 | ×10 | `path` under the base path the app is served at, for `public/` files and hand-opened URLs, which Next does not prefix. | `src/frontend/lib/paths.ts:29-31` |
 | [`extOf`](#interface-extOf) | function | ×7 | ×7 | Lowercase extension without the dot, "" for none, also for dotfiles like `.env`. | `src/frontend/lib/paths.ts:44-48` |
+| [`trimSlash`](#interface-trimSlash) | function | ×7 | ×13 | Drops trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:70-72` |
 | [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×6 | ×7 | Natural, case-insensitive order: "file2" before "file10". | `src/frontend/lib/paths.ts:67` |
-| [`trimSlash`](#interface-trimSlash) | function | ×5 | ×10 | Drops trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:70-72` |
 | [`abbreviatePath`](#interface-abbreviatePath) | function | ×2 | ×4 | E.g. `~/git/.../feat`; paths with fewer than three directories stay whole. | `src/frontend/lib/paths.ts:19-23` |
 | [`isNotebookPath`](#interface-isNotebookPath) | function | ×2 | ×2 | Whether the notebook editor opens `path`: an absolute `.ipynb`, as kernels and saves need the host path. | `src/frontend/lib/paths.ts:59-61` |
 | [`isPreview`](#interface-isPreview) | constant | ×2 | ×2 | Only a factory preview is served under a base path. | `src/frontend/lib/paths.ts:26` |
@@ -142,7 +143,7 @@ Facts:
 
 <a id="interface-baseName"></a>
 
-**`baseName`** · `src/frontend/lib/paths.ts:3-6` · function · ×53 files · ×81 uses
+**`baseName`** · `src/frontend/lib/paths.ts:3-6` · function · ×51 files · ×80 uses
 
 ```ts
 export function baseName(path: string): string
@@ -160,7 +161,7 @@ Whether `path` is `root` or below it.
 
 <a id="interface-dirName"></a>
 
-**`dirName`** · `src/frontend/lib/paths.ts:9-12` · function · ×13 files · ×20 uses
+**`dirName`** · `src/frontend/lib/paths.ts:9-12` · function · ×14 files · ×21 uses
 
 ```ts
 export function dirName(path: string): string
@@ -224,6 +225,16 @@ export function extOf(path: string): string
 
 Lowercase extension without the dot, "" for none, also for dotfiles like `.env`.
 
+<a id="interface-trimSlash"></a>
+
+**`trimSlash`** · `src/frontend/lib/paths.ts:70-72` · function · ×7 files · ×13 uses
+
+```ts
+export function trimSlash(path: string): string
+```
+
+Drops trailing slashes, the root `/` stays.
+
 <a id="interface-PATH_COLLATOR"></a>
 
 **`PATH_COLLATOR`** · `src/frontend/lib/paths.ts:67` · constant · ×6 files · ×7 uses
@@ -233,16 +244,6 @@ export const PATH_COLLATOR
 ```
 
 Natural, case-insensitive order: "file2" before "file10".
-
-<a id="interface-trimSlash"></a>
-
-**`trimSlash`** · `src/frontend/lib/paths.ts:70-72` · function · ×5 files · ×10 uses
-
-```ts
-export function trimSlash(path: string): string
-```
-
-Drops trailing slashes, the root `/` stays.
 
 <a id="interface-abbreviatePath"></a>
 

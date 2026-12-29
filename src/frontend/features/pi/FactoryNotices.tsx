@@ -3,17 +3,13 @@
 "use client"
 
 import { Disclosure } from "@/components/ui/Disclosure"
-import { isRecord } from "@/lib/utils"
 import { factoryCard } from "./factoryCard"
 import { FactoryEvent } from "./factoryView"
 import { registerMessageRenderer, textOf } from "./renderers"
 
 registerMessageRenderer("factory-notice", (message, next) => {
   const card = factoryCard(message.details)
-  if (card) {
-    const key = isRecord(message.details) && typeof message.details.key === "string" ? message.details.key : undefined
-    return <FactoryEvent card={card} text={textOf(message.content)} noticeKey={key} />
-  }
+  if (card) return <FactoryEvent card={card} text={textOf(message.content)} />
   if (typeof message.content !== "string" || !message.content.trim()) return next()
   const [first, ...rest] = message.content.trim().split("\n")
   const title = first.replace(/^factory:\s*/, "")

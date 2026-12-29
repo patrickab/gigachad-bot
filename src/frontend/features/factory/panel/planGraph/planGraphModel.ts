@@ -30,7 +30,7 @@ const NOT_STARTED_STATES: ReadonlySet<WorkState> = new Set<WorkState>(["draft", 
 
 /** A parent comes before its children, siblings keep the order of `work.nodes`, ended plans come last. */
 export function visibleGraph(work: WorkGraph, view: GraphView): VisibleGraph {
-  const childrenByParent = groupBy(work.nodes, (node) => node.parent)
+  const childrenByParent = Map.groupBy(work.nodes, (node) => node.parent)
   const shownPlans = (childrenByParent.get(null) ?? []).filter((plan) => view.shownPlanIds.has(plan.id))
   const parkedPlans = shownPlans.filter(isParked)
   const drawablePlans = view.areParkedShown ? shownPlans : shownPlans.filter((plan) => !isParked(plan))
@@ -112,7 +112,7 @@ function connectionsBetween(cards: readonly GraphCard[], work: WorkGraph): Graph
     return [{ source, target, fulfilled, isMoving: nodeById.get(id)?.state === "running", isBetweenCards }]
   }))
 
-  const linksByConnection = groupBy(links, ({ source, target }) => connectionId(source, target))
+  const linksByConnection = Map.groupBy(links, ({ source, target }) => connectionId(source, target))
   const connections = [...linksByConnection].map(([id, sameEnds]): GraphConnection => {
     const [{ source, target }] = sameEnds
     // The cards' own link tells more of them than the links of what they hide
@@ -124,7 +124,7 @@ function connectionsBetween(cards: readonly GraphCard[], work: WorkGraph): Graph
     }
   })
   const repeatedIds = new Set(connections.flatMap((connection) => connectionIdsAround(connection, cardById)))
-  const connectionsByTarget = groupBy(connections.filter(({ id }) => !repeatedIds.has(id)), ({ target }) => target)
+  const connectionsByTarget = Map.groupBy(connections.filter(({ id }) => !repeatedIds.has(id)), ({ target }) => target)
   return cards.flatMap(({ id }) => connectionsByTarget.get(id) ?? [])
 }
 
@@ -146,8 +146,8 @@ export function chainOf(graph: VisibleGraph, id: string): GraphChain {
   if (!cardById.has(id)) return { cardIds: new Set(), connectionIds: new Set() }
 
   const ends = graph.connections.map((connection) => ({ connection, ...partingPaths(connection, cardById) }))
-  const entering = groupBy(ends.flatMap(({ connection, targetPath }) => targetPath.map((card) => ({ card, connection }))), ({ card }) => card.id)
-  const leaving = groupBy(ends.flatMap(({ connection, sourcePath }) => sourcePath.map((card) => ({ card, connection }))), ({ card }) => card.id)
+  const entering = Map.groupBy(ends.flatMap(({ connection, targetPath }) => targetPath.map((card) => ({ card, connection }))), ({ card }) => card.id)
+  const leaving = Map.groupBy(ends.flatMap(({ connection, sourcePath }) => sourcePath.map((card) => ({ card, connection }))), ({ card }) => card.id)
   const connectionsInto = (cardId: string) => (entering.get(cardId) ?? []).map(({ connection }) => connection)
   const connectionsFrom = (cardId: string) => (leaving.get(cardId) ?? []).map(({ connection }) => connection)
   const dependencyIds = reachableFrom(id, (cardId) => connectionsInto(cardId).map(({ source }) => source))
@@ -263,8 +263,8 @@ export function nodeFacts(
 ): ReadonlyMap<string, NodeFacts> {
   const nodeById = new Map(work.nodes.map((node) => [node.id, node]))
   const graphNodeById = new Map(graphNodes.map((node) => [node.id, node]))
-  const agentNodesByHolder = groupBy(graphNodes.filter((node) => node.kind === "agent"), (node) => agentHolderId(node, nodeById))
-  const childrenByParent = groupBy(work.nodes, (node) => node.parent)
+  const agentNodesByHolder = Map.groupBy(graphNodes.filter((node) => node.kind === "agent"), (node) => agentHolderId(node, nodeById))
+  const childrenByParent = Map.groupBy(work.nodes, (node) => node.parent)
   const factsById = new Map<string, NodeFacts>()
 
   const addFacts = (node: WorkNode): NodeFacts => {
@@ -330,7 +330,7 @@ function workAgents(agentNodes: readonly BrainstormGraphNode[]): WorkAgent[] {
 }
 
 function rolesOf(agentNodes: readonly BrainstormGraphNode[]): Map<AgentType, number> {
-  const nodesByRole = groupBy(agentNodes.flatMap(({ agent }) => agent ? [agent] : []), ({ role }) => role)
+  const nodesByRole = Map.groupBy(agentNodes.flatMap(({ agent }) => agent ? [agent] : []), ({ role }) => role)
   return new Map([...nodesByRole].map(([role, agents]) => [role, agents.length]))
 }
 
@@ -531,24 +531,13 @@ function countedTone(plan: WorkNode, factsById: ReadonlyMap<string, NodeFacts>):
 /** Counts each shown plan that is neither ended nor parked once, by what it needs most. */
 export function planCounts(work: WorkGraph, shownPlanIds: ReadonlySet<string>, factsById = NO_FACTS): PlanCount[] {
   const plans = work.nodes.filter((node) => node.kind === "plan" && shownPlanIds.has(node.id) && !isParked(node))
-  const plansByTone = groupBy(plans, (plan) => countedTone(plan, factsById))
+  const plansByTone = Map.groupBy(plans, (plan) => countedTone(plan, factsById))
   return COUNTED_TONES
     .map(({ tone, label, pluralLabel = label }) => {
       const planIds = (plansByTone.get(tone) ?? []).map((plan) => plan.id)
       return { tone, label: planIds.length === 1 ? label : pluralLabel, planIds }
     })
     .filter(({ planIds }) => planIds.length > 0)
-}
-
-function groupBy<Value, Key>(values: readonly Value[], keyOf: (value: Value) => Key): Map<Key, Value[]> {
-  const groups = new Map<Key, Value[]>()
-  for (const value of values) {
-    const key = keyOf(value)
-    const group = groups.get(key)
-    if (group) group.push(value)
-    else groups.set(key, [value])
-  }
-  return groups
 }
 
 /** `startId` and every id reached from it over `nextIds`. */

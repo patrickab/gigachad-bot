@@ -1,3 +1,4 @@
+// What useBranchDiff reads, keeps and drops as its revision, its read and its answers change; the read is faked.
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { renderHook, waitFor } from "@testing-library/react"
 import type { BranchChanges } from "@/lib/domain/files"
@@ -95,9 +96,9 @@ function renderDiff(isEnabled = true) {
 
 /** A read that answers when told to. */
 function pendingRead() {
-  let answer: (answered: BranchChanges) => void = () => {}
-  read.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
-  return (answered: BranchChanges) => answer(answered)
+  const { promise, resolve } = Promise.withResolvers<BranchChanges>()
+  read.mockReturnValueOnce(promise)
+  return resolve
 }
 
 describe("useBranchDiff", () => {
@@ -151,14 +152,14 @@ describe("useBranchDiff", () => {
 
   it("drops the files of the former diff when another one is read, also when that fails", async () => {
     read.mockResolvedValueOnce(diff(MODIFIED))
-    let fail: (reason: Error) => void = () => {}
-    const other = () => new Promise<BranchChanges>((_, reject) => { fail = reject })
+    const otherRead = Promise.withResolvers<BranchChanges>()
+    const other = () => otherRead.promise
     const hook = renderHook((props) => useBranchDiff(props.read, 0, true), { initialProps: { read: read as () => Promise<BranchChanges> } })
     await waitFor(() => expect(hook.result.current.files).toHaveLength(1))
 
     hook.rerender({ read: other })
     expect(hook.result.current.files).toBeUndefined()
-    fail(new Error("the start commit is gone"))
+    otherRead.reject(new Error("the start commit is gone"))
     await waitFor(() => expect(hook.result.current).toEqual({ files: [], error: "the start commit is gone" }))
   })
 

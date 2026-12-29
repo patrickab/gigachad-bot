@@ -1,6 +1,7 @@
 // A workspace thread's Preview panel and "open as app" (`useThreadPreview.tsx`) over a faked thread workspace API.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { openWorkspace } from "@/__tests__/threadFixtures"
 import type { ThreadWorkspaceState, WorkspacePreview } from "@/lib/domain/threads"
 
 const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), selectThreadPreview: vi.fn(), keepThreadPreview: vi.fn(), stopThreadPreview: vi.fn() }))
@@ -16,10 +17,7 @@ import { KEEP_ALIVE_MS } from "../useWorkspacePreview"
 
 const PREVIEW_URL = "http://preview.test/app"
 
-const OPEN_WORKSPACE: NonNullable<ThreadWorkspaceState["workspace"]> = {
-  id: "workspace-1", title: "Work", repo: "/git/repo", branch: "work", target: "master", path: "/git/worktrees/repo/work",
-  state: "open", behind: 0, conflict: null, last_land: null, review: null, review_rounds: [], follow_up: null, has_uncommitted_changes: false, has_unmerged_work: false,
-}
+const OPEN_WORKSPACE = openWorkspace()
 
 function preview(overrides: Partial<WorkspacePreview> = {}): WorkspacePreview {
   return { state: "ready", url: PREVIEW_URL, agent_url: "http://127.0.0.1:8150", error: null, app: false, ...overrides }
@@ -68,18 +66,13 @@ async function previewButton() {
 const renderThreadTab = (isActive = true) => render(threadTab(isActive))
 
 beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
   threadCount += 1
   threadId = `thread-${threadCount}`
   agentPage = "about:blank"
   readPage.mockResolvedValue(null)
 })
 
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-  vi.unstubAllGlobals()
-})
+afterEach(() => { vi.clearAllMocks() })
 
 describe("useThreadPreview", () => {
   it.each(["http://127.0.0.1:8150", "http://localhost:8150"])("opens the page the agent has open at %s, again on each click", async (origin) => {
@@ -142,8 +135,8 @@ describe("useThreadPreview", () => {
     agentPage = "http://127.0.0.1:8150/app/notes"
     const running = { workspace: OPEN_WORKSPACE, preview: preview() }
     answer(running)
-    let answerStop = (_state: ThreadWorkspaceState) => {}
-    api.stopThreadPreview.mockReturnValue(new Promise((resolve) => { answerStop = resolve }))
+    const { promise: stopAnswer, resolve: answerStop } = Promise.withResolvers<ThreadWorkspaceState>()
+    api.stopThreadPreview.mockReturnValue(stopAnswer)
     renderThreadTab()
     await screen.findByTitle("Workspace preview")
     fireEvent.click(screen.getByRole("button", { name: "Close Preview" }))

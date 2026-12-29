@@ -37,10 +37,10 @@ Facts:
 
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../../contexts/UndoDeleteContext.tsx.md)
 - [`src/frontend/features/memory/memoryUtils.ts`](memoryUtils.ts.md)
-- [`src/frontend/features/memory/snapMemoryView.tsx`](snapMemoryView.tsx.md)
 - [`src/frontend/hooks/useIsMounted.ts`](../../hooks/useIsMounted.ts.md)
 - [`src/frontend/hooks/usePolling.ts`](../../hooks/usePolling.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../../hooks/useStore.ts.md)
+- [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/memory.ts`](../../lib/domain/memory.ts.md)
 - [`src/frontend/lib/store.ts`](../../lib/store.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -54,7 +54,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`MemoryPage`](#interface-MemoryPage) | interface | ×1 | ×1 |  | `src/frontend/features/memory/useMemoryLibrary.ts:21-24` |
-| [`useMemoryLibrary`](#interface-useMemoryLibrary) | function | ×1 | ×3 | The page of `topic`, or the topic tree for null, with hand edits. A component keeps one topic for its life. | `src/frontend/features/memory/useMemoryLibrary.ts:40-145` |
+| [`useMemoryLibrary`](#interface-useMemoryLibrary) | function | ×1 | ×3 | The page of `topic`, or the topic tree for null, with hand edits. A component keeps one topic for its life. | `src/frontend/features/memory/useMemoryLibrary.ts:40-144` |
 | [`WINDOW_EDIT_REASON`](#interface-WINDOW_EDIT_REASON) | constant | ×0 | ×0 |  | `src/frontend/features/memory/useMemoryLibrary.ts:15` |
 | [`writeError`](#interface-writeError) | constant | ×0 | ×0 | Outlives the page: leaving a topic is what commits an edit in it | `src/frontend/features/memory/useMemoryLibrary.ts:32` |
 
@@ -68,10 +68,10 @@ export interface MemoryPage
 
 <a id="interface-useMemoryLibrary"></a>
 
-**`useMemoryLibrary`** · `src/frontend/features/memory/useMemoryLibrary.ts:40-145` · function · ×1 files · ×3 uses
+**`useMemoryLibrary`** · `src/frontend/features/memory/useMemoryLibrary.ts:40-144` · function · ×1 files · ×3 uses
 
 ```ts
-export function useMemoryLibrary(source: MemoryStoreSource, topic: string | null, isShown: boolean)
+export function useMemoryLibrary(topic: string | null, isShown: boolean)
 ```
 
 The page of `topic`, or the topic tree for null, with hand edits. A component keeps one topic for its life.

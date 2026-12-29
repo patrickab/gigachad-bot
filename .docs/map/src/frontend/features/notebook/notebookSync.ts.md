@@ -33,6 +33,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/lib/domain/canvasDocument.ts`](../../lib/domain/canvasDocument.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -46,29 +47,29 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SharedNotebookLike`](#interface-SharedNotebookLike) | interface | ×4 | ×13 | The part of a `@jupyter/ydoc` `YNotebook` the app uses. | `src/frontend/features/notebook/notebookSync.ts:42-61` |
-| [`notebookOf`](#interface-notebookOf) | function | ×3 | ×3 |  | `src/frontend/features/notebook/notebookSync.ts:496-498` |
-| [`NotebookCellContent`](#interface-NotebookCellContent) | interface | ×1 | ×2 | One nbformat cell. `source` and the text of outputs are one string or the file's list of lines. | `src/frontend/features/notebook/notebookSync.ts:9-18` |
-| [`NotebookContent`](#interface-NotebookContent) | interface | ×1 | ×3 |  | `src/frontend/features/notebook/notebookSync.ts:20-25` |
-| [`applyIncomingNotebook`](#interface-applyIncomingNotebook) | function | ×1 | ×2 | Merge the stored notebook `incoming` into `model`, whose last stored notebook was `base`. | `src/frontend/features/notebook/notebookSync.ts:492-494` |
-| [`applyNotebookOps`](#interface-applyNotebookOps) | function | ×1 | ×1 | Apply `ops` to `model`, outside the undo stack. | `src/frontend/features/notebook/notebookSync.ts:458-489` |
-| [`diffMatchedNotebooks`](#interface-diffMatchedNotebooks) | function | ×1 | ×1 | The changes that merge the stored notebook `incoming` into the editor's `current`, both descended from `base`. | `src/frontend/features/notebook/notebookSync.ts:343-426` |
-| [`normalizeNotebook`](#interface-normalizeNotebook) | function | ×1 | ×3 | A text of `content` for comparisons, equal for notebooks that hold the same data. | `src/frontend/features/notebook/notebookSync.ts:265-267` |
-| [`parseNotebook`](#interface-parseNotebook) | function | ×1 | ×1 | Blank text is an empty notebook, anything else that is not a notebook throws. | `src/frontend/features/notebook/notebookSync.ts:112-121` |
-| [`rejoinNotebook`](#interface-rejoinNotebook) | function | ×1 | ×1 | A copy of the notebook with `source` and text outputs as strings. | `src/frontend/features/notebook/notebookSync.ts:140-148` |
-| [`serializeNotebook`](#interface-serializeNotebook) | function | ×1 | ×1 | The file text of `content` in the format Jupyter writes. What equals `original`, the notebook as last stored, keeps its… | `src/frontend/features/notebook/notebookSync.ts:253-262` |
-| [`CellKeys`](#interface-CellKeys) | interface | ×0 | ×0 | A key per cell of each notebook, unique within it: cells with the same key are the same cell. | `src/frontend/features/notebook/notebookSync.ts:317-321` |
-| [`JsonObject`](#interface-JsonObject) | type | ×0 | ×0 |  | `src/frontend/features/notebook/notebookSync.ts:6` |
-| [`JsonValue`](#interface-JsonValue) | type | ×0 | ×0 |  | `src/frontend/features/notebook/notebookSync.ts:5` |
-| [`NotebookOp`](#interface-NotebookOp) | type | ×0 | ×0 | One change to a live notebook. In a list each `index` holds once the ops before it are applied, those of the structure… | `src/frontend/features/notebook/notebookSync.ts:64-72` |
-| [`SharedCellLike`](#interface-SharedCellLike) | interface | ×0 | ×0 | The part of a `@jupyter/ydoc` cell the app uses. | `src/frontend/features/notebook/notebookSync.ts:28-39` |
-| [`diffNotebook`](#interface-diffNotebook) | function | ×0 | ×0 | `diffMatchedNotebooks` with the cells matched by id, or by position when one of the notebooks lacks unique ids. | `src/frontend/features/notebook/notebookSync.ts:324-334` |
-| [`setCellSource`](#interface-setCellSource) | function | ×0 | ×0 | Replace the text of `cell`, touching only the span that differs so a cursor elsewhere in the cell stays put. | `src/frontend/features/notebook/notebookSync.ts:429-450` |
-| [`splitLines`](#interface-splitLines) | function | ×0 | ×0 |  | `src/frontend/features/notebook/notebookSync.ts:102-104` |
+| [`SharedNotebookLike`](#interface-SharedNotebookLike) | interface | ×4 | ×13 | The part of a `@jupyter/ydoc` `YNotebook` the app uses. | `src/frontend/features/notebook/notebookSync.ts:43-62` |
+| [`notebookOf`](#interface-notebookOf) | function | ×3 | ×3 |  | `src/frontend/features/notebook/notebookSync.ts:476-478` |
+| [`NotebookCellContent`](#interface-NotebookCellContent) | interface | ×1 | ×2 | One nbformat cell. `source` and the text of outputs are one string or the file's list of lines. | `src/frontend/features/notebook/notebookSync.ts:10-19` |
+| [`NotebookContent`](#interface-NotebookContent) | interface | ×1 | ×3 |  | `src/frontend/features/notebook/notebookSync.ts:21-26` |
+| [`applyIncomingNotebook`](#interface-applyIncomingNotebook) | function | ×1 | ×2 | Merge the stored notebook `incoming` into `model`, whose last stored notebook was `base`. | `src/frontend/features/notebook/notebookSync.ts:472-474` |
+| [`applyNotebookOps`](#interface-applyNotebookOps) | function | ×1 | ×1 | Apply `ops` to `model`, outside the undo stack. | `src/frontend/features/notebook/notebookSync.ts:438-469` |
+| [`diffMatchedNotebooks`](#interface-diffMatchedNotebooks) | function | ×1 | ×1 | The changes that merge the stored notebook `incoming` into the editor's `current`, both descended from `base`. | `src/frontend/features/notebook/notebookSync.ts:323-406` |
+| [`normalizeNotebook`](#interface-normalizeNotebook) | function | ×1 | ×3 | A text of `content` for comparisons, equal for notebooks that hold the same data. | `src/frontend/features/notebook/notebookSync.ts:245-247` |
+| [`parseNotebook`](#interface-parseNotebook) | function | ×1 | ×1 | Blank text is an empty notebook, anything else that is not a notebook throws. | `src/frontend/features/notebook/notebookSync.ts:92-101` |
+| [`rejoinNotebook`](#interface-rejoinNotebook) | function | ×1 | ×1 | A copy of the notebook with `source` and text outputs as strings. | `src/frontend/features/notebook/notebookSync.ts:120-128` |
+| [`serializeNotebook`](#interface-serializeNotebook) | function | ×1 | ×1 | The file text of `content` in the format Jupyter writes. What equals `original`, the notebook as last stored, keeps its… | `src/frontend/features/notebook/notebookSync.ts:233-242` |
+| [`CellKeys`](#interface-CellKeys) | interface | ×0 | ×0 | A key per cell of each notebook, unique within it: cells with the same key are the same cell. | `src/frontend/features/notebook/notebookSync.ts:297-301` |
+| [`JsonObject`](#interface-JsonObject) | type | ×0 | ×0 |  | `src/frontend/features/notebook/notebookSync.ts:7` |
+| [`JsonValue`](#interface-JsonValue) | type | ×0 | ×0 |  | `src/frontend/features/notebook/notebookSync.ts:6` |
+| [`NotebookOp`](#interface-NotebookOp) | type | ×0 | ×0 | One change to a live notebook. In a list each `index` holds once the ops before it are applied, those of the structure… | `src/frontend/features/notebook/notebookSync.ts:65-73` |
+| [`SharedCellLike`](#interface-SharedCellLike) | interface | ×0 | ×0 | The part of a `@jupyter/ydoc` cell the app uses. | `src/frontend/features/notebook/notebookSync.ts:29-40` |
+| [`diffNotebook`](#interface-diffNotebook) | function | ×0 | ×0 | `diffMatchedNotebooks` with the cells matched by id, or by position when one of the notebooks lacks unique ids. | `src/frontend/features/notebook/notebookSync.ts:304-314` |
+| [`setCellSource`](#interface-setCellSource) | function | ×0 | ×0 | Replace the text of `cell`, touching only the span that differs so a cursor elsewhere in the cell stays put. | `src/frontend/features/notebook/notebookSync.ts:409-430` |
+| [`splitLines`](#interface-splitLines) | function | ×0 | ×0 |  | `src/frontend/features/notebook/notebookSync.ts:82-84` |
 
 <a id="interface-SharedNotebookLike"></a>
 
-**`SharedNotebookLike`** · `src/frontend/features/notebook/notebookSync.ts:42-61` · interface · ×4 files · ×13 uses
+**`SharedNotebookLike`** · `src/frontend/features/notebook/notebookSync.ts:43-62` · interface · ×4 files · ×13 uses
 
 ```ts
 export interface SharedNotebookLike
@@ -78,7 +79,7 @@ The part of a `@jupyter/ydoc` `YNotebook` the app uses.
 
 <a id="interface-notebookOf"></a>
 
-**`notebookOf`** · `src/frontend/features/notebook/notebookSync.ts:496-498` · function · ×3 files · ×3 uses
+**`notebookOf`** · `src/frontend/features/notebook/notebookSync.ts:476-478` · function · ×3 files · ×3 uses
 
 ```ts
 export function notebookOf(model: SharedNotebookLike): NotebookContent
@@ -86,7 +87,7 @@ export function notebookOf(model: SharedNotebookLike): NotebookContent
 
 <a id="interface-NotebookCellContent"></a>
 
-**`NotebookCellContent`** · `src/frontend/features/notebook/notebookSync.ts:9-18` · interface · ×1 files · ×2 uses
+**`NotebookCellContent`** · `src/frontend/features/notebook/notebookSync.ts:10-19` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface NotebookCellContent
@@ -96,7 +97,7 @@ One nbformat cell. `source` and the text of outputs are one string or the file's
 
 <a id="interface-NotebookContent"></a>
 
-**`NotebookContent`** · `src/frontend/features/notebook/notebookSync.ts:20-25` · interface · ×1 files · ×3 uses
+**`NotebookContent`** · `src/frontend/features/notebook/notebookSync.ts:21-26` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface NotebookContent
@@ -104,7 +105,7 @@ export interface NotebookContent
 
 <a id="interface-applyIncomingNotebook"></a>
 
-**`applyIncomingNotebook`** · `src/frontend/features/notebook/notebookSync.ts:492-494` · function · ×1 files · ×2 uses
+**`applyIncomingNotebook`** · `src/frontend/features/notebook/notebookSync.ts:472-474` · function · ×1 files · ×2 uses
 
 ```ts
 export function applyIncomingNotebook(model: SharedNotebookLike, base: NotebookContent, incoming: NotebookContent): void
@@ -114,7 +115,7 @@ Merge the stored notebook `incoming` into `model`, whose last stored notebook wa
 
 <a id="interface-applyNotebookOps"></a>
 
-**`applyNotebookOps`** · `src/frontend/features/notebook/notebookSync.ts:458-489` · function · ×1 files · ×1 uses
+**`applyNotebookOps`** · `src/frontend/features/notebook/notebookSync.ts:438-469` · function · ×1 files · ×1 uses
 
 ```ts
 export function applyNotebookOps(model: SharedNotebookLike, ops: readonly NotebookOp[]): void
@@ -124,7 +125,7 @@ Apply `ops` to `model`, outside the undo stack.
 
 <a id="interface-diffMatchedNotebooks"></a>
 
-**`diffMatchedNotebooks`** · `src/frontend/features/notebook/notebookSync.ts:343-426` · function · ×1 files · ×1 uses
+**`diffMatchedNotebooks`** · `src/frontend/features/notebook/notebookSync.ts:323-406` · function · ×1 files · ×1 uses
 
 ```ts
 export function diffMatchedNotebooks(base: NotebookContent, current: NotebookContent, incoming: NotebookContent, keys: CellKeys): NotebookOp[]
@@ -138,7 +139,7 @@ A value both sides changed takes the one of `incoming`. Exceptions:
 
 <a id="interface-normalizeNotebook"></a>
 
-**`normalizeNotebook`** · `src/frontend/features/notebook/notebookSync.ts:265-267` · function · ×1 files · ×3 uses
+**`normalizeNotebook`** · `src/frontend/features/notebook/notebookSync.ts:245-247` · function · ×1 files · ×3 uses
 
 ```ts
 export function normalizeNotebook(content: NotebookContent, original?: NotebookContent): string
@@ -148,7 +149,7 @@ A text of `content` for comparisons, equal for notebooks that hold the same data
 
 <a id="interface-parseNotebook"></a>
 
-**`parseNotebook`** · `src/frontend/features/notebook/notebookSync.ts:112-121` · function · ×1 files · ×1 uses
+**`parseNotebook`** · `src/frontend/features/notebook/notebookSync.ts:92-101` · function · ×1 files · ×1 uses
 
 ```ts
 export function parseNotebook(text: string): NotebookContent
@@ -158,7 +159,7 @@ Blank text is an empty notebook, anything else that is not a notebook throws.
 
 <a id="interface-rejoinNotebook"></a>
 
-**`rejoinNotebook`** · `src/frontend/features/notebook/notebookSync.ts:140-148` · function · ×1 files · ×1 uses
+**`rejoinNotebook`** · `src/frontend/features/notebook/notebookSync.ts:120-128` · function · ×1 files · ×1 uses
 
 ```ts
 export function rejoinNotebook(content: NotebookContent): NotebookContent
@@ -168,7 +169,7 @@ A copy of the notebook with `source` and text outputs as strings.
 
 <a id="interface-serializeNotebook"></a>
 
-**`serializeNotebook`** · `src/frontend/features/notebook/notebookSync.ts:253-262` · function · ×1 files · ×1 uses
+**`serializeNotebook`** · `src/frontend/features/notebook/notebookSync.ts:233-242` · function · ×1 files · ×1 uses
 
 ```ts
 export function serializeNotebook(content: NotebookContent, original?: NotebookContent): string
@@ -179,7 +180,7 @@ so an unedited notebook round trips byte for byte.
 
 <a id="interface-CellKeys"></a>
 
-**`CellKeys`** · `src/frontend/features/notebook/notebookSync.ts:317-321` · interface · ×0 files · ×0 uses
+**`CellKeys`** · `src/frontend/features/notebook/notebookSync.ts:297-301` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CellKeys
@@ -189,7 +190,7 @@ A key per cell of each notebook, unique within it: cells with the same key are t
 
 <a id="interface-JsonObject"></a>
 
-**`JsonObject`** · `src/frontend/features/notebook/notebookSync.ts:6` · type · ×0 files · ×0 uses
+**`JsonObject`** · `src/frontend/features/notebook/notebookSync.ts:7` · type · ×0 files · ×0 uses
 
 ```ts
 export type JsonObject
@@ -197,7 +198,7 @@ export type JsonObject
 
 <a id="interface-JsonValue"></a>
 
-**`JsonValue`** · `src/frontend/features/notebook/notebookSync.ts:5` · type · ×0 files · ×0 uses
+**`JsonValue`** · `src/frontend/features/notebook/notebookSync.ts:6` · type · ×0 files · ×0 uses
 
 ```ts
 export type JsonValue
@@ -205,7 +206,7 @@ export type JsonValue
 
 <a id="interface-NotebookOp"></a>
 
-**`NotebookOp`** · `src/frontend/features/notebook/notebookSync.ts:64-72` · type · ×0 files · ×0 uses
+**`NotebookOp`** · `src/frontend/features/notebook/notebookSync.ts:65-73` · type · ×0 files · ×0 uses
 
 ```ts
 export type NotebookOp
@@ -215,7 +216,7 @@ One change to a live notebook. In a list each `index` holds once the ops before 
 
 <a id="interface-SharedCellLike"></a>
 
-**`SharedCellLike`** · `src/frontend/features/notebook/notebookSync.ts:28-39` · interface · ×0 files · ×0 uses
+**`SharedCellLike`** · `src/frontend/features/notebook/notebookSync.ts:29-40` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface SharedCellLike
@@ -225,7 +226,7 @@ The part of a `@jupyter/ydoc` cell the app uses.
 
 <a id="interface-diffNotebook"></a>
 
-**`diffNotebook`** · `src/frontend/features/notebook/notebookSync.ts:324-334` · function · ×0 files · ×0 uses
+**`diffNotebook`** · `src/frontend/features/notebook/notebookSync.ts:304-314` · function · ×0 files · ×0 uses
 
 ```ts
 export function diffNotebook(base: NotebookContent, current: NotebookContent, incoming: NotebookContent): NotebookOp[]
@@ -235,7 +236,7 @@ export function diffNotebook(base: NotebookContent, current: NotebookContent, in
 
 <a id="interface-setCellSource"></a>
 
-**`setCellSource`** · `src/frontend/features/notebook/notebookSync.ts:429-450` · function · ×0 files · ×0 uses
+**`setCellSource`** · `src/frontend/features/notebook/notebookSync.ts:409-430` · function · ×0 files · ×0 uses
 
 ```ts
 export function setCellSource(cell: Pick<SharedCellLike, "getSource" | "updateSource">, value: string): void
@@ -245,7 +246,7 @@ Replace the text of `cell`, touching only the span that differs so a cursor else
 
 <a id="interface-splitLines"></a>
 
-**`splitLines`** · `src/frontend/features/notebook/notebookSync.ts:102-104` · function · ×0 files · ×0 uses
+**`splitLines`** · `src/frontend/features/notebook/notebookSync.ts:82-84` · function · ×0 files · ×0 uses
 
 ```ts
 export function splitLines(text: string): string[]

@@ -26,6 +26,7 @@ Facts:
 ## Imports
 
 - [`genai-host/src/answer-schemas.ts`](../answer-schemas.ts.md)
+- [`genai-host/src/auth.ts`](../auth.ts.md)
 - [`genai-host/src/json.ts`](../json.ts.md)
 
 ## Imported by
@@ -36,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`handleMemory`](#interface-handleMemory) | function | ×1 | ×1 |  | `genai-host/src/memory/routes.ts:55-65` |
+| [`handleMemory`](#interface-handleMemory) | function | ×1 | ×1 |  | `genai-host/src/memory/routes.ts:56-66` |
 
 <a id="interface-handleMemory"></a>
 
-**`handleMemory`** · `genai-host/src/memory/routes.ts:55-65` · function · ×1 files · ×1 uses
+**`handleMemory`** · `genai-host/src/memory/routes.ts:56-66` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handleMemory(request: Request, url: URL, options: UserMemoryOptions = {}): Promise<Response | undefined>

@@ -70,7 +70,7 @@ Facts:
 | [`nodeFacts`](#interface-nodeFacts) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:260-303` |
 | [`nodeLook`](#interface-nodeLook) | function | ×1 | ×3 | A node's state in words and tone, which the raw `state` does not give. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:445-454` |
 | [`planCounts`](#interface-planCounts) | function | ×1 | ×1 | Counts each shown plan that is neither ended nor parked once, by what it needs most. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:532-541` |
-| [`reachableFrom`](#interface-reachableFrom) | function | ×1 | ×1 | `startId` and every id reached from it over `nextIds`. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:555-560` |
+| [`reachableFrom`](#interface-reachableFrom) | function | ×1 | ×1 | `startId` and every id reached from it over `nextIds`. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:544-549` |
 | [`relationsOf`](#interface-relationsOf) | function | ×1 | ×1 | A node's direct links in both directions, also to plans not shown. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:171-185` |
 | [`roleLabels`](#interface-roleLabels) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:501-502` |
 | [`visibleGraph`](#interface-visibleGraph) | function | ×1 | ×1 | A parent comes before its children, siblings keep the order of `work.nodes`, ended plans come last. | `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:32-57` |
@@ -310,7 +310,7 @@ Counts each shown plan that is neither ended nor parked once, by what it needs m
 
 <a id="interface-reachableFrom"></a>
 
-**`reachableFrom`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:555-560` · function · ×1 files · ×1 uses
+**`reachableFrom`** · `src/frontend/features/factory/panel/planGraph/planGraphModel.ts:544-549` · function · ×1 files · ×1 uses
 
 ```ts
 export function reachableFrom(startId: string, nextIds: (id: string) => string[]): Set<string>

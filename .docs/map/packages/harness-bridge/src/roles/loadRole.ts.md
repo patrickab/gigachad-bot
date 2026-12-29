@@ -8,13 +8,12 @@ Consumes:
 - The role file parser and the layer merge of the places code
 
 Provides:
-- A role with all includes merged: base items first, the nearest defaults, body and handoff winning
+- A role with all includes merged: base items first, the nearest defaults and body winning
 
 Invariants:
 - Name and path are always those of the file asked for, never of a base role
 
 Facts:
-- The handoff type parameter is the caller's claim and is not checked
 - Every role goes through the same flattening, so a role without `include` also drops items it lists twice
 
 ## Directory
@@ -43,7 +42,7 @@ Facts:
 **`loadRole`** · `packages/harness-bridge/src/roles/loadRole.ts:8-11` · function · ×0 files · ×0 uses
 
 ```ts
-export async function loadRole<H = unknown>(path: string): Promise<Role<H>>
+export async function loadRole(path: string): Promise<Role>
 ```
 
 Rejects `RoleError` naming every problem of the first file that is missing or invalid.

@@ -15,7 +15,7 @@ import { useLoaded } from "@/hooks/useLoaded"
 import { fetchBytes, fetchPiFiles, keepLocalFile, localFile, pastePiVideo, type PiFileScope, type TakenBackMessage } from "@/lib/client"
 import type { Attachment } from "@/lib/domain/types"
 import { cancelInteraction, startInteraction } from "@/lib/perf"
-import { describeError } from "@/lib/utils"
+import { blobToDataUrl, describeError, filesOfBase64Images } from "@/lib/utils"
 import { composerAction, piDraftKey, type ComposerAction } from "./composerInput"
 import { useSkillCommands } from "./useSkillCommands"
 import type { ExtensionDialog, ImageContent, PiCommand } from "./types"
@@ -81,12 +81,7 @@ export function imageRefusal(what: string): string {
 
 export async function imageOf(attachment: Attachment): Promise<AttachedImage> {
   const blob = localFile(attachment.url) ?? await fetchBytes(attachment.url)
-  const reader = new FileReader()
-  const { promise, resolve, reject } = Promise.withResolvers<string>()
-  reader.onload = () => resolve(String(reader.result))
-  reader.onerror = () => reject(reader.error)
-  reader.readAsDataURL(blob)
-  const dataUrl = await promise
+  const dataUrl = await blobToDataUrl(blob)
   return { type: "image", data: dataUrl.slice(dataUrl.indexOf(",") + 1), mimeType: attachment.mime, attachment }
 }
 
@@ -124,11 +119,7 @@ export function returnedMessage(action: ComposerAction, attachments: Attachment[
 
 /** The insertion that puts a message taken off the queue back into the composer. */
 export function takenBackMessage(text: string, images: TakenBackMessage["images"]): PiInsertion {
-  const files = images.map(({ mimeType, data }, index) => {
-    const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0))
-    return new File([bytes], `image-${index + 1}.${mimeType.split("/")[1] ?? "png"}`, { type: mimeType })
-  })
-  return { id: Date.now(), text, files }
+  return { id: Date.now(), text, files: filesOfBase64Images(images) }
 }
 
 /** Put `insertion` into the composer of `draftKey` once it is `enabled`, one time per insertion id. */

@@ -1,5 +1,5 @@
 // Setup of every vitest file, also in the node environment: jest-dom matchers, motion settled at once, the data layer on
-// the browser's platform, per-test resets and the jsdom gaps the app needs.
+// the browser's platform, a `localStorage` in memory, per-test resets and the jsdom gaps the app needs.
 import { flushCompileCache } from "node:module"
 import { Socket } from "node:net"
 import { afterAll, afterEach, beforeAll, vi } from "vitest"
@@ -30,6 +30,22 @@ Socket.prototype.connect = function refuseConnection(this: Socket) {
   process.nextTick(() => this.destroy(refusal))
   return this
 }
+
+class MemoryStorage implements Storage {
+  private readonly items = new Map<string, string>()
+  get length() { return this.items.size }
+  key(index: number) { return [...this.items.keys()][index] ?? null }
+  getItem(key: string) { return this.items.get(key) ?? null }
+  setItem(key: string, value: string) { this.items.set(key, String(value)) }
+  removeItem(key: string) { this.items.delete(key) }
+  clear() { this.items.clear() }
+}
+
+// Node's own `localStorage` is undefined without a file to keep it in, and it hides jsdom's
+const testStorage = new MemoryStorage()
+Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value: testStorage })
+// Registered first, so it runs after the unmount and the other resets; a test's stub of the global is not touched
+afterEach(() => testStorage.clear())
 
 // Set up before the test file loads: some build backend URLs while collecting
 configureClient(browserClientPlatform)

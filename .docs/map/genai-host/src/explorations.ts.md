@@ -24,7 +24,9 @@ Facts:
 ## Imports
 
 - [`genai-host/src/answer-schemas.ts`](answer-schemas.ts.md)
+- [`genai-host/src/auth.ts`](auth.ts.md)
 - [`genai-host/src/explainers.ts`](explainers.ts.md)
+- [`genai-host/src/json.ts`](json.ts.md)
 
 ## Imported by
 
@@ -34,11 +36,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`handleExplorations`](#interface-handleExplorations) | function | ×1 | ×1 |  | `genai-host/src/explorations.ts:115-127` |
+| [`handleExplorations`](#interface-handleExplorations) | function | ×1 | ×1 |  | `genai-host/src/explorations.ts:113-125` |
 
 <a id="interface-handleExplorations"></a>
 
-**`handleExplorations`** · `genai-host/src/explorations.ts:115-127` · function · ×1 files · ×1 uses
+**`handleExplorations`** · `genai-host/src/explorations.ts:113-125` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handleExplorations(request: Request, url: URL, options: Options = {}): Promise<Response | undefined>

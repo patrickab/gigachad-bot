@@ -106,13 +106,13 @@ it("shows a failed edit's message as the window's error", async () => {
 
 it("shows why an edit was refused also when its topic was left meanwhile, until dismissed", async () => {
   const { result, unmount } = await openPython()
-  let refuse = (_results: unknown) => {}
-  api.editTopics.mockReturnValueOnce(new Promise((resolve) => { refuse = resolve }))
+  const edited = Promise.withResolvers<unknown>()
+  api.editTopics.mockReturnValueOnce(edited.promise)
   act(() => result.current.update("a1", "uses uv always", "uses uv"))
   unmount()
 
   const next = await openPython()
-  await act(async () => refuse([{ ok: false, code: "conflict", message: "the fact changed meanwhile" }]))
+  await act(async () => edited.resolve([{ ok: false, code: "conflict", message: "the fact changed meanwhile" }]))
   await waitFor(() => expect(next.result.current.error).toContain("the fact changed meanwhile"))
   act(() => next.result.current.dismissError())
   expect(next.result.current.error).toBeNull()
@@ -153,12 +153,12 @@ describe("facts an agent writes meanwhile", () => {
   it("do not take back an edit made while they were read", async () => {
     const { result } = renderHook(() => useMemoryLibrary("coding/python", true))
     await pass(0)
-    let answer = (_topic: ReturnType<typeof read>) => {}
-    api.readTopic.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))
+    const answer = Promise.withResolvers<ReturnType<typeof read>>()
+    api.readTopic.mockImplementationOnce(() => answer.promise)
     await pass(10_000)
     api.editTopics.mockImplementationOnce(() => new Promise(() => {}))
     act(() => result.current.update("a1", "uses uv always", "uses uv"))
-    await act(async () => answer(read(old)))
+    await act(async () => answer.resolve(read(old)))
     expect(shownFacts(result.current.page)).toContain("uses uv always")
   })
 })

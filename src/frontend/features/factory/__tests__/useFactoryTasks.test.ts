@@ -97,15 +97,15 @@ describe("useFactoryTasks", () => {
     const { result } = renderHook(() => useFactoryTasks(repo))
     await waitFor(() => expect(result.current.tasks).toEqual([ended]))
 
-    let finishWaves: (waves: FactoryWave[]) => void = () => {}
+    const wavesRead = Promise.withResolvers<FactoryWave[]>()
     core.listTasks.mockResolvedValue([ended, started])
-    core.listWaves.mockReturnValueOnce(new Promise((resolve) => { finishWaves = resolve }))
+    core.listWaves.mockReturnValueOnce(wavesRead.promise)
     let refreshed: Promise<void> = Promise.resolve()
     await act(async () => { refreshed = result.current.refresh() })
     expect(result.current.tasks).toEqual([ended])
 
     await act(async () => {
-      finishWaves([factoryWave("wave1")])
+      wavesRead.resolve([factoryWave("wave1")])
       await refreshed
     })
     expect(result.current.tasks).toEqual([ended, started])
@@ -162,8 +162,8 @@ describe("useFactoryTasks", () => {
   })
 
   it("answers a refresh asked during a read with a read started after it", async () => {
-    let finishFirst: (tasks: FactoryTask[]) => void = () => {}
-    core.listTasks.mockReturnValueOnce(new Promise((resolve) => { finishFirst = resolve }))
+    const firstRead = Promise.withResolvers<FactoryTask[]>()
+    core.listTasks.mockReturnValueOnce(firstRead.promise)
     const { result } = renderHook(() => useFactoryTasks(repo))
     expect(core.listTasks).toHaveBeenCalledTimes(1)
 
@@ -173,7 +173,7 @@ describe("useFactoryTasks", () => {
     expect(core.listTasks).toHaveBeenCalledTimes(1)
 
     await act(async () => {
-      finishFirst([task("stale001")])
+      firstRead.resolve([task("stale001")])
       await refreshed
     })
     expect(core.listTasks).toHaveBeenCalledTimes(2)
@@ -222,15 +222,15 @@ describe("launchTask", () => {
     await waitFor(() => expect(core.listWaves).toHaveBeenCalledTimes(1))
     await act(async () => {})
 
-    let finishRead: (tasks: FactoryTask[]) => void = () => {}
-    core.listTasks.mockReturnValueOnce(new Promise((resolve) => { finishRead = resolve }))
+    const launchRead = Promise.withResolvers<FactoryTask[]>()
+    core.listTasks.mockReturnValueOnce(launchRead.promise)
     api.callFactory.mockResolvedValueOnce({ tasks: [] })
     let launched: Promise<void> = Promise.resolve()
     await act(async () => { launched = launchTask({ repo, request: "Do it" } as FactoryTaskStart) })
     expect(result.current.launches).toHaveLength(1)
 
     await act(async () => {
-      finishRead([task("launched")])
+      launchRead.resolve([task("launched")])
       await launched
     })
     expect(result.current.tasks.map((one) => one.id)).toEqual(["launched"])
@@ -266,12 +266,12 @@ describe("useOpenedTask", () => {
   it("reads once when the list arrives after the task was opened", async () => {
     const running = task("task0009")
     core.listTasks.mockResolvedValue([running])
-    let answer: (detail: Partial<FactoryTaskDetail>) => void = () => {}
-    core.getTask.mockReturnValue(new Promise((resolve) => { answer = resolve }))
+    const detailRead = Promise.withResolvers<Partial<FactoryTaskDetail>>()
+    core.getTask.mockReturnValue(detailRead.promise)
     const { result } = renderHook(() => ({ list: useFactoryTasks(repo), one: useOpenedTask("task0009") }))
     await waitFor(() => expect(result.current.one.task).toEqual(running))
 
-    await act(async () => answer(detailOf(running, "hello")))
+    await act(async () => detailRead.resolve(detailOf(running, "hello")))
     expect(result.current.one.detail?.lastMessage).toBe("hello")
     expect(core.getTask).toHaveBeenCalledTimes(1)
   })

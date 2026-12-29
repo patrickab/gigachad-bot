@@ -17,15 +17,9 @@ import { AttachImageButton, ImageChips, useRequestImages } from "./requestImages
 import { launchTask } from "./useFactoryTasks"
 import { agentModelOptions, loadFactoryModels, loadRepoSettings, NO_FACTORY_MODELS } from "./FactorySettingsDialog"
 import { FIELD_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "@/components/ui/controlClasses"
-import type { FactoryResolvedSettings, FactoryTaskOverrides, FactoryTier, FactoryTierModels } from "@/lib/domain/factory"
+import type { FactoryResolvedSettings, FactoryTaskOverrides } from "@/lib/domain/factory"
 
 const INHERIT = ""
-
-/** The overrides of a new task: only the chosen models that differ from the repo's `settings`. */
-export function changedOverrides(settings: FactoryResolvedSettings, choices: { models: Partial<FactoryTierModels> }): FactoryTaskOverrides {
-  const models = Object.fromEntries(Object.entries(choices.models).filter(([tier, model]) => model !== settings.models[tier as FactoryTier]))
-  return Object.keys(models).length > 0 ? { models } : {}
-}
 
 /** Starts a task in the repo at path `repo`. Start closes the dialog at once; the board shows the start on its way or refused. */
 export function NewTaskDialog({ repo, open, onClose }: {
@@ -36,7 +30,7 @@ export function NewTaskDialog({ repo, open, onClose }: {
   const [settings, setSettings] = useState<FactoryResolvedSettings | null>(null)
   const [title, setTitle] = useState("")
   const [request, setRequest] = useState("")
-  const [models, setModels] = useState<Partial<FactoryTierModels>>({})
+  const [bigModel, setBigModel] = useState(INHERIT)
   const [factoryModels, setFactoryModels] = useState<string[] | null>(null)
   const [error, setError] = useState("")
   const pictures = useRequestImages()
@@ -46,7 +40,7 @@ export function NewTaskDialog({ repo, open, onClose }: {
     setSettings(null)
     setTitle("")
     setRequest("")
-    setModels({})
+    setBigModel(INHERIT)
     setFactoryModels(null)
     setError("")
     pictures.clear()
@@ -57,9 +51,9 @@ export function NewTaskDialog({ repo, open, onClose }: {
   useLoadWhile(open, loadFactoryModels, setFactoryModels, (cause) => setError(errorMessage(cause, "Could not load the factory models")))
 
   const noFactoryModels = factoryModels?.length === 0
-  const { run: start, pending: starting, error: startError } = useAsyncAction(async (overrides: FactoryTaskOverrides) => {
+  const { run: start, pending: starting, error: startError } = useAsyncAction(async (overrides: FactoryTaskOverrides | undefined) => {
     const text = pictures.images.length > 0 ? await pictures.attach(request.trim()) : request.trim()
-    void launchTask({ repo, title: title.trim(), request: text, ...(Object.keys(overrides).length > 0 ? { overrides } : {}) })
+    void launchTask({ repo, title: title.trim(), request: text, overrides })
     onClose()
   }, "Could not store the images")
   const isTitleConventional = COMMIT_TITLE_RE.test(title.trim())
@@ -67,8 +61,8 @@ export function NewTaskDialog({ repo, open, onClose }: {
   const canSubmit = !starting && settings !== null && !noFactoryModels && isTitleConventional && request.trim() !== ""
   const submit = () => {
     if (!canSubmit || settings === null) return
-    const overrides = changedOverrides(settings, { models })
-    void start(overrides)
+    const isBigModelOverridden = bigModel !== INHERIT && bigModel !== settings.models.big
+    void start(isBigModelOverridden ? { models: { big: bigModel } } : undefined)
   }
 
   return (
@@ -113,10 +107,10 @@ export function NewTaskDialog({ repo, open, onClose }: {
             <StyledSelect
               quiet
               ariaLabel="Model of big"
-              value={models.big ?? INHERIT}
+              value={bigModel}
               disabled={settings === null}
-              onChange={(value) => setModels(value === INHERIT ? {} : { big: value })}
-              options={agentModelOptions(`Repo default${settings ? ` (${settings.models.big})` : ""}`, factoryModels ?? [], models.big ?? INHERIT)}
+              onChange={setBigModel}
+              options={agentModelOptions(`Repo default${settings ? ` (${settings.models.big})` : ""}`, factoryModels ?? [])}
             />
           </Field>
         </div>

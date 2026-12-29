@@ -19,22 +19,23 @@ Facts:
 ## Imports
 
 - [`packages/memory-store/ts/repo_map/index.ts`](../../index.ts.md)
+- [`packages/memory-store/ts/repo_map/visualize/client-lib.ts`](../client-lib.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/types.ts`](../types.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`baseGraph`](#interface-baseGraph) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:14-24` |
-| [`directoryNode`](#interface-directoryNode) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:9-12` |
-| [`fileNode`](#interface-fileNode) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:5-7` |
-| [`note`](#interface-note) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:34-45` |
-| [`withEdges`](#interface-withEdges) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:30-32` |
-| [`withNodes`](#interface-withNodes) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:26-28` |
+| [`baseGraph`](#interface-baseGraph) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:15-25` |
+| [`directoryNode`](#interface-directoryNode) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:10-13` |
+| [`fileNode`](#interface-fileNode) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:6-8` |
+| [`note`](#interface-note) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:35-46` |
+| [`withEdges`](#interface-withEdges) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:31-33` |
+| [`withNodes`](#interface-withNodes) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:27-29` |
 
 <a id="interface-baseGraph"></a>
 
-**`baseGraph`** · `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:14-24` · constant · ×0 files · ×0 uses
+**`baseGraph`** · `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:15-25` · constant · ×0 files · ×0 uses
 
 ```ts
 export const baseGraph: MapGraph
@@ -42,7 +43,7 @@ export const baseGraph: MapGraph
 
 <a id="interface-directoryNode"></a>
 
-**`directoryNode`** · `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:9-12` · function · ×0 files · ×0 uses
+**`directoryNode`** · `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:10-13` · function · ×0 files · ×0 uses
 
 ```ts
 export function directoryNode(path: string): DirectoryNode
@@ -50,7 +51,7 @@ export function directoryNode(path: string): DirectoryNode
 
 <a id="interface-fileNode"></a>
 
-**`fileNode`** · `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:5-7` · function · ×0 files · ×0 uses
+**`fileNode`** · `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:6-8` · function · ×0 files · ×0 uses
 
 ```ts
 export function fileNode(path: string, overrides: Partial<FileNode> = {}): FileNode
@@ -58,7 +59,7 @@ export function fileNode(path: string, overrides: Partial<FileNode> = {}): FileN
 
 <a id="interface-note"></a>
 
-**`note`** · `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:34-45` · constant · ×0 files · ×0 uses
+**`note`** · `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:35-46` · constant · ×0 files · ×0 uses
 
 ```ts
 export const note: FileNote
@@ -66,7 +67,7 @@ export const note: FileNote
 
 <a id="interface-withEdges"></a>
 
-**`withEdges`** · `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:30-32` · function · ×0 files · ×0 uses
+**`withEdges`** · `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:31-33` · function · ×0 files · ×0 uses
 
 ```ts
 export function withEdges(edges: MapEdge[]): MapGraph
@@ -74,7 +75,7 @@ export function withEdges(edges: MapEdge[]): MapGraph
 
 <a id="interface-withNodes"></a>
 
-**`withNodes`** · `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:26-28` · function · ×0 files · ×0 uses
+**`withNodes`** · `packages/memory-store/ts/repo_map/visualize/client/test-fixtures.ts:27-29` · function · ×0 files · ×0 uses
 
 ```ts
 export function withNodes(nodes: MapNode[]): MapGraph

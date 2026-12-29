@@ -25,6 +25,10 @@ Facts:
 
 - [`src/frontend/components/content/markdown/`](../markdown.md)
 
+## Imports
+
+- [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
+
 ## Imported by
 
 - [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](MarkdownRenderer.tsx.md)
@@ -37,8 +41,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`followAnchorLink`](#interface-followAnchorLink) | function | ×2 | ×2 | Click handler of a root: jumps to what the clicked link names inside it, false when it names nothing there. | `src/frontend/components/content/markdown/anchors.ts:53-61` |
 | [`headingSlugs`](#interface-headingSlugs) | function | ×1 | ×1 | Every heading of `root` with its slug. Repeated ones count up as on GitHub: `title`, `title-1`. | `src/frontend/components/content/markdown/anchors.ts:31-39` |
-| [`headingTitle`](#interface-headingTitle) | constant | ×1 | ×1 | The heading's text as shown: KaTeX holds each formula twice, its MathML copy is left out. | `src/frontend/components/content/markdown/anchors.ts:9-10` |
-| [`textsOf`](#interface-textsOf) | constant | ×1 | ×1 | The markdown texts `root` stands for: itself, or those directly inside it, not those deeper down such as reasoning. | `src/frontend/components/content/markdown/anchors.ts:15-16` |
+| [`headingTitle`](#interface-headingTitle) | constant | ×1 | ×1 | The heading's text as shown: KaTeX holds each formula twice, its MathML copy is left out. | `src/frontend/components/content/markdown/anchors.ts:10-11` |
+| [`textsOf`](#interface-textsOf) | constant | ×1 | ×1 | The markdown texts `root` stands for: itself, or those directly inside it, not those deeper down such as reasoning. | `src/frontend/components/content/markdown/anchors.ts:16-17` |
 
 <a id="interface-followAnchorLink"></a>
 
@@ -62,7 +66,7 @@ Every heading of `root` with its slug. Repeated ones count up as on GitHub: `tit
 
 <a id="interface-headingTitle"></a>
 
-**`headingTitle`** · `src/frontend/components/content/markdown/anchors.ts:9-10` · constant · ×1 files · ×1 uses
+**`headingTitle`** · `src/frontend/components/content/markdown/anchors.ts:10-11` · constant · ×1 files · ×1 uses
 
 ```ts
 export const headingTitle
@@ -72,7 +76,7 @@ The heading's text as shown: KaTeX holds each formula twice, its MathML copy is 
 
 <a id="interface-textsOf"></a>
 
-**`textsOf`** · `src/frontend/components/content/markdown/anchors.ts:15-16` · constant · ×1 files · ×1 uses
+**`textsOf`** · `src/frontend/components/content/markdown/anchors.ts:16-17` · constant · ×1 files · ×1 uses
 
 ```ts
 export const textsOf

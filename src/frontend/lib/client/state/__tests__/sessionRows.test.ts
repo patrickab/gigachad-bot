@@ -47,7 +47,6 @@ beforeEach(async () => {
 
 afterEach(() => {
   for (const stop of stops) stop()
-  resetResources()
 })
 
 it("re-reads only the announced threads, also when one of them is gone", async () => {

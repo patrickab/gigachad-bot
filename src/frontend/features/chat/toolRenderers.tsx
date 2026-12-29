@@ -2,9 +2,8 @@
 "use client"
 
 import { CodeBlock } from "@gigachad/chat-ui"
-import { memo, useState, type ReactNode } from "react"
-import { ChevronDown } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { memo, type ReactNode } from "react"
+import { Disclosure } from "@/components/ui/Disclosure"
 import { renderToolCall } from "@/features/conversation/tools/renderers"
 import { ToolCallRow } from "@/features/conversation/tools/ToolCallRow"
 import { toolPayload } from "@/lib/toolCalls"
@@ -19,21 +18,7 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { chatToolRun } from "./toolRun"
 import "@gigachad/chat-ui/code.css"
 
-function Disclosure({ label, children }: { label: string; children: ReactNode }) {
-  const [open, setOpen] = useState(false)
-  return <>
-    <button
-      type="button"
-      onClick={() => setOpen((isOpen) => !isOpen)}
-      aria-expanded={open}
-      className="flex items-center gap-1 text-xs font-medium text-ink-subtle"
-    >
-      <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} aria-hidden="true" />
-      <span>{label}</span>
-    </button>
-    {open && children}
-  </>
-}
+const PLOT_FOLD_OUT_CLASS = "font-medium text-ink-subtle"
 
 function StoredPlot({ assetPath, name }: { assetPath: string; name?: string }) {
   const { value: figure, error } = useLoaded(assetPath, fetchPlotFigure)
@@ -53,7 +38,7 @@ export function PlotCallBody({ record }: { record: ToolCallRecord }) {
   return (
     <>
       {shown.brief && (
-        <Disclosure label="Briefing">
+        <Disclosure summary="Briefing" summaryClassName={PLOT_FOLD_OUT_CLASS}>
           <p className="mt-2 whitespace-pre-line text-sm text-ink-muted">{shown.brief}</p>
         </Disclosure>
       )}
@@ -62,7 +47,7 @@ export function PlotCallBody({ record }: { record: ToolCallRecord }) {
       {shown.figureAsset && <StoredPlot assetPath={shown.figureAsset} name={shown.title ?? undefined} />}
       {shown.isUnseen && <p className="text-xs text-ink-faint">This model cannot see images, so it has not checked how the plot looks.</p>}
       {shown.script && (
-        <Disclosure label={shown.draft === null ? "Code" : `Code of draft ${shown.draft}`}>
+        <Disclosure summary={shown.draft === null ? "Code" : `Code of draft ${shown.draft}`} summaryClassName={PLOT_FOLD_OUT_CLASS}>
           <div className="mt-2"><ScriptBlock script={shown.script} /></div>
         </Disclosure>
       )}

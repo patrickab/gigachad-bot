@@ -34,7 +34,6 @@ Facts:
 ## Imported by
 
 - [`factory/preview_seed.py`](../../../factory/preview_seed.py.md)
-- [`scripts/compact_stored_data.py`](../../../scripts/compact_stored_data.py.md)
 - [`src/backend/routes/canvases.py`](../../backend/routes/canvases.py.md)
 - [`src/backend/routes/deps.py`](../../backend/routes/deps.py.md)
 - [`src/backend/routes/share_links.py`](../../backend/routes/share_links.py.md)
@@ -54,7 +53,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UserScope`](#interface-UserScope) | class | ×14 | ×39 | The user, and the device they act from, that database access is limited to. | `src/lib/storage/changes.py:28-69` |
+| [`UserScope`](#interface-UserScope) | class | ×13 | ×37 | The user, and the device they act from, that database access is limited to. | `src/lib/storage/changes.py:28-69` |
 | [`like_prefix`](#interface-like_prefix) | function | ×2 | ×9 | The LIKE pattern (escape character backslash) of all keys below *key*. An empty *key* matches everything. | `src/lib/storage/changes.py:21-24` |
 | [`CHANNEL`](#interface-CHANNEL) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:17` |
 | [`EVENT_KEYS`](#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:18` |
@@ -63,7 +62,7 @@ Facts:
 
 <a id="interface-UserScope"></a>
 
-**`UserScope`** · `src/lib/storage/changes.py:28-69` · class · ×14 files · ×39 uses
+**`UserScope`** · `src/lib/storage/changes.py:28-69` · class · ×13 files · ×37 uses
 
 ```python
 class UserScope

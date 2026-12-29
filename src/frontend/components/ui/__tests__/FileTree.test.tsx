@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it } from "vitest"
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+// The shared tree: capped child lists, the create form and the actions of a row.
+import { describe, expect, it } from "vitest"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { FileTree, type FileTreeItem } from "@/components/ui/file-tree/FileTree"
 
 const controller = { isExpanded: () => true, toggleBranch: () => {}, expand: () => {}, set: () => {} }
@@ -18,8 +19,6 @@ const shownLabels = () => within(screen.getByRole("group", { name: "code content
   .map((button) => button.textContent)
 
 describe("FileTree childLimit", () => {
-  afterEach(cleanup)
-
   it("shows every child without a toggle up to the limit", () => {
     render(<FileTree items={[folder(5)]} controller={controller} label="Sessions" />)
 
@@ -44,8 +43,6 @@ describe("FileTree childLimit", () => {
 })
 
 describe("FileTree create form", () => {
-  afterEach(cleanup)
-
   it("puts the focus into the name once the last choice is made", () => {
     const template = { label: "Template", options: ["Blank", "Letter"], initial: "Blank", floating: true }
     const choice = { label: "File type", options: ["Markdown", "LaTeX"], initial: "Markdown", floating: true, then: { LaTeX: template } }
@@ -61,8 +58,6 @@ describe("FileTree create form", () => {
 })
 
 describe("FileTree row actions", () => {
-  afterEach(cleanup)
-
   it("wraps a row's actions in a div and gives an open section no delete button", () => {
     const project: FileTreeItem = {
       id: "p", label: "project", type: "folder",

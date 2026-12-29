@@ -54,12 +54,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`zettelkastenTools`](#interface-zettelkastenTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/zettelkasten.ts:65` |
-| [`createZettelkastenTools`](#interface-createZettelkastenTools) | function | ×0 | ×0 |  | `genai-host/src/tools/zettelkasten.ts:67-230` |
+| [`zettelkastenTools`](#interface-zettelkastenTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/zettelkasten.ts:61` |
+| [`createZettelkastenTools`](#interface-createZettelkastenTools) | function | ×0 | ×0 |  | `genai-host/src/tools/zettelkasten.ts:63-226` |
 
 <a id="interface-zettelkastenTools"></a>
 
-**`zettelkastenTools`** · `genai-host/src/tools/zettelkasten.ts:65` · constant · ×1 files · ×1 uses
+**`zettelkastenTools`** · `genai-host/src/tools/zettelkasten.ts:61` · constant · ×1 files · ×1 uses
 
 ```ts
 export const zettelkastenTools: ToolFactory
@@ -67,7 +67,7 @@ export const zettelkastenTools: ToolFactory
 
 <a id="interface-createZettelkastenTools"></a>
 
-**`createZettelkastenTools`** · `genai-host/src/tools/zettelkasten.ts:67-230` · function · ×0 files · ×0 uses
+**`createZettelkastenTools`** · `genai-host/src/tools/zettelkasten.ts:63-226` · function · ×0 files · ×0 uses
 
 ```ts
 export function createZettelkastenTools(deps: ToolDeps, writesPath: string): AppThreadTool[]

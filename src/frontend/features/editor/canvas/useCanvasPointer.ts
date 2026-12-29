@@ -1,7 +1,7 @@
 // Pointer handling of the canvas area: focus, panning, the pen's side button and where typing starts a note.
 "use client"
 
-import { useCallback, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import { useEventListener } from "@/hooks/useEventListener"
 import { isToolButton, type RubberBand } from "@/features/editor/canvas/selection/useRubberBand"
 
@@ -25,7 +25,7 @@ export function useCanvasPointer({ isTabActive, screenToCanvas, pointerPointRef,
   const [pointerIsPen, setPointerIsPen] = useState(false)
   const lastPointerTypeRef = useRef<string>("mouse")
 
-  const onPointerDown = useCallback((e: ReactPointerEvent) => {
+  const onPointerDown = (e: ReactPointerEvent) => {
     if (e.pointerType === "touch") return
     ;(e.currentTarget as HTMLElement).focus({ preventScroll: true })
     pointerPointRef.current = screenToCanvas(e.clientX, e.clientY)
@@ -39,9 +39,9 @@ export function useCanvasPointer({ isTabActive, screenToCanvas, pointerPointRef,
       return
     }
     if ((e.button === 0 && (spaceDown.current || e.pointerType === "mouse")) || (e.button === 2 && e.pointerType === "mouse")) startPan(e)
-  }, [tool, pointerPointRef, screenToCanvas, clearSelection, toolButtonDown, startPan])
+  }
 
-  const onPointerMove = useCallback((e: ReactPointerEvent) => {
+  const onPointerMove = (e: ReactPointerEvent) => {
     if (e.pointerType === "touch") return
     pointerPointRef.current = screenToCanvas(e.clientX, e.clientY)
     if (e.pointerType !== lastPointerTypeRef.current) {
@@ -49,13 +49,13 @@ export function useCanvasPointer({ isTabActive, screenToCanvas, pointerPointRef,
       setPointerIsPen(e.pointerType === "pen")
     }
     movePan(e)
-  }, [pointerPointRef, screenToCanvas, movePan])
+  }
 
-  const onPointerUp = useCallback((e: ReactPointerEvent) => {
+  const onPointerUp = (e: ReactPointerEvent) => {
     if (e.pointerType === "touch") return
     if (isToolButton(e)) { toolButtonUp(); return }
     endPan()
-  }, [toolButtonUp, endPan])
+  }
 
   return { spaceDown, pointerIsPen, containerHandlers: { onPointerDown, onPointerMove, onPointerUp } }
 }

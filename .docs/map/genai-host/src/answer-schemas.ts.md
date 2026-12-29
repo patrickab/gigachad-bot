@@ -23,12 +23,12 @@ The shapes of the answers genai-host gives the backend. `PYTHON_MODELS` names th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Answer`](#interface-Answer) | type | ×10 | ×22 | The type of the answer `PYTHON_MODELS` lists under `Name`. | `genai-host/src/answer-schemas.ts:263` |
-| [`PYTHON_MODELS`](#interface-PYTHON_MODELS) | constant | ×0 | ×0 | What Python code reads, by class name. | `genai-host/src/answer-schemas.ts:212-260` |
+| [`Answer`](#interface-Answer) | type | ×10 | ×22 | The type of the answer `PYTHON_MODELS` lists under `Name`. | `genai-host/src/answer-schemas.ts:256` |
+| [`PYTHON_MODELS`](#interface-PYTHON_MODELS) | constant | ×0 | ×0 | What Python code reads, by class name. | `genai-host/src/answer-schemas.ts:206-253` |
 
 <a id="interface-Answer"></a>
 
-**`Answer`** · `genai-host/src/answer-schemas.ts:263` · type · ×10 files · ×22 uses
+**`Answer`** · `genai-host/src/answer-schemas.ts:256` · type · ×10 files · ×22 uses
 
 ```ts
 export type Answer<Name extends keyof typeof PYTHON_MODELS>
@@ -38,7 +38,7 @@ The type of the answer `PYTHON_MODELS` lists under `Name`.
 
 <a id="interface-PYTHON_MODELS"></a>
 
-**`PYTHON_MODELS`** · `genai-host/src/answer-schemas.ts:212-260` · constant · ×0 files · ×0 uses
+**`PYTHON_MODELS`** · `genai-host/src/answer-schemas.ts:206-253` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PYTHON_MODELS

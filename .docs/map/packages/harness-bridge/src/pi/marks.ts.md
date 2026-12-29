@@ -30,7 +30,7 @@ Facts:
 ## Imports
 
 - [`packages/harness-bridge/src/contract.ts`](../contract.ts.md)
-- [`packages/harness-bridge/src/pi/files.ts`](files.ts.md)
+- [`packages/harness-bridge/src/files.ts`](../files.ts.md)
 
 ## Imported by
 

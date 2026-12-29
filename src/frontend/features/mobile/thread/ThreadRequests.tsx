@@ -1,5 +1,5 @@
 // What an agent thread waits on the user for, answerable at phone width: its open dialog (select, confirm, input) and its
-// secret requests. A secret's value is never shown back.
+// secret requests, or why those could not be read. A secret's value is never shown back.
 "use client"
 
 import { useState, type FormEvent, type ReactNode } from "react"
@@ -122,7 +122,8 @@ export function ThreadRequests({ threadId }: { threadId: string }) {
   const actions = useThreadActions(threadId)
   const secrets = useThreadSecrets(threadId)
   const extensionRequest = dialog?.request ?? null
-  if (!extensionRequest && secrets.requests.length === 0) return null
+  const hasNothingToShow = !extensionRequest && secrets.requests.length === 0 && !secrets.error
+  if (hasNothingToShow) return null
 
   return (
     <div className="flex max-h-[50dvh] flex-col gap-2 overflow-y-auto px-3 pb-2">
@@ -133,6 +134,7 @@ export function ThreadRequests({ threadId }: { threadId: string }) {
           onAnswer={(answer) => actions.answerDialog(extensionRequest.requestId, answer)}
         />
       )}
+      <ErrorText>{secrets.error}</ErrorText>
       {secrets.requests.map((request) => (
         <SecretCard
           key={request.requestId}

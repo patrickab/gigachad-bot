@@ -49,21 +49,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`gatewayModelId`](#interface-gatewayModelId) | function | ×5 | ×5 | The gateway's `&lt;provider>/&lt;id>` of a stored selector: `litellm_proxy/x` -> `x`, `gemini/m` -> `google/m`. | `src/frontend/lib/models.ts:14-20` |
-| [`selectorIdOf`](#interface-selectorIdOf) | function | ×4 | ×4 | The catalog's selector id for the gateway's `&lt;provider>/&lt;id>`, that id itself when no catalog entry names it. | `src/frontend/lib/models.ts:28-31` |
-| [`servedModel`](#interface-servedModel) | function | ×4 | ×5 | `model` if the catalog serves it, else null; unchanged while the catalog is still loading. | `src/frontend/lib/models.ts:95-99` |
-| [`displayName`](#interface-displayName) | function | ×3 | ×5 | A selector without its provider prefix; a Pi model keeps its Pi provider (`anthropic/claude-opus-5`). | `src/frontend/lib/models.ts:44-48` |
-| [`modelGroups`](#interface-modelGroups) | function | ×3 | ×4 | The served models, one group per provider (Pi's split by Pi provider) in the saved tab order, sorted by display name,… | `src/frontend/lib/models.ts:71-80` |
-| [`PI_LITELLM_ID`](#interface-PI_LITELLM_ID) | constant | ×1 | ×1 | Prefix of a Pi model in stored selectors: `litellm_proxy/&lt;pi-provider>/&lt;id>`. | `src/frontend/lib/models.ts:7` |
-| [`PI_MODEL_SOURCE`](#interface-PI_MODEL_SOURCE) | constant | ×1 | ×2 | `source` of the catalog row that holds the models picked from Pi. | `src/frontend/lib/models.ts:9` |
-| [`catalogOffering`](#interface-catalogOffering) | function | ×1 | ×1 | `models` with only the entries whose gateway id is in `gatewayIds`, for a pick list of what a runtime offers. | `src/frontend/lib/models.ts:34-41` |
-| [`ModelGroup`](#interface-ModelGroup) | interface | ×0 | ×0 | One tab of a model picker, its models as selector ids. | `src/frontend/lib/models.ts:51-54` |
-| [`REASONING_LEVELS`](#interface-REASONING_LEVELS) | constant | ×0 | ×0 |  | `src/frontend/lib/models.ts:4` |
-| [`qualifiedModelIds`](#interface-qualifiedModelIds) | function | ×0 | ×0 | A provider's models as `provider_id/model` ids. | `src/frontend/lib/models.ts:23-25` |
+| [`gatewayModelId`](#interface-gatewayModelId) | function | ×5 | ×5 | The gateway's `&lt;provider>/&lt;id>` of a stored selector: `litellm_proxy/x` -> `x`, `gemini/m` -> `google/m`. | `src/frontend/lib/models.ts:12-18` |
+| [`selectorIdOf`](#interface-selectorIdOf) | function | ×4 | ×4 | The catalog's selector id for the gateway's `&lt;provider>/&lt;id>`, that id itself when no catalog entry names it. | `src/frontend/lib/models.ts:26-29` |
+| [`servedModel`](#interface-servedModel) | function | ×4 | ×5 | `model` if the catalog serves it, else null; unchanged while the catalog is still loading. | `src/frontend/lib/models.ts:93-97` |
+| [`displayName`](#interface-displayName) | function | ×3 | ×5 | A selector without its provider prefix; a Pi model keeps its Pi provider (`anthropic/claude-opus-5`). | `src/frontend/lib/models.ts:42-46` |
+| [`modelGroups`](#interface-modelGroups) | function | ×3 | ×4 | The served models, one group per provider (Pi's split by Pi provider) in the saved tab order, sorted by display name,… | `src/frontend/lib/models.ts:69-78` |
+| [`PI_LITELLM_ID`](#interface-PI_LITELLM_ID) | constant | ×1 | ×1 | Prefix of a Pi model in stored selectors: `litellm_proxy/&lt;pi-provider>/&lt;id>`. | `src/frontend/lib/models.ts:5` |
+| [`PI_MODEL_SOURCE`](#interface-PI_MODEL_SOURCE) | constant | ×1 | ×2 | `source` of the catalog row that holds the models picked from Pi. | `src/frontend/lib/models.ts:7` |
+| [`catalogOffering`](#interface-catalogOffering) | function | ×1 | ×1 | `models` with only the entries whose gateway id is in `gatewayIds`, for a pick list of what a runtime offers. | `src/frontend/lib/models.ts:32-39` |
+| [`ModelGroup`](#interface-ModelGroup) | interface | ×0 | ×0 | One tab of a model picker, its models as selector ids. | `src/frontend/lib/models.ts:49-52` |
+| [`qualifiedModelIds`](#interface-qualifiedModelIds) | function | ×0 | ×0 | A provider's models as `provider_id/model` ids. | `src/frontend/lib/models.ts:21-23` |
 
 <a id="interface-gatewayModelId"></a>
 
-**`gatewayModelId`** · `src/frontend/lib/models.ts:14-20` · function · ×5 files · ×5 uses
+**`gatewayModelId`** · `src/frontend/lib/models.ts:12-18` · function · ×5 files · ×5 uses
 
 ```ts
 export function gatewayModelId(selector: string): string
@@ -73,7 +72,7 @@ The gateway's `<provider>/<id>` of a stored selector: `litellm_proxy/x` -> `x`, 
 
 <a id="interface-selectorIdOf"></a>
 
-**`selectorIdOf`** · `src/frontend/lib/models.ts:28-31` · function · ×4 files · ×4 uses
+**`selectorIdOf`** · `src/frontend/lib/models.ts:26-29` · function · ×4 files · ×4 uses
 
 ```ts
 export function selectorIdOf(models: ModelsResponse, gatewayId: string): string
@@ -83,7 +82,7 @@ The catalog's selector id for the gateway's `<provider>/<id>`, that id itself wh
 
 <a id="interface-servedModel"></a>
 
-**`servedModel`** · `src/frontend/lib/models.ts:95-99` · function · ×4 files · ×5 uses
+**`servedModel`** · `src/frontend/lib/models.ts:93-97` · function · ×4 files · ×5 uses
 
 ```ts
 export function servedModel(catalog: ModelsResponse | null | undefined, model: string | null): string | null
@@ -93,7 +92,7 @@ export function servedModel(catalog: ModelsResponse | null | undefined, model: s
 
 <a id="interface-displayName"></a>
 
-**`displayName`** · `src/frontend/lib/models.ts:44-48` · function · ×3 files · ×5 uses
+**`displayName`** · `src/frontend/lib/models.ts:42-46` · function · ×3 files · ×5 uses
 
 ```ts
 export function displayName(m: string): string
@@ -103,7 +102,7 @@ A selector without its provider prefix; a Pi model keeps its Pi provider (`anthr
 
 <a id="interface-modelGroups"></a>
 
-**`modelGroups`** · `src/frontend/lib/models.ts:71-80` · function · ×3 files · ×4 uses
+**`modelGroups`** · `src/frontend/lib/models.ts:69-78` · function · ×3 files · ×4 uses
 
 ```ts
 export function modelGroups(catalog: ModelsResponse): ModelGroup[]
@@ -113,7 +112,7 @@ The served models, one group per provider (Pi's split by Pi provider) in the sav
 
 <a id="interface-PI_LITELLM_ID"></a>
 
-**`PI_LITELLM_ID`** · `src/frontend/lib/models.ts:7` · constant · ×1 files · ×1 uses
+**`PI_LITELLM_ID`** · `src/frontend/lib/models.ts:5` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PI_LITELLM_ID
@@ -123,7 +122,7 @@ Prefix of a Pi model in stored selectors: `litellm_proxy/<pi-provider>/<id>`.
 
 <a id="interface-PI_MODEL_SOURCE"></a>
 
-**`PI_MODEL_SOURCE`** · `src/frontend/lib/models.ts:9` · constant · ×1 files · ×2 uses
+**`PI_MODEL_SOURCE`** · `src/frontend/lib/models.ts:7` · constant · ×1 files · ×2 uses
 
 ```ts
 export const PI_MODEL_SOURCE
@@ -133,7 +132,7 @@ export const PI_MODEL_SOURCE
 
 <a id="interface-catalogOffering"></a>
 
-**`catalogOffering`** · `src/frontend/lib/models.ts:34-41` · function · ×1 files · ×1 uses
+**`catalogOffering`** · `src/frontend/lib/models.ts:32-39` · function · ×1 files · ×1 uses
 
 ```ts
 export function catalogOffering(models: ModelsResponse, gatewayIds: ReadonlySet<string>): ModelsResponse
@@ -143,7 +142,7 @@ export function catalogOffering(models: ModelsResponse, gatewayIds: ReadonlySet<
 
 <a id="interface-ModelGroup"></a>
 
-**`ModelGroup`** · `src/frontend/lib/models.ts:51-54` · interface · ×0 files · ×0 uses
+**`ModelGroup`** · `src/frontend/lib/models.ts:49-52` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ModelGroup
@@ -151,17 +150,9 @@ export interface ModelGroup
 
 One tab of a model picker, its models as selector ids.
 
-<a id="interface-REASONING_LEVELS"></a>
-
-**`REASONING_LEVELS`** · `src/frontend/lib/models.ts:4` · constant · ×0 files · ×0 uses
-
-```ts
-export const REASONING_LEVELS
-```
-
 <a id="interface-qualifiedModelIds"></a>
 
-**`qualifiedModelIds`** · `src/frontend/lib/models.ts:23-25` · function · ×0 files · ×0 uses
+**`qualifiedModelIds`** · `src/frontend/lib/models.ts:21-23` · function · ×0 files · ×0 uses
 
 ```ts
 export function qualifiedModelIds(provider: ModelProvider): string[]

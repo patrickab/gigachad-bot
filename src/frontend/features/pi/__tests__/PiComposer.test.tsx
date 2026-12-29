@@ -1,8 +1,9 @@
 // Tests the message box of the agent tab: what a user can type, attach and send.
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { createPortal } from "react-dom"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { installClickHints } from "@gigachad/chat-ui/hints"
+import { fakeTabContext } from "@/__tests__/tabFixtures"
 import { composerEditor, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import { openAgentTerminal } from "@/features/editor/ShellTerminal"
 import { addComment, clearComments } from "@/components/content/passages/commentStore"
@@ -86,15 +87,14 @@ function renderComposer({ running = false, disabled = false, onAbort = vi.fn(asy
   return { onSubmit, onAnswerDialog, onAbort, onInserted, textbox, send, update }
 }
 
-describe("PiComposer", () => {
-  beforeEach(() => {
-    const stored = new Map<string, string>()
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => stored.get(key) ?? null,
-      setItem: (key: string, value: string) => { stored.set(key, value) },
-      removeItem: (key: string) => { stored.delete(key) },
-    })
+/** A comment on a document that waits in the composer for the next message. */
+function addWaitingComment() {
+  act(() => {
+    addComment(`pi:${SESSION}`, { document: { key: "a", name: "a.md", isReadable: false }, anchor: { quote: "q", before: "", after: "", at: 0, hash: "h" }, text: "quoted", lines: null, note: "shorter" })
   })
+}
+
+describe("PiComposer", () => {
   afterEach(() => {
     cleanup()
     clearChips(`pi:${SESSION}`)
@@ -117,8 +117,7 @@ describe("PiComposer", () => {
     const onSubmit = vi.fn(async () => "sent" as const)
     const piItem = (threadId: string) => ({ kind: "pi", path: "proj", projectSlug: null, pi: { threadId, repo: "/git/proj" } })
     const inTab = (threadId: string, { dialog, item = piItem(threadId) }: { dialog?: ExtensionDialog; item?: object } = {}) => {
-      const tab = { id: "tab", workspaceItem: item } as Tab
-      return <TabContext.Provider value={{ tab, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: (item) => opened(item?.pi?.threadId), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+      return <TabContext.Provider value={fakeTabContext({ workspaceItem: item as Tab["workspaceItem"] }, { setWorkspaceItem: (item) => opened(item?.pi?.threadId) })}>
         <PiComposer leading={createPortal(<button type="button">In a dialog</button>, document.body)} sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled={false} commands={[]} notices={[]} dialog={dialog} statusLines={{}} insertion={null} onInserted={vi.fn()} onSubmit={onSubmit} onAbort={async () => []} onAnswerDialog={vi.fn()} />
       </TabContext.Provider>
     }
@@ -161,14 +160,14 @@ describe("PiComposer", () => {
     const row = (threadId: string) => ({ key: threadId, thread: { threadId, cwd: "/git/proj" } }) as Awaited<ReturnType<typeof inboxOrder>>[number]
     const rows = [row("front"), row("after")]
     const opened = vi.fn()
-    const tab = { id: "tab", workspaceItem: { kind: "pi", path: "proj", projectSlug: null, pi: { threadId: "front", repo: "/git/proj" } } } as Tab
-    render(<TabContext.Provider value={{ tab, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: opened, setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+    const workspaceItem: Tab["workspaceItem"] = { kind: "pi", path: "proj", projectSlug: null, pi: { threadId: "front", repo: "/git/proj" } }
+    render(<TabContext.Provider value={fakeTabContext({ workspaceItem }, { setWorkspaceItem: opened })}>
       <PiComposer sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled={false} commands={[]} notices={[]} dialog={undefined} statusLines={{}} insertion={null} onInserted={vi.fn()} onSubmit={vi.fn()} onAbort={async () => []} onAnswerDialog={vi.fn()} />
     </TabContext.Provider>)
     const press = (keys: { ctrlKey?: boolean; altKey?: boolean }) => act(async () => { pressKey(composerEditor(), "Enter", keys) })
 
-    let answerInbox = (_rows: typeof rows) => {}
-    vi.mocked(inboxOrder).mockReturnValueOnce(new Promise((resolve) => { answerInbox = resolve }))
+    const { promise: inboxAnswer, resolve: answerInbox } = Promise.withResolvers<typeof rows>()
+    vi.mocked(inboxOrder).mockReturnValueOnce(inboxAnswer)
     await press({ ctrlKey: true })
     vi.mocked(pastePiVideo).mockReturnValueOnce(new Promise(() => {}))
     const clip = new File(["v"], "clip.mp4", { type: "video/mp4" })
@@ -218,9 +217,7 @@ describe("PiComposer", () => {
 
   it("keeps comments out of a ! command and waiting for the next message", async () => {
     const { onSubmit, send } = renderComposer()
-    act(() => {
-      addComment(`pi:${SESSION}`, { document: { key: "a", name: "a.md", isReadable: false }, anchor: { quote: "q", before: "", after: "", at: 0, hash: "h" }, text: "quoted", lines: null, note: "shorter" })
-    })
+    addWaitingComment()
     send("!make test")
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "bash", command: "make test", excludeFromContext: false } })))
     await waitFor(() => expect(screen.getByRole("region", { name: "Comments" })).toHaveTextContent("1 comment"))
@@ -230,9 +227,7 @@ describe("PiComposer", () => {
 
   it("keeps comments out of a ! command with a pasted video", async () => {
     const { onSubmit, send, textbox } = renderComposer()
-    act(() => {
-      addComment(`pi:${SESSION}`, { document: { key: "a", name: "a.md", isReadable: false }, anchor: { quote: "q", before: "", after: "", at: 0, hash: "h" }, text: "quoted", lines: null, note: "shorter" })
-    })
+    addWaitingComment()
     fireEvent.paste(textbox, { clipboardData: { files: [new File(["v"], "clip.mp4", { type: "video/mp4" })], items: [], getData: () => "" } })
     await screen.findByText("clip.mp4")
     send("!ffprobe")
@@ -241,9 +236,7 @@ describe("PiComposer", () => {
 
   it("keeps comments out of the instructions of /compact", async () => {
     const { onSubmit, send } = renderComposer()
-    act(() => {
-      addComment(`pi:${SESSION}`, { document: { key: "a", name: "a.md", isReadable: false }, anchor: { quote: "q", before: "", after: "", at: 0, hash: "h" }, text: "quoted", lines: null, note: "shorter" })
-    })
+    addWaitingComment()
     send("/compact keep the numbers")
     await waitFor(() => expect(onSubmit).toHaveBeenLastCalledWith(expect.objectContaining({ action: { kind: "compact", instructions: "keep the numbers" } })))
     await waitFor(() => expect(screen.getByRole("region", { name: "Comments" })).toHaveTextContent("1 comment"))
@@ -251,9 +244,7 @@ describe("PiComposer", () => {
 
   it("answers an open question only with typed text while comments wait", async () => {
     const { onAnswerDialog, textbox, send, update } = renderComposer()
-    act(() => {
-      addComment(`pi:${SESSION}`, { document: { key: "a", name: "a.md", isReadable: false }, anchor: { quote: "q", before: "", after: "", at: 0, hash: "h" }, text: "quoted", lines: null, note: "shorter" })
-    })
+    addWaitingComment()
     update({ disabled: false, insertion: null, dialog: { id: "d1", method: "input", title: "Which branch?" } })
     await act(async () => { pressKey(textbox, "Enter", { ctrlKey: true }) })
     expect(onAnswerDialog).not.toHaveBeenCalled()
@@ -526,7 +517,6 @@ describe("PiComposer", () => {
 })
 
 describe("a composer notice", () => {
-  afterEach(cleanup)
   const renderNotices = (notices: Notice[]) => render(
     <PiComposer sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled commands={[]} dialog={undefined}
       notices={notices} statusLines={{}} onSubmit={() => {}} onAbort={async () => []} onAnswerDialog={() => {}} />,

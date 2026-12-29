@@ -99,7 +99,7 @@ export function BtwPanel({ threads, readError, actions, fileLinks }: BtwProps) {
         <IconButton icon={X} label="Close side question" onClick={() => actions.dismiss(current.id)} />
       </div>
       {current.followUps.map((followUp, index) => (
-        <Exchange key={`${followUp.createdAt}-${index}`} question={followUp.question} answer={followUp.answer} streaming={followUp.status === "streaming"} error={followUp.status === "error" ? followUp.error : undefined} fileLinks={fileLinks} />
+        <Exchange key={`${current.id}-${index}`} question={followUp.question} answer={followUp.answer} streaming={followUp.status === "streaming"} error={followUp.status === "error" ? followUp.error : undefined} fileLinks={fileLinks} />
       ))}
       <FollowUpInput key={current.id} disabled={streaming} onSend={(question) => actions.followUp(current.id, question)} onClose={() => actions.dismiss(current.id)} />
       {older.length > 0 && (

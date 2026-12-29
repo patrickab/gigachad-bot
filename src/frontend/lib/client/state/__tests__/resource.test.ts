@@ -376,7 +376,6 @@ describe("historiesResource", () => {
     { change: "an autosaved project chat", key: "chat/p/tab.json", operation: "write", reads: 1 },
   ] as const)("is read $reads time(s) in all after $change", async ({ key, operation, reads }) => {
     const { historiesResource, watchDocumentLists } = await import("../resources")
-    resetResources()
     feed.listChatHistories.mockClear().mockResolvedValue({ files: ["loose.json"] })
     feed.fetchBranchMeta.mockResolvedValue({ "loose.json": {}, "p/tab.json": {} })
     const stop = watchDocumentLists()
@@ -409,7 +408,6 @@ describe("projectsResource", () => {
   })
   it("reads each project's folder again after a mount is added or removed", async () => {
     const { projectsResource, watchDocumentLists } = await import("../resources")
-    resetResources()
     const project = (folder: string | null) => ({ slug: "p", name: "P", tabs: [], folder })
     feed.listProjects.mockReset().mockResolvedValueOnce([project(null)]).mockResolvedValueOnce([project("/mounts/p")])
     const stop = watchDocumentLists()
@@ -424,7 +422,6 @@ describe("projectsResource", () => {
   })
   it("reads the projects once at startup and again on every later histories read", async () => {
     const { historiesResource, projectsResource, watchDocumentLists } = await import("../resources")
-    resetResources()
     feed.listProjects.mockReset().mockResolvedValue([])
     const stop = watchDocumentLists()
     projectsResource.subscribe(() => {})

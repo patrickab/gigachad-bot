@@ -45,13 +45,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`syncCursorReady`](#interface-syncCursorReady) | function | ×5 | ×5 | Resolves once the change feed delivers every later change. Await it before reading state that change events refresh, or… | `src/frontend/lib/client/streams/changes.ts:101-107` |
-| [`subscribeToChanges`](#interface-subscribeToChanges) | function | ×3 | ×5 | Hear of the changes other devices make, with `ownDevice` also of this device's own. Returns the unsubscribe. | `src/frontend/lib/client/streams/changes.ts:110-119` |
+| [`syncCursorReady`](#interface-syncCursorReady) | function | ×5 | ×5 | Resolves once the change feed delivers every later change. Await it before reading state that change events refresh, or… | `src/frontend/lib/client/streams/changes.ts:97-103` |
+| [`subscribeToChanges`](#interface-subscribeToChanges) | function | ×3 | ×5 | Hear of the changes other devices make, with `ownDevice` also of this device's own. Returns the unsubscribe. | `src/frontend/lib/client/streams/changes.ts:106-115` |
 | [`ChangeEvent`](#interface-ChangeEvent) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/changes.ts:7-16` |
 
 <a id="interface-syncCursorReady"></a>
 
-**`syncCursorReady`** · `src/frontend/lib/client/streams/changes.ts:101-107` · function · ×5 files · ×5 uses
+**`syncCursorReady`** · `src/frontend/lib/client/streams/changes.ts:97-103` · function · ×5 files · ×5 uses
 
 ```ts
 export function syncCursorReady(): Promise<void>
@@ -62,7 +62,7 @@ a change made during the read is missed. It never rejects, and resolves after a 
 
 <a id="interface-subscribeToChanges"></a>
 
-**`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:110-119` · function · ×3 files · ×5 uses
+**`subscribeToChanges`** · `src/frontend/lib/client/streams/changes.ts:106-115` · function · ×3 files · ×5 uses
 
 ```ts
 export function subscribeToChanges(listener: Listener, { ownDevice = false }: { ownDevice?: boolean } = {}): () => void

@@ -13,12 +13,12 @@ import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { factoryRead, FACTORY_VIEWS } from "@/lib/client"
 import { reopenNoticeSocket, sendNotice, stubNoticeSocket } from "@/__tests__/fakeNoticeSocket"
 import { CAPTURED_RELEASE_STATUS } from "@/lib/domain/__tests__/releaseStatusCaptured"
-import { CAPTURED_TASKS_LIST } from "@/lib/domain/__tests__/tasksListCaptured"
+import { taskRow } from "@/lib/domain/__tests__/taskRowSample"
 
 const REPO = "/git/repo"
 const PARAMS = { repo: REPO }
 const REST_MS = FACTORY_VIEWS.board.tasks(REPO).restMs
-const listOf = (id: string) => ({ tasks: [{ ...CAPTURED_TASKS_LIST.tasks[0], id }] })
+const listOf = (id: string) => ({ tasks: [taskRow({ id })] })
 const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(0) })
 
 /** A factory change notice, without `topics` one that says everything may have changed. */
@@ -77,8 +77,8 @@ describe("useFactoryRead", () => {
 
   it("never reads twice at a time: notices during a read cost one more after it", async () => {
     await mountReader()
-    let finishRead = (_answer: unknown) => {}
-    api.callFactory.mockReturnValueOnce(new Promise((resolve) => { finishRead = resolve }))
+    const { promise: pendingRead, resolve: finishRead } = Promise.withResolvers<unknown>()
+    api.callFactory.mockReturnValueOnce(pendingRead)
     await notify()
     await notify()
     await notify()
@@ -174,8 +174,8 @@ describe("useFactoryRead", () => {
   })
 
   it("settles a refresh asked during a read with a read begun after it", async () => {
-    let finishFirst = (_answer: unknown) => {}
-    api.callFactory.mockReturnValueOnce(new Promise((resolve) => { finishFirst = resolve }))
+    const { promise: firstRead, resolve: finishFirst } = Promise.withResolvers<unknown>()
+    api.callFactory.mockReturnValueOnce(firstRead)
     const { result } = await mountReader()
 
     api.callFactory.mockResolvedValue(listOf("newer001"))

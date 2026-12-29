@@ -15,7 +15,7 @@ A program connects through `index.ts`; `client.ts` starts the service if none ru
 ## Where to change
 
 - Accept or refuse another setting in a Pi session's agent definition: `packages/harness-bridge/src/pi/agentDir.ts`, `packages/harness-bridge/src/pi/definition.ts`, `packages/harness-bridge/src/pi/launch.ts`
-- Add an operation to the Pi engine, or a setup field an older service would ignore: `packages/harness-bridge/src/pi/engine.ts`, `packages/harness-bridge/src/pi/service`, `packages/harness-bridge/src/pi/wire/operations.ts`
+- Add an operation to the Pi engine: `packages/harness-bridge/src/pi/engine.ts`, `packages/harness-bridge/src/pi/service`, `packages/harness-bridge/src/pi/wire/operations.ts`
 - Record something new in the session file from inside Pi, or show another kind of Pi record: `packages/harness-bridge/src/pi/ids.ts`, `packages/harness-bridge/src/pi/piExtension.ts`, `packages/harness-bridge/src/pi/sessionFile.ts`, `packages/harness-bridge/src/pi/transcriptItems.ts`
 - Change when a stored or live turn counts as ended or failed: `packages/harness-bridge/src/pi/catalogue.ts`, `packages/harness-bridge/src/pi/transcriptItems.ts`, `packages/harness-bridge/src/pi/turnEnd.ts`
 - Change which tool calls wait for a program's approval: `packages/harness-bridge/src/pi/runHooks.ts`, `packages/harness-bridge/src/pi/toolHookExtension.ts`
@@ -41,7 +41,6 @@ A program connects through `index.ts`; `client.ts` starts the service if none ru
 | [`definition.ts`](pi/definition.ts.md)                               | Checks whether Pi can run an agent definition exactly as written and resolves it into the parts a launch needs. |
 | [`engine.ts`](pi/engine.ts.md)                                       | The Pi implementation of the common agent engine interface, forwarding every operation to the background Pi service. |
 | [`extraModules.ts`](pi/extraModules.ts.md)                           | Loads the extra modules a service launch names: more service modules and operation groups. |
-| [`files.ts`](pi/files.ts.md)                                         | File helpers of the Pi engine: atomic writes, reads that tolerate missing files, and detecting changed or grown files. |
 | [`ids.ts`](pi/ids.ts.md)                                             | Encodes and decodes the Pi engine's ids for turns, checkpoints and images, and makes the ids of message items. |
 | [`index.ts`](pi/index.ts.md)                                         | Public entry of the Pi adapter: connects a program to the Pi service and offers Pi's logins. |
 | [`launch.ts`](pi/launch.ts.md)                                       | Works out the command line, environment and folder for starting a session's Pi process with only its allowed resources. |
@@ -82,11 +81,11 @@ A program connects through `index.ts`; `client.ts` starts the service if none ru
 | [`CORE_METHODS`](pi/wire/protocol.ts.md#interface-CORE_METHODS) | constant | ×1 | ×1 | Never change their shape: clients of any version replace an older service through them. | `packages/harness-bridge/src/pi/wire/protocol.ts:30-36` |
 | [`ClientFrame`](pi/wire/protocol.ts.md#interface-ClientFrame) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:59-62` |
 | [`LineSplitter`](pi/wire/protocol.ts.md#interface-LineSplitter) | class | ×1 | ×1 | Splits a stream of text chunks into its lines, holding a partial last one until its end arrives. | `packages/harness-bridge/src/pi/wire/protocol.ts:114-124` |
-| [`MODEL_REQUEST_METHODS`](pi/wire/operations.ts.md#interface-MODEL_REQUEST_METHODS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:261-263` |
+| [`MODEL_REQUEST_METHODS`](pi/wire/operations.ts.md#interface-MODEL_REQUEST_METHODS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:241-243` |
 | [`PROTOCOL_VERSION`](pi/wire/protocol.ts.md#interface-PROTOCOL_VERSION) | constant | ×1 | ×1 | Raised when the shape of a method or the events of a scope change; a new method needs no raise. | `packages/harness-bridge/src/pi/wire/protocol.ts:27` |
-| [`SESSION_METHODS`](pi/wire/operations.ts.md#interface-SESSION_METHODS) | constant | ×1 | ×2 | What a service answers whatever its operation groups. | `packages/harness-bridge/src/pi/wire/operations.ts:73-81` |
+| [`SESSION_METHODS`](pi/wire/operations.ts.md#interface-SESSION_METHODS) | constant | ×1 | ×2 | What a service answers whatever its operation groups. | `packages/harness-bridge/src/pi/wire/operations.ts:72-80` |
 | [`ServiceInfo`](pi/wire/protocol.ts.md#interface-ServiceInfo) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:38-48` |
-| [`SessionPageInput`](pi/wire/operations.ts.md#interface-SessionPageInput) | type | ×1 | ×2 | `cursor`: how many items to skip. | `packages/harness-bridge/src/pi/wire/operations.ts:49` |
+| [`SessionPageInput`](pi/wire/operations.ts.md#interface-SessionPageInput) | type | ×1 | ×2 | `cursor`: how many items to skip. | `packages/harness-bridge/src/pi/wire/operations.ts:48` |
 | [`decodeFrameOrNull`](pi/wire/protocol.ts.md#interface-decodeFrameOrNull) | function | ×1 | ×1 | The frame a line holds, or `null` for a line that is no JSON. | `packages/harness-bridge/src/pi/wire/protocol.ts:76-83` |
 | [`defaultStateDir`](pi/wire/paths.ts.md#interface-defaultStateDir) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/paths.ts:22-24` |
 | [`encodeFrame`](pi/wire/protocol.ts.md#interface-encodeFrame) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:71-73` |
@@ -122,7 +121,7 @@ export class LineSplitter
 
 Splits a stream of text chunks into its lines, holding a partial last one until its end arrives.
 
-**`MODEL_REQUEST_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:261-263` · constant · ×1 files · ×1 uses
+**`MODEL_REQUEST_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:241-243` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MODEL_REQUEST_METHODS
@@ -136,7 +135,7 @@ export const PROTOCOL_VERSION
 
 Raised when the shape of a method or the events of a scope change; a new method needs no raise.
 
-**`SESSION_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:73-81` · constant · ×1 files · ×2 uses
+**`SESSION_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:72-80` · constant · ×1 files · ×2 uses
 
 ```ts
 export const SESSION_METHODS
@@ -150,7 +149,7 @@ What a service answers whatever its operation groups.
 export type ServiceInfo
 ```
 
-**`SessionPageInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:49` · type · ×1 files · ×2 uses
+**`SessionPageInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:48` · type · ×1 files · ×2 uses
 
 ```ts
 export type SessionPageInput

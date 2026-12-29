@@ -15,20 +15,11 @@ const START_MS = Date.UTC(2025, 0, 1, 12)
 const NOW_MS = START_MS + 100_000
 
 beforeEach(() => {
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => { stored.set(key, value) },
-  })
   vi.useFakeTimers({ toFake: ["Date"] })
   vi.setSystemTime(NOW_MS)
 })
 
-afterEach(() => {
-  cleanup()
-  vi.useRealTimers()
-  vi.unstubAllGlobals()
-})
+afterEach(() => { vi.useRealTimers() })
 
 function agent(handle: string, fields: Partial<PlanTreeAgent> = {}): PlanTreeAgent {
   return { handle, role: "coder", tier: "big", name: handle, status: "done", span: null, tokens: null, cost: null, ...fields }

@@ -4,7 +4,7 @@ Lets applications configure, run and follow coding agents through one interface,
 
 gigachad-bot and agent-factory use this library so that their code does not have to know how a particular agent program (a harness, such as Pi) works. They still name Pi to connect, and it is the harness agent-factory's agents run on by default; agent-factory runs all its agents as threads of this library's engine. The operations and events not every harness offers are named capabilities that callers can check first; a built-in tool or extra setting a harness cannot apply has none, and an agent definition holding it is refused.
 
-`contract.ts` defines the engine operations, and `pi/` implements them for Pi in a background service that outlives the calling program, unless that program is a systemd unit whose stop ends every process of the unit or asked for a service of its own, which ends with its process group. For a thread's setup, `places/` merges global, role, project, agent and per-thread settings into one agent definition and completes its Pi settings for the engine; `roles/` runs a reusable agent description as a session and returns its result. `agents/` reads and checks agents (who a thread is: name, description, prompt, optional settings) and answers what each adds to a thread, as layers in the shape `places/` defines; it can also read a single agent file and make it a role that runs that agent alone. `connectors/` defines a connector, an MCP server defined once and named by agents, and the shape of its logins, makes one from an address by asking the server there, and makes connectors available to agents and to the sign-in flow; `library/` keeps the agents, skills and connectors the owner installed, in every version. `logins/` defines what anything needing a login offers to a sign-in flow; the one for Pi's model providers lies in `pi/`, which also keeps the logins of connectors in Pi's own login file. During a session the agent calls the application's own tools through the server in `tools/`. `messagePools/` lets agents that share a pool message each other: the application says who is in a pool, agents write through one tool, and the messages are stored and then delivered through the engine, or over the event stream of the server in `tools/` to sessions the engine does not run. `conformance/` tests an engine against a large part of what the contract's comments promise. `schema/` passes Pi's schema library on to consumers whose own code is to name no Pi package.
+`contract.ts` defines the engine operations, and `pi/` implements them for Pi in a background service that outlives the calling program, unless that program is a systemd unit whose stop ends every process of the unit or asked for a service of its own, which ends with its process group. For a thread's setup, `places/` merges global, role, project, agent and per-thread settings into one agent definition and offers the step that completes its Pi settings for the engine, which the caller runs; `roles/` runs a reusable agent description as a session, with only the role and the run's model settings, and returns its first turn's result. `agents/` reads and checks agents (who a thread is: name, description, prompt, optional settings) and answers what each adds to a thread, as layers in the shape `places/` defines; it can also read a single agent file and make it a role that runs that agent alone. `connectors/` defines a connector, an MCP server defined once and named by agents, and the shape of its logins, makes one from an address by asking the server there, and makes connectors available to agents and to the sign-in flow; `library/` keeps the agents, skills and connectors the owner installed, in every version. `logins/` defines what anything needing a login offers to a sign-in flow; the one for Pi's model providers lies in `pi/`, which also keeps the logins of connectors in Pi's own login file. During a session the agent calls the application's own tools through the server in `tools/`. `messagePools/` lets agents that share a pool message each other: the application says who is in a pool, agents write through one tool, and the messages are stored and then delivered through the engine, or over the event stream of the server in `tools/` to sessions the engine does not run. `conformance/` tests an engine against a large part of what the contract's comments promise. `schema/` passes Pi's schema library on to consumers whose own code is to name no Pi package.
 
 ## Boundaries
 
@@ -34,13 +34,14 @@ gigachad-bot and agent-factory use this library so that their code does not have
 | [`messagePools/`](src/messagePools.md) | Lets agents that work together message each other: stores the messages, delivers them and gives agents the tool. |
 | [`pi/`](src/pi.md)                     | The Pi adapter of harness-bridge: lets a program run, follow and read sessions of the Pi coding agent. |
 | [`places/`](src/places.md)             | Works out an agent thread's full setup by merging global, role, project, agent and per-thread settings. |
-| [`roles/`](src/roles.md)               | Loads reusable agent descriptions (roles) from files and runs them as agent sessions that return a result. |
+| [`roles/`](src/roles.md)               | Loads reusable agent descriptions (roles) from files and starts agent sessions from them. |
 | [`schema/`](src/schema.md)             | Passes Pi's schema library on to consumers whose own code is to name no Pi package. |
 | [`skills/`](src/skills.md)             | Looks up the user's personal skills on disk, so a person can list them and call one by name. |
 | [`tools/`](src/tools.md)               | The tool server kit: lets a program offer its own tools to agent threads of any harness over local HTTP. |
 | [`contract.ts`](src/contract.ts.md)    | Defines the engine contract: every operation, data type and error apps use to run and follow agent sessions. |
+| [`files.ts`](src/files.ts.md)          | File helpers shared inside the package: writes that readers never see half done, reads that accept a missing file, and… |
 | [`index.ts`](src/index.ts.md)          | Main entry of harness-bridge: what apps import to describe, configure and run agents, without any engine. |
-| [`values.ts`](src/values.ts.md)        | Small shared helpers of harness-bridge: checking values, lenient JSON parsing and paging through lists. |
+| [`values.ts`](src/values.ts.md)        | Small shared helpers of harness-bridge: checking values, lenient JSON parsing, error texts and paging through lists. |
 
 ## Entry points
 
@@ -61,15 +62,15 @@ gigachad-bot and agent-factory use this library so that their code does not have
 | [`CORE_METHODS`](src/pi/wire/protocol.ts.md#interface-CORE_METHODS) | constant | ×1 | ×1 | Never change their shape: clients of any version replace an older service through them. | `packages/harness-bridge/src/pi/wire/protocol.ts:30-36` |
 | [`ClientFrame`](src/pi/wire/protocol.ts.md#interface-ClientFrame) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:59-62` |
 | [`LineSplitter`](src/pi/wire/protocol.ts.md#interface-LineSplitter) | class | ×1 | ×1 | Splits a stream of text chunks into its lines, holding a partial last one until its end arrives. | `packages/harness-bridge/src/pi/wire/protocol.ts:114-124` |
-| [`MODEL_REQUEST_METHODS`](src/pi/wire/operations.ts.md#interface-MODEL_REQUEST_METHODS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:261-263` |
+| [`MODEL_REQUEST_METHODS`](src/pi/wire/operations.ts.md#interface-MODEL_REQUEST_METHODS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/operations.ts:241-243` |
 | [`PROTOCOL_VERSION`](src/pi/wire/protocol.ts.md#interface-PROTOCOL_VERSION) | constant | ×1 | ×1 | Raised when the shape of a method or the events of a scope change; a new method needs no raise. | `packages/harness-bridge/src/pi/wire/protocol.ts:27` |
-| [`SESSION_METHODS`](src/pi/wire/operations.ts.md#interface-SESSION_METHODS) | constant | ×1 | ×2 | What a service answers whatever its operation groups. | `packages/harness-bridge/src/pi/wire/operations.ts:73-81` |
+| [`SESSION_METHODS`](src/pi/wire/operations.ts.md#interface-SESSION_METHODS) | constant | ×1 | ×2 | What a service answers whatever its operation groups. | `packages/harness-bridge/src/pi/wire/operations.ts:72-80` |
 | [`ServiceInfo`](src/pi/wire/protocol.ts.md#interface-ServiceInfo) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:38-48` |
-| [`SessionPageInput`](src/pi/wire/operations.ts.md#interface-SessionPageInput) | type | ×1 | ×2 | `cursor`: how many items to skip. | `packages/harness-bridge/src/pi/wire/operations.ts:49` |
+| [`SessionPageInput`](src/pi/wire/operations.ts.md#interface-SessionPageInput) | type | ×1 | ×2 | `cursor`: how many items to skip. | `packages/harness-bridge/src/pi/wire/operations.ts:48` |
 | [`decodeFrameOrNull`](src/pi/wire/protocol.ts.md#interface-decodeFrameOrNull) | function | ×1 | ×1 | The frame a line holds, or `null` for a line that is no JSON. | `packages/harness-bridge/src/pi/wire/protocol.ts:76-83` |
 | [`defaultStateDir`](src/pi/wire/paths.ts.md#interface-defaultStateDir) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/paths.ts:22-24` |
 | [`encodeFrame`](src/pi/wire/protocol.ts.md#interface-encodeFrame) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:71-73` |
-| [`pageOf`](src/values.ts.md#interface-pageOf) | function | ×1 | ×2 | One page of `items`, all by default. A `cursor` it did not make and a `limit` below 1 reject `invalid_input`. | `packages/harness-bridge/src/values.ts:26-32` |
+| [`pageOf`](src/values.ts.md#interface-pageOf) | function | ×1 | ×2 | One page of `items`, all by default. A `cursor` it did not make and a `limit` below 1 reject `invalid_input`. | `packages/harness-bridge/src/values.ts:41-47` |
 | [`servicePaths`](src/pi/wire/paths.ts.md#interface-servicePaths) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/paths.ts:30-39` |
 
 **`stopService`** · `packages/harness-bridge/src/pi/client.ts:222-233` · function · ×3 files · ×3 uses
@@ -102,7 +103,7 @@ export class LineSplitter
 
 Splits a stream of text chunks into its lines, holding a partial last one until its end arrives.
 
-**`MODEL_REQUEST_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:261-263` · constant · ×1 files · ×1 uses
+**`MODEL_REQUEST_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:241-243` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MODEL_REQUEST_METHODS
@@ -116,7 +117,7 @@ export const PROTOCOL_VERSION
 
 Raised when the shape of a method or the events of a scope change; a new method needs no raise.
 
-**`SESSION_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:73-81` · constant · ×1 files · ×2 uses
+**`SESSION_METHODS`** · `packages/harness-bridge/src/pi/wire/operations.ts:72-80` · constant · ×1 files · ×2 uses
 
 ```ts
 export const SESSION_METHODS
@@ -130,7 +131,7 @@ What a service answers whatever its operation groups.
 export type ServiceInfo
 ```
 
-**`SessionPageInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:49` · type · ×1 files · ×2 uses
+**`SessionPageInput`** · `packages/harness-bridge/src/pi/wire/operations.ts:48` · type · ×1 files · ×2 uses
 
 ```ts
 export type SessionPageInput
@@ -158,7 +159,7 @@ export function defaultStateDir(agentDir: string): string
 export function encodeFrame(frame: ClientFrame | ServiceFrame): string
 ```
 
-**`pageOf`** · `packages/harness-bridge/src/values.ts:26-32` · function · ×1 files · ×2 uses
+**`pageOf`** · `packages/harness-bridge/src/values.ts:41-47` · function · ×1 files · ×2 uses
 
 ```ts
 export function pageOf<T>(items: readonly T[], options: { cursor?: Cursor; limit?: number } = {}): Page<T>

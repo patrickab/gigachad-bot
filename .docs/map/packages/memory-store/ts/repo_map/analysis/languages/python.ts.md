@@ -22,8 +22,10 @@ Facts:
 
 ## Imports
 
+- [`packages/memory-store/ts/repo_map/analysis/languages/comments.ts`](comments.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/languages/unit.ts`](unit.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/types.ts`](../../notes/types.ts.md)
+- [`packages/memory-store/ts/repo_map/paths.ts`](../../paths.ts.md)
 
 ## Imported by
 
@@ -33,11 +35,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`pythonUnit`](#interface-pythonUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/python.ts:130-139` |
+| [`pythonUnit`](#interface-pythonUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/python.ts:125-134` |
 
 <a id="interface-pythonUnit"></a>
 
-**`pythonUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/python.ts:130-139` · constant · ×1 files · ×1 uses
+**`pythonUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/python.ts:125-134` · constant · ×1 files · ×1 uses
 
 ```ts
 export const pythonUnit: LanguageUnit
