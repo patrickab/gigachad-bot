@@ -18,6 +18,9 @@ import type {
   IndexFile,
   MapViewEntry,
   RepositoryIndex,
+  TestDirectoryFile,
+  TestDirectoryView,
+  TestFileView,
 } from "./types.ts";
 
 const SEPARATOR = " — ";
@@ -165,21 +168,41 @@ export function renderOverview(directory: DirectoryPath, overview: Overview): st
   return `${[title, ...overviewLines(overview)].join("\n")}\n`;
 }
 
-function directoryFullLines(full: DirectoryFull): string[] {
+function directoryFullLines(full: DirectoryFull, testDirectories: readonly string[] = []): string[] {
   return [
     ...overviewLines(full.overview),
     ...listSection("Subdirectories", full.subdirectories.map((child) => directoryLabel(`${child.path}/`, child))),
     ...listSection("Files", full.files.map((file) => fileLabel(file.path, file))),
+    ...listSection("Test directories (left out of the map by rule, without notes)", testDirectories.map(directoryName)),
     ...listSection("Entry points", full.entryPoints),
   ];
 }
 
 function renderDirectoryView(view: DirectoryMapView): string {
   const lines = [`# ${directoryLabel(directoryName(view.path), view)}`];
-  if (view.full !== undefined) lines.push(...directoryFullLines(view.full));
+  if (view.full !== undefined) lines.push(...directoryFullLines(view.full, view.testDirectories));
   else if (view.description !== undefined) lines.push(view.description ?? "No overview.");
   lines.push(...interfaceSection("Interfaces:", view.interfaces));
   return lines.join("\n");
+}
+
+function testFileLabel(file: TestDirectoryFile): string {
+  return labelled(file.path, file.summary ?? "");
+}
+
+function renderTestFileView(view: TestFileView): string {
+  return [`# ${testFileLabel(view)}`, "Test file: the map leaves tests out by rule, so it holds no note of it."].join("\n");
+}
+
+function renderTestDirectoryView(view: TestDirectoryView): string {
+  return [
+    `# ${directoryName(view.path)}`,
+    "Test directory: the map leaves tests out by rule, so it holds no overview or notes of them.",
+    ...listSection("Shared helpers", view.helpers.map(testFileLabel)),
+    "",
+    `Test files in it and below: ${view.testFileCount}`,
+    ...listSection("Test files directly in it", (view.testFiles ?? []).map(testFileLabel)),
+  ].join("\n");
 }
 
 function renderEntry(entry: MapViewEntry): string {
@@ -188,6 +211,10 @@ function renderEntry(entry: MapViewEntry): string {
       return renderFileView(entry);
     case "directory":
       return renderDirectoryView(entry);
+    case "test-file":
+      return renderTestFileView(entry);
+    case "test-directory":
+      return renderTestDirectoryView(entry);
     case "unknown":
       return `# ${entry.path}${SEPARATOR}unknown: no such directory or file in the map`;
   }

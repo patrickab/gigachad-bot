@@ -53,6 +53,7 @@ function directoryViewsOf(
   }));
 }
 
-function readModuleTree(repositoryDir: string, commit: string | undefined): Promise<ModuleTree> {
+/** The module tree of the working tree or of `commit`. */
+export function readModuleTree(repositoryDir: string, commit: string | undefined): Promise<ModuleTree> {
   return commit === undefined ? readTree(repositoryDir) : readTreeAt(repositoryDir, commit);
 }

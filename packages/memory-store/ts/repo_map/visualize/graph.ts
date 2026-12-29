@@ -100,9 +100,9 @@ function unknownEntry(path: string): MapViewEntry {
   return { kind: "unknown", path };
 }
 
-/** Throws NodeNotFoundError for an unknown entry. */
+/** Throws NodeNotFoundError for an entry that is no node of the map: unknown or a test. */
 function pageOf(entry: MapViewEntry, nodeId: string): NodePage {
-  if (entry.kind === "unknown") throw new NodeNotFoundError(`"${nodeId}" names no node of the map`);
+  if (entry.kind !== "file" && entry.kind !== "directory") throw new NodeNotFoundError(`"${nodeId}" names no node of the map`);
   return entry;
 }
 

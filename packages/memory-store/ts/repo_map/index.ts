@@ -20,6 +20,9 @@ export type {
   MapViewEntry,
   MapViewRequest,
   RepositoryIndex,
+  TestDirectoryFile,
+  TestDirectoryView,
+  TestFileView,
 } from "./views/types.ts";
 export { renderMap, type RenderResult } from "./render/render.ts";
 export { isRenderedPath } from "./module-map/tree.ts";

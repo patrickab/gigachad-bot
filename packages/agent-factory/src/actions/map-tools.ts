@@ -3,7 +3,8 @@
  * - `map_read`: without a path the repository index (`files: true` adds each directory's files); a list of `directories`
  *   or of `files` answers their views at the context's commit (default detail: full for one path, description for several);
  *   one directory with `files` true or false answers the index of its subtree, with or without files;
- *   an unknown path is answered as unknown in its entry and fails nothing else; a long answer comes in parts (`diff-pages.ts`)
+ *   a test file or test directory has a view of its own, also for one directory with `files`; an unknown path is
+ *   answered as unknown in its entry and fails nothing else; a long answer comes in parts (`diff-pages.ts`)
  * - A supervisor session gets `map_read` only (`SUPERVISOR_MAP_READ`): its cwd's checkout at HEAD, nothing logged
  * - `map_write`: a structured overview (or its confirm), a file note, a batch of notes or a confirm of notes; notes are
  *   checked against the working tree of `cwd`
@@ -170,9 +171,13 @@ async function readMap(params: ReadParams, location: MapLocation, reader: MapAge
     if (detail !== undefined) return toolError("map_read: `detail` needs `directories` or a list of `files`, the index has none");
     if (directories !== undefined && directories.length > 1) return toolError("map_read: `files` true or false takes one directory");
     const index = await readRepositoryIndex(cwd, { store, commit, files: files === true });
-    const subtree = subtreeIndexOf(index, directoryPath(directories?.[0] ?? ""));
-    const text = "kind" in subtree ? renderMapViews([subtree]) : renderRepositoryIndex(subtree);
-    return toolText(textPage(text, part));
+    const directory = directoryPath(directories?.[0] ?? "");
+    const subtree = subtreeIndexOf(index, directory);
+    if (!("kind" in subtree)) return toolText(textPage(renderRepositoryIndex(subtree), part));
+    // A directory the index lacks may hold tests, which have a view of their own
+    const request: MapViewRequest = { directories: [directory], detail: files ? "full" : "description" };
+    const entries = await readMapViews(cwd, request, { store, commit });
+    return toolText(textPage(renderMapViews(entries), part));
   }
   const paths = directories?.map(directoryPath) ?? fileList!;
   const viewDetail = detail ?? (paths.length === 1 ? "full" : "description");
