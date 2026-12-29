@@ -93,13 +93,28 @@ export async function readTree(repositoryDir: string): Promise<ModuleTree> {
 
 /**
  * The files of the import graph, sorted: test files are kept and the default ignore list is not applied, since a test can
- * reach code through a fixture or a generated file.
+ * reach code through a fixture or a generated file. Those of the index, or of `commit`.
  */
-export async function readGraphFiles(repositoryDir: string): Promise<string[]> {
-  const root = await repositoryRoot(repositoryDir);
-  const [files, ignoredPaths] = await Promise.all([trackedFiles(root), ignoredTrackedFiles(root, ownIgnoreFiles(root))]);
+export async function readGraphFiles(repositoryDir: string, commit?: string): Promise<string[]> {
+  const { files, ignoredPaths } =
+    commit === undefined ? await graphCandidatesInIndex(repositoryDir) : await graphCandidatesAt(repositoryDir, commit);
   const ignoredFiles = new Set(ignoredPaths);
   return files.filter((file) => !isDocumentationPath(file) && !ignoredFiles.has(file)).sort();
+}
+
+async function graphCandidatesInIndex(repositoryDir: string): Promise<{ files: string[]; ignoredPaths: string[] }> {
+  const root = await repositoryRoot(repositoryDir);
+  const [files, ignoredPaths] = await Promise.all([trackedFiles(root), ignoredTrackedFiles(root, ownIgnoreFiles(root))]);
+  return { files, ignoredPaths };
+}
+
+async function graphCandidatesAt(repositoryDir: string, commit: string): Promise<{ files: string[]; ignoredPaths: string[] }> {
+  const files = await trackedFilesAt(repositoryDir, commit);
+  // Matching a commit's ignore file costs a temporary git index
+  const ignoredPaths = files.includes(IGNORE_FILE_NAME)
+    ? await ignoredFilesAt(repositoryDir, commit, IGNORE_FILE_NAME, null)
+    : [];
+  return { files, ignoredPaths };
 }
 
 /** The module tree of the files of `commit`, by the `.repomapignore` of that commit. */
