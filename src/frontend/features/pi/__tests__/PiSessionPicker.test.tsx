@@ -2,8 +2,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TabContext, type Tab } from "@/contexts/TabContext"
+import { appendComposerDraft, composerDraftText, forgetComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { ApiError, liveThread, type PiRepository, resetResources } from "@/lib/client"
 import type { ThreadSearchResult, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
+import { piDraftKey } from "../composerInput"
 import { PiSessionPicker } from "../PiSessionPicker"
 
 const HOUR = 60 * 60 * 1000
@@ -290,6 +292,29 @@ describe("PiSessionPicker", () => {
     await act(async () => { fireEvent.keyDown(searchBox(), { key: "Delete" }) })
     expect(pi.remove).toHaveBeenCalledWith("second")
     expect(pi.archive).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    { change: "a delete", key: "Delete", failure: null, draft: "" },
+    { change: "a failed delete", key: "Delete", failure: new ApiError("Engine unavailable", 503), draft: "unsent" },
+    { change: "archiving", key: "a", failure: null, draft: "unsent" },
+  ])("leaves the draft “$draft” after $change", async ({ key, failure, draft }) => {
+    const draftKey = piDraftKey("first")
+    appendComposerDraft(draftKey, "unsent")
+    pi.threads = [thread("first", HOUR)]
+    if (failure) pi.remove.mockRejectedValue(failure)
+    try {
+      await renderPicker()
+      fireEvent.keyDown(searchBox(), { key: "Delete" })
+      await act(async () => { fireEvent.keyDown(searchBox(), { key }) })
+
+      await waitFor(() => expect(key === "a" ? pi.archive : pi.remove).toHaveBeenCalled())
+      if (failure) expect(await screen.findByText(failure.message)).toBeInTheDocument()
+      await waitFor(() => expect(screen.queryAllByRole("option")).toHaveLength(failure ? 1 : 0))
+      expect(composerDraftText(draftKey)).toBe(draft)
+    } finally {
+      forgetComposerDraft(draftKey)
+    }
   })
 
   it("asks before it deletes a thread with unmerged work", async () => {

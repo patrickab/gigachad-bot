@@ -1,7 +1,7 @@
 // The factory overview's cards of fast-lane tasks, those started outside a plan's wave, in the Building and Landed sections.
 import { compactStateLabel, type FactoryTask } from "@/lib/domain/factory"
-import type { AgentEntry, OverviewCard, OverviewDot } from "./brainstormOverview"
-import { tierOf, type PlanTree, type TreeStatus } from "./planTree"
+import { DOT_BY_STATUS, type AgentEntry, type OverviewCard, type OverviewDot } from "./brainstormOverview"
+import { tierOf, workStatus, type PlanTree, type TreeStatus } from "./planTree"
 
 const RECENT_DAYS = 7
 const MS_PER_DAY = 24 * 60 * 60 * 1000
@@ -24,25 +24,18 @@ export interface FastLaneSections {
   landed: FastLaneCard[]
 }
 
-const DOT_BY_STATE: Record<string, OverviewDot> = {
-  done: "done", reviewing: "landing", merging: "landing", blocked: "blocked", cancelled: "notYet", waiting_answer: "needsYou",
-}
+const isWaitingForAnswer = (task: FactoryTask) => task.state === "waiting_answer" && !task.interrupted
 
-function dotOf(task: FactoryTask): OverviewDot {
+function statusOf(task: FactoryTask): TreeStatus {
   if (task.interrupted) return "blocked"
-  return DOT_BY_STATE[task.state ?? ""] ?? "working"
+  return isWaitingForAnswer(task) ? "waiting" : workStatus(task.state)
 }
 
 function stateLabelOf(task: FactoryTask): string {
   return compactStateLabel(task.interrupted ? "interrupted" : (task.state ?? "starting"))
 }
 
-const TREE_STATUS: Record<OverviewDot, TreeStatus> = {
-  done: "done", blocked: "blocked", notYet: "cancelled", needsYou: "waiting", working: "running", landing: "landing",
-}
-
-function treeOf(task: FactoryTask, agent: AgentEntry, dot: OverviewDot): PlanTree {
-  const status = TREE_STATUS[dot]
+function treeOf(task: FactoryTask, agent: AgentEntry, status: TreeStatus): PlanTree {
   const startedMs = Date.parse(task.createdAt)
   const endedMs = isFinished(task) && task.at !== null ? Date.parse(task.at) : null
   const span = Number.isNaN(startedMs) ? null : { startedMs, endedMs }
@@ -61,7 +54,7 @@ function treeOf(task: FactoryTask, agent: AgentEntry, dot: OverviewDot): PlanTre
 function cardOf(task: FactoryTask): FastLaneCard {
   const launch = task.agents?.coder ?? null
   const { usage } = task
-  const dot = dotOf(task)
+  const status = statusOf(task)
   const agent: AgentEntry = {
     handle: `${task.role}:${task.id}`,
     role: task.role,
@@ -74,12 +67,12 @@ function cardOf(task: FactoryTask): FastLaneCard {
   return {
     id: task.id,
     title: task.title,
-    dot,
+    dot: isWaitingForAnswer(task) ? "needsYou" : DOT_BY_STATUS[status],
     stateLabel: stateLabelOf(task),
     cost: usage?.cost ?? null,
     agent,
     changedAt,
-    tree: treeOf(task, agent, dot),
+    tree: treeOf(task, agent, status),
     landedMs: isLanded(task) ? Date.parse(changedAt) : null,
   }
 }

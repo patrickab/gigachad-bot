@@ -229,6 +229,19 @@ export function formatTokens(count: MaybeKnown): string {
   return formatKnown(count, (known) => formatCount(Math.round(known)))
 }
 
+const MS_PER_MINUTE = 60_000
+
+/** How long ago `at` was, in the largest unit that fits: `5min`, `3h`, `2d` or `4w`; "" for an unreadable time. */
+export function formatAge(at: string, nowMs: number): string {
+  const minutes = Math.max(0, Math.floor((nowMs - Date.parse(at)) / MS_PER_MINUTE))
+  if (Number.isNaN(minutes)) return ""
+  if (minutes < 60) return `${minutes}min`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h`
+  const days = Math.floor(hours / 24)
+  return days < 7 ? `${days}d` : `${Math.floor(days / 7)}w`
+}
+
 /** `42s`, `12m 34s`, `1h 5m`. */
 export function formatDuration(ms: MaybeKnown): string {
   return formatKnown(ms, (known) => {

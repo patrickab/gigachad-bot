@@ -98,14 +98,14 @@ function RepositoryFindings({ thread, ownIds, isShown, shownPath, onOpen }: { th
         <ViewSwitch label="Findings of" value={scope} onChange={setScope} options={SCOPES} {...ROW_SWITCH_CLASSES} />
       )} />
       <LibraryScroll>
-        {error !== null && <p role="alert" className="px-2 text-xs text-danger">{`Could not read the findings: ${error}`}</p>}
+        <ErrorText className="px-2">{error !== null && `Could not read the findings: ${error}`}</ErrorText>
         <ErrorText className="px-2">{actionError}</ErrorText>
         {panel === null && error === null && <LoadingPlaceholder />}
         {panel !== null && (
           <Findings
             panel={panel} query={query} isFallback={scope === "local" && panel.scope === "repository"} isShown={(finding) => shownPath === findingPath(repo, finding)}
             onOpen={(finding) => onOpen(repo, finding)} onChooseExploration={setChosenExploration} onShowClosed={setClosedShown}
-            cleanUp={<CleanUpButton repo={repo} isReady isRunning={panel.isCleanUpRunning} onAnswered={onCleanUpAnswered} />}
+            cleanUp={<CleanUpButton repo={repo} isRunning={panel.isCleanUpRunning} onAnswered={onCleanUpAnswered} />}
           />
         )}
       </LibraryScroll>

@@ -220,4 +220,24 @@ describe("DecidedForYou", () => {
     expect(rowOf("Store in PostgreSQL")).toHaveTextContent(deliveryText)
     expect(screen.queryByRole("button", { name: "Overrule" })).toBeNull()
   })
+
+  it.each<[string, (field: HTMLElement) => void]>([
+    ["Enter", (field) => fireEvent.keyDown(field, { key: "Enter" })],
+    ["the button", () => fireEvent.click(screen.getByRole("button", { name: "Send" }))],
+  ])("sends a correction once by %s, and shows a failure's reason beside the kept draft", async (_name, send) => {
+    let failOverrule = () => {}
+    api.overruleDecided.mockReturnValue(new Promise((_resolve, reject) => { failOverrule = () => reject(new Error("wave closed")) }))
+    render(<Decided />)
+    fireEvent.click(await screen.findByRole("button", { name: "Overrule" }))
+    const field = screen.getByRole("textbox", { name: "Correction" })
+    fireEvent.change(field, { target: { value: "Use SQLite" } })
+
+    send(field)
+    send(field)
+    expect(api.overruleDecided).toHaveBeenCalledTimes(1)
+
+    await act(async () => failOverrule())
+    expect(screen.getByRole("alert")).toHaveTextContent("wave closed")
+    expect(field).toHaveValue("Use SQLite")
+  })
 })

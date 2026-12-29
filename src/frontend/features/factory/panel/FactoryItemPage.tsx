@@ -7,6 +7,7 @@ import { Disclosure } from "@/components/ui/Disclosure"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { LibraryPageHead } from "@/components/ui/Library"
 import { ROW_SWITCH_CLASSES, ViewSwitch } from "@/components/ui/ViewSwitch"
+import { useUnchangedValue } from "@/components/diagram/useUnchangedItems"
 import { useNowMs } from "@/hooks/useNowMs"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { cn } from "@/lib/utils"
@@ -41,19 +42,19 @@ function treePartOf(plan: PlanCard, id: string): string {
   return plan.specifications.find(({ waves }) => waves.some((wave) => wave.id === id))?.specification.id ?? id
 }
 
-export function FactoryItemPage({ brainstormRef, origin, itemId, tab = OVERVIEW_TAB, view = "details", onSelectTab, onSelectView, isShown = true, discussion = null, onOpenItem, onShowDecision }: {
+export function FactoryItemPage({ brainstormRef, origin, itemId, tab, view, onSelectTab, onSelectView, isShown, discussion, onOpenItem, onShowDecision }: {
   brainstormRef: BrainstormRef
   /** The session the owner's changes are made from. */
   origin: string | null
   /** The id of a plan, idea, wave or task. */
   itemId: string
-  tab?: DocumentTab
-  view?: DocumentView
+  tab: DocumentTab
+  view: DocumentView
   /** Shows the document on `tab`. */
   onSelectTab: (tab: DocumentTab) => void
-  onSelectView?: (view: DocumentView) => void
-  isShown?: boolean
-  discussion?: PlanDiscussion | null
+  onSelectView: (view: DocumentView) => void
+  isShown: boolean
+  discussion: PlanDiscussion | null
   onOpenItem: (target: DocumentTarget, title: string) => void
   onShowDecision: (decisionId: string) => void
 }) {
@@ -70,9 +71,9 @@ export function FactoryItemPage({ brainstormRef, origin, itemId, tab = OVERVIEW_
   const document = documentOf(sections, itemId)
   const planCard = cards.find((card): card is PlanCard => card.kind === "plan" && card.id === (plan?.id ?? itemId))
   const shownPlanId = planCard?.id
-  const linkedIdsAsText = useMemo(() => JSON.stringify(shownPlanId !== undefined ? withLinkedPlans(work, shownPlanId) : []), [work, shownPlanId])
+  const linkedPlanIds = useMemo(() => new Set(shownPlanId !== undefined ? withLinkedPlans(work, shownPlanId) : []), [work, shownPlanId])
   // The same set until its content changes, as the graph lays out anew for another
-  const shownPlanIds = useMemo(() => new Set(JSON.parse(linkedIdsAsText) as string[]), [linkedIdsAsText])
+  const shownPlanIds = useUnchangedValue(linkedPlanIds)
 
   if (answer === null && !brainstorm.isMissing) {
     return brainstorm.readError === null
@@ -101,7 +102,7 @@ export function FactoryItemPage({ brainstormRef, origin, itemId, tab = OVERVIEW_
   const pageView = planCard && view === "work" ? planView : "details"
   const selectPageView = (next: PageView) => {
     if (next !== "details") setPlanView(next)
-    onSelectView?.(next === "details" ? "details" : "work")
+    onSelectView(next === "details" ? "details" : "work")
   }
   const focusId = tab === OVERVIEW_TAB ? itemId : tab
   const openGraphNode = ({ id }: WorkNode) => {
@@ -115,7 +116,7 @@ export function FactoryItemPage({ brainstormRef, origin, itemId, tab = OVERVIEW_
         {agentHandle !== null && openAgentWindow !== null && <button type="button" onClick={() => openAgentWindow(agentHandle)} className="rounded-lg px-2 py-1 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink">
           Open {agentHandle.split(":")[0]}
         </button>}
-        {planCard && onSelectView && <ViewSwitch label="Show the plan as" value={pageView} onChange={selectPageView} options={PAGE_VIEWS} {...ROW_SWITCH_CLASSES} />}
+        {planCard && <ViewSwitch label="Show the plan as" value={pageView} onChange={selectPageView} options={PAGE_VIEWS} {...ROW_SWITCH_CLASSES} />}
       </>} />
       {pageView === "graph" && (
         <div className="relative min-h-0 flex-1">

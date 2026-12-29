@@ -93,6 +93,9 @@ let answerTakeBack: () => Response
 /** How the fake backend answers a send. */
 let answerSend: () => Response | Promise<Response>
 
+/** How the fake backend answers a read of the secret requests. */
+let answerSecrets: () => Response
+
 /** The writes the fake backend received, as `<method> <route> <body>`. */
 const writes: { method: string; route: string; body: unknown }[] = []
 
@@ -123,7 +126,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
     case "/ui-parts": return jsonResponse({ parts: [] })
     case "/pending": return jsonResponse([])
     case "/tool-status": return jsonResponse({ lines: [] })
-    case "/secrets": return jsonResponse({ requests: [] })
+    case "/secrets": return answerSecrets()
   }
   throw new Error(`Unexpected request ${path}`)
 }
@@ -161,6 +164,7 @@ beforeEach(() => {
   dropRestingThreads()
   answerTakeBack = () => jsonResponse({ text: "Afterwards, commit", images: [] })
   answerSend = () => new Response(null, { status: 204 })
+  answerSecrets = () => jsonResponse({ requests: [] })
 })
 
 afterEach(() => {
@@ -181,6 +185,14 @@ describe("the phone's thread session", () => {
 
     expect(within(list).getByRole("region", { name: "Input" })).toHaveTextContent('"command": "ls -la"')
     expect(within(list).getByRole("region", { name: "Output" })).toHaveTextContent("README.md")
+  })
+
+  it("shows why the secret requests could not be read, although none is listed", async () => {
+    answerSecrets = () => new Response(JSON.stringify({ detail: "Secret store is down" }), { status: 500 })
+
+    await openThread("unreadable-secrets")
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Secret store is down")
   })
 
   it("sends a prompt while idle and steers into a running turn", async () => {

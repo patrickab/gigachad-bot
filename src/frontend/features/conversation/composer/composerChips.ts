@@ -1,7 +1,6 @@
 // Composer chips: labeled text staged above a conversation's draft and appended to its next message, e.g. a file selection or a large paste.
 "use client"
 
-import { useCallback } from "react"
 import { createDraftStore, useDraftValue } from "./draftStore"
 
 export interface ComposerChip {
@@ -76,11 +75,11 @@ export function useComposerChips(draftKey: string | null) {
   const { key, value: chips } = useDraftValue(chipStore, draftKey)
   return {
     chips,
-    stage: useCallback((chip: { label: string; text: string }) => stageChip(key, chip), [key]),
-    update: useCallback((id: string, text: string) => chipStore.write(key, stagedChips(key).map((chip) => (chip.id === id ? { ...chip, text } : chip))), [key]),
-    remove: useCallback((id: string) => chipStore.write(key, stagedChips(key).filter((chip) => chip.id !== id)), [key]),
-    clear: useCallback(() => clearChips(key), [key]),
+    stage: (chip: { label: string; text: string }) => stageChip(key, chip),
+    update: (id: string, text: string) => chipStore.write(key, stagedChips(key).map((chip) => (chip.id === id ? { ...chip, text } : chip))),
+    remove: (id: string) => chipStore.write(key, stagedChips(key).filter((chip) => chip.id !== id)),
+    clear: () => clearChips(key),
     /** Put `sent` back before the chips staged since. */
-    restore: useCallback((sent: readonly ComposerChip[]) => chipStore.write(key, [...sent, ...stagedChips(key)]), [key]),
+    restore: (sent: readonly ComposerChip[]) => chipStore.write(key, [...sent, ...stagedChips(key)]),
   }
 }

@@ -42,11 +42,9 @@ export async function loadFactoryModels(): Promise<string[]> {
 
 export const NO_FACTORY_MODELS = "No factory models are set (add them in the factory settings)"
 
-/** `fallback` for no model (the value ""), then `models`; a `selected` model that is not among them stays, marked. */
-export function agentModelOptions(fallback: string, models: readonly string[], selected: string): { value: string; label: string }[] {
-  const options = [{ value: "", label: fallback }, ...models.map((model) => ({ value: model, label: model }))]
-  if (selected === "" || models.includes(selected)) return options
-  return [...options, { value: selected, label: `${selected} (not in the list)` }]
+/** `fallback` for no model (the value ""), then `models`. */
+export function agentModelOptions(fallback: string, models: readonly string[]): { value: string; label: string }[] {
+  return [{ value: "", label: fallback }, ...models.map((model) => ({ value: model, label: model }))]
 }
 
 export function loadRepoSettings(repo: string): Promise<FactoryRepoSettings> {

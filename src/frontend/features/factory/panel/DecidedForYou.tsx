@@ -2,7 +2,7 @@
 // and its row then shows whether it arrived.
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useTabActive } from "@/contexts/TabContext"
 import { useNowMs } from "@/hooks/useNowMs"
@@ -11,11 +11,11 @@ import {
   isThreadSocketOpen, listDecided, NOTICE_REST_MS, observeFactoryChanges, observeThreadSocket, overruleDecided, pacedRuns,
 } from "@/lib/client"
 import type { DecidedEntry, Overrule } from "@/lib/domain/decisions"
-import { ageLabel } from "./decideInbox"
+import { formatAge } from "@/lib/domain/factory"
 import { describeError } from "@/lib/utils"
+import { AnswerField, OUTLINED_BUTTON_CLASS } from "./BrainstormCards"
 
 const NO_ENTRIES: readonly DecidedEntry[] = []
-const TEXT_BUTTON_CLASS = "shrink-0 rounded px-1 text-xs text-ink-muted ring-1 ring-ink-muted/40 hover:bg-hover hover:text-ink disabled:opacity-60"
 
 /**
  * The decisions taken in the session `origin`, only the recorded ones when null.
@@ -83,7 +83,7 @@ export function DecidedForYouList({ entries, readError, onOverruled }: {
       </ErrorText>
       <ul className="flex min-w-0 flex-col">
         {entries.map((entry) => (
-          <DecidedRow key={entry.id} entry={entry} ageText={ageLabel(entry.at, nowMs)} onOverruled={onOverruled} />
+          <DecidedRow key={entry.id} entry={entry} ageText={formatAge(entry.at, nowMs)} onOverruled={onOverruled} />
         ))}
       </ul>
     </div>
@@ -103,7 +103,7 @@ function DecidedRow({ entry, ageText, onOverruled }: { entry: DecidedEntry; ageT
         <span className="min-w-0 max-w-[30%] truncate text-ink-faint">{entry.decidedBy}</span>
         <span className="shrink-0 tabular-nums text-ink-faint">{ageText}</span>
         {canOverrule && (
-          <button type="button" aria-expanded={isOverruling} className={TEXT_BUTTON_CLASS}
+          <button type="button" aria-expanded={isOverruling} className={OUTLINED_BUTTON_CLASS}
             onClick={() => setIsOverruling(!isOverruling)}>Overrule</button>
         )}
       </div>
@@ -132,36 +132,21 @@ function OverruleState({ overrule }: { overrule: Overrule }) {
 }
 
 function OverruleField({ entry, onOverruled }: { entry: DecidedEntry; onOverruled: () => void }) {
-  const [correction, setCorrection] = useState("")
-  const [isSending, setIsSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const isEmpty = correction.trim() === ""
-  const send = async () => {
-    if (isEmpty || isSending) return
-    setIsSending(true)
+  const overrule = async (correction: string) => {
     try {
       await overruleDecided({ id: entry.id, correction: correction.trim(), decider: entry.decider })
       setError(null)
       onOverruled()
+      return true
     } catch (failure) {
       setError(describeError(failure))
-    } finally {
-      setIsSending(false)
+      return false
     }
-  }
-  const handleKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return
-    event.preventDefault()
-    void send()
   }
   return (
     <div className="flex min-w-0 flex-col gap-1 pl-3">
-      <div className="flex min-w-0 items-start gap-1">
-        <textarea aria-label="Correction" placeholder="Correction" value={correction} readOnly={isSending}
-          rows={Math.max(correction.split("\n").length, 1)} onChange={(event) => setCorrection(event.target.value)} onKeyDown={handleKey}
-          className="w-full min-w-0 resize-none rounded bg-surface-elevated px-1 text-xs text-ink outline-none ring-1 ring-divider placeholder:text-ink-faint focus:ring-divider-strong" />
-        <button type="button" disabled={isEmpty || isSending} className={TEXT_BUTTON_CLASS} onClick={() => void send()}>Send</button>
-      </div>
+      <AnswerField label="Correction" hasSendButton onSend={overrule} />
       <ErrorText className="whitespace-pre-wrap break-words">{error}</ErrorText>
     </div>
   )

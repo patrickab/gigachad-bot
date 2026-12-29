@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest"
 import { act, fireEvent, render, waitFor, within } from "@testing-library/react"
 import type { ListedTask } from "agent-factory/answers"
-import type { FactoryRepoSettings, FactoryTask, FactoryTaskState } from "@/lib/domain/factory"
+import { formatAge, type FactoryRepoSettings, type FactoryTask, type FactoryTaskState } from "@/lib/domain/factory"
 
 type Handler = (params: Record<string, unknown>) => Promise<unknown>
 
@@ -26,7 +26,7 @@ const api = vi.hoisted(() => {
 
 vi.mock("@/lib/client/api", () => api)
 
-import { FactoryBoard, formatAge } from "@/features/factory/FactoryBoard"
+import { FactoryBoard } from "@/features/factory/FactoryBoard"
 import { TopBarSlot, TopBarSlotProvider } from "@/components/ui/top-bar/TopBarSlots"
 import { factoryTask, factoryWave, waveTask } from "./factoryTask"
 
@@ -337,6 +337,7 @@ describe("FactoryBoard", () => {
     const MIN = 60_000
     expect([0, 59 * MIN, 60 * MIN, 23 * 60 * MIN, 24 * 60 * MIN, 6 * 24 * 60 * MIN, 7 * 24 * 60 * MIN, 15 * 24 * 60 * MIN].map(ago))
       .toEqual(["0min", "59min", "1h", "23h", "1d", "6d", "1w", "2w"])
+    expect(formatAge("no time", now)).toBe("")
   })
 
   it("moves a card's age on with the clock, without any factory read", () => {

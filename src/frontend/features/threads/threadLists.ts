@@ -10,7 +10,7 @@ export function useHarnesses(): Harness[] {
 }
 
 /** Every harness with the state of the read; `isSettled` once it answered or failed. */
-export function useHarnessCatalog(): { harnesses: Harness[]; error: string | null; isSettled: boolean } {
+export function useHarnessCatalog(): { harnesses: Harness[]; isSettled: boolean } {
   const { value, error } = useResourceOnMount(harnessesResource)
-  return { harnesses: value ?? NO_HARNESSES, error, isSettled: value !== undefined || error !== null }
+  return { harnesses: value ?? NO_HARNESSES, isSettled: value !== undefined || error !== null }
 }

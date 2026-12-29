@@ -39,9 +39,11 @@ describe("fastLaneSections", () => {
   })
 
   it.each([
-    ["running", "working", "running"], ["reviewing", "landing", "landing"], ["merging", "landing", "landing"], ["waiting_answer", "needsYou", "waiting"],
-  ] as const)("marks a %s task alike in the header and in its tree", (state, dot, status) => {
-    const [card] = fastLaneSections([task("t1", { state })], NOW_MS, NONE).building
+    ["running", false, "working", "running"], ["reviewing", false, "landing", "landing"], ["merging", false, "landing", "landing"],
+    ["cancelled", false, "notYet", "cancelled"], [null, false, "notYet", "waiting"],
+    ["waiting_answer", false, "needsYou", "waiting"], ["waiting_answer", true, "blocked", "blocked"],
+  ] as const)("marks a %s task, interrupted: %s, alike in the header and in its tree", (state, interrupted, dot, status) => {
+    const [card] = fastLaneSections([task("t1", { state, interrupted })], NOW_MS, NONE).building
     expect([card.dot, card.tree.status, card.tree.agents[0].status]).toEqual([dot, status, status])
   })
 

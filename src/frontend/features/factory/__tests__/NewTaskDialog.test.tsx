@@ -76,18 +76,20 @@ describe("NewTaskDialog", () => {
   })
 
   it.each([
-    ["sends the big model picked when it differs from the repo's", "anthropic/claude-opus-5-5", { big: "anthropic/claude-opus-5-5" }],
-    ["sends no models when the big model picked is the repo's", "anthropic/claude-sonnet-5-5", undefined],
-  ])("offers only the big model and %s", async (_case, pickedModel, sentModels) => {
+    ["sends the big model picked when it differs from the repo's", ["anthropic/claude-opus-5-5"], { big: "anthropic/claude-opus-5-5" }],
+    ["sends no models when the big model picked is the repo's", ["anthropic/claude-sonnet-5-5"], undefined],
+    ["sends no models when the pick is reset to the repo default", ["anthropic/claude-opus-5-5", "Repo default (anthropic/claude-sonnet-5-5)"], undefined],
+  ])("offers only the big model and %s", async (_case, picks, sentModels) => {
     core.getSettings.mockResolvedValue({ ...SETTINGS, models: { ...SETTINGS.models, big: "anthropic/claude-sonnet-5-5" } })
     const view = render(<NewTaskDialog repo={REPO} open onClose={vi.fn()} />)
     await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())
     expect(view.queryByLabelText("Model of reviewer")).toBeNull()
 
     fill(view)
-    fireEvent.click(view.getByLabelText("Model of big"))
-    expect(view.getByRole("option", { name: "Repo default (anthropic/claude-sonnet-5-5)" })).toBeTruthy()
-    fireEvent.click(await view.findByRole("option", { name: pickedModel }))
+    for (const pick of picks) {
+      fireEvent.click(view.getByLabelText("Model of big"))
+      fireEvent.click(await view.findByRole("option", { name: pick }))
+    }
     fireEvent.click(view.getByRole("button", { name: "Start" }))
 
     await waitFor(() => expect(core.startTask).toHaveBeenCalled())

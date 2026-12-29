@@ -1,4 +1,5 @@
 // Builds a plan card's tree from the brainstorm graph: its branches, tasks and agents with their statuses, times and figures.
+// Its statuses of plans, specifications, waves and tasks are also what the overview's dots show.
 // Figures count each agent once; a wave serving several specifications sits under the first.
 
 import { TIERS, type AgentType, type BrainstormSettledPlan, type GraphCommit, type GraphSpan, type GraphTokens, type Tier } from "agent-factory/answers"
@@ -80,7 +81,8 @@ const UNNAMED_ROLES: ReadonlySet<AgentType> = new Set(["orchestrator", "reviewer
 
 export const tierOf = (tier: string | null): Tier | null => TIERS.find((known) => known === tier) ?? null
 
-const stateStatus = (node: BrainstormGraphNode): TreeStatus => (node.state === null ? "waiting" : STATUS_BY_STATE[node.state] ?? "running")
+/** A wave's or task's status from its factory state. */
+export const workStatus = (state: string | null): TreeStatus => (state === null ? "waiting" : STATUS_BY_STATE[state] ?? "running")
 
 function agentStatus(span: GraphSpan | null | undefined): TreeStatus {
   if (!span) return "waiting"
@@ -128,29 +130,31 @@ function treeAgent(node: BrainstormGraphNode): PlanTreeAgent[] {
 }
 
 // Never walks the whole graph: every row of every plan would repeat that
-export function nodesInGraphOrder(ids: ReadonlySet<string>, graph: Pick<PlanTreeGraph, "nodeById" | "positionById">): BrainstormGraphNode[] {
+function nodesInGraphOrder(ids: ReadonlySet<string>, graph: PlanTreeGraph): BrainstormGraphNode[] {
   const positionOf = (node: BrainstormGraphNode) => graph.positionById.get(node.id) ?? 0
   return [...ids].flatMap((id) => graph.nodeById.get(id) ?? []).sort((first, second) => positionOf(first) - positionOf(second))
 }
 
-function childrenOfKind(parents: readonly BrainstormGraphNode[], kind: string, graph: PlanTreeGraph): BrainstormGraphNode[] {
+export function childrenOfKind(parents: readonly BrainstormGraphNode[], kind: string, graph: PlanTreeGraph): BrainstormGraphNode[] {
   const children = parents.flatMap((parent) => graph.childrenById.get(parent.id) ?? [])
   return nodesInGraphOrder(new Set(children.filter((child) => child.kind === kind).map((child) => child.id)), graph)
 }
 
 function treeTask(task: BrainstormGraphNode, graph: PlanTreeGraph): PlanTreeTask {
   return {
-    id: task.id, title: task.title, status: stateStatus(task), commit: task.commit ?? null,
+    id: task.id, title: task.title, status: workStatus(task.state), commit: task.commit ?? null,
     agents: childrenOfKind([task], "agent", graph).flatMap(treeAgent),
   }
 }
 
-function latestWaveStatus(waves: readonly BrainstormGraphNode[]): TreeStatus {
-  const startedMsOf = (wave: BrainstormGraphNode) => (wave.span ? Date.parse(wave.span.start) : -Infinity)
-  const latest = waves.reduce<BrainstormGraphNode | undefined>(
-    (latestSoFar, wave) => (latestSoFar === undefined || startedMsOf(wave) >= startedMsOf(latestSoFar) ? wave : latestSoFar), undefined,
-  )
-  return latest === undefined ? "waiting" : stateStatus(latest)
+/** A specification takes the first of these that one of its waves has: unfinished ones by severity, then finished ones. */
+const WAVE_STATUS_PRECEDENCE: readonly TreeStatus[] = ["blocked", "running", "landing", "waiting", "done", "cancelled"]
+
+/** Counts every wave that names the specification, also one the tree shows under another branch. */
+export function specificationStatus(specification: BrainstormGraphNode, graph: PlanTreeGraph): TreeStatus {
+  if (specification.status === "landed") return "done"
+  const waveStatuses = new Set(childrenOfKind([specification], "wave", graph).map((wave) => workStatus(wave.state)))
+  return WAVE_STATUS_PRECEDENCE.find((status) => waveStatuses.has(status)) ?? "waiting"
 }
 
 const openPointCount = (points: readonly BrainstormPoint[]) => points.filter((point) => point.state === "open").length
@@ -210,15 +214,43 @@ function agentBranchId(agent: BrainstormGraphNode, branchIdOfWave: ReadonlyMap<s
   return branchIds.size === 1 ? [...branchIds][0] : null
 }
 
-function planStatus(plan: BrainstormGraphNode, branches: readonly PlanTreeBranch[], agents: readonly PlanTreeAgent[]): TreeStatus {
+interface PlanWork {
+  waves: BrainstormGraphNode[]
+  /** The specification a wave is shown under, else the wave's own id. */
+  branchIdOfWave: ReadonlyMap<string, string>
+  /** Those that name no specification of the plan. */
+  minorsWaves: BrainstormGraphNode[]
+  waveAgentNodes: BrainstormGraphNode[]
+  /** The plan's own agents and those shared by waves of several branches. */
+  planAgentNodes: BrainstormGraphNode[]
+}
+
+function planWork(plan: BrainstormGraphNode, specifications: readonly BrainstormGraphNode[], graph: PlanTreeGraph): PlanWork {
+  const waves = childrenOfKind([plan, ...specifications], "wave", graph)
+  const branchIdOfWave = branchIdByWave(waves, specifications.map((node) => node.id))
+  const waveAgentNodes = childrenOfKind(waves, "agent", graph)
+  const sharedAgentNodes = waveAgentNodes.filter((agent) => agentBranchId(agent, branchIdOfWave) === null)
+  return {
+    waves, branchIdOfWave, waveAgentNodes,
+    minorsWaves: waves.filter((wave) => branchIdOfWave.get(wave.id) === wave.id),
+    planAgentNodes: [...childrenOfKind([plan], "agent", graph), ...sharedAgentNodes],
+  }
+}
+
+/** The status of a plan's tree, without building the tree. */
+export function planStatus(plan: BrainstormGraphNode, specifications: readonly BrainstormGraphNode[], graph: PlanTreeGraph): TreeStatus {
   if (plan.status === "landed") return "done"
   if (plan.status === "cancelled") return "cancelled"
-  const statuses = [...branches, ...agents].map((row) => row.status)
-  if (statuses.includes("blocked")) return "blocked"
-  // Agents run in a review too: only the branches tell it from building
-  const branchStatuses = branches.map((branch) => branch.status)
-  if (branchStatuses.includes("landing") && !branchStatuses.includes("running")) return "landing"
-  return statuses.some((status) => status === "running" || status === "done") ? "running" : "waiting"
+  const { minorsWaves, planAgentNodes } = planWork(plan, specifications, graph)
+  const workStatuses = [
+    ...specifications.map((node) => specificationStatus(node, graph)), ...minorsWaves.map((wave) => workStatus(wave.state)),
+  ]
+  if (workStatuses.includes("blocked")) return "blocked"
+  // Agents run in a review too: only specifications and waves tell it from building
+  if (workStatuses.includes("landing") && !workStatuses.includes("running")) return "landing"
+  const agentStatuses = planAgentNodes.flatMap(treeAgent).map((agent) => agent.status)
+  const hasBegun = [...workStatuses, ...agentStatuses].some((status) => status === "running" || status === "done")
+  return hasBegun ? "running" : "waiting"
 }
 
 /** The tree of an ended plan that is not loaded. */
@@ -235,26 +267,23 @@ export function settledPlanTree(plan: BrainstormGraphNode, settled: BrainstormSe
 
 export function planTree({ plan, specifications, planPoints, pointsByRecord }: PlanTreeSource, graph: PlanTreeGraph): PlanTree {
   const specificationNodes = specifications.map(({ node }) => node)
-  const waves = childrenOfKind([plan, ...specificationNodes], "wave", graph)
-  const branchIdOfWave = branchIdByWave(waves, specificationNodes.map((node) => node.id))
+  const { waves, branchIdOfWave, minorsWaves, waveAgentNodes, planAgentNodes } = planWork(plan, specificationNodes, graph)
   const wavesOf = (branchId: string) => waves.filter((wave) => branchIdOfWave.get(wave.id) === branchId)
-  const waveAgentNodes = childrenOfKind(waves, "agent", graph)
   const waveAgentsOf = (branchId: string) => waveAgentNodes.filter((agent) => agentBranchId(agent, branchIdOfWave) === branchId)
-  const sharedAgentNodes = waveAgentNodes.filter((agent) => agentBranchId(agent, branchIdOfWave) === null)
 
   const specificationBranches = specifications.map(({ item, node }) => {
     const ownWaves = wavesOf(node.id)
-    const status = node.status === "landed" ? "done" : latestWaveStatus(ownWaves)
+    const status = specificationStatus(node, graph)
     const openPoints = openPointCount(pointsByRecord.get(item.id) ?? [])
     const agentNodes = [...childrenOfKind([node], "agent", graph), ...waveAgentsOf(node.id)]
     return treeBranch({ id: item.id, kind: "specification", title: item.title ?? "", specification: item, status }, ownWaves, agentNodes, openPoints, graph)
   })
-  const minorsBranches = waves.filter((wave) => branchIdOfWave.get(wave.id) === wave.id).map((wave) =>
-    treeBranch({ id: wave.id, kind: "minors", title: wave.title, specification: null, status: stateStatus(wave) }, [wave], waveAgentsOf(wave.id), 0, graph))
+  const minorsBranches = minorsWaves.map((wave) =>
+    treeBranch({ id: wave.id, kind: "minors", title: wave.title, specification: null, status: workStatus(wave.state) }, [wave], waveAgentsOf(wave.id), 0, graph))
   const branches = inMergeOrder([...specificationBranches, ...minorsBranches])
-  const agents = [...childrenOfKind([plan], "agent", graph), ...sharedAgentNodes].flatMap(treeAgent)
+  const agents = planAgentNodes.flatMap(treeAgent)
   return {
-    status: planStatus(plan, branches, agents),
+    status: planStatus(plan, specificationNodes, graph),
     summary: {
       span: spanOver([...agents.map((agent) => agent.span), ...branches.map((branch) => branch.summary.span)]),
       tasksDone: branches.reduce((sum, branch) => sum + branch.summary.tasksDone, 0),

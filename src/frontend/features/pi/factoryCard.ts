@@ -42,8 +42,6 @@ export interface FactoryCard {
   findings?: FactoryCardFinding[]
   /** Markdown. */
   text?: string
-  /** The notice key of the card this one answers (a decision). */
-  answers?: string
   /** The wave's own tasks, in order. */
   tasks?: FactoryCardTask[]
   /** Plan card: the commit on the branch `target`. */
@@ -138,7 +136,6 @@ export function factoryCard(details: unknown): FactoryCard | null {
     ...(Array.isArray(card.rows) && { rows: list(card.rows, row) }),
     ...(Array.isArray(card.findings) && { findings: list(card.findings, finding) }),
     ...(isString(card.text) && { text: card.text }),
-    ...(isString(card.answers) && { answers: card.answers }),
     ...(Array.isArray(card.tasks) && { tasks: list(card.tasks, task) }),
     ...(cardLanding && { landing: cardLanding }),
     ...(isNumber(card.time) && { time: card.time }),
@@ -162,33 +159,6 @@ const CONVENTIONAL_TITLE = /^([a-z]+(?:\([^()]+\))?!?):\s*(.*)$/
 export function splitConventionalTitle(title: string): { prefix: string | null; text: string } {
   const match = CONVENTIONAL_TITLE.exec(title)
   return match ? { prefix: match[1], text: match[2].trim() } : { prefix: null, text: title }
-}
-
-export const CHANGE_KINDS = ["added", "changed", "removed"] as const
-export type FactoryCardChangeKind = (typeof CHANGE_KINDS)[number]
-/** A changed part of a contract; `place` is `<path>` or `<path> · <section>`. */
-export interface FactoryCardChange { kind: FactoryCardChangeKind; place: string; old?: string; new?: string }
-export interface FactoryCardBody { changes: FactoryCardChange[]; rows: FactoryCardRow[] }
-
-/** The rows of `card` to show: contract changes apart, and without the counts `cardPoints` reads. */
-export function cardBody(card: FactoryCard): FactoryCardBody {
-  const cardRows = rowsWithoutPoints(card)
-  if (card.kind !== "contract") return { changes: [], rows: cardRows }
-  const changes: FactoryCardChange[] = []
-  const rows: FactoryCardRow[] = []
-  let index = 0
-  while (index < cardRows.length) {
-    const { label, text } = cardRows[index++]
-    if (!includes(CHANGE_KINDS, label)) {
-      rows.push({ label, text })
-      continue
-    }
-    const change: FactoryCardChange = { kind: label, place: text }
-    if (cardRows[index]?.label === "old") change.old = cardRows[index++].text
-    if (cardRows[index]?.label === "new") change.new = cardRows[index++].text
-    changes.push(change)
-  }
-  return { changes, rows }
 }
 
 /** null: the card does not say. */
@@ -216,7 +186,8 @@ export function cardPoints(card: FactoryCard): FactoryCardPoints | null {
   }
 }
 
-function rowsWithoutPoints(card: FactoryCard): FactoryCardRow[] {
+/** The rows of `card` to show, without the counts `cardPoints` reads. */
+export function rowsWithoutPoints(card: FactoryCard): FactoryCardRow[] {
   const cardRows = card.rows ?? []
   const points = cardPoints(card)
   if (!points) return cardRows

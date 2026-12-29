@@ -1,7 +1,7 @@
 // The columns, cell texts and row sort of a wave's agents table (`waves.table`).
 // An unknown value shows the unknown mark, a tool the agent never called an empty cell.
 import { TIERS, type AgentType, type RoleSum, type SessionFigures, type WaveTableRow } from "agent-factory/answers"
-import { sortedByValue, type SortDirection } from "./sortedByValue"
+import { sortedRows, type Sort, type SortValue } from "./sortableTable"
 import { formatCost, formatTokens } from "@/lib/domain/factory"
 
 type FigureSource = Pick<RoleSum, "figures" | "cost">
@@ -13,8 +13,6 @@ type IdentityKey = "role" | "name" | "id" | "tier"
 export type WaveColumn =
   | { key: IdentityKey; label: string }
   | { key: string; label: string; format: "tokens" | "cost"; figure: (source: FigureSource) => Figure }
-
-export type WaveSort = { key: string; direction: SortDirection } | null
 
 const IDENTITY_COLUMNS: WaveColumn[] = [
   { key: "role", label: "role" },
@@ -52,9 +50,9 @@ export function waveColumns(rows: readonly WaveTableRow[]): WaveColumn[] {
   return [...IDENTITY_COLUMNS, ...KIND_COLUMNS, ...tools.flatMap(toolColumns), COST_COLUMN]
 }
 
-function cellValue(row: WaveTableRow, column: WaveColumn): string | number | Figure {
+function sortValue(row: WaveTableRow, column: WaveColumn): SortValue {
   if (column.key === "tier") return row.tier === null ? null : TIERS.indexOf(row.tier)
-  return "figure" in column ? column.figure(row) : row[column.key]
+  return "figure" in column ? column.figure(row) ?? null : row[column.key]
 }
 
 function figureText(column: WaveColumn & { format: "tokens" | "cost" }, figure: Figure): string {
@@ -72,14 +70,7 @@ export function roleSumCellText(role: AgentType, sum: RoleSum, column: WaveColum
   return column.key === "role" ? `${role} · ${sum.count}` : ""
 }
 
-export function nextWaveSort(sort: WaveSort, key: string): WaveSort {
-  const isAscendingHere = sort?.key === key && sort.direction === "asc"
-  return { key, direction: isAscendingHere ? "desc" : "asc" }
-}
-
 /** Unknown and absent values sort last in both directions. */
-export function sortedWaveRows(rows: readonly WaveTableRow[], columns: readonly WaveColumn[], sort: WaveSort): WaveTableRow[] {
-  const column = columns.find((candidate) => candidate.key === sort?.key)
-  if (sort === null || column === undefined) return [...rows]
-  return sortedByValue(rows, (row) => cellValue(row, column) ?? null, sort.direction)
+export function sortedWaveRows(rows: readonly WaveTableRow[], columns: readonly WaveColumn[], sort: Sort): WaveTableRow[] {
+  return sortedRows(rows, columns, sort, sortValue)
 }
