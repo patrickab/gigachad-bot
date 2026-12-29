@@ -19,7 +19,7 @@ import { lookWave } from "./wave-views.ts";
 import { runWave } from "./wave-runner.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { BRANCH, caseDir, commit, declaration, expectLandedAsOne, getWave, holding, keepTaskRunners, lookTwice, waveHeldSlots, setState, taskId, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveRepo, seedAgentRecord, REVIEWER } from "./wave-test-kit.ts";
-import { TIERS, type WaveView } from "../answers.ts";
+import { TIERS } from "../answers.ts";
 import { busyUntilAborted, callServerTool, fakePiPrompt, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { NO_USAGE } from "../base/util.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";

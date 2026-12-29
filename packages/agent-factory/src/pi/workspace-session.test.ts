@@ -5,8 +5,8 @@
  */
 import { expect, mock, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-
 import { join } from "node:path";
+
 import type { ExtensionContext, TurnEndEvent } from "@earendil-works/pi-coding-agent";
 import { callAction } from "../actions/namespaces.ts";
 import { registerRepo } from "../base/home.ts";

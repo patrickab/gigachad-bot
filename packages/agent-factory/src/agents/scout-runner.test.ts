@@ -3,7 +3,7 @@ import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { git, until } from "../base/base-test-kit.ts";
-import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { fakeRecord, ID_1, ID_2, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { startIdleScouts } from "./scout-test-kit.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";

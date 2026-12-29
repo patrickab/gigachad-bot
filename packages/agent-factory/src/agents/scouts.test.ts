@@ -8,7 +8,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node
 import { join } from "node:path";
 import { callAction, type TaskView } from "../core.ts";
 import { commitSettings, git, until } from "../base/base-test-kit.ts";
-import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
+import { fakeRecord, ID_1, ID_2, makeRepo, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { cancelScout, cancelScouts, planScouts, readScout, recordScoutState, scoutDir, scoutDirs, scoutLockPath, scoutTier, scoutView, sendScout, writeScoutDeclaration, type ScoutDeclaration, type ScoutView } from "./scouts.ts";
 import type { AgentLaunch, Tier } from "../answers.ts";
 import { snapshotCommit } from "../base/git.ts";

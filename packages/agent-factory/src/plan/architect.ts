@@ -33,7 +33,7 @@ import { record } from "memory-store";
 import type { AgentLaunch, SpecificationContracts } from "../answers.ts";
 import { composedPrompt, handedOver, runRoleChild, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
 import { runCommand } from "../base/run.ts";
-import { FactoryError, isBusy } from "../base/util.ts";
+import { isBusy } from "../base/util.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
