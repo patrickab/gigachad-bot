@@ -2,14 +2,16 @@
 
 Finds where a change left the repository's map outdated: missing file headers, stale overviews, stale file notes.
 
-The repository map (repo-map's notes and overviews that agents read) goes wrong when code changes without it. A coder's round asks here for changed files without a header comment; the stale overviews and notes are for a wave's map update and return no task.
+The repository map (repo-map's notes and overviews that agents read) goes wrong when code changes without it. A coder's round asks here for changed files without a header comment, which opens no map store; a wave's map update asks for the stale overviews and notes, which return no task and refuse no task's merge.
 
 Consumes:
-- repo-map's directories read at a commit: every overview with its stale reasons, and every file's header comment
+- repo-map's file header comments read at a commit
+- repo-map's directories read at a commit: every overview with its stale reasons
 - repo-map's note states, read at a commit or on the working tree
 
 Provides:
-- The gaps of a change: code files without a header comment, overviews stale for a reason on its paths, files whose note is stale
+- The code files among a change's paths without a header comment
+- The map pages a change leaves stale: overviews stale for a reason on its paths, and files whose note is stale
 - The overviews that rewriting given directories' overviews can make stale: theirs and those above them
 - Confirmation of notes carried along by moved files, stored under the new path
 
@@ -30,37 +32,19 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/task/ops.ts`](ops.ts.md)
-- [`packages/agent-factory/src/task/pipeline.ts`](pipeline.ts.md)
 - [`packages/agent-factory/src/wave/wave-map-update.ts`](../wave/wave-map-update.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`mapGaps`](#interface-mapGaps) | function | ×2 | ×2 | The gaps the change of `paths` leaves in the map of `repositoryDir` at `options.commit`. | `packages/agent-factory/src/task/map-gaps.ts:70-82` |
-| [`MapGaps`](#interface-MapGaps) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/map-gaps.ts:21` |
 | [`confirmCarriedNotes`](#interface-confirmCarriedNotes) | function | ×1 | ×1 | Store under its new path the note each of `paths` carries from a moved file, checked against the working tree; the… | `packages/agent-factory/src/task/map-gaps.ts:52-59` |
+| [`headerlessFiles`](#interface-headerlessFiles) | function | ×1 | ×1 | The code files among `paths` without a header comment at `options.commit`, sorted. | `packages/agent-factory/src/task/map-gaps.ts:70-73` |
 | [`overviewsUpFrom`](#interface-overviewsUpFrom) | function | ×1 | ×1 | `directories` and those above them that have an overview: what rewriting the overviews of `directories` can make stale. | `packages/agent-factory/src/task/map-gaps.ts:62-67` |
+| [`staleMapPages`](#interface-staleMapPages) | function | ×1 | ×1 | The overviews and notes the change of `paths` leaves stale in the map of `repositoryDir` at `options.commit`. | `packages/agent-factory/src/task/map-gaps.ts:76-87` |
+| [`StaleMapPages`](#interface-StaleMapPages) | type | ×0 | ×0 |  | `packages/agent-factory/src/task/map-gaps.ts:21` |
 | [`StaleOverview`](#interface-StaleOverview) | type | ×0 | ×0 |  | `packages/agent-factory/src/task/map-gaps.ts:20` |
 | [`staleNotes`](#interface-staleNotes) | function | ×0 | ×0 | The paths among `paths` whose note is stale, sorted; `options.commit` absent: the working tree. Paths that are no file… | `packages/agent-factory/src/task/map-gaps.ts:43-49` |
-
-<a id="interface-mapGaps"></a>
-
-**`mapGaps`** · `packages/agent-factory/src/task/map-gaps.ts:70-82` · function · ×2 files · ×2 uses
-
-```ts
-export async function mapGaps(repositoryDir: string, paths: string[], options: StoreOptions & { commit: string }): Promise<MapGaps>
-```
-
-The gaps the change of `paths` leaves in the map of `repositoryDir` at `options.commit`.
-
-<a id="interface-MapGaps"></a>
-
-**`MapGaps`** · `packages/agent-factory/src/task/map-gaps.ts:21` · type · ×1 files · ×1 uses
-
-```ts
-export type MapGaps
-```
 
 <a id="interface-confirmCarriedNotes"></a>
 
@@ -72,6 +56,16 @@ export async function confirmCarriedNotes(repositoryDir: string, paths: readonly
 
 Store under its new path the note each of `paths` carries from a moved file, checked against the working tree; the confirmed paths.
 
+<a id="interface-headerlessFiles"></a>
+
+**`headerlessFiles`** · `packages/agent-factory/src/task/map-gaps.ts:70-73` · function · ×1 files · ×1 uses
+
+```ts
+export async function headerlessFiles(repositoryDir: string, paths: string[], options: { commit: string }): Promise<string[]>
+```
+
+The code files among `paths` without a header comment at `options.commit`, sorted.
+
 <a id="interface-overviewsUpFrom"></a>
 
 **`overviewsUpFrom`** · `packages/agent-factory/src/task/map-gaps.ts:62-67` · function · ×1 files · ×1 uses
@@ -81,6 +75,24 @@ export async function overviewsUpFrom(repositoryDir: string, directories: string
 ```
 
 `directories` and those above them that have an overview: what rewriting the overviews of `directories` can make stale.
+
+<a id="interface-staleMapPages"></a>
+
+**`staleMapPages`** · `packages/agent-factory/src/task/map-gaps.ts:76-87` · function · ×1 files · ×1 uses
+
+```ts
+export async function staleMapPages(repositoryDir: string, paths: string[], options: StoreOptions & { commit: string }): Promise<StaleMapPages>
+```
+
+The overviews and notes the change of `paths` leaves stale in the map of `repositoryDir` at `options.commit`.
+
+<a id="interface-StaleMapPages"></a>
+
+**`StaleMapPages`** · `packages/agent-factory/src/task/map-gaps.ts:21` · type · ×0 files · ×0 uses
+
+```ts
+export type StaleMapPages
+```
 
 <a id="interface-StaleOverview"></a>
 

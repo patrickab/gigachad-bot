@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import type { PoolMessage } from "harness-bridge/message-pools";
 import { card } from "../base/card.ts";
 import type { TaskView } from "../core.ts";
-import { BLOCK_GROUP_WINDOW_MS, groupBlockedTasks, isFoldable, messageNotice, orchestratorQuestionKey, pendingNotices, undeliveredNotices, type Notice, type NoticeWave } from "./notify.ts";
+import { BLOCK_GROUP_WINDOW_MS, groupBlockedTasks, isFoldable, messageNotice, orchestratorQuestionKey, pendingNotices as allPendingNotices, undeliveredNotices, type LookedItems, type Notice, type NoticeWave } from "./notify.ts";
 import { claimNotices } from "./notified.ts";
 import { namespaceNotices } from "../actions/namespaces.ts";
 import type { Standstill, WaveView } from "../answers.ts";
@@ -10,6 +10,8 @@ import { SESSION, TASK_ID, WAVE_ID, proof, task as fixtureTask, wave as fixtureW
 
 const task = (over: Partial<TaskView> = {}) => fixtureTask({ origin: SESSION, running: false, ...over });
 const wave = (over: Partial<WaveView> = {}, events: { kind: string }[] = [{ kind: "tasks" }, { kind: "stage" }]): NoticeWave => ({ view: fixtureWave({ running: false, ...over }), events });
+/** The notices of `tasks` and `waves` to the sessions they name, without those of a namespace. */
+const pendingNotices = (tasks: readonly TaskView[], waves: readonly NoticeWave[], looked: LookedItems = {}) => allPendingNotices(tasks, waves, looked, null, () => []);
 const keys = (notices: { key: string }[]) => notices.map((notice) => notice.key);
 const SINCE = "2025-01-02T10:00:00.000Z";
 const standstill = (over: Partial<Standstill> = {}): Standstill => ({ cause: "task_blocked", tasks: ["actions"], since: SINCE, reason: "task actions is blocked", next: "tasks.retry, tasks.cancel", waiting: [], ...over });
@@ -298,23 +300,6 @@ test("a note on a plan waiting behind a landed one tells the agent which plan wa
   expect(told.brief).toContain(refusal);
   expect(told.brief).not.toContain("did not land");
   expect(told.needsAnswer).toBe(true);
-});
-
-test("an untold message to an orchestrated wave whose tasks are merged is one notice that wakes the supervisor; elsewhere none", () => {
-  const message = { kind: "message", text: "use the new name" };
-  const cases: [Partial<WaveView>, { kind: string }[], boolean][] = [
-    [{ stage: "reviewing" }, [{ kind: "tasks" }, message], true],
-    [{ stage: "merging" }, [{ kind: "tasks" }, message], true],
-    [{ stage: "building" }, [{ kind: "tasks" }, message], false],
-    [{ stage: "merged" }, [{ kind: "tasks" }, message], false],
-    [{ stage: "reviewing" }, [{ kind: "tasks" }, message, { kind: "told", count: 1, contracts: 0 } as { kind: string }], false],
-  ];
-  for (const [over, events, expected] of cases) {
-    const notices = pendingNotices([], [wave({ goal: "g", ...over }, events)]).filter((notice) => notice.key.includes(":message:"));
-    expect(notices.length).toBe(expected ? 1 : 0);
-    if (!expected) continue;
-    expect(notices[0]).toMatchObject({ key: `wave:${WAVE_ID}:message:1`, origin: SESSION, startsTurn: true, needsAnswer: false });
-  }
 });
 
 test("a contract change makes a notice for a wave declared with tasks, or an orchestrated wave whose tasks are merged when it is untold and replaces a part", () => {

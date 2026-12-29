@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkWritten, PLANNER_DONE } from "agent-definitions/contracts";
+import { PLANNER_DONE, SUBMIT_REPORT } from "agent-definitions/contracts";
 import { EngineError, type Engine, type Json, type SessionId, type TranscriptItem, type TurnId, type TurnResult } from "harness-bridge";
 import { FactoryError } from "../base/util.ts";
 import { git, noted, playQuota, until } from "../base/base-test-kit.ts";
@@ -15,7 +15,7 @@ import { contextPart, readAgentContexts } from "./agent-contexts.ts";
 import { notedWaitEnd } from "./rate-limit-wait.ts";
 import { runRoleChild, withRoleSlot, type RoleHandOver, type RoleLaunch } from "./role-child.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
-import { readPromptText, readRunFacts } from "../base/run-facts.ts";
+import { readRunFacts } from "../base/run-facts.ts";
 import { AGENT_TOOLS } from "../actions/agent-tools.ts";
 import { sessionThreads } from "./agent-runs.ts";
 import { agentEngine } from "../base/engine.ts";
@@ -350,27 +350,21 @@ describe("role children in reading folders", () => {
   /** One turn of the played agent: what it hands over, in which order, and the provider's error that breaks it off. */
   type PlayedTurn = { values?: Json[]; error?: string; before?: (folder: string) => void };
 
-  /** Plays `turns` on `thread`, by the contract's tool or as the JSON text of their last value; answers the prompts it got and how often it was asked outside the conversation. */
-  const playTurns = (engine: Engine, thread: SessionId, folder: string, path: "tool" | "text", turns: PlayedTurn[]) => {
-    const seen = { prompts: [] as string[], askedOutside: 0 };
+  /** Plays `turns` on `thread`; answers the prompts it got. */
+  const playTurns = (engine: Engine, thread: SessionId, folder: string, turns: PlayedTurn[]) => {
+    const seen = { prompts: [] as string[] };
     const results = new Map<string, TurnResult>();
     const playedItems: TranscriptItem[] = [];
-    const textResult = (value: Json | undefined): TurnResult => {
-      if (value === undefined) return { status: "failed", reason: "output_missing", message: "no text" };
-      const isFitting = checkWritten(PLANNER_DONE, value).ok;
-      return isFitting ? { status: "completed", output: value, usage: null } : { status: "failed", reason: "output_invalid", message: "does not fit" };
-    };
     const { awaitTurn, transcript } = engine;
     const spies = [
       spyOn(engine, "send").mockImplementation(async (_thread, { message }) => {
         const { values = [], error, before } = turns[seen.prompts.length] ?? {};
         seen.prompts.push(message.map((part) => (part.type === "text" ? part.text : "")).join(""));
         const turn = `played-${seen.prompts.length}` as TurnId;
-        if (path === "tool") for (const value of values) await callHandOverTool(PLANNER_DONE.name, thread, folder, value);
+        for (const value of values) await callHandOverTool(PLANNER_DONE.name, thread, folder, value);
         before?.(folder);
         playedItems.push({ id: turn, turn, at: new Date().toISOString(), type: "user", content: [{ type: "text", text: seen.prompts.at(-1)! }] });
-        const ended: TurnResult = path === "tool" ? { status: "completed", usage: null } : textResult(values.at(-1));
-        results.set(turn, error === undefined ? ended : { status: "failed", reason: "error", message: error });
+        results.set(turn, error === undefined ? { status: "completed", usage: null } : { status: "failed", reason: "error", message: error });
         return turn;
       }),
       spyOn(engine, "awaitTurn").mockImplementation(async (turn) => results.get(turn) ?? awaitTurn(turn)),
@@ -378,24 +372,20 @@ describe("role children in reading folders", () => {
         const { items } = await transcript(id);
         return { items: [...items, ...playedItems].slice(options?.skip ?? 0), nextCursor: null };
       }),
-      spyOn(engine, "handoff").mockImplementation(async () => {
-        seen.askedOutside++;
-        return { status: "failed", reason: "output_missing", message: "still no text", usage: null };
-      }),
     ];
     return { seen, end: () => spies.forEach((spy) => spy.mockRestore()) };
   };
 
-  /** A run on a thread that was started with the contract's tool (`tool`) or by an older release (`text`), its turns played. */
-  const runHandOver = async (path: "tool" | "text", turns: PlayedTurn[], handOver: Partial<RoleHandOver> = {}, overrides: Partial<RoleLaunch> = {}) => {
+  /** A run on a thread that was started with the contract's tool, its turns played. */
+  const runHandOver = async (turns: PlayedTurn[], handOver: Partial<RoleHandOver> = {}, overrides: Partial<RoleLaunch> = {}) => {
     const engine = await agentEngine(() => {});
     const session = { dir: join(caseDir, "reviews"), id: "wave-session" };
     const ran = await withRoleSlot(slotRequest(), async (slot) => {
       const launch = roleLaunch(slot, { agentRole: "orchestrator", ...overrides });
       await runRoleChild("orchestrator", { ...launch, cancelled: () => false });
       const [thread] = await sessionThreads(session);
-      if (path === "tool") await writeThreadRecord(thread!, { ...(await readThreadRecord(thread!))!, contracts: [PLANNER_DONE] });
-      const played = playTurns(engine, thread!, slot.dir, path, turns);
+      await writeThreadRecord(thread!, { ...(await readThreadRecord(thread!))!, contracts: [PLANNER_DONE] });
+      const played = playTurns(engine, thread!, slot.dir, turns);
       try {
         const run = await runRoleChild("orchestrator", { ...launch, handOver: { contract: PLANNER_DONE, expect: "required", ...handOver } });
         return { run: run!, ...played.seen };
@@ -410,39 +400,38 @@ describe("role children in reading folders", () => {
   const done = (summary: string) => ({ summary, proposals: [], goal_conflicts: [] });
   const NOT_COUNTED = { wasMissing: false, malformed: 0, refused: 0 };
 
-  describe.each(["tool", "text"] as const)("a hand-over by a contract on the %s path", (path) => {
+  describe("a hand-over by its contract's tool", () => {
     test("an accepted one is applied once and recorded", async () => {
       const applied: unknown[] = [];
-      const { run, prompts, facts } = await runHandOver(path, [{ values: [done("first")] }], { apply: (value, id) => void applied.push({ value, id }) });
+      const { run, prompts, facts } = await runHandOver([{ values: [done("first")] }], { apply: (value, id) => void applied.push({ value, id }) });
       expect(run).toMatchObject({ end: { kind: "settled" }, handOver: { kind: "accepted", value: done("first") } });
       expect(applied).toEqual([{ value: done("first"), id: expect.any(String) }]);
       expect(prompts).toHaveLength(1);
-      expect(facts).toMatchObject([{ agent: "reviewer:w1", role: "orchestrator", wave: "w1", session: "wave-session", path, expect: "required", outcome: "accepted", ...NOT_COUNTED }]);
+      expect(facts).toMatchObject([{ agent: "reviewer:w1", role: "orchestrator", wave: "w1", session: "wave-session", path: "tool", expect: "required", outcome: "accepted", ...NOT_COUNTED }]);
     });
 
     test("a required one that is missing is asked for once, then reported missing", async () => {
-      const { run, prompts, askedOutside, facts } = await runHandOver(path, []);
+      const { run, prompts, facts } = await runHandOver([]);
       expect(run).toMatchObject({ end: { kind: "settled" }, handOver: { kind: "missing" } });
-      const timesAsked = path === "tool" ? prompts.length - 1 : askedOutside;
-      expect(timesAsked).toBe(1);
-      expect(facts).toMatchObject([{ path, outcome: "missing", ...NOT_COUNTED, wasMissing: true }]);
+      expect(prompts).toHaveLength(2);
+      expect(facts).toMatchObject([{ path: "tool", outcome: "missing", ...NOT_COUNTED, wasMissing: true }]);
     });
 
     test("an optional one that is missing is not asked for", async () => {
-      const { run, prompts, askedOutside, facts } = await runHandOver(path, [], { expect: "optional" });
+      const { run, prompts, facts } = await runHandOver([], { expect: "optional" });
       expect(run).toMatchObject({ end: { kind: "settled" }, handOver: { kind: "missing" } });
-      expect({ prompts: prompts.length, askedOutside }).toEqual({ prompts: 1, askedOutside: 0 });
-      expect(facts).toMatchObject([{ path, expect: "optional", outcome: "missing", ...NOT_COUNTED }]);
+      expect(prompts).toHaveLength(1);
+      expect(facts).toMatchObject([{ path: "tool", expect: "optional", outcome: "missing", ...NOT_COUNTED }]);
     });
 
     test("one that cannot be applied goes back to the same session, whose next one is applied", async () => {
       const apply = (value: unknown) => {
         if ((value as { summary: string }).summary === "bad") throw new FactoryError("invalid", "the summary is bad");
       };
-      const { run, prompts, facts } = await runHandOver(path, [{ values: [done("bad")] }, { values: [done("good")] }], { apply });
+      const { run, prompts, facts } = await runHandOver([{ values: [done("bad")] }, { values: [done("good")] }], { apply });
       expect(run.handOver).toMatchObject({ kind: "accepted", value: done("good") });
       expect(prompts).toEqual([expect.any(String), expect.stringContaining("the summary is bad")]);
-      expect(facts).toMatchObject([{ path, outcome: "accepted", ...NOT_COUNTED, refused: 1 }]);
+      expect(facts).toMatchObject([{ path: "tool", outcome: "accepted", ...NOT_COUNTED, refused: 1 }]);
     });
 
     test("the limit of refusals ends the run as refused with the last reason", async () => {
@@ -450,23 +439,23 @@ describe("role children in reading folders", () => {
         throw new FactoryError("invalid", "never good enough");
       };
       const turns = Array.from({ length: 5 }, () => ({ values: [done("again")] }));
-      const { run, prompts, facts } = await runHandOver(path, turns, { apply });
+      const { run, prompts, facts } = await runHandOver(turns, { apply });
       expect(run).toMatchObject({ end: { kind: "settled" }, handOver: { kind: "refused", reason: "never good enough" } });
       expect(prompts).toHaveLength(3);
-      expect(facts).toMatchObject([{ path, outcome: "refused", ...NOT_COUNTED, refused: 3 }]);
+      expect(facts).toMatchObject([{ path: "tool", outcome: "refused", ...NOT_COUNTED, refused: 3 }]);
     });
 
     test("one that does not fit the contract is refused and counted as malformed", async () => {
-      const { run, facts } = await runHandOver(path, [{ values: [{ summary: 1 }] }]);
+      const { run, facts } = await runHandOver([{ values: [{ summary: 1 }] }]);
       expect(run).toMatchObject({ end: { kind: "settled" }, handOver: { kind: "refused" } });
-      expect(facts).toMatchObject([{ path, outcome: "refused", ...NOT_COUNTED, malformed: 1 }]);
+      expect(facts).toMatchObject([{ path: "tool", outcome: "refused", ...NOT_COUNTED, malformed: 1 }]);
     });
 
     test("a run cancelled after it was handed over applies nothing and is not recorded", async () => {
       let isCancelled = false;
       const applied: unknown[] = [];
       const turn = { values: [done("late")], before: () => (isCancelled = true) };
-      const { run, facts } = await runHandOver(path, [turn], { apply: (value) => void applied.push(value) }, { cancelled: () => isCancelled });
+      const { run, facts } = await runHandOver([turn], { apply: (value) => void applied.push(value) }, { cancelled: () => isCancelled });
       expect(run).toMatchObject({ end: { kind: "cancelled" }, handOver: { kind: "missing" } });
       expect({ applied, facts }).toEqual({ applied: [], facts: [] });
     });
@@ -474,18 +463,16 @@ describe("role children in reading folders", () => {
     test("a run that changed its folder applies nothing and is not recorded", async () => {
       const applied: unknown[] = [];
       const turn = { values: [done("void")], before: (folder: string) => writeFileSync(join(folder, "edited.txt"), "edit") };
-      const { run, prompts, facts } = await runHandOver(path, [turn], { apply: (value) => void applied.push(value) });
+      const { run, prompts, facts } = await runHandOver([turn], { apply: (value) => void applied.push(value) });
       expect(run).toMatchObject({ edited: ["edited.txt"], handOver: { kind: "missing" } });
       expect({ applied, facts, prompts: prompts.length }).toEqual({ applied: [], facts: [], prompts: 1 });
     });
   });
 
-  test("a text answer the launch's check refuses is not accepted", async () => {
-    const check = () => {
-      throw new FactoryError("invalid", "an unknown goal");
-    };
-    const { run } = await runHandOver("text", [{ values: [done("unchecked")] }], { check });
-    expect(run.handOver).toMatchObject({ kind: "refused", reason: "an unknown goal" });
+  test("a run that is to hand over on a thread without the contract's tool fails before its turn is sent", async () => {
+    const { run, prompts } = await runHandOver([], { contract: SUBMIT_REPORT });
+    expect(run).toMatchObject({ end: { kind: "failed", error: expect.stringContaining("submit_report") }, handOver: { kind: "missing" } });
+    expect(prompts).toEqual([]);
   });
 
   const RATE_LIMIT = "429 rate_limit_error";
@@ -493,7 +480,7 @@ describe("role children in reading folders", () => {
   test("a turn that breaks off after an accepted call is applied and not run again", async () => {
     process.env.FACTORY_RATE_LIMIT_WAIT_MS = "1";
     const applied: unknown[] = [];
-    const { run, prompts, facts } = await runHandOver("tool", [{ values: [done("in time")], error: RATE_LIMIT }], { apply: (value) => void applied.push(value) });
+    const { run, prompts, facts } = await runHandOver([{ values: [done("in time")], error: RATE_LIMIT }], { apply: (value) => void applied.push(value) });
     expect(run).toMatchObject({ end: { kind: "settled", error: null }, handOver: { kind: "accepted" } });
     expect({ applied, prompts: prompts.length }).toEqual({ applied: [done("in time")], prompts: 1 });
     expect(facts).toMatchObject([{ outcome: "accepted" }]);
@@ -501,7 +488,7 @@ describe("role children in reading folders", () => {
 
   test("a turn that breaks off before its call runs again within the same opened turn", async () => {
     process.env.FACTORY_RATE_LIMIT_WAIT_MS = "1";
-    const { run, prompts, facts } = await runHandOver("tool", [{ values: [{ summary: 1 }], error: RATE_LIMIT }, { values: [done("second run")] }]);
+    const { run, prompts, facts } = await runHandOver([{ values: [{ summary: 1 }], error: RATE_LIMIT }, { values: [done("second run")] }]);
     expect(run.handOver).toMatchObject({ kind: "accepted", value: done("second run") });
     expect(prompts).toHaveLength(2);
     expect(facts).toMatchObject([{ outcome: "accepted", ...NOT_COUNTED, malformed: 1 }]);
@@ -556,8 +543,7 @@ describe("role children in reading folders", () => {
       const [recorded] = await readAgentContexts({ dir: join(caseDir, "reviews"), id: "wave-session" });
       const systemChars = recorded.parts.filter((part) => part.stable).reduce((sum, part) => sum + part.chars, 0);
       expect(limited.chars.systemPrompt).toBe(systemChars);
-      const requestPart = limited.parts.find((part) => part.name === "request");
-      expect(await readPromptText(requestPart!.hash)).toBe("review it");
+      expect(recorded.parts.find((part) => part.name === "request")?.text).toBe("review it");
 
       const spans = facts.spans.map(({ kind, agent }) => ({ kind, agent }));
       expect(spans).toContainEqual({ kind: "slot_wait", agent: "reviewer:w1" });

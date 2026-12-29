@@ -1,6 +1,6 @@
 # `packages/memory-store/ts/store/memory.ts`
 
-Defines the memory file format: strict parsing, stable JSON output, fact ids, timestamps and which facts are live.
+Defines the memory file format: strict parsing, stable JSON output, fact ids, timestamps and the order of facts.
 
 A memory is one JSON file with a description and a list of facts. The store's readers and writers go through this file so that both agree on what a valid memory is; it knows nothing of roots, folders or locks.
 
@@ -10,14 +10,14 @@ Consumes:
 Provides:
 - A missing file reads as null, an invalid one throws `corrupt`, so callers can tell the two apart
 - Stable output: known keys first, all others sorted, so unchanged data gives unchanged bytes
-- Live facts newest `updated` first; on a tie the later fact comes first
+- Facts newest `updated` first; on a tie the later fact comes first
 
 Invariants:
 - Fact ids are unique within one file; a duplicate makes the whole file corrupt
 - Unknown keys of the file and of its facts survive a rewrite: other tools' data is kept
 
 Facts:
-- Older files still hold facts marked `retired`: reads ignore them and the next write drops them with their legacy keys
+- A `retired` or `superseded_by` key on a fact has no meaning: it is kept like any unknown key and the fact is read as any other
 - Ids have 3 characters up to 2000 facts and at least 4 above, growing so that random draws find a free id
 
 ## Directory
@@ -38,21 +38,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MemoryFact`](#interface-MemoryFact) | interface | ×3 | ×2 |  | `packages/memory-store/ts/store/memory.ts:13-21` |
-| [`MemoryFile`](#interface-MemoryFile) | interface | ×2 | ×6 | A memory file as parsed: further top-level keys of other tools are kept. | `packages/memory-store/ts/store/memory.ts:24-28` |
-| [`loadMemory`](#interface-loadMemory) | function | ×2 | ×3 | The parsed, checked memory; null when the file is missing; throws corrupt on an invalid file. | `packages/memory-store/ts/store/memory.ts:59-86` |
-| [`timestamp`](#interface-timestamp) | function | ×2 | ×2 | UTC `YYYY-MM-DDTHH:MM:SSZ`, fractions cut off. | `packages/memory-store/ts/store/memory.ts:31-33` |
-| [`activeFacts`](#interface-activeFacts) | function | ×1 | ×3 | The facts that are not retired, newest `updated` first; ties put the later fact first. | `packages/memory-store/ts/store/memory.ts:109-116` |
-| [`dumpJson`](#interface-dumpJson) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/memory.ts:88-90` |
-| [`dumpMemory`](#interface-dumpMemory) | function | ×1 | ×1 | The file text of a memory, keys in a stable order. | `packages/memory-store/ts/store/memory.ts:102-106` |
-| [`newId`](#interface-newId) | function | ×1 | ×1 | A fresh id, unique against `facts`; `randomId(length)` draws one candidate. | `packages/memory-store/ts/store/memory.ts:131-139` |
-| [`readStrictUtf8`](#interface-readStrictUtf8) | function | ×1 | ×1 | The file as strict UTF-8, BOM kept; invalid bytes throw corrupt, file-system errors pass unchanged. | `packages/memory-store/ts/store/memory.ts:36-43` |
-| [`withoutRetired`](#interface-withoutRetired) | function | ×1 | ×1 | `memory` as a write leaves it: without retired facts and legacy keys. | `packages/memory-store/ts/store/memory.ts:119-124` |
+| [`MemoryFact`](#interface-MemoryFact) | interface | ×3 | ×2 |  | `packages/memory-store/ts/store/memory.ts:11-17` |
+| [`MemoryFile`](#interface-MemoryFile) | interface | ×2 | ×6 | A memory file as parsed: further top-level keys of other tools are kept. | `packages/memory-store/ts/store/memory.ts:20-24` |
+| [`loadMemory`](#interface-loadMemory) | function | ×2 | ×3 | The parsed, checked memory; null when the file is missing; throws corrupt on an invalid file. | `packages/memory-store/ts/store/memory.ts:55-82` |
+| [`timestamp`](#interface-timestamp) | function | ×2 | ×2 | UTC `YYYY-MM-DDTHH:MM:SSZ`, fractions cut off. | `packages/memory-store/ts/store/memory.ts:27-29` |
+| [`dumpJson`](#interface-dumpJson) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/memory.ts:84-86` |
+| [`dumpMemory`](#interface-dumpMemory) | function | ×1 | ×1 | The file text of a memory, keys in a stable order. | `packages/memory-store/ts/store/memory.ts:98-102` |
+| [`factsNewestFirst`](#interface-factsNewestFirst) | function | ×1 | ×2 | The facts, newest `updated` first; ties put the later fact first. | `packages/memory-store/ts/store/memory.ts:105-112` |
+| [`newId`](#interface-newId) | function | ×1 | ×1 | A fresh id, unique against `facts`; `randomId(length)` draws one candidate. | `packages/memory-store/ts/store/memory.ts:119-127` |
+| [`readStrictUtf8`](#interface-readStrictUtf8) | function | ×1 | ×1 | The file as strict UTF-8, BOM kept; invalid bytes throw corrupt, file-system errors pass unchanged. | `packages/memory-store/ts/store/memory.ts:32-39` |
 | [`FACT_KEYS`](#interface-FACT_KEYS) | constant | ×0 | ×0 |  | `packages/memory-store/ts/store/memory.ts:9` |
 
 <a id="interface-MemoryFact"></a>
 
-**`MemoryFact`** · `packages/memory-store/ts/store/memory.ts:13-21` · interface · ×3 files · ×2 uses
+**`MemoryFact`** · `packages/memory-store/ts/store/memory.ts:11-17` · interface · ×3 files · ×2 uses
 
 ```ts
 export interface MemoryFact
@@ -60,7 +59,7 @@ export interface MemoryFact
 
 <a id="interface-MemoryFile"></a>
 
-**`MemoryFile`** · `packages/memory-store/ts/store/memory.ts:24-28` · interface · ×2 files · ×6 uses
+**`MemoryFile`** · `packages/memory-store/ts/store/memory.ts:20-24` · interface · ×2 files · ×6 uses
 
 ```ts
 export interface MemoryFile
@@ -70,7 +69,7 @@ A memory file as parsed: further top-level keys of other tools are kept.
 
 <a id="interface-loadMemory"></a>
 
-**`loadMemory`** · `packages/memory-store/ts/store/memory.ts:59-86` · function · ×2 files · ×3 uses
+**`loadMemory`** · `packages/memory-store/ts/store/memory.ts:55-82` · function · ×2 files · ×3 uses
 
 ```ts
 export async function loadMemory(file: string): Promise<MemoryFile | null>
@@ -80,7 +79,7 @@ The parsed, checked memory; null when the file is missing; throws corrupt on an 
 
 <a id="interface-timestamp"></a>
 
-**`timestamp`** · `packages/memory-store/ts/store/memory.ts:31-33` · function · ×2 files · ×2 uses
+**`timestamp`** · `packages/memory-store/ts/store/memory.ts:27-29` · function · ×2 files · ×2 uses
 
 ```ts
 export function timestamp(date: Date = new Date()): string
@@ -88,19 +87,9 @@ export function timestamp(date: Date = new Date()): string
 
 UTC `YYYY-MM-DDTHH:MM:SSZ`, fractions cut off.
 
-<a id="interface-activeFacts"></a>
-
-**`activeFacts`** · `packages/memory-store/ts/store/memory.ts:109-116` · function · ×1 files · ×3 uses
-
-```ts
-export function activeFacts(memory: MemoryFile): MemoryFact[]
-```
-
-The facts that are not retired, newest `updated` first; ties put the later fact first.
-
 <a id="interface-dumpJson"></a>
 
-**`dumpJson`** · `packages/memory-store/ts/store/memory.ts:88-90` · function · ×1 files · ×1 uses
+**`dumpJson`** · `packages/memory-store/ts/store/memory.ts:84-86` · function · ×1 files · ×1 uses
 
 ```ts
 export function dumpJson(data: unknown): string
@@ -108,7 +97,7 @@ export function dumpJson(data: unknown): string
 
 <a id="interface-dumpMemory"></a>
 
-**`dumpMemory`** · `packages/memory-store/ts/store/memory.ts:102-106` · function · ×1 files · ×1 uses
+**`dumpMemory`** · `packages/memory-store/ts/store/memory.ts:98-102` · function · ×1 files · ×1 uses
 
 ```ts
 export function dumpMemory(memory: MemoryFile): string
@@ -116,9 +105,19 @@ export function dumpMemory(memory: MemoryFile): string
 
 The file text of a memory, keys in a stable order.
 
+<a id="interface-factsNewestFirst"></a>
+
+**`factsNewestFirst`** · `packages/memory-store/ts/store/memory.ts:105-112` · function · ×1 files · ×2 uses
+
+```ts
+export function factsNewestFirst(memory: MemoryFile): MemoryFact[]
+```
+
+The facts, newest `updated` first; ties put the later fact first.
+
 <a id="interface-newId"></a>
 
-**`newId`** · `packages/memory-store/ts/store/memory.ts:131-139` · function · ×1 files · ×1 uses
+**`newId`** · `packages/memory-store/ts/store/memory.ts:119-127` · function · ×1 files · ×1 uses
 
 ```ts
 export function newId(facts: readonly { id: string }[], randomId: (length: number) => string = randomAlphabetId): string
@@ -128,23 +127,13 @@ A fresh id, unique against `facts`; `randomId(length)` draws one candidate.
 
 <a id="interface-readStrictUtf8"></a>
 
-**`readStrictUtf8`** · `packages/memory-store/ts/store/memory.ts:36-43` · function · ×1 files · ×1 uses
+**`readStrictUtf8`** · `packages/memory-store/ts/store/memory.ts:32-39` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readStrictUtf8(file: string): Promise<string>
 ```
 
 The file as strict UTF-8, BOM kept; invalid bytes throw corrupt, file-system errors pass unchanged.
-
-<a id="interface-withoutRetired"></a>
-
-**`withoutRetired`** · `packages/memory-store/ts/store/memory.ts:119-124` · function · ×1 files · ×1 uses
-
-```ts
-export function withoutRetired(memory: MemoryFile): MemoryFile
-```
-
-`memory` as a write leaves it: without retired facts and legacy keys.
 
 <a id="interface-FACT_KEYS"></a>
 

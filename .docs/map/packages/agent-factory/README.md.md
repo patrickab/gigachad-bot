@@ -20,7 +20,7 @@ Provides:
 - The main locations of persistent state: factory home, map store, git directory and worktrees, among them workspace review logs and the refs that keep reviewed trees
 - The install steps and the external programs that must be on PATH
 - Which Pi engine service agents use with and without the `engine` key
-- How an agent thread differs from the owner's own Pi, and how to get back to a release with Pi processes
+- How an agent thread differs from the owner's own Pi, and how to get back to an earlier release
 - The protocol by which a chat thread of another app becomes a supervisor: issue, bind and revoke a grant
 - How notices reach such a supervisor thread: whole for the agent, one short line in the transcript, and when they start a turn
 - How notices reach an engine session without a binding once its own Pi process is gone

@@ -1,8 +1,9 @@
 /** The `summary` section of the `insights` answer (`insights-summary.ts`): each rule over fixture waves around its threshold. */
 import { expect, test } from "bun:test";
 import type { AgentType, InsightTask, RoundTrigger, TaskTime, WaveTableRow } from "../answers.ts";
-import type { InsightWave } from "./insights.ts";
+import { EMPTY_TABLE } from "../views/view-fixtures.ts";
 import { summaryOf } from "./insights-summary.ts";
+import { insightWave } from "./insights-test-kit.ts";
 import type { ToolFailure } from "../agents/tool-failures.ts";
 
 const AT = "2025-03-31T12:00:00.000Z";
@@ -20,7 +21,7 @@ function row(role: AgentType, id: string, cost: number | null, model: string, fa
 function made(waves: Made[], failures: ToolFailure[] = []) {
   const tasks: InsightTask[] = [];
   const taskTimes: TaskTime[] = [];
-  const insightWaves = waves.map(({ began, cost = 1, minutes = 2, causes = [], orchestrator = 0, scout, model = "p/one", failed = 0, queuedMs }, index): InsightWave => {
+  const insightWaves = waves.map(({ began, cost = 1, minutes = 2, causes = [], orchestrator = 0, scout, model = "p/one", failed = 0, queuedMs }, index) => {
     const id = `w${index}`;
     const keys = Array.from({ length: TASKS_PER_WAVE }, (_, position) => `t${position}`);
     for (const key of keys) {
@@ -32,11 +33,13 @@ function made(waves: Made[], failures: ToolFailure[] = []) {
       });
     }
     const rows = [...keys.map((key) => row("coder", `coder:${id}-${key}`, cost, "p/one", failed)), row("orchestrator", `orchestrator:${id}`, orchestrator, model, 0), ...(scout === undefined ? [] : [row("scout", `scout:${id}`, scout, "p/one", 0)])];
-    return {
-      id, tag: `tag/${id}`, plan: "plan", began, ended: began, runs: [], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [], rests: { phases: [], questions: [], isAtRest: true },
-      table: { wave: id, tag: `tag/${id}`, plan: "plan", at: began, rows, byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "note" },
+    return insightWave(id, {
+      plan: "plan",
+      began,
+      ended: began,
+      table: { ...EMPTY_TABLE, rows },
       tasks: keys.map((key) => ({ key, id: `${id}-${key}`, state: "done", time: null })),
-    };
+    });
   });
   return summaryOf(insightWaves, tasks, taskTimes, failures, AT);
 }

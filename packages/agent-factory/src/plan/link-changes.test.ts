@@ -13,6 +13,7 @@ import { openBrainstorm } from "./brainstorm.ts";
 import { linksChanged, withLinksChanged } from "./link-changes.ts";
 import { readPlanState } from "./plan-state.ts";
 import { createPlanStore, isPlanLanded } from "./plan-store.ts";
+import { recordPlanStores } from "./plan-test-kit.ts";
 
 useInProcessAgents();
 const runners = useInProcessRunners();
@@ -25,9 +26,8 @@ const WAIT_MS = 20_000;
 async function startedPlan(repo: string, planName: string) {
   const plan = await createPlanStore(repo, planName, repo, undefined);
   const { logs } = await openBrainstorm(repo);
-  await logs.plan.add({ plan_name: planName, approved: "yes" }, "user");
-  const record = (await logs.plan.state()).find((candidate) => candidate.plan_name === planName)!;
-  await logs.plan.edit(record.id, { factory_plans: [plan.plan] }, "factory", record.seq);
+  const { id } = await logs.plan.add({ plan_name: planName, approved: "yes" }, "user");
+  await recordPlanStores(repo, id, plan.plan);
   return plan;
 }
 

@@ -2,13 +2,14 @@
  * The helpers any layer's tests share: it imports base/ alone, so a test that needs nothing above base/ is not picked
  * for a change of a higher layer (`factory/gates.sh --affected`).
  *
- * - Loading it checks that the factory home and memory-store root lie in the temp dir; the other test kits import it
+ * - Loading it checks that the factory home and memory-store root lie in the temp dir
  * - `copyRepoTemplate`: a copy of a repo made once per process, so two repos share their first commit
  * - `makeCurrentRelease`: a release of the case's own factory home with the package's real code, for tests of which
  *   release a start runs from
  * - `fakePiEngine`: the Pi engine of the tests that run agents as engine threads; its service is stopped by the test
  * - `inReadOnlyView`, with `REAL_SYSTEMD_PATH`: a command in the read-only view a session of a merged workspace has; only
  *   where `isReadOnlyViewTestable`
+ * - `putCommandOnPath`: a shell script that stands in for a command, first on PATH until the fixture sets PATH back
  * - `caseTests`: a `test` whose body runs in a scope of its own, so an id built from `caseSerial()` stays the test's
  *   even when the body outlives its timeout and the next test has started
  */
@@ -98,6 +99,14 @@ export function git(cwd: string, ...args: string[]): string {
 export function restoreEnv(saved: NodeJS.ProcessEnv): void {
   for (const key of Object.keys(process.env)) if (!(key in saved)) delete process.env[key];
   Object.assign(process.env, saved);
+}
+
+/** Puts the shell script `script` (with its `#!` line) first on PATH as the command `name`; answers its new folder. */
+export function putCommandOnPath(name: string, script: string): string {
+  const dir = mkdtempSync(join(tmpdir(), "command-"));
+  writeFileSync(join(dir, name), script, { mode: 0o755 });
+  process.env.PATH = `${dir}:${process.env.PATH}`;
+  return dir;
 }
 
 /** Stops every process whose command line holds `home` (a unique temporary directory), then removes it. */

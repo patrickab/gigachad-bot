@@ -15,13 +15,13 @@
  * - Loading it marks the release it was loaded from as used by this process (`base/release-users.ts`), so no promotion
  *   deletes it; a mark that cannot be written is shown at the session's start and stops nothing
  */
-import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
+import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { markReleaseUse } from "../base/release-users.ts";
 import { errorText } from "../base/util.ts";
 import { registerCardRenderers } from "./cards-tui.ts";
 import { registerPoolTool } from "./pool-tool.ts";
 import { registerFactoryTool } from "./register-factory-tool.ts";
-import { withoutRepeat } from "./session-messages.ts";
+import { tellUser, withoutRepeat } from "./session-messages.ts";
 import { createSupervisorSession, SUPERVISOR_VERBS } from "./supervisor-session.ts";
 import type { TaskSession } from "./task-session.ts";
 import { isTaskSession } from "../actions/factory-call.ts";
@@ -30,12 +30,6 @@ import { createWorkspaceSession } from "./workspace-session.ts";
 
 /** A message calling a skill that needs the factory: as typed, or expanded to the skill's block by the sender. */
 const FACTORY_SKILL_CALL = /^(?:\/skill:(?:factory|brainstorm)(?=\s|$)|<skill name="(?:factory|brainstorm)")/;
-
-/** Shows a problem to the user, on stderr in a session without a UI. */
-function warn(ctx: ExtensionContext, text: string): void {
-  if (ctx.hasUI) ctx.ui.notify(text, "warning");
-  else console.error(text);
-}
 
 export default function (pi: ExtensionAPI) {
   const releaseMarkError: Promise<string | null> = markReleaseUse(import.meta.dirname).then(() => null, errorText);
@@ -88,7 +82,7 @@ export default function (pi: ExtensionAPI) {
 
   pi.on("session_start", async (_event, ctx) => {
     const markError = await releaseMarkError;
-    if (markError !== null) warn(ctx, `factory: a promotion may delete the release this session runs, marking it failed: ${markError}`);
+    if (markError !== null) tellUser(ctx, `factory: a promotion may delete the release this session runs, marking it failed: ${markError}`, "warning");
     task = isTaskSession(ctx.sessionManager.getBranch()) ? await loadTask() : undefined;
     // Pi may switch sessions in process: the other kind's notifier and widget go, the task follows the new branch.
     if (task !== undefined) {

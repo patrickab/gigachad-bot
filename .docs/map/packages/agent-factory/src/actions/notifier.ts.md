@@ -58,13 +58,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`startNotifier`](#interface-startNotifier) | function | ×3 | ×3 |  | `packages/agent-factory/src/actions/notifier.ts:105-421` |
-| [`Notifier`](#interface-Notifier) | interface | ×2 | ×2 |  | `packages/agent-factory/src/actions/notifier.ts:76-84` |
-| [`NotifierOptions`](#interface-NotifierOptions) | interface | ×1 | ×4 |  | `packages/agent-factory/src/actions/notifier.ts:43-74` |
+| [`startNotifier`](#interface-startNotifier) | function | ×3 | ×3 |  | `packages/agent-factory/src/actions/notifier.ts:102-418` |
+| [`Notifier`](#interface-Notifier) | interface | ×2 | ×2 |  | `packages/agent-factory/src/actions/notifier.ts:73-81` |
+| [`NotifierOptions`](#interface-NotifierOptions) | interface | ×1 | ×4 |  | `packages/agent-factory/src/actions/notifier.ts:42-71` |
 
 <a id="interface-startNotifier"></a>
 
-**`startNotifier`** · `packages/agent-factory/src/actions/notifier.ts:105-421` · function · ×3 files · ×3 uses
+**`startNotifier`** · `packages/agent-factory/src/actions/notifier.ts:102-418` · function · ×3 files · ×3 uses
 
 ```ts
 export function startNotifier(options: NotifierOptions): Notifier
@@ -72,7 +72,7 @@ export function startNotifier(options: NotifierOptions): Notifier
 
 <a id="interface-Notifier"></a>
 
-**`Notifier`** · `packages/agent-factory/src/actions/notifier.ts:76-84` · interface · ×2 files · ×2 uses
+**`Notifier`** · `packages/agent-factory/src/actions/notifier.ts:73-81` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface Notifier
@@ -80,7 +80,7 @@ export interface Notifier
 
 <a id="interface-NotifierOptions"></a>
 
-**`NotifierOptions`** · `packages/agent-factory/src/actions/notifier.ts:43-74` · interface · ×1 files · ×4 uses
+**`NotifierOptions`** · `packages/agent-factory/src/actions/notifier.ts:42-71` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface NotifierOptions

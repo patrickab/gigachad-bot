@@ -11,20 +11,12 @@ import { realPath } from "../agents/scouts.ts";
 import { lookPiSlots, type SlotOwner } from "../pool/pi-slots.ts";
 import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { readTask } from "../task/tasks.ts";
-import { FactoryError } from "../base/util.ts";
-import type { WaveFile } from "./wave-record.ts";
+import { unlessRemoved } from "../base/util.ts";
 import { readWave } from "./wave-store.ts";
 
 function inside(dir: string, root: string): boolean {
   const real = realPath(root);
   return dir === real || dir.startsWith(real + sep);
-}
-
-async function waveOrUndefined(id: string): Promise<WaveFile | undefined> {
-  return readWave(id).catch((error: unknown) => {
-    if (error instanceof FactoryError && error.code === "not_found") return undefined;
-    throw error;
-  });
 }
 
 /** Who holds the pi-slot or reading folder that `dir` lies in; nothing when it lies in none or in a free one. */
@@ -37,12 +29,12 @@ async function folderOwner(dir: string): Promise<SlotOwner | null | undefined> {
 export async function scoutCallerOf(dir: string, origin: string | undefined): Promise<{ caller: AgentCaller; plan: string | null; waveOverrides: WaveOverrides | null }> {
   const owner = await folderOwner(dir);
   if (owner?.kind === "wave") {
-    const wave = await waveOrUndefined(owner.id);
+    const wave = await unlessRemoved(readWave(owner.id));
     return { caller: { kind: "wave", id: owner.id }, plan: wave?.declaration.plan ?? null, waveOverrides: wave?.declaration.overrides ?? null };
   }
   if (owner?.kind === "plan") return { caller: { kind: "plan", id: owner.id }, plan: owner.id, waveOverrides: null };
   const task = owner?.kind === "task" ? await readTask(owner.id) : undefined;
   if (!task) return { caller: { kind: "session", id: origin ?? null }, plan: null, waveOverrides: null };
-  const wave = task.wave === null ? undefined : await waveOrUndefined(task.wave);
+  const wave = task.wave === null ? null : await unlessRemoved(readWave(task.wave));
   return { caller: { kind: "task", id: task.id }, plan: task.plan, waveOverrides: wave?.declaration.overrides ?? null };
 }

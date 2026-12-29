@@ -3,12 +3,11 @@
  * its faked `pi`; the plans they wait for are plan stores and waves written by hand.
  */
 import { expect, spyOn } from "bun:test";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { json, line, Log, record as logRecord } from "memory-store";
 import type { WaveStage } from "../answers.ts";
 import { lockFile, unlockFile, withLock } from "../base/lock.ts";
-import { loadDefaults } from "../base/settings.ts";
 import { proofKind, proofsDir } from "../central-worktree/central.ts";
 import { callAction } from "../core.ts";
 import { git } from "../base/base-test-kit.ts";
@@ -16,14 +15,16 @@ import { runnerHolding } from "../task/core-test-kit.ts";
 import { waveUpstreams } from "../wave/wave-links.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, createWave, listWaves, readWave } from "../wave/wave-store.ts";
-import { caseDir, commit, declaration, standStill, useWaveFixture } from "../wave/wave-test-kit.ts";
+import { declaration, standStill, useWaveFixture } from "../wave/wave-test-kit.ts";
 import * as architect from "./architect.ts";
 import { appendArchitectEvent, architectJob, MAX_CUT_OFF_TURNS } from "./architect.ts";
 import { lookBrainstorm, openBrainstorm } from "./brainstorm.ts";
 import { startDuePlans } from "./plan-due.ts";
+import { landFinishedPlan } from "./plan-stage.ts";
 import { planStandings, planStoreWaves } from "./plan-standing.ts";
-import { appendPlanEvent, writeLandingIntent } from "./plan-state.ts";
+import { appendPlanEvent, readPlanState, writeLandingIntent } from "./plan-state.ts";
 import { createPlanStore, landingLockPath } from "./plan-store.ts";
+import { recordPlanStores, registeredRepoOnMain, repoOnMain, startPlanByHand } from "./plan-test-kit.ts";
 
 const test = useWaveFixture();
 
@@ -31,18 +32,11 @@ const OWN_SESSION = "session-of-the-plan";
 
 /** A registered repository whose brainstorm a test fills with plans. */
 async function plannedRepo() {
-  process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
-  const repo = join(caseDir, "repo");
-  mkdirSync(repo);
-  git(repo, "init", "--quiet", "-b", "main");
-  mkdirSync(join(caseDir, "agent", "factory"), { recursive: true });
-  writeFileSync(join(caseDir, "agent", "factory", "models.yaml"), Bun.YAML.stringify(Object.values(loadDefaults().models)));
-  commit(repo, "factory.yaml", "gates: []\n", "init");
-  await callAction("repos.add", {}, { cwd: repo });
+  const repo = await registeredRepoOnMain();
   const { logs } = await openBrainstorm(repo, OWN_SESSION);
 
   /** An approved plan with one specification in `specificationRepo` ("": this repository); answers its record id. */
-  const plan = async (planName: string, record: { after?: string[]; approved?: "yes" | "no" } = {}, specification: { repo?: string; title?: string; after?: string[] } = {}): Promise<string> => {
+  const plan = async (planName: string, record: { approved?: "yes" | "no"; architect?: "yes" } = {}, specification: { repo?: string; title?: string; after?: string[] } = {}): Promise<string> => {
     await logs.specification.add({ plan_name: planName, title: `feat: ${planName}`, requirements: ["REQ"], ...specification }, "user");
     return (await logs.plan.add({ plan_name: planName, approved: "yes", ...record }, "user")).id;
   };
@@ -50,9 +44,7 @@ async function plannedRepo() {
   const startedPlan = async (planName: string, stage: WaveStage | null) => {
     const id = await plan(planName);
     const [goal] = await logs.specification.query((item) => item.plan_name === planName);
-    const store = `${basename(repo)}/${planName}`;
-    await appendPlanEvent(store, { kind: "declared", repo, planName, branch: planName, worktree: repo, target: "main", brainstormRepo: repo, origin: null });
-    await logs.plan.edit(id, { factory_plans: [store] }, "factory", (await logs.plan.get(id))!.seq);
+    const store = await startPlanByHand(repo, id);
     const waveId = crypto.randomUUID();
     if (stage !== null) {
       await createWave(declaration(waveId, { repo, plan: store, tag: `${planName}/w`, specifications: [goal!.id] }));
@@ -74,10 +66,7 @@ test("only the due plans start, as their own session, and one failing start leav
   const { repo, plan, startedPlan, landedPlan } = await plannedRepo();
   const landed = await landedPlan("landed");
   const running = await startedPlan("running", "building");
-  const failingRepo = join(caseDir, "failing-repo");
-  mkdirSync(failingRepo);
-  git(failingRepo, "init", "--quiet", "-b", "main");
-  commit(failingRepo, "factory.yaml", "gates: []\n", "init");
+  const failingRepo = repoOnMain("failing-repo");
   // Git keeps no branch `failing` beside `failing/part`: only creating the plan's central branch fails, no check before it.
   git(failingRepo, "branch", "failing/part");
   await plan("failing", {}, { repo: failingRepo, after: [landed.goal] });
@@ -95,15 +84,15 @@ test("only the due plans start, as their own session, and one failing start leav
   expect(await ownerNotes(landed.waveId)).toEqual([expect.stringContaining("(failing)")]);
 }, 30_000);
 
-test("two plans queued behind a third by plan links both start, their first waves queued behind its last ones", async () => {
+test("plans whose goals link across unstarted plans all start in one sweep, their waves queued behind the linked goals", async () => {
   const { repo, plan } = await plannedRepo();
   const { logs } = await openBrainstorm(repo);
   const goal = async (planName: string, after: string[]) => (await logs.specification.add({ plan_name: planName, title: "feat: last", requirements: ["REQ"], after }, "user")).id;
-  const third = await plan("third");
+  await plan("third");
   const lastOfThird = await goal("third", ["specification-1"]);
-  await plan("one", { after: [`${third}: its API`] });
+  await plan("one", {}, { after: [`${lastOfThird}: its API`] });
   const secondOfOne = await goal("one", ["specification-3"]);
-  await plan("two", { after: [third] });
+  await plan("two", {}, { after: [lastOfThird] });
 
   const { due } = await startDuePlans(repo, {});
 
@@ -163,11 +152,7 @@ test("a finished plan whose landing links held back is woken once its target hol
 
 test("a goal without a wave gets one once its upstream in another plan's repository merged", async () => {
   const { repo, plan, startedPlan } = await plannedRepo();
-  const otherRepo = join(caseDir, "other-repo");
-  mkdirSync(otherRepo);
-  git(otherRepo, "init", "--quiet", "-b", "main");
-  commit(otherRepo, "factory.yaml", "gates: []\n", "init");
-  await callAction("repos.add", {}, { cwd: otherRepo });
+  const otherRepo = await registeredRepoOnMain("other-repo");
   const upstream = await startedPlan("upstream", "building");
   await plan("dependent", {}, { repo: otherRepo, after: [upstream.goal] });
 
@@ -201,8 +186,7 @@ test("a start cut off before its first wave is completed, but a plan whose archi
   await appendArchitectEvent(store, { kind: "end", id: "turn-1", state: "failed", error: "no answer" });
   const cutOffId = await plan("cut-off");
   const { plan: cutOffStore } = await createPlanStore(repo, "cut-off", repo, undefined);
-  const { logs } = await openBrainstorm(repo);
-  await logs.plan.edit(cutOffId, { factory_plans: [cutOffStore] }, "factory", (await logs.plan.get(cutOffId))!.seq);
+  await recordPlanStores(repo, cutOffId, cutOffStore);
 
   const { due } = await startDuePlans(repo, {});
 
@@ -211,10 +195,9 @@ test("a start cut off before its first wave is completed, but a plan whose archi
 
 test("a cut-off architect turn is started again up to the limit, not while it lives and not after it failed", async () => {
   const { repo, plan } = await plannedRepo();
-  const id = await plan("p");
+  const id = await plan("p", { architect: "yes" });
   const { plan: store } = await createPlanStore(repo, "p", repo, undefined);
-  const { logs } = await openBrainstorm(repo);
-  await logs.plan.edit(id, { factory_plans: [store], architect: "yes" }, "factory", (await logs.plan.get(id))!.seq);
+  await recordPlanStores(repo, id, store);
   const beginTurn = (turn: string) => appendArchitectEvent(store, { kind: "turn", id: turn, origin: null });
   const startArchitect = spyOn(architect, "startArchitect").mockResolvedValue(true);
   /** How often one sweep starts the architect. */
@@ -244,17 +227,14 @@ test("a cut-off architect turn is started again up to the limit, not while it li
 
 test("a cut-off architect of a store without waves is started again beside another store's merged wave", async () => {
   const { repo, plan } = await plannedRepo();
-  const otherRepo = join(caseDir, "other-repo");
-  mkdirSync(otherRepo);
-  git(otherRepo, "init", "--quiet", "-b", "main");
-  commit(otherRepo, "factory.yaml", "gates: []\n", "init");
+  const otherRepo = repoOnMain("other-repo");
   // A plan name of its own: the file's tests share the folder their central worktrees are made in.
-  const id = await plan("split");
+  const id = await plan("split", { architect: "yes" });
   const { logs } = await openBrainstorm(repo);
   await logs.specification.add({ plan_name: "split", title: "feat: other", requirements: ["REQ"], repo: otherRepo }, "user");
   const { plan: mergedStore } = await createPlanStore(repo, "split", repo, undefined);
   const { plan: cutOffStore } = await createPlanStore(otherRepo, "split", repo, undefined);
-  await logs.plan.edit(id, { factory_plans: [mergedStore, cutOffStore], architect: "yes" }, "factory", (await logs.plan.get(id))!.seq);
+  await recordPlanStores(repo, id, mergedStore, cutOffStore);
   await appendArchitectEvent(mergedStore, { kind: "turn", id: "done", origin: null });
   await appendArchitectEvent(mergedStore, { kind: "end", id: "done", state: "done", decisions: [], specifications: [] });
   const [specification] = await logs.specification.query((item) => item.title === "feat: split");
@@ -396,7 +376,6 @@ test("a finished plan whose landing died is woken, one that is worked on, failed
   const failed = await finishedPlan("failed");
   await appendPlanEvent(failed.store, { kind: "landing_failed", reason: "the gate is red" });
   const noted = await finishedPlan("noted");
-  await waveStore.noteToSupervisor(noted.waveId, `plan noted: plans.finish of ${noted.store} (repository ${repo}) did not land`, null, "plan_failed");
   const building = await finishedPlan("building");
   const openWave = crypto.randomUUID();
   await createWave(declaration(openWave, { repo, plan: building.store, tag: "building/open", specifications: [] }));
@@ -404,6 +383,11 @@ test("a finished plan whose landing died is woken, one that is worked on, failed
 
   const pokeWave = spyOn(waveStore, "pokeWave").mockResolvedValue(true);
   try {
+    // A failure the plan's log does not hold: the note alone tells of it.
+    await landFinishedPlan((await readWave(noted.waveId)).fold, () => Promise.reject(new Error("git failed")));
+    expect((await readPlanState(noted.store))!.landingFailure).toBeNull();
+    expect(await ownerNotes(noted.waveId)).toEqual([expect.stringContaining("git failed")]);
+    pokeWave.mockClear();
     await startDuePlans(repo, {});
     expect(pokeWave.mock.calls.map(([waveId]) => waveId)).toEqual([leftUnlanded.waveId]);
 
@@ -420,9 +404,6 @@ test("a finished plan whose landing died is woken, one that is worked on, failed
 });
 
 test("plans.start without a plan answers no due plan for a repository without a brainstorm", async () => {
-  const repo = join(caseDir, "bare");
-  process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
-  mkdirSync(repo);
-  git(repo, "init", "--quiet", "-b", "main");
+  const repo = repoOnMain();
   expect(await callAction("plans.start", { repo }, {})).toEqual({ due: [] });
 });

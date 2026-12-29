@@ -37,7 +37,7 @@ Invariants:
 | --- | --- | --- | --- | --- | --- |
 | [`Evidence`](#interface-Evidence) | type | ×6 | ×13 |  | `packages/memory-store/ts/exploration/report-tool.ts:18` |
 | [`IMPACTS`](#interface-IMPACTS) | unknown | ×6 | ×14 |  | `packages/memory-store/ts/exploration/report-tool.ts:14` |
-| [`FindingReport`](#interface-FindingReport) | type | ×3 | ×10 |  | `packages/memory-store/ts/exploration/report-tool.ts:20` |
+| [`FindingReport`](#interface-FindingReport) | type | ×3 | ×9 |  | `packages/memory-store/ts/exploration/report-tool.ts:20` |
 | [`checkedEvidence`](#interface-checkedEvidence) | function | ×2 | ×2 | Leaves out a blank input or output and unknown keys; throws `invalid` for an entry in neither form. | `packages/memory-store/ts/exploration/report-tool.ts:123-130` |
 | [`EVIDENCE_FORMS`](#interface-EVIDENCE_FORMS) | constant | ×1 | ×3 |  | `packages/memory-store/ts/exploration/report-tool.ts:43` |
 | [`DEFAULT_CATEGORIES`](#interface-DEFAULT_CATEGORIES) | constant | ×0 | ×0 |  | `packages/memory-store/ts/exploration/report-tool.ts:22-26` |
@@ -63,7 +63,7 @@ export type Evidence
 
 <a id="interface-FindingReport"></a>
 
-**`FindingReport`** · `packages/memory-store/ts/exploration/report-tool.ts:20` · type · ×3 files · ×10 uses
+**`FindingReport`** · `packages/memory-store/ts/exploration/report-tool.ts:20` · type · ×3 files · ×9 uses
 
 ```ts
 export type FindingReport

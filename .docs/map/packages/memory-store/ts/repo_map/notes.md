@@ -94,6 +94,7 @@ A read takes the files of the module tree from disk or from a commit, analyses t
 | [`contentHashOnDisk`](notes/read.ts.md#interface-contentHashOnDisk) | function | ×1 | ×1 | The content hash of the file `path` on disk under `root` as it is now; null when it is missing or no regular file. | `packages/memory-store/ts/repo_map/notes/read.ts:312-315` |
 | [`createSnapshotKeeper`](notes/kept-snapshot.ts.md#interface-createSnapshotKeeper) | function | ×1 | ×1 | A keeper of the snapshots of repositories whose stores lie under `root` (default memory-store's). | `packages/memory-store/ts/repo_map/notes/kept-snapshot.ts:26-50` |
 | [`readCurrentBaselines`](notes/read.ts.md#interface-readCurrentBaselines) | function | ×1 | ×1 | The baseline of each of `readCurrentFiles`. | `packages/memory-store/ts/repo_map/notes/read.ts:153-160` |
+| [`readHeaders`](notes/read.ts.md#interface-readHeaders) | function | ×1 | ×0 | The whole header comment of every file of the tree, null without one; opens no store. | `packages/memory-store/ts/repo_map/notes/read.ts:106-109` |
 | [`readNotesWithInterfaces`](notes/read.ts.md#interface-readNotesWithInterfaces) | function | ×1 | ×1 | `readNotes` with the interface rows of the files it answers. | `packages/memory-store/ts/repo_map/notes/read.ts:59-67` |
 | [`readTreeAnalyses`](notes/read.ts.md#interface-readTreeAnalyses) | function | ×1 | ×1 | The analysis of every file of the tree with a grammar and content, and every file with content; reads no note. | `packages/memory-store/ts/repo_map/notes/read.ts:112-121` |
 | [`readWriterGuidance`](notes/guidance.ts.md#interface-readWriterGuidance) | function | ×1 | ×1 | What a note writer of this repository receives: the general rules, then the owner's instructions. | `packages/memory-store/ts/repo_map/notes/guidance.ts:89-96` |
@@ -303,6 +304,14 @@ export async function readCurrentBaselines(
 ```
 
 The baseline of each of `readCurrentFiles`.
+
+**`readHeaders`** · `packages/memory-store/ts/repo_map/notes/read.ts:106-109` · function · ×1 files · ×0 uses
+
+```ts
+export async function readHeaders(repositoryDir: string, options: TreeReadOptions = {}): Promise<Map<string, string | null>>
+```
+
+The whole header comment of every file of the tree, null without one; opens no store.
 
 **`readNotesWithInterfaces`** · `packages/memory-store/ts/repo_map/notes/read.ts:59-67` · function · ×1 files · ×1 uses
 

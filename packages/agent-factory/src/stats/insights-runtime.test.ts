@@ -1,8 +1,9 @@
 import { describe, expect, test } from "bun:test";
 import { RUNTIME_PARTS, type RuntimeBreakdown, type RuntimePart } from "../answers.ts";
-import type { GateFact, LaunchFact, RunFacts, RuntimeSpan, SpanKind } from "../base/run-facts.ts";
+import type { GateFact, LaunchFact, RuntimeSpan, SpanKind } from "../base/run-facts.ts";
 import type { InsightWave } from "./insights.ts";
 import { runtimeOf } from "./insights-runtime.ts";
+import { insightWave, launchFact, runFacts } from "./insights-test-kit.ts";
 
 const START_MS = Date.parse("2025-01-01T10:00:00.000Z");
 const SECOND_MS = 1000;
@@ -13,8 +14,7 @@ function at(seconds: number): string {
 }
 
 function wave(id: string, plan: string, began: number, ended: number | null): InsightWave {
-  const table = { wave: id, tag: `tag/${id}`, plan, at: at(0), rows: [], byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "note" };
-  return { id, tag: `tag/${id}`, plan, began: at(began), ended: ended === null ? null : at(ended), table, runs: [], tasks: [], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [], rests: { phases: [], questions: [], isAtRest: true } };
+  return insightWave(id, { plan, began: at(began), ended: ended === null ? null : at(ended) });
 }
 
 function span(waveId: string, kind: SpanKind, from: number, to: number): RuntimeSpan {
@@ -29,8 +29,7 @@ function gate(kind: GateFact["kind"], waveId: string | null, plan: string | null
 }
 
 function launch(waveId: string, role: LaunchFact["role"], seconds: number): LaunchFact {
-  const chars = { systemPrompt: 0, brief: 0, map: 0, contracts: 0, other: 0 };
-  return { at: at(seconds), agent: `${role}:1`, role, wave: waveId, plan: "p1", model: null, provider: null, chars, session: "s", tier: null, thinking: null, release: null, parts: [], prices: null, usage: null };
+  return launchFact({ at: at(seconds), agent: `${role}:1`, role, wave: waveId, plan: "p1" });
 }
 
 // Wave a (0..100 s): orchestrator 0..30, its first coder launch at 20, coder 25..60, a task gate queued 55 run 65..75,
@@ -38,7 +37,7 @@ function launch(waveId: string, role: LaunchFact["role"], seconds: number): Laun
 // a landing 88..95 with a landing gate run 92..98, a slot wait before the wave began.
 // Wave b is uncovered. Wave c is live (200 s to the answer's 260 s): one agent span with no worker launch, an answer wait past `at`.
 const WAVES = [wave("a", "p1", 0, 100), wave("b", "p1", 100, 150), wave("c", "p2", 200, null)];
-const FACTS: RunFacts = {
+const FACTS = runFacts({
   coveredWaves: ["a", "c"],
   launches: [launch("a", "orchestrator", 0), launch("a", "coder", 20)],
   spans: [
@@ -54,8 +53,7 @@ const FACTS: RunFacts = {
     gate("plan", null, "p1", [300, 301, 303], [["build", 2]]),
     gate("plan", null, "other", [300, 301, 303], [["build", 2]]),
   ],
-  providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [],
-};
+});
 const AT = at(260);
 
 /** Seconds per part, every part listed. */

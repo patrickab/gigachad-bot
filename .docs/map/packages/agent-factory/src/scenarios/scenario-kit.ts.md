@@ -8,10 +8,12 @@ Consumes:
 - A real `pi` on the user's PATH
 - A script that answers each model request as coder, reviewer or wave orchestrator
 - The names of the hand-over contracts of `agents/contracts` and the prompt that asks for a missing hand-over, for scripted answers and to recognise the reviewer
+- The wording of an orchestrating prompt and of its brief's title line, to tell which wave an orchestrator is asked about
 
 Provides:
 - A case with a registered repository, factory actions, waits bounded by the test's deadline, received notices and recorded model calls
-- Ready replies for writing a file, running a command, a coder's pausing question to its supervisor and a review verdict
+- Ready replies for writing a file, running a command, a coder's pausing question to its supervisor, a review verdict and an orchestrator that adds one task and closes
+- Shortcuts that write a brainstorm's plans and goals and find the waves and tasks made of them
 - A script names tools as Pi does, and the kit translates them into what a thread is offered
 
 Invariants:
@@ -55,6 +57,7 @@ Facts:
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
+- [`packages/agent-factory/src/wave/wave-record.ts`](../wave/wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 - [`packages/harness-bridge/src/pi/client.ts`](../../../harness-bridge/src/pi/client.ts.md)
 
@@ -62,30 +65,36 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CLOSING`](#interface-CLOSING) | constant | ×0 | ×0 | An orchestrator's closing of a wave of one task. | `packages/agent-factory/src/scenarios/scenario-kit.ts:115-117` |
-| [`Case`](#interface-Case) | interface | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:57-73` |
-| [`ModelCall`](#interface-ModelCall) | interface | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:45-51` |
-| [`Reply`](#interface-Reply) | type | ×0 | ×0 | One assistant message: tool calls, or text that ends the turn. | `packages/agent-factory/src/scenarios/scenario-kit.ts:54` |
-| [`Role`](#interface-Role) | type | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:44` |
-| [`Script`](#interface-Script) | type | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:55` |
-| [`Setup`](#interface-Setup) | interface | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:234-245` |
-| [`ToolCall`](#interface-ToolCall) | type | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:52` |
-| [`WAVE_TEXTS`](#interface-WAVE_TEXTS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:122` |
-| [`askSupervisor`](#interface-askSupervisor) | constant | ×0 | ×0 | A question of a coder in no orchestrated wave to its supervisor that pauses the task. | `packages/agent-factory/src/scenarios/scenario-kit.ts:109` |
-| [`bash`](#interface-bash) | constant | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:107` |
-| [`events`](#interface-events) | constant | ×0 | ×0 | The events of `notices`: `&lt;task\|wave>:&lt;id>:&lt;event>`, each key without its count. | `packages/agent-factory/src/scenarios/scenario-kit.ts:207` |
-| [`isAskedForWaveTexts`](#interface-isAskedForWaveTexts) | constant | ×0 | ×0 | Whether an orchestrator is asked for its reviewed wave's texts, which it answers outside its conversation with… | `packages/agent-factory/src/scenarios/scenario-kit.ts:121` |
-| [`isClosingAnswer`](#interface-isClosingAnswer) | constant | ×0 | ×0 | Whether the tool result `prompt` answers a closing. | `packages/agent-factory/src/scenarios/scenario-kit.ts:119` |
-| [`isPoolMessage`](#interface-isPoolMessage) | constant | ×0 | ×0 | Whether `notice` is a pool message; a question to the supervisor comes as one and as a notice of the factory. | `packages/agent-factory/src/scenarios/scenario-kit.ts:210` |
-| [`scenario`](#interface-scenario) | function | ×0 | ×0 | A test that runs `body` in a case of its own with the model answering from `script`. Its waits end by its deadline,… | `packages/agent-factory/src/scenarios/scenario-kit.ts:251-335` |
-| [`terminate`](#interface-terminate) | function | ×0 | ×0 | SIGTERM to the live runners of the task or wave `id`, as a host shutting down sends it. | `packages/agent-factory/src/scenarios/scenario-kit.ts:213-218` |
-| [`verdict`](#interface-verdict) | constant | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:110-112` |
-| [`write`](#interface-write) | constant | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:106` |
-| [`writesNamed`](#interface-writesNamed) | constant | ×0 | ×0 | The coder writes the file its request names (`WRITE &lt;path>`); the reviewer approves. | `packages/agent-factory/src/scenarios/scenario-kit.ts:125-129` |
+| [`CLOSING`](#interface-CLOSING) | constant | ×0 | ×0 | An orchestrator's closing of a wave of one task. | `packages/agent-factory/src/scenarios/scenario-kit.ts:126-128` |
+| [`Case`](#interface-Case) | interface | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:60-76` |
+| [`ModelCall`](#interface-ModelCall) | interface | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:48-54` |
+| [`Reply`](#interface-Reply) | type | ×0 | ×0 | One assistant message: tool calls, or text that ends the turn. | `packages/agent-factory/src/scenarios/scenario-kit.ts:57` |
+| [`Role`](#interface-Role) | type | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:47` |
+| [`Script`](#interface-Script) | type | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:58` |
+| [`Setup`](#interface-Setup) | interface | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:263-274` |
+| [`ToolCall`](#interface-ToolCall) | type | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:55` |
+| [`WAVE_TEXTS`](#interface-WAVE_TEXTS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:133` |
+| [`addGoal`](#interface-addGoal) | constant | ×0 | ×0 | A goal of the plan `planName` that requires its title and nothing else. | `packages/agent-factory/src/scenarios/scenario-kit.ts:222-223` |
+| [`addRecord`](#interface-addRecord) | constant | ×0 | ×0 | Adds a record to the open brainstorm and returns its id. | `packages/agent-factory/src/scenarios/scenario-kit.ts:218-219` |
+| [`addsOneTask`](#interface-addsOneTask) | constant | ×0 | ×0 | An orchestrator's one task of its wave; the default request is the one a scripted coder reads the title from. | `packages/agent-factory/src/scenarios/scenario-kit.ts:124` |
+| [`askSupervisor`](#interface-askSupervisor) | constant | ×0 | ×0 | A question of a coder in no orchestrated wave to its supervisor that pauses the task. | `packages/agent-factory/src/scenarios/scenario-kit.ts:112` |
+| [`bash`](#interface-bash) | constant | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:110` |
+| [`events`](#interface-events) | constant | ×0 | ×0 | The events of `notices`: `&lt;task\|wave>:&lt;id>:&lt;event>`, each key without its count. | `packages/agent-factory/src/scenarios/scenario-kit.ts:236` |
+| [`isAskedForWaveTexts`](#interface-isAskedForWaveTexts) | constant | ×0 | ×0 | Whether an orchestrator is asked for its reviewed wave's texts, which it answers outside its conversation with… | `packages/agent-factory/src/scenarios/scenario-kit.ts:132` |
+| [`isClosingAnswer`](#interface-isClosingAnswer) | constant | ×0 | ×0 | Whether the tool result `prompt` answers a closing. | `packages/agent-factory/src/scenarios/scenario-kit.ts:130` |
+| [`isPoolMessage`](#interface-isPoolMessage) | constant | ×0 | ×0 | Whether `notice` is a pool message; a question to the supervisor comes as one and as a notice of the factory. | `packages/agent-factory/src/scenarios/scenario-kit.ts:239` |
+| [`orchestratedWaveTitle`](#interface-orchestratedWaveTitle) | function | ×0 | ×0 | The title of the wave that `prompt` asks its orchestrator to orchestrate, as the brief it names has it; undefined for… | `packages/agent-factory/src/scenarios/scenario-kit.ts:118-122` |
+| [`scenario`](#interface-scenario) | function | ×0 | ×0 | A test that runs `body` in a case of its own with the model answering from `script`. Its waits end by its deadline,… | `packages/agent-factory/src/scenarios/scenario-kit.ts:280-364` |
+| [`terminate`](#interface-terminate) | function | ×0 | ×0 | SIGTERM to the live runners of the task or wave `id`, as a host shutting down sends it. | `packages/agent-factory/src/scenarios/scenario-kit.ts:242-247` |
+| [`verdict`](#interface-verdict) | constant | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:113-115` |
+| [`waveTask`](#interface-waveTask) | constant | ×0 | ×0 | The task `key` as `waves.get` answers it; undefined while the wave has none of that key. | `packages/agent-factory/src/scenarios/scenario-kit.ts:232-233` |
+| [`waveTitled`](#interface-waveTitled) | function | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:225-229` |
+| [`write`](#interface-write) | constant | ×0 | ×0 |  | `packages/agent-factory/src/scenarios/scenario-kit.ts:109` |
+| [`writesNamed`](#interface-writesNamed) | constant | ×0 | ×0 | The coder writes the file its request names (`WRITE &lt;path>`); the reviewer approves. | `packages/agent-factory/src/scenarios/scenario-kit.ts:136-140` |
 
 <a id="interface-CLOSING"></a>
 
-**`CLOSING`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:115-117` · constant · ×0 files · ×0 uses
+**`CLOSING`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:126-128` · constant · ×0 files · ×0 uses
 
 ```ts
 export const CLOSING: Reply
@@ -95,7 +104,7 @@ An orchestrator's closing of a wave of one task.
 
 <a id="interface-Case"></a>
 
-**`Case`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:57-73` · interface · ×0 files · ×0 uses
+**`Case`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:60-76` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface Case
@@ -103,7 +112,7 @@ export interface Case
 
 <a id="interface-ModelCall"></a>
 
-**`ModelCall`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:45-51` · interface · ×0 files · ×0 uses
+**`ModelCall`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:48-54` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ModelCall
@@ -111,7 +120,7 @@ export interface ModelCall
 
 <a id="interface-Reply"></a>
 
-**`Reply`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:54` · type · ×0 files · ×0 uses
+**`Reply`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:57` · type · ×0 files · ×0 uses
 
 ```ts
 export type Reply
@@ -121,7 +130,7 @@ One assistant message: tool calls, or text that ends the turn.
 
 <a id="interface-Role"></a>
 
-**`Role`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:44` · type · ×0 files · ×0 uses
+**`Role`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:47` · type · ×0 files · ×0 uses
 
 ```ts
 export type Role
@@ -129,7 +138,7 @@ export type Role
 
 <a id="interface-Script"></a>
 
-**`Script`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:55` · type · ×0 files · ×0 uses
+**`Script`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:58` · type · ×0 files · ×0 uses
 
 ```ts
 export type Script
@@ -137,7 +146,7 @@ export type Script
 
 <a id="interface-Setup"></a>
 
-**`Setup`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:234-245` · interface · ×0 files · ×0 uses
+**`Setup`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:263-274` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface Setup
@@ -145,7 +154,7 @@ export interface Setup
 
 <a id="interface-ToolCall"></a>
 
-**`ToolCall`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:52` · type · ×0 files · ×0 uses
+**`ToolCall`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:55` · type · ×0 files · ×0 uses
 
 ```ts
 export type ToolCall
@@ -153,15 +162,45 @@ export type ToolCall
 
 <a id="interface-WAVE_TEXTS"></a>
 
-**`WAVE_TEXTS`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:122` · constant · ×0 files · ×0 uses
+**`WAVE_TEXTS`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:133` · constant · ×0 files · ×0 uses
 
 ```ts
 export const WAVE_TEXTS: Reply
 ```
 
+<a id="interface-addGoal"></a>
+
+**`addGoal`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:222-223` · constant · ×0 files · ×0 uses
+
+```ts
+export const addGoal
+```
+
+A goal of the plan `planName` that requires its title and nothing else.
+
+<a id="interface-addRecord"></a>
+
+**`addRecord`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:218-219` · constant · ×0 files · ×0 uses
+
+```ts
+export const addRecord
+```
+
+Adds a record to the open brainstorm and returns its id.
+
+<a id="interface-addsOneTask"></a>
+
+**`addsOneTask`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:124` · constant · ×0 files · ×0 uses
+
+```ts
+export const addsOneTask
+```
+
+An orchestrator's one task of its wave; the default request is the one a scripted coder reads the title from.
+
 <a id="interface-askSupervisor"></a>
 
-**`askSupervisor`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:109` · constant · ×0 files · ×0 uses
+**`askSupervisor`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:112` · constant · ×0 files · ×0 uses
 
 ```ts
 export const askSupervisor
@@ -171,7 +210,7 @@ A question of a coder in no orchestrated wave to its supervisor that pauses the 
 
 <a id="interface-bash"></a>
 
-**`bash`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:107` · constant · ×0 files · ×0 uses
+**`bash`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:110` · constant · ×0 files · ×0 uses
 
 ```ts
 export const bash
@@ -179,7 +218,7 @@ export const bash
 
 <a id="interface-events"></a>
 
-**`events`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:207` · constant · ×0 files · ×0 uses
+**`events`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:236` · constant · ×0 files · ×0 uses
 
 ```ts
 export const events
@@ -189,7 +228,7 @@ The events of `notices`: `<task|wave>:<id>:<event>`, each key without its count.
 
 <a id="interface-isAskedForWaveTexts"></a>
 
-**`isAskedForWaveTexts`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:121` · constant · ×0 files · ×0 uses
+**`isAskedForWaveTexts`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:132` · constant · ×0 files · ×0 uses
 
 ```ts
 export const isAskedForWaveTexts
@@ -199,7 +238,7 @@ Whether an orchestrator is asked for its reviewed wave's texts, which it answers
 
 <a id="interface-isClosingAnswer"></a>
 
-**`isClosingAnswer`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:119` · constant · ×0 files · ×0 uses
+**`isClosingAnswer`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:130` · constant · ×0 files · ×0 uses
 
 ```ts
 export const isClosingAnswer
@@ -209,7 +248,7 @@ Whether the tool result `prompt` answers a closing.
 
 <a id="interface-isPoolMessage"></a>
 
-**`isPoolMessage`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:210` · constant · ×0 files · ×0 uses
+**`isPoolMessage`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:239` · constant · ×0 files · ×0 uses
 
 ```ts
 export const isPoolMessage
@@ -217,9 +256,19 @@ export const isPoolMessage
 
 Whether `notice` is a pool message; a question to the supervisor comes as one and as a notice of the factory.
 
+<a id="interface-orchestratedWaveTitle"></a>
+
+**`orchestratedWaveTitle`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:118-122` · function · ×0 files · ×0 uses
+
+```ts
+export function orchestratedWaveTitle(prompt: string): string | undefined
+```
+
+The title of the wave that `prompt` asks its orchestrator to orchestrate, as the brief it names has it; undefined for any other prompt.
+
 <a id="interface-scenario"></a>
 
-**`scenario`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:251-335` · function · ×0 files · ×0 uses
+**`scenario`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:280-364` · function · ×0 files · ×0 uses
 
 ```ts
 export function scenario(name: string, script: Script, body: (c: Case) => Promise<void>, setup: Setup = {}): void
@@ -230,7 +279,7 @@ A test that runs `body` in a case of its own with the model answering from `scri
 
 <a id="interface-terminate"></a>
 
-**`terminate`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:213-218` · function · ×0 files · ×0 uses
+**`terminate`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:242-247` · function · ×0 files · ×0 uses
 
 ```ts
 export async function terminate(id: string): Promise<void>
@@ -240,15 +289,33 @@ SIGTERM to the live runners of the task or wave `id`, as a host shutting down se
 
 <a id="interface-verdict"></a>
 
-**`verdict`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:110-112` · constant · ×0 files · ×0 uses
+**`verdict`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:113-115` · constant · ×0 files · ×0 uses
 
 ```ts
 export const verdict
 ```
 
+<a id="interface-waveTask"></a>
+
+**`waveTask`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:232-233` · constant · ×0 files · ×0 uses
+
+```ts
+export const waveTask
+```
+
+The task `key` as `waves.get` answers it; undefined while the wave has none of that key.
+
+<a id="interface-waveTitled"></a>
+
+**`waveTitled`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:225-229` · function · ×0 files · ×0 uses
+
+```ts
+export async function waveTitled(c: Case, title: string): Promise<WaveFile>
+```
+
 <a id="interface-write"></a>
 
-**`write`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:106` · constant · ×0 files · ×0 uses
+**`write`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:109` · constant · ×0 files · ×0 uses
 
 ```ts
 export const write
@@ -256,7 +323,7 @@ export const write
 
 <a id="interface-writesNamed"></a>
 
-**`writesNamed`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:125-129` · constant · ×0 files · ×0 uses
+**`writesNamed`** · `packages/agent-factory/src/scenarios/scenario-kit.ts:136-140` · constant · ×0 files · ×0 uses
 
 ```ts
 export const writesNamed: Script

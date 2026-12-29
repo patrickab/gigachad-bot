@@ -11,8 +11,7 @@
  *   session's own. Until then the slow look and one look after each factory call of this session (`onFactoryCallEnd`) find
  *   it; once watched they stay so
  * - No transcript is watched: a task is heard through its marker `<task id>.changed` in the tasks dir (contract
- *   task-records) and the removal of its lock there, all that a runner of an older release writes. The marker of a task
- *   that is not this origin's starts no look
+ *   task-records) and the removal of its lock there. The marker of a task that is not this origin's starts no look
  * - A dir watched from now on makes another look follow: what was written between the look's read and the watch is read
  * - What only this process knows goes into each call: the final records it skips, the scouts a tool call waits for
  *   (`skipScout`)
@@ -53,11 +52,9 @@ export interface NotifierOptions {
    * - A throw or a rejected promise: the notice was not delivered and is due again; the look waits for the promises
    */
   send: (text: string, notice: ClaimedNotice, startsTurn: boolean) => void | Promise<void>;
-  /** Checked on every look: a session that became a task's own delivers nothing. */
-  isTaskSession: () => boolean;
   /** Every failure of a look, a retry or a delivery; the notifier goes on. It must not throw. */
   onError: (error: unknown) => void;
-  /** After every look: the tree's input `noticeInputs` built, as `waves.list {origin}` builds it. Only for a session that draws it: it makes every look dearer. */
+  /** After every look: the tree's input `noticeInputs` built. Only for a session that draws it: it makes every look dearer. */
   onWaves?: (input: TreeInput) => void;
   /** Asked before each look: false leaves the notices to the session's other deliverer. */
   canDeliver?: () => Promise<boolean>;
@@ -271,7 +268,7 @@ export function startNotifier(options: NotifierOptions): Notifier {
   };
 
   const once = async () => {
-    if (stopped || options.isTaskSession()) return;
+    if (stopped) return;
     // A window that ended is this look's to judge: should the look fail, `RETRY_MS` brings the next one.
     if (heldUntil !== null && heldUntil <= Date.now()) heldUntil = null;
     await releaseUndelivered();

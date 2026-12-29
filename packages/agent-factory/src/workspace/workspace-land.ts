@@ -18,7 +18,8 @@
  * - A landing on the repository's default branch gets a changelog entry: the record's `changelog` (the workspace's agent wrote
  *   it), without one whoever is asked for the message writes it, for `changelog: true` even when the message was agreed
  * - Uncommitted changes to protected paths refuse the landing by name (`failed`): the merge's commit would leave them out.
- *   Committed ones land. What is edited while it lands stays on the branch, named in `lastLand.detail` (`releaseLanded`)
+ *   Committed ones land. What is edited while it lands stays on the branch
+ * - A landed `lastLand.detail` names a branch that stays and what failed after the landing (push, hook): it stands
  * - A refusal leaves the work's files as they were but for the gates' repairs (committed onto the branch) and
  *   the state `open` (`conflict` while the sync's markers stay: the sync's own marker check, before anything is
  *   committed); `lastLand` names the reason, its `detail` the way out
@@ -32,7 +33,7 @@
  *   workspace for a caller (`readWorkspace`), here because it resumes this job and the review's
  */
 import { mkdir, readFile, rm } from "node:fs/promises";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { COMMIT_MESSAGE, readStored } from "agent-definitions/contracts";
 import type { JsonSchema, SessionId } from "harness-bridge";
 import type { WorkspaceView } from "../answers.ts";
@@ -55,7 +56,7 @@ import { trackGates, type GateTracker } from "../task/gate-progress.ts";
 import { runGates, workspaceLandingGates, type GateTree } from "../task/gates.ts";
 import type { MergeResult } from "../task/merge.ts";
 import type { MergeIntentData } from "../task/state.ts";
-import { resumeReview } from "./workspace-review.ts";
+import { reviewJob } from "./workspace-review.ts";
 import {
   findWorkspace,
   listWorkspaces,
@@ -123,22 +124,17 @@ export async function startLand(id: string, env: RunnerEnv, { skipsGates = false
   return landing;
 }
 
-/** Starts an interrupted land of a `landing` workspace again; nothing while its job runs. */
-async function resumeLand(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
-  if (record.state !== "landing") return;
-  if ((await readJob(landJob, record.id)).state !== "interrupted") return;
-  await mkdir(landsDir(), { recursive: true });
-  // Another reader resumed it first.
-  await startJob(landJob, record.id, { env, cwd: record.repo }).catch((error: unknown) => {
-    if (!isBusy(error)) throw error;
-  });
-}
-
 /** Starts the interrupted job of a `landing` or `reviewing` record again; nothing for any other, nor for a sandbox. */
 async function resumeWorkspaceJob(record: WorkspaceRecord, env: RunnerEnv): Promise<void> {
   if (isSandboxCall()) return;
-  if (record.state === "landing") await resumeLand(record, env);
-  if (record.state === "reviewing") await resumeReview(record, env);
+  if (record.state !== "landing" && record.state !== "reviewing") return;
+  const job = record.state === "landing" ? landJob : reviewJob;
+  if ((await readJob(job, record.id)).state !== "interrupted") return;
+  await mkdir(dirname(job.files(record.id).lock), { recursive: true });
+  // Another reader resumed it first.
+  await startJob(job, record.id, { env, cwd: record.repo }).catch((error: unknown) => {
+    if (!isBusy(error)) throw error;
+  });
 }
 
 /** The view of the workspace `id` (or a unique prefix) for a caller; its interrupted land or review starts again first. */
@@ -315,20 +311,27 @@ async function writtenCommitMessage(record: WorkspaceRecord, root: string, diff:
 
 /** What follows the landing (`followLanding`), then `landed` and the release. */
 async function finishLanding(record: WorkspaceRecord, commit: string, config: FactoryConfig, env: RunnerEnv): Promise<void> {
-  // A failure does not undo the landing: it is only logged.
-  try {
-    const push = await followLanding(workspaceCentral(record), commit, { config, env, origin: record.thread ?? null, skipsGates: record.skipsGates === true });
-    if (push !== null) console.error(push.line);
-  } catch (error) {
-    console.error(`workspace ${short(record.id)}: after its landing at ${commit}: ${errorText(error)}`);
-  }
+  const failure = await followUpFailure(record, commit, config, env);
   // After the hook is declared: a look of the thread's Pi from now on counts it as open work and keeps a record.
   if (record.thread !== undefined) {
     await leaveDeliveryRecord(record.thread).catch((error: unknown) => {
       console.error(`workspace ${short(record.id)}: no delivery record for the thread ${record.thread}: ${errorText(error)}`);
     });
   }
-  await releaseLanded(record.id, commit);
+  await releaseLanded(record.id, commit, failure);
+}
+
+/** Runs what follows the landing; what of it failed, else null. It does not throw: the landing stands. */
+async function followUpFailure(record: WorkspaceRecord, commit: string, config: FactoryConfig, env: RunnerEnv): Promise<string | null> {
+  try {
+    const push = await followLanding(workspaceCentral(record), commit, { config, env, origin: record.thread ?? null, skipsGates: record.skipsGates === true });
+    if (push === null) return null;
+    console.error(push.line);
+    return push.error === null ? null : push.line;
+  } catch (error) {
+    console.error(`workspace ${short(record.id)}: after its landing at ${commit}: ${errorText(error)}`);
+    return `what follows the landing failed: ${errorText(error)}`;
+  }
 }
 
 /** Records this runner as the thread's deliverer unless a living process is: the tool server takes over once it is gone. */

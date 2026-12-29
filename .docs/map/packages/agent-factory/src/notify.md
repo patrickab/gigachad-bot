@@ -14,15 +14,14 @@ Pool messages take another way through the same look: `supervisor-inbox.ts` find
 
 ## Contents
 
-| Name                                                         | Description |
-| ------------------------------------------------------------ | --- |
-| [`decisions.ts`](notify/decisions.ts.md)                     | Logs the decisions of a supervisor and its waves' orchestrators and finds the open notice each one answers. |
-| [`notice-look.ts`](notify/notice-look.ts.md)                 | Answers a Pi session's regular check for news: what to tell it, retry, draw and watch. |
-| [`notified.ts`](notify/notified.ts.md)                       | Remembers which notices were sent, so none is sent twice, even with several sessions or restarts. |
-| [`notify.ts`](notify/notify.ts.md)                           | Decides which events of tasks and waves a supervising session is told about, and how each notice reads. |
-| [`older-plan-messages.ts`](notify/older-plan-messages.ts.md) | Takeover of the messages that processes of an older release stored by plan name (`messages.send`): each one no… |
-| [`planner-report.ts`](notify/planner-report.ts.md)           | Tells each supervisor of the plans a planner run changed what changed there, why and how to object (contracts… |
-| [`supervisor-inbox.ts`](notify/supervisor-inbox.ts.md)       | The pool messages waiting for supervisors (contract pool-inboxes, "Supervisor"): which session gets those of a post… |
+| Name                                                   | Description |
+| ------------------------------------------------------ | --- |
+| [`decisions.ts`](notify/decisions.ts.md)               | Logs the decisions of a supervisor and its waves' orchestrators and finds the open notice each one answers. |
+| [`notice-look.ts`](notify/notice-look.ts.md)           | Answers a Pi session's regular check for news: what to tell it, retry, draw and watch. |
+| [`notified.ts`](notify/notified.ts.md)                 | Remembers which notices were sent, so none is sent twice, even with several sessions or restarts. |
+| [`notify.ts`](notify/notify.ts.md)                     | Decides which events of tasks and waves a supervising session is told about, and how each notice reads. |
+| [`planner-report.ts`](notify/planner-report.ts.md)     | Tells each supervisor of the plans a planner run changed what changed there, why and how to object (contracts… |
+| [`supervisor-inbox.ts`](notify/supervisor-inbox.ts.md) | The pool messages waiting for supervisors (contract pool-inboxes, "Supervisor"): which session gets those of a post… |
 
 ## Imports from
 
@@ -51,16 +50,16 @@ Pool messages take another way through the same look: `supervisor-inbox.ts` find
 | --- | --- | --- | --- | --- | --- |
 | [`Notice`](notify/notify.ts.md#interface-Notice) | type | ×9 | ×16 | `brief` is what the agent reads (the message's `content`): at most three lines, a question whole. `text` the whole… | `packages/agent-factory/src/notify/notify.ts:42` |
 | [`Cause`](notify/decisions.ts.md#interface-Cause) | type | ×2 | ×4 | What a decision answers: the notice key it settles, absent when it settles nothing open. | `packages/agent-factory/src/notify/decisions.ts:30` |
-| [`ClaimedNotice`](notify/notice-look.ts.md#interface-ClaimedNotice) | type | ×2 | ×8 | A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes. `claim`: set for a pool… | `packages/agent-factory/src/notify/notice-look.ts:59` |
+| [`ClaimedNotice`](notify/notice-look.ts.md#interface-ClaimedNotice) | type | ×2 | ×10 | A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes. `claim`: set for a pool… | `packages/agent-factory/src/notify/notice-look.ts:61` |
 | [`appendDecision`](notify/decisions.ts.md#interface-appendDecision) | function | ×2 | ×2 |  | `packages/agent-factory/src/notify/decisions.ts:117-119` |
 | [`claimNotices`](notify/notified.ts.md#interface-claimNotices) | function | ×2 | ×2 | `claimSendings` for a caller that never undoes its claim: the claimed notices alone. | `packages/agent-factory/src/notify/notified.ts:65-67` |
-| [`scoutNoticeKey`](notify/notify.ts.md#interface-scoutNoticeKey) | function | ×2 | ×2 | The one key of a scout's report, whoever delivers it. | `packages/agent-factory/src/notify/notify.ts:371-373` |
+| [`scoutNoticeKey`](notify/notify.ts.md#interface-scoutNoticeKey) | function | ×2 | ×2 | The one key of a scout's report, whoever delivers it. | `packages/agent-factory/src/notify/notify.ts:362-364` |
 | [`waveCause`](notify/decisions.ts.md#interface-waveCause) | function | ×2 | ×5 | The cause of an action on wave `id`. `stages`: only a wave in one of them is settled (null: not a decision). | `packages/agent-factory/src/notify/decisions.ts:81-86` |
 | [`LookedItems`](notify/notify.ts.md#interface-LookedItems) | type | ×1 | ×1 | Items a look read, by the name of the namespace (or other reader) they are for. | `packages/agent-factory/src/notify/notify.ts:52` |
 | [`OnBehalf`](notify/decisions.ts.md#interface-OnBehalf) | type | ×1 | ×2 | A decision taken on the owner's behalf: what was decided, the option rejected, the record id it belongs to. | `packages/agent-factory/src/notify/decisions.ts:33` |
 | [`contractCause`](notify/decisions.ts.md#interface-contractCause) | function | ×1 | ×1 | The latest rejection or block among the waves of `plan` that list the contract `name`. | `packages/agent-factory/src/notify/decisions.ts:95-106` |
 | [`isBeingDeliveredTo`](notify/supervisor-inbox.ts.md#interface-isBeingDeliveredTo) | function | ×1 | ×1 | Whether a live process is delivering a message to `session`, from whichever post. | `packages/agent-factory/src/notify/supervisor-inbox.ts:59-62` |
-| [`lookNotices`](notify/notice-look.ts.md#interface-lookNotices) | function | ×1 | ×1 | `notices.pending`: what is due to a session claimed, with what the plugin draws and watches. | `packages/agent-factory/src/notify/notice-look.ts:209-275` |
+| [`lookNotices`](notify/notice-look.ts.md#interface-lookNotices) | function | ×1 | ×1 | `notices.pending`: what is due to a session claimed, with what the plugin draws and watches. | `packages/agent-factory/src/notify/notice-look.ts:226-293` |
 | [`markMessageFor`](notify/supervisor-inbox.ts.md#interface-markMessageFor) | function | ×1 | ×1 | Has the open notifiers of `session` look now. A hint: a repeated look finds the same messages without it. | `packages/agent-factory/src/notify/supervisor-inbox.ts:65-67` |
 | [`orchestratorQuestionCause`](notify/decisions.ts.md#interface-orchestratorQuestionCause) | function | ×1 | ×1 | The cause of `waves.message` on wave `id`: the orchestrator's open question. | `packages/agent-factory/src/notify/decisions.ts:89-92` |
 | [`readDecisions`](notify/decisions.ts.md#interface-readDecisions) | function | ×1 | ×1 | The decisions of `origin` in the order they were taken; none without a log. | `packages/agent-factory/src/notify/decisions.ts:122-131` |
@@ -69,7 +68,6 @@ Pool messages take another way through the same look: `supervisor-inbox.ts` find
 | [`releaseSendings`](notify/notified.ts.md#interface-releaseSendings) | function | ×1 | ×1 | Undoes the claims of `sendings` (ids) that reached nobody: their keys are due again. One undone already is skipped. | `packages/agent-factory/src/notify/notified.ts:70-73` |
 | [`reportPlannerChanges`](notify/planner-report.ts.md#interface-reportPlannerChanges) | function | ×1 | ×1 | Tells each supervisor of the plans run `run` changed what changed there and why; none changed: tells nobody. `log`: the… | `packages/agent-factory/src/notify/planner-report.ts:157-177` |
 | [`sessionOfPost`](notify/supervisor-inbox.ts.md#interface-sessionOfPost) | function | ×1 | ×2 | The session that gets the messages of a supervisor's post now; null: nobody supervises there. | `packages/agent-factory/src/notify/supervisor-inbox.ts:78-80` |
-| [`takeOverOlderPlanMessages`](notify/older-plan-messages.ts.md#interface-takeOverOlderPlanMessages) | function | ×1 | ×1 | Posts what waits in the older files. A repository that fails goes to `onError`; its messages come with the next call. | `packages/agent-factory/src/notify/older-plan-messages.ts:123-132` |
 | [`taskCause`](notify/decisions.ts.md#interface-taskCause) | function | ×1 | ×4 | The cause of an action on task `id`. `asked`: only a task in `waiting_answer` or `blocked` is settled (null: not a… | `packages/agent-factory/src/notify/decisions.ts:72-78` |
 | [`waitingPosts`](notify/supervisor-inbox.ts.md#interface-waitingPosts) | function | ×1 | ×2 | The posts of known form with undelivered messages. | `packages/agent-factory/src/notify/supervisor-inbox.ts:70-75` |
 
@@ -92,7 +90,7 @@ export type Cause
 
 What a decision answers: the notice key it settles, absent when it settles nothing open.
 
-**`ClaimedNotice`** · `packages/agent-factory/src/notify/notice-look.ts:59` · type · ×2 files · ×8 uses
+**`ClaimedNotice`** · `packages/agent-factory/src/notify/notice-look.ts:61` · type · ×2 files · ×10 uses
 
 ```ts
 export type ClaimedNotice
@@ -115,7 +113,7 @@ export async function claimNotices<N extends Claimable>(notices: readonly N[]): 
 
 `claimSendings` for a caller that never undoes its claim: the claimed notices alone.
 
-**`scoutNoticeKey`** · `packages/agent-factory/src/notify/notify.ts:371-373` · function · ×2 files · ×2 uses
+**`scoutNoticeKey`** · `packages/agent-factory/src/notify/notify.ts:362-364` · function · ×2 files · ×2 uses
 
 ```ts
 export function scoutNoticeKey(id: string): string
@@ -163,7 +161,7 @@ export async function isBeingDeliveredTo(session: string): Promise<boolean>
 
 Whether a live process is delivering a message to `session`, from whichever post.
 
-**`lookNotices`** · `packages/agent-factory/src/notify/notice-look.ts:209-275` · function · ×1 files · ×1 uses
+**`lookNotices`** · `packages/agent-factory/src/notify/notice-look.ts:226-293` · function · ×1 files · ×1 uses
 
 ```ts
 export async function lookNotices(request: LookRequest, namespaceNotices: NamespaceNotices): Promise<NoticeLook>
@@ -234,14 +232,6 @@ export async function sessionOfPost(post: SupervisorPost): Promise<string | null
 ```
 
 The session that gets the messages of a supervisor's post now; null: nobody supervises there.
-
-**`takeOverOlderPlanMessages`** · `packages/agent-factory/src/notify/older-plan-messages.ts:123-132` · function · ×1 files · ×1 uses
-
-```ts
-export async function takeOverOlderPlanMessages(onError: (error: unknown) => void): Promise<void>
-```
-
-Posts what waits in the older files. A repository that fails goes to `onError`; its messages come with the next call.
 
 **`taskCause`** · `packages/agent-factory/src/notify/decisions.ts:72-78` · function · ×1 files · ×4 uses
 

@@ -4,22 +4,16 @@
  * - Only the wave's runner calls it, holding its lock: no task starts twice; an orphaned record is adopted
  * - Nothing starts before the wave's proof gate passed (`wave-proof-gate.ts`)
  * - While a conflict of the wave is open only its own task starts: others would work without the code it brings in
- * - Messages an older release queued on a pending task in the wave's log go into its coder's pool
- *   (`postQueuedMessages`). It goes with `older-coders.ts`, whose header says when
  */
 import { join } from "node:path";
 import { contractsForLaunch } from "./contracts.ts";
 import { launchSpec } from "./wave-update.ts";
 import { launchTask, type LaunchInput, type RunnerEnv, stackCommit } from "../task/launch.ts";
-import { say } from "../agents/message-client.ts";
-import { derivedMessageId } from "../agents/messages.ts";
 import { runCommand } from "../base/run.ts";
 import type { StoredSettings } from "../answers.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
-import { type OlderMessage, olderMessage } from "../task/tool-outbox.ts";
 import { errorText, FactoryError, oneLine } from "../base/util.ts";
-import { waveCoderSeat } from "./coder-seat.ts";
 import { appendWaveEvent, readWave, waveDir } from "./wave-store.ts";
 import { openConflict, passedReview, stackOf, startableKeys, startsTasks } from "./wave-tasks.ts";
 import { waveTaskViews } from "./wave-views.ts";
@@ -36,7 +30,7 @@ import { proofGate } from "./wave-proof-gate.ts";
  * ended, throws (`refused` or `failed`) naming every key whose launch failed, the others recorded.
  * `signal` (the runner stops): every launch in flight is undone (`launchTask`), and it resolves with the keys started.
  * A conflict task (`conflictTask`) starts on the merge of its conflict with the markers left (`conflictStart`); the
- * wave's central branch stays, but for a conflict an earlier release recorded.
+ * wave's central branch stays.
  */
 export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: AbortSignal): Promise<string[]> {
   const { declaration, fold } = await readWave(id);
@@ -47,7 +41,7 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
   const { models, roles, maxRounds } = declaration.overrides;
   const overrides: StoredSettings = { models, roles, maxRounds };
   const orphans = await tasksWithIds(fold.tasks.filter((task) => !task.started).map((task) => task.id));
-  // Prepared one after another (an earlier release's conflict task's move of the central branch must not race a task worktree branching off it), then launched together.
+  // Prepared one after another, then launched together.
   const launches: { key: string; launch: () => Promise<TaskRecord> }[] = [];
   const failures: { key: string; error: unknown }[] = [];
   const conflictAtWork = openConflict(fold, states);
@@ -77,7 +71,7 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
     // Launched with its spec as the log holds it now (`tasks.update` may have changed it since the fold above).
     const spec = await launchSpec(id, key, found.after);
     if (spec === null) continue;
-    let start: Pick<LaunchInput, "base" | "baseSha" | "mergesIn"> = base === undefined ? {} : { base };
+    let start: Pick<LaunchInput, "base" | "mergesIn"> = base === undefined ? {} : { base };
     try {
       if (conflict !== undefined) start = await conflictStart(fold, conflict);
     } catch (error) {
@@ -95,21 +89,12 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
     launches.map(async ({ key, launch }) => {
       let record: TaskRecord;
       try {
-        // Before the launch, so the coder gets them at its start and a crash after it loses none.
-        await postQueuedMessages(id, key);
         record = await launch();
       } catch (error) {
         failures.push({ key, error });
         return [];
       }
       await appendWaveEvent(id, { kind: "task", key, taskId: record.id, sessionId: record.sessionId });
-      try {
-        // Until the `task` event an older release may have queued more; from it on it refuses to.
-        const postedCount = await postQueuedMessages(id, key);
-        if (postedCount > 0) await appendWaveEvent(id, { kind: "update", key, delivered: postedCount });
-      } catch (error) {
-        failures.push({ key, error });
-      }
       return [key];
     }),
   );
@@ -119,19 +104,4 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
     throw new FactoryError(failures.every(({ error }) => error instanceof FactoryError && error.code === "refused") ? "refused" : "failed", why);
   }
   return settled.flatMap((result) => (result.status === "fulfilled" ? result.value : []));
-}
-
-/**
- * Posts the messages an older release queued on task `key` into its coder's pool, in order, and answers how many they
- * are. Repeated until they are marked delivered: their derived ids store each once.
- */
-async function postQueuedMessages(waveId: string, key: string): Promise<number> {
-  const { fold } = await readWave(waveId);
-  const queued = fold.tasks.find((task) => task.key === key)?.messages ?? [];
-  const { pool, partner, post } = waveCoderSeat(fold, key);
-  for (const [index, line] of queued.entries()) {
-    const { text, author }: OlderMessage = olderMessage(line) ?? { text: line };
-    await say({ pool, from: partner, to: post, text, author, id: derivedMessageId("queued-task-message", waveId, key, String(index)) });
-  }
-  return queued.length;
 }

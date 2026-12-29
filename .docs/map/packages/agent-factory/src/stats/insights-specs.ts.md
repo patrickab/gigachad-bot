@@ -41,12 +41,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`roundsOf`](#interface-roundsOf) | function | ×2 | ×2 | The task's rounds from its coder or documenter row; 0 without one. | `packages/agent-factory/src/stats/insights-specs.ts:45-49` |
-| [`specificationsOf`](#interface-specificationsOf) | function | ×1 | ×1 | One outcome per (plan, specification) served by `waves`, in the order of first appearance. | `packages/agent-factory/src/stats/insights-specs.ts:16-27` |
+| [`roundsOf`](#interface-roundsOf) | function | ×2 | ×2 | The task's rounds from its coder or documenter row; 0 without one. | `packages/agent-factory/src/stats/insights-specs.ts:43-47` |
+| [`specificationsOf`](#interface-specificationsOf) | function | ×1 | ×1 | One outcome per (plan, specification) served by `waves`, in the order of first appearance. | `packages/agent-factory/src/stats/insights-specs.ts:14-25` |
 
 <a id="interface-roundsOf"></a>
 
-**`roundsOf`** · `packages/agent-factory/src/stats/insights-specs.ts:45-49` · function · ×2 files · ×2 uses
+**`roundsOf`** · `packages/agent-factory/src/stats/insights-specs.ts:43-47` · function · ×2 files · ×2 uses
 
 ```ts
 export function roundsOf(wave: InsightWave, taskId: string): number
@@ -56,7 +56,7 @@ The task's rounds from its coder or documenter row; 0 without one.
 
 <a id="interface-specificationsOf"></a>
 
-**`specificationsOf`** · `packages/agent-factory/src/stats/insights-specs.ts:16-27` · function · ×1 files · ×1 uses
+**`specificationsOf`** · `packages/agent-factory/src/stats/insights-specs.ts:14-25` · function · ×1 files · ×1 uses
 
 ```ts
 export function specificationsOf(waves: readonly InsightWave[], facts: RunFacts): SpecificationOutcome[]

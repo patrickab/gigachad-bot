@@ -53,8 +53,8 @@ describe("note versions", () => {
     const store = temporaryStore();
     await appendNote(store, noteAppend("src/a.ts", "a"));
     await appendNote(store, noteAppend("src/b.ts", "b"));
-    const overviewsFile = join(store.directory, "overviews.jsonl");
-    writeFileSync(overviewsFile, "");
+    const overviewsFile = join(store.directory, "overviews", "src.jsonl");
+    writeStoreFile(overviewsFile, "");
     const otherLog = join(store.directory, "notes", "src", "b.ts.jsonl");
     const otherBefore = readFileSync(otherLog);
     const overviewsBefore = readFileSync(overviewsFile);

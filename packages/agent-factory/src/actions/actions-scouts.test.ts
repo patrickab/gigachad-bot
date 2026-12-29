@@ -3,13 +3,12 @@
  * the session that started the scout leaves no notice due, every other wait does.
  */
 import { afterEach, beforeEach, expect, setSystemTime, spyOn, test } from "bun:test";
-import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { reportScout, startIdleScouts } from "../agents/scout-test-kit.ts";
 import { scoutDirOf, scoutDirs } from "../agents/scouts.ts";
 import { scoutNoticeKey } from "../notify/notify.ts";
 import { until } from "../base/base-test-kit.ts";
-import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 
 useCoreFixture();
 
@@ -21,7 +20,6 @@ let repo: string;
 let undoIdleScouts: () => void;
 
 beforeEach(() => {
-  process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
   repo = makeRepo();
   undoIdleScouts = startIdleScouts();
 });

@@ -71,7 +71,7 @@ Facts:
 - [`packages/agent-factory/src/central-worktree/central.ts`](../central-worktree/central.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](architect.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](brainstorm.ts.md)
-- [`packages/agent-factory/src/plan/plan-links.ts`](plan-links.ts.md)
+- [`packages/agent-factory/src/plan/plan-notes.ts`](plan-notes.ts.md)
 - [`packages/agent-factory/src/plan/plan-standing.ts`](plan-standing.ts.md)
 - [`packages/agent-factory/src/plan/plan-startable.ts`](plan-startable.ts.md)
 - [`packages/agent-factory/src/plan/plan-state.ts`](plan-state.ts.md)
@@ -103,15 +103,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`startApprovedPlan`](#interface-startApprovedPlan) | function | ×7 | ×8 | Starts the approved plan `planName` of `brainstormRepo`'s brainstorm in the current release: its plan stores, the waves… | `packages/agent-factory/src/plan/plan-approval.ts:473-476` |
-| [`approvalPlanName`](#interface-approvalPlanName) | function | ×1 | ×1 | The plan name a written plan or specification item belongs to; undefined for any other record or a purge. | `packages/agent-factory/src/plan/plan-approval.ts:573-576` |
-| [`requireSpecificationEditable`](#interface-requireSpecificationEditable) | function | ×1 | ×1 | Throws `refused` when `changes` may not be written to the specification `id`: | `packages/agent-factory/src/plan/plan-approval.ts:226-246` |
-| [`stopPlan`](#interface-stopPlan) | function | ×1 | ×1 | Stops the started plan `planId`: its open waves are cancelled and it is an unapproved plan again (`plans.stop`). | `packages/agent-factory/src/plan/plan-approval.ts:643-669` |
-| [`performUserCall`](#interface-performUserCall) | function | ×0 | ×0 | `brainstorm.call`: one op of the user's schema on `record`, then the approval of a written plan or specification. | `packages/agent-factory/src/plan/plan-approval.ts:690-720` |
+| [`startApprovedPlan`](#interface-startApprovedPlan) | function | ×7 | ×8 | Starts the approved plan `planName` of `brainstormRepo`'s brainstorm in the current release: its plan stores, the waves… | `packages/agent-factory/src/plan/plan-approval.ts:456-459` |
+| [`approvalPlanName`](#interface-approvalPlanName) | function | ×1 | ×1 | The plan name a written plan or specification item belongs to; undefined for any other record or a purge. | `packages/agent-factory/src/plan/plan-approval.ts:553-556` |
+| [`requireSpecificationEditable`](#interface-requireSpecificationEditable) | function | ×1 | ×1 | Throws `refused` when `changes` may not be written to the specification `id`: | `packages/agent-factory/src/plan/plan-approval.ts:221-241` |
+| [`stopPlan`](#interface-stopPlan) | function | ×1 | ×1 | Stops the started plan `planId`: its open waves are cancelled and it is an unapproved plan again (`plans.stop`). | `packages/agent-factory/src/plan/plan-approval.ts:623-649` |
+| [`performUserCall`](#interface-performUserCall) | function | ×0 | ×0 | `brainstorm.call`: one op of the user's schema on `record`, then the approval of a written plan or specification. | `packages/agent-factory/src/plan/plan-approval.ts:670-700` |
 
 <a id="interface-startApprovedPlan"></a>
 
-**`startApprovedPlan`** · `packages/agent-factory/src/plan/plan-approval.ts:473-476` · function · ×7 files · ×8 uses
+**`startApprovedPlan`** · `packages/agent-factory/src/plan/plan-approval.ts:456-459` · function · ×7 files · ×8 uses
 
 ```ts
 export async function startApprovedPlan(brainstormRepo: string, planName: string, context: { origin?: string; env?: RunnerEnv }): Promise<PlanStart>
@@ -123,7 +123,7 @@ completes a start that was cut off.
 
 <a id="interface-approvalPlanName"></a>
 
-**`approvalPlanName`** · `packages/agent-factory/src/plan/plan-approval.ts:573-576` · function · ×1 files · ×1 uses
+**`approvalPlanName`** · `packages/agent-factory/src/plan/plan-approval.ts:553-556` · function · ×1 files · ×1 uses
 
 ```ts
 export function approvalPlanName(record: string, item: Item | null): string | undefined
@@ -133,7 +133,7 @@ The plan name a written plan or specification item belongs to; undefined for any
 
 <a id="interface-requireSpecificationEditable"></a>
 
-**`requireSpecificationEditable`** · `packages/agent-factory/src/plan/plan-approval.ts:226-246` · function · ×1 files · ×1 uses
+**`requireSpecificationEditable`** · `packages/agent-factory/src/plan/plan-approval.ts:221-241` · function · ×1 files · ×1 uses
 
 ```ts
 export async function requireSpecificationEditable(brainstorm: Brainstorm, id: string, changes: Record<string, unknown> | undefined): Promise<void>
@@ -146,7 +146,7 @@ Throws `refused` when `changes` may not be written to the specification `id`:
 
 <a id="interface-stopPlan"></a>
 
-**`stopPlan`** · `packages/agent-factory/src/plan/plan-approval.ts:643-669` · function · ×1 files · ×1 uses
+**`stopPlan`** · `packages/agent-factory/src/plan/plan-approval.ts:623-649` · function · ×1 files · ×1 uses
 
 ```ts
 export async function stopPlan(brainstorm: Brainstorm, planId: string, env: RunnerEnv | undefined): Promise<{ cancelled: string[] }>
@@ -159,7 +159,7 @@ Stops the started plan `planId`: its open waves are cancelled and it is an unapp
 
 <a id="interface-performUserCall"></a>
 
-**`performUserCall`** · `packages/agent-factory/src/plan/plan-approval.ts:690-720` · function · ×0 files · ×0 uses
+**`performUserCall`** · `packages/agent-factory/src/plan/plan-approval.ts:670-700` · function · ×0 files · ×0 uses
 
 ```ts
 export async function performUserCall(

@@ -255,7 +255,7 @@ test("a store that fails to read is 500 for its repository while another still a
   writeRepositoryFile(brokenDir, "src/a.ts", "export const a = 1;\n");
   commitAll(brokenDir, "initial");
   const { directory } = await resolveStore(brokenDir, { store: "broken", root });
-  writeRepositoryFile(directory, "overviews.jsonl", "not json\n");
+  writeRepositoryFile(directory, "overviews/.root.jsonl", "not json\n");
   await createRecordedRepository(root, "alpha");
   const viewer = await startTestViewer(root);
 
@@ -363,7 +363,7 @@ test("a refused Host is 403 on the new routes and reads nothing, where the read 
   const root = createTemporaryDirectory();
   const brokenDir = await createRecordedRepository(root, "broken");
   const { directory } = await resolveStore(brokenDir, { store: "broken", root });
-  writeRepositoryFile(directory, "overviews.jsonl", "not json\n");
+  writeRepositoryFile(directory, "overviews/.root.jsonl", "not json\n");
   const viewer = await startTestViewer(root);
   const port = portOf(viewer);
 

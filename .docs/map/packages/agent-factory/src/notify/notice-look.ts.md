@@ -31,6 +31,7 @@ Facts:
 - Blocked tasks are grouped before claiming; a held group is claimed by a later look, at the end of its window at the latest
 - When a wave was last noticed is taken from notice keys of the form `wave:<id>:...`, so that key format matters here
 - A landed plan with a wave this release cannot read counts as not landed here, so its failed-landing notice stays open; any other error of that check fails the look, since hiding it would lose notices without a sign
+- A scout whose view cannot be read stays open work while its runner holds its lock; once the runner is gone its end is told with the reason and the folder it left
 - Own work is: its tasks, waves (ended ones and origin-less plan waves of its repository included), scouts, gate proofs, running or ended landing hooks, plans whose architect it gave a turn, planner runs it started, or its open brainstorm
 - Every planner run the session started is read, earlier runs of a repository included, so a later run by another session costs it no notice
 - A planner run is not retried; an interrupted one is told as its end
@@ -50,6 +51,7 @@ Facts:
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/card.ts`](../base/card.ts.md)
 - [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
+- [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](../base/run-facts.ts.md)
 - [`packages/agent-factory/src/base/store.ts`](../base/store.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
@@ -82,13 +84,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ClaimedNotice`](#interface-ClaimedNotice) | type | ×2 | ×8 | A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes. `claim`: set for a pool… | `packages/agent-factory/src/notify/notice-look.ts:59` |
-| [`lookNotices`](#interface-lookNotices) | function | ×1 | ×1 | `notices.pending`: what is due to a session claimed, with what the plugin draws and watches. | `packages/agent-factory/src/notify/notice-look.ts:209-275` |
-| [`LookRequest`](#interface-LookRequest) | type | ×0 | ×0 | What a session's look reads from the plugin process. | `packages/agent-factory/src/notify/notice-look.ts:65-74` |
+| [`ClaimedNotice`](#interface-ClaimedNotice) | type | ×2 | ×10 | A notice as a look answers it: `sendings` are the ids of the claims `notices.release` undoes. `claim`: set for a pool… | `packages/agent-factory/src/notify/notice-look.ts:61` |
+| [`lookNotices`](#interface-lookNotices) | function | ×1 | ×1 | `notices.pending`: what is due to a session claimed, with what the plugin draws and watches. | `packages/agent-factory/src/notify/notice-look.ts:226-293` |
+| [`LookRequest`](#interface-LookRequest) | type | ×0 | ×0 | What a session's look reads from the plugin process. | `packages/agent-factory/src/notify/notice-look.ts:67-76` |
 
 <a id="interface-ClaimedNotice"></a>
 
-**`ClaimedNotice`** · `packages/agent-factory/src/notify/notice-look.ts:59` · type · ×2 files · ×8 uses
+**`ClaimedNotice`** · `packages/agent-factory/src/notify/notice-look.ts:61` · type · ×2 files · ×10 uses
 
 ```ts
 export type ClaimedNotice
@@ -99,7 +101,7 @@ message only, the claim `notices.delivered` or `notices.release` takes; its key 
 
 <a id="interface-lookNotices"></a>
 
-**`lookNotices`** · `packages/agent-factory/src/notify/notice-look.ts:209-275` · function · ×1 files · ×1 uses
+**`lookNotices`** · `packages/agent-factory/src/notify/notice-look.ts:226-293` · function · ×1 files · ×1 uses
 
 ```ts
 export async function lookNotices(request: LookRequest, namespaceNotices: NamespaceNotices): Promise<NoticeLook>
@@ -109,7 +111,7 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
 
 <a id="interface-LookRequest"></a>
 
-**`LookRequest`** · `packages/agent-factory/src/notify/notice-look.ts:65-74` · type · ×0 files · ×0 uses
+**`LookRequest`** · `packages/agent-factory/src/notify/notice-look.ts:67-76` · type · ×0 files · ×0 uses
 
 ```ts
 export type LookRequest

@@ -10,6 +10,7 @@ import { brainstormSession, brainstormStore, findBrainstorm, openBrainstorm } fr
 import { callAction } from "../core.ts";
 import { caseTests, expectError, failure, git } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { commit } from "../wave/wave-test-kit.ts";
 import { isPlanLanded } from "../plan/plan-store.ts";
 import { startApprovedPlan } from "../plan/plan-approval.ts";
 import { readPlanState } from "../plan/plan-state.ts";
@@ -111,9 +112,8 @@ test("brainstorm.get without a store is not_found, and brainstorm.call refuses o
   }
 });
 
-/** A registered repository with its own stores root, as the approval's stores and waves need. */
+/** A registered repository `name`. */
 async function approvalRepo(name: string): Promise<string> {
-  process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
   const repo = makeRepo(true, name);
   await callAction("repos.add", {}, { cwd: repo });
   return repo;
@@ -347,14 +347,8 @@ test("a chain across two repositories (A: s1 and s3 on s2, B: s2 on s1) runs eve
   const tagsOf = async (repo: string, store: string) => (await planWaves(repo, store)).map((wave) => wave.tag);
   /** Commits `<name>.txt` in the central worktree of the store's plan, marks the specification's wave merged and runs the plan stage. */
   const mergeWave = async (repo: string, store: string, name: string) => {
-    const { worktree } = (await readPlanState(store))!;
-    writeFileSync(join(worktree, `${name}.txt`), `${name}\n`);
-    git(worktree, "add", `${name}.txt`);
-    git(worktree, "commit", "-qm", `feat: ${name}`);
     const wave = (await planWaves(repo, store)).find((declaration) => declaration.tag === `p/specification-${name.slice(1)}`)!;
-    await appendWaveEvent(wave.id, { kind: "merge", from: "f".repeat(40), to: git(worktree, "rev-parse", "HEAD") });
-    await appendWaveEvent(wave.id, { kind: "stage", stage: "merged", reason: null });
-    await landFinishedPlan((await readWave(wave.id)).fold, landPlanStore);
+    await mergeAndLand(wave.id, await commitOnPlanCentral(store, name));
   };
 
   expect(await startApprovedPlan(first, "p", {})).toEqual({ declared: ["p/specification-1"], updated: [], waiting: ["specification-2", "specification-3"] });
@@ -413,10 +407,7 @@ test("a cross-repository dependent's wave goal names the dependency's .deps path
 async function commitOnPlanCentral(store: string, name: string): Promise<{ from: string; to: string }> {
   const { worktree } = (await readPlanState(store))!;
   const from = git(worktree, "rev-parse", "HEAD");
-  writeFileSync(join(worktree, `${name}.txt`), `${name}\n`);
-  git(worktree, "add", `${name}.txt`);
-  git(worktree, "commit", "-qm", `feat: ${name}`);
-  return { from, to: git(worktree, "rev-parse", "HEAD") };
+  return { from, to: commit(worktree, `${name}.txt`, `${name}\n`, `feat: ${name}`) };
 }
 
 /** Marks the wave merged at `merge` and runs its plan stage. */

@@ -127,9 +127,9 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`Point`](domain/edgeBend.ts.md#interface-Point) | re-export | ×21 | ×74 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
 | [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | type | ×19 | ×47 | A thread as lists and headers show it. | `src/frontend/lib/domain/threads.ts:225` |
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×17 | ×93 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:184-205` |
-| [`formatCost`](domain/factory.ts.md#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:223-225` |
+| [`formatCost`](domain/factory.ts.md#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:214-216` |
 | [`CanvasDocument`](domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×15 | ×51 |  | `src/frontend/lib/domain/canvasDocument.ts:75-82` |
-| [`formatDuration`](domain/factory.ts.md#interface-formatDuration) | function | ×15 | ×30 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:246-253` |
+| [`formatDuration`](domain/factory.ts.md#interface-formatDuration) | function | ×15 | ×30 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:237-244` |
 | [`Message`](domain/types.ts.md#interface-Message) | type | ×13 | ×83 |  | `src/frontend/lib/domain/types.ts:120-127` |
 | [`FactoryTask`](domain/factory.ts.md#interface-FactoryTask) | type | ×12 | ×41 | A row of `tasks.list`. | `src/frontend/lib/domain/factory.ts:100` |
 | [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | type | ×11 | ×21 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:78` |
@@ -138,7 +138,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`ModelsResponse`](domain/types.ts.md#interface-ModelsResponse) | type | ×9 | ×25 |  | `src/frontend/lib/domain/types.ts:137` |
 | [`TakenBackMessage`](domain/threads.ts.md#interface-TakenBackMessage) | type | ×9 | ×9 | A waiting message taken off the queue, to change and send again. | `src/frontend/lib/domain/threads.ts:75` |
 | [`BrainstormRef`](domain/brainstorm.ts.md#interface-BrainstormRef) | type | ×8 | ×8 | The repository and store of a session's brainstorm. | `src/frontend/lib/domain/brainstorm.ts:68` |
-| [`FactoryWaveRow`](domain/factory.ts.md#interface-FactoryWaveRow) | type | ×8 | ×22 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:168` |
+| [`FactoryWaveRow`](domain/factory.ts.md#interface-FactoryWaveRow) | type | ×8 | ×22 | A row of part `waveRows` of `waves.list`; the factory always sends the fields its published type leaves optional. | `src/frontend/lib/domain/factory.ts:159` |
 | [`Harness`](domain/threads.ts.md#interface-Harness) | type | ×8 | ×10 | An agent program such as Pi and what it can do; `available` false: it cannot start threads now. | `src/frontend/lib/domain/threads.ts:48` |
 | [`OutgoingImage`](domain/threads.ts.md#interface-OutgoingImage) | type | ×8 | ×11 | An image the user attaches to a message, its bytes base64-encoded. | `src/frontend/lib/domain/threads.ts:252` |
 | [`ThreadId`](domain/threads.ts.md#interface-ThreadId) | type | ×8 | ×67 |  | `src/frontend/lib/domain/threads.ts:19` |
@@ -151,7 +151,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`RootDiffFiles`](domain/files.ts.md#interface-RootDiffFiles) | type | ×7 | ×10 | The changed files of a working tree; a file's line counts are null without a text diff. | `src/frontend/lib/domain/files.ts:55` |
 | [`Usage`](domain/types.ts.md#interface-Usage) | type | ×7 | ×18 | `Usage` and `Message` are type aliases, not interfaces: only those fit the schema's loose dicts of a saved chat | `src/frontend/lib/domain/types.ts:8-12` |
 | [`architectureSlug`](domain/architecturePaths.ts.md#interface-architectureSlug) | constant | ×7 | ×7 |  | `src/frontend/lib/domain/architecturePaths.ts:5` |
-| [`formatTokens`](domain/factory.ts.md#interface-formatTokens) | function | ×7 | ×16 | `950`, `48.2k`, `3.14M`. | `src/frontend/lib/domain/factory.ts:228-230` |
+| [`formatTokens`](domain/factory.ts.md#interface-formatTokens) | function | ×7 | ×16 | `950`, `48.2k`, `3.14M`. | `src/frontend/lib/domain/factory.ts:219-221` |
 | [`workbenchKindOf`](domain/workbench.ts.md#interface-workbenchKindOf) | function | ×7 | ×9 |  | `src/frontend/lib/domain/workbench.ts:10-15` |
 | [`ChatRequest`](domain/types.ts.md#interface-ChatRequest) | type | ×6 | ×13 | The request of `POST /api/chat`. The server ignores tools it does not offer; no `tools` means a tool-free completion. | `src/frontend/lib/domain/types.ts:133-135` |
 | [`CheckpointId`](domain/threads.ts.md#interface-CheckpointId) | type | ×6 | ×6 |  | `src/frontend/lib/domain/threads.ts:21` |
@@ -163,7 +163,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`architectureSource`](domain/architecturePaths.ts.md#interface-architectureSource) | constant | ×6 | ×6 | `graph/&lt;slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace. | `src/frontend/lib/domain/architecturePaths.ts:7` |
 | [`attachmentTraits`](domain/canvasAttachments.ts.md#interface-attachmentTraits) | constant | ×6 | ×6 |  | `src/frontend/lib/domain/canvasAttachments.ts:18-24` |
 | [`fileContentOf`](domain/fileContent.ts.md#interface-fileContentOf) | function | ×6 | ×6 |  | `src/frontend/lib/domain/fileContent.ts:52-59` |
-| [`parseFactoryAnswer`](domain/factoryAnswers.ts.md#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:926-931` |
+| [`parseFactoryAnswer`](domain/factoryAnswers.ts.md#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:892-897` |
 | [`parseHistoryFile`](domain/historyFile.ts.md#interface-parseHistoryFile) | function | ×6 | ×8 | A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:4-10` |
 | [`ArchitectureOperation`](domain/architecture.ts.md#interface-ArchitectureOperation) | type | ×5 | ×7 |  | `src/frontend/lib/domain/architecture.ts:21` |
 | [`ArchitectureWorkspace`](domain/architecture.ts.md#interface-ArchitectureWorkspace) | type | ×5 | ×13 | `created`: per operation, the element id or new file path it created. | `src/frontend/lib/domain/architecture.ts:16-19` |
@@ -193,7 +193,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`FALLBACK_ASPECT`](domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×4 | ×5 | Height / width of an image or PDF until its real aspect is measured. | `src/frontend/lib/domain/canvasDocument.ts:9` |
 | [`FactoryTimelineEntry`](domain/factory.ts.md#interface-FactoryTimelineEntry) | type | ×4 | ×8 |  | `src/frontend/lib/domain/factory.ts:134` |
 | [`FactoryUsage`](domain/factory.ts.md#interface-FactoryUsage) | type | ×4 | ×8 | `input` is uncached input tokens; `cost` is dollars rounded to cents. | `src/frontend/lib/domain/factory.ts:97` |
-| [`FactoryWaveDetail`](domain/factory.ts.md#interface-FactoryWaveDetail) | interface | ×4 | ×6 | `waves.get` answers `{ wave: FactoryWaveDetail }`. | `src/frontend/lib/domain/factory.ts:175-180` |
+| [`FactoryWaveDetail`](domain/factory.ts.md#interface-FactoryWaveDetail) | interface | ×4 | ×6 | `waves.get` answers `{ wave: FactoryWaveDetail }`. | `src/frontend/lib/domain/factory.ts:166-171` |
 | [`ModelDefaults`](domain/types.ts.md#interface-ModelDefaults) | type | ×4 | ×11 |  | `src/frontend/lib/domain/types.ts:142` |
 | [`OpenSecretRequest`](domain/threads.ts.md#interface-OpenSecretRequest) | type | ×4 | ×5 | A secret an agent asked for, open until the user answers or declines it. | `src/frontend/lib/domain/threads.ts:291` |
 | [`PI_HARNESS`](domain/threads.ts.md#interface-PI_HARNESS) | constant | ×4 | ×8 | The id of Pi as gigachad runs it, loading only what the thread's role lists. | `src/frontend/lib/domain/threads.ts:308` |
@@ -211,7 +211,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`centre`](domain/edgeBend.ts.md#interface-centre) | re-export | ×4 | ×4 | from src/frontend/lib/domain/edgeBend.ts | `src/frontend/lib/domain/edgeRouting.ts:7` |
 | [`opensInWorkbench`](domain/workbench.ts.md#interface-opensInWorkbench) | function | ×4 | ×5 | Takes a storage key or disk path. Notes (`note/&lt;name>`) stay in the document editor. | `src/frontend/lib/domain/workbench.ts:18-20` |
 | [`parseCanvasDoc`](domain/canvasDocument.ts.md#interface-parseCanvasDoc) | function | ×4 | ×4 | Reads a saved canvas, adding missing stroke ids and note sizes; blank text is a new, empty one. Throws for anything… | `src/frontend/lib/domain/canvasDocument.ts:218-228` |
-| [`waveStageLabel`](domain/factory.ts.md#interface-waveStageLabel) | function | ×4 | ×4 | A wave's stage in words: "interrupted" replaces it, a blocked wave's reason follows it. | `src/frontend/lib/domain/factory.ts:206-209` |
+| [`waveStageLabel`](domain/factory.ts.md#interface-waveStageLabel) | function | ×4 | ×4 | A wave's stage in words: "interrupted" replaces it, a blocked wave's reason follows it. | `src/frontend/lib/domain/factory.ts:197-200` |
 | [`A4_ASPECT`](domain/canvasDocument.ts.md#interface-A4_ASPECT) | constant | ×3 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:7` |
 | [`ArchitectureView`](../../c4/wire.ts.md#interface-ViewPayload) | re-export | ×3 | ×5 | from src/c4/wire.ts | `src/frontend/lib/domain/architecture.ts:9` |
 | [`ArchitectureViewNode`](../../c4/wire.ts.md#interface-NodePayload) | re-export | ×3 | ×3 | from src/c4/wire.ts | `src/frontend/lib/domain/architecture.ts:7` |
@@ -222,7 +222,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`Capability`](domain/threads.ts.md#interface-Capability) | type | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:26` |
 | [`ContextUsage`](domain/threads.ts.md#interface-ContextUsage) | type | ×3 | ×4 |  | `src/frontend/lib/domain/threads.ts:40` |
 | [`EngineEvent`](domain/threads.ts.md#interface-EngineEvent) | type | ×3 | ×5 |  | `src/frontend/lib/domain/threads.ts:43` |
-| [`FactoryAgentRow`](domain/factory.ts.md#interface-FactoryAgentRow) | type | ×3 | ×6 | A row of the agents table; `agent` is null before a launch is recorded. | `src/frontend/lib/domain/factory.ts:161` |
+| [`FactoryAgentRow`](domain/factory.ts.md#interface-FactoryAgentRow) | type | ×3 | ×6 | A row of the agents table; `agent` is null before a launch is recorded. | `src/frontend/lib/domain/factory.ts:152` |
 | [`FactoryAnswers`](domain/factoryAnswers.ts.md#interface-FactoryAnswers) | interface | ×3 | ×3 |  | `src/frontend/lib/domain/factoryAnswers.ts:18-22` |
 | [`FactoryTaskDetail`](domain/factory.ts.md#interface-FactoryTaskDetail) | type | ×3 | ×5 |  | `src/frontend/lib/domain/factory.ts:101` |
 | [`KernelSpecs`](domain/jupyter.ts.md#interface-KernelSpecs) | type | ×3 | ×6 | `default`: the spec a notebook opens with when it names none. | `src/frontend/lib/domain/jupyter.ts:10` |
@@ -248,7 +248,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`WorkspacePreview`](domain/threads.ts.md#interface-WorkspacePreview) | type | ×3 | ×6 | A workspace's preview: `url` is what the browser frames, `agent_url` what the agent reaches; `app` offers it as the… | `src/frontend/lib/domain/threads.ts:261` |
 | [`compactStateLabel`](domain/factory.ts.md#interface-compactStateLabel) | function | ×3 | ×4 | A task state's words in lower case for compact views; text that names no task state stays as it is. | `src/frontend/lib/domain/factory.ts:92-94` |
 | [`emptyCanvasDoc`](domain/canvasDocument.ts.md#interface-emptyCanvasDoc) | function | ×3 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:146-148` |
-| [`formatAge`](domain/factory.ts.md#interface-formatAge) | function | ×3 | ×3 | How long ago `at` was, in the largest unit that fits: `5min`, `3h`, `2d` or `4w`; "" for an unreadable time. | `src/frontend/lib/domain/factory.ts:235-243` |
+| [`formatAge`](domain/factory.ts.md#interface-formatAge) | function | ×3 | ×3 | How long ago `at` was, in the largest unit that fits: `5min`, `3h`, `2d` or `4w`; "" for an unreadable time. | `src/frontend/lib/domain/factory.ts:226-234` |
 | [`mountOf`](domain/files.ts.md#interface-mountOf) | constant | ×3 | ×8 |  | `src/frontend/lib/domain/files.ts:15` |
 | [`pairMessages`](domain/pairs.ts.md#interface-pairMessages) | function | ×3 | ×4 | A missing assistant reply is padded with an empty one. | `src/frontend/lib/domain/pairs.ts:15-22` |
 | [`piCustomText`](domain/threads.ts.md#interface-piCustomText) | function | ×3 | ×3 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:531-535` |
@@ -274,7 +274,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`FactoryNotice`](domain/factoryNotices.ts.md#interface-FactoryNotice) | interface | ×2 | ×6 |  | `src/frontend/lib/domain/factoryNotices.ts:12-23` |
 | [`FactoryPreview`](domain/factory.ts.md#interface-FactoryPreview) | type | ×2 | ×4 |  | `src/frontend/lib/domain/factory.ts:128` |
 | [`FactoryRoundTrigger`](domain/factory.ts.md#interface-FactoryRoundTrigger) | type | ×2 | ×2 | What opened a round. | `src/frontend/lib/domain/factory.ts:131` |
-| [`FactoryScout`](domain/factory.ts.md#interface-FactoryScout) | type | ×2 | ×2 |  | `src/frontend/lib/domain/factory.ts:162` |
+| [`FactoryScout`](domain/factory.ts.md#interface-FactoryScout) | type | ×2 | ×2 |  | `src/frontend/lib/domain/factory.ts:153` |
 | [`FactoryTimelineData`](domain/factory.ts.md#interface-FactoryTimelineData) | type | ×2 | ×5 |  | `src/frontend/lib/domain/factory.ts:132` |
 | [`FactoryWave`](domain/factory.ts.md#interface-FactoryWave) | type | ×2 | ×2 | Tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:149` |
 | [`FormChange`](factory-answers/answers.ts.md#interface-FormChange) | re-export | ×2 | ×2 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:64` |
@@ -362,10 +362,10 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`FactoryActionName`](factory-answers/action-names.ts.md#interface-FactoryActionName) | re-export | ×1 | ×2 | from src/frontend/lib/factory-answers/action-names.ts | `src/frontend/lib/domain/factory.ts:14` |
 | [`FactoryConfig`](domain/factory.ts.md#interface-FactoryConfig) | interface | ×1 | ×2 | `config.get`: whether the repo has a `factory.yaml`. | `src/frontend/lib/domain/factory.ts:67-69` |
 | [`FactoryModelList`](domain/factory.ts.md#interface-FactoryModelList) | interface | ×1 | ×2 | `models.get` and `models.set`: the `provider/model` ids, the only ones a task may use. | `src/frontend/lib/domain/factory.ts:31-33` |
-| [`FactoryOrchestrator`](domain/factory.ts.md#interface-FactoryOrchestrator) | type | ×1 | ×1 | A wave's orchestrator; `wave`, its wave's id, is its key. | `src/frontend/lib/domain/factory.ts:164` |
-| [`FactoryPlan`](domain/factory.ts.md#interface-FactoryPlan) | type | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:182` |
-| [`FactoryPlanSpecification`](domain/factory.ts.md#interface-FactoryPlanSpecification) | type | ×1 | ×1 | `cost` is in dollars, `waves` are tags, oldest first. | `src/frontend/lib/domain/factory.ts:184` |
-| [`FactoryPlanWave`](domain/factory.ts.md#interface-FactoryPlanWave) | type | ×1 | ×3 | `cost` is in dollars. | `src/frontend/lib/domain/factory.ts:186` |
+| [`FactoryOrchestrator`](domain/factory.ts.md#interface-FactoryOrchestrator) | type | ×1 | ×1 | A wave's orchestrator; `wave`, its wave's id, is its key. | `src/frontend/lib/domain/factory.ts:155` |
+| [`FactoryPlan`](domain/factory.ts.md#interface-FactoryPlan) | type | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:173` |
+| [`FactoryPlanSpecification`](domain/factory.ts.md#interface-FactoryPlanSpecification) | type | ×1 | ×1 | `cost` is in dollars, `waves` are tags, oldest first. | `src/frontend/lib/domain/factory.ts:175` |
+| [`FactoryPlanWave`](domain/factory.ts.md#interface-FactoryPlanWave) | type | ×1 | ×3 | `cost` is in dollars. | `src/frontend/lib/domain/factory.ts:177` |
 | [`FactoryPromotion`](domain/factory.ts.md#interface-FactoryPromotion) | type | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:21` |
 | [`FactoryReleaseStatus`](domain/factory.ts.md#interface-FactoryReleaseStatus) | type | ×1 | ×6 |  | `src/frontend/lib/domain/factory.ts:22` |
 | [`FactoryRepoAdd`](domain/factory.ts.md#interface-FactoryRepoAdd) | interface | ×1 | ×1 | `repos.add`: the repo it registered (the primary checkout of the path given) and every registered one. | `src/frontend/lib/domain/factory.ts:25-28` |
@@ -381,9 +381,9 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`FactoryTaskState`](domain/factory.ts.md#interface-FactoryTaskState) | type | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:71` |
 | [`FactoryTier`](domain/factory.ts.md#interface-FactoryTier) | type | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:38` |
 | [`FactoryTimeline`](domain/factory.ts.md#interface-FactoryTimeline) | interface | ×1 | ×1 | `tasks.timeline`: the entries after `since`, `next` the cursor for the following read. | `src/frontend/lib/domain/factory.ts:137-140` |
-| [`FactoryWaveList`](domain/factory.ts.md#interface-FactoryWaveList) | type | ×1 | ×2 | `waves.list`; `brainstorm` is null outside a factory session. | `src/frontend/lib/domain/factory.ts:166` |
-| [`FactoryWaveListParts`](domain/factory.ts.md#interface-FactoryWaveListParts) | type | ×1 | ×4 | `waves.list` read with `parts`: only the parts asked for are there. | `src/frontend/lib/domain/factory.ts:170` |
-| [`FactoryWaveMessage`](domain/factory.ts.md#interface-FactoryWaveMessage) | interface | ×1 | ×1 | `waves.message`; `question` is the orchestrator's question the message answered, null when none was open. | `src/frontend/lib/domain/factory.ts:189-192` |
+| [`FactoryWaveList`](domain/factory.ts.md#interface-FactoryWaveList) | type | ×1 | ×2 | `waves.list`; `brainstorm` is null outside a factory session. | `src/frontend/lib/domain/factory.ts:157` |
+| [`FactoryWaveListParts`](domain/factory.ts.md#interface-FactoryWaveListParts) | type | ×1 | ×4 | `waves.list` read with `parts`: only the parts asked for are there. | `src/frontend/lib/domain/factory.ts:161` |
+| [`FactoryWaveMessage`](domain/factory.ts.md#interface-FactoryWaveMessage) | interface | ×1 | ×1 | `waves.message`; `question` is the orchestrator's question the message answered, null when none was open. | `src/frontend/lib/domain/factory.ts:180-183` |
 | [`FactoryWaveReview`](domain/factory.ts.md#interface-FactoryWaveReview) | type | ×1 | ×3 | A review of a wave's whole diff. | `src/frontend/lib/domain/factory.ts:147` |
 | [`FactoryWaveStage`](domain/factory.ts.md#interface-FactoryWaveStage) | type | ×1 | ×1 | A rejected wave is `blocked` with reason `rejected`. | `src/frontend/lib/domain/factory.ts:143` |
 | [`FactoryWaveTask`](domain/factory.ts.md#interface-FactoryWaveTask) | type | ×1 | ×1 | A declared task of a wave; `taskId` is set once it started, its state is `pending` before. | `src/frontend/lib/domain/factory.ts:145` |
@@ -393,7 +393,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`KanbanColumnId`](domain/projects.ts.md#interface-KanbanColumnId) | type | ×1 | ×12 |  | `src/frontend/lib/domain/projects.ts:17` |
 | [`LatexPrimitive`](domain/latex.ts.md#interface-LatexPrimitive) | type | ×1 | ×4 | One slide of a template set: `id` is `&lt;group>/&lt;name>`, `text` the frame to insert, `preview` the version of its preview… | `src/frontend/lib/domain/latex.ts:42` |
 | [`MONTH_DAYS`](domain/schedules.ts.md#interface-MONTH_DAYS) | constant | ×1 | ×1 | The days every month has: cron skips the months without a 29th, 30th or 31st. | `src/frontend/lib/domain/schedules.ts:38` |
-| [`MaybeKnown`](domain/factory.ts.md#interface-MaybeKnown) | type | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:214` |
+| [`MaybeKnown`](domain/factory.ts.md#interface-MaybeKnown) | type | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:205` |
 | [`Overrule`](domain/decisions.ts.md#interface-Overrule) | type | ×1 | ×2 |  | `src/frontend/lib/domain/decisions.ts:12` |
 | [`OverruleRequest`](domain/decisions.ts.md#interface-OverruleRequest) | type | ×1 | ×1 | `decider` as the entry shows it; needed for a `factory:` entry that is not stored yet. | `src/frontend/lib/domain/decisions.ts:18` |
 | [`ProcessExit`](domain/threads.ts.md#interface-ProcessExit) | interface | ×1 | ×4 | How a background process ended. | `src/frontend/lib/domain/threads.ts:446-453` |
@@ -441,7 +441,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`displayName`](domain/projects.ts.md#interface-displayName) | function | ×1 | ×1 | The display name project `slug` gives its file `path`, undefined when it has none. | `src/frontend/lib/domain/projects.ts:32-34` |
 | [`draftOf`](domain/schedules.ts.md#interface-draftOf) | function | ×1 | ×1 |  | `src/frontend/lib/domain/schedules.ts:55-73` |
 | [`edgeAttachments`](domain/edgeRouting.ts.md#interface-edgeAttachments) | function | ×1 | ×2 | Unrouted ends for every edge, keyed by edge id: edges sharing a card side get their own point on it. An edge with an… | `src/frontend/lib/domain/edgeRouting.ts:240-273` |
-| [`formatKnown`](domain/factory.ts.md#interface-formatKnown) | function | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:216-218` |
+| [`formatKnown`](domain/factory.ts.md#interface-formatKnown) | function | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:207-209` |
 | [`historyChanges`](domain/canvasDocument.ts.md#interface-historyChanges) | function | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:292-299` |
 | [`isBrowserTool`](domain/threads.ts.md#interface-isBrowserTool) | constant | ×1 | ×3 |  | `src/frontend/lib/domain/threads.ts:150` |
 | [`isClearOfCards`](domain/edgeRouting.ts.md#interface-isClearOfCards) | function | ×1 | ×1 | Whether no segment of a right-angled route runs through a card. | `src/frontend/lib/domain/edgeRouting.ts:145-154` |
@@ -507,7 +507,7 @@ export type ThreadItem
 
 One item of a transcript as every agent view shows it, whatever harness ran the thread.
 
-**`formatCost`** · `src/frontend/lib/domain/factory.ts:223-225` · function · ×16 files · ×25 uses
+**`formatCost`** · `src/frontend/lib/domain/factory.ts:214-216` · function · ×16 files · ×25 uses
 
 ```ts
 export function formatCost(dollars: MaybeKnown): string
@@ -521,7 +521,7 @@ export function formatCost(dollars: MaybeKnown): string
 export interface CanvasDocument
 ```
 
-**`formatDuration`** · `src/frontend/lib/domain/factory.ts:246-253` · function · ×15 files · ×30 uses
+**`formatDuration`** · `src/frontend/lib/domain/factory.ts:237-244` · function · ×15 files · ×30 uses
 
 ```ts
 export function formatDuration(ms: MaybeKnown): string
@@ -592,7 +592,7 @@ export type BrainstormRef
 
 The repository and store of a session's brainstorm.
 
-**`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:168` · type · ×8 files · ×22 uses
+**`FactoryWaveRow`** · `src/frontend/lib/domain/factory.ts:159` · type · ×8 files · ×22 uses
 
 ```ts
 export type FactoryWaveRow
@@ -688,7 +688,7 @@ export type Usage
 export const architectureSlug
 ```
 
-**`formatTokens`** · `src/frontend/lib/domain/factory.ts:228-230` · function · ×7 files · ×16 uses
+**`formatTokens`** · `src/frontend/lib/domain/factory.ts:219-221` · function · ×7 files · ×16 uses
 
 ```ts
 export function formatTokens(count: MaybeKnown): string
@@ -770,7 +770,7 @@ export const attachmentTraits: Record<AttachmentKind, AttachmentTraits>
 export function fileContentOf(path: string, text: string): FileContent
 ```
 
-**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:926-931` · function · ×6 files · ×6 uses
+**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:892-897` · function · ×6 files · ×6 uses
 
 ```ts
 export function parseFactoryAnswer<A extends FactoryAnswerAction>(action: A, value: unknown, waveListParts?: readonly WavesListPart[]): ParsedAnswer<FactoryAnswers[A]>
@@ -998,7 +998,7 @@ export type FactoryUsage
 
 `input` is uncached input tokens; `cost` is dollars rounded to cents.
 
-**`FactoryWaveDetail`** · `src/frontend/lib/domain/factory.ts:175-180` · interface · ×4 files · ×6 uses
+**`FactoryWaveDetail`** · `src/frontend/lib/domain/factory.ts:166-171` · interface · ×4 files · ×6 uses
 
 ```ts
 export interface FactoryWaveDetail extends Omit<FactoryWave, "tasks">
@@ -1128,7 +1128,7 @@ export function parseCanvasDoc(text: string): CanvasDocument
 Reads a saved canvas, adding missing stroke ids and note sizes; blank text is a new, empty one. Throws for anything else
 that is no version 1 canvas, and for one of the earliest shape.
 
-**`waveStageLabel`** · `src/frontend/lib/domain/factory.ts:206-209` · function · ×4 files · ×4 uses
+**`waveStageLabel`** · `src/frontend/lib/domain/factory.ts:197-200` · function · ×4 files · ×4 uses
 
 ```ts
 export function waveStageLabel(wave: Pick<FactoryWave, "stage" | "reason" | "interrupted">): string
@@ -1196,7 +1196,7 @@ export type ContextUsage
 export type EngineEvent
 ```
 
-**`FactoryAgentRow`** · `src/frontend/lib/domain/factory.ts:161` · type · ×3 files · ×6 uses
+**`FactoryAgentRow`** · `src/frontend/lib/domain/factory.ts:152` · type · ×3 files · ×6 uses
 
 ```ts
 export type FactoryAgentRow
@@ -1388,7 +1388,7 @@ A task state's words in lower case for compact views; text that names no task st
 export function emptyCanvasDoc(): CanvasDocument
 ```
 
-**`formatAge`** · `src/frontend/lib/domain/factory.ts:235-243` · function · ×3 files · ×3 uses
+**`formatAge`** · `src/frontend/lib/domain/factory.ts:226-234` · function · ×3 files · ×3 uses
 
 ```ts
 export function formatAge(at: string, nowMs: number): string
@@ -1572,7 +1572,7 @@ export type FactoryRoundTrigger
 
 What opened a round.
 
-**`FactoryScout`** · `src/frontend/lib/domain/factory.ts:162` · type · ×2 files · ×2 uses
+**`FactoryScout`** · `src/frontend/lib/domain/factory.ts:153` · type · ×2 files · ×2 uses
 
 ```ts
 export type FactoryScout
@@ -2188,7 +2188,7 @@ export interface FactoryModelList
 
 `models.get` and `models.set`: the `provider/model` ids, the only ones a task may use.
 
-**`FactoryOrchestrator`** · `src/frontend/lib/domain/factory.ts:164` · type · ×1 files · ×1 uses
+**`FactoryOrchestrator`** · `src/frontend/lib/domain/factory.ts:155` · type · ×1 files · ×1 uses
 
 ```ts
 export type FactoryOrchestrator
@@ -2196,13 +2196,13 @@ export type FactoryOrchestrator
 
 A wave's orchestrator; `wave`, its wave's id, is its key.
 
-**`FactoryPlan`** · `src/frontend/lib/domain/factory.ts:182` · type · ×1 files · ×1 uses
+**`FactoryPlan`** · `src/frontend/lib/domain/factory.ts:173` · type · ×1 files · ×1 uses
 
 ```ts
 export type FactoryPlan
 ```
 
-**`FactoryPlanSpecification`** · `src/frontend/lib/domain/factory.ts:184` · type · ×1 files · ×1 uses
+**`FactoryPlanSpecification`** · `src/frontend/lib/domain/factory.ts:175` · type · ×1 files · ×1 uses
 
 ```ts
 export type FactoryPlanSpecification
@@ -2210,7 +2210,7 @@ export type FactoryPlanSpecification
 
 `cost` is in dollars, `waves` are tags, oldest first.
 
-**`FactoryPlanWave`** · `src/frontend/lib/domain/factory.ts:186` · type · ×1 files · ×3 uses
+**`FactoryPlanWave`** · `src/frontend/lib/domain/factory.ts:177` · type · ×1 files · ×3 uses
 
 ```ts
 export type FactoryPlanWave
@@ -2326,7 +2326,7 @@ export interface FactoryTimeline
 
 `tasks.timeline`: the entries after `since`, `next` the cursor for the following read.
 
-**`FactoryWaveList`** · `src/frontend/lib/domain/factory.ts:166` · type · ×1 files · ×2 uses
+**`FactoryWaveList`** · `src/frontend/lib/domain/factory.ts:157` · type · ×1 files · ×2 uses
 
 ```ts
 export type FactoryWaveList
@@ -2334,7 +2334,7 @@ export type FactoryWaveList
 
 `waves.list`; `brainstorm` is null outside a factory session.
 
-**`FactoryWaveListParts`** · `src/frontend/lib/domain/factory.ts:170` · type · ×1 files · ×4 uses
+**`FactoryWaveListParts`** · `src/frontend/lib/domain/factory.ts:161` · type · ×1 files · ×4 uses
 
 ```ts
 export type FactoryWaveListParts
@@ -2342,7 +2342,7 @@ export type FactoryWaveListParts
 
 `waves.list` read with `parts`: only the parts asked for are there.
 
-**`FactoryWaveMessage`** · `src/frontend/lib/domain/factory.ts:189-192` · interface · ×1 files · ×1 uses
+**`FactoryWaveMessage`** · `src/frontend/lib/domain/factory.ts:180-183` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryWaveMessage
@@ -2416,7 +2416,7 @@ export const MONTH_DAYS
 
 The days every month has: cron skips the months without a 29th, 30th or 31st.
 
-**`MaybeKnown`** · `src/frontend/lib/domain/factory.ts:214` · type · ×1 files · ×1 uses
+**`MaybeKnown`** · `src/frontend/lib/domain/factory.ts:205` · type · ×1 files · ×1 uses
 
 ```ts
 export type MaybeKnown
@@ -2763,7 +2763,7 @@ export function edgeAttachments(cards: readonly RouteCard[], edges: ReadonlyArra
 Unrouted ends for every edge, keyed by edge id: edges sharing a card side get their own point on it. An edge with an
 endpoint missing from `cards` is omitted.
 
-**`formatKnown`** · `src/frontend/lib/domain/factory.ts:216-218` · function · ×1 files · ×1 uses
+**`formatKnown`** · `src/frontend/lib/domain/factory.ts:207-209` · function · ×1 files · ×1 uses
 
 ```ts
 export function formatKnown(value: MaybeKnown, format: (known: number) => string): string

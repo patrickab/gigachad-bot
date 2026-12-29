@@ -24,13 +24,13 @@ Who calls a graph action and which brainstorm the call is about (contract graph-
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`brainstormRepoOfCall`](#interface-brainstormRepoOfCall) | function | ×1 | ×2 | Only the repository: for reads, which need no session. | `packages/agent-factory/src/actions/calling-agent.ts:64-67` |
-| [`callingAgent`](#interface-callingAgent) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/calling-agent.ts:79-83` |
+| [`brainstormRepoOfCall`](#interface-brainstormRepoOfCall) | function | ×1 | ×2 | Only the repository: for reads, which need no session. | `packages/agent-factory/src/actions/calling-agent.ts:57-60` |
+| [`callingAgent`](#interface-callingAgent) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/calling-agent.ts:72-76` |
 | [`CallingAgent`](#interface-CallingAgent) | type | ×0 | ×0 | The primary checkout of the repository whose brainstorm a call is about, and who calls. | `packages/agent-factory/src/actions/calling-agent.ts:18` |
 
 <a id="interface-brainstormRepoOfCall"></a>
 
-**`brainstormRepoOfCall`** · `packages/agent-factory/src/actions/calling-agent.ts:64-67` · function · ×1 files · ×2 uses
+**`brainstormRepoOfCall`** · `packages/agent-factory/src/actions/calling-agent.ts:57-60` · function · ×1 files · ×2 uses
 
 ```ts
 export async function brainstormRepoOfCall(repo: string | undefined, { cwd }: ActionContext): Promise<string>
@@ -40,7 +40,7 @@ Only the repository: for reads, which need no session.
 
 <a id="interface-callingAgent"></a>
 
-**`callingAgent`** · `packages/agent-factory/src/actions/calling-agent.ts:79-83` · function · ×1 files · ×1 uses
+**`callingAgent`** · `packages/agent-factory/src/actions/calling-agent.ts:72-76` · function · ×1 files · ×1 uses
 
 ```ts
 export async function callingAgent(repo: string | undefined, context: ActionContext): Promise<CallingAgent>

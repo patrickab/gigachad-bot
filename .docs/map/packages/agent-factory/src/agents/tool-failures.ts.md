@@ -11,6 +11,7 @@ Tool calls that ended in an error, recorded by `recordToolFailure` for an engine
 - [`packages/agent-factory/src/agents/session-figures.ts`](session-figures.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](../base/run-facts.ts.md)
 - [`packages/agent-factory/src/base/store.ts`](../base/store.ts.md)
+- [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 
 ## Imported by
 
@@ -26,14 +27,14 @@ Tool calls that ended in an error, recorded by `recordToolFailure` for an engine
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ToolFailure`](#interface-ToolFailure) | type | ×5 | ×14 |  | `packages/agent-factory/src/agents/tool-failures.ts:22` |
-| [`readToolFailures`](#interface-readToolFailures) | function | ×2 | ×4 | The failures of `store`'s log, or with null of the factory home's, oldest first. | `packages/agent-factory/src/agents/tool-failures.ts:51-56` |
-| [`recordToolFailure`](#interface-recordToolFailure) | function | ×2 | ×2 | Records the call if it failed, attributed to the role and plan `attribute` names (null: nothing is recorded). | `packages/agent-factory/src/agents/tool-failures.ts:30-48` |
-| [`MAX_ERROR_CHARS`](#interface-MAX_ERROR_CHARS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/agents/tool-failures.ts:20` |
+| [`ToolFailure`](#interface-ToolFailure) | type | ×5 | ×14 |  | `packages/agent-factory/src/agents/tool-failures.ts:23` |
+| [`readToolFailures`](#interface-readToolFailures) | function | ×2 | ×4 | The failures of `store`'s log, or with null of the factory home's, oldest first. | `packages/agent-factory/src/agents/tool-failures.ts:47-52` |
+| [`recordToolFailure`](#interface-recordToolFailure) | function | ×2 | ×2 | Records the call if it failed, attributed to the role and plan `attribute` names (null: nothing is recorded). | `packages/agent-factory/src/agents/tool-failures.ts:26-44` |
+| [`MAX_ERROR_CHARS`](#interface-MAX_ERROR_CHARS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/agents/tool-failures.ts:21` |
 
 <a id="interface-ToolFailure"></a>
 
-**`ToolFailure`** · `packages/agent-factory/src/agents/tool-failures.ts:22` · type · ×5 files · ×14 uses
+**`ToolFailure`** · `packages/agent-factory/src/agents/tool-failures.ts:23` · type · ×5 files · ×14 uses
 
 ```ts
 export type ToolFailure
@@ -41,7 +42,7 @@ export type ToolFailure
 
 <a id="interface-readToolFailures"></a>
 
-**`readToolFailures`** · `packages/agent-factory/src/agents/tool-failures.ts:51-56` · function · ×2 files · ×4 uses
+**`readToolFailures`** · `packages/agent-factory/src/agents/tool-failures.ts:47-52` · function · ×2 files · ×4 uses
 
 ```ts
 export async function readToolFailures(store: string | null): Promise<ToolFailure[]>
@@ -51,7 +52,7 @@ The failures of `store`'s log, or with null of the factory home's, oldest first.
 
 <a id="interface-recordToolFailure"></a>
 
-**`recordToolFailure`** · `packages/agent-factory/src/agents/tool-failures.ts:30-48` · function · ×2 files · ×2 uses
+**`recordToolFailure`** · `packages/agent-factory/src/agents/tool-failures.ts:26-44` · function · ×2 files · ×2 uses
 
 ```ts
 export async function recordToolFailure(
@@ -64,7 +65,7 @@ Records the call if it failed, attributed to the role and plan `attribute` names
 
 <a id="interface-MAX_ERROR_CHARS"></a>
 
-**`MAX_ERROR_CHARS`** · `packages/agent-factory/src/agents/tool-failures.ts:20` · constant · ×0 files · ×0 uses
+**`MAX_ERROR_CHARS`** · `packages/agent-factory/src/agents/tool-failures.ts:21` · constant · ×0 files · ×0 uses
 
 ```ts
 export const MAX_ERROR_CHARS

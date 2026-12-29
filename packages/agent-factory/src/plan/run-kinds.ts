@@ -20,15 +20,15 @@ import type { AgentRole } from "../agents/agent-roles.ts";
 import type { State } from "../answers.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 import { connectEngine } from "../base/engine.ts";
-import { FactoryError } from "../base/util.ts";
+import { FactoryError, unlessRemoved } from "../base/util.ts";
 import { lastFactoryState } from "../task/session-inbox.ts";
 import { isFinal } from "../task/state.ts";
 import { readStoredTask } from "../task/tasks.ts";
 import { waveCoderSeat } from "../wave/coder-seat.ts";
 import { waveFinal, type FoldedTask, type WaveFold } from "../wave/wave-record.ts";
 import { readWave } from "../wave/wave-store.ts";
-import { openedBrainstorms } from "./brainstorm.ts";
-import { livePlans, seatHolder, supervisedPlans, supervisorIn, unlessRemoved } from "./plan-supervisors.ts";
+import { openedBrainstorms, storesOfPlan } from "./brainstorm.ts";
+import { livePlans, seatHolder, supervisedPlans, supervisorIn } from "./plan-supervisors.ts";
 
 type IsRunning = (thread: SessionId) => Promise<boolean>;
 
@@ -185,7 +185,7 @@ export const architectKindWith = (isRunning: IsRunning): PoolKind => {
       if (holder?.role === "architect") return [architectSeat(holder.store, session)];
       if (holder?.role !== "supervisor") return [];
       const plans = await Promise.all((await openedBrainstorms()).map(async (brainstorm) => livePlans(brainstorm, await supervisedPlans(brainstorm, session))));
-      const stores = plans.flat().flatMap((plan) => plan.factory_plans as string[]);
+      const stores = plans.flat().flatMap(storesOfPlan);
       const architects = await Promise.all(stores.map(architectsOf));
       return stores.filter((_, index) => architects[index]!.length > 0).map((store) => architectSeat(store, architectSupervisor(store)));
     },

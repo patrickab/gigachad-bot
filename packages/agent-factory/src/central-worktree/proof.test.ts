@@ -174,29 +174,6 @@ test("targetGate: a failing commit stays failing without a new proof, also when 
   expect(proofCount()).toBe(1);
 });
 
-test("targetGate: a plan's landed commit is green without a proof", async () => {
-  const repo = repoWith(RED_GATES);
-  const commit = git(repo, "rev-parse", "main");
-  const plan = await makeCentral("plan", repo);
-  await appendPlanEvent(plan.id, { kind: "landed", target: "main", commit });
-  const planWave = "50000000-0000-4000-8000-000000000001";
-  await createWave(declaration(planWave, { repo, plan: plan.id }));
-  await recordMerge(planWave, "a-commit-of-the-central-branch");
-
-  expect(await targetGate(repo, "main", commit, null, process.env, landedCommits)).toEqual({ state: "green" });
-  expect(proofCount()).toBe(0);
-});
-
-test("a wave's merge commit is green without a proof", async () => {
-  const repo = repoWith(RED_GATES);
-  const commit = git(repo, "rev-parse", "main");
-  await recordMerge((await makeCentral("wave", repo)).id, commit);
-
-  expect(await targetGate(repo, "main", commit, null, process.env, landedCommits)).toEqual({ state: "green" });
-  expect(await proveCentral(repo, "main", commit, null, process.env, landedCommits)).toBeNull();
-  expect(proofCount()).toBe(0);
-});
-
 describe("proveCentral of a commit with recorded proofs, oldest first", () => {
   /** `answered`: the state of the recorded proof answered; null when a new one starts. */
   type Case = { recorded: RecordedProofEnd[]; answered: "failing" | "passed" | null; answeredOnRequest: "passed" | null };

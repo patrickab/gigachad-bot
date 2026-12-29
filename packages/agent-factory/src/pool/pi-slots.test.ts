@@ -55,7 +55,7 @@ async function dieHoldingWork(repo: string): Promise<string> {
   mkdirSync(sessionDir, { recursive: true });
   const taskEntry = { type: "custom", customType: "factory-task", data: { branch, mainBranch, baseSha } };
   writeFileSync(join(sessionDir, `2026_${id}.jsonl`), `${JSON.stringify(taskEntry)}\n`);
-  await writeTask({ id, repo, branch, title: "feat: dead", sessionId: id, sessionDir, createdAt: "2026-01-01T00:00:00.000Z", tag: "t", plan: null, wave: null, origin: null, start: "" });
+  await writeTask({ id, repo, branch, title: "feat: dead", sessionId: id, sessionDir, createdAt: "2026-01-01T00:00:00.000Z", tag: "t", plan: null, wave: null, origin: null });
   const script = join(caseDir, "hold-task.ts");
   writeFileSync(
     script,

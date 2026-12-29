@@ -44,7 +44,7 @@ Facts:
 | [`PoolMessage`](#interface-PoolMessage) | type | ×5 | ×30 |  | `packages/harness-bridge/src/messagePools/types.ts:45-62` |
 | [`PoolOwner`](#interface-PoolOwner) | interface | ×4 | ×8 | Says who is in the pools; asked at each use. `seatsOf`, `members` and `standing` agree with each other, and reject when… | `packages/harness-bridge/src/messagePools/types.ts:83-103` |
 | [`MessageId`](#interface-MessageId) | type | ×3 | ×4 |  | `packages/harness-bridge/src/messagePools/types.ts:13` |
-| [`MessagePools`](#interface-MessagePools) | interface | ×3 | ×6 | The open pools of one message store. What the tool or `post` answered as stored survives a crash and a restart. | `packages/harness-bridge/src/messagePools/types.ts:116-146` |
+| [`MessagePools`](#interface-MessagePools) | interface | ×3 | ×6 | The open pools of one message store. What the tool or `post` answered as stored survives a crash and a restart. | `packages/harness-bridge/src/messagePools/types.ts:121-151` |
 | [`MessageRecord`](#interface-MessageRecord) | type | ×3 | ×3 | A stored message with what became of it. | `packages/harness-bridge/src/messagePools/types.ts:65-71` |
 | [`NewPoolMessage`](#interface-NewPoolMessage) | type | ×2 | ×2 | A message the owner's program writes itself. `id`: a UUID of its own, with which it can repeat the call safely. | `packages/harness-bridge/src/messagePools/types.ts:77` |
 | [`PoolMember`](#interface-PoolMember) | type | ×2 | ×5 |  | `packages/harness-bridge/src/messagePools/types.ts:20-32` |
@@ -52,6 +52,7 @@ Facts:
 | [`Seat`](#interface-Seat) | type | ×2 | ×14 | What a session is in a pool. | `packages/harness-bridge/src/messagePools/types.ts:18` |
 | [`DistributiveOmit`](#interface-DistributiveOmit) | type | ×1 | ×1 | `Omit` that keeps a union a union. | `packages/harness-bridge/src/messagePools/types.ts:74` |
 | [`Pool`](#interface-Pool) | type | ×1 | ×0 |  | `packages/harness-bridge/src/messagePools/types.ts:15` |
+| [`PoolTool`](#interface-PoolTool) | type | ×1 | ×1 | A tool that needs only the calling session, so the program can also call it itself, without a tool server. | `packages/harness-bridge/src/messagePools/types.ts:106-108` |
 | [`Standing`](#interface-Standing) | type | ×1 | ×0 |  | `packages/harness-bridge/src/messagePools/types.ts:34-43` |
 
 <a id="interface-Address"></a>
@@ -93,7 +94,7 @@ export type MessageId
 
 <a id="interface-MessagePools"></a>
 
-**`MessagePools`** · `packages/harness-bridge/src/messagePools/types.ts:116-146` · interface · ×3 files · ×6 uses
+**`MessagePools`** · `packages/harness-bridge/src/messagePools/types.ts:121-151` · interface · ×3 files · ×6 uses
 
 ```ts
 export interface MessagePools
@@ -175,6 +176,16 @@ export type DistributiveOmit<Union, Key extends PropertyKey>
 ```ts
 export type Pool
 ```
+
+<a id="interface-PoolTool"></a>
+
+**`PoolTool`** · `packages/harness-bridge/src/messagePools/types.ts:106-108` · type · ×1 files · ×1 uses
+
+```ts
+export type PoolTool
+```
+
+A tool that needs only the calling session, so the program can also call it itself, without a tool server.
 
 <a id="interface-Standing"></a>
 

@@ -120,12 +120,6 @@ export async function refuseHandOver(session: AgentSession, id: HandOverId, reas
   return canHandOverAgain(session);
 }
 
-/** The opened turn's answer as a JSON text did not fit its contract: counts as a call the schema refused. */
-export async function refuseTextAnswer(session: AgentSession, reason: string): Promise<void> {
-  const turn = await openedTurn(session);
-  if (turn !== null) await append(session, { type: "refused", turn: turn.id, by: "schema", reason });
-}
-
 /** How often the opened turn's calls were refused: `malformed` by the schema, `refused` by the check or the effect. */
 export async function handOverRefusals(session: AgentSession): Promise<{ malformed: number; refused: number }> {
   const refusals = (await openedTurn(session))?.refusals ?? [];

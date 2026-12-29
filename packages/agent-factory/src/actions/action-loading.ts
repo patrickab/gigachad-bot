@@ -13,9 +13,8 @@
  */
 import { compile, type Validator } from "harness-bridge/schema";
 import { MemoryStoreError } from "memory-store";
-import type { AnyAction } from "./action.ts";
+import type { ActionContext, AnyAction } from "./action.ts";
 import { checked, errorText, FACTORY_ERROR_CODES, FactoryError, isRecord, oneLine, type FactoryErrorCode } from "../base/util.ts";
-import type { MessageSender } from "../wave/wave-task-steps.ts";
 
 /** `prefixes`: the first name segments of the namespace's actions. */
 export const NAMESPACE_LOADERS = [
@@ -52,19 +51,8 @@ export async function loadAction(name: string): Promise<AnyAction | undefined> {
   return Object.hasOwn(actions, name) ? actions[name] : undefined;
 }
 
-/**
- * `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the
- * environment of every runner the action starts (default `process.env`). `origin`: the calling Pi session's id
- * (`tasks.start` and `waves.start` record it); the CLI gives none. `sender`: who a message to a task is from, the
- * supervisor unless the orchestrator's `factory` tool calls.
- */
-export interface CallOptions {
-  cwd?: string;
-  signal?: AbortSignal;
-  env?: Record<string, string>;
-  origin?: string;
-  sender?: MessageSender;
-}
+/** What a caller tells of the call's context: `sender` is the supervisor when left out, any other field undefined. */
+export type CallOptions = Partial<ActionContext>;
 
 const validators = new Map<string, Validator>();
 

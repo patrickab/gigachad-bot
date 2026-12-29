@@ -135,7 +135,7 @@ No field is undefined and no list empty: a card survives JSON unchanged. A notic
 
 One row per agent of a wave, read on demand with `waves.table` by the supervisor, the orchestrator (always its own wave, whatever `wave` it passes) and the reviewer (a factory pi only). No brief, notice or listing holds it.
 
-- Kept in the wave's `kept` event when it ends; an open wave's is computed on read
+- Kept in the wave's `kept` event when it ends, or later by its runner while a thread's transcript is out of reach; without that event it is computed on read
 - Row: agent, tier, model, wall time, cost; output and input tokens by kind; per tool calls and tokens; failed calls, `probes`, turns, peak context, `waitingMs`
 - `probes`: failed calls that only probed (`isProbe`, `src/agents/session-figures.ts`: a bash command exiting 1 with no output, an `ls`/`cat` of a missing path, a read of a missing file), counted apart from `failed_calls`; `plans.report`'s tool-failure summary does the same. A Pi timeout still counts as a failure
 - `waitingMs`: time waiting on another party (a question it asked, a scout's report), never on the model
@@ -148,10 +148,11 @@ One row per agent of a wave, read on demand with `waves.table` by the supervisor
 Notices (`factory-notice`) and the `factory` tool's calls and results are drawn as cards (`src/pi/cards-tui.ts`):
 icon `◆`, title (toned when it needs a ruling), tag, state, cost, progress, rows, findings by severity (collapsed to
 counts), text; a merged wave's summary is whole also on a collapsed card. Lists of conventional titles (a card's `tasks`, a specification's `tasks` and `landed`, the specifications, the `landing` subject) are drawn in two aligned columns: the `type(scope)` prefix (muted, padded to the widest of the list), then the text. Readable is the default; **Alt+V** toggles every factory card of the session to the agent's text. In
-a session that declared waves, a widget above the editor (`src/views/session-widget.ts`) draws the tree and the agents table
-that `waves.list {origin}` also answers: one assembly of the tree's input (`treeInput` in `src/views/tree-input.ts`) serves
-both (the widget reads it from `notices.pending`), and one view model (`src/views/view-rows.ts`) builds it, so for one
-session and one disk state both show the same tree and agents.
+a session that declared waves, a widget above the editor (`src/views/session-widget.ts`) draws the tree and the agents table.
+The tree is the widget's alone: its input (`treeInput` in `src/views/tree-input.ts`) comes with `notices.pending`. The agents
+table is also a part of `waves.list {origin}`, from the part of that input with the agents and their runs (`runsInput`). One
+view model (`src/views/view-rows.ts`) builds both, so for one session and one disk state the widget and the listing show the
+same agents and cost.
 
 **Grid**
 - One grid for the header line and every tree row, two spaces between cells, in this order:
@@ -163,11 +164,11 @@ session and one disk state both show the same tree and agents.
 - Name: cut at the 90th percentile of the names drawn, with `…`; the full name is in the row's detail
 - Description: text, a row in `Now`'s step (what moves it: its active agents, running task keys, or why it waits), time of day, facts (a wave's specifications, `stacked on <tags>`; a task's `stacked on <keys>`, work started on reviewed changes that have not merged yet, it merges after them; a task's state only when it needs the supervisor), joined by ` · `; a plan's map numbers (`map <n> delivered, … refused`); cut first when the canvas is narrow, cost and status stay whole
 - Header: `Factory`, `<k> cards to rule on`, then `header.perTask` (contract `metrics`) over the done tasks of the newest ≤10 ended plans of the tree (its `window` `{kind: "plans", n: 10}`): `last <plans> plans`, `<tasks> tasks`, `<$>/task` (`cost`, mean of the done tasks' own cost), `all-in <$>/task` (`allInCost`, the plans' whole cost, orchestrators, reviewers, scouts and architects included, ÷ their done tasks), `<t>/task` (`time`, mean of the done tasks' own time), `throughput <t>/task` (`throughput`, Σ plan duration ÷ Σ done tasks), drawn only when one of these numbers is known; durations read `<x>min <y>s` (`48s` under a minute), the session's total cost (`header.cost`), `<n> active` (agents at work); no time, count or type. A cost or time that is unknown reads `?`
-- With an origin `header.cost` covers the session's whole history whatever the listing window: its listed waves, its ended waves outside the listing by their kept record (computed from their session files when it is missing), every plan of those waves' stores and the plans whose architect it gave a turn, its agents and tasks outside waves. Narrowing by id, plan, tag or repo narrows it too. `agents.totals` sums the same runs, so its costs add up to `header.cost`
-- In the `waves.list` view data `workspaces` is the `WorkspaceView` of those workspaces (`[]` when none), the list the tree's rows are built from; each `workspaces.*` action answers its own card
-- `waves.list {parts}` answers and computes only the parts named: keys of the full answer, or the short `waveRows`, `activeAgents` and `cost` (`header.cost`); for a client that reads it again on every notice
-- In the `waves.list` view data `tree.unknown` lists `{kind, id, why}` for each agent whose usage or ended wave whose kept record is unknown, left out of every number above; empty when all is known
-- In the `waves.list` view data the top-level `brainstorm` is `null` outside a factory session, else `{repo, store, logs, tree, graph}` (each log `{seq, items}`; `tree` the ids of the linked tree; `graph` `{nodes, roots}`, the relation graph over records, waves, tasks and their agents (a plan's waves come from its factory plans: `factory_plans`, written by the plan's approval, any repository) (kind `agent`, with launch, cache share and cost/tokens), each node with `status` and `needsOwner`, roots with `needsOwnerCount`; as `brainstorm.get` answers); the tree's rows of kind `brainstorm` and `brainstorm-item` carry it. Details: `run/views.md` of the plan store
+- With an origin `header.cost` covers the session's whole history whatever the listing window: its listed waves, its ended waves outside the listing by their kept record (computed from their session files when it is missing), every plan of those waves' stores and the plans whose architect it gave a turn, its agents and tasks outside waves. Narrowing by id, plan, tag or repo narrows it too. `agents.totals` sums the same runs, so its costs add up to `header.cost`; the part `cost` of `waves.list` is the same figure
+- In the `waves.list` view data `workspaces` is the `WorkspaceView` of those workspaces (`[]` when none), the same list the tree's rows are built from; each `workspaces.*` action answers its own card
+- `waves.list {parts}` answers and computes only the parts named: keys of the full answer, or the short `waveRows`, `activeAgents` and `cost`; for a client that reads it again on every notice
+- In the `waves.list` view data `unknown` lists `{kind, id, why}` for each agent whose usage or ended wave whose kept record is unknown, left out of every number above, and each wave this release cannot read, left out of the answer; empty when all is known. The tree holds the same list for the widget
+- In the `waves.list` view data the top-level `brainstorm` is `null` outside a factory session, else `{repo, store, logs, graph, work}` (each log `{seq, items}`; `work` `{nodes}`, the work graph; `graph` `{nodes, roots}`, the relation graph over records, waves, tasks and their agents (a plan's waves come from its factory plans: `factory_plans`, written by the plan's approval, any repository) (kind `agent`, with launch, cache share and cost/tokens), each node with `status` and `needsOwner`, roots with `needsOwnerCount`; as `brainstorm.get` answers); the widget builds its rows of kind `brainstorm` and `brainstorm-item` from the same records. Details: `run/views.md` of the plan store
 - A view that shows ended plans closed reads `brainstorm.get {foldEnded: true}`: without what hangs under ended plans, whose closed rows `settledPlans` gives. `brainstorm.details {plans}` answers what was left out; a plan's `key` changes whenever its part does
 
 **Rows**
@@ -192,7 +193,7 @@ session and one disk state both show the same tree and agents.
 - Right under the header: `Agents`, `<n> agents · <window>` (`<n>` is `agents.rows.length`; the window `last <duration of RECENT_WAVES_MS, 24 hours>`, `all time` with `all: true`), closed by default; drawn when `<n>` is not 0
 - `agents.rows`, oldest first: every agent of the listed waves, plus each plan agent (architect, plan scout) and each agent of the session outside a wave (task agent, task or session scout) that is active or started within `agents.window`; with `all: true` every one of them
 - Open: a head, one line per row, a foot line per type (`agents.foot`) that sums exactly those rows (count, cost, time)
-- `agents.totals` is the all-time count, cost and time per type over the session's runs (the runs `header.cost` sums); `waves.list` answers it, the widget draws only the foot
+- `agents.totals` is the all-time count, cost and time per type over the session's runs (the runs `header.cost` sums); `waves.list` answers it in its part `agents`, the widget draws only the foot
 - Columns: started, time, type, tier, wave, cost, context, cache, status
 - A click on a column name sorts by it; again flips ▲/▼; the foot is never sorted
 

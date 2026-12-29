@@ -38,11 +38,6 @@ export interface CentralBranch {
   rules: CentralRules;
   /** Beside the target. Empty for plans and chats. */
   sources: readonly CentralSource[];
-  /**
-   * The commit a wave's branch was cut from, null before its start and for plans and chats. Off the target it is a
-   * stack commit of an earlier release; only git can tell (`stackInHistory`).
-   */
-  startedOn: string | null;
 }
 
 /** Another branch whose code a central branch builds on. */

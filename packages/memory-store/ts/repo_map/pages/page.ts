@@ -14,7 +14,6 @@ import {
   type DirectoryPath,
   type Overview,
   type OverviewConfirm,
-  type OverviewContent,
   type OverviewParts,
   type OverviewPartsWrite,
   type OverviewWrite,
@@ -149,14 +148,10 @@ async function overviewsAt({ directory, tree, headers }: DirectoryAt, store: Res
   return overviewsForTree(tree, headers, versionsByDirectory);
 }
 
-function partsOf(stored: StoredOverview): OverviewParts {
-  return stored.parts ?? { summary: null, description: stored.text, boundaries: [], whereToChange: [] };
-}
-
 function overviewOf(stored: StoredOverview, pageBaselineNow: Baseline): Overview {
   return {
-    text: stored.parts == null ? stored.text : renderPartsText(stored.parts),
-    parts: partsOf(stored),
+    text: renderPartsText(stored.parts),
+    parts: stored.parts,
     version: stored.version,
     author: stored.author,
     time: stored.time,
@@ -184,15 +179,6 @@ export function isOneLine(value: string): boolean {
 export function checkAuthor(author: Author): void {
   if (isOneLine(author.role) && isOneLine(author.id)) return;
   throw new RepoMapError("invalid_author", `author role and id must each be one non-empty line, got ${JSON.stringify(author)}`);
-}
-
-function checkedText(text: string): string {
-  const trimmed = text.trim();
-  if (trimmed === "") throw new RepoMapError("invalid_text", "overview text is empty");
-  if (trimmed.length > MAX_TEXT_CHARACTERS) {
-    throw new RepoMapError("invalid_text", `overview text has ${trimmed.length} characters, the limit is ${MAX_TEXT_CHARACTERS}`);
-  }
-  return trimmed;
 }
 
 function invalidOverview(field: string, reason: string): RepoMapError {
@@ -251,7 +237,7 @@ function checkRowPaths(parts: OverviewParts, directoryAt: DirectoryAt): void {
 }
 
 function shownSections(parts: OverviewParts): string[] {
-  const sections = [parts.summary ?? ""];
+  const sections = [parts.summary];
   if (parts.description !== "") sections.push(parts.description);
   if (parts.boundaries.length > 0) {
     sections.push(["Boundaries:", ...parts.boundaries.map((boundary) => `- ${boundary}`)].join("\n"));
@@ -265,30 +251,19 @@ export function changeRowLine({ change, paths }: ChangeRow): string {
   return `${change}: ${paths.map((path) => `\`${path}\``).join(", ")}`;
 }
 
-/** The text of a structured overview; its first line is the summary. */
+/** The text of an overview; its first line is the summary. */
 function renderPartsText(parts: OverviewParts): string {
   return shownSections(parts).join("\n\n");
-}
-
-/** The text of a new version with the parts it renders, none for free prose. */
-function checkedContent({ text, parts }: OverviewContent): { text: string; parts?: OverviewParts } {
-  // Input from outside the type system can hold both or neither
-  if (text !== undefined && parts !== undefined) throw invalidOverview("write", "gives both text and parts");
-  if (parts !== undefined) {
-    const storedParts = checkedParts(parts);
-    return { text: renderPartsText(storedParts), parts: storedParts };
-  }
-  if (text === undefined) throw invalidOverview("write", "gives neither text nor parts");
-  return { text: checkedText(text) };
 }
 
 /** Store a new overview of a directory in place of the version `base`; a refusal stores nothing. */
 export async function writeOverview(write: OverviewWrite): Promise<WriteResult> {
   checkAuthor(write.author);
-  const content = checkedContent(write);
+  const parts = checkedParts(write.parts);
   const directoryAt = await readDirectoryAt(write);
-  if (content.parts !== undefined) checkRowPaths(content.parts, directoryAt);
-  return storeVersion(write, directoryAt, (store, version) => appendOverview(store, { ...version, ...content }));
+  checkRowPaths(parts, directoryAt);
+  const text = renderPartsText(parts);
+  return storeVersion(write, directoryAt, (store, version) => appendOverview(store, { ...version, text, parts }));
 }
 
 /** Store that the version `base` still holds: a new version with its text and parts, no longer stale. */

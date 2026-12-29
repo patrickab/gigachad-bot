@@ -39,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CONTEXTS`](#interface-CONTEXTS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-contexts.ts:34-57` |
+| [`CONTEXTS`](#interface-CONTEXTS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-contexts.ts:34-56` |
 
 <a id="interface-CONTEXTS"></a>
 
-**`CONTEXTS`** · `packages/agent-factory/src/actions/actions-contexts.ts:34-57` · constant · ×0 files · ×0 uses
+**`CONTEXTS`** · `packages/agent-factory/src/actions/actions-contexts.ts:34-56` · constant · ×0 files · ×0 uses
 
 ```ts
 export const CONTEXTS

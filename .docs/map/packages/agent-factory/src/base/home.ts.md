@@ -25,7 +25,7 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 - [`packages/agent-factory/src/base/base-test-kit.ts`](base-test-kit.ts.md)
 - [`packages/agent-factory/src/base/dependency-checkouts.ts`](dependency-checkouts.ts.md)
 - [`packages/agent-factory/src/base/engine.ts`](engine.ts.md)
-- [`packages/agent-factory/src/base/machine-sampler.ts`](machine-sampler.ts.md)
+- [`packages/agent-factory/src/base/job.ts`](job.ts.md)
 - [`packages/agent-factory/src/base/models.ts`](models.ts.md)
 - [`packages/agent-factory/src/base/release-roots.ts`](release-roots.ts.md)
 - [`packages/agent-factory/src/base/release-users.ts`](release-users.ts.md)
@@ -38,17 +38,13 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 - [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
 - [`packages/agent-factory/src/notify/notice-look.ts`](../notify/notice-look.ts.md)
 - [`packages/agent-factory/src/notify/notified.ts`](../notify/notified.ts.md)
-- [`packages/agent-factory/src/notify/older-plan-messages.ts`](../notify/older-plan-messages.ts.md)
 - [`packages/agent-factory/src/notify/supervisor-inbox.ts`](../notify/supervisor-inbox.ts.md)
-- [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-fix-waves.ts`](../plan/plan-fix-waves.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
-- [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
-- [`packages/agent-factory/src/pool/agent-usage.ts`](../pool/agent-usage.ts.md)
 - [`packages/agent-factory/src/pool/app-claims.ts`](../pool/app-claims.ts.md)
 - [`packages/agent-factory/src/pool/core-budget.ts`](../pool/core-budget.ts.md)
 - [`packages/agent-factory/src/pool/core-sizes.ts`](../pool/core-sizes.ts.md)
@@ -78,8 +74,8 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryHome`](#interface-factoryHome) | function | ×48 | ×57 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
-| [`waveLockPath`](#interface-waveLockPath) | function | ×7 | ×14 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:64-66` |
+| [`factoryHome`](#interface-factoryHome) | function | ×44 | ×53 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
+| [`waveLockPath`](#interface-waveLockPath) | function | ×7 | ×16 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:64-66` |
 | [`registerRepo`](#interface-registerRepo) | function | ×5 | ×5 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:83-85` |
 | [`registeredRepos`](#interface-registeredRepos) | function | ×5 | ×8 | The registered repositories, sorted. | `packages/agent-factory/src/base/home.ts:88-93` |
 | [`releasesDir`](#interface-releasesDir) | function | ×5 | ×20 | The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. | `packages/agent-factory/src/base/home.ts:41-43` |
@@ -92,7 +88,7 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 
 <a id="interface-factoryHome"></a>
 
-**`factoryHome`** · `packages/agent-factory/src/base/home.ts:21-24` · function · ×48 files · ×57 uses
+**`factoryHome`** · `packages/agent-factory/src/base/home.ts:21-24` · function · ×44 files · ×53 uses
 
 ```ts
 export function factoryHome(): string
@@ -103,7 +99,7 @@ its own whose `factory` links to the user's, and below that long path a socket e
 
 <a id="interface-waveLockPath"></a>
 
-**`waveLockPath`** · `packages/agent-factory/src/base/home.ts:64-66` · function · ×7 files · ×14 uses
+**`waveLockPath`** · `packages/agent-factory/src/base/home.ts:64-66` · function · ×7 files · ×16 uses
 
 ```ts
 export function waveLockPath(id: string): string

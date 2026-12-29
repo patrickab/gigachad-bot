@@ -17,6 +17,7 @@ Provides:
 - A wave blocked by gates is retried once the first passing gate proof of its repository target's or its own target's tip ended after the block
 - The upstreams are read once per look and handed to the step; a cancelled or deleted one is noted to the supervisor once and never ends the wave
 - A final review's rejection that was recorded without a stage change gets the orchestrator's ruling on its disputed findings, and the look after it moves the stage by what is left, also in a new runner
+- A final wave without its kept figures records them on a later look: the runner waits while a transcript is out of reach; on any other failure it logs once and rests
 - Limits its steps ran into are recorded as timeout events in the wave's log
 - Keys of `factory.yaml` the process ignores, because its release is not the current one, are noted to the supervisor
 - A report of its repository target as moved when that target or, while the wave takes merges, its own branch has another tip than at this runner's last report
@@ -33,7 +34,7 @@ Invariants:
 
 State:
 - Nothing of its own on disk: progress lives in the wave's log; the stopping flag, command runner and jobs live in wave-process.ts
-- The tips last reported as moved live in memory for one run of the process, so a new runner reports once more
+- The tips last reported as moved, and that recording the kept figures failed, live in memory for one run of the process, so a new runner reports and tries once more
 
 Facts:
 - The wait of a ruling is a note and no stage detail: a new stage event would start the block anew for `awaitsWaveRuling`
@@ -41,7 +42,7 @@ Facts:
 - A step that throws is logged and tried again after the next poke or poll; it ends the process only when the wave's own record is gone, whatever the error was
 - After a record missing in the plan stage the final wave rests instead of polling; a later poke runs the plan stage again, and the same text is noted once
 - A failed report of a move, green-target retry or plan report is only logged and never stops the wave's own step
-- While the final review runs, the change marker is looked at every 250 ms and the log read when it differs, else every 45 s for a marker that was not written; the running commands are killed once the wave leaves the reviewing stage or is removed
+- While the final review runs, the change marker is looked at every 250 ms and the log read when it differs, else every 45 s for a marker that was not written; a lasting failure to read is logged once; the running commands are killed once the wave leaves the reviewing stage or is removed
 - The orchestrator's changelog entry is written at the start of the merging stage, before the merge itself
 - A final wave waits instead of resting while its plan's landing is held up by uncommitted files in the target's checkout, because nothing would poke it
 - FACTORY_WAVE_POLL_MS changes the 10 s poll and is meant for tests only
@@ -75,6 +76,7 @@ Facts:
 - [`packages/agent-factory/src/wave/finding-rulings.ts`](finding-rulings.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
+- [`packages/agent-factory/src/wave/wave-kept.ts`](wave-kept.ts.md)
 - [`packages/agent-factory/src/wave/wave-links.ts`](wave-links.ts.md)
 - [`packages/agent-factory/src/wave/wave-map-update.ts`](wave-map-update.ts.md)
 - [`packages/agent-factory/src/wave/wave-process.ts`](wave-process.ts.md)
@@ -95,11 +97,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:323-360` |
+| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:347-384` |
 
 <a id="interface-runWave"></a>
 
-**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:323-360` · function · ×0 files · ×0 uses
+**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:347-384` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runWave(id: string): Promise<number>

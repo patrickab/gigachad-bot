@@ -1,4 +1,4 @@
-/** Pi-slots, the work folders of thread agents, end to end (`scenario-kit.ts`): the cap queues a task, and a full pool evicts its least recently used free slot. */
+/** Pi-slots, the work folders of thread agents, end to end (`scenario-kit.ts`): a full pool evicts its least recently used free slot. */
 import { expect } from "bun:test";
 import { existsSync } from "node:fs";
 import { lookPiSlots, type PiSlot } from "../pool/pi-slots.ts";
@@ -28,35 +28,6 @@ async function slotOf(taskId: string): Promise<PiSlot | undefined> {
   const look = await lookPiSlots();
   return look.slots.find(({ owner }) => owner?.kind === "task" && owner.id === taskId)?.slot;
 }
-
-const queueing = heldCoders();
-scenario(
-  "S14 at the cap a second task queues for the pi-slot and runs in the same one once the first rests",
-  queueing.script,
-  async (c) => {
-    setMachine({ agentSlots: 1 }, c.dir);
-    const first = await c.act("tasks.start", { title: "feat: add one", request: "HOLD one" });
-    await c.until(async () => (await slotOf(first.id)) !== undefined);
-    const firstSlot = (await slotOf(first.id))!;
-
-    const second = await c.act("tasks.start", { title: "feat: add two", request: "HOLD two" });
-    await c.until(async () => (await lookPiSlots()).waiting.some((owner) => owner.id === second.id));
-    expect((await c.act("tasks.get", { id: second.id })).waitingForSlot).toBeDefined();
-    expect((await lookPiSlots()).slots.map(({ slot }) => slot.id)).toEqual([firstSlot.id]);
-
-    queueing.open("one");
-    await c.until(async () => (await slotOf(second.id)) !== undefined && (await lookPiSlots()).waiting.length === 0);
-    await c.wait({ ids: [first.id] });
-    expect((await c.act("tasks.get", { id: first.id })).state).toBe("done");
-    expect((await slotOf(second.id))!.id).toBe(firstSlot.id);
-    expect((await c.act("tasks.get", { id: second.id })).waitingForSlot).toBeUndefined();
-    expect((await lookPiSlots()).waiting).toEqual([]);
-
-    queueing.open("two");
-    await c.wait({ ids: [second.id] });
-    expect((await c.act("tasks.get", { id: second.id })).state).toBe("done");
-  },
-);
 
 const eviction = heldCoders();
 scenario(

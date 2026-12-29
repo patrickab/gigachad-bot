@@ -55,7 +55,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactorySettingsDialog`](#interface-FactorySettingsDialog) | function | ×1 | ×1 | `onEditConfig` opens the form that changes the repository's settings. | `src/frontend/features/factory/FactorySettingsDialog.tsx:129-184` |
+| [`FactorySettingsDialog`](#interface-FactorySettingsDialog) | function | ×1 | ×1 | `onEditConfig` opens the form that changes the repository's settings. | `src/frontend/features/factory/FactorySettingsDialog.tsx:128-183` |
 | [`NO_FACTORY_MODELS`](#interface-NO_FACTORY_MODELS) | constant | ×1 | ×1 |  | `src/frontend/features/factory/FactorySettingsDialog.tsx:43` |
 | [`agentModelOptions`](#interface-agentModelOptions) | function | ×1 | ×1 | `fallback` for no model (the value ""), then `models`. | `src/frontend/features/factory/FactorySettingsDialog.tsx:46-48` |
 | [`loadFactoryModels`](#interface-loadFactoryModels) | function | ×1 | ×1 | The only models a task may use. | `src/frontend/features/factory/FactorySettingsDialog.tsx:39-41` |
@@ -64,7 +64,7 @@ Facts:
 
 <a id="interface-FactorySettingsDialog"></a>
 
-**`FactorySettingsDialog`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:129-184` · function · ×1 files · ×1 uses
+**`FactorySettingsDialog`** · `src/frontend/features/factory/FactorySettingsDialog.tsx:128-183` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactorySettingsDialog({ repo, open, onClose, onEditConfig }: { repo: string; open: boolean; onClose: () => void; onEditConfig: () => void })

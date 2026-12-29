@@ -43,6 +43,7 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-approval.ts`](plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](plan-landing.ts.md)
+- [`packages/agent-factory/src/plan/plan-notes.ts`](plan-notes.ts.md)
 - [`packages/agent-factory/src/plan/plan-state.ts`](plan-state.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](plan-store.ts.md)
 - [`packages/agent-factory/src/wave-graph/upstreams.ts`](../wave-graph/upstreams.ts.md)
@@ -58,11 +59,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`landFinishedPlan`](#interface-landFinishedPlan) | function | ×1 | ×1 | Runs the plan's approval first, so a dependent it declares keeps the plan open; a failed approval is noted and the… | `packages/agent-factory/src/plan/plan-stage.ts:48-57` |
+| [`landFinishedPlan`](#interface-landFinishedPlan) | function | ×1 | ×1 | Runs the plan's approval first, so a dependent it declares keeps the plan open; a failed approval is noted and the… | `packages/agent-factory/src/plan/plan-stage.ts:49-58` |
 
 <a id="interface-landFinishedPlan"></a>
 
-**`landFinishedPlan`** · `packages/agent-factory/src/plan/plan-stage.ts:48-57` · function · ×1 files · ×1 uses
+**`landFinishedPlan`** · `packages/agent-factory/src/plan/plan-stage.ts:49-58` · function · ×1 files · ×1 uses
 
 ```ts
 export async function landFinishedPlan(fold: WaveFold, landPlanStore: LandPlanStore): Promise<boolean>

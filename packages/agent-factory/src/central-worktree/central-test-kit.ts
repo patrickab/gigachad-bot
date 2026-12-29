@@ -1,12 +1,14 @@
 /**
  * Makes a central branch of any kind in a test's temporary repository, for rule cases that run against all three
  * (`kinds.test.ts`) and those of one rule value, and what forking, syncing, landing and a recorded gate proof need.
+ * `makeTaskCheckout` and `commitOnMain` give the cases of a worktree's sync a repo with a coder's worktree.
  * - Each comes with its kind's real record and is read from it by the kind's own builder (`planCentral`, `waveCentral`,
  *   `workspaceCentral`), so a wrong builder fails the cases
  * - The wave is written into the wave store, not started: `waves.start` would run its runner beside the test
  * - Call it inside the tests of a file that set up `useCoreFixture()`, whose hooks remove everything made here
  */
 import { expect } from "bun:test";
+import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { json, line, Log, record } from "memory-store";
 import { loadTaskFiles } from "../base/config.ts";
@@ -14,8 +16,8 @@ import { runCommand } from "../base/run.ts";
 import { registerRepo } from "../base/home.ts";
 import { planCentral } from "../plan/plan-store.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { git } from "../base/base-test-kit.ts";
-import { startPlanStore } from "../task/core-test-kit.ts";
+import { copyRepoTemplate, git } from "../base/base-test-kit.ts";
+import { caseDir, startPlanStore } from "../task/core-test-kit.ts";
 import { waveCentralBranchName } from "../wave/wave-declare.ts";
 import { waveCentral } from "../wave/wave-record.ts";
 import { appendWaveEvents, createWave, readWave } from "../wave/wave-store.ts";
@@ -24,7 +26,7 @@ import { openWorkspace, workspaceCentral } from "../workspace/workspaces.ts";
 import type { GateStep } from "../answers.ts";
 import { INFRA_EXIT } from "../task/state.ts";
 import { proofsDir, RULES, type CentralBranch, type CentralKind } from "./central.ts";
-import type { CentralFork } from "./fork.ts";
+import { forkCentral, type CentralFork } from "./fork.ts";
 import type { CentralLanding } from "./land.ts";
 
 export const KINDS: readonly CentralKind[] = ["plan", "wave", "chat"];
@@ -94,6 +96,9 @@ export const forkOf = (kind: CentralKind, repo: string, base: string | null = "r
   rules: RULES[kind],
 });
 
+/** Makes `fork` with a record step that succeeds; answers the branch the step was given. */
+export const recordedFork = (fork: CentralFork): Promise<CentralBranch> => forkCentral(fork, async (central) => central);
+
 export const branchExists = (repo: string, branch = FORK_BRANCH): boolean => git(repo, "branch", "--list", branch) !== "";
 export const isCheckedOut = (repo: string, branch = FORK_BRANCH): boolean => git(repo, "worktree", "list", "--porcelain").includes(`branch refs/heads/${branch}`);
 export const heldSlots = async (): Promise<number> => (await lookPiSlots()).slots.filter(({ owner }) => owner !== null).length;
@@ -136,6 +141,24 @@ export async function recordAsWaveMerge(repo: string, commitId: string): Promise
   ]);
 }
 
+// ---- a checkout someone works in ----
+
+export const CHECKOUT_TASK = { branch: "task", mainBranch: "main" };
+
+/** A repo on `main` holding `README.md` and `other.txt`, and a worktree on `CHECKOUT_TASK`'s branch off it. */
+export function makeTaskCheckout(): { repo: string; worktree: string } {
+  const [repo, worktree] = [join(caseDir, "repo"), join(caseDir, "worktree")];
+  copyRepoTemplate(repo, "task checkout", (template) => {
+    writeFileSync(join(template, "README.md"), "readme\n");
+    commit(template, "other.txt", "other\n", "base");
+  });
+  git(repo, "worktree", "add", "--quiet", "-b", CHECKOUT_TASK.branch, worktree, CHECKOUT_TASK.mainBranch);
+  return { repo, worktree };
+}
+
+/** Commits `file` onto the `main` checked out in `repo` and answers the commit. */
+export const commitOnMain = (repo: string, file: string, text: string): string => commit(repo, file, text, `main edit of ${file}`);
+
 // ---- landing ----
 
 /** The ref a landing of `landingOf` keeps the branch's commits under. */
@@ -168,6 +191,6 @@ export async function landingOf(central: CentralBranch): Promise<CentralLanding>
     config,
     recordAs: { kind: "landing", wave: null, plan: null, task: null },
     message: { title: "feat: landed", body: "" },
-    merge: { ref: COMMITS_REF, message: () => "feat: landed", replaced: [] },
+    merge: { ref: COMMITS_REF, message: () => "feat: landed" },
   };
 }

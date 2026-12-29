@@ -11,7 +11,7 @@ Consumes:
 - The role's definition as `thread-agent.ts` loads it, its composed context and its read decision
 - The thread follower of `thread-transcript.ts` for a thread run's live events and run facts
 - The thread measurement of `pool/agent-usage.ts` for what a thread's process used
-- The hand-over store of `hand-over.ts` and the receivers' checks of `actions/hand-over-tool.ts`
+- The hand-over store of `hand-over.ts`; the receiver's check runs in the contract's tool, not here
 - From the caller, optionally a hand-over contract with its effect (`handOver`) and a step hook (`afterStep`)
 - `thread-launch.ts` for starting a new thread (with its wait for a newer engine service), taking over one a dead launcher left and the launch's records
 - `rate-limit-wait.ts` for whether and until when to wait after a rate limit, and for noting that wait in the session folder
@@ -19,8 +19,9 @@ Consumes:
 Provides:
 - One run of a read-only role with automatic reruns after the provider's rate limit; with `skipsResetWait` a used-up subscription limit ends the run instead of waiting for its reset
 - For a run with a contract: the accepted, missing or refused hand-over; what the caller's effect refuses goes back to the thread up to the refusal limit, and a required one missing is asked for once
+- For a plan agent's run (architect, planner): the handed-over value, or a thrown failure saying why there is none: no reading folder, a run that did not settle, a changed folder, a missing or refused hand-over
 - A `hand_over` run fact for a launch with a contract, unless the run is void, cancelled or failed for another reason
-- An end that reads `failed` with the provider's message when the turn ended on a provider error, followed by why asking for the typed result again failed where it did
+- An end that reads `failed` with the provider's message when the turn ended on a provider error
 - An end that reads `failed` with the reason when the engine cannot be reached, so callers block as for a refused start
 - An end that reads `failed`, with nothing recorded, when the role's definition is faulty; a fault that composing the first message already meets throws from the caller's compose first
 - A new thread on an engine service too old to start it waits, without a time limit, for a newer one and says so in the caller's log; a cancel meanwhile ends the run `cancelled`, without a thread
@@ -48,12 +49,10 @@ Facts:
 - A run that waits for a newer engine service or for a rate limit keeps its reading folder leased meanwhile
 - A rate-limit wait ended by a cancel makes the run answer null, and its noted wait is forgotten
 - A settled run with a contract is not rerun, even when its events show a rate limit
-- A resumed thread started without the contract's tool is asked for the result as a JSON text, which goes through the same store and refusal limit
-- Only on that text path does a turn carry an output schema, and a missing or invalid answer is asked for outside the conversation, its cost recorded with the session; an optional hand-over left out is not asked for
-- A role whose new thread is to hand over must name the contract among its factory tools, else the run ends `failed`
+- A run that is to hand over ends `failed` when its thread lacks the contract's tool: a role must name the contract among its factory tools, and a resumed thread must have been started with it
 - `beforeTool` ranges unranged reads; it also gates every call that can write, so a turn sent without it attached waits at the first such call
-- A thread created without any hook (earlier release) refuses the attach and runs on with compacted whole-file reads
-- A refusal is a `FactoryError` thrown by the check or effect; other errors propagate
+- A thread created without `afterStep` gets its hooks attached without it, since whether a session has that hook is fixed for good
+- A refusal is a `FactoryError` thrown by the effect; other errors propagate
 - Runs have no time limit: only a cancel ends one early
 - A run can end with its hand-over missing or refused, so callers must handle both
 
@@ -91,7 +90,6 @@ Facts:
 
 ## Imported by
 
-- [`packages/agent-factory/scripts/compare-ways.ts`](../../scripts/compare-ways.ts.md)
 - [`packages/agent-factory/src/agents/scout-runner.ts`](scout-runner.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
 - [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
@@ -106,18 +104,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`composedPrompt`](#interface-composedPrompt) | constant | ×7 | ×7 |  | `packages/agent-factory/src/agents/role-child.ts:270` |
-| [`withRoleSlot`](#interface-withRoleSlot) | function | ×7 | ×7 | Runs `run` in a reading folder leased for it, released whatever `run` does; null when cancelled while queued. `run`… | `packages/agent-factory/src/agents/role-child.ts:194-209` |
-| [`runRoleChild`](#interface-runRoleChild) | function | ×6 | ×6 | A read-only role child in its reading folder. No time limit: only a cancel (an abort) ends it early. | `packages/agent-factory/src/agents/role-child.ts:217-235` |
-| [`ComposedPrompt`](#interface-ComposedPrompt) | type | ×5 | ×7 | A composed message and its volatile parts, to record with the launch. | `packages/agent-factory/src/agents/role-child.ts:268` |
-| [`RoleRun`](#interface-RoleRun) | interface | ×5 | ×9 | A run's events, how it ended, and what it changed in its slot (put back: paths, or that HEAD moved; empty: nothing).… | `packages/agent-factory/src/agents/role-child.ts:146-153` |
-| [`RoleLaunch`](#interface-RoleLaunch) | interface | ×2 | ×3 | A read-only role child in a reading folder it may read, not change. | `packages/agent-factory/src/agents/role-child.ts:103-139` |
-| [`RoleHandOver`](#interface-RoleHandOver) | type | ×1 | ×1 | What a run hands over. `apply` takes an accepted value once per id and refuses by throwing a `FactoryError`, which the… | `packages/agent-factory/src/agents/role-child.ts:100` |
-| [`RoleSlotRequest`](#interface-RoleSlotRequest) | interface | ×0 | ×0 |  | `packages/agent-factory/src/agents/role-child.ts:170-182` |
+| [`composedPrompt`](#interface-composedPrompt) | constant | ×7 | ×7 |  | `packages/agent-factory/src/agents/role-child.ts:278` |
+| [`withRoleSlot`](#interface-withRoleSlot) | function | ×7 | ×7 | Runs `run` in a reading folder leased for it, released whatever `run` does; null when cancelled while queued. `run`… | `packages/agent-factory/src/agents/role-child.ts:202-217` |
+| [`runRoleChild`](#interface-runRoleChild) | function | ×6 | ×6 | A read-only role child in its reading folder. No time limit: only a cancel (an abort) ends it early. | `packages/agent-factory/src/agents/role-child.ts:225-243` |
+| [`ComposedPrompt`](#interface-ComposedPrompt) | type | ×5 | ×7 | A composed message and its volatile parts, to record with the launch. | `packages/agent-factory/src/agents/role-child.ts:276` |
+| [`RoleRun`](#interface-RoleRun) | interface | ×3 | ×7 | A run's events, how it ended, and what it changed in its slot (put back: paths, or that HEAD moved; empty: nothing).… | `packages/agent-factory/src/agents/role-child.ts:143-150` |
+| [`RoleLaunch`](#interface-RoleLaunch) | interface | ×2 | ×3 | A read-only role child in a reading folder it may read, not change. | `packages/agent-factory/src/agents/role-child.ts:100-136` |
+| [`handedOver`](#interface-handedOver) | function | ×2 | ×2 | What a plan agent's run handed over; throws why there is nothing. | `packages/agent-factory/src/agents/role-child.ts:153-161` |
+| [`RoleHandOver`](#interface-RoleHandOver) | type | ×1 | ×1 | What a run hands over. `apply` takes an accepted value once per id and refuses by throwing a `FactoryError`, which the… | `packages/agent-factory/src/agents/role-child.ts:97` |
+| [`RoleSlotRequest`](#interface-RoleSlotRequest) | interface | ×0 | ×0 |  | `packages/agent-factory/src/agents/role-child.ts:178-190` |
 
 <a id="interface-composedPrompt"></a>
 
-**`composedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:270` · constant · ×7 files · ×7 uses
+**`composedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:278` · constant · ×7 files · ×7 uses
 
 ```ts
 export const composedPrompt
@@ -125,7 +124,7 @@ export const composedPrompt
 
 <a id="interface-withRoleSlot"></a>
 
-**`withRoleSlot`** · `packages/agent-factory/src/agents/role-child.ts:194-209` · function · ×7 files · ×7 uses
+**`withRoleSlot`** · `packages/agent-factory/src/agents/role-child.ts:202-217` · function · ×7 files · ×7 uses
 
 ```ts
 export async function withRoleSlot<T>(request: RoleSlotRequest, run: (slot: PiSlot, folder: string) => Promise<T>): Promise<T | null>
@@ -136,7 +135,7 @@ Runs `run` in a reading folder leased for it, released whatever `run` does; null
 
 <a id="interface-runRoleChild"></a>
 
-**`runRoleChild`** · `packages/agent-factory/src/agents/role-child.ts:217-235` · function · ×6 files · ×6 uses
+**`runRoleChild`** · `packages/agent-factory/src/agents/role-child.ts:225-243` · function · ×6 files · ×6 uses
 
 ```ts
 export async function runRoleChild(role: ReadOnlyRole, input: RoleLaunch): Promise<RoleRun | null>
@@ -149,7 +148,7 @@ A read-only role child in its reading folder. No time limit: only a cancel (an a
 
 <a id="interface-ComposedPrompt"></a>
 
-**`ComposedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:268` · type · ×5 files · ×7 uses
+**`ComposedPrompt`** · `packages/agent-factory/src/agents/role-child.ts:276` · type · ×5 files · ×7 uses
 
 ```ts
 export type ComposedPrompt
@@ -159,7 +158,7 @@ A composed message and its volatile parts, to record with the launch.
 
 <a id="interface-RoleRun"></a>
 
-**`RoleRun`** · `packages/agent-factory/src/agents/role-child.ts:146-153` · interface · ×5 files · ×9 uses
+**`RoleRun`** · `packages/agent-factory/src/agents/role-child.ts:143-150` · interface · ×3 files · ×7 uses
 
 ```ts
 export interface RoleRun
@@ -171,7 +170,7 @@ A run's events, how it ended, and what it changed in its slot (put back: paths, 
 
 <a id="interface-RoleLaunch"></a>
 
-**`RoleLaunch`** · `packages/agent-factory/src/agents/role-child.ts:103-139` · interface · ×2 files · ×3 uses
+**`RoleLaunch`** · `packages/agent-factory/src/agents/role-child.ts:100-136` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface RoleLaunch
@@ -179,21 +178,31 @@ export interface RoleLaunch
 
 A read-only role child in a reading folder it may read, not change.
 
+<a id="interface-handedOver"></a>
+
+**`handedOver`** · `packages/agent-factory/src/agents/role-child.ts:153-161` · function · ×2 files · ×2 uses
+
+```ts
+export function handedOver<T>(role: "architect" | "planner", run: RoleRun | null, contract: AgentContract<T>): T
+```
+
+What a plan agent's run handed over; throws why there is nothing.
+
 <a id="interface-RoleHandOver"></a>
 
-**`RoleHandOver`** · `packages/agent-factory/src/agents/role-child.ts:100` · type · ×1 files · ×1 uses
+**`RoleHandOver`** · `packages/agent-factory/src/agents/role-child.ts:97` · type · ×1 files · ×1 uses
 
 ```ts
 export type RoleHandOver
 ```
 
 What a run hands over. `apply` takes an accepted value once per id and refuses by throwing a `FactoryError`, which the
-thread is told; a dead process's hand-over is read with `readHandOver` before launching again. `check` is the
-receiver's check of a text answer; a call of the contract's tool is checked by the tool.
+thread is told; a dead process's hand-over is read with `readHandOver` before launching again. The
+receiver's check is the tool's (`HAND_OVER_CHECKS`).
 
 <a id="interface-RoleSlotRequest"></a>
 
-**`RoleSlotRequest`** · `packages/agent-factory/src/agents/role-child.ts:170-182` · interface · ×0 files · ×0 uses
+**`RoleSlotRequest`** · `packages/agent-factory/src/agents/role-child.ts:178-190` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface RoleSlotRequest

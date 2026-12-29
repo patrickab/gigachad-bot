@@ -3,16 +3,16 @@
  * - Model calls are those of `metrics.ts` (`modelCall`): totals and peak context count `usage` entries (cache_warm) too;
  *   turns count assistant messages only
  * - Waiting is on another party (a scout, the supervisor), never on the model; a task's session leaves out its questions
- * - Trap: Pi stamps a message with its start and the entry with its end; a thread's transcript has the end only, so its
- *   model call starts at the message before it
- * - Estimates (tool argument and result tokens) are characters / `CHARS_PER_TOKEN` of `agent-contexts.ts`, rounded up
+ * - Trap: Pi stamps a message with its start and the entry with its end, and so does a thread's transcript; an answer no
+ *   model request tells of has its end only, so its model call starts at the message before it
+ * - Estimates (tool argument and result tokens) are those of `estimatedTokens` (`agent-contexts.ts`)
  * - The one home of the file-change tools, of the message tool's names and of what an ask is (`task/output-limits.ts`), of the bash exit rule
  *   (`agents/tool-failures.ts`) and of the probe rule (`stats/insights-errors.ts`, `stats/plan-report.ts`): a probe is counted apart, never as a failed call
  * - Imports at run time only `base/util.ts`, `metrics.ts`, `subagents.ts` and `agent-contexts.ts`, so a runner-loaded module may import it
  */
 import type { CoderTime, SessionFigures, State, ToolUse } from "../answers.ts";
-import { isRecord } from "../base/util.ts";
-import { CHARS_PER_TOKEN } from "./agent-contexts.ts";
+import { contentText, isRecord } from "../base/util.ts";
+import { estimatedTokens } from "./agent-contexts.ts";
 import { callUsage, modelCall, sumAll } from "./metrics.ts";
 import { SPAWN_SUBAGENT_TOOL_NAME } from "./subagents.ts";
 
@@ -61,7 +61,6 @@ export function isProbe(toolName: string, text: string): boolean {
   return isSilentNoMatch || MISSING_PATH_LINE.test(output);
 }
 
-const estimatedTokens = (text: string): number => Math.ceil(text.length / CHARS_PER_TOKEN);
 const count = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) ? value : 0);
 
 function messageOf(entry: Entry, role: string): Entry | null {
@@ -72,12 +71,6 @@ function messageOf(entry: Entry, role: string): Entry | null {
 function toolCalls(assistant: Entry): Entry[] {
   const { content } = assistant;
   return Array.isArray(content) ? content.filter((part): part is Entry => isRecord(part) && part.type === "toolCall") : [];
-}
-
-function resultText(result: Entry): string {
-  const { content } = result;
-  if (!Array.isArray(content)) return "";
-  return content.map((part) => (isRecord(part) && part.type === "text" && typeof part.text === "string" ? part.text : "")).join("\n");
 }
 
 function toolUse(tools: Record<string, ToolUse>, name: string): ToolUse {
@@ -241,7 +234,7 @@ function addAssistantMessage(figures: SessionFigures, assistant: Entry): void {
 
 function addToolResult(figures: SessionFigures, result: Entry): void {
   const toolName = String(result.toolName);
-  const text = resultText(result);
+  const text = contentText(result.content);
   toolUse(figures.tools, toolName).inTokens += estimatedTokens(text);
   if (result.isError !== true) return;
   if (isProbe(toolName, text)) figures.probes = (figures.probes ?? 0) + 1;

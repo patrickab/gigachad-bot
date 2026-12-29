@@ -3,7 +3,7 @@
  * already, what its agent is answered, and which findings are outdated.
  */
 import { posix } from "node:path";
-import { MemoryStoreError, type Change } from "../plugin-kit.ts";
+import type { Change } from "../plugin-kit.ts";
 import { evidencePlace, FINDING_RECORD, repetitionKey, type Finding, type Sighting } from "./records.ts";
 import { IMPACTS, type Evidence, type FindingReport } from "./report-tool.ts";
 
@@ -29,18 +29,6 @@ export type ReportOutcome =
   | { kind: "counted"; finding: Finding }
   /** It repeats a dismissed or not-real finding, which stays closed. */
   | { kind: "dismissed"; finding: Finding; reason: string };
-
-export interface ImportedFinding extends FindingReport {
-  /** The id of the source record. */
-  imported_from: string;
-  date: string;
-  session: string;
-  chat: string;
-  task: string;
-  wave: string;
-  plan: string;
-  by: string;
-}
 
 export interface CategoryNumbers {
   reported: number;
@@ -96,22 +84,6 @@ export function reportAnswer(outcome: ReportOutcome): string {
   if (outcome.samePlace.length === 0) return stored;
   const samePlaceLines = outcome.samePlace.map((finding) => `- ${finding.id}: ${finding.title}`);
   return [stored, "Open findings on the same file or command:", ...samePlaceLines].join("\n");
-}
-
-/** Those of `imports` whose source record is neither among `findings` nor earlier in `imports`. */
-export function newImports(imports: readonly ImportedFinding[], findings: readonly Finding[]): ImportedFinding[] {
-  const withoutSource = imports.find(({ imported_from }) => imported_from.trim() === "");
-  if (withoutSource) throw new MemoryStoreError("invalid", `the import "${withoutSource.title}" needs imported_from, the id of its source record`);
-  const heldSourceIds = new Set(findings.map((finding) => finding.imported_from));
-  return imports.filter(({ imported_from }) => {
-    const isNew = !heldSourceIds.has(imported_from);
-    heldSourceIds.add(imported_from);
-    return isNew;
-  });
-}
-
-export function importChange(imported: ImportedFinding): FindingChange {
-  return { op: "add", data: { ...firstReport(imported, imported, imported.date), imported_from: imported.imported_from } };
 }
 
 /** The numbers of each category; findings of status `duplicate` count nowhere. */

@@ -20,7 +20,8 @@ export type Role = {
   readonly name: string;
   /** Absolute path of the role file. */
   readonly path: string;
-  readonly defaults: { harness: HarnessId; model: ModelId; thinking?: ThinkingLevel };
+  /** What a run without settings of its own uses; a run that finds no harness or model in either rejects. */
+  readonly defaults: { harness?: HarnessId; model?: ModelId; thinking?: ThinkingLevel };
   /** Whether a thread of this role should get a workspace of its own. */
   readonly worktree?: boolean;
   /** Category name to sentence. No run applies them. */
@@ -45,6 +46,9 @@ export type Role = {
   readonly hide?: PlaceHide;
 };
 
+/** What a run needs of a tool server: its grants. */
+export type GrantingToolServer = Pick<ToolServer, "name" | "issue">;
+
 export type RoleRunInput = {
   workspace: string;
   task: string;
@@ -55,7 +59,7 @@ export type RoleRunInput = {
   /** `hidden` keeps the session out of the user's own ones. */
   visibility?: SessionVisibility;
   /** The running tool servers; each one that `serverTools` of the role names must be among them. */
-  toolServers?: readonly ToolServer[];
+  toolServers?: readonly GrantingToolServer[];
   hooks?: RunHooks;
   /** The last word on the definition, which holds the access to the tool servers already. */
   adaptAgent?: (agent: AgentDefinition) => AgentDefinition;

@@ -55,10 +55,9 @@ Facts:
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
-- [`packages/agent-factory/src/notify/older-plan-messages.ts`](../notify/older-plan-messages.ts.md)
+- [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/notify/supervisor-inbox.ts`](../notify/supervisor-inbox.ts.md)
 - [`packages/agent-factory/src/wave/coder-delivery.ts`](../wave/coder-delivery.ts.md)
-- [`packages/agent-factory/src/wave/older-messages.ts`](../wave/older-messages.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](../wave/wave-store.ts.md)
 
 ## Imported by
@@ -69,29 +68,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`KeyedWake`](#interface-KeyedWake) | type | ×1 | ×1 | `key`: given for a pool message only. A repeated wake with the key of an earlier one adds nothing to the session. | `packages/agent-factory/src/actions/thread-supervisors.ts:59` |
-| [`MessageReactions`](#interface-MessageReactions) | interface | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:77-81` |
-| [`startEngineSessionDelivery`](#interface-startEngineSessionDelivery) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:257-297` |
-| [`startMessageReactions`](#interface-startMessageReactions) | function | ×1 | ×1 | `stop` waits for a running look. | `packages/agent-factory/src/actions/thread-supervisors.ts:199-255` |
-| [`startThreadSupervisors`](#interface-startThreadSupervisors) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:185-193` |
-| [`wakeOrigin`](#interface-wakeOrigin) | constant | ×1 | ×1 | What the tool server's process adds to a wake it gives the engine itself. | `packages/agent-factory/src/actions/thread-supervisors.ts:84` |
-| [`EngineSessionDeliveryOptions`](#interface-EngineSessionDeliveryOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:66-69` |
-| [`MessageReactionsOptions`](#interface-MessageReactionsOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:71-75` |
-| [`ThreadSupervisorsOptions`](#interface-ThreadSupervisorsOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:61-64` |
-
-<a id="interface-KeyedWake"></a>
-
-**`KeyedWake`** · `packages/agent-factory/src/actions/thread-supervisors.ts:59` · type · ×1 files · ×1 uses
-
-```ts
-export type KeyedWake
-```
-
-`key`: given for a pool message only. A repeated wake with the key of an earlier one adds nothing to the session.
+| [`MessageReactions`](#interface-MessageReactions) | interface | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:72-76` |
+| [`startEngineSessionDelivery`](#interface-startEngineSessionDelivery) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:253-292` |
+| [`startMessageReactions`](#interface-startMessageReactions) | function | ×1 | ×1 | `stop` waits for a running look. | `packages/agent-factory/src/actions/thread-supervisors.ts:200-251` |
+| [`startThreadSupervisors`](#interface-startThreadSupervisors) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:186-194` |
+| [`EngineSessionDeliveryOptions`](#interface-EngineSessionDeliveryOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:61-64` |
+| [`MessageReactionsOptions`](#interface-MessageReactionsOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:66-70` |
+| [`ThreadSupervisorsOptions`](#interface-ThreadSupervisorsOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:55-59` |
 
 <a id="interface-MessageReactions"></a>
 
-**`MessageReactions`** · `packages/agent-factory/src/actions/thread-supervisors.ts:77-81` · interface · ×1 files · ×1 uses
+**`MessageReactions`** · `packages/agent-factory/src/actions/thread-supervisors.ts:72-76` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface MessageReactions
@@ -99,7 +86,7 @@ export interface MessageReactions
 
 <a id="interface-startEngineSessionDelivery"></a>
 
-**`startEngineSessionDelivery`** · `packages/agent-factory/src/actions/thread-supervisors.ts:257-297` · function · ×1 files · ×1 uses
+**`startEngineSessionDelivery`** · `packages/agent-factory/src/actions/thread-supervisors.ts:253-292` · function · ×1 files · ×1 uses
 
 ```ts
 export function startEngineSessionDelivery({ engine, onError }: EngineSessionDeliveryOptions): { stop(): Promise<void> }
@@ -107,7 +94,7 @@ export function startEngineSessionDelivery({ engine, onError }: EngineSessionDel
 
 <a id="interface-startMessageReactions"></a>
 
-**`startMessageReactions`** · `packages/agent-factory/src/actions/thread-supervisors.ts:199-255` · function · ×1 files · ×1 uses
+**`startMessageReactions`** · `packages/agent-factory/src/actions/thread-supervisors.ts:200-251` · function · ×1 files · ×1 uses
 
 ```ts
 export function startMessageReactions({ onError, graceMs = MESSAGE_GRACE_MS }: MessageReactionsOptions): MessageReactions
@@ -117,25 +104,15 @@ export function startMessageReactions({ onError, graceMs = MESSAGE_GRACE_MS }: M
 
 <a id="interface-startThreadSupervisors"></a>
 
-**`startThreadSupervisors`** · `packages/agent-factory/src/actions/thread-supervisors.ts:185-193` · function · ×1 files · ×1 uses
+**`startThreadSupervisors`** · `packages/agent-factory/src/actions/thread-supervisors.ts:186-194` · function · ×1 files · ×1 uses
 
 ```ts
 export function startThreadSupervisors({ wake, onError }: ThreadSupervisorsOptions): { stop(): Promise<void> }
 ```
 
-<a id="interface-wakeOrigin"></a>
-
-**`wakeOrigin`** · `packages/agent-factory/src/actions/thread-supervisors.ts:84` · constant · ×1 files · ×1 uses
-
-```ts
-export const wakeOrigin
-```
-
-What the tool server's process adds to a wake it gives the engine itself.
-
 <a id="interface-EngineSessionDeliveryOptions"></a>
 
-**`EngineSessionDeliveryOptions`** · `packages/agent-factory/src/actions/thread-supervisors.ts:66-69` · interface · ×0 files · ×0 uses
+**`EngineSessionDeliveryOptions`** · `packages/agent-factory/src/actions/thread-supervisors.ts:61-64` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface EngineSessionDeliveryOptions
@@ -143,7 +120,7 @@ export interface EngineSessionDeliveryOptions
 
 <a id="interface-MessageReactionsOptions"></a>
 
-**`MessageReactionsOptions`** · `packages/agent-factory/src/actions/thread-supervisors.ts:71-75` · interface · ×0 files · ×0 uses
+**`MessageReactionsOptions`** · `packages/agent-factory/src/actions/thread-supervisors.ts:66-70` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface MessageReactionsOptions
@@ -151,7 +128,7 @@ export interface MessageReactionsOptions
 
 <a id="interface-ThreadSupervisorsOptions"></a>
 
-**`ThreadSupervisorsOptions`** · `packages/agent-factory/src/actions/thread-supervisors.ts:61-64` · interface · ×0 files · ×0 uses
+**`ThreadSupervisorsOptions`** · `packages/agent-factory/src/actions/thread-supervisors.ts:55-59` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadSupervisorsOptions

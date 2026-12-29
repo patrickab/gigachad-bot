@@ -10,8 +10,7 @@
  * - `from` and `to` bound the `machine` section alone; the shell reads the machine samples of exactly that window
  * - Dollars and ms, unrounded; null means unknown, never 0
  */
-import { ANSWER_VERSIONS, type AgentRun, type AgentType, type FiveNumbers, type InputTokens, type InsightLane, type InsightOutlier, type Insights, type InsightTask, type OutputTokens, type RoleInsight, type TrendPoint, type WaveReview, type WaveTable, type WaveTableRow } from "../answers.ts";
-import { CHARS_PER_TOKEN } from "../agents/agent-contexts.ts";
+import { ANSWER_VERSIONS, type AgentRun, type FiveNumbers, type InputTokens, type InsightLane, type InsightOutlier, type Insights, type InsightTask, type OutputTokens, type RoleInsight, type TrendPoint, type WaveReview, type WaveTable, type WaveTableRow } from "../answers.ts";
 import { cost, fiveNumbers, known, sumKnown, type TaskFact } from "../agents/metrics.ts";
 import { sumFigures } from "../agents/session-figures.ts";
 import { readRunFacts, type RunFacts, type TimeWindow } from "../base/run-facts.ts";
@@ -19,13 +18,13 @@ import { FactoryError } from "../base/util.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { waveFinal, type EndedFold, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
 import { findWave, listWaves } from "../wave/wave-store.ts";
-import { computeWaveTable } from "../wave/wave-table.ts";
+import { computeWaveTable, ESTIMATED } from "../wave/wave-table.ts";
 import { lookWave, type WaveLook } from "../wave/wave-views.ts";
 import { comparisonOf, measuresOf } from "./insights-comparison.ts";
 import { errorsOf, failuresOf, probesOf } from "./insights-errors.ts";
 import { handOversOf } from "./insights-hand-overs.ts";
 import { machineInsightOf } from "./insights-machine.ts";
-import { contextOf, folderWaitsOf, overheadOf, parallelismOf, toolInputOf, waitingOf } from "./insights-roles.ts";
+import { cacheShare, contextOf, folderWaitsOf, outlierThreshold, overheadOf, parallelismOf, perRole, scopedRows, toolInputOf, waitingOf, type ScopedRow } from "./insights-roles.ts";
 import { runtimeOf } from "./insights-runtime.ts";
 import { roundsOf, specificationsOf } from "./insights-specs.ts";
 import { restsOf, standstillsOf, type WaveRests } from "./insights-standstills.ts";
@@ -33,9 +32,6 @@ import { summaryOf } from "./insights-summary.ts";
 import { taskTimesOf } from "./insights-task-times.ts";
 import { readToolFailures, type ToolFailure } from "../agents/tool-failures.ts";
 
-/** The same note as a wave table's, for a scope without a table. */
-const ESTIMATED = `Estimated: tool argument and result tokens (tool_*_out_tokens, tool_*_in_tokens, output toolArguments and text) are characters divided by ${CHARS_PER_TOKEN}.`;
-const OUTLIER_IQR_FACTOR = 1.5;
 const ALL_WAVES_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
 const NO_INPUT: InputTokens = { total: 0, cacheRead: 0, cacheWrite: 0, uncached: 0 };
 const NO_OUTPUT: OutputTokens = { total: 0, reasoning: 0, toolArguments: 0, text: 0 };
@@ -71,8 +67,6 @@ export type PlanLanding = { plan: string; landedAt: string };
  */
 export type InsightsInput = { at: string; facts: RunFacts; window: TimeWindow; failures: readonly ToolFailure[] | null } & ({ scope: "all"; waves: readonly InsightWave[]; landings: readonly PlanLanding[]; split?: string } | { scope: "wave"; wave: InsightWave });
 
-/** A table row with the wave it belongs to. */
-type ScopedRow = { row: WaveTableRow; wave: string; tag: string };
 /** A wave's tasks that left `pending`, and which of them are done. */
 type WaveTasks = { wave: InsightWave; tasks: InsightTask[]; done: InsightTask[] };
 
@@ -81,7 +75,7 @@ export function insightsOf(input: InsightsInput): Insights {
   const { at, facts } = input;
   const waves = input.scope === "wave" ? [input.wave] : input.waves;
   const covered = new Set(facts.coveredWaves);
-  const rows = waves.flatMap(scopedRows);
+  const rows = scopedRows(waves);
   const waveTasks = waves.map(tasksOf);
   const tasks = waveTasks.flatMap((part) => part.tasks);
   const taskTimes = taskTimesOf(tasks, waves, facts);
@@ -95,7 +89,7 @@ export function insightsOf(input: InsightsInput): Insights {
     estimated: waves[0]?.table.estimated ?? ESTIMATED,
     totals: { cost: rowsCost(rows), wallMs: sumKnown(waves.map((wave) => wallMs(wave, at))), tasks: tasks.length, cacheShare: cacheShare(rows) },
     tasks,
-    roles: rolesOf(rows),
+    roles: perRole(rows, (_role, roleRows) => roleInsight(roleRows)),
     taskBox: { durationMs: fiveNumbers(known(tasks.map((task) => task.durationMs))), cost: fiveNumbers(known(tasks.map((task) => task.cost))) },
     lanes: input.scope === "wave" ? lanesOf(input.wave) : null,
     trend: input.scope === "all" ? trendOf(waveTasks, input.landings) : null,
@@ -219,10 +213,6 @@ async function landingsOf(waves: readonly InsightWave[]): Promise<PlanLanding[]>
   return states.flatMap((state) => (state?.landed ? [{ plan: state.plan, landedAt: state.landed.at }] : []));
 }
 
-function scopedRows(wave: InsightWave): ScopedRow[] {
-  return wave.table.rows.map((row) => ({ row, wave: wave.id, tag: wave.tag }));
-}
-
 function wallMs(wave: InsightWave, now: string): number {
   return Date.parse(wave.ended ?? now) - Date.parse(wave.began);
 }
@@ -243,20 +233,6 @@ function taskInsight(wave: InsightWave, task: InsightWave["tasks"][number]): Ins
 
 function rowsCost(rows: readonly ScopedRow[]): number | null {
   return sumKnown(rows.map(({ row }) => row.cost));
-}
-
-/** Cache reads over every input token of the rows; null without input tokens. */
-function cacheShare(rows: readonly ScopedRow[]): number | null {
-  const inputs = rows.flatMap(({ row }) => (row.figures === null ? [] : [row.figures.input]));
-  const cacheRead = inputs.reduce((sum, input) => sum + input.cacheRead, 0);
-  const allInput = inputs.reduce((sum, input) => sum + input.uncached + input.cacheRead + input.cacheWrite, 0);
-  return allInput === 0 ? null : cacheRead / allInput;
-}
-
-/** Per role, in the order of its first row. */
-function rolesOf(rows: readonly ScopedRow[]): Partial<Record<AgentType, RoleInsight>> {
-  const roles = [...new Set(rows.map(({ row }) => row.role))];
-  return Object.fromEntries(roles.map((role) => [role, roleInsight(rows.filter(({ row }) => row.role === role))]));
 }
 
 function roleInsight(rows: readonly ScopedRow[]): RoleInsight {
@@ -285,7 +261,7 @@ function roleInsight(rows: readonly ScopedRow[]): RoleInsight {
 /** The rows whose value is strictly above the box's Q3 + 1.5 × IQR. */
 function outliersOf(rows: readonly ScopedRow[], metric: InsightOutlier["metric"], metricOf: (row: WaveTableRow) => number | null, box: FiveNumbers | null): InsightOutlier[] {
   if (box === null) return [];
-  const threshold = box.q3 + OUTLIER_IQR_FACTOR * (box.q3 - box.q1);
+  const threshold = outlierThreshold(box);
   return rows.flatMap(({ row, wave, tag }) => {
     const value = metricOf(row);
     const isOutlier = value !== null && value > threshold;
@@ -309,7 +285,7 @@ function trendOf(waveTasks: readonly WaveTasks[], landings: readonly PlanLanding
   const inLandingOrder = landings.toSorted((first, second) => first.landedAt.localeCompare(second.landedAt));
   return inLandingOrder.map(({ plan, landedAt }) => {
     const planParts = waveTasks.filter((part) => part.wave.plan === plan);
-    const rows = planParts.flatMap((part) => scopedRows(part.wave));
+    const rows = scopedRows(planParts.map((part) => part.wave));
     const done = planParts.flatMap((part) => part.done);
     const perTask = (total: number | null) => (done.length === 0 || total === null ? null : total / done.length);
     return {

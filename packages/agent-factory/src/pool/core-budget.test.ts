@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, setSystemTime, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { open } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -13,7 +13,7 @@ import { isUserManagerReachable, userRuntimeDirectory } from "../base/control-gr
 import { procStart } from "../base/lock.ts";
 import { readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { REAL_SYSTEMD_PATH, until } from "../base/base-test-kit.ts";
-import { type CoreClaim, claimsToStart, type CoreRequest, isWaitingForCores, lookCores, type MachineBudget, overtakingLimitMs, runBooked, runBookedAttached } from "./core-budget.ts";
+import { type CoreClaim, claimsToStart, type CoreRequest, isWaitingForCores, type MachineBudget, overtakingLimitMs, runBooked, runBookedAttached } from "./core-budget.ts";
 
 const hasUserManager = Bun.which("systemd-run", { PATH: REAL_SYSTEMD_PATH }) !== null && (await isUserManagerReachable(userRuntimeDirectory({})));
 
@@ -248,7 +248,12 @@ describe("the bookings of a factory home", () => {
 
   const budgetDir = () => join(agentDir, "factory", "core-budget");
   const bookingIds = () => readdirSync(join(budgetDir(), "bookings")).map((name) => name.replace(".json", ""));
-  const heldCores = async () => (await lookCores()).held.map(({ cores }) => cores);
+  /** The bookings as their files show them now; `gotAt` is null while one waits. */
+  const bookings = () =>
+    bookingIds().map((id) => JSON.parse(readFileSync(join(budgetDir(), "bookings", `${id}.json`), "utf8")) as CoreRequest & { cores: number; pid: number; parentPid: number; gotAt: string | null });
+  const heldBookings = () => bookings().filter(({ gotAt }) => gotAt !== null);
+  const waitingBookings = () => bookings().filter(({ gotAt }) => gotAt === null);
+  const heldCores = () => heldBookings().map(({ cores }) => cores);
 
   /** Another live process, whose bookings the test writes: it never looks at the budget itself. */
   async function startOtherProcess() {
@@ -357,7 +362,7 @@ describe("the bookings of a factory home", () => {
     expect(booking).not.toBeNull();
     expect(waitedMs(booking!)).toBeLessThan(1000);
     expect(bookingIds()).toEqual(["older"]);
-    expect((await lookCores()).held).toEqual([]);
+    expect(heldBookings()).toEqual([]);
     await olderRelease.end();
   });
 
@@ -368,11 +373,11 @@ describe("the bookings of a factory home", () => {
     other.wait("too big", 2, "2026-01-01T00:02:00.000Z", { takesGrants: true });
     let isStopped = false;
     const own = bookProbe(["true"], { stop: () => isStopped });
-    await until(async () => (await heldCores()).length > 1);
+    await until(() => heldCores().length > 1);
     isStopped = true;
     expect((await own).killed).toBe(true);
-    expect((await heldCores()).sort()).toEqual([1, 2]);
-    expect((await lookCores()).waiting).toHaveLength(1);
+    expect(heldCores().sort()).toEqual([1, 2]);
+    expect(waitingBookings()).toHaveLength(1);
     await other.end();
   });
 
@@ -387,7 +392,7 @@ describe("the bookings of a factory home", () => {
     const next = bookProbe(["true"], {
       onBooked: ({ gotAt }) => (bookedAtMs = Date.parse(gotAt)),
       exec: async () => {
-        coresWhileRunning = await heldCores();
+        coresWhileRunning = heldCores();
         return { exitCode: 0, killed: false, timedOut: false, durationMs: 0, stdout: "", stdoutTruncated: false, output: "" };
       },
     });
@@ -473,19 +478,15 @@ describe("the bookings of a factory home", () => {
     expect(bookings).toEqual([{ cores: 4, askedAt: expect.any(String), gotAt: expect.any(String) }]);
     const { commands } = await readRunFacts("all");
     expect(commands.map(({ use, booking }) => ({ use, booking }))).toEqual([{ use: "probe", booking: bookings[0] }]);
-    expect((await lookCores()).held).toEqual([]);
+    expect(heldBookings()).toEqual([]);
   });
 
   test("a waiter shows by its pid and its parent's, and runs once the cores are free", async () => {
     const holder = await holdProbe();
     const waiter = bookProbe(["sh", "-c", "exit 3"]);
-    await until(async () => (await lookCores()).waiting.length > 0);
-    expect(await lookCores()).toEqual({
-      cores: 4,
-      reserved: 0,
-      held: [{ ...REQUEST, cores: 4, pid: process.pid, since: expect.any(String) }],
-      waiting: [{ ...REQUEST, pid: process.pid, parentPid: process.ppid, since: expect.any(String) }],
-    });
+    await until(() => isWaitingForCores([process.pid]));
+    expect(heldBookings()).toMatchObject([{ ...REQUEST, cores: 4, pid: process.pid }]);
+    expect(waitingBookings()).toMatchObject([{ ...REQUEST, pid: process.pid, parentPid: process.ppid }]);
     expect(await Promise.all([[process.pid], [process.ppid], [1], []].map(isWaitingForCores))).toEqual([true, true, false, false]);
     await holder.release();
     expect((await waiter).exitCode).toBe(3);
@@ -501,7 +502,7 @@ describe("the bookings of a factory home", () => {
     isStopped = true;
     expect(await waiter).toMatchObject({ exitCode: null, killed: true });
     expect(hasRun).toBe(false);
-    expect((await lookCores()).waiting).toEqual([]);
+    expect(waitingBookings()).toEqual([]);
     await holder.release();
   });
 
@@ -509,7 +510,7 @@ describe("the bookings of a factory home", () => {
     // The command ends with the process that booked it, so the test leaves none behind.
     const holder = startScript(`await budget.runBooked(["tail", "--pid=" + process.pid, "-f", "/dev/null"], ${JSON.stringify(REQUEST)}, { cwd: ".", onBooked: () => console.log("booked") });`);
     await holder.stdout.getReader().read();
-    expect((await lookCores()).held.map(({ pid }) => pid)).toEqual([holder.pid]);
+    expect(heldBookings().map(({ pid }) => pid)).toEqual([holder.pid]);
     holder.kill("SIGKILL");
     await holder.exited;
     expect((await bookProbe(["true"])).exitCode).toBe(0);

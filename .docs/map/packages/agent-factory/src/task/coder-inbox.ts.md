@@ -12,7 +12,6 @@ Consumes:
 Provides:
 - Every waiting message once and oldest first, to a running task or to one at rest that a message takes up
 - The coder's oldest open question to its partner without a default, or none
-- The takeover of messages, questions and notes in the form of older releases
 - A distinct error for pools that cannot be reached, never an empty answer
 - The recorded waiting time of a wave's coder once its question is answered
 
@@ -29,7 +28,7 @@ Facts:
 - When the opening of a run fails, the fresh messages get their log entry without a delivery: otherwise the same opening would be repeated for ever. They go with the next run
 - The conversation is read only when a waiting message has its log entry already
 - A message that the owner or the supervisor wrote through the partner's address gets a line above it that says so
-- A removed wave has no pool: nothing is fetched and older messages are dropped
+- A removed wave has no pool: nothing is fetched
 - A lone task's waiting time is not recorded, as such spans are figures of a wave
 
 ## Directory
@@ -38,17 +37,14 @@ Facts:
 
 ## Imports
 
-- [`packages/agent-factory/src/agents/agent-contexts.ts`](../agents/agent-contexts.ts.md)
 - [`packages/agent-factory/src/agents/message-client.ts`](../agents/message-client.ts.md)
 - [`packages/agent-factory/src/agents/message-host.ts`](../agents/message-host.ts.md)
 - [`packages/agent-factory/src/agents/messages.ts`](../agents/messages.ts.md)
-- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](../base/run-facts.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/task/coder-messages.ts`](coder-messages.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](state.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](tasks.ts.md)
-- [`packages/agent-factory/src/task/tool-outbox.ts`](tool-outbox.ts.md)
 
 ## Imported by
 
@@ -59,15 +55,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CoderHost`](#interface-CoderHost) | interface | ×2 | ×2 | What the inbox needs of the process that runs the coder. | `packages/agent-factory/src/task/coder-inbox.ts:46-60` |
-| [`openCoderInbox`](#interface-openCoderInbox) | function | ×2 | ×2 | `unsent`: texts of earlier messages the host has taken back from its engine and sends again itself. | `packages/agent-factory/src/task/coder-inbox.ts:77-151` |
-| [`recordAnswerWait`](#interface-recordAnswerWait) | function | ×2 | ×2 | Records how long a wave's task waited for the answer that ends its pause now; spans are a wave's figures, a lone task… | `packages/agent-factory/src/task/coder-inbox.ts:162-165` |
-| [`CoderInbox`](#interface-CoderInbox) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/coder-inbox.ts:62-74` |
-| [`PoolsUnreachableError`](#interface-PoolsUnreachableError) | class | ×1 | ×1 |  | `packages/agent-factory/src/task/coder-inbox.ts:29-33` |
+| [`CoderHost`](#interface-CoderHost) | interface | ×2 | ×2 | What the inbox needs of the process that runs the coder. | `packages/agent-factory/src/task/coder-inbox.ts:49-63` |
+| [`openCoderInbox`](#interface-openCoderInbox) | function | ×2 | ×2 | `unsent`: texts of earlier messages the host has taken back from its engine and sends again itself. | `packages/agent-factory/src/task/coder-inbox.ts:76-142` |
+| [`recordAnswerWait`](#interface-recordAnswerWait) | function | ×2 | ×2 | Records how long a wave's task waited for the answer that ends its pause now; spans are a wave's figures, a lone task… | `packages/agent-factory/src/task/coder-inbox.ts:153-156` |
+| [`CoderInbox`](#interface-CoderInbox) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/coder-inbox.ts:65-73` |
+| [`PoolsUnreachableError`](#interface-PoolsUnreachableError) | class | ×1 | ×1 |  | `packages/agent-factory/src/task/coder-inbox.ts:26-30` |
 
 <a id="interface-CoderHost"></a>
 
-**`CoderHost`** · `packages/agent-factory/src/task/coder-inbox.ts:46-60` · interface · ×2 files · ×2 uses
+**`CoderHost`** · `packages/agent-factory/src/task/coder-inbox.ts:49-63` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface CoderHost
@@ -77,7 +73,7 @@ What the inbox needs of the process that runs the coder.
 
 <a id="interface-openCoderInbox"></a>
 
-**`openCoderInbox`** · `packages/agent-factory/src/task/coder-inbox.ts:77-151` · function · ×2 files · ×2 uses
+**`openCoderInbox`** · `packages/agent-factory/src/task/coder-inbox.ts:76-142` · function · ×2 files · ×2 uses
 
 ```ts
 export function openCoderInbox(host: CoderHost, unsent: readonly string[] = []): CoderInbox
@@ -87,7 +83,7 @@ export function openCoderInbox(host: CoderHost, unsent: readonly string[] = []):
 
 <a id="interface-recordAnswerWait"></a>
 
-**`recordAnswerWait`** · `packages/agent-factory/src/task/coder-inbox.ts:162-165` · function · ×2 files · ×2 uses
+**`recordAnswerWait`** · `packages/agent-factory/src/task/coder-inbox.ts:153-156` · function · ×2 files · ×2 uses
 
 ```ts
 export async function recordAnswerWait(task: Pick<TaskRecord, "id" | "wave" | "role">, askedAt: string): Promise<void>
@@ -97,7 +93,7 @@ Records how long a wave's task waited for the answer that ends its pause now; sp
 
 <a id="interface-CoderInbox"></a>
 
-**`CoderInbox`** · `packages/agent-factory/src/task/coder-inbox.ts:62-74` · interface · ×1 files · ×1 uses
+**`CoderInbox`** · `packages/agent-factory/src/task/coder-inbox.ts:65-73` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface CoderInbox
@@ -105,7 +101,7 @@ export interface CoderInbox
 
 <a id="interface-PoolsUnreachableError"></a>
 
-**`PoolsUnreachableError`** · `packages/agent-factory/src/task/coder-inbox.ts:29-33` · class · ×1 files · ×1 uses
+**`PoolsUnreachableError`** · `packages/agent-factory/src/task/coder-inbox.ts:26-30` · class · ×1 files · ×1 uses
 
 ```ts
 export class PoolsUnreachableError extends FactoryError

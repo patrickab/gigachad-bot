@@ -18,7 +18,7 @@ Consumes:
 - A `types` script and the `workspace:` dependencies in each package's package.json
 
 Provides:
-- Exit 0 passed, 1 a step failed, 75 broken environment (last line: the reason), which the factory does not hand to the coder
+- Exit 0 passed or no step reaches the change, 1 a step failed, 2 refused arguments, 75 broken environment (last line: the reason), which the factory does not hand to the coder
 - At most one booking of cores per run, taken before its first step
 - `--with-changed-desktop`: in one run every step but desktop in full, then the desktop build when `--changed desktop` would select it
 - `rerun:` lines and, when every failure was settled, the `gate-reruns:` trailer as the very last line, read by packages/agent-factory/src/task/gates.ts
@@ -31,6 +31,7 @@ Invariants:
 - Steps see only the variables passed through `env -i`; one a step needs must be added to that list
 - The owner process runs in a session of its own and without TMPDIR, else a kill of the run or another run's clean-up takes it
 - A step whose tests start reading files outside its paths needs a line in `set_reached_steps`, else --changed and --reuse skip it wrongly; a frontend test that reads a file outside `src/frontend` without importing it also needs it in the pattern that sets `frontend_all`, else `vitest --changed` skips the test
+- A file outside a TypeScript project's folder that the project compiles against must be in the pattern that adds that project to `type_projects`, else --changed skips its type check
 - A new global that the selection sets and a step reads must be added to the `declare -p` list in `run_booked_steps`
 - A new way for a test step to fail without a rerun must call `note_failure_not_rerun`, and a named test that ends without a result `note_broke_off`
 - A line import-linter prints for a problem must match the types pattern of `summary`
@@ -38,23 +39,24 @@ Invariants:
 
 State:
 - A temp folder gates.<random> per run
-- check-passed (7 days, for --reuse), check-failed (stored failures of named tests, 7 days) and check-logs in the shared git directory
+- check-passed (for --reuse) and check-failed (stored failures of named tests), both kept 8 days (`find -mtime +7`), and check-logs, all in the shared git directory
 - The installed lockfile's hash inside a worktree's node_modules
 - A Cargo target directory desktop-target in the shared git directory
 
 Facts:
-- In a large run (a suite running more than half its test files) python and packages start after the frontend and the suites share the booked workers; the desktop build always comes last, as it rewrites next-env.d.ts and .next/types
+- In a large run (the python, frontend or agent-factory suite running more than half its test files, a step --reuse skips not counted) python and packages start after the frontend and the suites share the booked workers; the desktop build always comes last, as it rewrites next-env.d.ts and .next/types
 - With --with-changed-desktop the change only decides about desktop: the other steps and their --reuse keys are those of a full run
 - With --with-changed-desktop the build starts only when every other step passed, a reused pass included; else the run prints that desktop was not built and records no pass of it
 - --with-changed-desktop with a step or test name, --changed or --affected is refused with exit 2
+- A missing .venv ends the run with 1, not 75
 - Steps still running after 1800 s end the run with 75, keeping the logs; the desktop build of --with-changed-desktop gets a limit of its own, counted from its start
 - Outside a named run, failed pytest tests and failed vitest and bun test files run once more alone; a pass then passes the step with a `flaky:` line
-- memory-store's bun tests run on at most three workers with --no-isolate
+- Outside a named run, memory-store's bun tests run on at most three workers with --no-isolate
 - Bun suites get 60 s per test here instead of bun's 5 s; a setDefaultTimeout or a test's own limit wins, unless --timeout is given
 - Without Docker or the postgres image the database tests skip and the step passes with `skipped:` lines; a container that does not come up is 75
-- Without a merge base, --changed and --affected run every step including desktop (--with-changed-desktop adds desktop too), although the header comment excludes desktop
+- Without a merge base, --changed and --affected narrow nothing: the named steps run in full, or all of them, desktop included (--with-changed-desktop adds desktop too)
 - Lint checks Python files changed against origin/master, and only against HEAD when there is no such merge base
-- --affected leaves out lint; with FACTORY_OWN_TESTS=1 only the changed test files run, plus the generated-file comparisons and tests/test_package_manifests.py the changed paths call for
+- With a merge base, --affected leaves out lint; with FACTORY_OWN_TESTS=1 only the changed test files run, plus the generated-file comparisons and tests/test_package_manifests.py the changed paths call for
 - With --changed or --affected, a suite of a package, genai-host or the frontend whose bun or vitest configuration loads a changed file before its tests runs in full; changed .py and .md files are not asked about
 - When the import graph cannot tell those test setups, every suite of packages/, genai-host and the frontend runs in full
 - A suite selected this way never adds a step the caller's named steps leave out
@@ -69,6 +71,7 @@ Facts:
 - A change of a src/frontend/lib/__tests__/*Cases.json file or of features/chat/__tests__/attachedFilesCases.json, cases the frontend's and the Python tests share, reaches python besides lint, types and frontend
 - A change of src/frontend/components/content/HtmlFrame.tsx also reaches python, whose test compares its content policy with the widget page's
 - A change of src/c4/layout.ts also reaches the frontend, whose test compares its frame sizes with the diagram service's
+- With --changed, a change of src/c4/wire.ts or layout.ts or below packages/harness-bridge type-checks the frontend project too, which compiles against them
 - With --changed, a change under genai-host, pi-extensions or packages, or of a .ts or .json file below perf/ or agents/, type-checks both the genai-host and the pi-extensions projects
 - --affected does not narrow the TypeScript projects and packages that types checks, unless the change reaches no step beside ty's baseline
 - The map explorer's page/zoom.ts and visualize/styles.css also reach the frontend, whose tests compare them with the web app's: a change of styles.css runs every frontend test with --changed, and one of zoom.ts type-checks the frontend

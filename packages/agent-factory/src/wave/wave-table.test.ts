@@ -1,15 +1,23 @@
 /** A final wave's kept table (`wave-table.ts`, `wave-kept.ts`): its rows and role figures, and that it outlives the session files. */
 import { expect } from "bun:test";
-import { rmSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import type { HarnessId, ModelId } from "harness-bridge";
+import { fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
+import { recordSessionThread } from "../agents/agent-runs.ts";
+import { fakePiEngine } from "../base/base-test-kit.ts";
+import { closeEngine, connectEngine } from "../base/engine.ts";
+import { agentConfigPath } from "../base/settings.ts";
 import { orchestratorHome } from "./orchestrator.ts";
 import { recordWaveKept } from "./wave-kept.ts";
 import { appendWaveEvent, readWave, waveReviewsDir } from "./wave-store.ts";
+import { runWave } from "./wave-runner.ts";
 import { waveTable } from "./wave-table.ts";
 import { caseDir, endedScout, seedAgentRecord, seedOrchestratorRecord, sessionCall, sessionPath, useWaveFixture, WAVE, waveRepo, writeJsonl } from "./wave-test-kit.ts";
 import { TASK_ENTRY } from "../task/core-test-kit.ts";
 
 const test = useWaveFixture();
+const ENGINE_TEST_TIMEOUT_MS = 60_000;
 
 test("a final wave keeps its table with one row per agent, and answers it after the session files are gone", async () => {
   const repo = await waveRepo();
@@ -38,6 +46,53 @@ test("a final wave keeps its table with one row per agent, and answers it after 
 
   for (const dir of [join(caseDir, "sessions"), orchestratorDir, waveReviewsDir(wave), join(scoutSession, "..")]) rmSync(dir, { recursive: true, force: true });
   expect(await waveTable(wave)).toEqual(kept);
+});
+
+test(
+  "with an unreachable engine no incomplete table is kept, and the runner's later look keeps the whole one",
+  async () => {
+    await waveRepo();
+    const wave = WAVE();
+    const pi = fakePiEngine(caseDir);
+    try {
+      writeFileSync(agentConfigPath(), pi.agentsYaml());
+      const engine = (await connectEngine(() => {}))!;
+      const agent = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
+      const thread = (await engine.createSession({ agent, harness: "pi-bare" as HarnessId, model: "fake/echo" as ModelId, workspace: caseDir })).id;
+      await engine.awaitTurn(await engine.send(thread, { message: [{ type: "text", text: fakePiPrompt(reply("REVIEWED")) }] }));
+      mkdirSync(waveReviewsDir(wave), { recursive: true });
+      await recordSessionThread({ dir: waveReviewsDir(wave), id: wave }, thread);
+      await seedAgentRecord(`reviewer:${wave}`, "reviewer", { kind: "wave", id: wave }, { dir: waveReviewsDir(wave), id: wave });
+      await appendWaveEvent(wave, { kind: "stage", stage: "merged", reason: null });
+
+      // Without the `engine` key only a running service is used, and none runs at the default place.
+      await closeEngine();
+      writeFileSync(agentConfigPath(), "");
+      expect(await recordWaveKept(wave)).toBe(false);
+      expect((await readWave(wave)).fold.kept).toBeUndefined();
+
+      await closeEngine();
+      writeFileSync(agentConfigPath(), pi.agentsYaml());
+      await runWave(wave);
+      const reviewer = (await readWave(wave)).fold.kept!.table.rows.find((row) => row.role === "reviewer")!;
+      expect(reviewer.figures!.output.total).toBeGreaterThan(0);
+    } finally {
+      await closeEngine();
+      await pi.stop();
+    }
+  },
+  ENGINE_TEST_TIMEOUT_MS,
+);
+
+test("the runner of a final wave whose figures cannot be computed ends by itself and keeps no record", async () => {
+  const repo = await waveRepo();
+  const wave = WAVE();
+  const scoutSession = await endedScout({ kind: "wave", id: wave }, repo, null, "2026-01-01T00:00:04.000Z", []);
+  writeFileSync(join(scoutSession, "..", "..", "scout.jsonl"), "");
+  await appendWaveEvent(wave, { kind: "stage", stage: "merged", reason: null });
+
+  await runWave(wave);
+  expect((await readWave(wave)).fold.kept).toBeUndefined();
 });
 
 test("a round's gates written together at its end count their summed time as gates, none of it as coding", async () => {

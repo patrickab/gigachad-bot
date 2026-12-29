@@ -52,11 +52,11 @@ The agent factory runs coding agents in the background and lives in a package of
 | [`Tier`](factory-answers/answers.ts.md#interface-Tier) | type | ×4 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:207` |
 | [`AgentRow`](factory-answers/answers.ts.md#interface-AgentRow) | interface | ×3 | ×7 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:1298-1314` |
 | [`BrainstormRecordName`](factory-answers/answers.ts.md#interface-BrainstormRecordName) | type | ×3 | ×14 |  | `src/frontend/lib/factory-answers/answers.ts:699` |
-| [`ConfigForm`](factory-answers/answers.ts.md#interface-ConfigForm) | interface | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1727-1745` |
-| [`FormChange`](factory-answers/answers.ts.md#interface-FormChange) | interface | ×3 | ×2 | One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file. | `src/frontend/lib/factory-answers/answers.ts:1721-1725` |
-| [`MapAgentView`](factory-answers/answers.ts.md#interface-MapAgentView) | interface | ×3 | ×6 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1688-1696` |
-| [`ShownField`](factory-answers/answers.ts.md#interface-ShownField) | type | ×3 | ×7 | One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing). | `src/frontend/lib/factory-answers/answers.ts:1718` |
-| [`WavesListPart`](factory-answers/answers.ts.md#interface-WavesListPart) | type | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1385` |
+| [`ConfigForm`](factory-answers/answers.ts.md#interface-ConfigForm) | interface | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1657-1675` |
+| [`FormChange`](factory-answers/answers.ts.md#interface-FormChange) | interface | ×3 | ×2 | One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file. | `src/frontend/lib/factory-answers/answers.ts:1651-1655` |
+| [`MapAgentView`](factory-answers/answers.ts.md#interface-MapAgentView) | interface | ×3 | ×6 | `note` only when the map cannot be read: then `parts` is empty. | `src/frontend/lib/factory-answers/answers.ts:1618-1626` |
+| [`ShownField`](factory-answers/answers.ts.md#interface-ShownField) | type | ×3 | ×7 | One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing). | `src/frontend/lib/factory-answers/answers.ts:1648` |
+| [`WavesListPart`](factory-answers/answers.ts.md#interface-WavesListPart) | type | ×3 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:1387` |
 | [`BrainstormItem`](factory-answers/answers.ts.md#interface-BrainstormItem) | type | ×2 | ×2 | A brainstorm record's item as memory-store stores it: its record's fields beside these. | `src/frontend/lib/factory-answers/answers.ts:20` |
 | [`COMMIT_TITLE_RE`](factory-answers/answers.ts.md#interface-COMMIT_TITLE_RE) | constant | ×2 | ×2 | A conventional commit subject: the form the title of a task or wave must have. | `src/frontend/lib/factory-answers/answers.ts:201` |
 | [`CONTEXT_PART_KINDS`](factory-answers/answers.ts.md#interface-CONTEXT_PART_KINDS) | constant | ×2 | ×3 | Every kind of part in an agent's first context. | `src/frontend/lib/factory-answers/answers.ts:922` |
@@ -66,8 +66,8 @@ The agent factory runs coding agents in the background and lives in a package of
 | [`GraphTokens`](factory-answers/answers.ts.md#interface-GraphTokens) | type | ×2 | ×2 | `input` the uncached input: the four never overlap. | `src/frontend/lib/factory-answers/answers.ts:705` |
 | [`HandOverCounts`](factory-answers/answers.ts.md#interface-HandOverCounts) | type | ×2 | ×4 | The hand-overs of one role on one path (contract hand-over-figures); null: the stored data cannot tell. | `src/frontend/lib/factory-answers/answers.ts:908-920` |
 | [`InsightSummary`](factory-answers/answers.ts.md#interface-InsightSummary) | type | ×2 | ×4 | What stands out in the waves begun from `from` to the answer's `at`, against those from `baselineFrom` to `from`. | `src/frontend/lib/factory-answers/answers.ts:1157-1172` |
-| [`MapViewPart`](factory-answers/answers.ts.md#interface-MapViewPart) | type | ×2 | ×5 | One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always… | `src/frontend/lib/factory-answers/answers.ts:1686` |
-| [`MapViewRole`](factory-answers/answers.ts.md#interface-MapViewRole) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:1682` |
+| [`MapViewPart`](factory-answers/answers.ts.md#interface-MapViewPart) | type | ×2 | ×5 | One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always… | `src/frontend/lib/factory-answers/answers.ts:1616` |
+| [`MapViewRole`](factory-answers/answers.ts.md#interface-MapViewRole) | type | ×2 | ×4 |  | `src/frontend/lib/factory-answers/answers.ts:1612` |
 | [`OrchestratorView`](factory-answers/answers.ts.md#interface-OrchestratorView) | interface | ×2 | ×2 | A wave's orchestrator as clients see it: a row under its wave's row, and as its detail what it wrote, in order of… | `src/frontend/lib/factory-answers/answers.ts:1319-1336` |
 | [`RUNTIME_PARTS`](factory-answers/answers.ts.md#interface-RUNTIME_PARTS) | constant | ×2 | ×2 | A wave's wall time split so that every instant counts in exactly one part, in this precedence; parts sum to `wallMs`. | `src/frontend/lib/factory-answers/answers.ts:946` |
 | [`RoleContext`](factory-answers/answers.ts.md#interface-RoleContext) | type | ×2 | ×4 | Context cost of a role: tokens from its table rows with figures, `launch` from its agents' launch facts; null: no… | `src/frontend/lib/factory-answers/answers.ts:938-943` |
@@ -89,7 +89,6 @@ The agent factory runs coding agents in the background and lives in a package of
 | [`ComparedGroup`](factory-answers/answers.ts.md#interface-ComparedGroup) | type | ×1 | ×1 | The figures of the waves whose coders ran on `coderModels`; null: all waves of the side. | `src/frontend/lib/factory-answers/answers.ts:1204-1217` |
 | [`ContextPartKind`](factory-answers/answers.ts.md#interface-ContextPartKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:923` |
 | [`ErrorLog`](factory-answers/answers.ts.md#interface-ErrorLog) | type | ×1 | ×3 | Provider events in scope, oldest first; `incidents` count events of kind stop_reason or slow_response, `byProvider`… | `src/frontend/lib/factory-answers/answers.ts:992-997` |
-| [`FactoryTree`](factory-answers/answers.ts.md#interface-FactoryTree) | interface | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:1443-1450` |
 | [`GATE_KINDS`](factory-answers/answers.ts.md#interface-GATE_KINDS) | constant | ×1 | ×1 | `merge_batch`: one run for several merges of the queue, recorded for the merge that ran it. | `src/frontend/lib/factory-answers/answers.ts:925` |
 | [`GateKind`](factory-answers/answers.ts.md#interface-GateKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:926` |
 | [`GateTime`](factory-answers/answers.ts.md#interface-GateTime) | type | ×1 | ×1 | Summed over gate facts; parallel gates overlap, so not part of the partition. `failed`: runs a check failed, not those… | `src/frontend/lib/factory-answers/answers.ts:949` |
@@ -137,21 +136,20 @@ The agent factory runs coding agents in the background and lives in a package of
 | [`TimelineKind`](factory-answers/answers.ts.md#interface-TimelineKind) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:188` |
 | [`ToolFailures`](factory-answers/answers.ts.md#interface-ToolFailures) | type | ×1 | ×2 | Failed calls of a tool, from the tool-failure logs; probes (`SessionFigures.probes`) are no failures. | `src/frontend/lib/factory-answers/answers.ts:977` |
 | [`ToolInputShare`](factory-answers/answers.ts.md#interface-ToolInputShare) | type | ×1 | ×2 | Share of a role's summed tool input tokens (estimated: characters / CHARS_PER_TOKEN); most first. | `src/frontend/lib/factory-answers/answers.ts:964` |
-| [`TreeRow`](factory-answers/answers.ts.md#interface-TreeRow) | interface | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:1401-1434` |
-| [`TypeTotal`](factory-answers/answers.ts.md#interface-TypeTotal) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:1460` |
+| [`TypeTotal`](factory-answers/answers.ts.md#interface-TypeTotal) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:1403` |
 | [`Unknown`](factory-answers/answers.ts.md#interface-Unknown) | interface | ×1 | ×1 | Data a derivation could not know; `why`: one line. | `src/frontend/lib/factory-answers/answers.ts:1292-1296` |
 | [`UsageSum`](factory-answers/answers.ts.md#interface-UsageSum) | type | ×1 | ×1 | `MachineUsage` of several launches or commands: CPU fields summed over the known, peaks the highest known, each null… | `src/frontend/lib/factory-answers/answers.ts:1080` |
-| [`WAVES_LIST_FULL_PARTS`](factory-answers/answers.ts.md#interface-WAVES_LIST_FULL_PARTS) | constant | ×1 | ×1 | The parts of the full answer, which a call without `parts` gets. | `src/frontend/lib/factory-answers/answers.ts:1387` |
+| [`WAVES_LIST_FULL_PARTS`](factory-answers/answers.ts.md#interface-WAVES_LIST_FULL_PARTS) | constant | ×1 | ×1 | The parts of the full answer, which a call without `parts` gets. | `src/frontend/lib/factory-answers/answers.ts:1389` |
 | [`WaveComparison`](factory-answers/answers.ts.md#interface-WaveComparison) | type | ×1 | ×1 | The merged waves before and after a time or a release; each side holds the group of all its waves first, then one per… | `src/frontend/lib/factory-answers/answers.ts:1219-1226` |
-| [`WaveListRow`](factory-answers/answers.ts.md#interface-WaveListRow) | type | ×1 | ×1 | A wave as one line of a listing: the fields of its `WaveView` that need no text of its work. The optional ones are… | `src/frontend/lib/factory-answers/answers.ts:1374-1379` |
+| [`WaveListRow`](factory-answers/answers.ts.md#interface-WaveListRow) | type | ×1 | ×1 | A wave as one line of a listing: the fields of its `WaveView` that need no text of its work. The optional ones are… | `src/frontend/lib/factory-answers/answers.ts:1376-1381` |
 | [`WaveMeasures`](factory-answers/answers.ts.md#interface-WaveMeasures) | type | ×1 | ×1 | What one wave took and cost, apart from its waiting for earlier waves (contract insights-comparison). | `src/frontend/lib/factory-answers/answers.ts:1174-1202` |
 | [`WaveReview`](factory-answers/answers.ts.md#interface-WaveReview) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:493-511` |
 | [`WaveStage`](factory-answers/answers.ts.md#interface-WaveStage) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:436` |
 | [`WaveState`](factory-answers/answers.ts.md#interface-WaveState) | type | ×1 | ×1 |  | `src/frontend/lib/factory-answers/answers.ts:692` |
 | [`WaveTable`](factory-answers/answers.ts.md#interface-WaveTable) | interface | ×1 | ×3 |  | `src/frontend/lib/factory-answers/answers.ts:848-860` |
 | [`WaveTableRow`](factory-answers/answers.ts.md#interface-WaveTableRow) | interface | ×1 | ×5 | One agent of a wave. | `src/frontend/lib/factory-answers/answers.ts:811-831` |
-| [`WavesListAnswer`](factory-answers/answers.ts.md#interface-WavesListAnswer) | type | ×1 | ×1 | The answer of `waves.list`. | `src/frontend/lib/factory-answers/answers.ts:1372` |
-| [`WavesListParts`](factory-answers/answers.ts.md#interface-WavesListParts) | type | ×1 | ×1 | Every part a `waves.list` call can name in `parts`: those of the full answer and three short ones. | `src/frontend/lib/factory-answers/answers.ts:1384` |
+| [`WavesListAnswer`](factory-answers/answers.ts.md#interface-WavesListAnswer) | type | ×1 | ×1 | The answer of `waves.list`. | `src/frontend/lib/factory-answers/answers.ts:1374` |
+| [`WavesListParts`](factory-answers/answers.ts.md#interface-WavesListParts) | type | ×1 | ×1 | Every part a `waves.list` call can name in `parts`: those of the full answer and three short ones. | `src/frontend/lib/factory-answers/answers.ts:1386` |
 | [`WorkAction`](factory-answers/generated-answers.ts.md#interface-WorkAction) | re-export | ×1 | ×2 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:15` |
 | [`WorkAction`](factory-answers/generated-answers.ts.md#interface-WorkAction) | type | ×1 | ×2 | What the owner may do to the node now through `brainstorm.call`. `edit_links`: only in answers of older releases, no… | `src/frontend/lib/factory-answers/generated-answers.ts:202` |
 | [`WorkLink`](factory-answers/generated-answers.ts.md#interface-WorkLink) | re-export | ×1 | ×1 | from src/frontend/lib/factory-answers/generated-answers.ts | `src/frontend/lib/factory-answers/answers.ts:15` |
@@ -218,13 +216,13 @@ One agent of a wave or a plan as one row (contract views-data/agent-row): its ru
 export type BrainstormRecordName
 ```
 
-**`ConfigForm`** · `src/frontend/lib/factory-answers/answers.ts:1727-1745` · interface · ×3 files · ×5 uses
+**`ConfigForm`** · `src/frontend/lib/factory-answers/answers.ts:1657-1675` · interface · ×3 files · ×5 uses
 
 ```ts
 export interface ConfigForm
 ```
 
-**`FormChange`** · `src/frontend/lib/factory-answers/answers.ts:1721-1725` · interface · ×3 files · ×2 uses
+**`FormChange`** · `src/frontend/lib/factory-answers/answers.ts:1651-1655` · interface · ×3 files · ×2 uses
 
 ```ts
 export interface FormChange
@@ -232,7 +230,7 @@ export interface FormChange
 
 One changed value: `yaml` is a section's text, `value` any other; neither or null takes the key out of the file.
 
-**`MapAgentView`** · `src/frontend/lib/factory-answers/answers.ts:1688-1696` · interface · ×3 files · ×6 uses
+**`MapAgentView`** · `src/frontend/lib/factory-answers/answers.ts:1618-1626` · interface · ×3 files · ×6 uses
 
 ```ts
 export interface MapAgentView
@@ -240,7 +238,7 @@ export interface MapAgentView
 
 `note` only when the map cannot be read: then `parts` is empty.
 
-**`ShownField`** · `src/frontend/lib/factory-answers/answers.ts:1718` · type · ×3 files · ×7 uses
+**`ShownField`** · `src/frontend/lib/factory-answers/answers.ts:1648` · type · ×3 files · ×7 uses
 
 ```ts
 export type ShownField
@@ -248,7 +246,7 @@ export type ShownField
 
 One field: where it stands in the file, how it is shown and what holds while it is not set (null: nothing).
 
-**`WavesListPart`** · `src/frontend/lib/factory-answers/answers.ts:1385` · type · ×3 files · ×5 uses
+**`WavesListPart`** · `src/frontend/lib/factory-answers/answers.ts:1387` · type · ×3 files · ×5 uses
 
 ```ts
 export type WavesListPart
@@ -326,7 +324,7 @@ export type InsightSummary
 
 What stands out in the waves begun from `from` to the answer's `at`, against those from `baselineFrom` to `from`.
 
-**`MapViewPart`** · `src/frontend/lib/factory-answers/answers.ts:1686` · type · ×2 files · ×5 uses
+**`MapViewPart`** · `src/frontend/lib/factory-answers/answers.ts:1616` · type · ×2 files · ×5 uses
 
 ```ts
 export type MapViewPart
@@ -334,7 +332,7 @@ export type MapViewPart
 
 One part as the launch context renders it; `path` the directory of an on-demand part, `""` the root and every always part.
 
-**`MapViewRole`** · `src/frontend/lib/factory-answers/answers.ts:1682` · type · ×2 files · ×4 uses
+**`MapViewRole`** · `src/frontend/lib/factory-answers/answers.ts:1612` · type · ×2 files · ×4 uses
 
 ```ts
 export type MapViewRole
@@ -497,12 +495,6 @@ export type ErrorLog
 ```
 
 Provider events in scope, oldest first; `incidents` count events of kind stop_reason or slow_response, `byProvider` them per provider ("unknown" for null).
-
-**`FactoryTree`** · `src/frontend/lib/factory-answers/answers.ts:1443-1450` · interface · ×1 files · ×1 uses
-
-```ts
-export interface FactoryTree
-```
 
 **`GATE_KINDS`** · `src/frontend/lib/factory-answers/answers.ts:925` · constant · ×1 files · ×1 uses
 
@@ -866,13 +858,7 @@ export type ToolInputShare
 
 Share of a role's summed tool input tokens (estimated: characters / CHARS_PER_TOKEN); most first.
 
-**`TreeRow`** · `src/frontend/lib/factory-answers/answers.ts:1401-1434` · interface · ×1 files · ×1 uses
-
-```ts
-export interface TreeRow
-```
-
-**`TypeTotal`** · `src/frontend/lib/factory-answers/answers.ts:1460` · type · ×1 files · ×1 uses
+**`TypeTotal`** · `src/frontend/lib/factory-answers/answers.ts:1403` · type · ×1 files · ×1 uses
 
 ```ts
 export type TypeTotal
@@ -894,7 +880,7 @@ export type UsageSum
 
 `MachineUsage` of several launches or commands: CPU fields summed over the known, peaks the highest known, each null when none is known.
 
-**`WAVES_LIST_FULL_PARTS`** · `src/frontend/lib/factory-answers/answers.ts:1387` · constant · ×1 files · ×1 uses
+**`WAVES_LIST_FULL_PARTS`** · `src/frontend/lib/factory-answers/answers.ts:1389` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WAVES_LIST_FULL_PARTS
@@ -910,7 +896,7 @@ export type WaveComparison
 
 The merged waves before and after a time or a release; each side holds the group of all its waves first, then one per set of coder models.
 
-**`WaveListRow`** · `src/frontend/lib/factory-answers/answers.ts:1374-1379` · type · ×1 files · ×1 uses
+**`WaveListRow`** · `src/frontend/lib/factory-answers/answers.ts:1376-1381` · type · ×1 files · ×1 uses
 
 ```ts
 export type WaveListRow
@@ -958,7 +944,7 @@ export interface WaveTableRow
 
 One agent of a wave.
 
-**`WavesListAnswer`** · `src/frontend/lib/factory-answers/answers.ts:1372` · type · ×1 files · ×1 uses
+**`WavesListAnswer`** · `src/frontend/lib/factory-answers/answers.ts:1374` · type · ×1 files · ×1 uses
 
 ```ts
 export type WavesListAnswer
@@ -968,15 +954,17 @@ The answer of `waves.list`.
 - `brainstormRef`: the brainstorm of the session `origin`; null without a brainstorm session's `origin`
 - `brainstorm`: what `brainstormRef` names, in full; null with it, and in a `brief` answer
 - `workspaces`: the open workspaces of the listing's repository, every open one without a repository
+- `unknown`: each agent whose usage is unknown, each ended wave whose record could not be computed and each wave this
+  release cannot read, which the answer leaves out; empty when all is known
 
-**`WavesListParts`** · `src/frontend/lib/factory-answers/answers.ts:1384` · type · ×1 files · ×1 uses
+**`WavesListParts`** · `src/frontend/lib/factory-answers/answers.ts:1386` · type · ×1 files · ×1 uses
 
 ```ts
 export type WavesListParts
 ```
 
 Every part a `waves.list` call can name in `parts`: those of the full answer and three short ones.
-- `waveRows`: `waves` as rows; `activeAgents`: the active ones of `agents.rows`; `cost`: `tree.header.cost`
+- `waveRows`: `waves` as rows; `activeAgents`: the active ones of `agents.rows`; `cost`: the cost of the session's runs in dollars, unrounded, null while none is known
 
 **`WorkAction`** · `src/frontend/lib/factory-answers/answers.ts:15` · re-export · ×1 files · ×2 uses
 

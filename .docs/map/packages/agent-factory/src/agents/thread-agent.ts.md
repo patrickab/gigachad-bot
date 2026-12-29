@@ -14,14 +14,14 @@ Consumes:
 
 Provides:
 - The role a thread starts from, built from its definition with the role's server tools; a faulty definition throws `PlaceError`
-- The harness of the launch's tier, the model and a thinking level the model offers: the chosen one, else the next higher, else the next lower, none for a model without levels
+- The harness (`pi-bare`, the only one the Pi engine serves), the model and a thinking level the model offers: the chosen one, else the next higher, else the next lower, none for a model without levels
 - The thread's system prompt, tool limit, extensions, codemode switch, copied extension settings files and the keys it takes from the user's Pi settings
 - The factory's agents slice as the slice of the thread's Pi process, so it yields a busy CPU to the user's programs
 - `pi/thread-shell.ts` as the first extension of a role that has a shell and does not edit, so its commands find the agent's values
 - The server tools a role's thread is granted, and the decision that ranges an unranged `read`
 
 Facts:
-- The harness and model set on the role built here are placeholders that the type requires: `startThread` gives every thread those of its launch
+- The role built here has no default harness or model: `startThread` gives every thread those of its launch
 - The engine refuses a thinking level a model does not list, while Pi moves it to one the model has; the level is therefore moved here, restating pi-ai's `clampThinkingLevel` because the factory's core imports no Pi package
 - A model the engine does not offer keeps the chosen level, so the engine refuses it by name
 - Making a thread's definition also asks for the factory slice's CPU weight (`holdFactoryCpuWeight`), which holds until logout; it is a weight only, no quota
@@ -55,14 +55,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadThreadRole`](#interface-loadThreadRole) | function | ×2 | ×3 | The role a thread of `role` starts from: its definition with the role's server tools; throws `PlaceError` for a faulty… | `packages/agent-factory/src/agents/thread-agent.ts:78-83` |
-| [`rangedReadDecision`](#interface-rangedReadDecision) | function | ×2 | ×2 | Allows a call, an unranged `read` ranged from the file start. | `packages/agent-factory/src/agents/thread-agent.ts:72-75` |
+| [`loadThreadRole`](#interface-loadThreadRole) | function | ×2 | ×3 | The role a thread of `role` starts from: its definition with the role's server tools; throws `PlaceError` for a faulty… | `packages/agent-factory/src/agents/thread-agent.ts:77-83` |
+| [`rangedReadDecision`](#interface-rangedReadDecision) | function | ×2 | ×2 | Allows a call, an unranged `read` ranged from the file start. | `packages/agent-factory/src/agents/thread-agent.ts:71-74` |
 | [`threadAgent`](#interface-threadAgent) | function | ×1 | ×1 | Makes a thread's definition that of the factory's `role` with `systemPrompt`. | `packages/agent-factory/src/agents/thread-agent.ts:106-111` |
 | [`threadModel`](#interface-threadModel) | function | ×1 | ×1 | The harness, model and thinking level a thread of `agent` starts with. | `packages/agent-factory/src/agents/thread-agent.ts:86-95` |
 
 <a id="interface-loadThreadRole"></a>
 
-**`loadThreadRole`** · `packages/agent-factory/src/agents/thread-agent.ts:78-83` · function · ×2 files · ×3 uses
+**`loadThreadRole`** · `packages/agent-factory/src/agents/thread-agent.ts:77-83` · function · ×2 files · ×3 uses
 
 ```ts
 export function loadThreadRole(role: AgentRole): Role
@@ -72,7 +72,7 @@ The role a thread of `role` starts from: its definition with the role's server t
 
 <a id="interface-rangedReadDecision"></a>
 
-**`rangedReadDecision`** · `packages/agent-factory/src/agents/thread-agent.ts:72-75` · function · ×2 files · ×2 uses
+**`rangedReadDecision`** · `packages/agent-factory/src/agents/thread-agent.ts:71-74` · function · ×2 files · ×2 uses
 
 ```ts
 export function rangedReadDecision(call: ToolCallRequest): ToolDecision

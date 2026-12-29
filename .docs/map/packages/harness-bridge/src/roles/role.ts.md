@@ -8,7 +8,7 @@ Consumes:
 - The engine contract's types, and the types of places and tool servers
 
 Provides:
-- The contract between loading a role and running it
+- The contract between loading a role and running it; of a tool server a run needs only its name and its grants
 - One error for a missing or invalid role file, listing each problem
 
 Invariants:
@@ -16,6 +16,7 @@ Invariants:
 
 Facts:
 - A role need not come from a role file: an agent run alone is made into one by `agents/agentRole.ts`
+- A role's default harness and model are optional in the type; a role file's chain has to set both (`loadRole.ts`)
 - No run applies a role's additional finding categories or its `worktree` setting
 - A run takes no place or agent settings: only the role and the run's own harness, model and thinking apply
 - A run's `handoff` is the first turn's result however it ended; its type parameter lets a caller claim a narrower one
@@ -44,15 +45,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Role`](#interface-Role) | type | ×5 | ×9 |  | `packages/harness-bridge/src/roles/role.ts:19-46` |
-| [`RoleError`](#interface-RoleError) | class | ×2 | ×6 | `issues` lists every problem of the file, each naming its field. | `packages/harness-bridge/src/roles/role.ts:70-79` |
-| [`RoleRun`](#interface-RoleRun) | type | ×1 | ×1 | `handoff` settles when the first turn ended, however it ended, with what `Engine.awaitTurn` answers for it. | `packages/harness-bridge/src/roles/role.ts:65` |
-| [`RoleRunInput`](#interface-RoleRunInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/roles/role.ts:48-62` |
-| [`RoleErrorCode`](#interface-RoleErrorCode) | type | ×0 | ×0 |  | `packages/harness-bridge/src/roles/role.ts:67` |
+| [`Role`](#interface-Role) | type | ×5 | ×9 |  | `packages/harness-bridge/src/roles/role.ts:19-47` |
+| [`RoleError`](#interface-RoleError) | class | ×2 | ×6 | `issues` lists every problem of the file, each naming its field. | `packages/harness-bridge/src/roles/role.ts:74-83` |
+| [`GrantingToolServer`](#interface-GrantingToolServer) | type | ×1 | ×1 | What a run needs of a tool server: its grants. | `packages/harness-bridge/src/roles/role.ts:50` |
+| [`RoleRun`](#interface-RoleRun) | type | ×1 | ×1 | `handoff` settles when the first turn ended, however it ended, with what `Engine.awaitTurn` answers for it. | `packages/harness-bridge/src/roles/role.ts:69` |
+| [`RoleRunInput`](#interface-RoleRunInput) | type | ×1 | ×1 |  | `packages/harness-bridge/src/roles/role.ts:52-66` |
+| [`RoleErrorCode`](#interface-RoleErrorCode) | type | ×0 | ×0 |  | `packages/harness-bridge/src/roles/role.ts:71` |
 
 <a id="interface-Role"></a>
 
-**`Role`** · `packages/harness-bridge/src/roles/role.ts:19-46` · type · ×5 files · ×9 uses
+**`Role`** · `packages/harness-bridge/src/roles/role.ts:19-47` · type · ×5 files · ×9 uses
 
 ```ts
 export type Role
@@ -60,7 +62,7 @@ export type Role
 
 <a id="interface-RoleError"></a>
 
-**`RoleError`** · `packages/harness-bridge/src/roles/role.ts:70-79` · class · ×2 files · ×6 uses
+**`RoleError`** · `packages/harness-bridge/src/roles/role.ts:74-83` · class · ×2 files · ×6 uses
 
 ```ts
 export class RoleError extends Error
@@ -68,9 +70,19 @@ export class RoleError extends Error
 
 `issues` lists every problem of the file, each naming its field.
 
+<a id="interface-GrantingToolServer"></a>
+
+**`GrantingToolServer`** · `packages/harness-bridge/src/roles/role.ts:50` · type · ×1 files · ×1 uses
+
+```ts
+export type GrantingToolServer
+```
+
+What a run needs of a tool server: its grants.
+
 <a id="interface-RoleRun"></a>
 
-**`RoleRun`** · `packages/harness-bridge/src/roles/role.ts:65` · type · ×1 files · ×1 uses
+**`RoleRun`** · `packages/harness-bridge/src/roles/role.ts:69` · type · ×1 files · ×1 uses
 
 ```ts
 export type RoleRun<Handoff = TurnResult>
@@ -80,7 +92,7 @@ export type RoleRun<Handoff = TurnResult>
 
 <a id="interface-RoleRunInput"></a>
 
-**`RoleRunInput`** · `packages/harness-bridge/src/roles/role.ts:48-62` · type · ×1 files · ×1 uses
+**`RoleRunInput`** · `packages/harness-bridge/src/roles/role.ts:52-66` · type · ×1 files · ×1 uses
 
 ```ts
 export type RoleRunInput
@@ -88,7 +100,7 @@ export type RoleRunInput
 
 <a id="interface-RoleErrorCode"></a>
 
-**`RoleErrorCode`** · `packages/harness-bridge/src/roles/role.ts:67` · type · ×0 files · ×0 uses
+**`RoleErrorCode`** · `packages/harness-bridge/src/roles/role.ts:71` · type · ×0 files · ×0 uses
 
 ```ts
 export type RoleErrorCode

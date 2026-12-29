@@ -9,6 +9,7 @@
  */
 import { readFileSync } from "node:fs";
 import { ASSIGNMENT_ENV } from "./thread-record.ts";
+import { FactoryError } from "./util.ts";
 
 export const AGENT_VALUE = {
   agentRole: "FACTORY_AGENT_ROLE",
@@ -24,11 +25,6 @@ export const AGENT_VALUE = {
   base: "FACTORY_BASE",
   orchestratorPlan: "FACTORY_ORCHESTRATOR_PLAN",
   orchestratorWave: "FACTORY_ORCHESTRATOR_WAVE",
-  /**
-   * The task whose coder's question the orchestrator's turn answers. Read only by the `ask_supervisor` of a thread granted
-   * it before `intercom`, to pass that question on.
-   */
-  orchestratorQuestionTask: "FACTORY_ORCHESTRATOR_QUESTION_TASK",
   orchestratorWorktree: "FACTORY_ORCHESTRATOR_WORKTREE",
   architectPlan: "FACTORY_ARCHITECT_PLAN",
   /** The id of the architect's turn. */
@@ -86,6 +82,13 @@ export function agentValue(name: AgentValueName): string | undefined {
   const path = process.env[ASSIGNMENT_ENV];
   if (!path) return undefined;
   return readAssignment(path)?.values[name];
+}
+
+/** The value `name`; refused when the calling agent has none. */
+export function requiredAgentValue(name: AgentValueName): string {
+  const value = agentValue(name);
+  if (!value) throw new FactoryError("refused", `the calling agent lacks its value ${name}`);
+  return value;
 }
 
 /** Whether this pi runs a scout: a scout starts no scout. */

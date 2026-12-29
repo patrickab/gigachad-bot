@@ -16,7 +16,6 @@ import { replaceHead } from "merge-queue";
 import { CHANGELOG_FILE, changedTree, git, isAncestor } from "../base/git.ts";
 import { timedOut, type Exec } from "../base/run.ts";
 import { errorText, outputTail } from "../base/util.ts";
-import { STACK_SUBJECT } from "./launch.ts";
 
 /** A changelog entry of a landing; `commit`: the one it names (a plan's wave), absent: the landing commit. */
 export type ChangelogEntry = Landing & { commit?: string };
@@ -27,36 +26,24 @@ export interface MergeLanding {
   message: (subjects: string[]) => string;
   /** Set to the branch's last commit before the move, for a branch deleted after its landing; null: the branch stays. */
   ref: string | null;
-  /** Earlier tips of the branch whose commits a conflict task replaced: they land in its history too. */
-  replaced: string[];
 }
 
-/** The subjects of a branch's own commits: `onto..head` oldest first, without merges and stack commits of an earlier release. */
+/** The subjects of a branch's own commits: `onto..head` oldest first, without merges. */
 export async function ownSubjects(exec: Exec, root: string, onto: string, head: string): Promise<string[]> {
   const log = await git(exec, root, ["log", "--reverse", "--no-merges", "--format=%s", `${onto}..${head}`]);
-  return log.split("\n").filter((subject) => subject !== "" && !subject.startsWith(STACK_SUBJECT));
-}
-
-/** `head`, or a merge of its tree with the `replaced` tips it does not hold, so that git knows their commits as landed. */
-async function withReplacedTips(exec: Exec, root: string, head: string, replaced: readonly string[]): Promise<string> {
-  const missing: string[] = [];
-  for (const tip of replaced) if (!(await isAncestor(exec, root, tip, head))) missing.push(tip);
-  if (missing.length === 0) return head;
-  const parents = [head, ...missing].flatMap((tip) => ["-p", tip]);
-  return git(exec, root, ["commit-tree", "--no-gpg-sign", `${head}^{tree}`, ...parents, "-m", "factory: the commits a conflict task replaced"]);
+  return log.split("\n").filter((subject) => subject !== "");
 }
 
 /**
  * The commit a `merge-commit` landing of `merge.ts` puts on the target: `tree` (the gated `head`'s, rendered) with the
- * parents [`onto`, the branch's last commit], `onto` alone when that is the last commit too. Made also when no file
+ * parents [`onto`, `head`], `onto` alone when that is `head` too. Made also when no file
  * differs: whoever builds on the branch waits for a target that holds this commit. `onto` is the target's tip that `head` holds, never its tip of now: a
  * target that moved during the gates fails the move.
  */
 export async function mergeLandingCommit(exec: Exec, root: string, { head, onto, tree }: { head: string; onto: string; tree: string }, landing: MergeLanding): Promise<string> {
-  const lastCommit = await withReplacedTips(exec, root, head, landing.replaced);
-  if (landing.ref !== null) await git(exec, root, ["update-ref", "-m", "factory: the branch's commits", landing.ref, lastCommit]);
-  const message = landing.message(await ownSubjects(exec, root, onto, lastCommit));
-  const parents = lastCommit === onto ? ["-p", onto] : ["-p", onto, "-p", lastCommit];
+  if (landing.ref !== null) await git(exec, root, ["update-ref", "-m", "factory: the branch's commits", landing.ref, head]);
+  const message = landing.message(await ownSubjects(exec, root, onto, head));
+  const parents = head === onto ? ["-p", onto] : ["-p", onto, "-p", head];
   return git(exec, root, ["commit-tree", "--no-gpg-sign", tree, ...parents, "-m", message]);
 }
 

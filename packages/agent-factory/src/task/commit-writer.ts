@@ -15,13 +15,12 @@ import { roleTier } from "../base/settings.ts";
 import type { ModelSettings } from "../answers.ts";
 import type { AgentCaller } from "../agents/agent-runs.ts";
 import { compose } from "../agents/context-launcher.ts";
-import { composedPrompt, runRoleChild, type RoleRun } from "../agents/role-child.ts";
-import { isAssistantEnd, type PiEvent } from "../base/pi-events.ts";
+import { composedPrompt, runRoleChild } from "../agents/role-child.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
 import type { AgentLaunch, Usage } from "../answers.ts";
-import { addUsage, NO_USAGE, piUsage } from "../base/util.ts";
+import { NO_USAGE } from "../base/util.ts";
 import { commitMessageFallback, handedOverMessage, type CommitMessage } from "./commitmsg.ts";
-import { reviewPatch } from "./reviewer.ts";
+import { reviewPatch, runUsage } from "./reviewer.ts";
 
 const PATCH_MAX_CHARS = 100_000;
 const INSTRUCTION = `Hand over the commit message of the change above and its changelog entry with \`${COMMIT_MESSAGE.name}\`.`;
@@ -76,12 +75,4 @@ export async function writeCommitMessage(input: CommitWriterLaunch): Promise<Com
   const isCleanEnd = run.end.kind === "settled" && !input.cancelled() && run.edited.length === 0;
   const message = run.handOver.kind === "accepted" ? handedOverMessage(run.handOver.value as CommitMessage) : commitMessageFallback(input.fallbackTitle);
   return { message: isCleanEnd ? message : null, agent, usage: runUsage(run) };
-}
-
-function runUsage(run: RoleRun): Usage {
-  return assistantMessages(run.events).reduce<Usage>((sum, message) => addUsage(sum, piUsage(message.usage)), NO_USAGE);
-}
-
-function assistantMessages(events: readonly PiEvent[]): { usage?: unknown }[] {
-  return events.filter(isAssistantEnd).map((event) => event.message as { usage?: unknown });
 }

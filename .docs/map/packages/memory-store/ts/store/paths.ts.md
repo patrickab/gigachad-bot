@@ -42,7 +42,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`resolveRoot`](#interface-resolveRoot) | function | ×7 | ×11 |  | `packages/memory-store/ts/store/paths.ts:41-43` |
 | [`splitPath`](#interface-splitPath) | function | ×7 | ×11 | Split a relative `/` path into validated segments; leading-dot segments cannot be addressed. | `packages/memory-store/ts/store/paths.ts:51-63` |
-| [`StoreOptions`](#interface-StoreOptions) | interface | ×6 | ×36 |  | `packages/memory-store/ts/store/paths.ts:11` |
+| [`StoreOptions`](#interface-StoreOptions) | interface | ×6 | ×35 |  | `packages/memory-store/ts/store/paths.ts:11` |
 | [`insideRoot`](#interface-insideRoot) | function | ×5 | ×7 | `path` unchanged; throws invalid_path when symlinks take it out of the root. | `packages/memory-store/ts/store/paths.ts:98-104` |
 | [`isMemoryStore`](#interface-isMemoryStore) | function | ×5 | ×5 |  | `packages/memory-store/ts/store/paths.ts:73-75` |
 | [`LOCKS_DIR`](#interface-LOCKS_DIR) | constant | ×3 | ×2 |  | `packages/memory-store/ts/store/paths.ts:8` |
@@ -78,7 +78,7 @@ Split a relative `/` path into validated segments; leading-dot segments cannot b
 
 <a id="interface-StoreOptions"></a>
 
-**`StoreOptions`** · `packages/memory-store/ts/store/paths.ts:11` · interface · ×6 files · ×36 uses
+**`StoreOptions`** · `packages/memory-store/ts/store/paths.ts:11` · interface · ×6 files · ×35 uses
 
 ```ts
 export interface StoreOptions

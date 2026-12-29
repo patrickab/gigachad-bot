@@ -29,7 +29,6 @@ The shapes several contracts and the factory's answers use, each defined here on
 | [`earlierFinding`](#interface-earlierFinding) | constant | ×2 | ×2 |  | `agents/contracts/shapes.ts:68-72` |
 | [`findingAnswer`](#interface-findingAnswer) | constant | ×2 | ×2 |  | `agents/contracts/shapes.ts:16-20` |
 | [`findingRuling`](#interface-findingRuling) | constant | ×2 | ×2 |  | `agents/contracts/shapes.ts:82-85` |
-| [`readSeverity`](#interface-readSeverity) | function | ×2 | ×1 | As `findSeverity`, but throws on a name that never was a severity. | `agents/contracts/shapes.ts:50-54` |
 | [`severity`](#interface-severity) | constant | ×2 | ×2 |  | `agents/contracts/shapes.ts:33-35` |
 | [`AUDIENCE_ENTRY`](#interface-AUDIENCE_ENTRY) | constant | ×1 | ×1 |  | `agents/contracts/shapes.ts:102-107` |
 | [`EXPLORATION_CATEGORIES`](#interface-EXPLORATION_CATEGORIES) | constant | ×1 | ×0 |  | `agents/contracts/shapes.ts:10` |
@@ -46,6 +45,7 @@ The shapes several contracts and the factory's answers use, each defined here on
 | [`finding`](#interface-finding) | constant | ×1 | ×1 |  | `agents/contracts/shapes.ts:56-65` |
 | [`findingToSettle`](#interface-findingToSettle) | constant | ×1 | ×1 |  | `agents/contracts/shapes.ts:88-93` |
 | [`isRejecting`](#interface-isRejecting) | constant | ×1 | ×0 | Whether a finding of this severity rejects a review and starts a fix round. | `agents/contracts/shapes.ts:39` |
+| [`readSeverity`](#interface-readSeverity) | function | ×1 | ×0 | As `findSeverity`, but throws on a name that never was a severity. | `agents/contracts/shapes.ts:50-54` |
 | [`ruling`](#interface-ruling) | constant | ×1 | ×1 |  | `agents/contracts/shapes.ts:80` |
 
 <a id="interface-filledText"></a>
@@ -101,16 +101,6 @@ export const findingAnswer
 ```ts
 export const findingRuling
 ```
-
-<a id="interface-readSeverity"></a>
-
-**`readSeverity`** · `agents/contracts/shapes.ts:50-54` · function · ×2 files · ×1 uses
-
-```ts
-export function readSeverity(name: string): Severity
-```
-
-As `findSeverity`, but throws on a name that never was a severity.
 
 <a id="interface-severity"></a>
 
@@ -247,6 +237,16 @@ export const isRejecting
 ```
 
 Whether a finding of this severity rejects a review and starts a fix round.
+
+<a id="interface-readSeverity"></a>
+
+**`readSeverity`** · `agents/contracts/shapes.ts:50-54` · function · ×1 files · ×0 uses
+
+```ts
+export function readSeverity(name: string): Severity
+```
+
+As `findSeverity`, but throws on a name that never was a severity.
 
 <a id="interface-ruling"></a>
 

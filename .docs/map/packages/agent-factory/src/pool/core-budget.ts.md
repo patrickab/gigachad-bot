@@ -16,7 +16,7 @@ Provides:
 - For that command line only, a line on stderr when its cores are not held at once (the cores, the commands holding cores and those ahead) and another when it got them
 - For that command line only, a test report file in `FACTORY_TEST_REPORT`, and one hint line on stderr after the run that makes a stuck-test report due
 - A pure decision on which waiters may start
-- A look at who holds cores and who waits
+- Whether one of given processes, or a child of one, waits for cores now
 
 Invariants:
 - A booking gets its cores only under `budget.lock`, after the decision was made again there
@@ -75,16 +75,14 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CoreRequest`](#interface-CoreRequest) | type | ×2 | ×2 | A browser is never booked. | `packages/agent-factory/src/pool/core-budget.ts:50` |
-| [`isWaitingForCores`](#interface-isWaitingForCores) | function | ×2 | ×2 | Whether one of `pids`, or a child of one (a runner's Pi runs the per-turn gates), waits for cores now. | `packages/agent-factory/src/pool/core-budget.ts:390-394` |
-| [`runBookedAttached`](#interface-runBookedAttached) | function | ×2 | ×2 | `runBooked` for a command line, on this process's own streams and in `folder` (absent: the caller's): the command's… | `packages/agent-factory/src/pool/core-budget.ts:316-362` |
-| [`runBooked`](#interface-runBooked) | function | ×1 | ×1 | Runs `argv` measured on the cores of `request`, once they are free; at once and unbooked inside a booked command. | `packages/agent-factory/src/pool/core-budget.ts:288-310` |
-| [`BookedOptions`](#interface-BookedOptions) | type | ×0 | ×0 |  | `packages/agent-factory/src/pool/core-budget.ts:61-68` |
-| [`CoreClaim`](#interface-CoreClaim) | type | ×0 | ×0 | What the decision sees of a booking: the cores it holds, or wants while it waits. | `packages/agent-factory/src/pool/core-budget.ts:71` |
-| [`CoresLook`](#interface-CoresLook) | type | ×0 | ×0 |  | `packages/agent-factory/src/pool/core-budget.ts:54-59` |
+| [`isWaitingForCores`](#interface-isWaitingForCores) | function | ×2 | ×2 | Whether one of `pids`, or a child of one (a runner's Pi runs the per-turn gates), waits for cores now. | `packages/agent-factory/src/pool/core-budget.ts:371-375` |
+| [`runBookedAttached`](#interface-runBookedAttached) | function | ×2 | ×2 | `runBooked` for a command line, on this process's own streams and in `folder` (absent: the caller's): the command's… | `packages/agent-factory/src/pool/core-budget.ts:309-355` |
+| [`runBooked`](#interface-runBooked) | function | ×1 | ×1 | Runs `argv` measured on the cores of `request`, once they are free; at once and unbooked inside a booked command. | `packages/agent-factory/src/pool/core-budget.ts:281-303` |
+| [`BookedOptions`](#interface-BookedOptions) | type | ×0 | ×0 |  | `packages/agent-factory/src/pool/core-budget.ts:54-61` |
+| [`CoreClaim`](#interface-CoreClaim) | type | ×0 | ×0 | What the decision sees of a booking: the cores it holds, or wants while it waits. | `packages/agent-factory/src/pool/core-budget.ts:64` |
 | [`MachineBudget`](#interface-MachineBudget) | type | ×0 | ×0 |  | `packages/agent-factory/src/pool/core-budget.ts:52` |
-| [`claimsToStart`](#interface-claimsToStart) | function | ×0 | ×0 | The waiting claims that may start now, each with the cores it gets. | `packages/agent-factory/src/pool/core-budget.ts:110-130` |
-| [`lookCores`](#interface-lookCores) | function | ×0 | ×0 | Who holds cores and who waits for them now. | `packages/agent-factory/src/pool/core-budget.ts:378-387` |
-| [`overtakingLimitMs`](#interface-overtakingLimitMs) | function | ×0 | ×0 | How long a claim may be overtaken. A suite's is short: it needs many cores free at once, which small commands keep… | `packages/agent-factory/src/pool/core-budget.ts:133-135` |
+| [`claimsToStart`](#interface-claimsToStart) | function | ×0 | ×0 | The waiting claims that may start now, each with the cores it gets. | `packages/agent-factory/src/pool/core-budget.ts:103-123` |
+| [`overtakingLimitMs`](#interface-overtakingLimitMs) | function | ×0 | ×0 | How long a claim may be overtaken. A suite's is short: it needs many cores free at once, which small commands keep… | `packages/agent-factory/src/pool/core-budget.ts:126-128` |
 
 <a id="interface-CoreRequest"></a>
 
@@ -98,7 +96,7 @@ A browser is never booked.
 
 <a id="interface-isWaitingForCores"></a>
 
-**`isWaitingForCores`** · `packages/agent-factory/src/pool/core-budget.ts:390-394` · function · ×2 files · ×2 uses
+**`isWaitingForCores`** · `packages/agent-factory/src/pool/core-budget.ts:371-375` · function · ×2 files · ×2 uses
 
 ```ts
 export async function isWaitingForCores(pids: readonly number[]): Promise<boolean>
@@ -108,7 +106,7 @@ Whether one of `pids`, or a child of one (a runner's Pi runs the per-turn gates)
 
 <a id="interface-runBookedAttached"></a>
 
-**`runBookedAttached`** · `packages/agent-factory/src/pool/core-budget.ts:316-362` · function · ×2 files · ×2 uses
+**`runBookedAttached`** · `packages/agent-factory/src/pool/core-budget.ts:309-355` · function · ×2 files · ×2 uses
 
 ```ts
 export async function runBookedAttached(argv: string[], request: CoreRequest, folder?: string): Promise<number>
@@ -119,7 +117,7 @@ When the booked cores were not enforced, a line on stderr says so once the comma
 
 <a id="interface-runBooked"></a>
 
-**`runBooked`** · `packages/agent-factory/src/pool/core-budget.ts:288-310` · function · ×1 files · ×1 uses
+**`runBooked`** · `packages/agent-factory/src/pool/core-budget.ts:281-303` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runBooked(argv: string[], request: CoreRequest, options: BookedOptions): Promise<MeasuredResult>
@@ -129,7 +127,7 @@ Runs `argv` measured on the cores of `request`, once they are free; at once and 
 
 <a id="interface-BookedOptions"></a>
 
-**`BookedOptions`** · `packages/agent-factory/src/pool/core-budget.ts:61-68` · type · ×0 files · ×0 uses
+**`BookedOptions`** · `packages/agent-factory/src/pool/core-budget.ts:54-61` · type · ×0 files · ×0 uses
 
 ```ts
 export type BookedOptions
@@ -137,21 +135,13 @@ export type BookedOptions
 
 <a id="interface-CoreClaim"></a>
 
-**`CoreClaim`** · `packages/agent-factory/src/pool/core-budget.ts:71` · type · ×0 files · ×0 uses
+**`CoreClaim`** · `packages/agent-factory/src/pool/core-budget.ts:64` · type · ×0 files · ×0 uses
 
 ```ts
 export type CoreClaim
 ```
 
 What the decision sees of a booking: the cores it holds, or wants while it waits.
-
-<a id="interface-CoresLook"></a>
-
-**`CoresLook`** · `packages/agent-factory/src/pool/core-budget.ts:54-59` · type · ×0 files · ×0 uses
-
-```ts
-export type CoresLook
-```
 
 <a id="interface-MachineBudget"></a>
 
@@ -163,7 +153,7 @@ export type MachineBudget
 
 <a id="interface-claimsToStart"></a>
 
-**`claimsToStart`** · `packages/agent-factory/src/pool/core-budget.ts:110-130` · function · ×0 files · ×0 uses
+**`claimsToStart`** · `packages/agent-factory/src/pool/core-budget.ts:103-123` · function · ×0 files · ×0 uses
 
 ```ts
 export function claimsToStart<Claim extends CoreClaim>(
@@ -178,19 +168,9 @@ The waiting claims that may start now, each with the cores it gets.
 - Checks, then merges, then agents, the oldest first within each; one that cannot start lets the next ones pass
 - Nothing passes a claim that waited longer than its `overtakingLimitMs` where that would delay it, unless it is older
 
-<a id="interface-lookCores"></a>
-
-**`lookCores`** · `packages/agent-factory/src/pool/core-budget.ts:378-387` · function · ×0 files · ×0 uses
-
-```ts
-export async function lookCores(): Promise<CoresLook>
-```
-
-Who holds cores and who waits for them now.
-
 <a id="interface-overtakingLimitMs"></a>
 
-**`overtakingLimitMs`** · `packages/agent-factory/src/pool/core-budget.ts:133-135` · function · ×0 files · ×0 uses
+**`overtakingLimitMs`** · `packages/agent-factory/src/pool/core-budget.ts:126-128` · function · ×0 files · ×0 uses
 
 ```ts
 export function overtakingLimitMs(use: CoreRequest["use"]): number

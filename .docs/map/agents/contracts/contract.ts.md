@@ -28,13 +28,13 @@ What a contract of an agent's hand-over is and how a value is held against it: s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentContract`](#interface-AgentContract) | interface | ×15 | ×15 |  | `agents/contracts/contract.ts:7-16` |
-| [`checkWritten`](#interface-checkWritten) | function | ×1 | ×0 | Strict: unknown fields are refused. `fault` names each place (`goal_conflicts.0.goals`) and what is wrong there. | `agents/contracts/contract.ts:19-27` |
-| [`readStored`](#interface-readStored) | function | ×1 | ×0 | Tolerant: translates older forms and drops unknown fields. Throws when the rest does not fit the contract. | `agents/contracts/contract.ts:30-35` |
+| [`AgentContract`](#interface-AgentContract) | interface | ×15 | ×15 |  | `agents/contracts/contract.ts:7-14` |
+| [`checkWritten`](#interface-checkWritten) | function | ×1 | ×0 | Strict: unknown fields are refused. `fault` names each place (`goal_conflicts.0.goals`) and what is wrong there. | `agents/contracts/contract.ts:17-25` |
+| [`readStored`](#interface-readStored) | function | ×1 | ×0 | Tolerant: drops unknown fields. Throws when the rest does not fit the contract. | `agents/contracts/contract.ts:28-32` |
 
 <a id="interface-AgentContract"></a>
 
-**`AgentContract`** · `agents/contracts/contract.ts:7-16` · interface · ×15 files · ×15 uses
+**`AgentContract`** · `agents/contracts/contract.ts:7-14` · interface · ×15 files · ×15 uses
 
 ```ts
 export interface AgentContract<T>
@@ -42,7 +42,7 @@ export interface AgentContract<T>
 
 <a id="interface-checkWritten"></a>
 
-**`checkWritten`** · `agents/contracts/contract.ts:19-27` · function · ×1 files · ×0 uses
+**`checkWritten`** · `agents/contracts/contract.ts:17-25` · function · ×1 files · ×0 uses
 
 ```ts
 export function checkWritten<T>(contract: AgentContract<T>, value: unknown): { ok: true; value: T } | { ok: false; fault: string }
@@ -52,10 +52,10 @@ Strict: unknown fields are refused. `fault` names each place (`goal_conflicts.0.
 
 <a id="interface-readStored"></a>
 
-**`readStored`** · `agents/contracts/contract.ts:30-35` · function · ×1 files · ×0 uses
+**`readStored`** · `agents/contracts/contract.ts:28-32` · function · ×1 files · ×0 uses
 
 ```ts
 export function readStored<T>(contract: AgentContract<T>, value: unknown): T
 ```
 
-Tolerant: translates older forms and drops unknown fields. Throws when the rest does not fit the contract.
+Tolerant: drops unknown fields. Throws when the rest does not fit the contract.

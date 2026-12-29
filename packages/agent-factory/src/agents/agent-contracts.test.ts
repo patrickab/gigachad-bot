@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AGENT_CONTRACTS, checkWritten, PLANNER_DONE, readStored, SUBMIT_VERDICT, type AgentContract } from "agent-definitions/contracts";
+import { AGENT_CONTRACTS, checkWritten, PLANNER_DONE, readStored, SUBMIT_VERDICT, type AgentContract, type SubmitVerdict } from "agent-definitions/contracts";
 import { nullable, obj, str, type Schema } from "harness-bridge/schema";
 
 const CONTRACTS_DIR = dirname(fileURLToPath(import.meta.resolve("agent-definitions/contracts")));
@@ -47,20 +47,9 @@ test("an unknown field of an object that may be null is dropped when stored", ()
   expect(readStored(contract, { point: { text: "t", extra: 1 } })).toEqual({ point: { text: "t" } });
 });
 
-test("a stored verdict of the older form is read with its text as claim and an empty fix, and refused from an agent", () => {
-  const place = { file: "a.ts", line: 3 };
-  const older = { findings: [{ ...place, severity: "major", text: "x is wrong" }] };
-  expect(readStored(SUBMIT_VERDICT, older)).toEqual({ findings: [{ ...place, severity: "high", claim: "x is wrong", fix: "" }] });
-  expect(checkWritten(SUBMIT_VERDICT, older)).toEqual({ ok: false, fault: expect.stringContaining("findings.0") });
-});
-
-test("a stored verdict with the older names of severities is read with today's, and refused from an agent", () => {
-  const finding = { file: "a.ts", line: 3, claim: "x is wrong", failing_scenario: "an empty x", fix: "fill x" };
-  const older = { findings: ["blocker", "major", "minor"].map((severity) => ({ ...finding, severity })) };
-  const read = readStored(SUBMIT_VERDICT, older);
-  expect(read).toMatchObject({ findings: [finding, finding, finding] });
-  expect(read.findings.map(({ severity }) => severity)).toEqual(["critical", "high", "medium"]);
-  expect(checkWritten(SUBMIT_VERDICT, older)).toEqual({ ok: false, fault: expect.stringContaining("findings.0.severity") });
+test("a stored verdict is read as the reviewer wrote it", () => {
+  const verdict = { findings: [{ file: "a.ts", line: 3, severity: "high", claim: "x is wrong", failing_scenario: "an empty x", fix: "fill x" }] };
+  expect(readStored(SUBMIT_VERDICT, verdict)).toEqual(verdict as SubmitVerdict);
 });
 
 test("a stored value that does not fit the contract throws", () => {

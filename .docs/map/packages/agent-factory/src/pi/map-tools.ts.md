@@ -24,6 +24,7 @@ Facts:
 
 - [`packages/agent-factory/src/actions/factory-call.ts`](../actions/factory-call.ts.md)
 - [`packages/agent-factory/src/actions/map-tools.ts`](../actions/map-tools.ts.md)
+- [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 
 ## Imported by
 
@@ -34,12 +35,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerMapTools`](#interface-registerMapTools) | function | ×1 | ×1 | Registers the map tools `names`; `context` is asked at every call. | `packages/agent-factory/src/pi/map-tools.ts:43-45` |
-| [`registerSupervisorMapRead`](#interface-registerSupervisorMapRead) | function | ×0 | ×0 | A supervisor session's read-only `map_read`: the repository its cwd is a checkout of, at HEAD. | `packages/agent-factory/src/pi/map-tools.ts:50-52` |
+| [`registerMapTools`](#interface-registerMapTools) | function | ×1 | ×1 | Registers the map tools `names`; `context` is asked at every call. | `packages/agent-factory/src/pi/map-tools.ts:44-46` |
+| [`registerSupervisorMapRead`](#interface-registerSupervisorMapRead) | function | ×0 | ×0 | A supervisor session's read-only `map_read`: the repository its cwd is a checkout of, at HEAD. | `packages/agent-factory/src/pi/map-tools.ts:51-53` |
 
 <a id="interface-registerMapTools"></a>
 
-**`registerMapTools`** · `packages/agent-factory/src/pi/map-tools.ts:43-45` · function · ×1 files · ×1 uses
+**`registerMapTools`** · `packages/agent-factory/src/pi/map-tools.ts:44-46` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerMapTools(pi: ExtensionAPI, names: readonly MapToolName[], context: MapContextOf): void
@@ -49,7 +50,7 @@ Registers the map tools `names`; `context` is asked at every call.
 
 <a id="interface-registerSupervisorMapRead"></a>
 
-**`registerSupervisorMapRead`** · `packages/agent-factory/src/pi/map-tools.ts:50-52` · function · ×0 files · ×0 uses
+**`registerSupervisorMapRead`** · `packages/agent-factory/src/pi/map-tools.ts:51-53` · function · ×0 files · ×0 uses
 
 ```ts
 export function registerSupervisorMapRead(pi: ExtensionAPI): void

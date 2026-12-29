@@ -47,7 +47,9 @@ Facts:
 
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/plan/brainstorm-graph.ts`](brainstorm-graph.ts.md)
+- [`packages/agent-factory/src/plan/brainstorm.ts`](brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/plan-standing.ts`](plan-standing.ts.md)
+- [`packages/agent-factory/src/plan/plan-store.ts`](plan-store.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
 - [`packages/agent-factory/src/wave-graph/goal-links.ts`](../wave-graph/goal-links.ts.md)
 - [`packages/agent-factory/src/wave-graph/upstreams.ts`](../wave-graph/upstreams.ts.md)
@@ -64,9 +66,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`workGraph`](#interface-workGraph) | function | ×2 | ×2 | Every plan, then every wave by plan, then every task by wave. | `packages/agent-factory/src/plan/work-graph.ts:202-214` |
-| [`WorkTaskInput`](#interface-WorkTaskInput) | type | ×1 | ×1 | `reason`, `failure`: why the task is blocked (`TaskView`), null when unknown. | `packages/agent-factory/src/plan/work-graph.ts:31` |
-| [`WorkWaveInput`](#interface-WorkWaveInput) | type | ×1 | ×1 | `isBuilt`: what `WaveFold` says. `isProofRunning`: its tasks may not start yet, the gate proof of its base runs.… | `packages/agent-factory/src/plan/work-graph.ts:37` |
-| [`WorkGraphInput`](#interface-WorkGraphInput) | type | ×0 | ×0 | `standings`: of every plan record (`planStandings`). `waves`: in declared order. `upstreams`: of every wave not final… | `packages/agent-factory/src/plan/work-graph.ts:42` |
+| [`WorkTaskInput`](#interface-WorkTaskInput) | type | ×1 | ×1 | `reason`, `failure`: why the task is blocked (`TaskView`), null when unknown. | `packages/agent-factory/src/plan/work-graph.ts:33` |
+| [`WorkWaveInput`](#interface-WorkWaveInput) | type | ×1 | ×1 | `isBuilt`: what `WaveFold` says. `isProofRunning`: its tasks may not start yet, the gate proof of its base runs.… | `packages/agent-factory/src/plan/work-graph.ts:39` |
+| [`WorkGraphInput`](#interface-WorkGraphInput) | type | ×0 | ×0 | `standings`: of every plan record (`planStandings`). `waves`: in declared order. `upstreams`: of every wave not final… | `packages/agent-factory/src/plan/work-graph.ts:44` |
 
 <a id="interface-workGraph"></a>
 
@@ -80,7 +82,7 @@ Every plan, then every wave by plan, then every task by wave.
 
 <a id="interface-WorkTaskInput"></a>
 
-**`WorkTaskInput`** · `packages/agent-factory/src/plan/work-graph.ts:31` · type · ×1 files · ×1 uses
+**`WorkTaskInput`** · `packages/agent-factory/src/plan/work-graph.ts:33` · type · ×1 files · ×1 uses
 
 ```ts
 export type WorkTaskInput
@@ -90,7 +92,7 @@ export type WorkTaskInput
 
 <a id="interface-WorkWaveInput"></a>
 
-**`WorkWaveInput`** · `packages/agent-factory/src/plan/work-graph.ts:37` · type · ×1 files · ×1 uses
+**`WorkWaveInput`** · `packages/agent-factory/src/plan/work-graph.ts:39` · type · ×1 files · ×1 uses
 
 ```ts
 export type WorkWaveInput
@@ -101,7 +103,7 @@ export type WorkWaveInput
 
 <a id="interface-WorkGraphInput"></a>
 
-**`WorkGraphInput`** · `packages/agent-factory/src/plan/work-graph.ts:42` · type · ×0 files · ×0 uses
+**`WorkGraphInput`** · `packages/agent-factory/src/plan/work-graph.ts:44` · type · ×0 files · ×0 uses
 
 ```ts
 export type WorkGraphInput

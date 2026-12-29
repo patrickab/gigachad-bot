@@ -68,10 +68,12 @@ Facts:
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
+- [`packages/agent-factory/src/base/models.ts`](../base/models.ts.md)
 - [`packages/agent-factory/src/base/run.ts`](../base/run.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/pi/map-tools.ts`](map-tools.ts.md)
 - [`packages/agent-factory/src/pi/pool-tool.ts`](pool-tool.ts.md)
+- [`packages/agent-factory/src/pi/session-messages.ts`](session-messages.ts.md)
 - [`packages/agent-factory/src/plan/report-finding.ts`](../plan/report-finding.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
 - [`packages/agent-factory/src/task/coder-hand-over.ts`](../task/coder-hand-over.ts.md)
@@ -98,13 +100,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskSession`](#interface-TaskSession) | interface | ×1 | ×3 | The task session's part of the extension: `pi/index.ts` runs its hooks while the session is a task's. | `packages/agent-factory/src/pi/task-session.ts:171-188` |
-| [`createTaskSession`](#interface-createTaskSession) | function | ×0 | ×0 | The task session of `pi`; `onTask` is told each time `/factory start` leaves the session holding a task. | `packages/agent-factory/src/pi/task-session.ts:191-822` |
-| [`sessionWave`](#interface-sessionWave) | function | ×0 | ×0 | `taskRunWave` of the task in this Pi's session `sessionId`. | `packages/agent-factory/src/pi/task-session.ts:152-155` |
+| [`TaskSession`](#interface-TaskSession) | interface | ×1 | ×3 | The task session's part of the extension: `pi/index.ts` runs its hooks while the session is a task's. | `packages/agent-factory/src/pi/task-session.ts:173-190` |
+| [`createTaskSession`](#interface-createTaskSession) | function | ×0 | ×0 | The task session of `pi`; `onTask` is told each time `/factory start` leaves the session holding a task. | `packages/agent-factory/src/pi/task-session.ts:193-828` |
+| [`sessionWave`](#interface-sessionWave) | function | ×0 | ×0 | `taskRunWave` of the task in this Pi's session `sessionId`. | `packages/agent-factory/src/pi/task-session.ts:154-157` |
 
 <a id="interface-TaskSession"></a>
 
-**`TaskSession`** · `packages/agent-factory/src/pi/task-session.ts:171-188` · interface · ×1 files · ×3 uses
+**`TaskSession`** · `packages/agent-factory/src/pi/task-session.ts:173-190` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface TaskSession
@@ -114,7 +116,7 @@ The task session's part of the extension: `pi/index.ts` runs its hooks while the
 
 <a id="interface-createTaskSession"></a>
 
-**`createTaskSession`** · `packages/agent-factory/src/pi/task-session.ts:191-822` · function · ×0 files · ×0 uses
+**`createTaskSession`** · `packages/agent-factory/src/pi/task-session.ts:193-828` · function · ×0 files · ×0 uses
 
 ```ts
 export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSession
@@ -124,7 +126,7 @@ The task session of `pi`; `onTask` is told each time `/factory start` leaves the
 
 <a id="interface-sessionWave"></a>
 
-**`sessionWave`** · `packages/agent-factory/src/pi/task-session.ts:152-155` · function · ×0 files · ×0 uses
+**`sessionWave`** · `packages/agent-factory/src/pi/task-session.ts:154-157` · function · ×0 files · ×0 uses
 
 ```ts
 export async function sessionWave(sessionId: string): ReturnType<typeof taskRunWave>

@@ -37,7 +37,6 @@ Facts:
 
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/control-group.ts`](../base/control-group.ts.md)
-- [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
 - [`packages/agent-factory/src/base/pi-events.ts`](../base/pi-events.ts.md)
 - [`packages/agent-factory/src/base/run-facts.ts`](../base/run-facts.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
@@ -52,13 +51,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`measureThreadAgent`](#interface-measureThreadAgent) | function | ×2 | ×2 | Measures the launch of `session` as a thread of `engine`, from now on. | `packages/agent-factory/src/pool/agent-usage.ts:125-154` |
-| [`ThreadMeasurement`](#interface-ThreadMeasurement) | interface | ×1 | ×1 |  | `packages/agent-factory/src/pool/agent-usage.ts:19-28` |
-| [`runningMarker`](#interface-runningMarker) | constant | ×0 | ×0 | Holds the pid of the process that measures the launch of `session`, while it does. | `packages/agent-factory/src/pool/agent-usage.ts:34` |
+| [`measureThreadAgent`](#interface-measureThreadAgent) | function | ×2 | ×2 | Measures the launch of `session` as a thread of `engine`, from now on. | `packages/agent-factory/src/pool/agent-usage.ts:123-152` |
+| [`ThreadMeasurement`](#interface-ThreadMeasurement) | interface | ×1 | ×1 |  | `packages/agent-factory/src/pool/agent-usage.ts:18-27` |
+| [`runningMarker`](#interface-runningMarker) | constant | ×0 | ×0 | Holds the pid of the process that measures the launch of `session`, while it does. | `packages/agent-factory/src/pool/agent-usage.ts:32` |
 
 <a id="interface-measureThreadAgent"></a>
 
-**`measureThreadAgent`** · `packages/agent-factory/src/pool/agent-usage.ts:125-154` · function · ×2 files · ×2 uses
+**`measureThreadAgent`** · `packages/agent-factory/src/pool/agent-usage.ts:123-152` · function · ×2 files · ×2 uses
 
 ```ts
 export function measureThreadAgent(session: string, engine: Pick<Engine, "resourceUsage">): ThreadMeasurement
@@ -68,7 +67,7 @@ Measures the launch of `session` as a thread of `engine`, from now on.
 
 <a id="interface-ThreadMeasurement"></a>
 
-**`ThreadMeasurement`** · `packages/agent-factory/src/pool/agent-usage.ts:19-28` · interface · ×1 files · ×1 uses
+**`ThreadMeasurement`** · `packages/agent-factory/src/pool/agent-usage.ts:18-27` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ThreadMeasurement
@@ -76,7 +75,7 @@ export interface ThreadMeasurement
 
 <a id="interface-runningMarker"></a>
 
-**`runningMarker`** · `packages/agent-factory/src/pool/agent-usage.ts:34` · constant · ×0 files · ×0 uses
+**`runningMarker`** · `packages/agent-factory/src/pool/agent-usage.ts:32` · constant · ×0 files · ×0 uses
 
 ```ts
 export const runningMarker

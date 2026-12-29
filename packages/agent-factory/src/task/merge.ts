@@ -6,7 +6,6 @@
  * - A conflict task (`mergesIn`) gets its further parent last, in `seal`: the squash and the rebase before it would drop it
  *   Its own change, which the change's gates judge, starts at its base with the markers (`taskBase`)
  * - Added conflict markers are checked after each time the target came in, before the merge gates
- * - A landed task (`recordAs.taskId`) records one merge fact (contract run-facts)
  */
 import { defaultBranch } from "harness-bridge";
 import { recordLandings } from "memory-store/changelog";
@@ -15,7 +14,6 @@ import { merge, MERGE_ATTEMPTS, type Candidate, type CheckSubject, type Landed, 
 import { commitText, type CommitMessage } from "./commitmsg.ts";
 import type { FactoryConfig } from "../base/config.ts";
 import { runGates, type GateRecord, type GateRun, type GateTree } from "./gates.ts";
-import { recordRunFact, type MergeFact } from "../base/run-facts.ts";
 import { linkedDependencies } from "../base/dependency-checkouts.ts";
 import {
   assertCheckoutReady,
@@ -40,9 +38,6 @@ import { conflictLandingCommit, foldRender, followRender, mergeLandingCommit, re
 import { deleteAcceptanceTests, integrateTarget, prepareTaskBranch, saveDeadTaskWork, squashOntoBase, type MergedTask } from "./prepare-branch.ts";
 import type { MergeIntentData } from "./state.ts";
 import { ERROR_TAIL_CHARS, errorText } from "../base/util.ts";
-
-/** Whose merge it is: its gate runs' record, and the task's id for its merge fact (null: no merge fact, a wave or plan landing). */
-export type MergeRecord = GateRecord & { taskId: string | null };
 
 /**
  * What a merge puts on the target, as `CentralRules.landsAs` names it. `committed-worktree` commits the worktree as one
@@ -81,7 +76,8 @@ export function requiredGates(required: GateRequirement, config: FactoryConfig):
 }
 
 export interface MergeInput {
-  recordAs: MergeRecord;
+  /** Whose merge it is, for its gate runs' record. */
+  recordAs: GateRecord;
   exec: Exec;
   /** Runs what a cancel must not stop or prevent. */
   cleanup: Exec;
@@ -311,10 +307,7 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
       const logged = repoStoreName(root).then((store) => recordLandings(store, entries));
       await logged.catch((error: unknown) => renderFailed(`logging the changelog entry failed: ${errorText(error)}`));
     }
-    const files = numstat(await git(cleanup, primary, ["diff", "--numstat", "--no-renames", "-z", before, commit]));
-    const changed = files.map((file) => file.path);
-    const { taskId, task: taskKey, wave, plan } = input.recordAs;
-    if (taskId !== null && taskKey !== null) await recordRunFact({ fact: "merge", at: new Date().toISOString(), wave, plan, task: taskKey, taskId, commit, files });
+    const changed = nulList(await git(cleanup, primary, ["diff", "--name-only", "--no-renames", "-z", before, commit]));
     const merged = (commit: string, error: string | null, depsSynced: boolean): MergeResult => ({
       kind: "merged",
       merge: { ok: true, commit, error, depsSynced, files: changed.length, config: changed.includes("factory.yaml") },
@@ -379,15 +372,6 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
     case "refused":
       return fail(refused(result.output));
   }
-}
-
-/** `git diff --numstat --no-renames -z` as a merge fact's files: a binary file's `-` counts are null. */
-function numstat(output: string): MergeFact["files"] {
-  return nulList(output).map((record) => {
-    const [added, removed, ...pathParts] = record.split("\t");
-    const count = (text: string) => (text === "-" ? null : Number(text));
-    return { path: pathParts.join("\t"), added: count(added), removed: count(removed) };
-  });
 }
 
 export async function mergeTask(input: MergeInput): Promise<MergeOutcome> {

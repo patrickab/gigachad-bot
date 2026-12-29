@@ -13,18 +13,15 @@
  * - Fetches run one after the other, whoever asks for them
  * - A call that cannot reach the pools throws `PoolsUnreachableError`: it never means that nothing waits
  */
-import type { MessageId, PoolMessage } from "harness-bridge/message-pools";
-import type { AgentSession } from "../agents/agent-contexts.ts";
+import type { MessageId, PoolMessage, PostAddress } from "harness-bridge/message-pools";
 import { confirmMessages, openQuestions, pendingMessages, type PoolQuestion } from "../agents/message-client.ts";
 import type { PendingMessage } from "../agents/message-host.ts";
 import { type FactoryMessageData, messageData } from "../agents/messages.ts";
-import type { NoteData } from "../answers.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 import { errorText, FactoryError } from "../base/util.ts";
 import { takesUp } from "./coder-messages.ts";
 import { isResting, type Snapshot } from "./state.ts";
 import type { TaskRecord } from "./tasks.ts";
-import { type CoderAddresses, type OlderMessage, takeOverMessage, takeOverOutbox } from "./tool-outbox.ts";
 
 export class PoolsUnreachableError extends FactoryError {
   constructor(cause: unknown) {
@@ -40,6 +37,12 @@ const AUTHOR_LINES: Record<NonNullable<FactoryMessageData["author"]>, string> = 
 function textForCoder({ message, text }: PendingMessage): string {
   const { author } = messageData(message);
   return author === undefined ? text : `${AUTHOR_LINES[author]}\n\n${text}`;
+}
+
+/** What the inbox reads of the coder's seat (`CoderSeat` of the wave area, which lies above this one). */
+interface CoderAddresses {
+  post: PostAddress;
+  partner: PostAddress;
 }
 
 /** What the inbox needs of the process that runs the coder. */
@@ -67,10 +70,6 @@ export interface CoderInbox {
   fetch(mayTakeUp: () => boolean): Promise<PoolMessage[]>;
   /** The coder's oldest open question that pauses its task: one to its partner without a default. */
   pausingQuestion(): Promise<PoolQuestion | null>;
-  /** Posts what the old tools left in `session`'s outbox (`takeOverOutbox`). */
-  takeOverOutbox(session: AgentSession, recordLeft: (note: NoteData) => void): Promise<void>;
-  /** Posts a message of an older release, for the next fetch (`takeOverMessage`). */
-  takeOverMessage(message: OlderMessage): Promise<void>;
 }
 
 /** `unsent`: texts of earlier messages the host has taken back from its engine and sends again itself. */
@@ -126,12 +125,6 @@ export function openCoderInbox(host: CoderHost, unsent: readonly string[] = []):
     return message;
   }
 
-  /** null: the task's wave was removed, and its pool with it. */
-  const withSeat = async (post: (seat: CoderAddresses) => Promise<void>): Promise<void> => {
-    const seat = await host.seat();
-    if (seat !== null) await post(seat);
-  };
-
   return {
     fetch(mayTakeUp) {
       const fetched = lastFetch.catch(() => undefined).then(() => fetchNow(mayTakeUp));
@@ -145,8 +138,6 @@ export function openCoderInbox(host: CoderHost, unsent: readonly string[] = []):
         const open = await openQuestions(seat.partner);
         return open.find((question) => question.from === seat.post && question.default === null) ?? null;
       }),
-    takeOverOutbox: (session, recordLeft) => reach(() => withSeat((seat) => takeOverOutbox(session, host.task.id, seat, recordLeft))),
-    takeOverMessage: (message) => reach(() => withSeat((seat) => takeOverMessage(message, host.task.id, seat, host.snapshot()))),
   };
 }
 

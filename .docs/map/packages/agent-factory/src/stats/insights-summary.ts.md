@@ -28,6 +28,7 @@ Facts:
 - [`packages/agent-factory/src/agents/tool-failures.ts`](../agents/tool-failures.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/stats/insights-roles.ts`](insights-roles.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](insights.ts.md)
 
 ## Imported by

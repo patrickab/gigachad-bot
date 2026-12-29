@@ -17,7 +17,7 @@ Invariants:
 - Every check table is typed after its answer type: a key added to the committed type copy fails the type check until the table names it
 - Only the kind of a value is checked: an unknown value of an enumeration passes, so views must tolerate it
 - Unknown keys are ignored and an unknown variant of a `kind` union is accepted
-- Of a wave list read with `parts` each part asked for must be there; read without, every part of the full answer but the workspaces, which no view reads
+- Of a wave list read with `parts` each part asked for must be there; read without, every part of the full answer but the workspaces, which no view reads, and `unknown`, which the answer of an older factory lacks
 
 Facts:
 - The tables of `waves.list`, `brainstorm.get`, `brainstorm.details`, `plans.get` and `insights` require `version`, so an answer of these without one is refused as missing it; the version comparison itself lets an absent one pass
@@ -25,7 +25,6 @@ Facts:
 - Unlike the rest of the domain types, this file imports runtime lists from the factory answers package, not only types
 - A field the factory may leave out must be marked optional: absent and null are different, and null fails an optional field that is not nullable
 - A `waves.list` answer also has its nested brainstorm's version checked
-- The tree row table refers to itself through a getter; a plain property would read it before it exists
 - For `tasks.list` only the fields of a listed task's row are checked
 - A slim `brainstorm.get` answer passes the same check as a whole one: `settledPlans` and every item field but the meta are optional
 - A record by id (settled plans, details, provider counts) is checked value by value, whatever its keys
@@ -54,7 +53,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`parseFactoryAnswer`](#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:926-931` |
+| [`parseFactoryAnswer`](#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:892-897` |
 | [`FactoryAnswers`](#interface-FactoryAnswers) | interface | ×3 | ×3 |  | `src/frontend/lib/domain/factoryAnswers.ts:18-22` |
 | [`FactoryInsights`](#interface-FactoryInsights) | type | ×2 | ×6 |  | `src/frontend/lib/domain/factoryAnswers.ts:17` |
 | [`FactoryAnswerAction`](#interface-FactoryAnswerAction) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factoryAnswers.ts:15-16` |
@@ -63,7 +62,7 @@ Facts:
 
 <a id="interface-parseFactoryAnswer"></a>
 
-**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:926-931` · function · ×6 files · ×6 uses
+**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:892-897` · function · ×6 files · ×6 uses
 
 ```ts
 export function parseFactoryAnswer<A extends FactoryAnswerAction>(action: A, value: unknown, waveListParts?: readonly WavesListPart[]): ParsedAnswer<FactoryAnswers[A]>

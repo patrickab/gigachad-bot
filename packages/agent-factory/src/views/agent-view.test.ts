@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { card } from "../base/card.ts";
 import { agentError, scrub } from "./agent-view.ts";
-import { present } from "./cards.ts";
+import { lineNotice, notice, present, summaryNotice } from "./cards.ts";
 
 const SESSION = "019a1b2c-2208-4461-87f9-2046f315cff7";
 const SCOUT = "d3ebd927-52eb-4cbb-b62f-3f50949c11d2";
@@ -30,6 +30,33 @@ describe("the text of a card", () => {
 
     expect(text).toContain(`${label}: /var/${REPORT}\n`);
     expect(text).toContain("path: <path> d3ebd927");
+  });
+});
+
+describe("a notice whose card fails to build", () => {
+  const failingBuild = () => {
+    throw new Error("the round\nis missing");
+  };
+  const notices = { notice, summaryNotice, lineNotice };
+
+  test.each([
+    ["notice", "task"],
+    ["notice", "wave"],
+    ["summaryNotice", "wave"],
+    ["lineNotice", "wave"],
+  ] as const)("%s: card, text and brief name the error and the %s", (kind, subject) => {
+    const { card, text, brief } = notices[kind](`${subject}:${SCOUT}:waiting_answer:1`, SESSION, "a coder asks", failingBuild);
+    const told = `the card of ${subject} d3ebd927 could not be built: the round is missing`;
+
+    expect(card).toMatchObject({ kind: subject, id: "d3ebd927", tone: "quiet", rows: [{ label: "error", text: told }] });
+    expect(text).toContain(told);
+    expect(brief).toContain(told);
+  });
+
+  test("a question's brief also says where the task is read", () => {
+    const { brief } = notice(`task:${SCOUT}:waiting_answer:1`, SESSION, "a coder asks", failingBuild, { withText: true });
+
+    expect(brief).toContain("details: tasks.get id=d3ebd927");
   });
 });
 

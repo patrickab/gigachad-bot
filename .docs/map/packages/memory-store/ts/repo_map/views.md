@@ -30,7 +30,6 @@ A reader can ask for the index of all directories, or for single paths at three 
 
 - [`packages/memory-store/ts/`](../../ts.md)
 - [`packages/memory-store/ts/repo_map/`](../repo_map.md)
-- [`packages/memory-store/ts/repo_map/module-map/`](module-map.md)
 - [`packages/memory-store/ts/repo_map/notes/`](notes.md)
 - [`packages/memory-store/ts/repo_map/pages/`](pages.md)
 
@@ -45,28 +44,27 @@ A reader can ask for the index of all directories, or for single paths at three 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DirectoryMapView`](views/types.ts.md#interface-DirectoryMapView) | interface | ×4 | ×4 |  | `packages/memory-store/ts/repo_map/views/types.ts:61-72` |
-| [`directoryMapViewOf`](views/views.ts.md#interface-directoryMapViewOf) | function | ×4 | ×3 |  | `packages/memory-store/ts/repo_map/views/views.ts:109-113` |
+| [`directoryMapViewOf`](views/views.ts.md#interface-directoryMapViewOf) | function | ×4 | ×3 |  | `packages/memory-store/ts/repo_map/views/views.ts:108-112` |
 | [`DirectoryFull`](views/types.ts.md#interface-DirectoryFull) | interface | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/views/types.ts:47-59` |
 | [`FileMapView`](views/types.ts.md#interface-FileMapView) | interface | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/views/types.ts:33-45` |
 | [`MapViewEntry`](views/types.ts.md#interface-MapViewEntry) | type | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/views/types.ts:79` |
 | [`MapViewRequest`](views/types.ts.md#interface-MapViewRequest) | type | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/views/types.ts:81` |
-| [`interfacesOfFile`](views/views.ts.md#interface-interfacesOfFile) | function | ×2 | ×2 | Most imported first, then by name. | `packages/memory-store/ts/repo_map/views/views.ts:129-132` |
+| [`interfacesOfFile`](views/views.ts.md#interface-interfacesOfFile) | function | ×2 | ×2 | Most imported first, then by name. | `packages/memory-store/ts/repo_map/views/views.ts:128-131` |
 | [`renderMapViews`](views/render.ts.md#interface-renderMapViews) | function | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/views/render.ts:196-198` |
-| [`repositoryIndexOf`](views/views.ts.md#interface-repositoryIndexOf) | function | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/views/views.ts:93` |
+| [`repositoryIndexOf`](views/views.ts.md#interface-repositoryIndexOf) | function | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/views/views.ts:92` |
 | [`DirectoryState`](views/types.ts.md#interface-DirectoryState) | type | ×1 | ×0 | State of a directory's overview; unexplored = none written. | `packages/memory-store/ts/repo_map/views/types.ts:6` |
 | [`IndexDirectory`](views/types.ts.md#interface-IndexDirectory) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/views/types.ts:18-26` |
 | [`IndexFile`](views/types.ts.md#interface-IndexFile) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/views/types.ts:10-16` |
 | [`MapDetail`](views/types.ts.md#interface-MapDetail) | type | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/views/types.ts:8` |
 | [`RepositoryIndex`](views/types.ts.md#interface-RepositoryIndex) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/views/types.ts:28-31` |
-| [`directoryStateOf`](views/views.ts.md#interface-directoryStateOf) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/views/views.ts:88-91` |
-| [`directorySummaryOf`](views/views.ts.md#interface-directorySummaryOf) | function | ×1 | ×2 | For an overview of free prose: its first paragraph as one line, cut when long. | `packages/memory-store/ts/repo_map/views/views.ts:182-185` |
-| [`fullFileMapViewOf`](views/views.ts.md#interface-fullFileMapViewOf) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/views/views.ts:65-67` |
+| [`directoryStateOf`](views/views.ts.md#interface-directoryStateOf) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/views/views.ts:87-90` |
+| [`fullFileMapViewOf`](views/views.ts.md#interface-fullFileMapViewOf) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/views/views.ts:64-66` |
 | [`interfaceLocation`](views/render.ts.md#interface-interfaceLocation) | function | ×1 | ×2 | `&lt;path>:&lt;start>-&lt;end>` across lines, `&lt;path>:&lt;line>` on one, `&lt;path>` without a line. | `packages/memory-store/ts/repo_map/views/render.ts:111-115` |
-| [`readMapViews`](views/views.ts.md#interface-readMapViews) | function | ×1 | ×0 | One entry per requested path, in request order. | `packages/memory-store/ts/repo_map/views/views.ts:37-41` |
-| [`readRepositoryIndex`](views/views.ts.md#interface-readRepositoryIndex) | function | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/views/views.ts:27-34` |
+| [`readMapViews`](views/views.ts.md#interface-readMapViews) | function | ×1 | ×0 | One entry per requested path, in request order. | `packages/memory-store/ts/repo_map/views/views.ts:36-40` |
+| [`readRepositoryIndex`](views/views.ts.md#interface-readRepositoryIndex) | function | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/views/views.ts:26-33` |
 | [`renderOverview`](views/render.ts.md#interface-renderOverview) | function | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/views/render.ts:163-166` |
 | [`renderRepositoryIndex`](views/render.ts.md#interface-renderRepositoryIndex) | function | ×1 | ×0 | The index as a tree below the root, or below the directory a subtree starts at, named by its full path. | `packages/memory-store/ts/repo_map/views/render.ts:101-105` |
-| [`subtreeIndexOf`](views/views.ts.md#interface-subtreeIndexOf) | function | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/views/views.ts:104-107` |
+| [`subtreeIndexOf`](views/views.ts.md#interface-subtreeIndexOf) | function | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/views/views.ts:103-106` |
 
 **`DirectoryMapView`** · `packages/memory-store/ts/repo_map/views/types.ts:61-72` · interface · ×4 files · ×4 uses
 
@@ -74,7 +72,7 @@ A reader can ask for the index of all directories, or for single paths at three 
 export interface DirectoryMapView
 ```
 
-**`directoryMapViewOf`** · `packages/memory-store/ts/repo_map/views/views.ts:109-113` · function · ×4 files · ×3 uses
+**`directoryMapViewOf`** · `packages/memory-store/ts/repo_map/views/views.ts:108-112` · function · ×4 files · ×3 uses
 
 ```ts
 export function directoryMapViewOf(
@@ -108,7 +106,7 @@ export type MapViewEntry
 export type MapViewRequest
 ```
 
-**`interfacesOfFile`** · `packages/memory-store/ts/repo_map/views/views.ts:129-132` · function · ×2 files · ×2 uses
+**`interfacesOfFile`** · `packages/memory-store/ts/repo_map/views/views.ts:128-131` · function · ×2 files · ×2 uses
 
 ```ts
 export function interfacesOfFile(interfaces: readonly FileInterface[], path: string): FileInterface[]
@@ -122,7 +120,7 @@ Most imported first, then by name.
 export function renderMapViews(entries: MapViewEntry[]): string
 ```
 
-**`repositoryIndexOf`** · `packages/memory-store/ts/repo_map/views/views.ts:93` · function · ×2 files · ×1 uses
+**`repositoryIndexOf`** · `packages/memory-store/ts/repo_map/views/views.ts:92` · function · ×2 files · ×1 uses
 
 ```ts
 export function repositoryIndexOf(read: DirectoriesOnly, options: { files: false }): RepositoryIndex
@@ -160,21 +158,13 @@ export type MapDetail
 export interface RepositoryIndex
 ```
 
-**`directoryStateOf`** · `packages/memory-store/ts/repo_map/views/views.ts:88-91` · function · ×1 files · ×1 uses
+**`directoryStateOf`** · `packages/memory-store/ts/repo_map/views/views.ts:87-90` · function · ×1 files · ×1 uses
 
 ```ts
 export function directoryStateOf(overview: Overview | null): DirectoryState
 ```
 
-**`directorySummaryOf`** · `packages/memory-store/ts/repo_map/views/views.ts:182-185` · function · ×1 files · ×2 uses
-
-```ts
-export function directorySummaryOf(overview: Overview | null): string | null
-```
-
-For an overview of free prose: its first paragraph as one line, cut when long.
-
-**`fullFileMapViewOf`** · `packages/memory-store/ts/repo_map/views/views.ts:65-67` · function · ×1 files · ×1 uses
+**`fullFileMapViewOf`** · `packages/memory-store/ts/repo_map/views/views.ts:64-66` · function · ×1 files · ×1 uses
 
 ```ts
 export function fullFileMapViewOf(noteRead: NoteRead, interfaces: readonly FileInterface[]): FileMapView
@@ -188,7 +178,7 @@ export function interfaceLocation(row: Pick<FileInterface, "path" | "line" | "en
 
 `<path>:<start>-<end>` across lines, `<path>:<line>` on one, `<path>` without a line.
 
-**`readMapViews`** · `packages/memory-store/ts/repo_map/views/views.ts:37-41` · function · ×1 files · ×0 uses
+**`readMapViews`** · `packages/memory-store/ts/repo_map/views/views.ts:36-40` · function · ×1 files · ×0 uses
 
 ```ts
 export async function readMapViews(repositoryDir: string, request: MapViewRequest, options: NotesReadOptions = {}): Promise<MapViewEntry[]>
@@ -196,7 +186,7 @@ export async function readMapViews(repositoryDir: string, request: MapViewReques
 
 One entry per requested path, in request order.
 
-**`readRepositoryIndex`** · `packages/memory-store/ts/repo_map/views/views.ts:27-34` · function · ×1 files · ×0 uses
+**`readRepositoryIndex`** · `packages/memory-store/ts/repo_map/views/views.ts:26-33` · function · ×1 files · ×0 uses
 
 ```ts
 export async function readRepositoryIndex(
@@ -219,7 +209,7 @@ export function renderRepositoryIndex(index: RepositoryIndex): string
 
 The index as a tree below the root, or below the directory a subtree starts at, named by its full path.
 
-**`subtreeIndexOf`** · `packages/memory-store/ts/repo_map/views/views.ts:104-107` · function · ×1 files · ×0 uses
+**`subtreeIndexOf`** · `packages/memory-store/ts/repo_map/views/views.ts:103-106` · function · ×1 files · ×0 uses
 
 ```ts
 export function subtreeIndexOf(index: RepositoryIndex, directory: DirectoryPath): RepositoryIndex | UnknownMapPath

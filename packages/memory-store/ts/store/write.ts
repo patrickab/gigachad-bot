@@ -3,7 +3,7 @@ import { chmod, mkdir, stat } from "node:fs/promises";
 import { dirname, join, relative } from "node:path";
 import { withLock } from "../lock.ts";
 import { type ErrorCode, MemoryStoreError, isRecord, writeAtomic } from "../util.ts";
-import { dumpJson, dumpMemory, loadMemory, type MemoryFact, type MemoryFile, newId, timestamp, withoutRetired } from "./memory.ts";
+import { dumpJson, dumpMemory, loadMemory, type MemoryFact, type MemoryFile, newId, timestamp } from "./memory.ts";
 import {
   checkDeclared,
   insideRoot,
@@ -228,8 +228,7 @@ async function applyToFile(file: string, fileOps: ValidOp[], results: MemoryOpRe
   }
   let memory: MemoryFile | null;
   try {
-    const loaded = await loadMemory(file);
-    memory = loaded && withoutRetired(loaded);
+    memory = await loadMemory(file);
   } catch (error) {
     if (!(error instanceof MemoryStoreError)) throw error;
     fileOps.forEach((op, position) => {

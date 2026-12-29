@@ -67,14 +67,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`closeEngine`](#interface-closeEngine) | function | ×7 | ×8 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:73-78` |
-| [`agentEngine`](#interface-agentEngine) | function | ×5 | ×7 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:38-48` |
-| [`connectEngine`](#interface-connectEngine) | function | ×5 | ×5 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:51-64` |
-| [`viewEngine`](#interface-viewEngine) | function | ×2 | ×2 | The engine for a view, which neither logs nor waits on a start that failed moments ago. | `packages/agent-factory/src/base/engine.ts:67-70` |
+| [`closeEngine`](#interface-closeEngine) | function | ×7 | ×8 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:74-79` |
+| [`agentEngine`](#interface-agentEngine) | function | ×5 | ×7 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:39-49` |
+| [`connectEngine`](#interface-connectEngine) | function | ×5 | ×5 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:52-65` |
+| [`viewEngine`](#interface-viewEngine) | function | ×2 | ×2 | The engine for a view, which neither logs nor waits on a start that failed moments ago. | `packages/agent-factory/src/base/engine.ts:68-71` |
 
 <a id="interface-closeEngine"></a>
 
-**`closeEngine`** · `packages/agent-factory/src/base/engine.ts:73-78` · function · ×7 files · ×8 uses
+**`closeEngine`** · `packages/agent-factory/src/base/engine.ts:74-79` · function · ×7 files · ×8 uses
 
 ```ts
 export async function closeEngine(): Promise<void>
@@ -84,7 +84,7 @@ Ends this process's connection, if it made one; the engine service and its threa
 
 <a id="interface-agentEngine"></a>
 
-**`agentEngine`** · `packages/agent-factory/src/base/engine.ts:38-48` · function · ×5 files · ×7 uses
+**`agentEngine`** · `packages/agent-factory/src/base/engine.ts:39-49` · function · ×5 files · ×7 uses
 
 ```ts
 export async function agentEngine(log: (line: string) => void): Promise<Engine>
@@ -94,7 +94,7 @@ The engine an agent runs on.
 
 <a id="interface-connectEngine"></a>
 
-**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:51-64` · function · ×5 files · ×5 uses
+**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:52-65` · function · ×5 files · ×5 uses
 
 ```ts
 export function connectEngine(log: (line: string) => void): Promise<Engine | null>
@@ -104,7 +104,7 @@ The engine of this process; null when it cannot be reached.
 
 <a id="interface-viewEngine"></a>
 
-**`viewEngine`** · `packages/agent-factory/src/base/engine.ts:67-70` · function · ×2 files · ×2 uses
+**`viewEngine`** · `packages/agent-factory/src/base/engine.ts:68-71` · function · ×2 files · ×2 uses
 
 ```ts
 export function viewEngine(): Promise<Engine | null>

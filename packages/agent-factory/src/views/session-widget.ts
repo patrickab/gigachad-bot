@@ -15,8 +15,9 @@
  *
  * The height (`windowed`, `scrolled`, `dragged`): Pi sets none, so the surface draws a window of the lines.
  */
-import { dollars, duration, kiloTokens, plural } from "../base/util.ts";
-import type { AgentTable, FactoryTree, TreeRow, Window } from "../answers.ts";
+import { dollars, duration, isRecord, kiloTokens, plural } from "../base/util.ts";
+import type { AgentTable, Window } from "../answers.ts";
+import type { FactoryTree, TreeRow } from "./view-rows.ts";
 
 export type WidgetTone = "title" | "text" | "muted" | "dim" | "accent" | "success" | "warning" | "error" | "cost";
 type WidgetMark = "working" | "done" | "cancelled" | "attention" | "question" | "waiting";
@@ -28,7 +29,7 @@ function subject(key: string): string {
 }
 
 function record(value: unknown): Record<string, unknown> | undefined {
-  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : undefined;
+  return isRecord(value) ? value : undefined;
 }
 
 /** Notice events of a wave beside its stage (`notify.ts`): contract changes and the reviewer's notes and fix tasks. */

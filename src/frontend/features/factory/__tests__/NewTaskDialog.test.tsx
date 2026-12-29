@@ -1,3 +1,4 @@
+// The dialog that starts a factory task: what it sends, the models it offers and when it refuses to start.
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { fireEvent, render, waitFor } from "@testing-library/react"
 import type { FactoryResolvedSettings, FactoryTaskStart } from "@/lib/domain/factory"

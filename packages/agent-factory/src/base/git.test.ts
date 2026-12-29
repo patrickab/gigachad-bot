@@ -1,22 +1,16 @@
-/** The git facts of `git.ts` on a real temporary repository: removed worktrees, reads of missing commits, a task's stack. */
+/** The git facts of `git.ts` on a real temporary repository: removed worktrees, reads of missing commits, a merge that prefers one side, a task's stack. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { commitTitlesIfPresent, diffFileCountsIfPresent, removeWorktree, stackInHistory } from "./git.ts";
+import { git } from "./base-test-kit.ts";
+import { commitTitlesIfPresent, diffFileCountsIfPresent, mergePreferringOurs, removeWorktree, stackInHistory } from "./git.ts";
 import { runCommand } from "./run.ts";
 
 const IDENTITY = ["-c", "user.name=t", "-c", "user.email=t@t"];
 
 let root: string;
 let repo: string;
-
-function git(cwd: string, ...args: string[]): string {
-  const result = spawnSync("git", args, { cwd, encoding: "utf8" });
-  if (result.status !== 0) throw new Error(`git ${args.join(" ")}: ${result.stderr}`);
-  return result.stdout.trim();
-}
 
 const listedWorktrees = (): string[] =>
   git(repo, "worktree", "list", "--porcelain")
@@ -86,6 +80,29 @@ test("the reads of records answer nothing for a repository that no longer exists
 
   expect(await commitTitlesIfPresent(runCommand, repo, [commit])).toEqual(new Map());
   expect(await diffFileCountsIfPresent(runCommand, repo, commit, commit)).toBeNull();
+});
+
+test("mergePreferringOurs takes what only theirs changed, and ours where both did, a deletion on either side too", async () => {
+  const commitFiles = (branch: string, files: Record<string, string | null>): string => {
+    git(repo, "checkout", "--quiet", "-B", branch, base);
+    for (const [file, text] of Object.entries(files)) {
+      if (text === null) rmSync(join(repo, file));
+      else writeFileSync(join(repo, file), text);
+    }
+    git(repo, "add", "-A");
+    git(repo, ...IDENTITY, "commit", "--quiet", "-m", branch);
+    return git(repo, "rev-parse", "HEAD");
+  };
+  let base = git(repo, "rev-parse", "HEAD");
+  base = commitFiles("base", { "gone-in-ours.txt": "v1", "gone-in-theirs.txt": "v1" });
+  const ours = commitFiles("ours", { "file.txt": "ours", "gone-in-ours.txt": null, "gone-in-theirs.txt": "ours" });
+  const theirs = commitFiles("theirs", { "file.txt": "theirs", "gone-in-ours.txt": "theirs", "gone-in-theirs.txt": null, "added.txt": "theirs" });
+
+  const tree = await mergePreferringOurs(runCommand, repo, base, ours, theirs);
+
+  expect(git(repo, "ls-tree", "--name-only", tree).split("\n")).toEqual(["added.txt", "file.txt", "gone-in-theirs.txt"]);
+  expect(git(repo, "show", `${tree}:file.txt`)).toBe("ours");
+  expect(git(repo, "show", `${tree}:gone-in-theirs.txt`)).toBe("ours");
 });
 
 /** Leaves `main` for a new branch with one commit; answers that commit. */

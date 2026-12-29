@@ -1,6 +1,7 @@
 /**
  * The factory's models: one user-level list of `provider/model` ids every task and repository picks from
  * (`<factoryHome>/models.yaml`), and the `/factory models` command.
+ * - `splitModelId` is the one split of such an id
  * - An empty list is an error naming `/factory models` (`requireModels`)
  * - Imports no npm package
  */
@@ -11,6 +12,12 @@ import { MODEL_ID_PATTERN } from "./settings.ts";
 import { errorText, FactoryError, ifMissing, writeAtomic } from "./util.ts";
 
 export const MODEL_ID = new RegExp(MODEL_ID_PATTERN);
+
+/** The two halves of a `provider/model` id, split at the first slash (a model's name may hold more); `provider` null without one. */
+export function splitModelId(modelId: string): { provider: string | null; model: string } {
+  const slash = modelId.indexOf("/");
+  return { provider: slash < 0 ? null : modelId.slice(0, slash), model: modelId.slice(slash + 1) };
+}
 
 const NO_MODELS_MESSAGE = "no factory models are set (set them with /factory models)";
 

@@ -19,7 +19,7 @@ export interface IndexDirectory {
   /** "" = root. */
   path: DirectoryPath;
   state: DirectoryState;
-  /** For free prose the first paragraph of the overview; null without overview. */
+  /** Null without overview. */
   summary: string | null;
   /** Own files only, sorted by path; present when the index was read with files. */
   files?: IndexFile[];

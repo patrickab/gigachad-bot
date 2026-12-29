@@ -64,22 +64,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`storeOf`](#interface-storeOf) | constant | ×4 | ×16 | The name of the plan store of `planName` in `repo`. | `packages/agent-factory/src/plan/plan-startable.ts:160` |
+| [`storeOf`](#interface-storeOf) | constant | ×4 | ×16 | The name of the plan store of `planName` in `repo`. | `packages/agent-factory/src/plan/plan-startable.ts:163` |
 | [`GoalUpstreams`](#interface-GoalUpstreams) | type | ×2 | ×8 | What a goal waits for: the upstreams its links name (`linked`), and what its wave takes from other repositories when it… | `packages/agent-factory/src/plan/plan-startable.ts:75` |
 | [`approvedSpecifications`](#interface-approvedSpecifications) | function | ×2 | ×2 | The approved plan record `planName` and its specifications, highest priority first; null when it is not approved.… | `packages/agent-factory/src/plan/plan-startable.ts:44-68` |
 | [`goalUpstreams`](#interface-goalUpstreams) | function | ×2 | ×2 | What each of the goals `goalIds` of the plan store `store`, all built in its repository, waits for. `goalLinks`: of… | `packages/agent-factory/src/plan/plan-startable.ts:78-106` |
 | [`holdingDeclaration`](#interface-holdingDeclaration) | function | ×2 | ×5 | The upstreams of a goal that keep its wave from being declared: the commits it takes from other repositories are fixed… | `packages/agent-factory/src/plan/plan-startable.ts:109-111` |
-| [`requireStartable`](#interface-requireStartable) | function | ×2 | ×2 | Throws unless the approved plan may start: every refusal is checked before anything is created. | `packages/agent-factory/src/plan/plan-startable.ts:179-200` |
-| [`storeTarget`](#interface-storeTarget) | function | ×2 | ×3 | The branch the plan's store in `repo` starts from and lands on: in the brainstorm's repository the plan's stored… | `packages/agent-factory/src/plan/plan-startable.ts:166-170` |
+| [`requireStartable`](#interface-requireStartable) | function | ×2 | ×2 | Throws unless the approved plan may start: every refusal is checked before anything is created. | `packages/agent-factory/src/plan/plan-startable.ts:182-203` |
+| [`storeTarget`](#interface-storeTarget) | function | ×2 | ×3 | The branch the plan's store in `repo` starts from and lands on: in the brainstorm's repository the plan's stored… | `packages/agent-factory/src/plan/plan-startable.ts:169-173` |
 | [`ApprovedPlan`](#interface-ApprovedPlan) | type | ×1 | ×8 | `goalTitles`, `goalLinks`: of every live specification, also of other plans, by id. | `packages/agent-factory/src/plan/plan-startable.ts:38` |
-| [`ApprovedSpecification`](#interface-ApprovedSpecification) | type | ×1 | ×13 | One specification as approval sees it: its links, those of them inside its plan (`buildsOn`) and the supervisor's… | `packages/agent-factory/src/plan/plan-startable.ts:36` |
+| [`ApprovedSpecification`](#interface-ApprovedSpecification) | type | ×1 | ×12 | One specification as approval sees it: its links, those of them inside its plan (`buildsOn`) and the supervisor's… | `packages/agent-factory/src/plan/plan-startable.ts:36` |
 | [`dependenciesByHand`](#interface-dependenciesByHand) | function | ×1 | ×1 | `waveDependencies` of a wave `waves.start` declares by hand for the goals `goalIds`; refused while an upstream in… | `packages/agent-factory/src/plan/plan-startable.ts:146-157` |
 | [`elsewhereWithWave`](#interface-elsewhereWithWave) | function | ×1 | ×1 | The upstreams in other repositories that have a wave, with that wave. | `packages/agent-factory/src/plan/plan-startable.ts:114-116` |
+| [`repositoriesOf`](#interface-repositoriesOf) | constant | ×1 | ×8 | The repositories the specifications are built in, each once. | `packages/agent-factory/src/plan/plan-startable.ts:160` |
 | [`waveDependencies`](#interface-waveDependencies) | function | ×1 | ×1 | The dependencies of a new wave of the plan store `store`, whose goals wait for `goals`: per other repository, the… | `packages/agent-factory/src/plan/plan-startable.ts:130-140` |
 
 <a id="interface-storeOf"></a>
 
-**`storeOf`** · `packages/agent-factory/src/plan/plan-startable.ts:160` · constant · ×4 files · ×16 uses
+**`storeOf`** · `packages/agent-factory/src/plan/plan-startable.ts:163` · constant · ×4 files · ×16 uses
 
 ```ts
 export const storeOf
@@ -132,7 +133,7 @@ The upstreams of a goal that keep its wave from being declared: the commits it t
 
 <a id="interface-requireStartable"></a>
 
-**`requireStartable`** · `packages/agent-factory/src/plan/plan-startable.ts:179-200` · function · ×2 files · ×2 uses
+**`requireStartable`** · `packages/agent-factory/src/plan/plan-startable.ts:182-203` · function · ×2 files · ×2 uses
 
 ```ts
 export async function requireStartable(planName: string, approved: ApprovedPlan): Promise<void>
@@ -142,7 +143,7 @@ Throws unless the approved plan may start: every refusal is checked before anyth
 
 <a id="interface-storeTarget"></a>
 
-**`storeTarget`** · `packages/agent-factory/src/plan/plan-startable.ts:166-170` · function · ×2 files · ×3 uses
+**`storeTarget`** · `packages/agent-factory/src/plan/plan-startable.ts:169-173` · function · ×2 files · ×3 uses
 
 ```ts
 export async function storeTarget({ brainstormRepo, plan }: Pick<ApprovedPlan, "brainstormRepo" | "plan">, repo: string): Promise<string>
@@ -163,7 +164,7 @@ export type ApprovedPlan
 
 <a id="interface-ApprovedSpecification"></a>
 
-**`ApprovedSpecification`** · `packages/agent-factory/src/plan/plan-startable.ts:36` · type · ×1 files · ×13 uses
+**`ApprovedSpecification`** · `packages/agent-factory/src/plan/plan-startable.ts:36` · type · ×1 files · ×12 uses
 
 ```ts
 export type ApprovedSpecification
@@ -191,6 +192,16 @@ export function elsewhereWithWave(upstreams: readonly WaveUpstream[]): (WaveUpst
 ```
 
 The upstreams in other repositories that have a wave, with that wave.
+
+<a id="interface-repositoriesOf"></a>
+
+**`repositoriesOf`** · `packages/agent-factory/src/plan/plan-startable.ts:160` · constant · ×1 files · ×8 uses
+
+```ts
+export const repositoriesOf
+```
+
+The repositories the specifications are built in, each once.
 
 <a id="interface-waveDependencies"></a>
 

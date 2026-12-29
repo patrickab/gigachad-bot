@@ -1,6 +1,6 @@
 /**
  * Factory cards in Pi's TUI: the readable form of every factory notice and `factory` tool result. The only module
- * that draws a card; the card itself comes from `../cards.ts`, never from the agent's text.
+ * that draws a card; the card itself comes from `../views/cards.ts`, never from the agent's text.
  * - Collapsed: at most `ROWS` rows, findings as counts, `TEXT_LINES` lines of text; Pi's expand key shows all. A merged
  *   wave's summary, written for the user, is whole also there
  * - The switch (Alt+V) shows every card as the agent's text, read at render time, so a toggle redraws the cards shown
@@ -10,7 +10,7 @@ import { getMarkdownTheme, type ExtensionAPI, type Theme, type ToolRenderResultO
 import { Markdown, Text, truncateToWidth, wrapTextWithAnsi, type Component } from "@earendil-works/pi-tui";
 import { findSeverity, SEVERITIES, type Severity } from "agent-definitions/contracts";
 import { BRAINSTORM_DIFF, type CardFinding, type CardTask, type FactoryCard } from "../base/card.ts";
-import { dollars, duration, splitTitle } from "../base/util.ts";
+import { contentText, dollars, duration, splitTitle } from "../base/util.ts";
 
 /** The factory's icon, on every card and every `factory` tool call. */
 export const FACTORY_ICON = "◆";
@@ -50,16 +50,6 @@ export function asCard(value: unknown): FactoryCard | undefined {
 /** The card of a message's or tool result's `details` (`{key, card}` or `{result, card}`). */
 export function detailsCard(details: unknown): FactoryCard | undefined {
   return typeof details === "object" && details !== null ? asCard((details as { card?: unknown }).card) : undefined;
-}
-
-/** The text of a message's or tool result's content. */
-export function contentText(content: unknown): string {
-  if (typeof content === "string") return content;
-  if (!Array.isArray(content)) return "";
-  return content
-    .filter((part): part is { type: "text"; text: string } => typeof part === "object" && part !== null && part.type === "text" && typeof part.text === "string")
-    .map((part) => part.text)
-    .join("\n");
 }
 
 /** `text` wrapped to `width` with `indent` before every line. */
@@ -277,7 +267,8 @@ type NoticeEntry = { key: string; card: FactoryCard; text: string; brief: string
  * The notice and `brainstorm-diff` renderers and the Alt+V switch; answers the switch the `factory` tool's renderers share.
  * A notice's message renderer draws the notices from before their entries, which were shown messages.
  */
-export function registerCardRenderers(pi: ExtensionAPI, view: CardSwitch = { agentText: false }): CardSwitch {
+export function registerCardRenderers(pi: ExtensionAPI): CardSwitch {
+  const view: CardSwitch = { agentText: false };
   const renderCard: Parameters<ExtensionAPI["registerMessageRenderer"]>[1] = (message, options, theme) => {
     const card = detailsCard(message.details);
     // An old notice, from before cards: Pi's own rendering, as before.

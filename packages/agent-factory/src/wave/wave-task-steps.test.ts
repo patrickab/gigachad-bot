@@ -19,15 +19,16 @@ import { handLockFile, unlockFile } from "../base/lock.ts";
 import { callAction } from "../core.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { caseTests, git, until } from "../base/base-test-kit.ts";
-import { caseDir, fakeRecord, makeRepo, runnerHolding, stateEntry, stateOf, TASK_ENTRY, taskEntry, taskId, useCoreFixture, waveId, writeRestingTask, writeSession } from "../task/core-test-kit.ts";
+import { caseDir, fakeRecord, makeRepo, stateEntry, stateOf, TASK_ENTRY, taskEntry, taskId, useCoreFixture, waveId, writeRestingTask, writeSession } from "../task/core-test-kit.ts";
 import { isCancelRequested, lockTaskInPi, requestCancel, taskLockPath, tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { deliverToCoderPost } from "./coder-delivery.ts";
 import { coderSeat } from "./coder-seat.ts";
 import type { WaveTaskEntry } from "./wave-record.ts";
 import { completeRequestedCancels, findTask } from "./wave-task-steps.ts";
-import { appendWaveEvent, createWave, liveWaveRunners, readWave, waveLockPath } from "./wave-store.ts";
+import { appendWaveEvent, createWave, readWave } from "./wave-store.ts";
 import * as waveStore from "./wave-store.ts";
 import { useInProcessPools } from "./in-process-agents-test-kit.ts";
+import { declaration, liveWaveRunner } from "./wave-test-kit.ts";
 
 useInProcessPools();
 useCoreFixture();
@@ -41,16 +42,9 @@ async function waveOfPendingTasks(n: number, tasks: WaveTaskEntry[]): Promise<{ 
   const branch = `main-plan-k${n}`;
   git(repo, "branch", branch);
   const wave = waveId(6, n);
-  await createWave({ id: wave, repo, tag: `plan/k${n}`, plan: null, title: "feat: Wave", request: "r", branch, target: "main", base: git(repo, "rev-parse", "main"), origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+  await createWave(declaration(wave, { repo, tag: `plan/k${n}`, plan: null, branch, base: git(repo, "rev-parse", "main"), origin: null }));
   await appendWaveEvent(wave, { kind: "tasks", tasks });
-  const runnerEnd = join(caseDir, `runner-end-${n}`);
-  const waveRunner = await runnerHolding(waveLockPath(wave), wave, { ...process.env, FAKE_RUNNER_END: runnerEnd });
-  await until(async () => (await liveWaveRunners(wave)).length === 1);
-  const release = async () => {
-    writeFileSync(runnerEnd, "");
-    await waveRunner.exited;
-  };
-  return { repo, branch, wave, release };
+  return { repo, branch, wave, release: await liveWaveRunner(wave) };
 }
 
 /** `waveOfPendingTasks` with the one task `a`. */
@@ -205,7 +199,7 @@ async function taskWithScoutHeldByPi(): Promise<{ record: TaskRecord; scoutState
   const record = await writeRestingTask(repo);
   const caller = { kind: "task" as const, id: record.id };
   const dir = scoutDir(caller, taskId(9));
-  await writeScoutDeclaration(dir, { id: taskId(9), caller, repo, cwd: repo, concern: "how a works", params: {}, mapStore: "app", plan: null, commit: "abc", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt: "2026-01-01T00:00:00.000Z" });
+  await writeScoutDeclaration(dir, { id: taskId(9), role: "scout", answerContract: null, caller, repo, cwd: repo, concern: "how a works", params: {}, mapStore: "app", plan: null, commit: "abc", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt: "2026-01-01T00:00:00.000Z" });
   await lockTaskInPi(record.id);
   return { record, scoutState: async () => (await readScout(dir)).fold.state };
 }
@@ -278,7 +272,7 @@ test("a message that started a run but has not reached the coder starts no other
   const { pool, post, partner } = (await coderSeat(record))!;
   const { id, text } = await postMessage({ kind: "message", pool, from: partner, to: post, text: "go on" });
   writeSession(record, [TASK_ENTRY, { type: "custom", customType: "factory-message", timestamp: "2026-01-01T00:00:00.500Z", data: { text, message: id } }, stateEntry("blocked")]);
-  await deliverToCoderPost(post, { role: "coder", task: record.id }, console.error);
+  await deliverToCoderPost(post, { role: "coder", task: record.id });
   expect(startRunner).not.toHaveBeenCalled();
   expect(await waitingAt(post)).toEqual([["go on", undefined]]);
 });

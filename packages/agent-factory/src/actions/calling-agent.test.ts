@@ -44,7 +44,7 @@ test("each role is its own author in the brainstorm's repository, from the folde
   const { repo, codeRepo, plan, store } = await world();
   const inCodeRepo = context(codeRepo, "session-a");
   const agents: { values: Record<string, string>; author: GraphAuthor }[] = [
-    { values: { [AGENT_VALUE.architectPlan]: store, [AGENT_VALUE.architectRun]: "turn-1" }, author: { role: "architect", plan, run: "turn-1" } },
+    { values: { [AGENT_VALUE.agentRole]: "architect", [AGENT_VALUE.architectPlan]: store, [AGENT_VALUE.architectRun]: "turn-1" }, author: { role: "architect", plan, run: "turn-1" } },
     // Its calls run with its supervisor's origin, which must not make it the supervisor.
     { values: { [AGENT_VALUE.agentRole]: "orchestrator", [AGENT_VALUE.orchestratorPlan]: store, [AGENT_VALUE.orchestratorWave]: "wave-1" }, author: { role: "orchestrator", wave: "wave-1" } },
     { values: { [AGENT_VALUE.agentRole]: "planner", [AGENT_VALUE.plannerRun]: "run-1", [AGENT_VALUE.plannerRepo]: repo }, author: { role: "planner", run: "run-1" } },
@@ -61,7 +61,7 @@ test("each role is its own author in the brainstorm's repository, from the folde
 test("an agent that names another repository and any other role are refused", async () => {
   const { codeRepo, store } = await world();
 
-  runAs({ [AGENT_VALUE.architectPlan]: store, [AGENT_VALUE.architectRun]: "turn-1" });
+  runAs({ [AGENT_VALUE.agentRole]: "architect", [AGENT_VALUE.architectPlan]: store, [AGENT_VALUE.architectRun]: "turn-1" });
   expect(await failure(callingAgent(codeRepo, context(codeRepo)))).toMatchObject({ code: "refused" });
   expect(await failure(brainstormRepoOfCall(codeRepo, context(codeRepo)))).toMatchObject({ code: "refused" });
   runAs({ [AGENT_VALUE.agentRole]: "coder" });

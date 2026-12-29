@@ -53,5 +53,4 @@ export const CONTEXTS = namespace({
       },
     }),
   },
-  toolBlurb: '"contexts.get" when an agent acted on something it should or should not have known.',
 });

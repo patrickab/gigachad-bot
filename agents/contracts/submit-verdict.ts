@@ -1,7 +1,7 @@
 /** What a reviewer ends its review with: the findings that decide over the change, what became of earlier ones, its checks of the UI and a report for the user. */
 import { arr, bool, int, nullable, obj, oneOf, opt, str, type Static } from "harness-bridge/schema";
 import type { AgentContract } from "./contract.ts";
-import { earlierFinding, readSeverity, severity } from "./shapes.ts";
+import { earlierFinding, severity } from "./shapes.ts";
 
 const SUBMIT_VERDICT_SCHEMA = obj({
   findings: arr(
@@ -50,26 +50,8 @@ const SUBMIT_VERDICT_SCHEMA = obj({
 
 export type SubmitVerdict = Static<typeof SUBMIT_VERDICT_SCHEMA>;
 
-/** A finding of an older form: its severity has an earlier name, or it holds everything in `text` and names no fix. */
-function readOlderFinding(stored: unknown): unknown {
-  if (typeof stored !== "object" || stored === null) return stored;
-  const recordedSeverity = "severity" in stored ? stored.severity : undefined;
-  const finding = typeof recordedSeverity === "string" ? { ...stored, severity: readSeverity(recordedSeverity) } : stored;
-  const isWithoutClaim = "text" in finding && !("claim" in finding);
-  if (!isWithoutClaim) return finding;
-  const { text, ...rest } = finding;
-  return { ...rest, claim: text, fix: "" };
-}
-
-function readOlderVerdict(stored: unknown): unknown {
-  const findings = (stored as { findings?: unknown } | null)?.findings;
-  if (!Array.isArray(findings)) return stored;
-  return { ...(stored as object), findings: findings.map(readOlderFinding) };
-}
-
 export const SUBMIT_VERDICT: AgentContract<SubmitVerdict> = {
   name: "submit_verdict",
   description: "Hand over the verdict of your review. Call it once you have judged the whole change, as the last thing you do.",
   schema: SUBMIT_VERDICT_SCHEMA,
-  readOlderForm: readOlderVerdict,
 };

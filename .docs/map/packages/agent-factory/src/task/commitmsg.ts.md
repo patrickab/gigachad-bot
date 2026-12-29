@@ -65,9 +65,9 @@ Facts:
 | [`requireConventionalTitle`](#interface-requireConventionalTitle) | function | ×4 | ×4 | Refuses a wave or task title that is no conventional commit subject; `what` names it in the refusal. | `packages/agent-factory/src/task/commitmsg.ts:31-33` |
 | [`handedOverMessage`](#interface-handedOverMessage) | function | ×3 | ×3 | A handed-over message as it is passed on: its changelog entry normalised like every entry, an empty one dropped. | `packages/agent-factory/src/task/commitmsg.ts:47-50` |
 | [`isConventionalTitle`](#interface-isConventionalTitle) | function | ×3 | ×4 |  | `packages/agent-factory/src/task/commitmsg.ts:26-28` |
-| [`requireCommitMessage`](#interface-requireCommitMessage) | function | ×3 | ×3 | Refuses a handed-over message that a commit may not carry, naming every fault. | `packages/agent-factory/src/task/commitmsg.ts:74-77` |
+| [`requireCommitMessage`](#interface-requireCommitMessage) | function | ×3 | ×3 | Refuses a handed-over message that a commit may not carry, naming every fault. | `packages/agent-factory/src/task/commitmsg.ts:73-79` |
 | [`CHANGELOG_FORMAT`](#interface-CHANGELOG_FORMAT) | unknown | ×2 | ×3 |  | `packages/agent-factory/src/task/commitmsg.ts:21` |
-| [`agreedCommitMessage`](#interface-agreedCommitMessage) | function | ×2 | ×2 | The message a user agreed to: a title of any form, then optionally a blank line and a body of any form. Trailing… | `packages/agent-factory/src/task/commitmsg.ts:83-94` |
+| [`agreedCommitMessage`](#interface-agreedCommitMessage) | function | ×2 | ×2 | The message a user agreed to: a title of any form, then optionally a blank line and a body of any form. Trailing… | `packages/agent-factory/src/task/commitmsg.ts:85-94` |
 | [`changelogText`](#interface-changelogText) | function | ×2 | ×2 | The changelog entry of a change committed with `message`: the one written for it, else its body. | `packages/agent-factory/src/task/commitmsg.ts:53-55` |
 | [`commitText`](#interface-commitText) | function | ×2 | ×3 | The message as `git commit -m` takes it. | `packages/agent-factory/src/task/commitmsg.ts:97-99` |
 | [`COMMIT_BODY_MAX_CHARS`](#interface-COMMIT_BODY_MAX_CHARS) | unknown | ×1 | ×1 |  | `packages/agent-factory/src/task/commitmsg.ts:21` |
@@ -120,7 +120,7 @@ export function isConventionalTitle(title: string): boolean
 
 <a id="interface-requireCommitMessage"></a>
 
-**`requireCommitMessage`** · `packages/agent-factory/src/task/commitmsg.ts:74-77` · function · ×3 files · ×3 uses
+**`requireCommitMessage`** · `packages/agent-factory/src/task/commitmsg.ts:73-79` · function · ×3 files · ×3 uses
 
 ```ts
 export function requireCommitMessage({ title, body }: CommitMessage): void
@@ -134,7 +134,7 @@ Refuses a handed-over message that a commit may not carry, naming every fault.
 
 <a id="interface-agreedCommitMessage"></a>
 
-**`agreedCommitMessage`** · `packages/agent-factory/src/task/commitmsg.ts:83-94` · function · ×2 files · ×2 uses
+**`agreedCommitMessage`** · `packages/agent-factory/src/task/commitmsg.ts:85-94` · function · ×2 files · ×2 uses
 
 ```ts
 export function agreedCommitMessage(text: string): CommitMessage

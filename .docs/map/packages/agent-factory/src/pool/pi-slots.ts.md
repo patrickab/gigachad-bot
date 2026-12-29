@@ -83,32 +83,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SlotOwner`](#interface-SlotOwner) | interface | ×8 | ×11 |  | `packages/agent-factory/src/pool/pi-slots.ts:50-53` |
-| [`lookPiSlots`](#interface-lookPiSlots) | function | ×8 | ×8 | The pool as it is, read without a lock. | `packages/agent-factory/src/pool/pi-slots.ts:371-373` |
+| [`lookPiSlots`](#interface-lookPiSlots) | function | ×8 | ×8 | The pool as it is, read without a lock. | `packages/agent-factory/src/pool/pi-slots.ts:365-367` |
 | [`PiSlot`](#interface-PiSlot) | interface | ×7 | ×9 |  | `packages/agent-factory/src/pool/pi-slots.ts:44-48` |
+| [`SlotOwner`](#interface-SlotOwner) | interface | ×7 | ×10 |  | `packages/agent-factory/src/pool/pi-slots.ts:50-53` |
 | [`SlotLease`](#interface-SlotLease) | interface | ×3 | ×4 |  | `packages/agent-factory/src/pool/pi-slots.ts:55-64` |
 | [`acquireSlot`](#interface-acquireSlot) | function | ×3 | ×3 | A lease on a slot of `repo` whose folder is at exactly `checkout`, once this owner's queue turn came; null when… | `packages/agent-factory/src/pool/pi-slots.ts:177-179` |
-| [`pinnedSlot`](#interface-pinnedSlot) | function | ×2 | ×2 | The slot pinned to `owner`; null when none. | `packages/agent-factory/src/pool/pi-slots.ts:211-214` |
+| [`pinnedSlot`](#interface-pinnedSlot) | function | ×2 | ×2 | The slot pinned to `owner`; null when none. | `packages/agent-factory/src/pool/pi-slots.ts:205-208` |
 | [`FolderPool`](#interface-FolderPool) | interface | ×1 | ×1 | What one pool of leased worktree folders has of its own. | `packages/agent-factory/src/pool/pi-slots.ts:86-95` |
+| [`FolderRequest`](#interface-FolderRequest) | interface | ×1 | ×1 | What a lease asks for; `acquireSlot` explains the fields. | `packages/agent-factory/src/pool/pi-slots.ts:98-107` |
 | [`PiSlotsLook`](#interface-PiSlotsLook) | interface | ×1 | ×1 |  | `packages/agent-factory/src/pool/pi-slots.ts:69-73` |
 | [`SaveDeadHolderWork`](#interface-SaveDeadHolderWork) | type | ×1 | ×2 | Saves what `deadHolder`, which gave up `slot` without `release`, left in its folder; throws to keep the folder. | `packages/agent-factory/src/pool/pi-slots.ts:67` |
 | [`leaseFolder`](#interface-leaseFolder) | function | ×1 | ×1 | `acquireSlot` for any pool of folders. | `packages/agent-factory/src/pool/pi-slots.ts:182-189` |
-| [`lookFolders`](#interface-lookFolders) | function | ×1 | ×1 | `lookPiSlots` for any pool of folders. | `packages/agent-factory/src/pool/pi-slots.ts:376-387` |
-| [`pinSlot`](#interface-pinSlot) | function | ×1 | ×1 | Leases a slot of `repo` at `checkout` at once and pins it to `owner`; null when no slot is free or evictable within the… | `packages/agent-factory/src/pool/pi-slots.ts:192-208` |
-| [`unpinSlot`](#interface-unpinSlot) | function | ×1 | ×1 | Frees the slot pinned to `owner` as a lease's release does (checkout detached, owner cleared, shrink to the cap);… | `packages/agent-factory/src/pool/pi-slots.ts:217-220` |
-| [`FolderRequest`](#interface-FolderRequest) | interface | ×0 | ×0 | What a lease asks for; `acquireSlot` explains the fields. | `packages/agent-factory/src/pool/pi-slots.ts:98-107` |
-
-<a id="interface-SlotOwner"></a>
-
-**`SlotOwner`** · `packages/agent-factory/src/pool/pi-slots.ts:50-53` · interface · ×8 files · ×11 uses
-
-```ts
-export interface SlotOwner
-```
+| [`lookFolders`](#interface-lookFolders) | function | ×1 | ×1 | `lookPiSlots` for any pool of folders. | `packages/agent-factory/src/pool/pi-slots.ts:370-381` |
+| [`pinSlot`](#interface-pinSlot) | function | ×1 | ×1 | Leases a slot of `repo` at `checkout` at once and pins it to `owner`; null when no slot is free or evictable within the… | `packages/agent-factory/src/pool/pi-slots.ts:192-202` |
+| [`unpinSlot`](#interface-unpinSlot) | function | ×1 | ×1 | Frees the slot pinned to `owner` as a lease's release does (checkout detached, owner cleared, shrink to the cap);… | `packages/agent-factory/src/pool/pi-slots.ts:211-214` |
 
 <a id="interface-lookPiSlots"></a>
 
-**`lookPiSlots`** · `packages/agent-factory/src/pool/pi-slots.ts:371-373` · function · ×8 files · ×8 uses
+**`lookPiSlots`** · `packages/agent-factory/src/pool/pi-slots.ts:365-367` · function · ×8 files · ×8 uses
 
 ```ts
 export async function lookPiSlots(): Promise<PiSlotsLook>
@@ -122,6 +114,14 @@ The pool as it is, read without a lock.
 
 ```ts
 export interface PiSlot
+```
+
+<a id="interface-SlotOwner"></a>
+
+**`SlotOwner`** · `packages/agent-factory/src/pool/pi-slots.ts:50-53` · interface · ×7 files · ×10 uses
+
+```ts
+export interface SlotOwner
 ```
 
 <a id="interface-SlotLease"></a>
@@ -147,7 +147,7 @@ to take while free. `saveDeadHolderWork` runs on every slot whose holder died, a
 
 <a id="interface-pinnedSlot"></a>
 
-**`pinnedSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:211-214` · function · ×2 files · ×2 uses
+**`pinnedSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:205-208` · function · ×2 files · ×2 uses
 
 ```ts
 export async function pinnedSlot(owner: SlotOwner): Promise<PiSlot | null>
@@ -164,6 +164,16 @@ export interface FolderPool
 ```
 
 What one pool of leased worktree folders has of its own.
+
+<a id="interface-FolderRequest"></a>
+
+**`FolderRequest`** · `packages/agent-factory/src/pool/pi-slots.ts:98-107` · interface · ×1 files · ×1 uses
+
+```ts
+export interface FolderRequest
+```
+
+What a lease asks for; `acquireSlot` explains the fields.
 
 <a id="interface-PiSlotsLook"></a>
 
@@ -195,7 +205,7 @@ export async function leaseFolder(folders: FolderPool, input: FolderRequest): Pr
 
 <a id="interface-lookFolders"></a>
 
-**`lookFolders`** · `packages/agent-factory/src/pool/pi-slots.ts:376-387` · function · ×1 files · ×1 uses
+**`lookFolders`** · `packages/agent-factory/src/pool/pi-slots.ts:370-381` · function · ×1 files · ×1 uses
 
 ```ts
 export async function lookFolders(folders: FolderPool): Promise<PiSlotsLook>
@@ -205,36 +215,20 @@ export async function lookFolders(folders: FolderPool): Promise<PiSlotsLook>
 
 <a id="interface-pinSlot"></a>
 
-**`pinSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:192-208` · function · ×1 files · ×1 uses
+**`pinSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:192-202` · function · ×1 files · ×1 uses
 
 ```ts
-export async function pinSlot(input: {
-  repo: string;
-  checkout: SlotCheckout;
-  dependencies?: SlotDependencies;
-  owner: SlotOwner;
-  saveDeadHolderWork: SaveDeadHolderWork;
-}): Promise<PiSlot | null>
+export async function pinSlot(input: Pick<FolderRequest, "repo" | "checkout" | "dependencies" | "owner" | "saveDeadHolderWork">): Promise<PiSlot | null>
 ```
 
 Leases a slot of `repo` at `checkout` at once and pins it to `owner`; null when no slot is free or evictable within the cap (never queues, never above the cap).
 
 <a id="interface-unpinSlot"></a>
 
-**`unpinSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:217-220` · function · ×1 files · ×1 uses
+**`unpinSlot`** · `packages/agent-factory/src/pool/pi-slots.ts:211-214` · function · ×1 files · ×1 uses
 
 ```ts
 export async function unpinSlot(owner: SlotOwner): Promise<void>
 ```
 
 Frees the slot pinned to `owner` as a lease's release does (checkout detached, owner cleared, shrink to the cap); nothing when none is pinned.
-
-<a id="interface-FolderRequest"></a>
-
-**`FolderRequest`** · `packages/agent-factory/src/pool/pi-slots.ts:98-107` · interface · ×0 files · ×0 uses
-
-```ts
-export interface FolderRequest
-```
-
-What a lease asks for; `acquireSlot` explains the fields.

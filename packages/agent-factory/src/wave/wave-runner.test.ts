@@ -18,8 +18,8 @@ import { listTasks, writeTask } from "../task/tasks.ts";
 import { lookWave } from "./wave-views.ts";
 import { runWave } from "./wave-runner.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
-import { BRANCH, caseDir, commit, declaration, expectLandedAsOne, getWave, holding, keepTaskRunners, waveHeldSlots, setState, taskId, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveRepo, seedAgentRecord } from "./wave-test-kit.ts";
-import { TIERS, type WaveView } from "../answers.ts";
+import { BRANCH, caseDir, commit, declaration, expectLandedAsOne, getWave, holding, keepTaskRunners, lookTwice, waveHeldSlots, setState, taskId, taskRecord, timeline, useWaveFixture, WAVE, waveCommit, waveRepo, seedAgentRecord, REVIEWER } from "./wave-test-kit.ts";
+import { TIERS } from "../answers.ts";
 import { busyUntilAborted, callServerTool, fakePiPrompt, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { NO_USAGE } from "../base/util.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
@@ -39,18 +39,6 @@ const holdReviews = () => (process.env.FAKE_REVIEW_GATE = reviewGate());
 const openReviews = () => writeFileSync(reviewGate(), "");
 
 describe("the wave runner", () => {
-
-  test("waves.add moves a rejected wave again and pokes the runner", async () => {
-    await waveRepo();
-    await appendWaveEvent(WAVE(), { kind: "stage", stage: "blocked", reason: "rejected" });
-    // A live runner holds the wave (this process): the poke leaves its marker and starts none.
-    await holding(async () => {
-      const added = ((await callAction("waves.add", { id: WAVE(), tasks: [{ key: "fix", title: "feat: Fix b", request: "fix b", after: ["a"] }] })) as { wave: WaveView }).wave;
-      expect([added.stage, added.counts]).toEqual(["building", { total: 3, done: 2 }]);
-      expect(existsSync(wavePokePath(WAVE()))).toBe(true);
-      expect(await liveWaveRunners(WAVE())).toEqual([]);
-    });
-  });
 
   test("a poke during a run does not start a second runner; the running one is the wave's view", async () => {
     runners.isolated();
@@ -88,14 +76,6 @@ describe("a moved repository target", () => {
     await appendWaveEvent(WAVE(), { kind: "task", key: "a", taskId: record.id, sessionId: record.sessionId });
     await keepTaskRunners();
     return repo;
-  };
-
-  /** The second look starts only once the first one ended. */
-  const lookTwice = async (): Promise<void> => {
-    for (let look = 0; look < 2; look++) {
-      await pokeWave(WAVE());
-      await until(() => !existsSync(wavePokePath(WAVE())));
-    }
   };
 
   test("is reported through the shared trigger with the wave's origin, and not again while nothing changed", async () => {
@@ -218,7 +198,7 @@ describe("a task after one that passed its review", () => {
     const tree = git(work, "rev-parse", "HEAD^{tree}");
     git(repo, "worktree", "remove", "--force", work);
     const aId = (await getWave()).tasks.find((task) => task.key === "a")?.id as string;
-    await appendWaveEvent(WAVE(), { kind: "task_review", key: "a", taskId: aId, round: 1, tree, base, change: "c", contracts: null, sessionId: null, agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 0 });
+    await appendWaveEvent(WAVE(), { kind: "task_review", key: "a", taskId: aId, round: 1, tree, base, change: "c", contracts: null, sessionId: null, agent: REVIEWER, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 0 });
     await appendWaveEvent(WAVE(), { kind: "tasks", tasks: [{ key: "c", title: "feat: Task c", request: "do c", after: ["a"], id: crypto.randomUUID() }] });
     return repo;
   };
@@ -282,7 +262,7 @@ describe("the wave's view", () => {
     await waveRepo(undefined, "reviewing");
     setState("a", "merging");
     const bId = (await getWave()).tasks.find((task) => task.key === "b")?.id as string;
-    if (isVerdictRecorded) await appendWaveEvent(WAVE(), { kind: "task_review", key: "b", taskId: bId, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: null, agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 0 });
+    if (isVerdictRecorded) await appendWaveEvent(WAVE(), { kind: "task_review", key: "b", taskId: bId, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: null, agent: REVIEWER, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 0 });
     mkdirSync(waveReviewsDir(WAVE()), { recursive: true });
     writeFileSync(join(waveReviewsDir(WAVE()), "0_reviewer.jsonl"), "{}\n");
     await seedAgentRecord(`reviewer:${WAVE()}`, "reviewer", { kind: "wave", id: WAVE() }, { dir: waveReviewsDir(WAVE()), id: "reviewer" });

@@ -8,6 +8,8 @@ export type ToolServerOptions = {
   name: string;
   /** Wakes the sessions this server holds bound tokens for. */
   engine: Pick<Engine, "getSession" | "harnesses" | "injectContext" | "send">;
+  /** The engine's id of a bound session, for a consumer whose tokens are bound to ids of its own; left out: the same id. */
+  engineSessionOf?(session: SessionId): Promise<SessionId>;
   /** Every tool the server can serve; a token sees only the ones it names. */
   tools: readonly Tool[];
   /** Loopback port to listen on; left out: a free one. */
@@ -78,9 +80,10 @@ export type ThreadItemPart = {
 
 /**
  * A wake whose agent gets more than the line its user sees: `text` whole, `summary` a wake line. `react: false` starts
- * no turn on an idle session, unless its harness cannot take context while idle.
+ * no turn on an idle session, unless its harness cannot take context while idle. A wake with a `key` always goes to the
+ * engine as an injection, which adds it once however often it is repeated, and rejects where that is not possible.
  */
-export type WakeContext = Pick<InjectedContext, "text" | "summary" | "react">;
+export type WakeContext = Pick<InjectedContext, "text" | "summary" | "react" | "key">;
 
 export interface ToolServer {
   readonly name: string;

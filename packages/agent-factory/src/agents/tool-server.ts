@@ -3,9 +3,9 @@
  * harness-bridge's tool server kit: the agents' one serves the agent tool table (`actions/agent-tools.ts`) to every engine
  * thread the factory launches, the supervisor's one serves the supervisor's table to bound supervisor threads; a grant
  * of role `supervisor` is issued by the latter, every other one by the former.
- * - `toolServerFor` starts the process when none listens (`startRunner` hands it the pid lock) and answers a `ToolServer` for one `runRole` call; the kit's `issue` is synchronous, so the grant is obtained
- *   from the process before
- * - Every other operation (bind, revoke, wake) reaches the process over its control socket: one connection per
+ * - `toolServerFor` starts the process when none listens (`startRunner` hands it the pid lock) and answers what one `runRole` call needs of a
+ *   tool server; the kit's `issue` is synchronous, so the grant is obtained from the process before
+ * - Every other operation (bind, revoke) reaches the process over its control socket: one connection per
  *   request, one JSON line each way; the grant steps of the CLI (`grants.*`) are such requests too
  * - The process also holds the machine's pool messages (`message-host.ts`); `message-client.ts` reaches them with the
  *   operation `messages`
@@ -14,8 +14,7 @@
  *   free on the first start and reused by every restart, so a thread's MCP url stays valid; bound tokens survive
  *   restarts (`state.json`, `supervisor-state.json`); an issued, unbound grant lives in the process only
  * - The process is of the current release (`currentFactoryRoot`), whichever release starts it. A client of the current
- *   release that finds one of another release has it retire (`retire`, see the runner) and starts its successor; one
- *   from before `retire` is ended with SIGTERM. A client of any other release uses the process as it is
+ *   release that finds one of another release has it retire (`retire`, see the runner) and starts its successor. A client of any other release uses the process as it is
  * - Thread records `<factoryHome>/threads/<engine session id>.json`: written by the launcher before each run, read by
  *   `agent-call.ts` and the shell of a reading thread (`pi/thread-shell.ts`), dropped by `revokeThread`
  * - Supervisor bindings `<factoryHome>/supervisors/<session id>.json`: written by the process when it binds a
@@ -34,13 +33,13 @@ import { createConnection } from "node:net";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import type { AgentContract } from "agent-definitions/contracts";
-import type { McpServer, SessionId } from "harness-bridge";
-import type { ToolGrant, ToolServer } from "harness-bridge/tools";
+import type { GrantingToolServer, McpServer, SessionId } from "harness-bridge";
+import type { ToolGrant } from "harness-bridge/tools";
 import type { FindingCategories } from "memory-store/report-finding";
 import { lockFile, lockHeld, lockHolderPid, procStart, startRunner } from "../base/lock.ts";
 import { currentFactoryRoot, ownFactoryRoot } from "../base/release-roots.ts";
 import { factoryHome } from "../base/home.ts";
-import { errorText, FactoryError, writeAtomic, type FactoryErrorCode } from "../base/util.ts";
+import { errorText, FactoryError, ifMissing, writeAtomic, type FactoryErrorCode } from "../base/util.ts";
 import { threadRecordIn } from "../base/thread-record.ts";
 import type { AgentSession } from "./agent-contexts.ts";
 import type { MessageRequest } from "./message-host.ts";
@@ -65,7 +64,6 @@ export type ControlRequest =
   | { op: "bind"; grant: string; session: string; engineSession?: string }
   | { op: "revokeGrant"; grant: string }
   | { op: "revoke"; session: string }
-  | { op: "wake"; session: string; line: string }
   | { op: "messages"; request: MessageRequest }
   | { op: "retire" };
 
@@ -149,10 +147,7 @@ export function deliveryRecordPath(session: string): string {
 
 /** The JSON file at `path`; null when it is missing. */
 async function readJsonFile<Value>(path: string): Promise<Value | null> {
-  const text = await readFile(path, "utf8").catch((error: NodeJS.ErrnoException) => {
-    if (error.code === "ENOENT") return null;
-    throw error;
-  });
+  const text = await ifMissing(readFile(path, "utf8"), null);
   return text === null ? null : (JSON.parse(text) as Value);
 }
 
@@ -207,38 +202,22 @@ export async function dropDeliveryRecord(session: string): Promise<void> {
   await rm(deliveryRecordPath(session), { force: true });
 }
 
-/** A `ToolServer` whose one `issue` answers `grant`, obtained from the running process (started when needed). */
-export async function toolServerFor(grant: Grant): Promise<ToolServer> {
-  const issued = await control({ op: "issue", ...grant });
+/** The tool server for one role run: its one `issue` answers `grant`, obtained from the running process (started when needed). */
+export async function toolServerFor(grant: Grant): Promise<GrantingToolServer> {
+  const issued = await issueGrant(grant);
   let isIssued = false;
   return {
     name: TOOL_SERVER_NAME,
-    url: issued.url,
     issue(requested): ToolGrant {
       const isSameGrant = requested.role === grant.role && requested.tools.join("\n") === grant.tools.join("\n");
       if (!isSameGrant || isIssued) throw new FactoryError("invalid", `the tool server grant was obtained for ${grant.role} [${grant.tools.join(", ")}] and is issued once`);
       isIssued = true;
       return {
-        mcpServer: issued.mcpServer!,
-        bind: (session) => bindGrant(issued.grant!, session),
-        revoke: () => revokeGrant(issued.grant!),
+        mcpServer: issued.mcpServer,
+        bind: (session) => bindGrant(issued.grant, session),
+        revoke: () => revokeGrant(issued.grant),
       };
     },
-    revoke: revokeSession,
-    wake: async (session, wake) => {
-      // The control protocol, which older releases speak too, carries a line only.
-      if (typeof wake !== "string") throw new FactoryError("invalid", "the tool server's client wakes with one line only");
-      await control({ op: "wake", session, line: wake });
-    },
-    // Status lines and notices come from the tools inside the process; this handle only issues grants to `runRole`.
-    status: () => {
-      throw new FactoryError("invalid", "the tool server's client sets no status line: its tools do");
-    },
-    notice: () => {
-      throw new FactoryError("invalid", "the tool server's client raises no notice: its tools do");
-    },
-    // The process is machine-wide and stays up.
-    close: async () => {},
   };
 }
 
@@ -364,9 +343,7 @@ async function outdatedServer(): Promise<number | null> {
 /** Has the process `pid` give up the lock and the control socket, so that a successor can start. */
 async function retireServer(pid: number): Promise<void> {
   // No connection: another client has it retiring already.
-  const answer = await send({ op: "retire" }).catch(() => null);
-  // A release from before `retire` can only be ended.
-  if (answer?.ok === false) process.kill(pid, "SIGTERM");
+  await send({ op: "retire" }).catch(() => null);
   const deadline = Date.now() + RETIRE_TIMEOUT_MS;
   while ((await lockedServer())?.pid === pid) {
     if (Date.now() > deadline) throw new FactoryError("failed", `the tool server ${pid} of another release did not retire within ${RETIRE_TIMEOUT_MS} ms`);
@@ -392,9 +369,7 @@ export async function ensureToolServer({ isReplacing } = { isReplacing: true }):
   );
   if (isStartedHere) {
     const runner = join(await currentFactoryRoot(), RUNNER_ENTRY);
-    // The starter's pid keeps the command line unlike a retiring starter's own, which `spawnDetached` would wait out.
-    const argv = [runner, `--started-by=${process.pid}`];
-    await startRunner({ lock: paths.lock, argv, env: process.env, log: paths.log, cwd: paths.dir, isStanding: true });
+    await startRunner({ lock: paths.lock, argv: [runner], env: process.env, log: paths.log, cwd: paths.dir, isStanding: true });
   }
   await serverReady();
 }

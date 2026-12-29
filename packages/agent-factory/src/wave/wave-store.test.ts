@@ -1,37 +1,16 @@
 /** The log, index and file tests of the wave store (`wave-store.ts`), over a temp factory home and store root. */
-import { afterAll, beforeEach, describe, expect, test } from "bun:test";
-import { appendFileSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { beforeEach, describe, expect, test } from "bun:test";
+import { appendFileSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { appendWaveEvent, appendWaveEvents, createWave, findWave, listReadableWaves, listWaves, readWave, RECENT_WAVES_MS, removeWave, sessionWaveFolds, type WaveFilter, waveDir, waveMerges, wavePath, wavesDir } from "./wave-store.ts";
-import { declaration, spec, uuid } from "./wave-test-kit.ts";
-import { restoreEnv } from "../base/base-test-kit.ts";
+import { declaration, makeUnreadable, spec, uuid } from "./wave-test-kit.ts";
+import { useScratchHome } from "../base/store-test-kit.ts";
 
-const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-waves-test-")));
-const savedEnv = { ...process.env };
-process.env.PI_CODING_AGENT_DIR = join(scratch, "agent");
-process.env.MEMORY_STORE_ROOT = join(scratch, "stores");
-
-afterAll(() => {
-  restoreEnv(savedEnv);
-  rmSync(scratch, { recursive: true, force: true });
-});
-
-beforeEach(() => {
-  rmSync(join(scratch, "agent"), { recursive: true, force: true });
-  rmSync(join(scratch, "stores"), { recursive: true, force: true });
-});
+const storeRoot = useScratchHome();
 
 const ONE = uuid(1);
-const NEWER_KIND = "from_a_newer_release";
-
-/** Appends an event kind this release does not know to the wave's log. */
-function makeUnreadable(id: string): void {
-  const lastAction = JSON.parse(readFileSync(wavePath(id), "utf8").trimEnd().split("\n").at(-1)!);
-  appendFileSync(wavePath(id), `${JSON.stringify({ ...lastAction, seq: lastAction.seq + 1, data: { kind: NEWER_KIND } })}\n`);
-}
 
 describe("wave records", () => {
 
@@ -54,7 +33,7 @@ describe("wave records", () => {
   test("listWaves answers by scope, plan and ids whatever the scope, narrowed by repo and tag", async () => {
     const [open, recent, old] = [uuid(11), uuid(12), uuid(13)];
     const plan = "repo-dir/plan-a";
-    mkdirSync(join(scratch, "stores", plan, "run"), { recursive: true });
+    mkdirSync(join(storeRoot, plan, "run"), { recursive: true });
     const longAgo = new Date(Date.now() - 2 * RECENT_WAVES_MS).toISOString();
     await createWave(declaration(open, { repo: "/r1", tag: "x/open", plan, createdAt: "2026-01-01T00:00:01.000Z" }));
     await createWave(declaration(recent, { repo: "/r1", tag: "y/recent", plan: null, createdAt: "2026-01-01T00:00:02.000Z" }));
@@ -131,12 +110,12 @@ for (let i = 0; i < ${appendsPerProcess}; i++) await appendWaveEvents(${JSON.str
 
   test("a wave with an event kind of a newer release fails by id and in every strict listing with its reason; a view's listing names it", async () => {
     const plan = "repo-dir/plan-a";
-    mkdirSync(join(scratch, "stores", plan, "run"), { recursive: true });
+    mkdirSync(join(storeRoot, plan, "run"), { recursive: true });
     const [readable, unreadable] = ["41", "52"].map((head) => `${head}000000-0000-4000-8000-000000000000`);
     for (const id of [readable, unreadable]) await createWave(declaration(id, { repo: "/r1", tag: `t/${id.slice(0, 2)}`, plan }));
     makeUnreadable(unreadable);
 
-    const reason = expect.stringContaining(NEWER_KIND);
+    const reason = expect.stringContaining("from_a_newer_release");
     await expect(readWave(unreadable)).rejects.toMatchObject({ message: reason });
     const filters: WaveFilter[] = [{ repo: "/r1", scope: "all" }, { repo: "/r1", scope: "open" }, {}, { plan }];
     for (const filter of filters) {

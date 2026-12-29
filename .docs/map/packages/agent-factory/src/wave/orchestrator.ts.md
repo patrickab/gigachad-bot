@@ -101,13 +101,11 @@ Facts:
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](contracts.ts.md)
 - [`packages/agent-factory/src/wave/finding-rulings.ts`](finding-rulings.ts.md)
-- [`packages/agent-factory/src/wave/older-messages.ts`](older-messages.ts.md)
 - [`packages/agent-factory/src/wave/orchestration-closing.ts`](orchestration-closing.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator-session.ts`](orchestrator-session.ts.md)
 - [`packages/agent-factory/src/wave/wave-links.ts`](wave-links.ts.md)
 - [`packages/agent-factory/src/wave/wave-map-update.ts`](wave-map-update.ts.md)
 - [`packages/agent-factory/src/wave/wave-questions.ts`](wave-questions.ts.md)
-- [`packages/agent-factory/src/wave/wave-queue.ts`](wave-queue.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
 
@@ -124,38 +122,38 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`orchestratorHome`](orchestrator-session.ts.md#interface-orchestratorHome) | re-export | ×3 | ×3 | from packages/agent-factory/src/wave/orchestrator-session.ts | `packages/agent-factory/src/wave/orchestrator.ts:111` |
-| [`OrchestrationClosing`](#interface-OrchestrationClosing) | type | ×2 | ×3 | The orchestrator's closing of a wave, restated in full by every `orchestration_done`; its decisions stand in the wave's… | `packages/agent-factory/src/wave/orchestrator.ts:117-127` |
-| [`PoolsUnreachableError`](#interface-PoolsUnreachableError) | class | ×2 | ×3 | The process that holds the message pools gave no answer: whether something waits for the orchestrator is unknown. | `packages/agent-factory/src/wave/orchestrator.ts:363` |
-| [`OrchestratingSituation`](#interface-OrchestratingSituation) | type | ×1 | ×1 | What the runner knows for an orchestrating turn: `reason` what woke it, `before` the goal its last finished turn was… | `packages/agent-factory/src/wave/orchestrator.ts:136-141` |
-| [`TurnDeps`](#interface-TurnDeps) | type | ×1 | ×4 |  | `packages/agent-factory/src/wave/orchestrator.ts:430` |
-| [`UntoldItems`](#interface-UntoldItems) | interface | ×1 | ×4 |  | `packages/agent-factory/src/wave/orchestrator.ts:351-358` |
-| [`WakeUp`](#interface-WakeUp) | type | ×1 | ×4 | Why a relay turn runs: `reason` is recorded, `because` is what the orchestrator reads. | `packages/agent-factory/src/wave/orchestrator.ts:144` |
-| [`WaveTexts`](#interface-WaveTexts) | type | ×1 | ×1 | What the orchestrator writes about its reviewed wave: `entry` "" when it gave no usable one, `summary` absent when it… | `packages/agent-factory/src/wave/orchestrator.ts:799` |
-| [`reachPools`](#interface-reachPools) | function | ×1 | ×2 | What `access` to the message pools answers; its failure is a `PoolsUnreachableError`. | `packages/agent-factory/src/wave/orchestrator.ts:382-388` |
-| [`relayChanges`](#interface-relayChanges) | function | ×1 | ×1 | The orchestrator's turn on the messages, contract changes, coders' handoffs, central branch syncs and repeated slow… | `packages/agent-factory/src/wave/orchestrator.ts:767-782` |
-| [`ruleOn`](#interface-ruleOn) | function | ×1 | ×1 | The orchestrator's ruling turn on the block of `task` (null: the wave's rejection or failed suites, by `fold.reason`),… | `packages/agent-factory/src/wave/orchestrator.ts:694-703` |
-| [`ruleOnFindings`](#interface-ruleOnFindings) | function | ×1 | ×1 | The orchestrator's turn on the disputed findings of `review` (`findingsToRuleOn`), and on nothing else. Answers its… | `packages/agent-factory/src/wave/orchestrator.ts:738-746` |
-| [`runOrchestrator`](#interface-runOrchestrator) | function | ×1 | ×1 | One orchestrating turn of the wave's orchestrator for the wave `fold`; `surroundings`: the index of the waves around… | `packages/agent-factory/src/wave/orchestrator.ts:674-688` |
-| [`untoldItems`](#interface-untoldItems) | function | ×1 | ×1 | What the wave's log and its tasks hold that its orchestrator was not told yet; pool messages: `waitingPoolMessages`. | `packages/agent-factory/src/wave/orchestrator.ts:391-400` |
-| [`waitingPoolMessages`](#interface-waitingPoolMessages) | function | ×1 | ×1 | The pool messages no settled turn of the wave's orchestrator was given yet, oldest first; `events` its log. Confirms… | `packages/agent-factory/src/wave/orchestrator.ts:371-379` |
-| [`writeChangelog`](#interface-writeChangelog) | function | ×1 | ×1 | The changelog entry of the reviewed wave and its summary for the user, from what its orchestrator's session knows, the… | `packages/agent-factory/src/wave/orchestrator.ts:830-860` |
-| [`ORCHESTRATOR_TURN_LOCK`](orchestrator-session.ts.md#interface-ORCHESTRATOR_TURN_LOCK) | re-export | ×0 | ×0 | from packages/agent-factory/src/wave/orchestrator-session.ts | `packages/agent-factory/src/wave/orchestrator.ts:111` |
-| [`OrchestratorRun`](#interface-OrchestratorRun) | type | ×0 | ×0 | What an orchestrating turn produced: the last `orchestration_done` closing (null: it ended without one) and whether it… | `packages/agent-factory/src/wave/orchestrator.ts:130` |
-| [`betweenSteps`](#interface-betweenSteps) | function | ×0 | ×0 | Between two steps the turn reads its due output notice and what `takeMessages` answers. From the step that calls… | `packages/agent-factory/src/wave/orchestrator.ts:507-517` |
-| [`freeSlotLine`](#interface-freeSlotLine) | function | ×0 | ×0 | The free pi-slots now. | `packages/agent-factory/src/wave/orchestrator.ts:195-199` |
-| [`scoutsSection`](#interface-scoutsSection) | function | ×0 | ×0 | The scouts' section: every scout of the plan's store but the waves' map updates, with its type, state, starter,… | `packages/agent-factory/src/wave/orchestrator.ts:218-230` |
-| [`takeNewMessages`](#interface-takeNewMessages) | function | ×0 | ×0 | Takes the pool messages that arrived during a turn, for its next step, and adds them to `given`, those the turn was… | `packages/agent-factory/src/wave/orchestrator.ts:489-501` |
+| [`orchestratorHome`](orchestrator-session.ts.md#interface-orchestratorHome) | re-export | ×3 | ×4 | from packages/agent-factory/src/wave/orchestrator-session.ts | `packages/agent-factory/src/wave/orchestrator.ts:107` |
+| [`OrchestrationClosing`](#interface-OrchestrationClosing) | type | ×2 | ×3 | The orchestrator's closing of a wave, restated in full by every `orchestration_done`; its decisions stand in the wave's… | `packages/agent-factory/src/wave/orchestrator.ts:113-123` |
+| [`PoolsUnreachableError`](#interface-PoolsUnreachableError) | class | ×2 | ×3 | The process that holds the message pools gave no answer: whether something waits for the orchestrator is unknown. | `packages/agent-factory/src/wave/orchestrator.ts:351` |
+| [`OrchestratingSituation`](#interface-OrchestratingSituation) | type | ×1 | ×1 | What the runner knows for an orchestrating turn: `reason` what woke it, `before` the goal its last finished turn was… | `packages/agent-factory/src/wave/orchestrator.ts:132-137` |
+| [`TurnDeps`](#interface-TurnDeps) | type | ×1 | ×4 |  | `packages/agent-factory/src/wave/orchestrator.ts:416` |
+| [`UntoldItems`](#interface-UntoldItems) | interface | ×1 | ×3 |  | `packages/agent-factory/src/wave/orchestrator.ts:340-346` |
+| [`WakeUp`](#interface-WakeUp) | type | ×1 | ×4 | Why a relay turn runs: `reason` is recorded, `because` is what the orchestrator reads. | `packages/agent-factory/src/wave/orchestrator.ts:140` |
+| [`WaveTexts`](#interface-WaveTexts) | type | ×1 | ×1 | What the orchestrator writes about its reviewed wave: `entry` "" when it gave no usable one, `summary` absent when it… | `packages/agent-factory/src/wave/orchestrator.ts:772` |
+| [`reachPools`](#interface-reachPools) | function | ×1 | ×1 | What `access` to the message pools answers; its failure is a `PoolsUnreachableError`. | `packages/agent-factory/src/wave/orchestrator.ts:370-376` |
+| [`relayChanges`](#interface-relayChanges) | function | ×1 | ×1 | The orchestrator's turn on the messages, contract changes, coders' handoffs, central branch syncs and repeated slow… | `packages/agent-factory/src/wave/orchestrator.ts:740-755` |
+| [`ruleOn`](#interface-ruleOn) | function | ×1 | ×1 | The orchestrator's ruling turn on the block of `task` (null: the wave's rejection or failed suites, by `fold.reason`),… | `packages/agent-factory/src/wave/orchestrator.ts:667-676` |
+| [`ruleOnFindings`](#interface-ruleOnFindings) | function | ×1 | ×1 | The orchestrator's turn on the disputed findings of `review` (`findingsToRuleOn`), and on nothing else. Answers its… | `packages/agent-factory/src/wave/orchestrator.ts:711-719` |
+| [`runOrchestrator`](#interface-runOrchestrator) | function | ×1 | ×1 | One orchestrating turn of the wave's orchestrator for the wave `fold`; `surroundings`: the index of the waves around… | `packages/agent-factory/src/wave/orchestrator.ts:647-661` |
+| [`untoldItems`](#interface-untoldItems) | function | ×1 | ×1 | What the wave's log and its tasks hold that its orchestrator was not told yet; pool messages: `waitingPoolMessages`. | `packages/agent-factory/src/wave/orchestrator.ts:379-387` |
+| [`waitingPoolMessages`](#interface-waitingPoolMessages) | function | ×1 | ×1 | The pool messages no settled turn of the wave's orchestrator was given yet, oldest first; `events` its log. Confirms… | `packages/agent-factory/src/wave/orchestrator.ts:359-367` |
+| [`writeChangelog`](#interface-writeChangelog) | function | ×1 | ×1 | The changelog entry of the reviewed wave and its summary for the user, from what its orchestrator's session knows, the… | `packages/agent-factory/src/wave/orchestrator.ts:803-833` |
+| [`ORCHESTRATOR_TURN_LOCK`](orchestrator-session.ts.md#interface-ORCHESTRATOR_TURN_LOCK) | re-export | ×0 | ×0 | from packages/agent-factory/src/wave/orchestrator-session.ts | `packages/agent-factory/src/wave/orchestrator.ts:107` |
+| [`OrchestratorRun`](#interface-OrchestratorRun) | type | ×0 | ×0 | What an orchestrating turn produced: the last `orchestration_done` closing (null: it ended without one) and whether it… | `packages/agent-factory/src/wave/orchestrator.ts:126` |
+| [`betweenSteps`](#interface-betweenSteps) | function | ×0 | ×0 | Between two steps the turn reads its due output notice and what `takeMessages` answers. From the step that calls… | `packages/agent-factory/src/wave/orchestrator.ts:492-502` |
+| [`freeSlotLine`](#interface-freeSlotLine) | function | ×0 | ×0 | The free pi-slots now. | `packages/agent-factory/src/wave/orchestrator.ts:184-188` |
+| [`scoutsSection`](#interface-scoutsSection) | function | ×0 | ×0 | The scouts' section: every scout of the plan's store but the waves' map updates, with its type, state, starter,… | `packages/agent-factory/src/wave/orchestrator.ts:207-219` |
+| [`takeNewMessages`](#interface-takeNewMessages) | function | ×0 | ×0 | Takes the pool messages that arrived during a turn, for its next step, and adds them to `given`, those the turn was… | `packages/agent-factory/src/wave/orchestrator.ts:474-486` |
 
 <a id="interface-orchestratorHome"></a>
 
-**`orchestratorHome`** · `packages/agent-factory/src/wave/orchestrator.ts:111` · re-export · ×3 files · ×3 uses
+**`orchestratorHome`** · `packages/agent-factory/src/wave/orchestrator.ts:107` · re-export · ×3 files · ×4 uses
 
 Defined in [`packages/agent-factory/src/wave/orchestrator-session.ts`](orchestrator-session.ts.md#interface-orchestratorHome)
 
 <a id="interface-OrchestrationClosing"></a>
 
-**`OrchestrationClosing`** · `packages/agent-factory/src/wave/orchestrator.ts:117-127` · type · ×2 files · ×3 uses
+**`OrchestrationClosing`** · `packages/agent-factory/src/wave/orchestrator.ts:113-123` · type · ×2 files · ×3 uses
 
 ```ts
 export type OrchestrationClosing
@@ -165,7 +163,7 @@ The orchestrator's closing of a wave, restated in full by every `orchestration_d
 
 <a id="interface-PoolsUnreachableError"></a>
 
-**`PoolsUnreachableError`** · `packages/agent-factory/src/wave/orchestrator.ts:363` · class · ×2 files · ×3 uses
+**`PoolsUnreachableError`** · `packages/agent-factory/src/wave/orchestrator.ts:351` · class · ×2 files · ×3 uses
 
 ```ts
 export class PoolsUnreachableError extends Error
@@ -175,7 +173,7 @@ The process that holds the message pools gave no answer: whether something waits
 
 <a id="interface-OrchestratingSituation"></a>
 
-**`OrchestratingSituation`** · `packages/agent-factory/src/wave/orchestrator.ts:136-141` · type · ×1 files · ×1 uses
+**`OrchestratingSituation`** · `packages/agent-factory/src/wave/orchestrator.ts:132-137` · type · ×1 files · ×1 uses
 
 ```ts
 export type OrchestratingSituation
@@ -186,7 +184,7 @@ the wave's tasks with their states, and the started unfinished tasks of the open
 
 <a id="interface-TurnDeps"></a>
 
-**`TurnDeps`** · `packages/agent-factory/src/wave/orchestrator.ts:430` · type · ×1 files · ×4 uses
+**`TurnDeps`** · `packages/agent-factory/src/wave/orchestrator.ts:416` · type · ×1 files · ×4 uses
 
 ```ts
 export type TurnDeps
@@ -194,7 +192,7 @@ export type TurnDeps
 
 <a id="interface-UntoldItems"></a>
 
-**`UntoldItems`** · `packages/agent-factory/src/wave/orchestrator.ts:351-358` · interface · ×1 files · ×4 uses
+**`UntoldItems`** · `packages/agent-factory/src/wave/orchestrator.ts:340-346` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface UntoldItems
@@ -202,7 +200,7 @@ export interface UntoldItems
 
 <a id="interface-WakeUp"></a>
 
-**`WakeUp`** · `packages/agent-factory/src/wave/orchestrator.ts:144` · type · ×1 files · ×4 uses
+**`WakeUp`** · `packages/agent-factory/src/wave/orchestrator.ts:140` · type · ×1 files · ×4 uses
 
 ```ts
 export type WakeUp
@@ -212,7 +210,7 @@ Why a relay turn runs: `reason` is recorded, `because` is what the orchestrator 
 
 <a id="interface-WaveTexts"></a>
 
-**`WaveTexts`** · `packages/agent-factory/src/wave/orchestrator.ts:799` · type · ×1 files · ×1 uses
+**`WaveTexts`** · `packages/agent-factory/src/wave/orchestrator.ts:772` · type · ×1 files · ×1 uses
 
 ```ts
 export type WaveTexts
@@ -222,7 +220,7 @@ What the orchestrator writes about its reviewed wave: `entry` "" when it gave no
 
 <a id="interface-reachPools"></a>
 
-**`reachPools`** · `packages/agent-factory/src/wave/orchestrator.ts:382-388` · function · ×1 files · ×2 uses
+**`reachPools`** · `packages/agent-factory/src/wave/orchestrator.ts:370-376` · function · ×1 files · ×1 uses
 
 ```ts
 export async function reachPools<Answer>(access: () => Promise<Answer>): Promise<Answer>
@@ -232,7 +230,7 @@ What `access` to the message pools answers; its failure is a `PoolsUnreachableEr
 
 <a id="interface-relayChanges"></a>
 
-**`relayChanges`** · `packages/agent-factory/src/wave/orchestrator.ts:767-782` · function · ×1 files · ×1 uses
+**`relayChanges`** · `packages/agent-factory/src/wave/orchestrator.ts:740-755` · function · ×1 files · ×1 uses
 
 ```ts
 export async function relayChanges(fold: WaveFold & { plan: string }, tasks: OrchestratingSituation["tasks"], wakeUp: WakeUp, deps: TurnDeps, standstill: Standstill | null = null): Promise<boolean | null>
@@ -246,7 +244,7 @@ false: its pi failed; null: cut short.
 
 <a id="interface-ruleOn"></a>
 
-**`ruleOn`** · `packages/agent-factory/src/wave/orchestrator.ts:694-703` · function · ×1 files · ×1 uses
+**`ruleOn`** · `packages/agent-factory/src/wave/orchestrator.ts:667-676` · function · ×1 files · ×1 uses
 
 ```ts
 export async function ruleOn(fold: WaveFold & { plan: string }, task: { id: string; key: string } | null, detail: string, deps: TurnDeps): Promise<{ closing: OrchestrationClosing | null } | null>
@@ -257,7 +255,7 @@ Answers the turn's closing (null: it ended without `orchestration_done`), null w
 
 <a id="interface-ruleOnFindings"></a>
 
-**`ruleOnFindings`** · `packages/agent-factory/src/wave/orchestrator.ts:738-746` · function · ×1 files · ×1 uses
+**`ruleOnFindings`** · `packages/agent-factory/src/wave/orchestrator.ts:711-719` · function · ×1 files · ×1 uses
 
 ```ts
 export async function ruleOnFindings(fold: WaveFold & { plan: string }, review: WaveTaskReview | WaveFinalReview, deps: TurnDeps): Promise<FindingRuling[] | null>
@@ -268,7 +266,7 @@ none when it ended without an accepted hand-over; null when cut short.
 
 <a id="interface-runOrchestrator"></a>
 
-**`runOrchestrator`** · `packages/agent-factory/src/wave/orchestrator.ts:674-688` · function · ×1 files · ×1 uses
+**`runOrchestrator`** · `packages/agent-factory/src/wave/orchestrator.ts:647-661` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runOrchestrator(fold: WaveFold & { plan: string }, surroundings: string | null, deps: TurnDeps, situation: OrchestratingSituation): Promise<OrchestratorRun | null>
@@ -278,7 +276,7 @@ One orchestrating turn of the wave's orchestrator for the wave `fold`; `surround
 
 <a id="interface-untoldItems"></a>
 
-**`untoldItems`** · `packages/agent-factory/src/wave/orchestrator.ts:391-400` · function · ×1 files · ×1 uses
+**`untoldItems`** · `packages/agent-factory/src/wave/orchestrator.ts:379-387` · function · ×1 files · ×1 uses
 
 ```ts
 export async function untoldItems(fold: WaveFold, events: readonly WaveEvent[]): Promise<UntoldItems>
@@ -288,18 +286,18 @@ What the wave's log and its tasks hold that its orchestrator was not told yet; p
 
 <a id="interface-waitingPoolMessages"></a>
 
-**`waitingPoolMessages`** · `packages/agent-factory/src/wave/orchestrator.ts:371-379` · function · ×1 files · ×1 uses
+**`waitingPoolMessages`** · `packages/agent-factory/src/wave/orchestrator.ts:359-367` · function · ×1 files · ×1 uses
 
 ```ts
 export async function waitingPoolMessages(wave: string, events: readonly WaveEvent[]): Promise<PendingMessage[]>
 ```
 
 The pool messages no settled turn of the wave's orchestrator was given yet, oldest first; `events` its log. Confirms
-those a turn was given and those the log holds as `message` events, which a turn is told from there.
+those a turn was given.
 
 <a id="interface-writeChangelog"></a>
 
-**`writeChangelog`** · `packages/agent-factory/src/wave/orchestrator.ts:830-860` · function · ×1 files · ×1 uses
+**`writeChangelog`** · `packages/agent-factory/src/wave/orchestrator.ts:803-833` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeChangelog(fold: WaveFold & { plan: string }, deps: TurnDeps, keepsChangelog = true): Promise<WaveTexts | null>
@@ -311,13 +309,13 @@ It leaves nothing in the session, so its later turns pay nothing for it, unless 
 
 <a id="interface-ORCHESTRATOR_TURN_LOCK"></a>
 
-**`ORCHESTRATOR_TURN_LOCK`** · `packages/agent-factory/src/wave/orchestrator.ts:111` · re-export · ×0 files · ×0 uses
+**`ORCHESTRATOR_TURN_LOCK`** · `packages/agent-factory/src/wave/orchestrator.ts:107` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/agent-factory/src/wave/orchestrator-session.ts`](orchestrator-session.ts.md#interface-ORCHESTRATOR_TURN_LOCK)
 
 <a id="interface-OrchestratorRun"></a>
 
-**`OrchestratorRun`** · `packages/agent-factory/src/wave/orchestrator.ts:130` · type · ×0 files · ×0 uses
+**`OrchestratorRun`** · `packages/agent-factory/src/wave/orchestrator.ts:126` · type · ×0 files · ×0 uses
 
 ```ts
 export type OrchestratorRun
@@ -327,7 +325,7 @@ What an orchestrating turn produced: the last `orchestration_done` closing (null
 
 <a id="interface-betweenSteps"></a>
 
-**`betweenSteps`** · `packages/agent-factory/src/wave/orchestrator.ts:507-517` · function · ×0 files · ×0 uses
+**`betweenSteps`** · `packages/agent-factory/src/wave/orchestrator.ts:492-502` · function · ×0 files · ×0 uses
 
 ```ts
 export function betweenSteps(takeMessages: () => Promise<string | null>, handOverTool: string): (step: RunStep) => Promise<StepDecision>
@@ -338,7 +336,7 @@ Between two steps the turn reads its due output notice and what `takeMessages` a
 
 <a id="interface-freeSlotLine"></a>
 
-**`freeSlotLine`** · `packages/agent-factory/src/wave/orchestrator.ts:195-199` · function · ×0 files · ×0 uses
+**`freeSlotLine`** · `packages/agent-factory/src/wave/orchestrator.ts:184-188` · function · ×0 files · ×0 uses
 
 ```ts
 export async function freeSlotLine(): Promise<string>
@@ -348,7 +346,7 @@ The free pi-slots now.
 
 <a id="interface-scoutsSection"></a>
 
-**`scoutsSection`** · `packages/agent-factory/src/wave/orchestrator.ts:218-230` · function · ×0 files · ×0 uses
+**`scoutsSection`** · `packages/agent-factory/src/wave/orchestrator.ts:207-219` · function · ×0 files · ×0 uses
 
 ```ts
 export async function scoutsSection(store: string): Promise<string[]>
@@ -358,7 +356,7 @@ The scouts' section: every scout of the plan's store but the waves' map updates,
 
 <a id="interface-takeNewMessages"></a>
 
-**`takeNewMessages`** · `packages/agent-factory/src/wave/orchestrator.ts:489-501` · function · ×0 files · ×0 uses
+**`takeNewMessages`** · `packages/agent-factory/src/wave/orchestrator.ts:474-486` · function · ×0 files · ×0 uses
 
 ```ts
 export async function takeNewMessages(wave: string, given: PendingMessage[], log: (text: string) => void): Promise<string | null>

@@ -35,8 +35,8 @@ async function mapRepo(): Promise<string> {
   const repo = makeRepo();
   commitFiles(repo, { "src/a.ts": "/** A-HEADER */\n", "src/pi/b.ts": "/** B-HEADER */\n", "lib/c.ts": "/** C-HEADER */\n" });
   const store = await repoStoreName(repo);
-  for (const [directory, text] of [["src/pi", "PI-OVERVIEW"], ["src", "SRC-OVERVIEW"], ["", "ROOT-OVERVIEW"]] as const) {
-    await writeOverview({ store, repositoryDir: repo, directory, base: null, author: AUTHOR, text });
+  for (const [directory, summary] of [["src/pi", "PI-OVERVIEW"], ["src", "SRC-OVERVIEW"], ["", "ROOT-OVERVIEW"]] as const) {
+    await writeOverview({ store, repositoryDir: repo, directory, base: null, author: AUTHOR, parts: { summary, description: `What ${directory}/ is for.` } });
   }
   commitFiles(repo, { "src/extra.ts": "/** EXTRA-HEADER */\n" });
   return repo;

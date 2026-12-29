@@ -20,7 +20,6 @@ Invariants:
 
 Facts:
 - The overview block renders where-to-change rows under `## Where to change`
-- A free-prose overview shows its whole text without a separate one-line summary, because that line is its first paragraph
 - A description equal to the summary apart from case, whitespace and trailing punctuation is dropped
 - Interface rows of a file whose language has no grammar make the render throw when they carry a signature
 - Doc comments are cut after 40 lines per interface

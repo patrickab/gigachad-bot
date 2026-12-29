@@ -19,12 +19,10 @@ import { choice } from "./wave-process.ts";
 import * as waveReview from "./wave-review.ts";
 import { handOverEntry } from "../task/core-test-kit.ts";
 import { findingText } from "../task/findings.ts";
-import { stackCommit } from "../task/launch.ts";
 import { requestCancel, writeTask } from "../task/tasks.ts";
-import { runCommand } from "../base/run.ts";
 import * as locks from "../base/lock.ts";
 import * as spawns from "../base/spawn.ts";
-import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, folded, getWave, holding, keepTaskRunners, sessionPath, setState, spec, states, taskId, taskRecord, TAG, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
+import { BRANCH, caseDir, commit, declaration, eachWave, expectLandedAsOne, folded, getWave, holding, keepTaskRunners, lookTwice, REVIEWER, sessionPath, setState, spec, states, taskId, taskRecord, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
 import { writeStore } from "../base/store-test-kit.ts";
 import { create } from "../base/store.ts";
 import { busyUntilAborted, fakePiPrompt } from "../../../harness-bridge/test/support/fakePi.ts";
@@ -84,7 +82,7 @@ describe("the wave runner", () => {
   test("all tasks of a plan's wave cancelled: its session gets the notice of its end", async () => {
     await waveRepo(undefined, "cancelled", {}, "plan-store", "deliver b and c");
     await runWave(WAVE());
-    const notices = pendingNotices([], [await lookWave(WAVE())], {}, "supervisor-session");
+    const notices = pendingNotices([], [await lookWave(WAVE())], {}, "supervisor-session", () => []);
     expect(notices.map((notice) => notice.key)).toEqual([expect.stringContaining(`wave:${WAVE()}:cancelled:`)]);
   });
 
@@ -112,7 +110,7 @@ describe("relayReason", () => {
   const minutesAgo = (minutes: number) => new Date(NOW - minutes * 60_000).toISOString();
   const handoff = (key: string, minutes = 1) => ({ key, title: key, handoff: "h", hasOpenPoints: true, at: minutesAgo(minutes) });
   const closedHandoff = (key: string, minutes = 1) => ({ ...handoff(key, minutes), hasOpenPoints: false });
-  const NOTHING: UntoldItems = { messages: [], contractChanges: [], handoffs: [], syncMessages: [], stuckTests: [], isEmpty: true };
+  const NOTHING: UntoldItems = { contractChanges: [], handoffs: [], syncMessages: [], stuckTests: [], isEmpty: true };
   const untold = (items: Partial<UntoldItems>): UntoldItems => ({ ...NOTHING, isEmpty: false, ...items });
   const syncMessage = (hasConflict: boolean) => ({ at: minutesAgo(50), message: "s", hasConflict });
   const conflictSync = untold({ syncMessages: [syncMessage(true)] });
@@ -132,7 +130,6 @@ describe("relayReason", () => {
     ["the last handoff c waits for, its review still running", untold({ handoffs: [handoff("a"), handoff("b")] }), { a: "reviewing", b: "reviewing" }, [], HANDED_OFF],
     ["the same with a's handoff told before", untold({ handoffs: [handoff("b")] }), { a: "done", b: "reviewing" }, ["a"], HANDED_OFF],
     ["a held handoff at its limit", untold({ handoffs: [handoff("a", 10)] }), { a: "reviewing", b: "running" }, [], { reason: "handoff_overdue", because: "a handoff has waited for you long enough" }],
-    ["the supervisor's message", untold({ messages: [{ at: minutesAgo(0), text: "m", question: null }] }), { a: "running", b: "running" }, [], { reason: "supervisor_message", because: "the supervisor wrote to you" }],
     ["a contract change", untold({ contractChanges: [contract] }), { a: "running", b: "running" }, [], { reason: "contract_changed", because: "a contract the wave lists changed" }],
     ["a slow test repeated without a pass", untold({ stuckTests: [stuckTest] }), { a: "running", b: "running" }, [], { reason: "test_stuck", because: "a coder runs the same slow test again and again without a pass" }],
   ];
@@ -218,13 +215,6 @@ const launchedTurns = async () => (await readWave(WAVE())).events.flatMap((event
 /** The recorded reasons of the wave's orchestrator turns. */
 const wakeReasons = async () => (await readRunFacts({ wave: WAVE() })).orchestratorTurns.map(({ reason }) => reason);
 const turnPrompts = () => noted<{ prompt: string }>("reviewed").map(({ prompt }) => prompt);
-/** Two pokes, each taken by a look: the second look follows a whole one. */
-async function lookTwice(): Promise<void> {
-  for (let look = 0; look < 2; look++) {
-    await pokeWave(WAVE());
-    await until(() => !existsSync(wavePokePath(WAVE())), 20_000);
-  }
-}
 
 describe("the pool messages of a building wave's orchestrator", () => {
   /** The wave, its tasks at work, in a plan its brainstorm knows; answers the plan's pool. */
@@ -360,14 +350,6 @@ describe("a coder's handoff", () => {
     expect([await relayTurns(), view.stage, view.reviews.length]).toEqual([0, "merged", 1]);
   }, 30_000);
 
-  test("with an open point beside one with nothing open: a complete plan still gets its relay turn", async () => {
-    await completeWave("done");
-    report("a", handOverEntry({ open_points: ["b needs x"] }));
-    report("b", NOTHING_OPEN);
-    await runWave(WAVE());
-    expect([await relayTurns(), (await getWave()).stage]).toEqual([1, "merged"]);
-  }, 30_000);
-
   test("with nothing open waits for the next turn, which another reason brings, and is told in it", async () => {
     await completeWave("running");
     report("a", NOTHING_OPEN);
@@ -468,8 +450,8 @@ describe("a coder's messages to its orchestrator", () => {
   useCoderPools();
 
   const coderToOrchestrator = (key: string) => ({ pool: poolName({ kind: "coder", wave: WAVE(), key }), from: postAddress({ role: "coder", wave: WAVE(), key }), to: ORCHESTRATOR() });
-  /** The coder of `key` rests on the question `text`, as its runner leaves it; without `message` it was asked before the pools. */
-  function restOnQuestion(key: string, text: string, message?: MessageId): void {
+  /** The coder of `key` rests on the question `text`, as its runner leaves it. */
+  function restOnQuestion(key: string, text: string, message: MessageId): void {
     const asked = { type: "custom", customType: "factory-question", timestamp: "2026-01-01T00:00:00.000Z", data: { text, message } };
     appendFileSync(sessionPath(key), `${JSON.stringify(asked)}\n`);
     setState(key, "waiting_answer");
@@ -527,16 +509,6 @@ describe("a coder's messages to its orchestrator", () => {
     expect([await launchedTurns(), await notedTasks()]).toEqual([["relaying", "relaying"], [taskId(1)]]);
   }, 40_000);
 
-  test("an open question from before the pools is posted once, from its coder", async () => {
-    await orchestratedWave();
-    restOnQuestion("a", "WHICH-TABLE");
-    await turnsSettled(1);
-    await lookTwice();
-    const questions = await messageClient.openQuestions(ORCHESTRATOR());
-    expect(questions).toMatchObject([{ ...coderToOrchestrator("a"), text: "WHICH-TABLE", default: null }]);
-    expect([await launchedTurns(), await notedTasks()]).toEqual([["relaying"], [taskId(1)]]);
-  }, 40_000);
-
   test("a plain message wakes nobody while a coder works, and gets a turn before the wave's final review", async () => {
     skipReview();
     await orchestratedWave();
@@ -580,7 +552,7 @@ describe("an orchestrator turn running in the background", () => {
     const b = taskRecord(repo, "b", 2);
     git(repo, "branch", b.branch, BRANCH);
     setState("b", "reviewing");
-    await appendWaveEvent(WAVE(), { kind: "task_review", key: "b", taskId: b.id, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: WAVE(), agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 1 });
+    await appendWaveEvent(WAVE(), { kind: "task_review", key: "b", taskId: b.id, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: WAVE(), agent: REVIEWER, verdict: "approved", status: "ok", findings: [], usage: NO_USAGE, wallMs: 1 });
     await appendWaveEvent(WAVE(), { kind: "tasks", tasks: [{ key: "c", title: "feat: Task c", request: "do c", after: [], id: crypto.randomUUID() }] });
 
     const running = runWave(WAVE());
@@ -648,7 +620,7 @@ describe("a wave that comes after another and builds on its branch", () => {
     const base = git(repo, "rev-parse", "main");
     git(repo, "branch", UPSTREAM);
     for (const [file, text] of Object.entries(files)) upstreamCommit(repo, file, text);
-    await createWave({ id: upstream, repo, tag: "factory/p0", plan: null, title: "feat: wave p0", request: "r", branch: UPSTREAM, target: "main", base, origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await createWave(declaration(upstream, { repo, tag: "factory/p0", plan: null, branch: UPSTREAM, base, origin: null }));
     await appendWaveEvent(upstream, { kind: "stage", stage: "blocked", reason: "rejected", built: true });
     await appendWaveEvent(WAVE(), { kind: "update", after: [upstream] });
     await appendWaveEvent(WAVE(), { kind: "start", base });
@@ -740,10 +712,7 @@ describe("a wave that comes after another and builds on its branch", () => {
     const stateOf = async (key: string) => (await getWave()).tasks.find((task) => task.key === key)?.state;
     await until(async () => (await stateOf("conflict-1")) === "blocked", 20_000);
     await landUpstream(repo, upstream);
-    await pokeWave(WAVE());
-    await until(() => !existsSync(wavePokePath(WAVE())));
-    await pokeWave(WAVE());
-    await until(() => !existsSync(wavePokePath(WAVE())));
+    await lookTwice();
     const view = await getWave();
     expect([view.stage, await stateOf("c"), (await readWave(WAVE())).fold.isBuilt]).toEqual(["building", "pending", false]);
     expect(view.detail).toContain("conflict-1");
@@ -782,8 +751,8 @@ describe("a wave that comes after another and builds on its branch", () => {
 
 describe("a wave stacked on a wave not merged", () => {
   /**
-   * The wave an earlier release started on the stack commit of a predecessor at `merging` whose branch changes p.txt to `reviewed`,
-   * then its own commits (b.txt, c.txt) on top; its tasks rest in `state`. Answers the repo and the predecessor.
+   * A wave that comes after a predecessor at `merging`, whose branch changes p.txt to `reviewed`, and that holds its own
+   * commits (b.txt, c.txt) on the target's tip; its tasks rest in `state`. Answers the repo and the predecessor.
    */
   async function stackedWave(state: string): Promise<{ repo: string; predecessor: string }> {
     const repo = await waveRepo(undefined, state);
@@ -793,12 +762,10 @@ describe("a wave stacked on a wave not merged", () => {
     git(repo, "checkout", "--quiet", "-b", "main-factory-p0");
     commit(repo, "p.txt", "reviewed\n", "feat: p");
     git(repo, "checkout", "--quiet", "main");
-    await createWave({ id: predecessor, repo, tag: "factory/p0", plan: null, title: "feat: wave p0", request: "r", branch: "main-factory-p0", target: "main", base, origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await createWave(declaration(predecessor, { repo, tag: "factory/p0", plan: null, branch: "main-factory-p0", base, origin: null }));
     await appendWaveEvent(predecessor, { kind: "stage", stage: "merging", reason: null });
     await appendWaveEvent(WAVE(), { kind: "update", after: [predecessor] });
-    const stack = await stackCommit(runCommand, repo, "main", [{ base, tree: git(repo, "rev-parse", "main-factory-p0^{tree}") }]);
-    git(repo, "branch", "--force", BRANCH, stack!);
-    await appendWaveEvent(WAVE(), { kind: "start", base: stack! });
+    await appendWaveEvent(WAVE(), { kind: "start", base });
     const work = join(caseDir, "work-stacked");
     git(repo, "worktree", "add", "--quiet", work, BRANCH);
     commit(work, "b.txt", "b\n", "feat: add b");
@@ -807,18 +774,10 @@ describe("a wave stacked on a wave not merged", () => {
     return { repo, predecessor };
   }
 
-  /** Once the runner took a second poke, a look since the first one ended: the wave waits for its predecessor. */
-  async function runnerLooked(): Promise<void> {
-    for (let poke = 0; poke < 2; poke += 1) {
-      await pokeWave(WAVE());
-      await until(() => !existsSync(wavePokePath(WAVE())), 20_000);
-    }
-  }
-
   test("it reviews only after its predecessor landed, then lands only its own commits onto the landed change", async () => {
     const { repo, predecessor } = await stackedWave("done");
     const running = runWave(WAVE());
-    await runnerLooked();
+    await lookTwice();
     expect((await getWave()).detail).toContain("factory/p0");
     expect((await timeline()).some((event) => event.stage === "reviewing")).toBe(false);
     expect((await getWave()).stage).toBe("building");
@@ -838,11 +797,11 @@ describe("a wave stacked on a wave not merged", () => {
     git(repo, "branch", b.branch, BRANCH);
     await appendWaveEvent(predecessor, { kind: "stage", stage: "blocked", reason: "rejected" });
     const running = runWave(WAVE());
-    await runnerLooked();
+    await lookTwice();
     expect((await getWave()).stage).toBe("building");
     setState("b", "running");
     await callAction("waves.cancel", { id: predecessor });
-    await runnerLooked();
+    await lookTwice();
     const wave = await getWave();
     expect([wave.stage, wave.tasks.find((task) => task.key === "b")?.state]).toEqual(["building", "running"]);
     expect((await timeline()).filter((event) => event.kind === "note")).toHaveLength(1);
@@ -919,7 +878,7 @@ describe("a wave that stands still", () => {
   /** The wave `id`, which waits for the merges of the waves `after`. */
   async function linkedWave(id: string, tag: string, repo: string, after: string[]): Promise<void> {
     const base = git(repo, "rev-parse", "main");
-    await createWave({ id, repo, tag, plan: null, title: "feat: linked", request: "r", branch: BRANCH, target: "main", base, origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {}, after });
+    await createWave(declaration(id, { repo, tag, plan: null, branch: BRANCH, base, origin: null, after }));
   }
 
   for (const isPlanComplete of [true, false]) {
@@ -1003,7 +962,7 @@ describe("a wave that stands still", () => {
   test("a ruling on a task out of review rounds is given its recorded findings whole", async () => {
     await builtWave(true);
     const finding = { id: "0a1b2c3d", file: "src/a.ts", line: 3, severity: "high" as const, claim: "CLAIM", failing_scenario: "SCENARIO", fix: "FIX" };
-    await appendWaveEvent(WAVE(), { kind: "task_review", key: "b", taskId: taskId(2), round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: WAVE(), agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "rejected", status: "ok", findings: [finding], usage: NO_USAGE, wallMs: 1 });
+    await appendWaveEvent(WAVE(), { kind: "task_review", key: "b", taskId: taskId(2), round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: WAVE(), agent: REVIEWER, verdict: "rejected", status: "ok", findings: [finding], usage: NO_USAGE, wallMs: 1 });
     block("b", "max_rounds: review");
     await runWave(WAVE());
     expect(turnPrompts().join("\n")).toContain(findingText(finding));
@@ -1162,7 +1121,7 @@ describe("an orchestrator that adds no task", () => {
     const stores = join(caseDir, "stores");
     writeStore(stores, "plan-goal", { memories: {}, docs: {}, dirs: ["run"] });
     Object.assign(process.env, { MEMORY_STORE_ROOT: stores, FAKE_ORCHESTRATION: summary });
-    await createWave({ id: WAVE(), repo, tag: TAG, plan: "plan-goal", title: "feat: w", request: "r", goal: "GOAL", branch: BRANCH, target: "main", base, origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await createWave(declaration(WAVE(), { repo, plan: "plan-goal", goal: "GOAL", base, origin: null }));
     await appendWaveEvent(WAVE(), { kind: "start", base });
   }
 

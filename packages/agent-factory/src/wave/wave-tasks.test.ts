@@ -1,27 +1,14 @@
-import { afterAll, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import type { FactoryError } from "../core.ts";
+/** Tests of a wave's tasks: when each may start, whether the wave stands still, and which task specs and orders are refused. */
+import { describe, expect, test } from "bun:test";
 import type { State, TaskRole, TaskView } from "../answers.ts";
 import type { WaveEvent } from "./wave-record.ts";
+import { callAction } from "../actions/action-loading.ts";
 import { allCancelled, passedReview, stackOf, strandedKeys, checkFileOverlaps, readyForReview, standstillOf, startableKeys, unreachableKeys, validateTaskSpecs, waveTaskState } from "./wave-tasks.ts";
 import { folded, read, spec, states } from "./wave-test-kit.ts";
-import { restoreEnv } from "../base/base-test-kit.ts";
+import { useScratchHome } from "../base/store-test-kit.ts";
 import { task as taskFixture } from "../views/view-fixtures.ts";
 
-const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-wave-tasks-test-")));
-const savedEnv = { ...process.env };
-process.env.PI_CODING_AGENT_DIR = join(scratch, "agent");
-
-afterAll(() => {
-  restoreEnv(savedEnv);
-  rmSync(scratch, { recursive: true, force: true });
-});
-
-beforeEach(() => {
-  rmSync(join(scratch, "agent"), { recursive: true, force: true });
-});
+useScratchHome();
 
 describe("scheduling", () => {
   const fold = () => folded([spec("a"), spec("b"), spec("c", ["a", "b"]), spec("d", ["c"])], ["a", "b"]);
@@ -218,41 +205,37 @@ describe("scheduling", () => {
 test("validateTaskSpecs refuses each malformed spec, a repeated key, an unknown or own after, and a cycle", () => {
   const rows: [unknown, { key: string }[]][] = [
     [[], []],
-    ["a", []],
-    [[1], []],
     [[spec("a b")], []],
     [[spec("a"), spec("a")], []],
     [[spec("a")], [{ key: "a" }]],
     [[{ ...spec("a"), title: " " }], []],
     [[{ key: "a", title: "t" }], []],
-    [[{ ...spec("a"), after: "b" }], []],
-    [[{ ...spec("a"), model: "a/b" }], []],
+    [[{ ...spec("a"), files: [" "] }], []],
     [[spec("a", ["x"])], [{ key: "b" }]],
     [[spec("a", ["a"])], []],
     [[spec("a", ["c"]), spec("b", ["a"]), spec("c", ["b"])], []],
   ];
-  const code = ([raw, existing]: (typeof rows)[number]) => {
-    try {
-      validateTaskSpecs(raw, existing);
-      return null;
-    } catch (error) {
-      return (error as FactoryError).code;
-    }
-  };
-  expect(rows.map(code)).toEqual(rows.map(() => "invalid"));
+  for (const [raw, existing] of rows) {
+    expect(() => validateTaskSpecs(raw, existing), JSON.stringify(raw)).toThrow(expect.objectContaining({ code: "invalid" }));
+  }
 });
 
-test("validateTaskSpecs keeps a task role when given and refuses an unknown one", () => {
-  const cases: { role?: string; expected: TaskRole | undefined | "invalid" }[] = [{ role: "documenter", expected: "documenter" }, { expected: undefined }, { role: "writer", expected: "invalid" }];
-  for (const { role, expected } of cases) {
-    const raw = [{ key: "a", title: "feat: Task a", request: "do a", ...(role === undefined ? {} : { role }) }];
-    if (expected === "invalid") {
-      expect(() => validateTaskSpecs(raw)).toThrow(expect.objectContaining({ code: "invalid" }));
-      continue;
-    }
-    const [entry] = validateTaskSpecs(raw);
-    expect(entry!.role).toBe(expected);
-    expect("role" in entry!).toBe(expected !== undefined);
+test.each([
+  ["tasks that are no list", "a"],
+  ["a task that is no object", [1]],
+  ["an after that is no list", [{ ...spec("a"), after: "b" }]],
+  ["a concrete model", [{ ...spec("a"), model: "a/b" }]],
+  ["an unknown role", [{ ...spec("a"), role: "writer" }]],
+])("the schema of waves.add refuses %s", async (_name, tasks) => {
+  await expect(callAction("waves.add", { id: "any", tasks })).rejects.toMatchObject({ code: "invalid" });
+});
+
+test("validateTaskSpecs keeps a task role when given", () => {
+  const cases: { role?: TaskRole }[] = [{ role: "documenter" }, {}];
+  for (const { role } of cases) {
+    const [entry] = validateTaskSpecs([{ key: "a", title: "feat: Task a", request: "do a", ...(role === undefined ? {} : { role }) }]);
+    expect(entry!.role).toBe(role);
+    expect("role" in entry!).toBe(role !== undefined);
   }
 });
 
@@ -260,14 +243,7 @@ test("validateTaskSpecs normalises a structured body and refuses change without 
   const [entry] = validateTaskSpecs([{ key: "a", title: "feat: Task a", change: "do a", tests: [] }]);
   expect(entry).toMatchObject({ change: "do a", contracts: [], tests: [] });
   expect("request" in entry!).toBe(false);
-  const refusal = (() => {
-    try {
-      validateTaskSpecs([{ key: "b", title: "feat: Task b", change: "do b" }]);
-    } catch (error) {
-      return (error as FactoryError).code;
-    }
-  })();
-  expect(refusal).toBe("invalid");
+  expect(() => validateTaskSpecs([{ key: "b", title: "feat: Task b", change: "do b" }])).toThrow(expect.objectContaining({ code: "invalid" }));
 });
 
 test("checkFileOverlaps refuses overlapping files of unordered tasks of the wave", () => {
@@ -279,13 +255,9 @@ test("checkFileOverlaps refuses overlapping files of unordered tasks of the wave
     [[{ key: "a", files: ["src/"] }, { key: "m", after: ["a"] }, { key: "b", after: ["m"], files: ["src/x.ts"] }], false],
     [[{ key: "a", files: ["src/x.ts"] }, { key: "b" }], false],
   ];
-  const refused = ([tasks]: (typeof rows)[number]) => {
-    try {
-      checkFileOverlaps(tasks);
-      return false;
-    } catch (error) {
-      return (error as FactoryError).code === "refused";
-    }
-  };
-  expect(rows.map(refused)).toEqual(rows.map(([, expected]) => expected));
+  for (const [tasks, isRefused] of rows) {
+    const check = expect(() => checkFileOverlaps(tasks), JSON.stringify(tasks));
+    if (isRefused) check.toThrow(expect.objectContaining({ code: "refused" }));
+    else check.not.toThrow();
+  }
 });

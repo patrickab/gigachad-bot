@@ -48,7 +48,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`factoryToolError`](#interface-factoryToolError) | function | ×3 | ×3 | A failed tool call as the agent's one line; an error that is not a `FactoryError` is `failed`. | `packages/agent-factory/src/views/agent-view.ts:68-71` |
 | [`agentError`](#interface-agentError) | function | ×2 | ×2 | An error as one line: `code: message · next: the way out`. | `packages/agent-factory/src/views/agent-view.ts:63-65` |
-| [`scrub`](#interface-scrub) | function | ×2 | ×6 | A home directory as `~`, any other absolute path as `&lt;path>`, a uuid (task, wave, session) as its short id. With… | `packages/agent-factory/src/views/agent-view.ts:23-27` |
+| [`scrub`](#interface-scrub) | function | ×2 | ×7 | A home directory as `~`, any other absolute path as `&lt;path>`, a uuid (task, wave, session) as its short id. With… | `packages/agent-factory/src/views/agent-view.ts:23-27` |
 | [`scrubAround`](#interface-scrubAround) | function | ×1 | ×1 | `scrub`, keeping the path of each of `files` (a path, maybe with words around it) as `keepPaths` does. | `packages/agent-factory/src/views/agent-view.ts:30-37` |
 
 <a id="interface-factoryToolError"></a>
@@ -73,7 +73,7 @@ An error as one line: `code: message · next: the way out`.
 
 <a id="interface-scrub"></a>
 
-**`scrub`** · `packages/agent-factory/src/views/agent-view.ts:23-27` · function · ×2 files · ×6 uses
+**`scrub`** · `packages/agent-factory/src/views/agent-view.ts:23-27` · function · ×2 files · ×7 uses
 
 ```ts
 export function scrub(text: string, keepPaths = false): string

@@ -13,12 +13,12 @@
  * - A queued wave whose goal left its plan (moved or purged) never starts: it is not stalled, nothing wakes it and its
  *   detail names the goal and `waves.cancel`
  * - An upstream that was cancelled or deleted holds the wave back like one not built: the wave keeps its work and waits
- * - No sources: a wave on a stack commit of an earlier release, a copy of its upstreams' changes, and an upstream that
- *   landed squashed. Merging the original commits beside such a copy would conflict; their work comes through the target
+ * - No source: an upstream that landed squashed. Merging its original commits beside that copy would conflict; its work
+ *   comes through the target
  * - `cutCentralBranch` moves only a central branch without work of the wave's own; `wave-proof-gate.ts` uses it to prove a
  *   wave's base again. Sources merged in are no such work: a wave whose upstreams changed then is cut anew
  */
-import { git, isAncestor, mergeTrees } from "../base/git.ts";
+import { git, isCommitPresent, mergeTrees } from "../base/git.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { runCommand } from "../base/run.ts";
 import type { CentralBranch, CentralSource, LandedCommits } from "../central-worktree/central.ts";
@@ -27,7 +27,7 @@ import { requireBrainstorm, withPlanRecordsLock } from "../plan/brainstorm.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { isLost, servesGoals, upstreamsHolding } from "../wave-graph/upstreams.ts";
 import { lostUpstreamText, waveWaitText } from "../wave-graph/waiting.ts";
-import { wavesLinkedTo, waveUpstreams, type WaveUpstream } from "./wave-links.ts";
+import { isMergedWithHistory, wavesLinkedTo, waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { proveBase, redBaseBlock } from "./wave-proof-gate.ts";
 import { waveCentral, type NewWaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvents, listReadableWaves, listWaves, liveWaveRunners, pokeWave, readWave } from "./wave-store.ts";
@@ -124,7 +124,7 @@ export async function goalsGoneFromPlan(fold: WaveFold): Promise<string[]> {
 export async function cutCentralBranch(fold: WaveFold): Promise<string> {
   const { repo, branch, target } = fold;
   const tip = await git(runCommand, repo, ["rev-parse", "--verify", `refs/heads/${target}^{commit}`]);
-  // Still empty: its tip is its base (off the target: a stack commit of an earlier release) or on the target.
+  // Still empty: its tip is its base or on the target.
   const isAtBase = (await git(runCommand, repo, ["rev-parse", "--verify", `refs/heads/${branch}^{commit}`])) === fold.base;
   const isOnTarget = isAtBase || (await runCommand(["git", "merge-base", "--is-ancestor", branch, tip], { cwd: repo })).exitCode === 0;
   const isEmpty = isOnTarget || (await holdsOnlyUpstreams(fold));
@@ -158,20 +158,9 @@ async function otherWavesRefs({ id, repo }: WaveFold): Promise<string[]> {
   const refs: string[] = [];
   for (const { fold: other } of waves.filter(({ fold }) => fold.id !== id)) {
     const ref = other.merge?.ref ?? `refs/heads/${other.branch}`;
-    if (await isCommit(repo, ref)) refs.push(ref);
+    if (await isCommitPresent(runCommand, repo, ref)) refs.push(ref);
   }
   return refs;
-}
-
-/** Whether the wave's branch was cut from a stack commit of an earlier release: a commit off its target, or one git dropped since. */
-export async function isOnStackCommit({ repo, base, target }: WaveFold): Promise<boolean> {
-  if (!(await isCommit(repo, base))) return true;
-  return !(await isAncestor(runCommand, repo, base, `refs/heads/${target}`));
-}
-
-async function isCommit(repo: string, revision: string): Promise<boolean> {
-  const { exitCode } = await runCommand(["git", "rev-parse", "--verify", "--quiet", `${revision}^{commit}`], { cwd: repo });
-  return exitCode === 0;
 }
 
 /**
@@ -182,7 +171,6 @@ async function isCommit(repo: string, revision: string): Promise<boolean> {
  */
 export async function waveSources(fold: WaveFold, upstreams?: readonly WaveUpstream[]): Promise<CentralSource[]> {
   const candidates = (upstreams ?? (await waveUpstreams(fold))).filter(({ isSameRepository }) => isSameRepository);
-  if (candidates.length === 0 || (await isOnStackCommit(fold))) return [];
   const sources: CentralSource[] = [];
   for (const { wave } of candidates) {
     const ref = wave === null ? null : await sourceRef(wave);
@@ -196,11 +184,9 @@ async function sourceRef({ repo, branch, stage, isBuilt, merge }: WaveFold): Pro
   if (!isBuilt || stage === "cancelled") return null;
   if (stage !== "merged") {
     const ref = `refs/heads/${branch}`;
-    return (await isCommit(repo, ref)) ? ref : null;
+    return (await isCommitPresent(runCommand, repo, ref)) ? ref : null;
   }
-  if (merge?.ref === undefined || !(await isCommit(repo, merge.ref))) return null;
-  const isLandedWithHistory = await isAncestor(runCommand, repo, merge.ref, merge.to);
-  return isLandedWithHistory ? merge.ref : null;
+  return (await isMergedWithHistory(repo, merge)) ? (merge?.ref ?? null) : null;
 }
 
 /** The wave's central branch with its sources, as a sync or a look at its own change takes it. */

@@ -67,14 +67,14 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`isRecord`](util.ts.md#interface-isRecord) | re-export | ×12 | ×19 | from packages/memory-store/ts/util.ts | `packages/memory-store/ts/plugin-kit.ts:8` |
-| [`MemoryStoreError`](util.ts.md#interface-MemoryStoreError) | re-export | ×11 | ×29 | from packages/memory-store/ts/util.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
-| [`Log`](log/records.ts.md#interface-Log) | re-export | ×7 | ×18 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
-| [`record`](log/records.ts.md#interface-record) | re-export | ×7 | ×9 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
+| [`MemoryStoreError`](util.ts.md#interface-MemoryStoreError) | re-export | ×10 | ×28 | from packages/memory-store/ts/util.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
+| [`Log`](log/records.ts.md#interface-Log) | re-export | ×7 | ×16 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
+| [`record`](log/records.ts.md#interface-record) | re-export | ×7 | ×8 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
 | [`AgentAnswer`](agent-answers.ts.md#interface-AgentAnswer) | re-export | ×6 | ×5 | from packages/memory-store/ts/agent-answers.ts | `packages/memory-store/ts/plugin-kit.ts:6` |
 | [`ifMissing`](util.ts.md#interface-ifMissing) | re-export | ×6 | ×9 | from packages/memory-store/ts/util.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
-| [`line`](log/records.ts.md#interface-line) | re-export | ×6 | ×32 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
+| [`line`](log/records.ts.md#interface-line) | re-export | ×6 | ×31 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
 | [`Action`](log/records.ts.md#interface-Action) | re-export | ×5 | ×7 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
-| [`Item`](log/records.ts.md#interface-Item) | re-export | ×5 | ×9 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
+| [`Item`](log/records.ts.md#interface-Item) | re-export | ×5 | ×8 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
 | [`text`](log/records.ts.md#interface-text) | re-export | ×5 | ×13 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
 | [`createMemoryStore`](store/write.ts.md#interface-createMemoryStore) | re-export | ×4 | ×4 | from packages/memory-store/ts/store/write.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
 | [`json`](log/records.ts.md#interface-json) | re-export | ×4 | ×9 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
@@ -83,7 +83,7 @@ Facts:
 | [`splitPath`](store/paths.ts.md#interface-splitPath) | re-export | ×4 | ×4 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:7` |
 | [`Change`](log/records.ts.md#interface-Change) | re-export | ×3 | ×4 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
 | [`Field`](log/records.ts.md#interface-Field) | re-export | ×3 | ×8 | from packages/memory-store/ts/log/records.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
-| [`StoreOptions`](store/paths.ts.md#interface-StoreOptions) | re-export | ×3 | ×31 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
+| [`StoreOptions`](store/paths.ts.md#interface-StoreOptions) | re-export | ×3 | ×30 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
 | [`isMemoryStore`](store/paths.ts.md#interface-isMemoryStore) | re-export | ×3 | ×3 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:7` |
 | [`TreeNode`](render/tree.ts.md#interface-TreeNode) | re-export | ×2 | ×3 | from packages/memory-store/ts/render/tree.ts | `packages/memory-store/ts/plugin-kit.ts:5` |
 | [`insideRoot`](store/paths.ts.md#interface-insideRoot) | re-export | ×2 | ×2 | from packages/memory-store/ts/store/paths.ts | `packages/memory-store/ts/plugin-kit.ts:7` |
@@ -115,19 +115,19 @@ Defined in [`packages/memory-store/ts/util.ts`](util.ts.md#interface-isRecord)
 
 <a id="interface-MemoryStoreError"></a>
 
-**`MemoryStoreError`** · `packages/memory-store/ts/plugin-kit.ts:5` · re-export · ×11 files · ×29 uses
+**`MemoryStoreError`** · `packages/memory-store/ts/plugin-kit.ts:5` · re-export · ×10 files · ×28 uses
 
 Defined in [`packages/memory-store/ts/util.ts`](util.ts.md#interface-MemoryStoreError)
 
 <a id="interface-Log"></a>
 
-**`Log`** · `packages/memory-store/ts/plugin-kit.ts:5` · re-export · ×7 files · ×18 uses
+**`Log`** · `packages/memory-store/ts/plugin-kit.ts:5` · re-export · ×7 files · ×16 uses
 
 Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-Log)
 
 <a id="interface-record"></a>
 
-**`record`** · `packages/memory-store/ts/plugin-kit.ts:5` · re-export · ×7 files · ×9 uses
+**`record`** · `packages/memory-store/ts/plugin-kit.ts:5` · re-export · ×7 files · ×8 uses
 
 Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-record)
 
@@ -145,7 +145,7 @@ Defined in [`packages/memory-store/ts/util.ts`](util.ts.md#interface-ifMissing)
 
 <a id="interface-line"></a>
 
-**`line`** · `packages/memory-store/ts/plugin-kit.ts:5` · re-export · ×6 files · ×32 uses
+**`line`** · `packages/memory-store/ts/plugin-kit.ts:5` · re-export · ×6 files · ×31 uses
 
 Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-line)
 
@@ -157,7 +157,7 @@ Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interfa
 
 <a id="interface-Item"></a>
 
-**`Item`** · `packages/memory-store/ts/plugin-kit.ts:5` · re-export · ×5 files · ×9 uses
+**`Item`** · `packages/memory-store/ts/plugin-kit.ts:5` · re-export · ×5 files · ×8 uses
 
 Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interface-Item)
 
@@ -211,7 +211,7 @@ Defined in [`packages/memory-store/ts/log/records.ts`](log/records.ts.md#interfa
 
 <a id="interface-StoreOptions"></a>
 
-**`StoreOptions`** · `packages/memory-store/ts/plugin-kit.ts:5` · re-export · ×3 files · ×31 uses
+**`StoreOptions`** · `packages/memory-store/ts/plugin-kit.ts:5` · re-export · ×3 files · ×30 uses
 
 Defined in [`packages/memory-store/ts/store/paths.ts`](store/paths.ts.md#interface-StoreOptions)
 

@@ -45,7 +45,7 @@ Facts:
 **`createPoolTool`** · `packages/harness-bridge/src/messagePools/tool.ts:61-72` · function · ×1 files · ×1 uses
 
 ```ts
-export function createPoolTool(options: PoolToolOptions): Tool
+export function createPoolTool(options: PoolToolOptions): PoolTool
 ```
 
 <a id="interface-poolToolListing"></a>

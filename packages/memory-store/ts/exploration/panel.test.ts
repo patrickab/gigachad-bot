@@ -1,11 +1,11 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  addFindings, applyExplainerReport, dismissFindings, importFindings, readFindingDetails, readFindings, readFindingsPanel, recordExplainFailure, reopenFindings,
+  addFindings, applyExplainerReport, dismissFindings, readFindingDetails, readFindings, readFindingsPanel, recordExplainFailure, reopenFindings,
   reportFinding, requestCleanUp, resolveFindings, startExploration,
-  type Explanation, type Finding, type FindingOutcome, type FindingSection, type ImportedFinding, type PanelRequest,
+  type Explanation, type Finding, type FindingOutcome, type FindingReport, type FindingSection, type PanelRequest, type ReportSource,
 } from "./index.ts";
 
 const REPORTED = "shop/explorations/reported";
@@ -21,13 +21,17 @@ const read = (request: Partial<PanelRequest> = {}) => readFindingsPanel("shop", 
 const ids = ({ refs }: FindingSection) => refs.map((ref) => ref.id);
 const ref = (exploration: string, number: number) => ({ exploration, id: `finding-${number}` });
 
-/** Imports reported findings, each with a date of its own and no evidence. */
-async function store(...findings: Partial<ImportedFinding>[]): Promise<void> {
-  const imports = findings.map((finding, index): ImportedFinding => ({
-    category: "friction", impact: "high", title: `Finding ${index}`, problem: "p", evidence: [], imported_from: `source-${index}`,
-    date: `2026-01-0${index + 1}T00:00:00.000Z`, session: "other", chat: "", task: "", wave: "", plan: "", by: "coder", ...finding,
-  }));
-  await importFindings("shop", imports, { root });
+/** Reports findings, each on a day of its own. */
+async function store(...findings: Partial<FindingReport & ReportSource>[]): Promise<void> {
+  for (const [index, fields] of findings.entries()) {
+    const {
+      category = "friction", impact = "high", title = `Finding ${index}`, problem = "p", evidence = [{ file: "gates.sh", line: 1 }],
+      session = "other", by = "coder", ...source
+    } = fields;
+    setSystemTime(new Date(`2026-01-0${index + 1}T00:00:00.000Z`));
+    await reportFinding("shop", { category, impact, title, problem, evidence }, { session, by, ...source }, { root });
+  }
+  setSystemTime();
 }
 
 const EXPLANATION: Explanation = {
@@ -162,7 +166,7 @@ test("the details of a finding hold what its page shows, its sightings as their 
   await store({ task: "task-1", plan: "plan-1", wave: "wave-1", chat: "chat-1" });
 
   expect(await readFindingDetails([ref(REPORTED, 1)], root, { root })).toStrictEqual([{
-    ...ref(REPORTED, 1), number: "1", category: "friction", impact: "high", title: "Finding 0", problem: "p", evidence: [],
+    ...ref(REPORTED, 1), number: "1", category: "friction", impact: "high", title: "Finding 0", problem: "p", evidence: [{ file: "gates.sh", line: 1 }],
     gain: null, complexity: null, sightings: 1, isOutdated: false, explanationState: "waiting", explanation: null,
     proposedChange: "", expectedGain: "", addedComplexity: "", task: "task-1", plan: "plan-1",
   }]);

@@ -63,7 +63,7 @@ test("a finding carried over into the next rejection counts only in the review t
   expect([findings.high, changeFindings]).toEqual([1, { total: 1, ledToChange: 1 }]);
 });
 
-test("the orchestrator's cut tasks, their longest chain and its relay turns split by plan-changing calls", async () => {
+test("the orchestrator's cut tasks, their longest chain and its relay turns split by whether it acted", async () => {
   await waveRepo();
   await appendWaveEvents(WAVE(), [
     { kind: "orchestrator_launch", at: "2026-01-01T00:01:00.000Z", agent, turn: "orchestrating" },
@@ -76,8 +76,11 @@ test("the orchestrator's cut tasks, their longest chain and its relay turns spli
     turn("2026-01-01T00:02:01.000Z", [{ name: "factory", arguments: { action: "tasks.message" } }]),
     turn("2026-01-01T00:02:02.000Z", [{ name: "contract_write", arguments: {} }]),
     turn("2026-01-01T00:02:03.000Z", [{ name: "map_read", arguments: {} }]),
+    // A turn that only read or was refused did not act.
+    turn("2026-01-01T00:02:04.000Z", [{ name: "factory", arguments: { action: "waves.get" } }]),
+    turn("2026-01-01T00:02:05.000Z", [{ name: "contract_write", arguments: {}, isRefused: true }]),
   ];
-  expect(orchestratorFigures(await readWave(WAVE()), turns)).toEqual({ tasksCut: 2, longestChain: 2, relays: { changed: 2, acknowledged: 1 } });
+  expect(orchestratorFigures(await readWave(WAVE()), turns)).toEqual({ tasksCut: 2, longestChain: 2, relays: { changed: 2, acknowledged: 3 } });
 });
 
 const GONE_COMMIT = "47f31d397d32cddeae6981458bb702bcd30c9f37";

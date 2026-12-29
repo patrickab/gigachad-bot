@@ -27,12 +27,12 @@ function offeredSpec(): FactoryToolSpec {
   return cliJsonSync<FactoryToolSpec>(["--tool-spec"], { ...agentChildEnv(), [AGENT_VALUE.agentRole]: role });
 }
 
-/** `view`: the session's card switch (`registerCardRenderers`), shared with the notices.
+/** `scouts`: the tracker that starts a supervisor's scouts. `view`: the session's card switch (`registerCardRenderers`), shared with the notices.
  * `exposure`: a supervisor session passes `hidden` until the user asks for the factory; re-register to change. */
 export function registerFactoryTool(
   pi: ExtensionAPI,
-  scouts?: Pick<ScoutTracker, "call">,
-  view: CardSwitch = { agentText: false },
+  scouts: Pick<ScoutTracker, "call">,
+  view: CardSwitch,
   exposure: ToolExposure = "direct",
 ): void {
   const { description, parameters } = exposure === "hidden" ? HIDDEN_SPEC : offeredSpec();
@@ -48,7 +48,7 @@ export function registerFactoryTool(
     async execute(_toolCallId, params, signal, _onUpdate, ctx) {
       try {
         const { action, ...rest } = params as Record<string, unknown>;
-        if (scouts !== undefined && action === "scouts.start" && !isTaskSession(ctx.sessionManager.getBranch())) {
+        if (action === "scouts.start" && !isTaskSession(ctx.sessionManager.getBranch())) {
           const { text, result } = await scouts.call(rest, signal, ctx);
           return toolText(text, { result, card: (await factoryView("scouts.start", rest, result, ctx.cwd)).card });
         }

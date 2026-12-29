@@ -7,16 +7,12 @@ import { MemoryStoreError, isMissingFileError, isRecord } from "../util.ts";
 const ID_ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz";
 const SHORT_ID_MAX_FACTS = 2000;
 export const FACT_KEYS = ["id", "text", "created", "updated"] as const;
-/** Keys of files written before retire deleted facts; dropped on the next write. */
-const LEGACY_FACT_KEYS: readonly string[] = ["retired", "superseded_by"];
 
 export interface MemoryFact {
   id: string;
   text: string;
   created?: string | null;
   updated?: string | null;
-  /** Set only in files written before retire deleted facts: such a fact is ignored. */
-  retired?: string | null;
   [extra: string]: unknown;
 }
 
@@ -76,8 +72,8 @@ export async function loadMemory(file: string): Promise<MemoryFile | null> {
     if (!isRecord(fact) || typeof fact.id !== "string" || typeof fact.text !== "string") {
       throw new MemoryStoreError("corrupt", `${name}: every fact needs a string id and text`);
     }
-    if (!isStringOrNull(fact.updated) || !isStringOrNull(fact.retired)) {
-      throw new MemoryStoreError("corrupt", `${name}: updated and retired must be strings or null`);
+    if (!isStringOrNull(fact.updated)) {
+      throw new MemoryStoreError("corrupt", `${name}: updated must be a string or null`);
     }
     if (seen.has(fact.id)) throw new MemoryStoreError("corrupt", `${name}: duplicate id ${fact.id}`);
     seen.add(fact.id);
@@ -105,22 +101,14 @@ export function dumpMemory(memory: MemoryFile): string {
   return dumpJson(ordered(withDefaults, ["description", "facts"]));
 }
 
-/** The facts that are not retired, newest `updated` first; ties put the later fact first. */
-export function activeFacts(memory: MemoryFile): MemoryFact[] {
-  const active = [...memory.facts].reverse().filter((fact) => !fact.retired);
+/** The facts, newest `updated` first; ties put the later fact first. */
+export function factsNewestFirst(memory: MemoryFile): MemoryFact[] {
+  const laterFirst = [...memory.facts].reverse();
   const updatedOf = (fact: MemoryFact): string => fact.updated || "";
-  return active.sort((left, right) => {
+  return laterFirst.sort((left, right) => {
     const [a, b] = [updatedOf(left), updatedOf(right)];
     return a === b ? 0 : a < b ? 1 : -1;
   });
-}
-
-/** `memory` as a write leaves it: without retired facts and legacy keys. */
-export function withoutRetired(memory: MemoryFile): MemoryFile {
-  const liveFacts = memory.facts.filter((fact) => !fact.retired);
-  const isCurrentKey = ([key]: [string, unknown]): boolean => !LEGACY_FACT_KEYS.includes(key);
-  const facts = liveFacts.map((fact) => Object.fromEntries(Object.entries(fact).filter(isCurrentKey)) as MemoryFact);
-  return { ...memory, facts };
 }
 
 function randomAlphabetId(length: number): string {

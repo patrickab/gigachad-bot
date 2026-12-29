@@ -21,7 +21,7 @@ import { contractKind, contractNames, waveContractName } from "../wave/contracts
 import type { FoldedWave, WaveFold } from "../wave/wave-record.ts";
 import { listWaves, planNameOf } from "../wave/wave-store.ts";
 import type { PlanStatus } from "./brainstorm-graph.ts";
-import { lookBrainstorm, type Brainstorm } from "./brainstorm.ts";
+import { lookBrainstorm, storesOfPlan, type Brainstorm } from "./brainstorm.ts";
 import { planStatusOf, planStoreWaves, recordedReposOnce } from "./plan-standing.ts";
 import { storeOf } from "./plan-startable.ts";
 
@@ -123,7 +123,7 @@ async function readRecords(brainstorm: Brainstorm): Promise<GoalRecords> {
   const statuses = new Map<string, Promise<PlanStatus>>();
   const planStatus = (planName: string) => {
     const record = planRecords.find((plan) => plan.plan_name === planName);
-    const stores = (record?.factory_plans ?? []) as string[];
+    const stores = storesOfPlan(record);
     const goals = specifications.filter((goal) => goal.plan_name === planName);
     const status = statuses.get(planName) ?? planStatusOf(brainstorm, { planName, stores, specifications: goals }, wavesOfStore);
     statuses.set(planName, status);
@@ -262,7 +262,7 @@ export async function readSurroundings(brainstorm: Brainstorm, store: string, go
   });
 
   const planRecord = records.planRecords.find((plan) => plan.plan_name === planName);
-  const planStores = new Set([store, ...((planRecord?.factory_plans ?? []) as string[])]);
+  const planStores = new Set([store, ...storesOfPlan(planRecord)]);
   return {
     goals: await Promise.all(related.map(async ({ goal, relation }) => ({ ...(await goalDetails(records, goal)), relation }))),
     wavesWithoutGoal: await wavesWithoutGoal(records, planStores),

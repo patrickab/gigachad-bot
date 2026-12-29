@@ -16,7 +16,8 @@ Invariants:
 - The environment is emptied and nothing is written unless the measured factory home lies in the temporary home
 
 Facts:
-- Task records and session files are written by hand, with the start command inline
+- Task records and their `<id>.start` command files are written by hand, as are the session files; no format migration of the measured root is run
+- It passes the notifier an option of older releases' notifiers that the current one no longer has, so that an older root can be measured
 - An idle process carries the tasks' session ids as arguments, so that they count as running
 
 ## Directory

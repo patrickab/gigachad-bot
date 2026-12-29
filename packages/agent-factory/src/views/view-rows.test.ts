@@ -1,9 +1,9 @@
 /** The factory tree and the agents table (`view-rows.ts`) over the view fixtures. */
 import { describe, expect, test } from "bun:test";
-import type { AgentRow, BrainstormLook, FactoryTree, TreeRow, WaveView, WorkspaceView } from "../answers.ts";
+import type { AgentRow, BrainstormLook, WaveView, WorkspaceView } from "../answers.ts";
 import type { MapReport } from "../agents/map-use.ts";
 import { agent, EMPTY_TABLE, NOW, PLAN, planView, wave, waveFold, waveLook, waveTask, workspace } from "./view-fixtures.ts";
-import { agentTable, factoryTree, LISTED_WINDOW, type PlanIdentity, type TreeInput, type TreeWave } from "./view-rows.ts";
+import { agentTable, factoryTree, LISTED_WINDOW, type FactoryTree, type PlanIdentity, type TreeInput, type TreeRow, type TreeWave } from "./view-rows.ts";
 import { ANSWER_SAMPLES } from "../answer-samples.ts";
 
 const MINUTE = 60_000;

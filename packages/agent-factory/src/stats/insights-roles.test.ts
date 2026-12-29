@@ -1,12 +1,13 @@
 /** The per-role insights sections (`insights-roles.ts`) over two fixture waves: each figure hand-computed, unknown inputs null, orderings kept. */
 import { describe, expect, test } from "bun:test";
 import type { AgentType, ContextPartKind, SessionFigures, WaveTableRow } from "../answers.ts";
-import type { LaunchFact, RunFacts } from "../base/run-facts.ts";
+import type { LaunchFact } from "../base/run-facts.ts";
 import { fiveNumbers } from "../agents/metrics.ts";
 import type { InsightWave } from "./insights.ts";
 import { contextOf, overheadOf, parallelismOf, toolInputOf, waitingOf } from "./insights-roles.ts";
+import { insightWave, launchFact, NO_CHARS, runFacts } from "./insights-test-kit.ts";
+import { EMPTY_TABLE } from "../views/view-fixtures.ts";
 
-const BEGAN = "2025-01-01T10:00:00.000Z";
 const ENDED = "2025-01-01T11:00:00.000Z";
 const AT = "2025-01-01T12:00:00.000Z";
 const HOUR_MS = 3_600_000;
@@ -32,14 +33,11 @@ function row({ role, id, figures, wallMs, cost, firstTaskMs }: RowFixture): Wave
 }
 
 function wave(id: string, ended: string | null, rows: WaveTableRow[], coders: InsightWave["table"]["flow"]["coders"] = null): InsightWave {
-  const table = { wave: id, tag: `tag/${id}`, plan: "", at: AT, rows, byRole: {}, flow: { coders, longestChain: null, idleMs: 0 }, estimated: "" };
-  return { id, tag: `tag/${id}`, plan: "", began: BEGAN, ended, table, runs: [], tasks: [], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [], rests: { phases: [], questions: [], isAtRest: true } };
+  return insightWave(id, { ended, table: { ...EMPTY_TABLE, rows, flow: { ...EMPTY_TABLE.flow, coders } } });
 }
 
-const NO_CHARS: Record<ContextPartKind, number> = { systemPrompt: 0, brief: 0, map: 0, contracts: 0, other: 0 };
-
 function launch(agent: string, role: AgentType, waveId: string, chars: Partial<Record<ContextPartKind, number>>): LaunchFact {
-  return { at: BEGAN, agent, role, wave: waveId, plan: null, model: null, provider: null, chars: { ...NO_CHARS, ...chars }, session: agent, tier: null, thinking: null, release: null, parts: [], prices: null, usage: null };
+  return launchFact({ agent, role, wave: waveId, chars: { ...NO_CHARS, ...chars }, session: agent });
 }
 
 // Wave A: ended after one hour, covered by the run facts. Wave B: live (runs to AT, two hours), not covered.
@@ -62,7 +60,7 @@ const WAVE_B = wave("wave-b", null, [
 ]);
 const WAVES = [WAVE_A, WAVE_B];
 
-const FACTS: RunFacts = {
+const FACTS = runFacts({
   coveredWaves: ["wave-a", "wave-elsewhere"],
   launches: [
     launch("orchestrator:o1", "orchestrator", "wave-a", { systemPrompt: 600, brief: 200, contracts: 200 }),
@@ -71,19 +69,7 @@ const FACTS: RunFacts = {
     launch("orchestrator:o2", "orchestrator", "wave-b", { systemPrompt: 999 }),
     launch("coder:cx", "coder", "wave-elsewhere", { other: 999 }),
   ],
-  spans: [],
-  gates: [],
-  providerEvents: [],
-  specInputs: [],
-  merges: [],
-  waves: [],
-  contextChanges: [],
-  orchestratorTurns: [],
-  handOvers: [],
-  commands: [],
-  agentReadings: [],
-  machineSamples: [],
-};
+});
 
 describe("insights roles", () => {
   test("contextOf: tokens and medians over rows with figures, launches of covered scope waves only", () => {

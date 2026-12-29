@@ -1,3 +1,4 @@
+// The factory board: which column and card each task and wave gets, and starting, deleting and archiving tasks from it.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest"
 import { act, fireEvent, render, waitFor, within } from "@testing-library/react"
 import type { ListedTask } from "agent-factory/answers"

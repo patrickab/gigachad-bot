@@ -17,7 +17,6 @@ import * as engineModule from "../base/engine.ts";
 import { lockFile, unlockFile } from "../base/lock.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { machineName, readRunFacts, recordRunFact } from "../base/run-facts.ts";
-import { loadDefaults } from "../base/settings.ts";
 import { proofsOfCommit } from "../central-worktree/proof.ts";
 import { callAction } from "../core.ts";
 import { git } from "../base/base-test-kit.ts";
@@ -33,6 +32,7 @@ import { appendPlanEvent, readPlanState } from "./plan-state.ts";
 import * as architectModule from "./architect.ts";
 import { supervisorOf } from "./plan-supervisors.ts";
 import { createPlanStore, landingLockPath, specificationMarkdown, WAVE_PLAN_STEPS } from "./plan-store.ts";
+import { FACTORY_YAML, recordPlanStores, registeredRepoOnMain, repoOnMain } from "./plan-test-kit.ts";
 
 const test = useWaveFixture();
 
@@ -44,26 +44,12 @@ beforeEach(() => {
 });
 afterEach(() => mock.restore());
 
-const FACTORY_YAML = "gates: []\n";
 const HEADED_SOURCE = "/** Says hello. */\nexport const hello = 1;\n";
 const BARE_SOURCE = "export const bare = 2;\n";
 
-/** A new repository `name` of the case, its `main` holding factory.yaml `config`, unregistered. */
-function initRepo(name: string, config = FACTORY_YAML): string {
-  process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
-  const repo = join(caseDir, name);
-  mkdirSync(repo);
-  git(repo, "init", "--quiet", "-b", "main");
-  mkdirSync(join(caseDir, "agent", "factory"), { recursive: true });
-  writeFileSync(join(caseDir, "agent", "factory", "models.yaml"), Bun.YAML.stringify(Object.values(loadDefaults().models)));
-  return repo;
-}
-
 /** A registered repository `name` with its brainstorm. */
 async function plannedRepo(name: string): Promise<{ repo: string; brainstorm: Brainstorm }> {
-  const repo = initRepo(name);
-  commit(repo, "factory.yaml", FACTORY_YAML, "init");
-  await callAction("repos.add", {}, { cwd: repo });
+  const repo = await registeredRepoOnMain(name);
   return { repo, brainstorm: await openBrainstorm(repo) };
 }
 
@@ -408,9 +394,8 @@ const CUT_OFF_CASES: { name: string; leave: (repo: string) => Promise<void> | vo
 
 for (const { name, leave } of CUT_OFF_CASES) test(`a start cut off after the record was marked (${name}) is completed by the next call`, async () => {
   const { repo, brainstorm } = await plannedRepo(`cut-${name}`);
-  const plan = (await brainstorm.logs.plan.get(await approvedPlan(brainstorm, "p")))!;
   const store = `${basename(repo)}/p`;
-  await brainstorm.logs.plan.edit(plan.id, { factory_plans: [store] }, "factory", plan.seq);
+  await recordPlanStores(repo, await approvedPlan(brainstorm, "p"), store);
   await leave(repo);
 
   expect((await startApprovedPlan(repo, "p", {})).declared).toEqual(["p/specification-1"]);
@@ -423,9 +408,8 @@ for (const { name, leave } of CUT_OFF_CASES) test(`a start cut off after the rec
 test("a wave whose declaration was cut off before its runner started gets one by the next call", async () => {
   mock.restore();
   const { repo, brainstorm } = await plannedRepo("runnerless");
-  const plan = (await brainstorm.logs.plan.get(await approvedPlan(brainstorm, "p")))!;
   const store = `${basename(repo)}/p`;
-  await brainstorm.logs.plan.edit(plan.id, { factory_plans: [store] }, "factory", plan.seq);
+  await recordPlanStores(repo, await approvedPlan(brainstorm, "p"), store);
   await createPlanStore(repo, "p", repo, undefined);
   const [specification] = await brainstorm.logs.specification.state();
   const waveId = crypto.randomUUID();
@@ -460,15 +444,13 @@ const PUSH_CASES = [
  * `config`), merged at `mergedCommit`; the dependent's wave is not declared yet.
  */
 async function mergedCrossRepoDependency(planName: string, config: string) {
-  const dependencyRepo = initRepo(`${planName}-dependency`);
-  commit(dependencyRepo, "factory.yaml", config, "init");
+  const dependencyRepo = repoOnMain(`${planName}-dependency`, config);
   const remote = join(caseDir, `${planName}-remote.git`);
   git(caseDir, "init", "--quiet", "--bare", "-b", "main", remote);
   git(dependencyRepo, "remote", "add", "origin", remote);
   git(dependencyRepo, "push", "--quiet", "--set-upstream", "origin", "main");
-  const dependentRepo = initRepo(`${planName}-dependent`);
-  commit(dependentRepo, "factory.yaml", FACTORY_YAML, "init");
-  for (const repo of [dependencyRepo, dependentRepo]) await callAction("repos.add", {}, { cwd: repo });
+  await callAction("repos.add", {}, { cwd: dependencyRepo });
+  const dependentRepo = await registeredRepoOnMain(`${planName}-dependent`);
   const brainstorm = await openBrainstorm(dependencyRepo);
   const dependency = await brainstorm.logs.specification.add({ plan_name: planName, title: "feat: a", today: [], requirements: ["REQ a"], constraints: [] }, "user");
   await brainstorm.logs.specification.add({ plan_name: planName, title: "feat: b", today: [], requirements: ["REQ b"], constraints: [], after: [dependency.id], repo: dependentRepo }, "user");
@@ -522,13 +504,10 @@ test("after a refused push the next approval run pushes the branch and the depen
 }, 30_000);
 
 test("approving a plan records one spec_inputs fact per plan store, with its specifications, the repository's size and map, and the machine it was written on", async () => {
-  const repo = initRepo("inputs");
+  const { repo, brainstorm } = await plannedRepo("inputs");
   writeFileSync(join(repo, "binary.dat"), Buffer.from([1, 0, 2]));
   writeFileSync(join(repo, "headed.ts"), HEADED_SOURCE);
-  writeFileSync(join(repo, "bare.ts"), BARE_SOURCE);
-  commit(repo, "factory.yaml", FACTORY_YAML, "init");
-  await callAction("repos.add", {}, { cwd: repo });
-  const brainstorm = await openBrainstorm(repo);
+  commit(repo, "bare.ts", BARE_SOURCE, "feat: sources");
   const estimated = await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: a", today: [], requirements: ["REQ a1", "REQ a2"], constraints: [], estimate: "two days" }, "user");
   const unestimated = await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: b", today: ["today"], requirements: ["REQ b"], constraints: [] }, "user");
   await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes" }, "user");
@@ -539,7 +518,7 @@ test("approving a plan records one spec_inputs fact per plan store, with its spe
   const store = `${basename(repo)}/p`;
   const [wave] = await listWaves({ repo });
   // The wave's own fact names its plan, which a wave-scoped read follows to the plan's spec inputs.
-  await recordRunFact({ fact: "wave", at: new Date().toISOString(), wave: wave.declaration.id, plan: store, repo, base: "main", factoryYaml: null });
+  await recordRunFact({ fact: "wave", at: new Date().toISOString(), wave: wave.declaration.id, plan: store, repo, base: "main" });
   const { specInputs } = await readRunFacts({ wave: wave.declaration.id });
   const textChars = (item: typeof estimated) => specificationMarkdown({ ...item, repo }).length;
   expect(specInputs.map(({ at: _at, ...inputs }) => inputs)).toEqual([

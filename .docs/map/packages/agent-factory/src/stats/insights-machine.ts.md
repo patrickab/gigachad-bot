@@ -50,6 +50,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`BYTES_PER_GIB`](#interface-BYTES_PER_GIB) | constant | ×2 | ×2 |  | `packages/agent-factory/src/stats/insights-machine.ts:18` |
+| [`lowestKnown`](#interface-lowestKnown) | function | ×2 | ×2 |  | `packages/agent-factory/src/stats/insights-machine.ts:188-191` |
 | [`orUnknown`](#interface-orUnknown) | constant | ×2 | ×34 |  | `packages/agent-factory/src/stats/insights-machine.ts:20` |
 | [`unmeasuredText`](#interface-unmeasuredText) | constant | ×2 | ×3 | The note behind a count of runs or launches without a reading; empty without any. | `packages/agent-factory/src/stats/insights-machine.ts:22` |
 | [`UNKNOWN`](#interface-UNKNOWN) | constant | ×1 | ×3 |  | `packages/agent-factory/src/stats/insights-machine.ts:19` |
@@ -61,6 +62,14 @@ Facts:
 
 ```ts
 export const BYTES_PER_GIB
+```
+
+<a id="interface-lowestKnown"></a>
+
+**`lowestKnown`** · `packages/agent-factory/src/stats/insights-machine.ts:188-191` · function · ×2 files · ×2 uses
+
+```ts
+export function lowestKnown(values: readonly (number | null)[]): number | null
 ```
 
 <a id="interface-orUnknown"></a>

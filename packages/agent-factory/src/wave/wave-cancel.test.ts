@@ -1,18 +1,20 @@
 /**
  * `waves.cancel` (`wave-cancel.ts`) on a plan's wave: the plan stage the woken runner runs, and what becomes of the waves
- * linked to it, over real git repos.
+ * linked to it, over real git repos; what of its scouts a cancel leaves over.
  */
 import { afterEach, describe, expect, mock, spyOn, test } from "bun:test";
-import { existsSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { PlanState, WaveStage, WaveView } from "../answers.ts";
+import { readScout, scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
 import { callAction } from "../core.ts";
+import { short } from "../base/util.ts";
 import { createPlanStore, isPlanLanded } from "../plan/plan-store.ts";
 import { git, until } from "../base/base-test-kit.ts";
 import { approvedPlanStore, useCoreFixture } from "../task/core-test-kit.ts";
 import { registeredRepo } from "../actions/actions-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
-import { addGoal, goalWave, setBuilt } from "./wave-test-kit.ts";
+import { addGoal, declaration, goalWave, setBuilt } from "./wave-test-kit.ts";
 import * as waveStore from "./wave-store.ts";
 import { appendWaveEvent, createWave, planNameOf, pokeWave, readWave } from "./wave-store.ts";
 
@@ -47,35 +49,27 @@ test("a cancelled upstream leaves the waves linked to it their work and tells th
   for (const id of [queued, running]) expect(await notesOf(id)).toHaveLength(1);
 }, 60_000);
 
-describe("waves.cancel of a wave whose branch an earlier release's conflict task moved", () => {
-  /** A wave whose central branch sits on the target's tip, where that task's conflict moved it from `head`. */
-  async function movedWave(): Promise<{ id: string; repo: string; head: string }> {
-    const repo = await registeredRepo();
-    const head = git(repo, "rev-parse", "main");
-    git(repo, "commit", "-q", "--allow-empty", "-m", "feat: the target's");
-    const onto = git(repo, "rev-parse", "main");
-    git(repo, "branch", "main-w", onto);
+test("cancelling a wave names a scout that could not be stopped; the wave and its other scout are cancelled", async () => {
+  const repo = await registeredRepo();
+  await createPlanStore(repo, "p", repo, undefined);
+  const wave = await goalWave(repo, "p", "w1", [await addGoal(repo, "p")]);
+  const scoutOfWave = async () => {
     const id = crypto.randomUUID();
-    await createWave({ id, repo, tag: "w", plan: null, title: "feat: w", request: "r", branch: "main-w", target: "main", base: head, origin: null, createdAt: new Date().toISOString(), overrides: {} });
-    await appendWaveEvent(id, { kind: "conflict", key: "fix-1", phase: "review", head, onto, files: [] });
-    return { id, repo, head };
+    const dir = scoutDir({ kind: "wave", id: wave }, id);
+    await writeScoutDeclaration(dir, { id, role: "scout", answerContract: null, caller: { kind: "wave", id: wave }, repo, cwd: repo, concern: "how a works", params: {}, mapStore: "app", plan: null, commit: "abc", agent: { tier: "small", model: "test/scout", thinking: null }, createdAt: new Date().toISOString() });
+    return { id, dir };
+  };
+  const [stuck, other] = [await scoutOfWave(), await scoutOfWave()];
+  // Its record can be read but no longer written.
+  chmodSync(join(stuck.dir, "scout.jsonl"), 0o444);
+  chmodSync(stuck.dir, 0o555);
+  try {
+    await expect(callAction("waves.cancel", { id: wave })).rejects.toThrow(`scout ${short(stuck.id)}`);
+  } finally {
+    chmodSync(stuck.dir, 0o755);
   }
-
-  test("with that branch checked out in a worktree, it answers a failure that names the branch", async () => {
-    const { id, repo } = await movedWave();
-    git(repo, "worktree", "add", "-q", `${repo}-elsewhere`, "main-w");
-
-    await expect(callAction("waves.cancel", { id })).rejects.toMatchObject({ code: "failed", message: expect.stringContaining("main-w") });
-    expect((await readWave(id)).fold.stage).toBe("cancelled");
-  });
-
-  test("with the branch put back, it cancels without a failure", async () => {
-    const { id, repo, head } = await movedWave();
-
-    await callAction("waves.cancel", { id });
-
-    expect(git(repo, "rev-parse", "main-w")).toBe(head);
-  });
+  expect((await readWave(wave)).fold.stage).toBe("cancelled");
+  expect((await readScout(other.dir)).fold.state).toBe("cancelled");
 });
 
 describe("waves.cancel of a plan's last open wave", () => {
@@ -83,7 +77,7 @@ describe("waves.cancel of a plan's last open wave", () => {
     const id = crypto.randomUUID();
     const base = git(plan.repo, "rev-parse", plan.branch);
     const tag = `${planNameOf(plan.plan)}/${name}`;
-    await createWave({ id, repo: plan.repo, tag, plan: plan.plan, specifications, title: "feat: w", request: "r", branch: `${plan.branch}-${name}`, target: plan.branch, base, origin: null, createdAt: new Date().toISOString(), overrides: {} });
+    await createWave(declaration(id, { repo: plan.repo, tag, plan: plan.plan, specifications, branch: `${plan.branch}-${name}`, target: plan.branch, base, origin: null, createdAt: new Date().toISOString() }));
     await appendWaveEvent(id, { kind: "stage", stage, reason: stage === "blocked" ? "gates" : null });
     return id;
   }

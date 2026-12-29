@@ -63,6 +63,13 @@ describe("sessionFigures", () => {
     });
   });
 
+  test("a result's text is that of its text parts: another part adds no empty line", () => {
+    const image = { type: "image", data: "", mimeType: "image/png" };
+    const content = [image, { type: "text", text: "abcd" }, image, { type: "text", text: "efg" }, image];
+    const mixed = { type: "message", timestamp: at(1), message: { role: "toolResult", toolName: "read", content, isError: false } };
+    expect(sessionFigures([mixed]).tools.read!.inTokens).toBe(2); // "abcd\nefg" is 8 characters
+  });
+
   test("failed calls leave out a bash command that ran and exited non-zero", () => {
     expect(figures.failedCalls).toBe(2);
   });

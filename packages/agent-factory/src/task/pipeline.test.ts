@@ -103,7 +103,7 @@ function fakeSteps(overrides: Partial<PipelineSteps> = {}): PipelineSteps & { ca
     askCommitMessage: () => false,
     inWave: async () => false,
     testFiles: async () => [],
-    mapGaps: async () => ({ headerless: [], staleOverviews: [], staleNotes: [] }),
+    headerlessFiles: async () => [],
     ...overrides,
   };
 }
@@ -212,16 +212,8 @@ describe("runRound", () => {
     expect(lastState(result.entries)?.state).not.toBe("reviewing");
   });
 
-  const staleOnly = { headerless: [], staleOverviews: [{ directory: "src", reasons: [{ kind: "file_added" as const, path: "src/a.ts" }] }], staleNotes: ["src/a.ts"] };
-
-  test("stale notes and overviews alone start no round", async () => {
-    const result = await runRound(snapshotOf(), fakeSteps({ mapGaps: async () => staleOnly }));
-    expect(lastState(result.entries)).toMatchObject({ state: "merging", reason: "passed" });
-    expect(result.continue).toBe(false);
-  });
-
   test("a missing header returns the task once, even with the round budget used up", async () => {
-    const steps = fakeSteps({ mapGaps: async () => ({ ...staleOnly, headerless: ["src/a.ts"] }) });
+    const steps = fakeSteps({ headerlessFiles: async () => ["src/a.ts"] });
     const outOfRounds = snapshotOf({ maxRounds: 2 }, 2);
     const returned = await runRound(outOfRounds, steps);
     expect(returned.entries.at(-2)).toMatchObject({ customType: "factory-round", data: { round: 3, trigger: "map" } });
@@ -232,7 +224,7 @@ describe("runRound", () => {
   });
 
   test("a map check that throws does not block the round", async () => {
-    const steps = fakeSteps({ mapGaps: async () => Promise.reject(new Error("map store unreadable")) });
+    const steps = fakeSteps({ headerlessFiles: async () => Promise.reject(new Error("map store unreadable")) });
     const result = await runRound(snapshotOf(), steps);
     expect(lastState(result.entries)).toMatchObject({ state: "merging", reason: "passed" });
   });
