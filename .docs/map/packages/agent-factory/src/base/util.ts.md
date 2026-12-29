@@ -262,16 +262,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×118 | ×403 | One sentence with a code, one of `FACTORY_ERROR_CODES`. | `packages/agent-factory/src/base/util.ts:41-50` |
+| [`FactoryError`](#interface-FactoryError) | class | ×118 | ×404 | One sentence with a code, one of `FACTORY_ERROR_CODES`. | `packages/agent-factory/src/base/util.ts:41-50` |
 | [`errorText`](#interface-errorText) | function | ×100 | ×238 |  | `packages/agent-factory/src/base/util.ts:78-80` |
 | [`short`](#interface-short) | function | ×48 | ×206 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:175-177` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×43 | ×80 |  | `packages/agent-factory/src/base/util.ts:16` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×36 | ×47 |  | `packages/agent-factory/src/base/util.ts:16` |
 | [`oneLine`](#interface-oneLine) | function | ×24 | ×45 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:157-159` |
 | [`isRecord`](#interface-isRecord) | function | ×20 | ×58 |  | `packages/agent-factory/src/base/util.ts:99-101` |
+| [`unlessRemoved`](#interface-unlessRemoved) | function | ×16 | ×19 | What `read` answers, null when what it names was removed. | `packages/agent-factory/src/base/util.ts:53-60` |
 | [`isBusy`](#interface-isBusy) | re-export | ×15 | ×18 |  | `packages/agent-factory/src/base/util.ts:16` |
 | [`plural`](#interface-plural) | function | ×15 | ×60 |  | `packages/agent-factory/src/base/util.ts:161-163` |
-| [`unlessRemoved`](#interface-unlessRemoved) | function | ×15 | ×18 | What `read` answers, null when what it names was removed. | `packages/agent-factory/src/base/util.ts:53-60` |
 | [`nonEmpty`](#interface-nonEmpty) | function | ×14 | ×22 |  | `packages/agent-factory/src/base/util.ts:231-233` |
 | [`outputTail`](#interface-outputTail) | function | ×13 | ×24 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:121-123` |
 | [`readJsonl`](#interface-readJsonl) | function | ×10 | ×19 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:190-192` |
@@ -305,7 +305,7 @@ Facts:
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:41-50` · class · ×118 files · ×403 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:41-50` · class · ×118 files · ×404 uses
 
 ```ts
 export class FactoryError extends Error
@@ -357,6 +357,16 @@ One line: each newline with the whitespace around it becomes one space (git outp
 export function isRecord(value: unknown): value is Record<string, unknown>
 ```
 
+<a id="interface-unlessRemoved"></a>
+
+**`unlessRemoved`** · `packages/agent-factory/src/base/util.ts:53-60` · function · ×16 files · ×19 uses
+
+```ts
+export async function unlessRemoved<T>(read: Promise<T>): Promise<T | null>
+```
+
+What `read` answers, null when what it names was removed.
+
 <a id="interface-isBusy"></a>
 
 **`isBusy`** · `packages/agent-factory/src/base/util.ts:16` · re-export · ×15 files · ×18 uses
@@ -368,16 +378,6 @@ export function isRecord(value: unknown): value is Record<string, unknown>
 ```ts
 export function plural(count: number, word: string): string
 ```
-
-<a id="interface-unlessRemoved"></a>
-
-**`unlessRemoved`** · `packages/agent-factory/src/base/util.ts:53-60` · function · ×15 files · ×18 uses
-
-```ts
-export async function unlessRemoved<T>(read: Promise<T>): Promise<T | null>
-```
-
-What `read` answers, null when what it names was removed.
 
 <a id="interface-nonEmpty"></a>
 

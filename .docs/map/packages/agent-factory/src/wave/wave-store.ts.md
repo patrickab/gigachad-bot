@@ -162,12 +162,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readWave`](#interface-readWave) | function | ×36 | ×65 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:317-320` |
+| [`readWave`](#interface-readWave) | function | ×37 | ×66 | The wave's file. A missing wave is a `not_found` `FactoryError`; one whose log cannot be folded an `UnreadableWave`. | `packages/agent-factory/src/wave/wave-store.ts:317-320` |
 | [`listWaves`](#interface-listWaves) | function | ×34 | ×49 | The waves `filter` chooses (`WaveFilter`), oldest first; waves declared in the same millisecond by id (stable, not… | `packages/agent-factory/src/wave/wave-store.ts:334-336` |
 | [`planNameOf`](#interface-planNameOf) | function | ×20 | ×28 | The plan name of a store `&lt;repo dir>/&lt;plan name>`. | `packages/agent-factory/src/wave/wave-store.ts:411-413` |
 | [`appendWaveEvents`](#interface-appendWaveEvents) | function | ×19 | ×37 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:277-292` |
 | [`findWave`](#interface-findWave) | function | ×14 | ×18 | The wave `name` names: its id or a unique prefix of it, else its tag (the newest wave carrying it that is not… | `packages/agent-factory/src/wave/wave-store.ts:594-603` |
-| [`pokeWave`](#interface-pokeWave) | function | ×14 | ×19 | Makes the wave's runner look at the wave: the marker, then a new runner with `env` (default `process.env`) unless a… | `packages/agent-factory/src/wave/wave-store.ts:95-97` |
+| [`pokeWave`](#interface-pokeWave) | function | ×14 | ×18 | Makes the wave's runner look at the wave: the marker, then a new runner with `env` (default `process.env`) unless a… | `packages/agent-factory/src/wave/wave-store.ts:95-97` |
 | [`noteToSupervisor`](#interface-noteToSupervisor) | function | ×11 | ×18 | A word to the supervisor, the reviewer's `notify_supervisor` when `by` is absent: one `note` event, which `notify.ts`… | `packages/agent-factory/src/wave/wave-store.ts:611-613` |
 | [`liveWaveRunners`](#interface-liveWaveRunners) | function | ×9 | ×11 | The wave's live runner: the holder of its lock (`lockRunner`), named by the wave id; as a list. | `packages/agent-factory/src/wave/wave-store.ts:139-142` |
 | [`listReadableWaves`](#interface-listReadableWaves) | function | ×7 | ×10 | `listWaves` for views: the waves that can be read, and the others by name. | `packages/agent-factory/src/wave/wave-store.ts:350-353` |
@@ -203,7 +203,7 @@ Facts:
 
 <a id="interface-readWave"></a>
 
-**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:317-320` · function · ×36 files · ×65 uses
+**`readWave`** · `packages/agent-factory/src/wave/wave-store.ts:317-320` · function · ×37 files · ×66 uses
 
 ```ts
 export async function readWave(id: string): Promise<WaveFile>
@@ -260,7 +260,7 @@ cancelled, as `after` resolves one). An id prefix wins over a tag: only a name n
 
 <a id="interface-pokeWave"></a>
 
-**`pokeWave`** · `packages/agent-factory/src/wave/wave-store.ts:95-97` · function · ×14 files · ×19 uses
+**`pokeWave`** · `packages/agent-factory/src/wave/wave-store.ts:95-97` · function · ×14 files · ×18 uses
 
 ```ts
 export async function pokeWave(id: string, env?: RunnerEnv): Promise<boolean>

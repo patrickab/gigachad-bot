@@ -18,6 +18,7 @@ const pending = (id: string, author?: "owner"): PendingMessage => ({
   message: { id: id as MessageId, kind: "message", pool: `orchestrator/${WAVE}`, from: `post:supervisor/orchestrator/${WAVE}`, to: postAddress({ role: "orchestrator", wave: WAVE }), at: "2026-01-01T00:00:00.000Z", text: id, ...(author && { data: { author } }) },
   text: `text of ${id}`,
   summary: id,
+  isLateReturn: false,
 });
 
 test("a running turn is given each message once, and an unreachable store costs it nothing", async () => {

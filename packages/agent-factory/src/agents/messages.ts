@@ -172,9 +172,12 @@ function validAsk(value: unknown): DecisionAsk | null {
   }
 }
 
-/** Whether a message to an orchestrator wakes it: question, answer, the return of a question, or `author: "owner"`. */
-export function isWaking(message: PoolMessage, isOwnQuestion: (original: MessageId) => boolean): boolean {
-  if (message.kind === "question" || message.kind === "answer") return true;
-  if (message.kind === "returned" && isOwnQuestion(message.original)) return true;
-  return messageData(message).author === "owner";
+/** The call of the `factory` tool by which any session answers `question` to a supervisor; undefined where only the message tool can. */
+export function answeringCall(question: PoolMessage): string | undefined {
+  if (parsePost(question.to)?.role !== "supervisor") return undefined;
+  const asker = parsePost(question.from);
+  if (asker?.role === "orchestrator") return `factory({action: "waves.message", id: "${asker.wave}", question: "${question.id}", text: "..."})`;
+  if (asker?.role !== "coder") return undefined;
+  const task = "task" in asker ? `id: "${asker.task}"` : `wave: "${asker.wave}", key: "${asker.key}"`;
+  return `factory({action: "tasks.message", ${task}, question: "${question.id}", text: "..."})`;
 }

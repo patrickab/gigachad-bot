@@ -247,10 +247,12 @@ test.each([
   const stored = store.append(message("one")).message;
   setSystemTime(Date.parse(stored.at) + daysWaited * 24 * 60 * 60 * 1000);
   owner.standings.set(WORKER, ENDED);
-  openStarted();
+  const delivery = openStarted();
   await until(() => heldBy(ASKER).length === 1);
 
   expect(engine.reacts).toEqual([startsTurn]);
+  const returned = store.history().at(-1)!.message;
+  expect([returned.kind, delivery.isLateReturn(returned)]).toEqual(["returned", !startsTurn]);
 });
 
 test("a session reached in its turn only starts none: what its ended turn did not read goes back", async () => {

@@ -85,14 +85,14 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`AgentSession`](agents/agent-contexts.ts.md#interface-AgentSession) | type | ×11 | ×22 | An agent's Pi session: its folder and session id. | `packages/agent-factory/src/agents/agent-contexts.ts:34` |
 | [`sessionFile`](agents/agent-runs.ts.md#interface-sessionFile) | function | ×9 | ×17 | The session's file `&lt;time>_&lt;id>.jsonl` in its dir, null before it exists. | `packages/agent-factory/src/agents/agent-runs.ts:83-86` |
 | [`compose`](agents/context-launcher.ts.md#interface-compose) | function | ×8 | ×8 | The `role`'s system prompt and first message from `inputs`, and their parts. | `packages/agent-factory/src/agents/context-launcher.ts:150-161` |
-| [`parsePool`](agents/messages.ts.md#interface-parsePool) | function | ×8 | ×19 | null for a name of no known form. | `packages/agent-factory/src/agents/messages.ts:81-108` |
-| [`parsePost`](agents/messages.ts.md#interface-parsePost) | function | ×8 | ×15 | null for an address of no known form. | `packages/agent-factory/src/agents/messages.ts:111-131` |
 | [`AgentRole`](agents/agent-roles.ts.md#interface-AgentRole) | type | ×7 | ×9 |  | `packages/agent-factory/src/agents/agent-roles.ts:299` |
-| [`PendingMessage`](agents/message-host.ts.md#interface-PendingMessage) | type | ×7 | ×28 | An undelivered message with what its agent reads. | `packages/agent-factory/src/agents/message-host.ts:33` |
+| [`PendingMessage`](agents/message-host.ts.md#interface-PendingMessage) | type | ×7 | ×26 | An undelivered message with what its agent reads. `isLateReturn`: it starts no turn. | `packages/agent-factory/src/agents/message-host.ts:33` |
 | [`ScoutView`](agents/scouts.ts.md#interface-ScoutView) | interface | ×7 | ×20 | A scout as this package answers it: clients of `answers.ts` read all but `answer`. | `packages/agent-factory/src/agents/scouts.ts:128-131` |
 | [`checkOf`](agents/hand-over.ts.md#interface-checkOf) | function | ×7 | ×8 | `check` for any stored value: it gets the value of an older thread as the contract reads it now. | `packages/agent-factory/src/agents/hand-over.ts:38-40` |
 | [`cost`](agents/metrics.ts.md#interface-cost) | function | ×7 | ×17 | The runs' known costs summed; null when none is known. A run of unknown usage is never summed as 0: `unknownRuns` names… | `packages/agent-factory/src/agents/metrics.ts:78-80` |
 | [`known`](agents/metrics.ts.md#interface-known) | function | ×7 | ×18 |  | `packages/agent-factory/src/agents/metrics.ts:183-185` |
+| [`parsePool`](agents/messages.ts.md#interface-parsePool) | function | ×7 | ×18 | null for a name of no known form. | `packages/agent-factory/src/agents/messages.ts:81-108` |
+| [`parsePost`](agents/messages.ts.md#interface-parsePost) | function | ×7 | ×14 | null for an address of no known form. | `packages/agent-factory/src/agents/messages.ts:111-131` |
 | [`poolName`](agents/messages.ts.md#interface-poolName) | function | ×7 | ×12 |  | `packages/agent-factory/src/agents/messages.ts:50-65` |
 | [`readThreadRecord`](agents/tool-server.ts.md#interface-readThreadRecord) | function | ×7 | ×11 | The thread record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:155-157` |
 | [`AgentCaller`](answers.ts.md#interface-AgentCaller) | re-export | ×6 | ×9 | from packages/agent-factory/src/answers.ts | `packages/agent-factory/src/agents/agent-runs.ts:26` |
@@ -159,9 +159,8 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`handedOver`](agents/role-child.ts.md#interface-handedOver) | function | ×2 | ×2 | What a plan agent's run handed over; throws why there is nothing. | `packages/agent-factory/src/agents/role-child.ts:153-161` |
 | [`isMessageAsk`](agents/session-figures.ts.md#interface-isMessageAsk) | function | ×2 | ×2 | Whether a call is an `ask` of the message tool; false when its arguments are not known. | `packages/agent-factory/src/agents/session-figures.ts:99-101` |
 | [`isMessageTool`](agents/session-figures.ts.md#interface-isMessageTool) | constant | ×2 | ×4 | Whether `name`, without a server's prefix, is the message tool under either name. | `packages/agent-factory/src/agents/session-figures.ts:32` |
-| [`isWaking`](agents/messages.ts.md#interface-isWaking) | function | ×2 | ×2 | Whether a message to an orchestrator wakes it: question, answer, the return of a question, or `author: "owner"`. | `packages/agent-factory/src/agents/messages.ts:176-180` |
 | [`missingHandOverPrompt`](agents/hand-over.ts.md#interface-missingHandOverPrompt) | constant | ×2 | ×3 | Asks an agent that has the tool `name` for the hand-over its turn ended without. | `packages/agent-factory/src/agents/hand-over.ts:114` |
-| [`openMessageHost`](agents/message-host.ts.md#interface-openMessageHost) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/message-host.ts:48-112` |
+| [`openMessageHost`](agents/message-host.ts.md#interface-openMessageHost) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/message-host.ts:48-114` |
 | [`pendingPosts`](agents/message-client.ts.md#interface-pendingPosts) | function | ×2 | ×2 | Every post with undelivered messages. One whose messages all go back when fetched is listed too. Every look asks this,… | `packages/agent-factory/src/agents/message-client.ts:55-58` |
 | [`pointClientAt`](agents/message-client.ts.md#interface-pointClientAt) | function | ×2 | ×5 | The client of this process talks to `host` instead of the tool server; null: the tool server again. For tests. | `packages/agent-factory/src/agents/message-client.ts:27-29` |
 | [`readAgentContexts`](agents/agent-contexts.ts.md#interface-readAgentContexts) | function | ×2 | ×3 | The session's launches in file order; lines before any launch are skipped. | `packages/agent-factory/src/agents/agent-contexts.ts:47-64` |
@@ -334,35 +333,19 @@ export async function compose(role: ContextRole, inputs: ContextInputs): Promise
 
 The `role`'s system prompt and first message from `inputs`, and their parts.
 
-**`parsePool`** · `packages/agent-factory/src/agents/messages.ts:81-108` · function · ×8 files · ×19 uses
-
-```ts
-export function parsePool(name: string): PoolRef | null
-```
-
-null for a name of no known form.
-
-**`parsePost`** · `packages/agent-factory/src/agents/messages.ts:111-131` · function · ×8 files · ×15 uses
-
-```ts
-export function parsePost(address: string): PostRef | null
-```
-
-null for an address of no known form.
-
 **`AgentRole`** · `packages/agent-factory/src/agents/agent-roles.ts:299` · type · ×7 files · ×9 uses
 
 ```ts
 export type AgentRole
 ```
 
-**`PendingMessage`** · `packages/agent-factory/src/agents/message-host.ts:33` · type · ×7 files · ×28 uses
+**`PendingMessage`** · `packages/agent-factory/src/agents/message-host.ts:33` · type · ×7 files · ×26 uses
 
 ```ts
 export type PendingMessage
 ```
 
-An undelivered message with what its agent reads.
+An undelivered message with what its agent reads. `isLateReturn`: it starts no turn.
 
 **`ScoutView`** · `packages/agent-factory/src/agents/scouts.ts:128-131` · interface · ×7 files · ×20 uses
 
@@ -393,6 +376,22 @@ The runs' known costs summed; null when none is known. A run of unknown usage is
 ```ts
 export function known(values: readonly (number | null)[]): number[]
 ```
+
+**`parsePool`** · `packages/agent-factory/src/agents/messages.ts:81-108` · function · ×7 files · ×18 uses
+
+```ts
+export function parsePool(name: string): PoolRef | null
+```
+
+null for a name of no known form.
+
+**`parsePost`** · `packages/agent-factory/src/agents/messages.ts:111-131` · function · ×7 files · ×14 uses
+
+```ts
+export function parsePost(address: string): PostRef | null
+```
+
+null for an address of no known form.
 
 **`poolName`** · `packages/agent-factory/src/agents/messages.ts:50-65` · function · ×7 files · ×12 uses
 
@@ -911,14 +910,6 @@ export const isMessageTool
 
 Whether `name`, without a server's prefix, is the message tool under either name.
 
-**`isWaking`** · `packages/agent-factory/src/agents/messages.ts:176-180` · function · ×2 files · ×2 uses
-
-```ts
-export function isWaking(message: PoolMessage, isOwnQuestion: (original: MessageId) => boolean): boolean
-```
-
-Whether a message to an orchestrator wakes it: question, answer, the return of a question, or `author: "owner"`.
-
 **`missingHandOverPrompt`** · `packages/agent-factory/src/agents/hand-over.ts:114` · constant · ×2 files · ×3 uses
 
 ```ts
@@ -927,7 +918,7 @@ export const missingHandOverPrompt
 
 Asks an agent that has the tool `name` for the hand-over its turn ended without.
 
-**`openMessageHost`** · `packages/agent-factory/src/agents/message-host.ts:48-112` · function · ×2 files · ×2 uses
+**`openMessageHost`** · `packages/agent-factory/src/agents/message-host.ts:48-114` · function · ×2 files · ×2 uses
 
 ```ts
 export async function openMessageHost(options: {

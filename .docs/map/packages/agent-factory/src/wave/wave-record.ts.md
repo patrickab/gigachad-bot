@@ -155,10 +155,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveFold`](#interface-WaveFold) | interface | ×40 | ×235 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:318-374` |
+| [`WaveFold`](#interface-WaveFold) | interface | ×40 | ×233 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:318-374` |
 | [`waveFinal`](#interface-waveFinal) | constant | ×36 | ×74 |  | `packages/agent-factory/src/wave/wave-record.ts:78` |
 | [`WaveFile`](#interface-WaveFile) | interface | ×31 | ×77 |  | `packages/agent-factory/src/wave/wave-record.ts:287-289` |
-| [`WaveEvent`](#interface-WaveEvent) | type | ×16 | ×71 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:135-224` |
+| [`WaveEvent`](#interface-WaveEvent) | type | ×16 | ×69 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:135-224` |
 | [`NewWaveEvent`](#interface-NewWaveEvent) | type | ×14 | ×39 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:279` |
 | [`FoldedWave`](#interface-FoldedWave) | interface | ×8 | ×41 | A wave as its kept fold tells it, its events not read. | `packages/agent-factory/src/wave/wave-record.ts:282-285` |
 | [`WaveFinalReview`](#interface-WaveFinalReview) | type | ×8 | ×16 | One final review of the wave. `contracts`: the hash of the contracts it was given under, without the wave's own… | `packages/agent-factory/src/wave/wave-record.ts:119` |
@@ -208,7 +208,7 @@ Facts:
 
 <a id="interface-WaveFold"></a>
 
-**`WaveFold`** · `packages/agent-factory/src/wave/wave-record.ts:318-374` · interface · ×40 files · ×235 uses
+**`WaveFold`** · `packages/agent-factory/src/wave/wave-record.ts:318-374` · interface · ×40 files · ×233 uses
 
 ```ts
 export interface WaveFold extends WaveDeclaration
@@ -234,7 +234,7 @@ export interface WaveFile extends FoldedWave
 
 <a id="interface-WaveEvent"></a>
 
-**`WaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:135-224` · type · ×16 files · ×71 uses
+**`WaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:135-224` · type · ×16 files · ×69 uses
 
 ```ts
 export type WaveEvent

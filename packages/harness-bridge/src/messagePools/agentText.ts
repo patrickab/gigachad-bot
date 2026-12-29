@@ -3,14 +3,17 @@ import type { Address, PoolMessage, PoolOwner } from "./types";
 
 const MAX_SUMMARY_LENGTH = 500;
 
+/** The call that answers `question`; undefined: `reply` of the pools' own tool. */
+export type AnsweringCall = (question: PoolMessage) => string | undefined;
+
 export type AgentText = { text: string; summary: string };
 
 /** `text`: the whole message with sender, pool, data and how to answer. `summary`: one line of 1 to 500 characters for people. */
-export async function agentText(message: PoolMessage, options: { toolName: string; owner: PoolOwner }): Promise<AgentText> {
+export async function agentText(message: PoolMessage, options: { toolName: string; owner: PoolOwner; answeringCall?: AnsweringCall }): Promise<AgentText> {
   // `from` of a returned message is the address that never received the original.
   const other = await memberLabel(options.owner, message, message.from);
   const data = message.data === undefined ? [] : [`Data:\n${JSON.stringify(message.data, null, 2)}`];
-  const paragraphs = [heading(message, other), message.text, ...data, ...advice(message, options.toolName)];
+  const paragraphs = [heading(message, other), message.text, ...data, ...advice(message, options)];
   return { text: paragraphs.join("\n\n"), summary: summaryLine(message, other) };
 }
 
@@ -39,13 +42,14 @@ function heading(message: PoolMessage, other: string): string {
   }
 }
 
-function advice(message: PoolMessage, toolName: string): string[] {
+function advice(message: PoolMessage, { toolName, answeringCall }: { toolName: string; answeringCall?: AnsweringCall }): string[] {
   if (message.kind === "question") {
     const asker =
       message.default === null
         ? "The asker gave no default and may be paused until you answer."
         : `Until you answer, the asker goes on with: ${message.default}`;
-    return [asker, `To answer, use ${toolName}({action: "reply", messageId: "${message.id}", message: "..."})`];
+    const call = answeringCall?.(message) ?? `${toolName}({action: "reply", messageId: "${message.id}", message: "..."})`;
+    return [asker, `To answer, use ${call}`];
   }
   if (message.kind === "returned") {
     const successor =

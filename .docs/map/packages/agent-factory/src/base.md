@@ -97,7 +97,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×109 | ×383 | One sentence with a code, one of `FACTORY_ERROR_CODES`. | `packages/agent-factory/src/base/util.ts:41-50` |
+| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×109 | ×384 | One sentence with a code, one of `FACTORY_ERROR_CODES`. | `packages/agent-factory/src/base/util.ts:41-50` |
 | [`errorText`](base/util.ts.md#interface-errorText) | function | ×93 | ×226 |  | `packages/agent-factory/src/base/util.ts:78-80` |
 | [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×58 | ×301 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:196` |
 | [`git`](base/git.ts.md#interface-git) | function | ×48 | ×199 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
@@ -115,12 +115,12 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`isAncestor`](base/git.ts.md#interface-isAncestor) | function | ×17 | ×33 | Whether `ancestor` is an ancestor of (or is) `commit`. Throws when git fails otherwise. | `packages/agent-factory/src/base/git.ts:305-309` |
 | [`RunFacts`](base/run-facts.ts.md#interface-RunFacts) | type | ×15 | ×28 |  | `packages/agent-factory/src/base/run-facts.ts:117-134` |
 | [`plural`](base/util.ts.md#interface-plural) | function | ×15 | ×60 |  | `packages/agent-factory/src/base/util.ts:161-163` |
+| [`unlessRemoved`](base/util.ts.md#interface-unlessRemoved) | function | ×15 | ×18 | What `read` answers, null when what it names was removed. | `packages/agent-factory/src/base/util.ts:53-60` |
 | [`FactoryCard`](base/card.ts.md#interface-FactoryCard) | interface | ×14 | ×64 | Version 1 (contract `cards`). A renderer ignores fields it does not know. | `packages/agent-factory/src/base/card.ts:37-72` |
 | [`isBusy`](base/util.ts.md#interface-isBusy) | re-export | ×14 | ×17 |  | `packages/agent-factory/src/base/util.ts:16` |
 | [`loadTaskFiles`](base/config.ts.md#interface-loadTaskFiles) | function | ×14 | ×21 | `factory.yaml` and the role prompts of commit `base` in the repository of `root`. Throws on a `factory.yaml` that does… | `packages/agent-factory/src/base/config.ts:365-375` |
 | [`nonEmpty`](base/util.ts.md#interface-nonEmpty) | function | ×14 | ×22 |  | `packages/agent-factory/src/base/util.ts:231-233` |
 | [`recordRunFact`](base/run-facts.ts.md#interface-recordRunFact) | function | ×14 | ×17 | Appends one fact; never throws: a failed write is a tool failure of the factory and the caller goes on. | `packages/agent-factory/src/base/run-facts.ts:278-284` |
-| [`unlessRemoved`](base/util.ts.md#interface-unlessRemoved) | function | ×14 | ×17 | What `read` answers, null when what it names was removed. | `packages/agent-factory/src/base/util.ts:53-60` |
 | [`primaryCheckout`](base/git.ts.md#interface-primaryCheckout) | function | ×13 | ×20 | Primary checkout of the repository `cwd` belongs to, and its git directory (where the merge lock lives). | `packages/agent-factory/src/base/git.ts:222-225` |
 | [`resolveSettings`](base/settings.ts.md#interface-resolveSettings) | function | ×13 | ×15 | Each key: the last layer that sets it, else the table's default. `models` and `roles` merge per name over… | `packages/agent-factory/src/base/settings.ts:237-248` |
 | [`unlockFile`](base/lock.ts.md#interface-unlockFile) | re-export | ×13 | ×22 |  | `packages/agent-factory/src/base/lock.ts:20` |
@@ -373,7 +373,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`usageBetween`](base/control-group.ts.md#interface-usageBetween) | function | ×1 | ×1 | What one group used between two readings of it. | `packages/agent-factory/src/base/control-group.ts:104-112` |
 | [`writeStore`](base/store-test-kit.ts.md#interface-writeStore) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/store-test-kit.ts:52-64` |
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:41-50` · class · ×109 files · ×383 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:41-50` · class · ×109 files · ×384 uses
 
 ```ts
 export class FactoryError extends Error
@@ -488,6 +488,14 @@ export type RunFacts
 export function plural(count: number, word: string): string
 ```
 
+**`unlessRemoved`** · `packages/agent-factory/src/base/util.ts:53-60` · function · ×15 files · ×18 uses
+
+```ts
+export async function unlessRemoved<T>(read: Promise<T>): Promise<T | null>
+```
+
+What `read` answers, null when what it names was removed.
+
 **`FactoryCard`** · `packages/agent-factory/src/base/card.ts:37-72` · interface · ×14 files · ×64 uses
 
 ```ts
@@ -519,14 +527,6 @@ export async function recordRunFact(input: RunFactInput): Promise<void>
 ```
 
 Appends one fact; never throws: a failed write is a tool failure of the factory and the caller goes on.
-
-**`unlessRemoved`** · `packages/agent-factory/src/base/util.ts:53-60` · function · ×14 files · ×17 uses
-
-```ts
-export async function unlessRemoved<T>(read: Promise<T>): Promise<T | null>
-```
-
-What `read` answers, null when what it names was removed.
 
 **`primaryCheckout`** · `packages/agent-factory/src/base/git.ts:222-225` · function · ×13 files · ×20 uses
 

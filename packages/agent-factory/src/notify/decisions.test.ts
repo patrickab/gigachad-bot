@@ -10,7 +10,7 @@ import { wavePath } from "../base/home.ts";
 import { callAction, type TaskView } from "../core.ts";
 import { expectError, RUN } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, ID_1, makeRepo, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
-import { appendDecision, readDecisions, taskCause } from "./decisions.ts";
+import { appendDecision, readDecisions, taskCause, taskMessageCause } from "./decisions.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
 import { lookWave } from "../wave/wave-views.ts";
 import { writeTask } from "../task/tasks.ts";
@@ -141,6 +141,22 @@ describe("decisions", () => {
     const again = await tool({ action: "waves.message", id, text: "ANSWER-2" }, origin);
     expect(again.card).not.toHaveProperty("answers");
     expect(again.result).toMatchObject({ question: null });
+  });
+
+  test.each([
+    ["the question the task waits with", "waiting_answer", "awaited", true],
+    ["another question while the task waits", "waiting_answer", "other", false],
+    // A blocked task goes on with any answer.
+    ["a question of a blocked task", "blocked", "other", true],
+  ] as const)("tasks.message that answers %s", async (_name, state, question, isSettling) => {
+    const record = fakeRecord(ID_1, makeRepo());
+    await writeTask(record);
+    writeSession(record, [TASK_ENTRY, taskLogEntry("factory-question", { text: "Which table?", message: "awaited" }), taskLogEntry("factory-state", { state, round: 1, reason: "question" })]);
+
+    const cause = await taskMessageCause(record.id, question);
+
+    if (isSettling) expect(cause?.answers).toStartWith(`task:${record.id}:${state}:`);
+    else expect(cause).toBeNull();
   });
 
   test("waves.message refuses a wave without an orchestrator or one that is over, and an empty text", async () => {

@@ -34,7 +34,7 @@ import { DEFAULT_THINKING } from "../wave/wave-record.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { liveWaveRunners, appendWaveEvent, appendWaveEvents, createWave, listWaves, planNameOf, readWave } from "../wave/wave-store.ts";
 import { landFinishedPlan } from "../plan/plan-stage.ts";
-import { actionView } from "./factory-tool.ts";
+import { actionView, callFactoryTool } from "./factory-tool.ts";
 import { landPlanStore } from "../views/plan-card.ts";
 import { type PlanState, type WavesListAnswer, WaveView, WorkNode, WorkState } from "../answers.ts";
 import { ANSWER_SAMPLES } from "../answer-samples.ts";
@@ -283,6 +283,26 @@ describe("waves", () => {
       expect(spans.filter((span) => span.kind === "answer_wait")).toHaveLength([question, nextQuestion].filter((answered) => answered !== null).length);
     });
   }
+
+  test("waves.message answers the question it names beside a newer one, and refuses one that is closed", async () => {
+    const { id } = await writtenOrchestratedWave();
+    spyOn(waveStore, "pokeWave").mockResolvedValue(true);
+    const older = await postMessage({ kind: "question", ...fromOrchestrator(id), text: "OLDER", default: "a" });
+    const newer = await postMessage({ kind: "question", ...fromOrchestrator(id), text: "NEWER", default: "b" });
+
+    const { events } = await readWave(id);
+    const noticeKeyOf = (question: string) => `wave:${id}:note:${events.findIndex((event) => event.kind === "note" && event.message === question)}`;
+
+    const answer = await callFactoryTool({ action: "waves.message", id, question: older.id, text: "TO-OLDER" }, "supervisor", { origin: "session-0" });
+
+    expect(answer.result).toMatchObject({ question: "OLDER" });
+    expect(noticeKeyOf(older.id)).not.toBe(noticeKeyOf(newer.id));
+    expect(answer.card).toMatchObject({ kind: "decision", answers: noticeKeyOf(older.id) });
+    await expect(callAction("waves.message", { id, question: older.id, text: "AGAIN" })).rejects.toMatchObject({ code: "refused" });
+    expect((await callAction("waves.message", { id, question: newer.id, text: "TO-NEWER" })).question).toBe("NEWER");
+    const messages = (await pendingMessages(postAddress({ role: "orchestrator", wave: id }))).map(({ message }) => message);
+    expect(messages).toMatchObject([{ kind: "answer", question: older.id, text: "TO-OLDER" }, { kind: "answer", question: newer.id, text: "TO-NEWER" }]);
+  });
 
   test("the owner's message to a building wave gets a relay turn before the wave reviews", async () => {
     const wave = await writtenOrchestratedWave();

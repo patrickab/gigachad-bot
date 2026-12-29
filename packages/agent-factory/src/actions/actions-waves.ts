@@ -9,7 +9,7 @@
  * - Both do their work in the current release (`startInRelease`, contract release-starts): this process may run an older one
  */
 import { arr, bool, oneOf, opt, str } from "harness-bridge/schema";
-import { action, namespace, primaryOf, REPO, TAG, tagParam, WAVE_ID, WAVE_TASK_ITEM } from "./action.ts";
+import { action, namespace, primaryOf, QUESTION_ID, REPO, TAG, tagParam, WAVE_ID, WAVE_TASK_ITEM } from "./action.ts";
 import { THINKING_LEVELS, WAVES_LIST_FULL_PARTS, WAVES_LIST_SHORT_PARTS, type WavesListAnswer, type WavesListPartsAnswer, type WorkGraph } from "../answers.ts";
 import { decision, waveCard, waveState, waveTableCard } from "../views/cards.ts";
 import { standingText } from "../views/plan-answer.ts";
@@ -181,20 +181,19 @@ export const WAVES = namespace({
     }),
     "waves.message": action({
       summary: "Send a message to a wave's orchestrator: an answer to its question, or unasked",
-      help: "- An answer to the orchestrator's open question, or a message of the owner, starts a turn of a building or orchestrating wave (an orchestrating wave without a task waits for this answer)\n- A session's message that answers no question starts no turn: the orchestrator reads it with its next one. So does the orchestrator of a wave in any other stage; what it has not read when the wave ends comes back to its sender\n- A requirement that changes what the wave builds is waves.update with goal\n- Answers `{wave, question, author}`: question is the orchestrator's open question it answers, null when none was open; author is `owner` or `supervisor`, the latter with a calling session\n- Refused: empty text; a wave declared with tasks (no orchestrator); a merged or cancelled wave; a question somebody else answered a moment earlier",
+      help: "- Starts a turn of a building or orchestrating wave, or goes into the running one (an orchestrating wave without a task waits for the answer to its question)\n- The orchestrator of a wave in any other stage reads it with its next turn; what it has not read when the wave ends comes back to its sender\n- A requirement that changes what the wave builds is waves.update with goal\n- Without `question` it answers the orchestrator's newest open question\n- Answers `{wave, question, author}`: question is the orchestrator's open question it answers, null when none was open; author is `owner` or `supervisor`, the latter with a calling session\n- Refused: empty text; a wave declared with tasks (no orchestrator); a merged or cancelled wave; a question that is not open, also one somebody else answered a moment earlier",
       params: {
         id: WAVE_ID,
         text: str({ description: "The message" }),
+        question: QUESTION_ID,
       },
       mutates: true,
-      run: (params, { origin }) => messageOrchestrator(params.id, params.text, origin),
-      view: (result, params) => {
-        const startsTurn = result.author === "owner" || result.question !== null;
-        return decision(waveCard(result.wave, ""), `message to the orchestrator of wave ${result.wave.tag}`, params.text, [
-          { label: "read", text: startsTurn ? "building, orchestrating: a turn at once; else the orchestrator's next turn" : "in the orchestrator's running turn, else with its next one" },
-        ]);
-      },
-      decides: (params) => orchestratorQuestionCause(params.id),
+      run: (params, { origin }) => messageOrchestrator(params.id, params.text, origin, params.question),
+      view: (result, params) =>
+        decision(waveCard(result.wave, ""), `message to the orchestrator of wave ${result.wave.tag}`, params.text, [
+          { label: "read", text: "building, orchestrating: in a turn at once; else the orchestrator's next turn" },
+        ]),
+      decides: (params) => orchestratorQuestionCause(params.id, params.question),
     }),
     "waves.update": action({
       summary: "Change a wave's title, reviewer request, goal, specifications or the waves it waits for",

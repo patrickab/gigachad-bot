@@ -69,8 +69,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`MessageReactions`](#interface-MessageReactions) | interface | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:72-76` |
-| [`startEngineSessionDelivery`](#interface-startEngineSessionDelivery) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:253-292` |
-| [`startMessageReactions`](#interface-startMessageReactions) | function | ×1 | ×1 | `stop` waits for a running look. | `packages/agent-factory/src/actions/thread-supervisors.ts:200-251` |
+| [`startEngineSessionDelivery`](#interface-startEngineSessionDelivery) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:258-297` |
+| [`startMessageReactions`](#interface-startMessageReactions) | function | ×1 | ×1 | `stop` waits for a running look. | `packages/agent-factory/src/actions/thread-supervisors.ts:204-256` |
 | [`startThreadSupervisors`](#interface-startThreadSupervisors) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:186-194` |
 | [`EngineSessionDeliveryOptions`](#interface-EngineSessionDeliveryOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:61-64` |
 | [`MessageReactionsOptions`](#interface-MessageReactionsOptions) | interface | ×0 | ×0 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:66-70` |
@@ -86,7 +86,7 @@ export interface MessageReactions
 
 <a id="interface-startEngineSessionDelivery"></a>
 
-**`startEngineSessionDelivery`** · `packages/agent-factory/src/actions/thread-supervisors.ts:253-292` · function · ×1 files · ×1 uses
+**`startEngineSessionDelivery`** · `packages/agent-factory/src/actions/thread-supervisors.ts:258-297` · function · ×1 files · ×1 uses
 
 ```ts
 export function startEngineSessionDelivery({ engine, onError }: EngineSessionDeliveryOptions): { stop(): Promise<void> }
@@ -94,7 +94,7 @@ export function startEngineSessionDelivery({ engine, onError }: EngineSessionDel
 
 <a id="interface-startMessageReactions"></a>
 
-**`startMessageReactions`** · `packages/agent-factory/src/actions/thread-supervisors.ts:200-251` · function · ×1 files · ×1 uses
+**`startMessageReactions`** · `packages/agent-factory/src/actions/thread-supervisors.ts:204-256` · function · ×1 files · ×1 uses
 
 ```ts
 export function startMessageReactions({ onError, graceMs = MESSAGE_GRACE_MS }: MessageReactionsOptions): MessageReactions
