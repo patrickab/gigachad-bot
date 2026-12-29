@@ -53,19 +53,19 @@ Holds the controls with which the user decides which model answers, how much it 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`HarnessChoice`](settings/ModelDropdown.tsx.md#interface-HarnessChoice) | interface | ×3 | ×10 |  | `src/frontend/features/settings/ModelDropdown.tsx:17-21` |
-| [`ModelDropdown`](settings/ModelDropdown.tsx.md#interface-ModelDropdown) | function | ×2 | ×5 |  | `src/frontend/features/settings/ModelDropdown.tsx:50-102` |
-| [`ReasoningSelector`](settings/ReasoningSelector.tsx.md#interface-ReasoningSelector) | function | ×2 | ×2 |  | `src/frontend/features/settings/ReasoningSelector.tsx:45-61` |
+| [`ModelDropdown`](settings/ModelDropdown.tsx.md#interface-ModelDropdown) | function | ×2 | ×5 |  | `src/frontend/features/settings/ModelDropdown.tsx:49-101` |
+| [`ReasoningSelector`](settings/ReasoningSelector.tsx.md#interface-ReasoningSelector) | function | ×2 | ×2 |  | `src/frontend/features/settings/ReasoningSelector.tsx:44-60` |
 | [`LazyMachinesWindow`](settings/LazySettings.ts.md#interface-LazyMachinesWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:25-28` |
 | [`LazyPromptEditor`](settings/LazySettings.ts.md#interface-LazyPromptEditor) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:7-10` |
 | [`LazyStoreWindow`](settings/LazySettings.ts.md#interface-LazyStoreWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:17-23` |
-| [`ServerAddressForm`](settings/ServerAddress.tsx.md#interface-ServerAddressForm) | function | ×1 | ×1 |  | `src/frontend/features/settings/ServerAddress.tsx:16-46` |
-| [`ServerAddressGate`](settings/ServerAddress.tsx.md#interface-ServerAddressGate) | function | ×1 | ×2 | Client only: the prerender knows no platform | `src/frontend/features/settings/ServerAddress.tsx:54-56` |
-| [`ServerAddressPrompt`](settings/ServerAddress.tsx.md#interface-ServerAddressPrompt) | function | ×1 | ×1 | Renders before any backend is known: must not call one | `src/frontend/features/settings/ServerAddress.tsx:59-72` |
-| [`SettingsMenu`](settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:61-233` |
+| [`ServerAddressForm`](settings/ServerAddress.tsx.md#interface-ServerAddressForm) | function | ×1 | ×1 |  | `src/frontend/features/settings/ServerAddress.tsx:16-42` |
+| [`ServerAddressGate`](settings/ServerAddress.tsx.md#interface-ServerAddressGate) | function | ×1 | ×2 | Client only: the prerender knows no platform | `src/frontend/features/settings/ServerAddress.tsx:50-52` |
+| [`ServerAddressPrompt`](settings/ServerAddress.tsx.md#interface-ServerAddressPrompt) | function | ×1 | ×1 | Renders before any backend is known: must not call one | `src/frontend/features/settings/ServerAddress.tsx:55-68` |
+| [`SettingsMenu`](settings/SettingsMenu.tsx.md#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:63-235` |
 | [`ThemeToggle`](settings/ThemeToggle.tsx.md#interface-ThemeToggle) | function | ×1 | ×4 |  | `src/frontend/features/settings/ThemeToggle.tsx:10-32` |
-| [`effectiveReasoningEffort`](settings/ReasoningSelector.tsx.md#interface-effectiveReasoningEffort) | function | ×1 | ×1 | The effort the model runs at; the stored choice stays as it is for the next model. | `src/frontend/features/settings/ReasoningSelector.tsx:38-43` |
-| [`isServerAddressMissing`](settings/ServerAddress.tsx.md#interface-isServerAddressMissing) | function | ×1 | ×2 | While true, nothing may call the backend | `src/frontend/features/settings/ServerAddress.tsx:49-51` |
-| [`useReasoningLevels`](settings/ReasoningSelector.tsx.md#interface-useReasoningLevels) | function | ×1 | ×1 | `[]` when `model` can't reason, undefined while loading. | `src/frontend/features/settings/ReasoningSelector.tsx:28-30` |
+| [`effectiveReasoningEffort`](settings/ReasoningSelector.tsx.md#interface-effectiveReasoningEffort) | function | ×1 | ×1 | The effort the model runs at; the stored choice stays as it is for the next model. | `src/frontend/features/settings/ReasoningSelector.tsx:37-42` |
+| [`isServerAddressMissing`](settings/ServerAddress.tsx.md#interface-isServerAddressMissing) | function | ×1 | ×2 | While true, nothing may call the backend | `src/frontend/features/settings/ServerAddress.tsx:45-47` |
+| [`useReasoningLevels`](settings/ReasoningSelector.tsx.md#interface-useReasoningLevels) | function | ×1 | ×1 | `[]` when `model` can't reason, undefined while loading. | `src/frontend/features/settings/ReasoningSelector.tsx:27-29` |
 
 **`HarnessChoice`** · `src/frontend/features/settings/ModelDropdown.tsx:17-21` · interface · ×3 files · ×10 uses
 
@@ -73,16 +73,16 @@ Holds the controls with which the user decides which model answers, how much it 
 export interface HarnessChoice
 ```
 
-**`ModelDropdown`** · `src/frontend/features/settings/ModelDropdown.tsx:50-102` · function · ×2 files · ×5 uses
+**`ModelDropdown`** · `src/frontend/features/settings/ModelDropdown.tsx:49-101` · function · ×2 files · ×5 uses
 
 ```tsx
-export function ModelDropdown({ models, pickModels, loadError, selectedModel: storedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, placement = "above", settingsView, harnessChoice }: ModelDropdownProps)
+export function ModelDropdown({ models, pickModels, loadError, selectedModel: storedModel, onSelect, onProvidersChange, onTabOrderChange, onDefaultsChange, settingsView, harnessChoice }: ModelDropdownProps)
 ```
 
-**`ReasoningSelector`** · `src/frontend/features/settings/ReasoningSelector.tsx:45-61` · function · ×2 files · ×2 uses
+**`ReasoningSelector`** · `src/frontend/features/settings/ReasoningSelector.tsx:44-60` · function · ×2 files · ×2 uses
 
 ```tsx
-export function ReasoningSelector({ levels, reasoningEffort, onReasoningChange, placement = "above" }: ReasoningSelectorProps)
+export function ReasoningSelector({ levels, reasoningEffort, onReasoningChange }: ReasoningSelectorProps)
 ```
 
 **`LazyMachinesWindow`** · `src/frontend/features/settings/LazySettings.ts:25-28` · constant · ×1 files · ×1 uses
@@ -103,13 +103,13 @@ export const LazyPromptEditor
 export const LazyStoreWindow
 ```
 
-**`ServerAddressForm`** · `src/frontend/features/settings/ServerAddress.tsx:16-46` · function · ×1 files · ×1 uses
+**`ServerAddressForm`** · `src/frontend/features/settings/ServerAddress.tsx:16-42` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ServerAddressForm({ initialAddress, autoFocus }: { initialAddress: string; autoFocus?: boolean })
 ```
 
-**`ServerAddressGate`** · `src/frontend/features/settings/ServerAddress.tsx:54-56` · function · ×1 files · ×2 uses
+**`ServerAddressGate`** · `src/frontend/features/settings/ServerAddress.tsx:50-52` · function · ×1 files · ×2 uses
 
 ```tsx
 export function ServerAddressGate({ children }: { children: ReactNode })
@@ -117,7 +117,7 @@ export function ServerAddressGate({ children }: { children: ReactNode })
 
 Client only: the prerender knows no platform
 
-**`ServerAddressPrompt`** · `src/frontend/features/settings/ServerAddress.tsx:59-72` · function · ×1 files · ×1 uses
+**`ServerAddressPrompt`** · `src/frontend/features/settings/ServerAddress.tsx:55-68` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ServerAddressPrompt()
@@ -125,7 +125,7 @@ export function ServerAddressPrompt()
 
 Renders before any backend is known: must not call one
 
-**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:61-233` · function · ×1 files · ×1 uses
+**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:63-235` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SettingsMenu({
@@ -145,7 +145,7 @@ export function SettingsMenu({
 export function ThemeToggle()
 ```
 
-**`effectiveReasoningEffort`** · `src/frontend/features/settings/ReasoningSelector.tsx:38-43` · function · ×1 files · ×1 uses
+**`effectiveReasoningEffort`** · `src/frontend/features/settings/ReasoningSelector.tsx:37-42` · function · ×1 files · ×1 uses
 
 ```tsx
 export function effectiveReasoningEffort(levels: string[] | undefined, storedEffort: string): string
@@ -157,7 +157,7 @@ The effort the model runs at; the stored choice stays as it is for the next mode
  - Level the model lacks -> `medium` if offered, else the next higher offered level, else the next lower one
  - Levels still loading -> stored effort
 
-**`isServerAddressMissing`** · `src/frontend/features/settings/ServerAddress.tsx:49-51` · function · ×1 files · ×2 uses
+**`isServerAddressMissing`** · `src/frontend/features/settings/ServerAddress.tsx:45-47` · function · ×1 files · ×2 uses
 
 ```tsx
 export function isServerAddressMissing(): boolean
@@ -165,7 +165,7 @@ export function isServerAddressMissing(): boolean
 
 While true, nothing may call the backend
 
-**`useReasoningLevels`** · `src/frontend/features/settings/ReasoningSelector.tsx:28-30` · function · ×1 files · ×1 uses
+**`useReasoningLevels`** · `src/frontend/features/settings/ReasoningSelector.tsx:27-29` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useReasoningLevels(model: string): string[] | undefined

@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - The inbox items with a unique id, a title, their context and the time they have waited since
-- The lettered options found in a question's text, and a short age label
+- The lettered options found in a question's text
 - The same items by the plan, wave or task each belongs to, for the plan graph
 
 Invariants:
@@ -39,7 +39,6 @@ Facts:
 
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/DecideInbox.tsx`](DecideInbox.tsx.md)
-- [`src/frontend/features/factory/panel/DecidedForYou.tsx`](DecidedForYou.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
 - [`src/frontend/features/factory/panel/decisionsByNodeId.ts`](decisionsByNodeId.ts.md)
@@ -51,8 +50,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DecisionItem`](#interface-DecisionItem) | type | ×5 | ×13 |  | `src/frontend/features/factory/panel/decideInbox.ts:23-27` |
-| [`ageLabel`](#interface-ageLabel) | function | ×2 | ×2 | How long ago `at` was, in one unit from minutes to weeks; "" for an unreadable time. | `src/frontend/features/factory/panel/decideInbox.ts:118-126` |
+| [`DecisionItem`](#interface-DecisionItem) | type | ×5 | ×12 |  | `src/frontend/features/factory/panel/decideInbox.ts:23-27` |
 | [`decisionItems`](#interface-decisionItems) | function | ×2 | ×3 | What needs the owner: most blocking kind first, oldest first within a kind. | `src/frontend/features/factory/panel/decideInbox.ts:72-76` |
 | [`DecisionKind`](#interface-DecisionKind) | type | ×1 | ×2 |  | `src/frontend/features/factory/panel/decideInbox.ts:7` |
 | [`answerOptions`](#interface-answerOptions) | function | ×1 | ×1 | The letters of the options a question lists as `(a) … (b) …`, in order from `a`; [] for fewer than two. | `src/frontend/features/factory/panel/decideInbox.ts:105-113` |
@@ -62,21 +60,11 @@ Facts:
 
 <a id="interface-DecisionItem"></a>
 
-**`DecisionItem`** · `src/frontend/features/factory/panel/decideInbox.ts:23-27` · type · ×5 files · ×13 uses
+**`DecisionItem`** · `src/frontend/features/factory/panel/decideInbox.ts:23-27` · type · ×5 files · ×12 uses
 
 ```ts
 export type DecisionItem
 ```
-
-<a id="interface-ageLabel"></a>
-
-**`ageLabel`** · `src/frontend/features/factory/panel/decideInbox.ts:118-126` · function · ×2 files · ×2 uses
-
-```ts
-export function ageLabel(at: string, nowMs: number): string
-```
-
-How long ago `at` was, in one unit from minutes to weeks; "" for an unreadable time.
 
 <a id="interface-decisionItems"></a>
 

@@ -33,6 +33,7 @@ Facts:
 
 - [`src/frontend/features/factory/panel/InsightCharts.tsx`](InsightCharts.tsx.md)
 - [`src/frontend/features/factory/panel/agentWindow.ts`](agentWindow.ts.md)
+- [`src/frontend/features/factory/panel/sortableTable.tsx`](sortableTable.tsx.md)
 - [`src/frontend/lib/domain/factory.ts`](../../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
@@ -45,12 +46,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BlockerViews`](#interface-BlockerViews) | function | ×1 | ×1 | Failed calls by tool and role, and the waiting share per role. | `src/frontend/features/factory/panel/InsightBlockers.tsx:32-44` |
-| [`ErrorLogView`](#interface-ErrorLogView) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightBlockers.tsx:165-177` |
+| [`BlockerViews`](#interface-BlockerViews) | function | ×1 | ×1 | Failed calls by tool and role, and the waiting share per role. | `src/frontend/features/factory/panel/InsightBlockers.tsx:30-42` |
+| [`ErrorLogView`](#interface-ErrorLogView) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightBlockers.tsx:154-166` |
 
 <a id="interface-BlockerViews"></a>
 
-**`BlockerViews`** · `src/frontend/features/factory/panel/InsightBlockers.tsx:32-44` · function · ×1 files · ×1 uses
+**`BlockerViews`** · `src/frontend/features/factory/panel/InsightBlockers.tsx:30-42` · function · ×1 files · ×1 uses
 
 ```tsx
 export function BlockerViews({ failures, waiting, openAgentWindow }: {
@@ -64,7 +65,7 @@ Failed calls by tool and role, and the waiting share per role.
 
 <a id="interface-ErrorLogView"></a>
 
-**`ErrorLogView`** · `src/frontend/features/factory/panel/InsightBlockers.tsx:165-177` · function · ×1 files · ×1 uses
+**`ErrorLogView`** · `src/frontend/features/factory/panel/InsightBlockers.tsx:154-166` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ErrorLogView({ errors, openAgentWindow }: { errors: ErrorLog | null; openAgentWindow: OpenAgentWindow | null }): ReactNode

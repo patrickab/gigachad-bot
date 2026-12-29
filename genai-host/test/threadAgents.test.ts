@@ -1,7 +1,6 @@
 /** Threads with an agent through the engine bridge, over a fake engine, tool server and backend. */
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { beforeEach, expect, test } from "bun:test";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { openLibrary, type AgentDefinition, type Engine, type SessionId } from "harness-bridge";
 import type { RunningToolServer } from "harness-bridge/tools";
@@ -9,6 +8,7 @@ import { createEngineBridge } from "../src/engine/index.ts";
 import type { ThreadConfig } from "../src/engine/roleDefinition.ts";
 import { backendThreadRecords } from "../src/engine/threadSetup.ts";
 import { createBackendRequest } from "../src/tools/backend.ts";
+import { fakeThreadConfigBackend, requestRoute, setEnvironment, temporaryFolder } from "./support/fixtures.ts";
 
 const THREAD = "thread-1" as SessionId;
 const REVIEWER = { id: "own:reviewer", version: null, name: "Reviewer" };
@@ -27,22 +27,11 @@ const REVIEWER_ISSUES = [
 ];
 
 let folder: string;
-let cleanups: (() => void)[];
 
 beforeEach(() => {
-  folder = mkdtempSync(join(tmpdir(), "thread-agents-"));
-  const hostAgentDir = process.env.PI_CODING_AGENT_DIR;
-  process.env.PI_CODING_AGENT_DIR = join(folder, "pi");
-  cleanups = [
-    () => rmSync(folder, { recursive: true, force: true }),
-    () => {
-      if (hostAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
-      else process.env.PI_CODING_AGENT_DIR = hostAgentDir;
-    },
-  ];
+  folder = temporaryFolder();
+  setEnvironment("PI_CODING_AGENT_DIR", join(folder, "pi"));
 });
-
-afterEach(() => cleanups.forEach((cleanUp) => cleanUp()));
 
 /** Returns the absolute path. */
 function file(path: string, text: string): string {
@@ -54,20 +43,6 @@ function file(path: string, text: string): string {
 
 function skill(name: string): string {
   return dirname(file(`skills/${name}/SKILL.md`, `---\nname: ${name}\ndescription: About ${name}\n---\n`));
-}
-
-function fakeBackend(records: Map<string, ThreadConfig>): string {
-  const server = Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
-    fetch(request) {
-      const threadId = /^\/api\/internal\/tools\/threads\/([^/]+)\/config$/.exec(new URL(request.url).pathname)?.[1];
-      const record = records.get(threadId ?? "");
-      return record ? Response.json(record) : Response.json({ detail: "no record" }, { status: 404 });
-    },
-  });
-  cleanups.push(() => void server.stop(true));
-  return `http://127.0.0.1:${server.port}`;
 }
 
 function world() {
@@ -135,12 +110,10 @@ function world() {
     previewPin: null,
   });
   const records = new Map<string, ThreadConfig>();
-  bridge.serveTools({ server: toolServer }, { records: backendThreadRecords(createBackendRequest("token", fakeBackend(records))) });
+  bridge.serveTools({ server: toolServer }, { records: backendThreadRecords(createBackendRequest("token", fakeThreadConfigBackend(records))) });
 
   async function request(path: string, body?: unknown): Promise<{ status: number; body: any }> {
-    const url = new URL(`http://genai-host${path}`);
-    const init = body === undefined ? {} : { method: "POST", body: JSON.stringify(body) };
-    const response = (await bridge.handle(new Request(url, init), url))!;
+    const response = await requestRoute(bridge.handle, path, body);
     return { status: response.status, body: await response.json() };
   }
   const create = (agent: unknown, role: string | null = "coding") =>

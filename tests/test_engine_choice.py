@@ -9,13 +9,18 @@ import pytest
 
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads
-from lib.threads import engine, factory_agents_migration, factory_sessions, thread_owners
+from lib.threads import engine, factory_sessions, thread_owners
 from lib.threads.thread_imports import ImportedThread
 from lib.threads.thread_owners import ThreadOwners
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
-from tests.support.routes import route_client
+from tests.support.routes import route_client, route_pool_fixture  # noqa: F401
 from tests.support.thread_imports import record_import
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.threads import (
+    idle_all_threads_events_fixture,  # noqa: F401
+    install_engine,
+    repository_store_fixture,  # noqa: F401
+    thread_summary,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -36,8 +41,6 @@ def owner_login(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(factory_sessions, "_warned_owner_problem", None)
     monkeypatch.setattr(factory_sessions, "_warned_record_problem", None)
     monkeypatch.setattr(factory_sessions, "_hidden_ids", set())
-    monkeypatch.setattr(factory_agents_migration, "_done_ids", set())
-    monkeypatch.setattr(factory_agents_migration, "_warned_problem", None)
 
 
 @pytest.fixture
@@ -53,19 +56,7 @@ def owners(postgres_pool, owner_id: UUID) -> ThreadOwners:
 def _summary(
     thread_id: str, created_at: str = LONG_AGO, updated_at: str | None = None, visibility: engine.Visibility = "listed"
 ) -> engine.ThreadSummary:
-    return engine.ThreadSummary(
-        thread_id=thread_id,
-        title=thread_id,
-        cwd="/repo",
-        harness="pi-bare",
-        model=engine.ModelRef(harness="pi-bare", model="anthropic/sonnet"),
-        created_at=created_at,
-        updated_at=updated_at or created_at,
-        status="idle",
-        archived=False,
-        pinned=False,
-        visibility=visibility,
-    )
+    return thread_summary(thread_id, created_at=created_at, updated_at=updated_at or created_at, visibility=visibility)
 
 
 def _session_file(path: Path, session_id: str, *entry_times: str) -> Path:
@@ -116,9 +107,6 @@ class FakeEngine:
                 return session
         raise engine.ThreadNotFound(thread_id)
 
-    async def set_visibility(self, thread_id: str, visibility: engine.Visibility) -> None:
-        self.calls.append(f"set_visibility {thread_id} {visibility}")
-
     async def list_threads(self, thread_ids) -> list[engine.ThreadSummary]:
         return [_summary(thread_id) for thread_id in thread_ids]
 
@@ -130,14 +118,12 @@ class FakeEngine:
 @pytest.fixture
 def fake(monkeypatch: pytest.MonkeyPatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in ("harnesses", "list_sessions", "get_thread", "set_visibility", "list_threads", "search_threads"):
-        monkeypatch.setattr(engine, name, getattr(fake, name))
+    install_engine(monkeypatch, fake)
     return fake
 
 
 @pytest.fixture
-def client(owner_id: UUID, postgres_pool, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
+def client(owner_id: UUID, pool: ConnectionPool):
     identity = RequestIdentity(owner_id, OWNER_LOGIN, None, has_host_access=True)
     return route_client(threads.router, overrides={get_request_identity: identity})
 
@@ -285,34 +271,9 @@ def test_the_owners_open_socket_hears_of_a_thread_another_worker_registered(owne
         assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["registered-elsewhere"]}
 
 
-def _record_factory_agents(agent_dir: Path, *thread_ids: str) -> None:
-    record = agent_dir / "factory" / "agent-threads"
-    record.parent.mkdir(parents=True, exist_ok=True)
-    record.write_text("".join(f"{thread_id}\n" for thread_id in thread_ids))
-
-
-async def test_a_terminal_session_is_adopted_and_one_in_the_factorys_record_is_not(
-    postgres_pool, owners, fake, scratch_pi_agent_dir
-) -> None:
+async def test_an_unreadable_record_of_created_threads_adopts_nothing(postgres_pool, owners, fake, scratch_pi_agent_dir) -> None:
     _terminal_session(scratch_pi_agent_dir, "terminal")
-    _terminal_session(scratch_pi_agent_dir, "agent")
-    _record_factory_agents(scratch_pi_agent_dir, "agent", "", "agent", "unknown")
-    fake.sessions = [_summary("terminal"), _summary("agent")]
-
-    adopted = await factory_sessions.sweep(postgres_pool)
-
-    assert adopted == 1
-    assert _adopted(postgres_pool) == {"terminal"}
-
-
-@pytest.mark.parametrize("record_path", ["created", "factory agents"])
-async def test_an_unreadable_record_adopts_nothing(postgres_pool, owners, fake, scratch_pi_agent_dir, record_path) -> None:
-    _terminal_session(scratch_pi_agent_dir, "terminal")
-    unreadable = {
-        "created": thread_owners.created_threads_path(),
-        "factory agents": scratch_pi_agent_dir / "factory" / "agent-threads",
-    }[record_path]
-    unreadable.mkdir(parents=True)
+    thread_owners.created_threads_path().mkdir(parents=True)
     fake.sessions = [_summary("terminal")]
 
     adopted = await factory_sessions.sweep(postgres_pool)

@@ -53,8 +53,8 @@ Actions run through its command line tool (`factory_cli.py`), and answers the ba
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryCallError`](factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×5 | ×5 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:31-41` |
-| [`FactoryCliMissing`](factory_client/factory_cli.py.md#interface-FactoryCliMissing) | class | ×5 | ×6 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:27-28` |
+| [`FactoryCallError`](factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×5 | ×5 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:28-38` |
+| [`FactoryCliMissing`](factory_client/factory_cli.py.md#interface-FactoryCliMissing) | class | ×5 | ×6 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:24-25` |
 | [`FactoryTaskRef`](factory_client/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×3 | ×9 | What locates a task's code. | `src/lib/factory_client/factory_task_code.py:22-29` |
 | [`TaskCodeUnavailable`](factory_client/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×3 | ×4 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_client/factory_task_code.py:32-33` |
 | [`WorkspaceConflict`](factory_client/factory_workspaces.py.md#interface-WorkspaceConflict) | class | ×3 | ×7 | The files that conflict with the workspace's target branch, as the browser gets them. | `src/lib/factory_client/factory_workspaces.py:87-91` |
@@ -71,7 +71,6 @@ Actions run through its command line tool (`factory_cli.py`), and answers the ba
 | [`WorkspaceFinding`](factory_client/factory_workspaces.py.md#interface-WorkspaceFinding) | class | ×2 | ×14 | A finding of a workspace's review; `file` is empty when an older factory's line named none. | `src/lib/factory_client/factory_workspaces.py:113-134` |
 | [`WorkspaceLanding`](factory_client/factory_workspaces.py.md#interface-WorkspaceLanding) | class | ×2 | ×3 | The outcome of the workspace's last landing as one flat object; `detail` of a successful one says what stayed on the… | `src/lib/factory_client/factory_workspaces.py:94-110` |
 | [`WorkspaceTargets`](factory_client/generated_models.py.md#interface-WorkspaceTargets) | class | ×2 | ×3 | The branches a workspace can fork from and land on; `current` is the one it takes when none is named. | `src/lib/factory_client/generated_models.py:16-22` |
-| [`factory_home`](factory_client/factory_changes.py.md#interface-factory_home) | function | ×2 | ×3 | The factory's state folder in Pi's agent folder. | `src/lib/factory_client/factory_changes.py:110-112` |
 | [`task_diff`](factory_client/factory_task_code.py.md#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last; a diff over `MAX_PATCH_CHARS` leaves out whole files. | `src/lib/factory_client/factory_task_code.py:183-199` |
 | [`ENDED_STATES`](factory_client/factory_workspaces.py.md#interface-ENDED_STATES) | constant | ×1 | ×1 |  | `src/lib/factory_client/factory_workspaces.py:38` |
 | [`FactoryChanges`](factory_client/factory_changes.py.md#interface-FactoryChanges) | class | ×1 | ×3 | One watch of the factory's state for all listeners, running while there is one. | `src/lib/factory_client/factory_changes.py:265-386` |
@@ -94,15 +93,16 @@ Actions run through its command line tool (`factory_cli.py`), and answers the ba
 | [`WorkspaceBase`](factory_client/generated_models.py.md#interface-WorkspaceBase) | class | ×1 | ×1 | What a workspace of the factory and one shown in the browser have in common. | `src/lib/factory_client/generated_models.py:126-145` |
 | [`WorkspaceTargets`](factory_client/generated_models.py.md#interface-WorkspaceTargets) | re-export | ×1 | ×1 | from src/lib/factory_client/generated_models.py | `src/lib/factory_client/factory_workspaces.py:34` |
 | [`export_task_code`](factory_client/factory_task_code.py.md#interface-export_task_code) | function | ×1 | ×1 | Write the files of the task's head into *destination*, which must not exist yet. | `src/lib/factory_client/factory_task_code.py:202-212` |
-| [`factory_actions`](factory_client/factory_cli.py.md#interface-factory_actions) | function | ×1 | ×1 | Each action by name: its summary, the JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:98-103` |
-| [`factory_call`](factory_client/factory_cli.py.md#interface-factory_call) | function | ×1 | ×1 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:44-52` |
+| [`factory_actions`](factory_client/factory_cli.py.md#interface-factory_actions) | function | ×1 | ×1 | Each action by name: its summary, the JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:95-100` |
+| [`factory_call`](factory_client/factory_cli.py.md#interface-factory_call) | function | ×1 | ×1 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:41-49` |
+| [`factory_home`](factory_client/factory_changes.py.md#interface-factory_home) | function | ×1 | ×2 | The factory's state folder in Pi's agent folder. | `src/lib/factory_client/factory_changes.py:110-112` |
 | [`is_rejecting`](factory_client/factory_workspaces.py.md#interface-is_rejecting) | function | ×1 | ×1 | Whether a finding of *severity* rejects the work; only the lowest does not. | `src/lib/factory_client/factory_workspaces.py:70-72` |
 | [`require_diffable`](factory_client/factory_task_code.py.md#interface-require_diffable) | function | ×1 | ×1 | Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a branch with a commit. | `src/lib/factory_client/factory_task_code.py:109-118` |
-| [`sessions_with_subagents`](factory_client/factory_supervisors.py.md#interface-sessions_with_subagents) | function | ×1 | ×1 | The sessions a scout or explainer works for now, not counting those that work for waves, tasks and plans. | `src/lib/factory_client/factory_supervisors.py:21-24` |
-| [`supervisor_session_ids`](factory_client/factory_supervisors.py.md#interface-supervisor_session_ids) | function | ×1 | ×1 |  | `src/lib/factory_client/factory_supervisors.py:15-18` |
+| [`sessions_with_subagents`](factory_client/factory_supervisors.py.md#interface-sessions_with_subagents) | function | ×1 | ×1 | The sessions a scout or explainer works for now, not counting those that work for waves, tasks and plans. | `src/lib/factory_client/factory_supervisors.py:25-28` |
+| [`supervisor_session_ids`](factory_client/factory_supervisors.py.md#interface-supervisor_session_ids) | function | ×1 | ×1 |  | `src/lib/factory_client/factory_supervisors.py:19-22` |
 | [`task_folder`](factory_client/factory_task_code.py.md#interface-task_folder) | function | ×1 | ×1 | The folder that holds the task's code now: its worktree, or the repository's checkout once it merged. | `src/lib/factory_client/factory_task_code.py:77-84` |
 
-**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:31-41` · class · ×5 files · ×5 uses
+**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:28-38` · class · ×5 files · ×5 uses
 
 ```python
 class FactoryCallError(RuntimeError)
@@ -112,7 +112,7 @@ The factory refused an action or gave no answer.
 
 `detail` is the core's hint, if any: `{"force": true}` when the parameter `force` would allow a refused removal.
 
-**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:27-28` · class · ×5 files · ×6 uses
+**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:24-25` · class · ×5 files · ×6 uses
 
 ```python
 class FactoryCliMissing(RuntimeError)
@@ -235,14 +235,6 @@ class WorkspaceTargets(AnswerModel)
 ```
 
 The branches a workspace can fork from and land on; `current` is the one it takes when none is named.
-
-**`factory_home`** · `src/lib/factory_client/factory_changes.py:110-112` · function · ×2 files · ×3 uses
-
-```python
-def factory_home() -> Path
-```
-
-The factory's state folder in Pi's agent folder.
 
 **`task_diff`** · `src/lib/factory_client/factory_task_code.py:183-199` · function · ×2 files · ×2 uses
 
@@ -394,7 +386,7 @@ def export_task_code(task: FactoryTaskRef, destination: Path) -> None
 
 Write the files of the task's head into *destination*, which must not exist yet.
 
-**`factory_actions`** · `src/lib/factory_client/factory_cli.py:98-103` · function · ×1 files · ×1 uses
+**`factory_actions`** · `src/lib/factory_client/factory_cli.py:95-100` · function · ×1 files · ×1 uses
 
 ```python
 async def factory_actions() -> dict[str, Any]
@@ -402,13 +394,21 @@ async def factory_actions() -> dict[str, Any]
 
 Each action by name: its summary, the JSON schema of its params and whether it changes anything.
 
-**`factory_call`** · `src/lib/factory_client/factory_cli.py:44-52` · function · ×1 files · ×1 uses
+**`factory_call`** · `src/lib/factory_client/factory_cli.py:41-49` · function · ×1 files · ×1 uses
 
 ```python
 async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any
 ```
 
 The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for.
+
+**`factory_home`** · `src/lib/factory_client/factory_changes.py:110-112` · function · ×1 files · ×2 uses
+
+```python
+def factory_home() -> Path
+```
+
+The factory's state folder in Pi's agent folder.
 
 **`is_rejecting`** · `src/lib/factory_client/factory_workspaces.py:70-72` · function · ×1 files · ×1 uses
 
@@ -426,7 +426,7 @@ def require_diffable(task: FactoryTaskRef) -> None
 
 Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a branch with a commit.
 
-**`sessions_with_subagents`** · `src/lib/factory_client/factory_supervisors.py:21-24` · function · ×1 files · ×1 uses
+**`sessions_with_subagents`** · `src/lib/factory_client/factory_supervisors.py:25-28` · function · ×1 files · ×1 uses
 
 ```python
 def sessions_with_subagents() -> set[str]
@@ -434,7 +434,7 @@ def sessions_with_subagents() -> set[str]
 
 The sessions a scout or explainer works for now, not counting those that work for waves, tasks and plans.
 
-**`supervisor_session_ids`** · `src/lib/factory_client/factory_supervisors.py:15-18` · function · ×1 files · ×1 uses
+**`supervisor_session_ids`** · `src/lib/factory_client/factory_supervisors.py:19-22` · function · ×1 files · ×1 uses
 
 ```python
 def supervisor_session_ids() -> set[str]

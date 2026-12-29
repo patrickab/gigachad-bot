@@ -9,6 +9,7 @@ The selected passage of rendered Markdown as the agent reads it: Markdown, with 
 ## Imports
 
 - [`src/frontend/components/content/markdown/selectionToMarkdown.ts`](../markdown/selectionToMarkdown.ts.md)
+- [`src/frontend/components/content/passages/shownText.ts`](shownText.ts.md)
 - [`src/frontend/packages/chat-ui/src/index.ts`](../../../packages/chat-ui/src/index.ts.md)
 
 ## Imported by
@@ -20,23 +21,14 @@ The selected passage of rendered Markdown as the agent reads it: Markdown, with 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`passageText`](#interface-passageText) | function | ×2 | ×2 | The Markdown of `range`, the current selection, null when it reaches out of `container`. | `src/frontend/components/content/passages/passageText.ts:21-31` |
-| [`elementOf`](#interface-elementOf) | constant | ×1 | ×1 |  | `src/frontend/components/content/passages/passageText.ts:5` |
+| [`passageText`](#interface-passageText) | function | ×2 | ×2 | The Markdown of `range`, the current selection, null when it reaches out of `container`. | `src/frontend/components/content/passages/passageText.ts:20-30` |
 
 <a id="interface-passageText"></a>
 
-**`passageText`** · `src/frontend/components/content/passages/passageText.ts:21-31` · function · ×2 files · ×2 uses
+**`passageText`** · `src/frontend/components/content/passages/passageText.ts:20-30` · function · ×2 files · ×2 uses
 
 ```ts
 export function passageText(range: Range, container: HTMLElement): string | null
 ```
 
 The Markdown of `range`, the current selection, null when it reaches out of `container`.
-
-<a id="interface-elementOf"></a>
-
-**`elementOf`** · `src/frontend/components/content/passages/passageText.ts:5` · constant · ×1 files · ×1 uses
-
-```ts
-export const elementOf
-```

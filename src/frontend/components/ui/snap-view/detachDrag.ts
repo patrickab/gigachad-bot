@@ -64,7 +64,7 @@ function springBack(card: HTMLElement | null) {
   if (!card?.style.translate) return
   const pulled = card.style.translate
   card.style.translate = ""
-  card.animate?.([{ translate: pulled }, { translate: "0 0" }], { duration: 160, easing: "cubic-bezier(0.2, 1.3, 0.4, 1)" })
+  card.animate([{ translate: pulled }, { translate: "0 0" }], { duration: 160, easing: "cubic-bezier(0.2, 1.3, 0.4, 1)" })
 }
 
 /**

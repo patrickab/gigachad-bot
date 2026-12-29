@@ -4,33 +4,17 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 import { closeView, dockView, openView, SIDEBAR_DOCK } from "@/components/ui/snap-view/openViews"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
-import type { FindingDetails, FindingHead, FindingSection, FindingsPanel } from "@/lib/client"
+import type { FindingHead, FindingSection, FindingsPanel } from "@/lib/client"
 import { FindingPage } from "../findings/FindingPage"
 import { FindingsOverview } from "../findings/FindingsOverview"
 import { frontThread } from "../frontThread"
+import { details, EXPLANATION, head, REPORTED, SEARCH } from "./findingsFixtures"
 
 const client = vi.hoisted(() => ({ readFindingsPanel: vi.fn(), readFindingDetails: vi.fn(), fetchPiRepositories: vi.fn(async () => [{ name: "shop", path: "/git/shop", worktrees_path: "/git/worktrees/shop" }]) }))
 vi.mock("@/lib/client", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client")>(), ...client }))
 
 const OWN_IDS = ["thread-1"]
 const openFile = vi.fn()
-const REPORTED = "shop/explorations/reported"
-const SEARCH = "shop/explorations/search"
-
-function head(number: string, title: string, fields: Partial<FindingHead> = {}): FindingHead {
-  return {
-    exploration: REPORTED, id: `finding-${number}`, number, category: "bug", impact: "high", title, place: "", gain: null, complexity: null,
-    sightings: 1, isOutdated: false, explanationState: "none", explanation: null, closedReason: "", ...fields,
-  }
-}
-
-function details(finding: FindingHead, fields: Partial<FindingDetails> = {}): FindingDetails {
-  const { exploration, id, number, category, impact, title, gain, complexity, explanationState, isOutdated } = finding
-  return {
-    exploration, id, number, category, impact, title, gain, complexity, explanationState, isOutdated, problem: "", evidence: [], statusReason: "",
-    explanation: null, proposedChange: "", expectedGain: "", addedComplexity: "", session: "", chat: "", task: "", wave: "", plan: "", sightings: [], ...fields,
-  }
-}
 
 const shownSection = (...findings: FindingHead[]): FindingSection => ({ refs: findings.map(({ exploration, id }) => ({ exploration, id })), findings })
 const collapsed = (section: FindingSection): FindingSection => ({ ...section, findings: null })
@@ -52,21 +36,12 @@ function renderView() {
 const isBefore = (first: Element, second: Element) => Boolean(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING)
 
 beforeEach(() => {
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value), removeItem: (key: string) => void stored.delete(key),
-  })
   client.readFindingsPanel.mockReset()
   client.readFindingDetails.mockReset()
   openFile.mockReset()
 })
 
 afterEach(() => { frontThread.set(null) })
-
-const EXPLANATION = {
-  problem: "Two **saves** overwrite each other.", impact: "Anyone with two tabs.", recommended: 1, recommendation: "It needs no lock.",
-  solutions: [{ title: "Lock the row", description: "Take a lock.", effort: "high" as const }, { title: "Compare versions", description: "Refuse an old save.", effort: "small" as const }],
-}
 
 it("asks for a thread while none was in front", () => {
   render(<FindingsOverview isShown shownPath={null} onOpen={vi.fn()} />, { wrapper: UndoDeleteProvider })
@@ -183,7 +158,7 @@ it("ranks an exploration's findings by gain and asks for the exploration picked"
 })
 
 it("lists per category what became of its findings once opened", async () => {
-  client.readFindingsPanel.mockResolvedValue(panelOf({ categories: [{ category: "naming", reported: 9, fixed: 1, dismissed: 6, notReal: 2, open: 0 }] }))
+  client.readFindingsPanel.mockResolvedValue(panelOf({ categories: [{ category: "naming", reported: 9, fixed: 1, dismissed: 6, notReal: 2 }] }))
   renderView()
   fireEvent.click(await screen.findByRole("button", { name: "Track record" }))
   expect(screen.getByRole("row", { name: "naming 9 1 6 2" })).toBeInTheDocument()
@@ -201,7 +176,7 @@ it("reads nothing while it cannot be seen", () => {
 })
 
 it("shows a finding's page with its evidence, which opens in the thread's panel", async () => {
-  client.readFindingDetails.mockResolvedValue([details(head("1", "Lock leaks"), {
+  client.readFindingDetails.mockResolvedValue([details(head("1", "Lock leaks", { sightings: 3 }), {
     problem: "The lock stays.", task: "task-9", plan: "plan-4", evidence: [{ file: "src/lock.ts", line: 12 }, { command: "shop unlock", input: "key 7", output: "still locked" }],
   })])
   frontThread.set({ threadId: "thread-1", repo: "/git/shop", insert: vi.fn(), openFile })
@@ -211,6 +186,7 @@ it("shows a finding's page with its evidence, which opens in the thread's panel"
   expect(screen.getByRole("region", { name: "Input" })).toHaveTextContent("key 7")
   expect(screen.getByRole("region", { name: "Output" })).toHaveTextContent("still locked")
   expect(screen.getByText("plan-4 / task-9")).toBeInTheDocument()
+  expect(screen.getByText(/seen 3 times/)).toBeInTheDocument()
   await vi.waitFor(() => {
     fireEvent.click(screen.getByRole("button", { name: "src/lock.ts:12" }))
     expect(openFile).toHaveBeenLastCalledWith("/git/shop/src/lock.ts", 12)

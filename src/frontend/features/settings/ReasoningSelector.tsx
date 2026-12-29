@@ -13,7 +13,6 @@ interface ReasoningSelectorProps {
   levels: string[] | undefined
   reasoningEffort: string
   onReasoningChange: (v: string) => void
-  placement?: "above" | "below"
 }
 
 function levelLabel(level: string): string {
@@ -42,7 +41,7 @@ export function effectiveReasoningEffort(levels: string[] | undefined, storedEff
   return FALLBACK_LEVELS.find((level) => levels.includes(level)) ?? "none"
 }
 
-export function ReasoningSelector({ levels, reasoningEffort, onReasoningChange, placement = "above" }: ReasoningSelectorProps) {
+export function ReasoningSelector({ levels, reasoningEffort, onReasoningChange }: ReasoningSelectorProps) {
   if (!levels?.length) return null
 
   return <PopoverSelector
@@ -55,7 +54,7 @@ export function ReasoningSelector({ levels, reasoningEffort, onReasoningChange, 
     isSelected={(level) => level === reasoningEffort}
     renderItem={(level) => <><ReasoningGlyph level={level} /><span className="flex-1 truncate capitalize">{levelLabel(level)}</span></>}
     onSelect={onReasoningChange}
-    placement={placement}
+    placement="below"
     panelClassName="w-40"
   />
 }

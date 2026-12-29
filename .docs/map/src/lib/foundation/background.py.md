@@ -1,6 +1,6 @@
 # `src/lib/foundation/background.py`
 
-Periodic background work: how a job repeats, and how all jobs start and stop together.
+Periodic background work: how a job repeats and logs its failures, and how all jobs start and stop together.
 
 ## Directory
 
@@ -11,6 +11,8 @@ Periodic background work: how a job repeats, and how all jobs start and stop tog
 - [`src/backend/machine_samples.py`](../../backend/machine_samples.py.md)
 - [`src/backend/request_records.py`](../../backend/request_records.py.md)
 - [`src/backend/server.py`](../../backend/server.py.md)
+- [`src/backend/sync.py`](../../backend/sync.py.md)
+- [`src/backend/thread_feed.py`](../../backend/thread_feed.py.md)
 - [`src/lib/factory_client/plan_starts.py`](../factory_client/plan_starts.py.md)
 - [`src/lib/machine_sync/claude_accounts.py`](../machine_sync/claude_accounts.py.md)
 - [`src/lib/machine_sync/claude_api_keys.py`](../machine_sync/claude_api_keys.py.md)
@@ -28,7 +30,8 @@ Periodic background work: how a job repeats, and how all jobs start and stop tog
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`repeat`](#interface-repeat) | function | ×3 | ×4 | Run now and *every_seconds* after each run's end, until cancelled. | `src/lib/foundation/background.py:15-30` |
-| [`BackgroundJobs`](#interface-BackgroundJobs) | class | ×1 | ×2 | Coroutines that run until they are stopped together. | `src/lib/foundation/background.py:33-47` |
+| [`BackgroundJobs`](#interface-BackgroundJobs) | class | ×1 | ×2 | Coroutines that run until they are stopped together. | `src/lib/foundation/background.py:51-65` |
+| [`FailureLog`](#interface-FailureLog) | class | ×0 | ×0 | Warns of a subject's failure once, until it changes or a success follows. | `src/lib/foundation/background.py:33-48` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/foundation/background.py:12` |
 
 <a id="interface-repeat"></a>
@@ -47,13 +50,23 @@ A run that fails is logged with *failure_message*; the next one then comes after
 
 <a id="interface-BackgroundJobs"></a>
 
-**`BackgroundJobs`** · `src/lib/foundation/background.py:33-47` · class · ×1 files · ×2 uses
+**`BackgroundJobs`** · `src/lib/foundation/background.py:51-65` · class · ×1 files · ×2 uses
 
 ```python
 class BackgroundJobs
 ```
 
 Coroutines that run until they are stopped together.
+
+<a id="interface-FailureLog"></a>
+
+**`FailureLog`** · `src/lib/foundation/background.py:33-48` · class · ×0 files · ×0 uses
+
+```python
+class FailureLog
+```
+
+Warns of a subject's failure once, until it changes or a success follows.
 
 <a id="interface-log"></a>
 

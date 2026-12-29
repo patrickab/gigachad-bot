@@ -35,13 +35,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`applyToolCallEvent`](#interface-applyToolCallEvent) | function | ×1 | ×1 | Changes the tool calls of `msg` in place; progress or a result of a call it does not hold is dropped. | `src/frontend/lib/client/http/streaming.ts:63-75` |
+| [`applyToolCallEvent`](#interface-applyToolCallEvent) | function | ×1 | ×1 | Changes the tool calls of `msg` in place; progress or a result of a call it does not hold is dropped. | `src/frontend/lib/client/http/streaming.ts:40-59` |
 | [`decodeChatStreamEvent`](#interface-decodeChatStreamEvent) | function | ×1 | ×1 | Null for an event name this app does not know, as a newer backend may send. Throws on malformed JSON. | `src/frontend/lib/client/http/streaming.ts:18-37` |
-| [`settleRunningToolCalls`](#interface-settleRunningToolCalls) | function | ×1 | ×1 | Ends the tool calls of `msg` that still run as failed with `reason`, in place. | `src/frontend/lib/client/http/streaming.ts:78-96` |
+| [`settleRunningToolCalls`](#interface-settleRunningToolCalls) | function | ×1 | ×1 | Ends the tool calls of `msg` that still run as failed with `reason`, in place. | `src/frontend/lib/client/http/streaming.ts:62-80` |
 
 <a id="interface-applyToolCallEvent"></a>
 
-**`applyToolCallEvent`** · `src/frontend/lib/client/http/streaming.ts:63-75` · function · ×1 files · ×1 uses
+**`applyToolCallEvent`** · `src/frontend/lib/client/http/streaming.ts:40-59` · function · ×1 files · ×1 uses
 
 ```ts
 export function applyToolCallEvent(msg: Message, event: ToolCallEvent): void
@@ -61,7 +61,7 @@ Null for an event name this app does not know, as a newer backend may send. Thro
 
 <a id="interface-settleRunningToolCalls"></a>
 
-**`settleRunningToolCalls`** · `src/frontend/lib/client/http/streaming.ts:78-96` · function · ×1 files · ×1 uses
+**`settleRunningToolCalls`** · `src/frontend/lib/client/http/streaming.ts:62-80` · function · ×1 files · ×1 uses
 
 ```ts
 export function settleRunningToolCalls(msg: Message, reason: string): void

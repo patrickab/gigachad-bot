@@ -1,15 +1,14 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
+// Runs the conformance suites on the Pi engine with the fake Pi, leaving no optional part out.
+import { beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { cp, mkdir, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { cp, mkdir, mkdtemp } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
-import type { HarnessId, ModelId, SessionId } from "harness-bridge";
+import type { HarnessId, ModelId } from "harness-bridge";
 import { runConformance, type ConformanceScenarios, type ConformanceSubject } from "harness-bridge/conformance";
 
-import { connectService, stopService } from "../../src/pi/client";
-import { LIFECYCLE_METHODS } from "../../src/pi/wire/operations";
+import { stopService } from "../../src/pi/client";
 import {
   askDialog,
   busyUntilAborted,
@@ -19,7 +18,6 @@ import {
   FAKE_PI_EXTENSION_SCENARIOS,
   FAKE_PI_MODEL,
   failingTurn,
-  fakePiNativeCommand,
   fakePiPrompt,
   holdSteer,
   listServerTools,
@@ -35,40 +33,23 @@ import {
   toolCall,
   writeFileToolCall,
 } from "../support/fakePi";
-import { startQuietService } from "../support/quietService";
-import { connectFakePi } from "../support/piSessions";
+import { connectFakePi, pidsMatching } from "../support/piSessions";
+import { closeIdleProcess, startQuietService, usePi } from "../support/quietService";
 
 const execFileAsync = promisify(execFile);
-const PGREP_NO_MATCH_EXIT_CODE = 1;
 
-let root: string;
-let agentDir: string;
-let stateDir: string;
+const home = usePi();
 let repository: string;
 
 beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-conformance-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  repository = join(root, "repository");
-  await mkdir(agentDir);
+  repository = join(home.root, "repository");
   await createRepository();
-  await startQuietService({ agentDir, stateDir });
 });
-
-afterAll(async () => {
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
-});
-
-function connectEngine() {
-  return connectFakePi({ agentDir, stateDir });
-}
 
 /** Stops the service and starts the next one, quiet as the first: a `connect` would start an ordinary one. */
 async function replaceService(): Promise<void> {
-  await stopService(stateDir);
-  await startQuietService({ agentDir, stateDir });
+  await stopService(home.stateDir);
+  await startQuietService(home);
 }
 
 async function createRepository(): Promise<void> {
@@ -79,24 +60,15 @@ async function createRepository(): Promise<void> {
 }
 
 async function createWorkspace(): Promise<string> {
-  const workspace = await mkdtemp(join(root, "workspace-"));
+  const workspace = await mkdtemp(join(home.root, "workspace-"));
   await cp(repository, workspace, { recursive: true });
   return workspace;
-}
-
-async function closeIdleProcess(session: SessionId): Promise<void> {
-  const service = await connectService({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
-  try {
-    await service.call(LIFECYCLE_METHODS.closeIdleProcess, { id: session });
-  } finally {
-    await service.close();
-  }
 }
 
 // Every optional part is required: a suite silently skips what its subject leaves out.
 const PI_SUBJECT: Required<ConformanceSubject> & { scenarios: Required<ConformanceScenarios> } = {
   name: "pi",
-  connect: connectEngine,
+  connect: () => connectFakePi(home),
   stopEngine: replaceService,
   harness: "pi-bare" as HarnessId,
   model: `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId,
@@ -133,20 +105,12 @@ const PI_SUBJECT: Required<ConformanceSubject> & { scenarios: Required<Conforman
   readsPiExtras: true,
   reportsTurnUsage: true,
   commands: FAKE_PI_COMMANDS,
-  closeIdleProcess,
+  closeIdleProcess: (session) => closeIdleProcess(home, session),
 };
 
 runConformance(PI_SUBJECT);
 
 test("after the service stops, no process of the file is left", async () => {
-  await stopService(stateDir);
-  expect(await processesNaming(root)).toEqual([]);
+  await stopService(home.stateDir);
+  expect(await pidsMatching(home.root)).toEqual([]);
 });
-
-async function processesNaming(directory: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", directory]).catch((error: { code?: number }) => {
-    if (error.code === PGREP_NO_MATCH_EXIT_CODE) return { stdout: "" };
-    throw error;
-  });
-  return stdout.split("\n").filter((line) => line.length > 0);
-}

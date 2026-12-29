@@ -29,9 +29,9 @@ Facts:
 
 ## Imports
 
-- [`packages/memory-store/ts/repo_map/analysis/languages/unit.ts`](../analysis/languages/unit.ts.md)
 - [`packages/memory-store/ts/repo_map/file-reads.ts`](../file-reads.ts.md)
 - [`packages/memory-store/ts/repo_map/git.ts`](../git.ts.md)
+- [`packages/memory-store/ts/repo_map/paths.ts`](../paths.ts.md)
 
 ## Imported by
 

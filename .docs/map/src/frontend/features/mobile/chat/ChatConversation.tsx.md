@@ -43,6 +43,7 @@ Facts:
 - [`src/frontend/features/mobile/drafts.ts`](../drafts.ts.md)
 - [`src/frontend/features/mobile/thread/transcriptParts.tsx`](../thread/transcriptParts.tsx.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
+- [`src/frontend/features/mobile/useFollowBottom.ts`](../useFollowBottom.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../../../hooks/useResource.ts.md)
 - [`src/frontend/lib/answerSegments.ts`](../../../lib/answerSegments.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
@@ -59,11 +60,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatConversation`](#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:143-192` |
+| [`ChatConversation`](#interface-ChatConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/chat/ChatConversation.tsx:123-172` |
 
 <a id="interface-ChatConversation"></a>
 
-**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:143-192` · function · ×1 files · ×1 uses
+**`ChatConversation`** · `src/frontend/features/mobile/chat/ChatConversation.tsx:123-172` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatConversation({ session }: { session: ChatSession })

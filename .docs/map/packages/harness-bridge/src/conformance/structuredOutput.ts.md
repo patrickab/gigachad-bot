@@ -29,11 +29,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerStructuredOutputSuite`](#interface-registerStructuredOutputSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/structuredOutput.ts:23-73` |
+| [`registerStructuredOutputSuite`](#interface-registerStructuredOutputSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/structuredOutput.ts:23-71` |
 
 <a id="interface-registerStructuredOutputSuite"></a>
 
-**`registerStructuredOutputSuite`** · `packages/harness-bridge/src/conformance/structuredOutput.ts:23-73` · function · ×1 files · ×1 uses
+**`registerStructuredOutputSuite`** · `packages/harness-bridge/src/conformance/structuredOutput.ts:23-71` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerStructuredOutputSuite(subject: ConformanceSubject): void

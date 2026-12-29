@@ -149,10 +149,6 @@ describe("ConversationColumn when a new turn arrives", () => {
 })
 
 describe("ConversationColumn with turns not loaded yet", () => {
-  // jsdom has none, and a reveal scrolls to its turn
-  beforeEach(() => { Element.prototype.scrollIntoView = vi.fn() })
-  afterEach(() => { Reflect.deleteProperty(Element.prototype, "scrollIntoView") })
-
   it("asks for them once every loaded turn is mounted, then mounts a page of them", async () => {
     const all = turnsOf(60)
     const onLoadEarlier = vi.fn()
@@ -258,12 +254,6 @@ describe("ConversationColumn edges", () => {
   })
 
   it("resizes the column from strips on the open card's own edges, inside the clip", () => {
-    const stored = new Map<string, string>()
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => stored.get(key) ?? null,
-      setItem: (key: string, value: string) => { stored.set(key, value) },
-      removeItem: (key: string) => { stored.delete(key) },
-    })
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(960)
     vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(2000)
     // jsdom has no pointer capture: the drag's moves and release reach the strip itself
@@ -308,6 +298,7 @@ describe("ConversationColumn turn rail", () => {
 
   it("stops the glide when the reader scrolls", () => {
     vi.useFakeTimers()
+    vi.stubGlobal("matchMedia", () => ({ matches: false }))
     const { container } = render(<Column turns={turnsOf(45)} />)
     const strip = container.querySelector<HTMLElement>("[data-turn-rail] > div")!
     const scroller = container.querySelector<HTMLElement>("[data-chat-column]")!.parentElement!
@@ -353,11 +344,7 @@ describe("ConversationColumn under the find bar", () => {
   const position = () => screen.getByRole("status").textContent
   const openKeys = (container: HTMLElement) => [...container.querySelectorAll("[data-expanded='true']")].map((card) => card.parentElement?.getAttribute("data-turn-key"))
   const withNeedles = (count: number, ...at: number[]) => turnsOf(count).map((turn, index) => (at.includes(index) ? { ...turn, answer: "a big needle and a needle" } : turn))
-  beforeEach(() => {
-    vi.useFakeTimers()
-    Range.prototype.getBoundingClientRect ??= () => new DOMRect()
-    Element.prototype.scrollIntoView ??= () => {}
-  })
+  beforeEach(() => { vi.useFakeTimers() })
 
   it("opens a collapsed turn while its hit is shown, and collapses it again", () => {
     const { container } = render(<><Column turns={withNeedles(5, 1, 3)} /><FindBar /></>)
@@ -399,10 +386,10 @@ describe("ConversationColumn under the find bar", () => {
   })
 
   it("shows the hit of a turn it opens at once, though opened cards ease in", () => {
-    // The browser's own, which jsdom lacks: text inside of anything transparent is not shown
-    Element.prototype.checkVisibility = function (this: Element) {
+    // As the browser's own: text inside of anything transparent is not shown
+    vi.spyOn(Element.prototype, "checkVisibility").mockImplementation(function (this: Element) {
       return getComputedStyle(this).opacity !== "0" && (this.parentElement?.checkVisibility() ?? true)
-    }
+    })
     motionState.isOn = true
     MotionGlobalConfig.skipAnimations = false
     try {
@@ -419,7 +406,6 @@ describe("ConversationColumn under the find bar", () => {
     } finally {
       motionState.isOn = false
       MotionGlobalConfig.skipAnimations = true
-      Reflect.deleteProperty(Element.prototype, "checkVisibility")
     }
   })
 

@@ -1,5 +1,6 @@
+// The diff view of a checkout, from its files and patches to notes and editing; the API, Neovim and the file watch are faked.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, waitFor, within } from "@testing-library/react"
 import { DiffViewer } from "@/features/editor/diff/DiffViewer"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 
@@ -59,23 +60,11 @@ beforeEach(() => {
   neovim.enabled = false
   neovim.setContent.mockReset()
   follow.files = []
-  Object.defineProperty(Range.prototype, "getBoundingClientRect", { configurable: true, value: () => ({ right: 100, bottom: 100 }) })
   api.fetchRootDiffFiles.mockReset().mockResolvedValue({ is_git_repository: true, files: [{ path: "a.txt", status: "modified", stamp: "1", added: 1, removed: 1 }, { path: "dir/b.png", status: "added", stamp: "1", added: null, removed: null }] })
   api.fetchRootFileDiff.mockReset().mockImplementation(async (_root, path) => path === "a.txt" ? { supported: true, status: "modified", patch: PATCH } : { supported: false })
   api.fetchRootDiffContent.mockReset().mockReturnValue(new Promise(() => {}))
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => { stored.set(key, value) },
-    removeItem: (key: string) => { stored.delete(key) },
-  })
 })
-afterEach(() => {
-  cleanup()
-  window.getSelection()?.removeAllRanges()
-  delete (Range.prototype as Partial<Range>).getBoundingClientRect
-  vi.unstubAllGlobals()
-})
+afterEach(() => { window.getSelection()?.removeAllRanges() })
 
 describe("DiffViewer", () => {
   it("does not report pending notes as gone from the diff of an unreadable folder", async () => {
@@ -121,9 +110,11 @@ describe("DiffViewer", () => {
 
   it("does not render the changed-files tree again while patches arrive, and still marks a selected file", async () => {
     const arrive = new Map<string, () => void>()
-    api.fetchRootFileDiff.mockImplementation((_root, path) => new Promise((resolve) => {
+    api.fetchRootFileDiff.mockImplementation((_root, path) => {
+      const { promise, resolve } = Promise.withResolvers<Awaited<ReturnType<typeof api.fetchRootFileDiff>>>()
       arrive.set(path, () => resolve({ supported: true, status: "modified", patch: PATCH.replace("+new", `+new ${path}`) }))
-    }))
+      return promise
+    })
     const view = render(<DiffViewer root="/repo" />)
     await waitFor(() => expect([...arrive.keys()]).toEqual(["a.txt", "dir/b.png"]))
     const sidebar = within(view.getByLabelText("Changed files"))
@@ -208,44 +199,32 @@ describe("DiffViewer", () => {
     expect(sidebar.getByRole("button", { name: /^a\.ts/ })).toBeVisible()
   })
 
-  it("collects line notes and sends them as one review, keeping them when sending fails", async () => {
-    const send = vi.fn<(text: string) => Promise<void>>().mockRejectedValueOnce(new Error("Agent is busy")).mockResolvedValue()
-    const view = render(<DiffViewer root="/repo" review={{ send, canSend: true }} />)
+  it("lists a line note and marks its file", async () => {
+    const view = render(<DiffViewer root="/repo" />)
     await openComment(view)
     fireEvent.change(view.getByRole("textbox", { name: "Note on a.txt line 2" }), { target: { value: "say why" } })
     fireEvent.keyDown(view.getByRole("textbox"), { key: "Enter" })
     expect(view.getByText("say why")).toBeVisible()
     expect(within(view.getByLabelText("Changed files")).getByLabelText("1 notes")).toBeVisible()
-
-    fireEvent.click(view.getByRole("button", { name: "Send review" }))
-    expect(await view.findByRole("alert")).toHaveTextContent("Agent is busy")
-    expect(view.getByText("say why")).toBeVisible()
-
-    fireEvent.click(view.getByRole("button", { name: "Send review" }))
-    await waitFor(() => expect(view.queryByText("say why")).toBeNull())
-    expect(send.mock.lastCall![0]).toContain("`a.txt:2`")
-    expect(send.mock.lastCall![0]).toContain("Selected code:\n```\nnew\n```")
-    expect(send.mock.lastCall![0]).toContain("say why")
-    expect(view.queryByRole("button", { name: "Send review" })).toBeNull()
   })
 
-  it("keeps unsent notes across remounts and shows a note whose line changed above the diff", async () => {
-    const first = render(<DiffViewer root="/repo" review={{ send: vi.fn(), canSend: false }} />)
+  it("keeps notes across remounts and shows a note whose line changed above the diff", async () => {
+    const first = render(<DiffViewer root="/repo" />)
     await openComment(first)
     fireEvent.change(first.getByRole("textbox"), { target: { value: "tighten" } })
     fireEvent.keyDown(first.getByRole("textbox"), { key: "Enter" })
-    expect(first.getByRole("button", { name: "Send review" })).toBeDisabled()
     first.unmount()
 
     api.fetchRootFileDiff.mockResolvedValue({ supported: true, status: "modified", patch: PATCH.replace("+new", "+renewed") })
-    const second = render(<DiffViewer root="/repo" review={{ send: vi.fn(), canSend: true }} />)
+    const second = render(<DiffViewer root="/repo" />)
     expect(await second.findByText("Line 2 changed since this note")).toBeVisible()
     expect(second.getByText("tighten")).toBeVisible()
   })
 
-  it("sends refreshed line numbers rather than the stored anchor number", async () => {
-    const send = vi.fn<(text: string) => Promise<void>>().mockResolvedValue()
-    const view = render(<DiffViewer root="/repo" review={{ send, canSend: true }} />)
+  it("copies refreshed line numbers rather than the stored anchor number", async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue()
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } })
+    const view = render(<DiffViewer root="/repo" />)
     await openComment(view)
     fireEvent.change(view.getByRole("textbox"), { target: { value: "explain this" } })
     fireEvent.keyDown(view.getByRole("textbox"), { key: "Enter" })
@@ -254,9 +233,9 @@ describe("DiffViewer", () => {
     api.fetchRootFileDiff.mockResolvedValue({ supported: true, status: "modified", patch: "@@ -1,2 +1,3 @@\n+inserted\n keep\n-old\n+new" })
     fireEvent.focus(window)
     await within(view.getByLabelText("Diff")).findByText("inserted")
-    fireEvent.click(view.getByRole("button", { name: "Send review" }))
-    await waitFor(() => expect(send).toHaveBeenCalledWith(expect.stringContaining("`a.txt:3`")))
-    expect(send.mock.calls[0]![0]).not.toContain("outdated")
+    fireEvent.click(view.getByRole("button", { name: "Copy review" }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining("`a.txt:3`")))
+    expect(writeText.mock.calls[0]![0]).not.toContain("outdated")
   })
 
   it("comments on selected blocks in ordinary diffs and copies them without clearing drafts", async () => {

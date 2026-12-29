@@ -1,6 +1,7 @@
 // The `request_secret` and `list_secrets` tools: an agent gets a handle or names to use a secret, never its value.
 import type { Json } from "harness-bridge";
 import type { Tool } from "harness-bridge/tools";
+import { errorMessage } from "../json.ts";
 import type { ToolDeps, ToolFactory } from "./deps";
 
 const SECRET_NAME_PATTERN = "^[A-Z_][A-Z0-9_]*$";
@@ -30,7 +31,7 @@ function requestSecretTool(deps: ToolDeps): Tool {
       try {
         answer = await deps.secrets.request(context.session, name, purpose, context.signal);
       } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
+        const reason = errorMessage(error);
         return { text: `Secret requests are not available in this session (only in a gigachad thread): ${reason}`, isError: true };
       }
       if ("declined" in answer) return { text: `The user declined to provide ${name}.`, isError: true };

@@ -2,11 +2,10 @@
 // turns and stands as one row before the next shown turn; opening it brings its turns, or the rows of the folds it covers, back.
 "use client"
 
-import { ChevronRight, FoldVertical } from "lucide-react"
-import { Collapse } from "@/components/ui/Collapse"
+import { FoldVertical } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import type { ThreadContextFold, ThreadItem } from "@/lib/client"
-import { contextTokensLabel, holdInPlace, toolCallChars } from "./PrunedContext"
+import { ContextRow, contextTokensLabel, toolCallChars } from "./PrunedContext"
 
 export interface FoldInfo {
   /** The fold's range: a later fold of the same range replaces the earlier one. */
@@ -21,7 +20,6 @@ export interface FoldInfo {
   firstTurn: number
   lastTurn: number
   freedTokens: number | null
-  freedTokensEstimated: boolean
   /** Characters taken out of the context: the folded items minus what is kept. */
   freedChars: number
   /** Characters the model still gets in their place: the summary and the ledger. */
@@ -74,7 +72,6 @@ export function foldIndex(items: readonly ThreadItem[], turnOfItem: ReadonlyMap<
       // A child with the fold's own range has the fold's id: listing it would make the fold its own parent.
       childIds: (fold.children ?? []).flatMap(register).filter((childId) => childId !== id),
       freedTokens: fold.freedTokens,
-      freedTokensEstimated: fold.freedTokensEstimated === true,
       freedChars: foldedChars - keptChars,
       keptChars,
     })
@@ -145,30 +142,13 @@ export function FoldRow({ fold, open, onToggle }: { fold: FoldInfo; open: boolea
   const tokens = contextTokensLabel(fold.freedTokens, fold.freedChars, fold.keptChars)
   const label = ["Folded", fold.title, turnCount, tokens].filter(Boolean).join(" · ")
   return (
-    <div className="my-2 border-y border-dashed border-divider py-1 text-xs text-ink-muted" data-fold={fold.id}>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={(event) => {
-          holdInPlace(event.currentTarget)
-          onToggle(fold.id)
-        }}
-        className="flex items-center gap-1.5 rounded px-1 py-0.5 text-left hover:text-ink"
-      >
-        <FoldVertical size={12} aria-hidden="true" className="shrink-0" />
-        <ChevronRight size={12} aria-hidden="true" className={open ? "shrink-0 rotate-90 transition-transform" : "shrink-0 transition-transform"} />
-        {label}
-      </button>
-      <Collapse open={open}>
-        <div className="mt-1 pl-5">
-          {fold.summary && <div className="text-ink-muted"><LaTeXMarkdown content={fold.summary} /></div>}
-          {fold.ledger.length > 0 && (
-            <ul className="mt-1 list-disc pl-4 text-ink-muted">
-              {fold.ledger.map((entry, position) => <li key={position}>{entry}</li>)}
-            </ul>
-          )}
-        </div>
-      </Collapse>
-    </div>
+    <ContextRow icon={FoldVertical} label={label} open={open} onToggle={() => onToggle(fold.id)}>
+      {fold.summary && <LaTeXMarkdown content={fold.summary} />}
+      {fold.ledger.length > 0 && (
+        <ul className="mt-1 list-disc pl-4">
+          {fold.ledger.map((entry, position) => <li key={position}>{entry}</li>)}
+        </ul>
+      )}
+    </ContextRow>
   )
 }

@@ -30,11 +30,11 @@ The composer's drawing pad: pen and eraser strokes, confirmed as an uploaded ima
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DrawingCanvas`](#interface-DrawingCanvas) | function | ×0 | ×0 |  | `src/frontend/features/conversation/composer/DrawingCanvas.tsx:47-224` |
+| [`DrawingCanvas`](#interface-DrawingCanvas) | function | ×0 | ×0 |  | `src/frontend/features/conversation/composer/DrawingCanvas.tsx:47-215` |
 
 <a id="interface-DrawingCanvas"></a>
 
-**`DrawingCanvas`** · `src/frontend/features/conversation/composer/DrawingCanvas.tsx:47-224` · function · ×0 files · ×0 uses
+**`DrawingCanvas`** · `src/frontend/features/conversation/composer/DrawingCanvas.tsx:47-215` · function · ×0 files · ×0 uses
 
 ```tsx
 export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: DrawingCanvasProps)

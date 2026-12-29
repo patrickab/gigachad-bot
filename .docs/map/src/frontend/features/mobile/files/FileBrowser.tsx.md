@@ -50,15 +50,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilesHome`](#interface-FilesHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:105-123` |
-| [`FolderScreen`](#interface-FolderScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:140-148` |
-| [`ProjectScreen`](#interface-ProjectScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:179-204` |
+| [`FilesHome`](#interface-FilesHome) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:101-119` |
+| [`FolderScreen`](#interface-FolderScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:136-144` |
+| [`ProjectScreen`](#interface-ProjectScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:175-200` |
 | [`findNode`](#interface-findNode) | function | ×0 | ×0 |  | `src/frontend/features/mobile/files/FileBrowser.tsx:41-47` |
 | [`openFileHref`](#interface-openFileHref) | function | ×0 | ×0 | Where a file opens: a canvas and a diagram in their viewers, a workbench document with its preview and agent, anything… | `src/frontend/features/mobile/files/FileBrowser.tsx:35-39` |
 
 <a id="interface-FilesHome"></a>
 
-**`FilesHome`** · `src/frontend/features/mobile/files/FileBrowser.tsx:105-123` · function · ×1 files · ×1 uses
+**`FilesHome`** · `src/frontend/features/mobile/files/FileBrowser.tsx:101-119` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FilesHome()
@@ -66,7 +66,7 @@ export function FilesHome()
 
 <a id="interface-FolderScreen"></a>
 
-**`FolderScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:140-148` · function · ×1 files · ×1 uses
+**`FolderScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:136-144` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FolderScreen({ path }: { path: string })
@@ -74,7 +74,7 @@ export function FolderScreen({ path }: { path: string })
 
 <a id="interface-ProjectScreen"></a>
 
-**`ProjectScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:179-204` · function · ×1 files · ×1 uses
+**`ProjectScreen`** · `src/frontend/features/mobile/files/FileBrowser.tsx:175-200` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProjectScreen({ slug }: { slug: string })

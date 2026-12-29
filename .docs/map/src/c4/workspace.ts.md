@@ -33,15 +33,14 @@ Facts:
 
 - [`src/c4/ast.ts`](ast.ts.md)
 - [`src/c4/fqn.ts`](fqn.ts.md)
+- [`src/c4/wire.ts`](wire.ts.md)
 
 ## Imported by
 
 - [`src/c4/ops/apply.ts`](ops/apply.ts.md)
 - [`src/c4/ops/context.ts`](ops/context.ts.md)
-- [`src/c4/ops/operation.ts`](ops/operation.ts.md)
 - [`src/c4/ops/plan-delete.ts`](ops/plan-delete.ts.md)
 - [`src/c4/ops/plan-views.ts`](ops/plan-views.ts.md)
-- [`src/c4/ops/text.ts`](ops/text.ts.md)
 - [`src/c4/payload.ts`](payload.ts.md)
 - [`src/c4/server.ts`](server.ts.md)
 
@@ -49,32 +48,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Workspace`](#interface-Workspace) | class | ×6 | ×19 | One parsed workspace; dispose it when done. | `src/c4/workspace.ts:24-158` |
-| [`Sources`](#interface-Sources) | type | ×5 | ×9 |  | `src/c4/workspace.ts:10` |
-| [`WorkspaceError`](#interface-WorkspaceError) | interface | ×1 | ×1 |  | `src/c4/workspace.ts:12-17` |
+| [`Workspace`](#interface-Workspace) | class | ×6 | ×19 | One parsed workspace; dispose it when done. | `src/c4/workspace.ts:16-150` |
 
 <a id="interface-Workspace"></a>
 
-**`Workspace`** · `src/c4/workspace.ts:24-158` · class · ×6 files · ×19 uses
+**`Workspace`** · `src/c4/workspace.ts:16-150` · class · ×6 files · ×19 uses
 
 ```ts
 export class Workspace
 ```
 
 One parsed workspace; dispose it when done.
-
-<a id="interface-Sources"></a>
-
-**`Sources`** · `src/c4/workspace.ts:10` · type · ×5 files · ×9 uses
-
-```ts
-export type Sources
-```
-
-<a id="interface-WorkspaceError"></a>
-
-**`WorkspaceError`** · `src/c4/workspace.ts:12-17` · interface · ×1 files · ×1 uses
-
-```ts
-export interface WorkspaceError
-```

@@ -1,15 +1,19 @@
 // Conformance suite of `pendingMessages` and `pending.updated`. Each listing is awaited as its event before it is read,
 // so the read cannot race the harness's own record of the message.
 import { describe, expect, test } from "bun:test";
-import type { EngineEvent, PendingMessage, SessionId } from "harness-bridge";
+import type { EngineEvent, PendingMessage, SessionId, TurnId } from "harness-bridge";
 
 import {
-  createSubjectSession,
+  completeTurn,
   isAssistantItemAdded,
+  isEndOf,
+  newSubjectSession,
   readEvents,
+  transcriptOf,
   useEngine,
   useHarnessCapabilities,
   type ConformanceSubject,
+  type EventReader,
 } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
@@ -27,12 +31,19 @@ export function registerPendingMessageSuite(subject: ConformanceSubject): void {
     const isQueueTested = () => harnessCapabilities().has("queue");
     const isSteerTested = () => harnessCapabilities().has("steer") && subject.scenarios.holdSteer !== undefined;
 
-    async function newSession(): Promise<SessionId> {
-      return (await createSubjectSession(engine(), subject)).id;
-    }
+    const newSession = () => newSubjectSession(engine(), subject);
 
     function send(session: SessionId, text: string, delivery?: "steer" | "queue") {
       return engine().send(session, { message: [{ type: "text", text }], ...(delivery ? { delivery } : {}) });
+    }
+
+    /** Only the next message sent after the interrupt starts a turn, and the conversation never holds `droppedText`. */
+    async function expectDropped(session: SessionId, events: EventReader, interruptedTurn: TurnId, droppedText: string) {
+      const laterTurn = await completeTurn(engine(), session, "hello");
+      await events.until(isEndOf(laterTurn));
+      const startedTurns = events.seen.flatMap((event) => (event.type === "turn.started" ? [event.turn] : []));
+      expect(startedTurns).toEqual([interruptedTurn, laterTurn]);
+      expect(JSON.stringify(await transcriptOf(engine(), session))).not.toContain(droppedText);
     }
 
     test("an idle session has no pending messages", async () => {
@@ -42,7 +53,7 @@ export function registerPendingMessageSuite(subject: ConformanceSubject): void {
     });
 
     test(
-      "a message queued while a turn runs is listed until its turn starts, and a resume replays the changes",
+      "a message queued while a turn runs is listed until it runs as the next turn, and a resume replays the changes",
       async () => {
         if (!isQueueTested()) return;
         const session = await newSession();
@@ -50,6 +61,7 @@ export function registerPendingMessageSuite(subject: ConformanceSubject): void {
         try {
           const runningTurn = await send(session, subject.scenarios.slowReply());
           const queuedTurn = await send(session, QUEUED_TEXT, "queue");
+          expect(queuedTurn).not.toBe(runningTurn);
 
           const listed = await events.until(isPendingList([pendingOf("queue", QUEUED_TEXT)]));
           expect(await engine().pendingMessages(session)).toEqual(listed.pending);
@@ -58,8 +70,21 @@ export function registerPendingMessageSuite(subject: ConformanceSubject): void {
           expect((await engine().awaitTurn(runningTurn)).status).toBe("completed");
           expect((await engine().awaitTurn(queuedTurn)).status).toBe("completed");
           expect(await engine().pendingMessages(session)).toEqual([]);
+          expect((await engine().getSession(session)).status).toBe("idle");
+
+          await events.until(isEndOf(queuedTurn));
+          const turnEvents = events.seen.flatMap((event) =>
+            event.type === "turn.started" || event.type === "turn.ended" ? [[event.type, event.turn]] : [],
+          );
+          expect(turnEvents).toEqual([
+            ["turn.started", runningTurn],
+            ["turn.ended", runningTurn],
+            ["turn.started", queuedTurn],
+            ["turn.ended", queuedTurn],
+          ]);
 
           const original = events.seen.filter(isPendingEvent);
+          expect(original.map((event) => event.pending.length)).toEqual([1, 0]);
           const before = events.seen[events.seen.indexOf(listed) - 1];
           if (before === undefined) throw new Error("No event came before the listing to resume from");
           const resumed = readEvents(resumingEngine().events({ session }, before.cursor));
@@ -91,7 +116,8 @@ export function registerPendingMessageSuite(subject: ConformanceSubject): void {
           await events.until(isPendingList([]));
           expect(await engine().pendingMessages(session)).toEqual([]);
           expect(await engine().awaitTurn(busyTurn)).toEqual({ status: "interrupted" });
-          await engine().awaitTurn(queuedTurn);
+          expect(await engine().awaitTurn(queuedTurn)).toEqual({ status: "interrupted" });
+          await expectDropped(session, events, busyTurn, QUEUED_TEXT);
         } finally {
           await events.close();
         }
@@ -140,6 +166,7 @@ export function registerPendingMessageSuite(subject: ConformanceSubject): void {
           await events.until(isPendingList([]));
           expect(await engine().pendingMessages(session)).toEqual([]);
           expect(await engine().awaitTurn(turn)).toEqual({ status: "interrupted" });
+          await expectDropped(session, events, turn, STEER_TEXT);
         } finally {
           await events.close();
         }

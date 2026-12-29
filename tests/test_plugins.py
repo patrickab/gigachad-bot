@@ -23,6 +23,7 @@ from lib.foundation.upstream import UpstreamUnavailable
 from lib.host_programs import plugin_service, plugins
 from lib.host_programs.plugin_service import RemotePluginHost
 from lib.host_programs.plugins import PluginFailed, PluginHost, PluginNotFound
+from tests.support.genai_host import AUTHORIZED, genai_host_token_fixture  # noqa: F401
 from tests.support.routes import request_identity, route_client
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
@@ -263,8 +264,8 @@ def test_pages_compile_or_name_the_error(folder):
         plugins.read_page(lab())
 
 
-def _client(project, has_host_access=True):
-    overrides = {get_request_identity: request_identity(has_host_access), project_directory: project}
+def _client(project):
+    overrides = {get_request_identity: request_identity(), project_directory: project}
     return route_client(plugin_routes.router, overrides=overrides)
 
 
@@ -281,23 +282,15 @@ def test_routes(folder, project, monkeypatch):
         failed = client.post("/api/plugins/frog/lab/actions/broken", json={}, headers=headers)
         assert (failed.status_code, "no such run" in failed.json()["detail"]) == (422, True)
         assert client.get("/api/plugins/frog/none/page").status_code == 404
-        assert client.post("/api/plugins/frog/lab/actions/runs", json={}, headers={"Origin": "http://evil"}).status_code == 403
         client.portal.call(plugins.host.close)
 
 
-def test_routes_need_host_access(folder, project):
-    client = _client(project, has_host_access=False)
-    assert client.get("/api/plugins").status_code == 403
-
-
+@pytest.mark.usefixtures("genai_host_token")
 def test_agents_reach_the_plugins_of_their_workspace(folder, project, monkeypatch, tmp_path):
-    token = tmp_path / "token"
-    token.write_text("t")
-    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(token))
     monkeypatch.setattr(tool_server, "get_postgres_pool", lambda: None)
     monkeypatch.setattr(tool_server, "project_states", lambda _pool, slugs: [(slug, {}) for slug in slugs])
     client = route_client(tool_server.router)
-    client.headers["Authorization"] = "Bearer t"
+    client.headers.update(AUTHORIZED)
     with client:
         monkeypatch.setattr(plugins, "host", PluginHost())
         prefix, here = "/api/internal/tools/plugins", {"workspace": str(project)}
@@ -311,7 +304,7 @@ def test_agents_reach_the_plugins_of_their_workspace(folder, project, monkeypatc
         client.portal.call(plugins.host.close)
 
 
-def test_the_live_socket_reports_changes_and_refuses_others(folder, project, monkeypatch):
+def test_the_live_socket_reports_changes(folder, project, monkeypatch):
     monkeypatch.setattr("backend.websocket_origin.is_trusted_origin", lambda origin: origin == "http://testserver")
     path, headers = "/api/plugins/frog/lab/live", {"Origin": "http://testserver"}
     with _client(project) as client:
@@ -319,15 +312,7 @@ def test_the_live_socket_reports_changes_and_refuses_others(folder, project, mon
         with client.websocket_connect(path, headers=headers) as socket:
             client.post("/api/plugins/frog/lab/actions/note", json={"input": {"text": "x"}}, headers=headers)
             assert socket.receive_json() == {"type": "changed"}
-        with pytest.raises(WebSocketDisconnect), client.websocket_connect(path, headers={"Origin": "http://evil"}):
-            pass
         client.portal.call(plugins.host.close)
-    with (
-        _client(project, has_host_access=False) as client,
-        pytest.raises(WebSocketDisconnect),
-        client.websocket_connect(path, headers=headers),
-    ):
-        pass
 
 
 @pytest.fixture

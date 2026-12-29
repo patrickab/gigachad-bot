@@ -111,7 +111,7 @@ describe("api.ts — gzip of JSON bodies", () => {
     const calls: Call[] = []
     vi.stubGlobal("fetch", fetchRecorder(calls))
     const content = "Grüße 🐸 ".repeat(10_000)
-    await api.saveChatHistory("chat.json", [{ role: "user", content }])
+    await api.saveChatHistory("chat.json", [{ role: "user", content }], {})
 
     const { body, headers } = lastCall(calls).init
     expect(new Headers(headers).get("Content-Encoding")).toBe("gzip")
@@ -199,7 +199,7 @@ describe("api.ts — a running agent's session read again", () => {
       return new Response(JSON.stringify({ items: following, complete: true, after: "a1" }), { headers: { "Content-Type": "application/json" } })
     }))
 
-    const { items } = await api.fetchLegacySessionItems("s", undefined, [text("a1"), call("c1"), text("a2")])
+    const { items } = await api.fetchLegacySessionItems("s", [text("a1"), call("c1"), text("a2")])
 
     expect(urls).toEqual([expect.stringContaining("/api/threads/legacy/s/items?after=a1")])
     expect(items).toEqual([text("a1"), ...following])
@@ -209,6 +209,6 @@ describe("api.ts — a running agent's session read again", () => {
     vi.stubGlobal("fetch", vi.fn(async () =>
       new Response(JSON.stringify({ items: [text("b1")], complete: true, after: null }), { headers: { "Content-Type": "application/json" } })))
 
-    expect((await api.fetchLegacySessionItems("s", undefined, [text("a1")])).items).toEqual([text("b1")])
+    expect((await api.fetchLegacySessionItems("s", [text("a1")])).items).toEqual([text("b1")])
   })
 })

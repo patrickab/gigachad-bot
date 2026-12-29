@@ -37,7 +37,7 @@ export function useViewportReframe(ref: RefObject<HTMLElement | null>, { hostSca
 
   useEffect(() => {
     const element = ref.current
-    if (!element || !ready || typeof ResizeObserver === "undefined") return
+    if (!element || !ready) return
     sizeRef.current = { width: element.clientWidth, height: element.clientHeight }
     const observer = new ResizeObserver(() => {
       const { width, height } = sizeRef.current

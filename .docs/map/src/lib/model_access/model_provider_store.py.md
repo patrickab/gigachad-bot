@@ -6,13 +6,15 @@ Consumes:
 - YAML documents in the user's `model/` namespace
 
 Provides:
-- Seeding, validation and one-time migration of old spellings
+- Seeding of the shipped catalog and defaults where no file is stored, and validation of what is loaded and saved
 - Defaults that always hold exactly the current keys, the shipped value where no usable one is stored
 - A strict check whether a document has the form this version saves, which the settings sync applies to another host's model documents
 
 Facts:
+- Loading converts no other spelling: a stored provider row without `provider_id` fails `load` with a `ValueError`
 - Reading defaults does not rewrite a file with other keys, so they stay stored until the user saves, which writes the current keys only
 - The settings sync does not take over a defaults document whose keys differ from this version's
+- Retired default keys are removed from stored documents by the schema step `db/schema/0059_model_default_keys.sql`, not by this module
 
 ## Directory
 
@@ -37,26 +39,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelProviderStore`](#interface-ModelProviderStore) | class | ×4 | ×7 |  | `src/lib/model_access/model_provider_store.py:181-251` |
+| [`ModelProviderStore`](#interface-ModelProviderStore) | class | ×4 | ×7 |  | `src/lib/model_access/model_provider_store.py:135-191` |
 | [`DEFAULT_MODEL_DEFAULTS`](#interface-DEFAULT_MODEL_DEFAULTS) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:29` |
 | [`DEFAULT_PROVIDERS`](#interface-DEFAULT_PROVIDERS) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:23-27` |
 | [`MODEL_DEFAULTS_FILE`](#interface-MODEL_DEFAULTS_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:19` |
 | [`MODEL_PROVIDERS_FILE`](#interface-MODEL_PROVIDERS_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:18` |
 | [`MODEL_TAB_ORDER_FILE`](#interface-MODEL_TAB_ORDER_FILE) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:20` |
-| [`is_valid_document`](#interface-is_valid_document) | function | ×1 | ×1 | Whether *text* is exactly what this version would save as *filename*, with nothing missing or outdated. | `src/lib/model_access/model_provider_store.py:164-178` |
-| [`providers_for_ui`](#interface-providers_for_ui) | function | ×1 | ×1 | *providers* plus OpenAI when `OPENAI_API_KEY` is set, and in a preview the factory's models. | `src/lib/model_access/model_provider_store.py:41-46` |
+| [`is_valid_document`](#interface-is_valid_document) | function | ×1 | ×1 | Whether *text* is exactly what this version would save as *filename*, with nothing missing or outdated. | `src/lib/model_access/model_provider_store.py:118-132` |
+| [`providers_for_ui`](#interface-providers_for_ui) | function | ×1 | ×1 | *providers* plus OpenAI when `OPENAI_API_KEY` is set, and in a preview the factory's models. | `src/lib/model_access/model_provider_store.py:32-37` |
 | [`FACTORY_CONFIG`](#interface-FACTORY_CONFIG) | constant | ×0 | ×0 |  | `src/lib/model_access/model_provider_store.py:17` |
-| [`LEGACY_DEFAULT_KEYS`](#interface-LEGACY_DEFAULT_KEYS) | constant | ×0 | ×0 |  | `src/lib/model_access/model_provider_store.py:35` |
-| [`LEGACY_LABEL`](#interface-LEGACY_LABEL) | constant | ×0 | ×0 |  | `src/lib/model_access/model_provider_store.py:33` |
-| [`LEGACY_PROVIDER_ID_KEY`](#interface-LEGACY_PROVIDER_ID_KEY) | constant | ×0 | ×0 |  | `src/lib/model_access/model_provider_store.py:37` |
-| [`LEGACY_SOURCE`](#interface-LEGACY_SOURCE) | constant | ×0 | ×0 |  | `src/lib/model_access/model_provider_store.py:32` |
 | [`OPENAI_PROVIDER`](#interface-OPENAI_PROVIDER) | constant | ×0 | ×0 |  | `src/lib/model_access/model_provider_store.py:28` |
-| [`PROVIDER_ID_KEY`](#interface-PROVIDER_ID_KEY) | constant | ×0 | ×0 |  | `src/lib/model_access/model_provider_store.py:38` |
-| [`Provider`](#interface-Provider) | class | ×0 | ×0 |  | `src/lib/model_access/model_provider_store.py:127-151` |
+| [`Provider`](#interface-Provider) | class | ×0 | ×0 |  | `src/lib/model_access/model_provider_store.py:81-105` |
 
 <a id="interface-ModelProviderStore"></a>
 
-**`ModelProviderStore`** · `src/lib/model_access/model_provider_store.py:181-251` · class · ×4 files · ×7 uses
+**`ModelProviderStore`** · `src/lib/model_access/model_provider_store.py:135-191` · class · ×4 files · ×7 uses
 
 ```python
 class ModelProviderStore
@@ -104,7 +101,7 @@ MODEL_TAB_ORDER_FILE
 
 <a id="interface-is_valid_document"></a>
 
-**`is_valid_document`** · `src/lib/model_access/model_provider_store.py:164-178` · function · ×1 files · ×1 uses
+**`is_valid_document`** · `src/lib/model_access/model_provider_store.py:118-132` · function · ×1 files · ×1 uses
 
 ```python
 def is_valid_document(filename: str, text: str) -> bool
@@ -114,7 +111,7 @@ Whether *text* is exactly what this version would save as *filename*, with nothi
 
 <a id="interface-providers_for_ui"></a>
 
-**`providers_for_ui`** · `src/lib/model_access/model_provider_store.py:41-46` · function · ×1 files · ×1 uses
+**`providers_for_ui`** · `src/lib/model_access/model_provider_store.py:32-37` · function · ×1 files · ×1 uses
 
 ```python
 def providers_for_ui(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]
@@ -130,38 +127,6 @@ def providers_for_ui(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str
 FACTORY_CONFIG
 ```
 
-<a id="interface-LEGACY_DEFAULT_KEYS"></a>
-
-**`LEGACY_DEFAULT_KEYS`** · `src/lib/model_access/model_provider_store.py:35` · constant · ×0 files · ×0 uses
-
-```python
-LEGACY_DEFAULT_KEYS
-```
-
-<a id="interface-LEGACY_LABEL"></a>
-
-**`LEGACY_LABEL`** · `src/lib/model_access/model_provider_store.py:33` · constant · ×0 files · ×0 uses
-
-```python
-LEGACY_LABEL
-```
-
-<a id="interface-LEGACY_PROVIDER_ID_KEY"></a>
-
-**`LEGACY_PROVIDER_ID_KEY`** · `src/lib/model_access/model_provider_store.py:37` · constant · ×0 files · ×0 uses
-
-```python
-LEGACY_PROVIDER_ID_KEY
-```
-
-<a id="interface-LEGACY_SOURCE"></a>
-
-**`LEGACY_SOURCE`** · `src/lib/model_access/model_provider_store.py:32` · constant · ×0 files · ×0 uses
-
-```python
-LEGACY_SOURCE
-```
-
 <a id="interface-OPENAI_PROVIDER"></a>
 
 **`OPENAI_PROVIDER`** · `src/lib/model_access/model_provider_store.py:28` · constant · ×0 files · ×0 uses
@@ -170,17 +135,9 @@ LEGACY_SOURCE
 OPENAI_PROVIDER
 ```
 
-<a id="interface-PROVIDER_ID_KEY"></a>
-
-**`PROVIDER_ID_KEY`** · `src/lib/model_access/model_provider_store.py:38` · constant · ×0 files · ×0 uses
-
-```python
-PROVIDER_ID_KEY
-```
-
 <a id="interface-Provider"></a>
 
-**`Provider`** · `src/lib/model_access/model_provider_store.py:127-151` · class · ×0 files · ×0 uses
+**`Provider`** · `src/lib/model_access/model_provider_store.py:81-105` · class · ×0 files · ×0 uses
 
 ```python
 class Provider

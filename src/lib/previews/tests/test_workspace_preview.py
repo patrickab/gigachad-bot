@@ -11,8 +11,6 @@ import time
 from typing import Any
 from uuid import uuid4
 
-import psycopg
-from psycopg import sql
 from psycopg.conninfo import make_conninfo
 import pytest
 import yaml
@@ -21,7 +19,14 @@ from lib.foundation.machine_settings import MachineSettings, machine_settings
 from lib.previews import preview_runtime, workspace_preview
 from lib.previews.preview_runtime import PreviewError
 from lib.previews.workspace_preview import WorkspacePreview, forget, select, status
-from tests.support.database import database_url_fixture  # noqa: F401
+from tests.shell import fake_command
+from tests.support.database import (
+    database_exists,
+    database_url_fixture,  # noqa: F401
+    execute_sql,
+    query_rows,
+    throwaway_database,
+)
 from tests.support.processes import file_server, free_ports, requires_proc, still_running
 
 pytestmark = requires_proc
@@ -53,33 +58,21 @@ def _stop_all(root: Path) -> None:
             preview_runtime.stop_preview(directory.name)
 
 
-def _execute(url: str, statement: str, name: str) -> None:
-    with psycopg.connect(url, autocommit=True) as connection:
-        connection.execute(sql.SQL(statement).format(sql.Identifier(name)))
-
-
-def _run(url: str, statement: str) -> None:
-    with psycopg.connect(url) as connection:
-        connection.execute(statement)
-
-
 def _ids(url: str, table: str) -> list[int]:
-    with psycopg.connect(url) as connection:
-        rows = connection.execute(sql.SQL("SELECT id FROM {} ORDER BY id").format(sql.Identifier(table)))
-        return [row_id for (row_id,) in rows]
+    return [row_id for (row_id,) in query_rows(url, f"SELECT id FROM {table} ORDER BY id")]
 
 
 @pytest.fixture
 def source_url(database_url, monkeypatch, previews) -> Iterator[str]:
     """The development database of the test's previews: a row in `item` and one in `file`."""
-    name = f"gigachad_live_source_{uuid4().hex[:12]}"
-    _execute(database_url, "CREATE DATABASE {}", name)
-    url = make_conninfo(database_url, dbname=name)
-    _run(url, "CREATE TABLE item (id int); CREATE TABLE file (id int); INSERT INTO item VALUES (1); INSERT INTO file VALUES (1)")
-    monkeypatch.setenv("GIGACHAD_PREVIEW_DATABASE_URL", url)
-    yield url
-    _stop_all(previews)  # their databases are dropped through this one
-    _execute(database_url, "DROP DATABASE IF EXISTS {} WITH (FORCE)", name)
+    with throwaway_database(database_url, "gigachad_live_source") as url:
+        execute_sql(url, """
+            CREATE TABLE item (id int); CREATE TABLE file (id int);
+            INSERT INTO item VALUES (1); INSERT INTO file VALUES (1)
+        """)
+        monkeypatch.setenv("GIGACHAD_PREVIEW_DATABASE_URL", url)
+        yield url
+        _stop_all(previews)  # their databases are dropped through this one
 
 
 @pytest.fixture
@@ -92,24 +85,24 @@ def workspace_id() -> str:
 def let_copies_finish(tmp_path, monkeypatch) -> Callable[[], None]:
     """Holds every copy in its dump until called."""
     released = tmp_path / "released"
-    executable = tmp_path / "bin" / "pg_dump"
-    executable.parent.mkdir()
-    executable.write_text(
-        f'#!/bin/sh\nwhile [ ! -e {released} ]; do sleep 0.05; done\nexec {shutil.which("pg_dump")} "$@"\n'
-    )
-    executable.chmod(0o755)
-    monkeypatch.setenv("PATH", f"{executable.parent}{os.pathsep}{os.environ['PATH']}")
+    binaries = tmp_path / "bin"
+    binaries.mkdir()
+    script = f'while [ ! -e {released} ]; do sleep 0.05; done\nexec {shutil.which("pg_dump")} "$@"\n'
+    fake_command(binaries, "pg_dump", script)
+    monkeypatch.setenv("PATH", f"{binaries}{os.pathsep}{os.environ['PATH']}")
     return released.touch
 
 
+def _database_name(workspace_id: str) -> str:
+    return f"gigachad_preview_live-{workspace_id}"
+
+
 def _copy_url(source_url: str, workspace_id: str) -> str:
-    return make_conninfo(source_url, dbname=f"gigachad_preview_live-{workspace_id}")
+    return make_conninfo(source_url, dbname=_database_name(workspace_id))
 
 
 def _has_database(server_url: str, workspace_id: str) -> bool:
-    name = f"gigachad_preview_live-{workspace_id}"
-    with psycopg.connect(server_url) as connection:
-        return connection.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone() is not None
+    return database_exists(server_url, _database_name(workspace_id))
 
 
 def _copying_pid(source_url: str, workspace_id: str) -> int:
@@ -312,27 +305,22 @@ def test_forget_frees_ports_and_state_and_may_run_again(tmp_path, previews):
     assert all(preview_runtime._is_bindable(port) for port in state.ports.values())
 
 
-def test_forget_drops_the_previews_database_which_a_stop_keeps(tmp_path, monkeypatch, database_url, set_warm_previews):
+def test_forget_drops_the_previews_database_which_a_stop_keeps(
+    tmp_path, monkeypatch, database_url, set_warm_previews, workspace_id,
+):
     monkeypatch.setenv("GIGACHAD_DATABASE_URL", database_url)
     set_warm_previews(1)
-    # Preview databases are server-wide: a suite running beside this one must not get the same name.
-    workspace_id = f"ws{uuid4().hex[:12]}"
-    name = f"gigachad_preview_live-{workspace_id}"
     section = _section("exec sleep 30", database=True)
-
-    def exists() -> bool:
-        with psycopg.connect(database_url) as connection:
-            return connection.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone() is not None
 
     select(workspace_id, tmp_path / "repo", _workspace(tmp_path, "db", section))
     select(f"{workspace_id}-next", tmp_path / "repo", _workspace(tmp_path, "next", _section("exec sleep 30")))
 
     assert status(workspace_id).state == "stopped"
-    assert exists()
+    assert _has_database(database_url, workspace_id)
 
     forget(workspace_id)
 
-    assert not exists()
+    assert not _has_database(database_url, workspace_id)
 
 
 def test_a_copy_has_the_sources_rows_but_those_of_a_left_out_table_and_a_stop_drops_it_for_a_new_one(
@@ -352,7 +340,7 @@ def test_a_copy_has_the_sources_rows_but_those_of_a_left_out_table_and_a_stop_dr
     assert status(workspace_id).state == "stopped"
     assert not _has_database(source_url, workspace_id)
 
-    _run(source_url, "INSERT INTO item VALUES (2)")
+    execute_sql(source_url, "INSERT INTO item VALUES (2)")
     select(workspace_id, tmp_path / "repo", worktree)
 
     assert _wait_for(workspace_id, "ready").agent_url == first.agent_url
@@ -364,7 +352,7 @@ def test_a_crash_restart_keeps_the_copy_with_the_rows_written_in_the_preview(tmp
     select(workspace_id, tmp_path / "repo", _workspace(tmp_path, "copy", _copy_section()))
     _wait_for(workspace_id, "ready")
     copy_url = _copy_url(source_url, workspace_id)
-    _run(copy_url, "INSERT INTO item VALUES (7)")
+    execute_sql(copy_url, "INSERT INTO item VALUES (7)")
     [pid] = _pids(workspace_id)
 
     os.killpg(pid, signal.SIGKILL)
@@ -452,7 +440,7 @@ def test_a_repeated_selection_keeps_the_running_copy_however_long_it_takes(
     state = _state(workspace_id)
     state.started_at -= 2 * state.ready_timeout_s
     preview_runtime.write_state(state)
-    _run(source_url, "INSERT INTO item VALUES (2)")
+    execute_sql(source_url, "INSERT INTO item VALUES (2)")
 
     assert select(workspace_id, tmp_path / "repo", worktree).state == "starting"
     assert _pids(workspace_id) == [pid]

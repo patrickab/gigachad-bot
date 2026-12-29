@@ -2,10 +2,10 @@
 // It installs nothing itself; the installed marks are left out when they cannot be read in time.
 "use client"
 
-import { useEffect, useState } from "react"
 import { Package } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { Skeleton } from "@/components/ui/Skeleton"
+import { useLoaded } from "@/hooks/useLoaded"
 import { fetchPiPackages } from "@/lib/client"
 import { describeError } from "@/lib/utils"
 import { defineStoreTab, type StoreEntry, type StorePage, type StoreRequest } from "./defineStoreTab"
@@ -84,8 +84,8 @@ async function searchPiPackages({ query, cursor, signal }: StoreRequest): Promis
   }
 }
 
-async function fetchManifest(name: string, signal: AbortSignal): Promise<PiManifest> {
-  const response = await fetch(`${REGISTRY}/${name}/latest`, { signal })
+async function fetchManifest(name: string): Promise<PiManifest> {
+  const response = await fetch(`${REGISTRY}/${name}/latest`)
   if (!response.ok) throw new Error(`npm answered ${response.status} for ${name}`)
   const { pi } = await response.json() as { pi?: PiManifest }
   return pi ?? {}
@@ -104,21 +104,8 @@ function repositoryLabel(url: string): string {
   return /^https?:\/\/(www\.)?github\.com\//.test(url) ? "GitHub" : "Repository"
 }
 
-function useManifest(name: string): { manifest?: PiManifest; error: unknown } {
-  const [answer, setAnswer] = useState<{ name: string; manifest?: PiManifest; error: unknown } | null>(null)
-  useEffect(() => {
-    const controller = new AbortController()
-    fetchManifest(name, controller.signal).then(
-      (manifest) => setAnswer({ name, manifest, error: null }),
-      (error: unknown) => { if (!controller.signal.aborted) setAnswer({ name, error }) },
-    )
-    return () => controller.abort()
-  }, [name])
-  return answer?.name === name ? answer : { error: null }
-}
-
 function PiPackageDetail({ entry }: { entry: PiPackage }) {
-  const { manifest, error } = useManifest(entry.name)
+  const { value: manifest, error } = useLoaded(entry.name, fetchManifest)
   const kinds = manifest && RESOURCE_KINDS.filter((kind) => manifest[kind]?.length)
   const facts = [entry.version, `${compactNumber(entry.monthlyDownloads)} downloads/month`, `updated ${entry.date.slice(0, 10)}`]
   const npmLink = { label: "npm", href: entry.npmUrl }

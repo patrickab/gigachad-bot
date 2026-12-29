@@ -44,7 +44,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`workbenchKindOf`](#interface-workbenchKindOf) | function | ×7 | ×10 |  | `src/frontend/lib/domain/workbench.ts:10-15` |
+| [`workbenchKindOf`](#interface-workbenchKindOf) | function | ×7 | ×9 |  | `src/frontend/lib/domain/workbench.ts:10-15` |
 | [`opensInWorkbench`](#interface-opensInWorkbench) | function | ×4 | ×5 | Takes a storage key or disk path. Notes (`note/&lt;name>`) stay in the document editor. | `src/frontend/lib/domain/workbench.ts:18-20` |
 | [`relocatedProjectPath`](#interface-relocatedProjectPath) | function | ×1 | ×1 | `path`, a file or a workbench folder of project `oldSlug`, as it is named once the project is `newSlug`; any other path… | `src/frontend/lib/domain/workbench.ts:40-45` |
 | [`relocatedWorkbenchPath`](#interface-relocatedWorkbenchPath) | function | ×1 | ×1 | Disk path `path` after project `oldSlug` became `newSlug`, else `path` itself. Only a path below… | `src/frontend/lib/domain/workbench.ts:26-37` |
@@ -52,7 +52,7 @@ Facts:
 
 <a id="interface-workbenchKindOf"></a>
 
-**`workbenchKindOf`** · `src/frontend/lib/domain/workbench.ts:10-15` · function · ×7 files · ×10 uses
+**`workbenchKindOf`** · `src/frontend/lib/domain/workbench.ts:10-15` · function · ×7 files · ×9 uses
 
 ```ts
 export function workbenchKindOf(path: string): WorkbenchKind | null

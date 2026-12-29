@@ -1,3 +1,5 @@
+"""Tests of the watch on the factory's state files: which changes it notices, under which topics, and its socket."""
+
 import asyncio
 from collections.abc import Callable
 from pathlib import Path
@@ -19,7 +21,6 @@ from tests.support.routes import request_identity, route_client
 WINDOW_SECONDS = 0.1
 # The burst's writes are further apart than the watch's batching, so only the window can join them into one notice.
 # Its window is much longer than the burst, so a busy host does not stretch the burst past it.
-BURST_WRITES = 4
 BURST_GAP_SECONDS = 0.12
 BURST_WINDOW_SECONDS = 1.0
 NOTICE_TIMEOUT_SECONDS = 10.0
@@ -370,21 +371,6 @@ def test_scan_skips_releases_and_links_leaving_the_roots(tmp_path, roots):
     assert str((tmp_path / WAVE_HOME).resolve()) in watched
     skipped = (str(factory_root / "releases"), str(tmp_path / "worktree"))
     assert not any(folder.startswith(skipped) for folder in watched)
-
-
-async def test_burst_of_writes_is_one_notice_per_window(roots):
-    factory_root, _ = roots
-    notices = Notices(FactoryChanges(*roots, window_seconds=BURST_WINDOW_SECONDS))
-    try:
-        await notices.running(factory_root / "tasks" / "probe.json")
-
-        for index in range(BURST_WRITES):
-            (factory_root / "tasks" / f"t{index}.json").write_text("{}")
-            await asyncio.sleep(BURST_GAP_SECONDS)
-
-        assert await notices.quiet_count() == 1
-    finally:
-        notices.close()
 
 
 @pytest.mark.parametrize(

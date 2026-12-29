@@ -18,7 +18,7 @@ Facts:
 
 ## Imports
 
-- [`packages/memory-store/ts/repo_map/module-map/module-lines.ts`](module-map/module-lines.ts.md)
+- [`packages/memory-store/ts/plugin-kit.ts`](../plugin-kit.ts.md)
 
 ## Imported by
 

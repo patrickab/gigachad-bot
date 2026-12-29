@@ -5,7 +5,7 @@ Shows threads of a retired agent engine next to the current ones, so every old t
 The app once ran threads on another engine. Some were moved to Pi, the current engine, under a new session id; others are frozen and can only be read. This layer wraps the Pi engine so the rest of the system sees one engine and its own thread ids.
 
 Consumes:
-- A connected Pi engine
+- A connected Pi engine, whose `list` answers every session when given no `limit`
 - The store of moved and frozen threads, which it only reads, except that a rename of a moved thread blanks its stored title
 
 Provides:
@@ -13,7 +13,7 @@ Provides:
 - A plain-words refusal for any attempt to continue, change or delete a frozen thread
 
 Invariants:
-- Pi session ids are translated back to thread ids in summaries, search matches, events, transcripts and dialogs
+- Pi session ids are translated back to thread ids in summaries, search matches, events and dialogs
 - A moved thread is never listed a second time under its Pi session id; its summary keeps Pi's `harnessSessionId`, which is how a caller learns the Pi session id
 - A frozen thread answers reads, its live state reading as empty; every other call rejects `unsupported`, `sessionUsage` included, so it never reports zeros
 - A thread directory that holds a failure is not kept, so the next call reads the store again
@@ -29,7 +29,8 @@ Facts:
 - The directory is cached once read whole, so a later change to the store shows only after a restart of genai-host
 - With the moved threads unreadable every call rejects, because ids cannot be told apart
 - With the frozen threads unreadable, each call on a Pi-native thread costs an extra `getSession` and rereads the store
-- `list` merges and pages the listing itself, so each page costs a whole listing of Pi
+- `list` and a frozen thread's transcript come whole and reject a `cursor`, `skip` or `limit` with `invalid_input`; a Pi thread's transcript passes them to Pi
+- `image` asks Pi alone, so no image of a frozen thread is served from the store
 - A frozen thread answers checkpoints, dialogs and pending messages with an empty list and `sentTurn` with null
 - An event stream subscribes only once iterated; a frozen thread's stream stays silent and open
 - Results of `btw`, `handoff` and `awaitTurn` pass through untranslated
@@ -51,12 +52,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiThreadsEngine`](#interface-PiThreadsEngine) | class | ×1 | ×2 |  | `genai-host/src/engine/piThreads.ts:62-380` |
+| [`PiThreadsEngine`](#interface-PiThreadsEngine) | class | ×1 | ×2 |  | `genai-host/src/engine/piThreads.ts:63-367` |
 | [`PiThreadsOptions`](#interface-PiThreadsOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/piThreads.ts:45` |
 
 <a id="interface-PiThreadsEngine"></a>
 
-**`PiThreadsEngine`** · `genai-host/src/engine/piThreads.ts:62-380` · class · ×1 files · ×2 uses
+**`PiThreadsEngine`** · `genai-host/src/engine/piThreads.ts:63-367` · class · ×1 files · ×2 uses
 
 ```ts
 export class PiThreadsEngine implements Engine

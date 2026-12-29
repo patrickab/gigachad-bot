@@ -60,12 +60,13 @@ The explain pass then hands each due finding to an explainer, an agent told to r
 | [`ExplorePassOptions`](explore/types.ts.md#interface-ExplorePassOptions) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/types.ts:133-140` |
 | [`ExplorePlanOptions`](explore/types.ts.md#interface-ExplorePlanOptions) | type | ×1 | ×1 | Planning starts no scout and writes nothing. | `packages/memory-store/ts/repo_map/explore/types.ts:143` |
 | [`ExploringPassName`](explore/types.ts.md#interface-ExploringPassName) | type | ×1 | ×1 | What `--only` calls the exploring passes. | `packages/memory-store/ts/repo_map/explore/types.ts:146` |
-| [`FINDING_EXAMPLES`](explore/findings.ts.md#interface-FINDING_EXAMPLES) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/findings.ts:129-139` |
-| [`FINDING_RULES`](explore/findings.ts.md#interface-FINDING_RULES) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/findings.ts:49-88` |
-| [`explorationPath`](explore/findings.ts.md#interface-explorationPath) | function | ×1 | ×1 | The memory_store path of the exploration `name`; throws for a name that is no valid path part. | `packages/memory-store/ts/repo_map/explore/findings.ts:233-237` |
-| [`findingProposals`](explore/findings.ts.md#interface-findingProposals) | function | ×1 | ×1 | The findings of a scout's answer as proposals; throws an Error naming the one that breaks a rule beyond the contract. | `packages/memory-store/ts/repo_map/explore/findings.ts:142-150` |
-| [`knownFindingsRules`](explore/findings.ts.md#interface-knownFindingsRules) | function | ×1 | ×1 | What a finder is told about the findings recorded already, which are written into `workDirectory`; no lines when no… | `packages/memory-store/ts/repo_map/explore/findings.ts:156-172` |
-| [`openRunExploration`](explore/findings.ts.md#interface-openRunExploration) | function | ×1 | ×1 | The memory_store path of the run's exploration, which is started when missing and else continued. | `packages/memory-store/ts/repo_map/explore/findings.ts:213-219` |
+| [`FINDING_EXAMPLES`](explore/findings.ts.md#interface-FINDING_EXAMPLES) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/findings.ts:116-125` |
+| [`FINDING_RULES`](explore/findings.ts.md#interface-FINDING_RULES) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/findings.ts:39-75` |
+| [`explorationPath`](explore/findings.ts.md#interface-explorationPath) | function | ×1 | ×1 | The memory_store path of the exploration `name`; throws for a name that is no valid path part. | `packages/memory-store/ts/repo_map/explore/findings.ts:240-244` |
+| [`findingProposals`](explore/findings.ts.md#interface-findingProposals) | function | ×1 | ×1 | The findings of a scout's answer as proposals; throws an Error naming the one that breaks a rule beyond the contract. | `packages/memory-store/ts/repo_map/explore/findings.ts:128-136` |
+| [`isMissingExploration`](explore/findings.ts.md#interface-isMissingExploration) | function | ×1 | ×1 | Whether a call on an exploration failed because there is none: never started, or deleted. | `packages/memory-store/ts/repo_map/explore/findings.ts:235-237` |
+| [`knownFindingsRules`](explore/findings.ts.md#interface-knownFindingsRules) | function | ×1 | ×1 | What a finder is told about the findings recorded already, which are written into `workDirectory`; no lines when no… | `packages/memory-store/ts/repo_map/explore/findings.ts:159-175` |
+| [`openRunExploration`](explore/findings.ts.md#interface-openRunExploration) | function | ×1 | ×1 | The memory_store path of the run's exploration, which is started when missing and else continued. | `packages/memory-store/ts/repo_map/explore/findings.ts:216-222` |
 
 **`EXPLORING_PASSES`** · `packages/memory-store/ts/repo_map/explore/index.ts:8` · constant · ×2 files · ×2 uses
 
@@ -105,19 +106,19 @@ export type ExploringPassName
 
 What `--only` calls the exploring passes.
 
-**`FINDING_EXAMPLES`** · `packages/memory-store/ts/repo_map/explore/findings.ts:129-139` · constant · ×1 files · ×1 uses
+**`FINDING_EXAMPLES`** · `packages/memory-store/ts/repo_map/explore/findings.ts:116-125` · constant · ×1 files · ×1 uses
 
 ```ts
 export const FINDING_EXAMPLES: readonly string[]
 ```
 
-**`FINDING_RULES`** · `packages/memory-store/ts/repo_map/explore/findings.ts:49-88` · constant · ×1 files · ×1 uses
+**`FINDING_RULES`** · `packages/memory-store/ts/repo_map/explore/findings.ts:39-75` · constant · ×1 files · ×1 uses
 
 ```ts
 export const FINDING_RULES: readonly string[]
 ```
 
-**`explorationPath`** · `packages/memory-store/ts/repo_map/explore/findings.ts:233-237` · function · ×1 files · ×1 uses
+**`explorationPath`** · `packages/memory-store/ts/repo_map/explore/findings.ts:240-244` · function · ×1 files · ×1 uses
 
 ```ts
 export function explorationPath(store: ResolvedStore, name: string): string
@@ -125,7 +126,7 @@ export function explorationPath(store: ResolvedStore, name: string): string
 
 The memory_store path of the exploration `name`; throws for a name that is no valid path part.
 
-**`findingProposals`** · `packages/memory-store/ts/repo_map/explore/findings.ts:142-150` · function · ×1 files · ×1 uses
+**`findingProposals`** · `packages/memory-store/ts/repo_map/explore/findings.ts:128-136` · function · ×1 files · ×1 uses
 
 ```ts
 export function findingProposals(findings: CodeFindings["findings"]): FindingProposal[]
@@ -133,7 +134,15 @@ export function findingProposals(findings: CodeFindings["findings"]): FindingPro
 
 The findings of a scout's answer as proposals; throws an Error naming the one that breaks a rule beyond the contract.
 
-**`knownFindingsRules`** · `packages/memory-store/ts/repo_map/explore/findings.ts:156-172` · function · ×1 files · ×1 uses
+**`isMissingExploration`** · `packages/memory-store/ts/repo_map/explore/findings.ts:235-237` · function · ×1 files · ×1 uses
+
+```ts
+export function isMissingExploration(error: unknown): boolean
+```
+
+Whether a call on an exploration failed because there is none: never started, or deleted.
+
+**`knownFindingsRules`** · `packages/memory-store/ts/repo_map/explore/findings.ts:159-175` · function · ×1 files · ×1 uses
 
 ```ts
 export async function knownFindingsRules(store: ResolvedStore, workDirectory: string): Promise<string[]>
@@ -142,7 +151,7 @@ export async function knownFindingsRules(store: ResolvedStore, workDirectory: st
 What a finder is told about the findings recorded already, which are written into `workDirectory`;
 no lines when no exploration of the repository has a finding.
 
-**`openRunExploration`** · `packages/memory-store/ts/repo_map/explore/findings.ts:213-219` · function · ×1 files · ×1 uses
+**`openRunExploration`** · `packages/memory-store/ts/repo_map/explore/findings.ts:216-222` · function · ×1 files · ×1 uses
 
 ```ts
 export async function openRunExploration(store: ResolvedStore, name: string): Promise<string>

@@ -15,6 +15,7 @@ The user's own theme: turns one hue, an accent strength, a tint and two surface 
 
 ## Imported by
 
+- [`src/frontend/components/content/plotTheme.ts`](../../components/content/plotTheme.ts.md)
 - [`src/frontend/features/settings/ThemeSection.tsx`](../../features/settings/ThemeSection.tsx.md)
 - [`src/frontend/lib/settings/userSettings.ts`](../settings/userSettings.ts.md)
 
@@ -30,15 +31,18 @@ The user's own theme: turns one hue, an accent strength, a tint and two surface 
 | [`PASTEL_CHROMA`](#interface-PASTEL_CHROMA) | constant | ×1 | ×4 | Accent strength a hue starts with when there was no accent. | `src/frontend/lib/theme/customTheme.ts:19` |
 | [`PRESETS`](#interface-PRESETS) | constant | ×1 | ×1 |  | `src/frontend/lib/theme/customTheme.ts:30-39` |
 | [`accentFill`](#interface-accentFill) | constant | ×1 | ×5 | The accent's fill at a strength of 0 to 100 percent. | `src/frontend/lib/theme/customTheme.ts:198` |
-| [`inGamut`](#interface-inGamut) | function | ×1 | ×1 | The color with the most chroma up to `chroma` that sRGB can show. | `src/frontend/lib/theme/customTheme.ts:120-124` |
+| [`inGamut`](#interface-inGamut) | function | ×1 | ×1 | The color with the most chroma up to `chroma` that sRGB can show. | `src/frontend/lib/theme/customTheme.ts:123-127` |
+| [`linearToSrgb`](#interface-linearToSrgb) | constant | ×1 | ×1 | The sRGB channel, 0 to 1, of a linear one. | `src/frontend/lib/theme/customTheme.ts:107` |
+| [`luminanceOfLinear`](#interface-luminanceOfLinear) | constant | ×1 | ×1 | Relative luminance as WCAG defines it, of linear channels from 0 to 1. | `src/frontend/lib/theme/customTheme.ts:110` |
+| [`oklabToLinear`](#interface-oklabToLinear) | function | ×1 | ×1 | Linear sRGB, outside 0 to 1 when the screen cannot show the color. | `src/frontend/lib/theme/customTheme.ts:95-104` |
 | [`rememberCustomTheme`](#interface-rememberCustomTheme) | function | ×1 | ×1 | Keeps `theme` in this browser for the next start, null forgets it. | `src/frontend/lib/theme/customTheme.ts:280-283` |
 | [`themeColors`](#interface-themeColors) | function | ×1 | ×3 | The colors `theme` gives one mode. | `src/frontend/lib/theme/customTheme.ts:212-224` |
-| [`toCss`](#interface-toCss) | constant | ×1 | ×13 |  | `src/frontend/lib/theme/customTheme.ts:126` |
+| [`toCss`](#interface-toCss) | constant | ×1 | ×13 |  | `src/frontend/lib/theme/customTheme.ts:129` |
 | [`Accent`](#interface-Accent) | interface | ×0 | ×0 |  | `src/frontend/lib/theme/customTheme.ts:181-188` |
 | [`BASE`](#interface-BASE) | constant | ×0 | ×0 | The values of `packages/chat-ui/src/palette.css` a theme is derived from. | `src/frontend/lib/theme/customTheme.ts:60-79` |
 | [`Oklch`](#interface-Oklch) | type | ×0 | ×0 | Lightness in percent, chroma, hue in degrees. | `src/frontend/lib/theme/customTheme.ts:10` |
 | [`ThemeColors`](#interface-ThemeColors) | interface | ×0 | ×0 |  | `src/frontend/lib/theme/customTheme.ts:190-195` |
-| [`contrast`](#interface-contrast) | function | ×0 | ×0 | WCAG contrast of two colors, 1 to 21. | `src/frontend/lib/theme/customTheme.ts:114-117` |
+| [`contrast`](#interface-contrast) | function | ×0 | ×0 | WCAG contrast of two colors, 1 to 21. | `src/frontend/lib/theme/customTheme.ts:117-120` |
 | [`themeVariables`](#interface-themeVariables) | function | ×0 | ×0 | The CSS variables that show `theme`, for both modes. | `src/frontend/lib/theme/customTheme.ts:227-252` |
 
 <a id="interface-CustomTheme"></a>
@@ -117,13 +121,43 @@ The accent's fill at a strength of 0 to 100 percent.
 
 <a id="interface-inGamut"></a>
 
-**`inGamut`** · `src/frontend/lib/theme/customTheme.ts:120-124` · function · ×1 files · ×1 uses
+**`inGamut`** · `src/frontend/lib/theme/customTheme.ts:123-127` · function · ×1 files · ×1 uses
 
 ```ts
 export function inGamut(lightness: number, chroma: number, hue: number): Oklch
 ```
 
 The color with the most chroma up to `chroma` that sRGB can show.
+
+<a id="interface-linearToSrgb"></a>
+
+**`linearToSrgb`** · `src/frontend/lib/theme/customTheme.ts:107` · constant · ×1 files · ×1 uses
+
+```ts
+export const linearToSrgb
+```
+
+The sRGB channel, 0 to 1, of a linear one.
+
+<a id="interface-luminanceOfLinear"></a>
+
+**`luminanceOfLinear`** · `src/frontend/lib/theme/customTheme.ts:110` · constant · ×1 files · ×1 uses
+
+```ts
+export const luminanceOfLinear
+```
+
+Relative luminance as WCAG defines it, of linear channels from 0 to 1.
+
+<a id="interface-oklabToLinear"></a>
+
+**`oklabToLinear`** · `src/frontend/lib/theme/customTheme.ts:95-104` · function · ×1 files · ×1 uses
+
+```ts
+export function oklabToLinear([lightness, a, b]: Channels): Channels
+```
+
+Linear sRGB, outside 0 to 1 when the screen cannot show the color.
 
 <a id="interface-rememberCustomTheme"></a>
 
@@ -147,7 +181,7 @@ The colors `theme` gives one mode.
 
 <a id="interface-toCss"></a>
 
-**`toCss`** · `src/frontend/lib/theme/customTheme.ts:126` · constant · ×1 files · ×13 uses
+**`toCss`** · `src/frontend/lib/theme/customTheme.ts:129` · constant · ×1 files · ×13 uses
 
 ```ts
 export const toCss
@@ -191,7 +225,7 @@ export interface ThemeColors
 
 <a id="interface-contrast"></a>
 
-**`contrast`** · `src/frontend/lib/theme/customTheme.ts:114-117` · function · ×0 files · ×0 uses
+**`contrast`** · `src/frontend/lib/theme/customTheme.ts:117-120` · function · ×0 files · ×0 uses
 
 ```ts
 export function contrast(one: Oklch, other: Oklch): number

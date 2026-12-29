@@ -1,15 +1,10 @@
-// Small shared UI helpers: class names, key and target checks, error texts and compact readouts.
+// Small shared UI helpers: class names, key and target checks, reduced motion, error texts, compact readouts and base64 data.
 
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))
-}
-
-/** `950`, `12k`, `48.2k`: the token figure of a context readout. */
-export function compactTokens(tokens: number): string {
-  return tokens >= 1000 ? `${(tokens / 1000).toFixed(1).replace(/\.0$/, "")}k` : String(tokens)
 }
 
 /** Classes of a context readout, by tokens whatever the window: bold past 200k, yellow past 400k. */
@@ -38,6 +33,11 @@ export function isEditableTarget(target: EventTarget | null, { includeSelect = f
   return tag === "INPUT" || tag === "TEXTAREA" || (includeSelect && tag === "SELECT") || target.isContentEditable
 }
 
+/** Whether the system asks for reduced motion, read anew on each call. */
+export function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
+}
+
 /** Whether Ctrl or Cmd is held. */
 export function isModKey(event: { ctrlKey: boolean; metaKey: boolean }): boolean {
   return event.ctrlKey || event.metaKey
@@ -56,12 +56,13 @@ export function compactElapsed(thenMs: number, nowMs: number): string {
   return hours < 24 ? `${hours}h` : `${Math.floor(hours / 24)}d`
 }
 
-/** `950`, `11.5k`, `388k`, `1.05M`: three significant digits at most. */
+/** `950`, `11.5k`, `388k`, `1.05M`, `1.23B`: three significant digits at most. */
 export function formatCount(value: number): string {
   const scale = (n: number, unit: string) => `${Number(n.toPrecision(3))}${unit}`
   if (value < 1_000) return String(value)
   if (value < 999_500) return scale(value / 1_000, "k")
-  return scale(value / 1_000_000, "M")
+  if (value < 999_500_000) return scale(value / 1_000_000, "M")
+  return scale(value / 1_000_000_000, "B")
 }
 
 export function toggled<T>(set: ReadonlySet<T>, value: T): Set<T> {
@@ -90,5 +91,13 @@ export function blobToDataUrl(blob: Blob): Promise<string> {
     reader.onload = () => resolve(reader.result as string)
     reader.onerror = () => reject(reader.error ?? new Error("Could not read blob"))
     reader.readAsDataURL(blob)
+  })
+}
+
+/** Files of base64 images that carry no name, named `image-<position>.<subtype>`. */
+export function filesOfBase64Images(images: readonly { data: string; mimeType: string }[]): File[] {
+  return images.map(({ data, mimeType }, index) => {
+    const bytes = Uint8Array.from(atob(data), (character) => character.charCodeAt(0))
+    return new File([bytes], `image-${index + 1}.${mimeType.split("/")[1] ?? "png"}`, { type: mimeType })
   })
 }

@@ -43,7 +43,7 @@ Invariants:
 | [`EXCHANGE_SECONDS`](#interface-EXCHANGE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/machine_sync/settings_sync.py:54` |
 | [`LOOK_SECONDS`](#interface-LOOK_SECONDS) | constant | ×0 | ×0 |  | `src/lib/machine_sync/settings_sync.py:52` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/machine_sync/settings_sync.py:50` |
-| [`sync_forever`](#interface-sync_forever) | function | ×0 | ×0 | Keep the settings in step with the other hosts. Production only: the other hosts are its peers. | `src/lib/machine_sync/settings_sync.py:330-338` |
+| [`sync_forever`](#interface-sync_forever) | function | ×0 | ×0 | Keep the settings in step with the other hosts. Production only: the other hosts are its peers. | `src/lib/machine_sync/settings_sync.py:326-334` |
 | [`take_stock`](#interface-take_stock) | function | ×0 | ×0 | Everything this host holds, removed names included. Dates what changed since the last look. | `src/lib/machine_sync/settings_sync.py:116-181` |
 
 <a id="interface-SettingChange"></a>
@@ -100,7 +100,7 @@ log
 
 <a id="interface-sync_forever"></a>
 
-**`sync_forever`** · `src/lib/machine_sync/settings_sync.py:330-338` · function · ×0 files · ×0 uses
+**`sync_forever`** · `src/lib/machine_sync/settings_sync.py:326-334` · function · ×0 files · ×0 uses
 
 ```python
 async def sync_forever(pool: ConnectionPool) -> None

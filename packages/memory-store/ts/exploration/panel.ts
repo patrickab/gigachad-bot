@@ -46,19 +46,16 @@ export interface FindingDetails extends FindingRef {
   evidence: Evidence[];
   gain: Level | null;
   complexity: Level | null;
-  statusReason: string;
   explanationState: ExplanationState;
   explanation: Explanation | null;
   /** Stored in the old format only, else "", as `expectedGain` and `addedComplexity`. */
   proposedChange: string;
   expectedGain: string;
   addedComplexity: string;
-  session: string;
-  chat: string;
   task: string;
-  wave: string;
   plan: string;
-  sightings: Finding["sightings"];
+  /** 1 = seen once. */
+  sightings: number;
   isOutdated: boolean;
 }
 
@@ -84,7 +81,7 @@ export interface FindingsPanel {
   exploration: string | null;
   explored: FindingSection;
   /** Of all reported findings of the repository, the most reported first. */
-  categories: (Omit<CategoryNumbers, "sightings"> & { category: string })[];
+  categories: (Omit<CategoryNumbers, "sightings" | "open"> & { category: string })[];
   isCleanUpRunning: boolean;
 }
 
@@ -214,7 +211,7 @@ function byCategory(findings: readonly Finding[]): Finding[] {
 
 function orderedCategories(findings: readonly Finding[]): FindingsPanel["categories"] {
   return Object.entries(categoryNumbers(findings))
-    .map(([category, { sightings, ...numbers }]) => ({ category, ...numbers }))
+    .map(([category, { sightings, open, ...numbers }]) => ({ category, ...numbers }))
     .toSorted((left, right) => right.reported - left.reported);
 }
 
@@ -229,6 +226,7 @@ function findingSummary({ exploration, finding }: LogFinding, isOutdated: boolea
     title,
     gain: gain ?? null,
     complexity: complexity ?? null,
+    sightings: finding.sightings.length,
     isOutdated,
     explanationState: explanationState(finding, exploration),
   };
@@ -236,12 +234,11 @@ function findingSummary({ exploration, finding }: LogFinding, isOutdated: boolea
 
 function findingHead(entry: LogFinding, { isOutdated, isExplained }: { isOutdated: boolean; isExplained: boolean }): FindingHead {
   const { finding } = entry;
-  const { evidence, sightings, explanation } = finding;
+  const { evidence, explanation } = finding;
   const firstEvidence = evidence[0];
   return {
     ...findingSummary(entry, isOutdated),
     place: firstEvidence ? evidencePlace(firstEvidence) : "",
-    sightings: sightings.length,
     explanation: isExplained ? explanation : null,
     closedReason: isClosedByExplainer(finding) ? finding.resolution_reason || finding.status_reason : "",
   };
@@ -249,21 +246,16 @@ function findingHead(entry: LogFinding, { isOutdated, isExplained }: { isOutdate
 
 function findingDetails(entry: LogFinding, isOutdated: boolean): FindingDetails {
   const { finding } = entry;
-  const { problem, evidence, explanation, session, chat, task, wave, plan, sightings } = finding;
+  const { problem, evidence, explanation, task, plan } = finding;
   return {
     ...findingSummary(entry, isOutdated),
     problem,
     evidence,
     explanation,
-    statusReason: finding.status_reason,
     proposedChange: finding.proposed_change,
     expectedGain: finding.expected_gain,
     addedComplexity: finding.added_complexity,
-    session,
-    chat,
     task,
-    wave,
     plan,
-    sightings,
   };
 }

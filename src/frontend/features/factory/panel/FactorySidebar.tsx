@@ -202,19 +202,19 @@ interface FactoryBrainstormProps {
   /** Opens a plan's or idea's document, or the page of a wave or task. */
   onOpenItem: (target: DocumentTarget, title: string) => void
   /** The record or node whose page is open, marked here. */
-  selectedId?: string | null
+  selectedId: string | null
   /** A decision to expand and scroll to, once the brainstorm is read; `onRevealed` tells that it was. */
-  revealDecisionId?: string | null
-  onRevealed?: () => void
+  revealDecisionId: string | null
+  onRevealed: () => void
   /** Narrows everything shown to what these sessions own; null: everything. */
-  shownOwnerIds?: ReadonlySet<string> | null
+  shownOwnerIds: ReadonlySet<string> | null
   /** False while mounted but hidden: the fast-lane tasks and the open asks are then not read. */
-  isShown?: boolean
+  isShown: boolean
 }
 
 /** The Decide inbox, then the brainstorm's groups of cards. */
 export function FactoryBrainstorm({
-  repo, brainstorm, scrollerRef, onOpenItem, selectedId = null, revealDecisionId = null, onRevealed, shownOwnerIds = null, isShown = true,
+  repo, brainstorm, scrollerRef, onOpenItem, selectedId, revealDecisionId, onRevealed, shownOwnerIds, isShown,
 }: FactoryBrainstormProps) {
   const openAgentWindow = useAgentWindow()
   const cardRuns = useCardRuns()
@@ -266,7 +266,7 @@ export function FactoryBrainstorm({
     const decisionId = pendingRevealDecisionId.current
     if (decisionId === null) return
     pendingRevealDecisionId.current = null
-    scrollerRef.current?.querySelector(`[data-decision-id="${decisionId}"]`)?.scrollIntoView?.({ block: "nearest" })
+    scrollerRef.current?.querySelector(`[data-decision-id="${decisionId}"]`)?.scrollIntoView({ block: "nearest" })
   })
 
   const isSectionOpen = (section: OverviewSection) => sectionOpenOverrides[section.key] ?? section.isOpenAtFirst
@@ -292,7 +292,7 @@ export function FactoryBrainstorm({
     if (revealDecisionId === null || answer === null) return
     pendingRevealDecisionId.current = revealDecisionId
     // Renders again without the request, and that render scrolls to the row
-    onRevealed?.()
+    onRevealed()
   }, [revealDecisionId, answer, onRevealed])
   const toggleDecision = (decisionId: string) => setExpandedDecisionId((expanded) => (expanded === decisionId ? null : decisionId))
   const openDocument = (target: DocumentTarget) => onOpenItem(target, allCards.find((card) => card.id === target.documentId)?.title ?? "")

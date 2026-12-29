@@ -34,6 +34,7 @@ Facts:
 
 ## Imports
 
+- [`packages/memory-store/ts/repo_map/visualize/client-lib.ts`](../client-lib.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/app.ts`](app.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/data.ts`](data.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/dom.ts`](dom.ts.md)
@@ -48,11 +49,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`mountWiki`](#interface-mountWiki) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/wiki.ts:30-41` |
+| [`mountWiki`](#interface-mountWiki) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/wiki.ts:31-42` |
 
 <a id="interface-mountWiki"></a>
 
-**`mountWiki`** · `packages/memory-store/ts/repo_map/visualize/client/wiki.ts:30-41` · function · ×1 files · ×1 uses
+**`mountWiki`** · `packages/memory-store/ts/repo_map/visualize/client/wiki.ts:31-42` · function · ×1 files · ×1 uses
 
 ```ts
 export function mountWiki(wikiRegion: HTMLElement, explorerApp: ExplorerApp): void

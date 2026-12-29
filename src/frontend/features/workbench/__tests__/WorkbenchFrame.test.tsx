@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
 import { useEffect } from "react"
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { beforeEach, expect, it, vi } from "vitest"
 import { SnapContentLayer, SnapControls, SnapSlot } from "@/components/ui/snap-view/SnapContent"
 import { closeView, floatOwnView, openViews, returnView } from "@/components/ui/snap-view/openViews"
 import { useStore } from "@/hooks/useStore"
@@ -28,7 +28,6 @@ function App({ view = "split", onViewChange = () => {} }: { view?: WorkbenchView
 }
 
 beforeEach(() => { openViews.set([]); mounts.mockClear() })
-afterEach(cleanup)
 
 it("keeps the editor mounted with its unsaved text through window, closing and the way back", () => {
   render(<App />)

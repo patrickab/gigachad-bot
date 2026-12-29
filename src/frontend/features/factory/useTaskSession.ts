@@ -51,7 +51,7 @@ function sessionReader(sessionId: string, show: (session: TaskSessionRead) => vo
   let held: SessionItem[] = []
   return async () => {
     try {
-      const read = await (held.length === 0 ? fetchLegacySessionItems(sessionId) : fetchLegacySessionItems(sessionId, undefined, held))
+      const read = await (held.length === 0 ? fetchLegacySessionItems(sessionId) : fetchLegacySessionItems(sessionId, held))
       held = read.items
       const seen = readMarkOf(read)
       if (!isSameRead(shown, seen)) session = { transcript: { items: read.items, streaming: null, status: "idle", dialog: null }, error: "" }

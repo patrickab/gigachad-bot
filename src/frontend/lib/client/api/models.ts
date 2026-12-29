@@ -57,7 +57,6 @@ export async function savePrompt(slug: string, content: string): Promise<{ slug:
 }
 
 export async function deletePrompt(slug: string): Promise<void> {
-  // keepalive: a deletion committed while the page unloads still reaches the backend
   await dataOf(apiClient.DELETE("/api/prompts/{slug}", { params: { path: { slug } }, keepalive: true }))
 }
 

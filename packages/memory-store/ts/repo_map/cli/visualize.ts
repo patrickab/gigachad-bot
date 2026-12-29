@@ -4,6 +4,7 @@
  */
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
+import { parseArgs } from "node:util";
 import { loadViewerAssets } from "../visualize/assets.ts";
 import { exportViewer } from "../visualize/export.ts";
 import { isValidAllowedHost, startViewer } from "../visualize/server.ts";
@@ -11,7 +12,6 @@ import { resolveRepositoryArgument } from "./repository.ts";
 
 const USAGE =
   "usage: repo-map [<name>|<path>] [--no-open] [--port <n>] [--host <address>] [--allow-host <name>]... [--export <dir>]";
-const VALUE_FLAGS = ["--port", "--host", "--allow-host", "--export"];
 const DEFAULT_PORT = 4321;
 const MIN_PORT = 1024;
 const MAX_PORT = 65535;
@@ -31,40 +31,42 @@ interface VisualizeOptions {
   exportDir: string | null;
 }
 
-function isValidPort(port: number): boolean {
-  return Number.isInteger(port) && port >= MIN_PORT && port <= MAX_PORT;
+function parsePort(value: string | undefined): number {
+  if (value === undefined) return DEFAULT_PORT;
+  const port = Number(value);
+  const isValidPort = /^\d+$/.test(value) && port >= MIN_PORT && port <= MAX_PORT;
+  if (!isValidPort) throw new Error(`--port must be a whole number from ${MIN_PORT} to ${MAX_PORT}, got ${JSON.stringify(value)}`);
+  return port;
 }
 
-/** Null for a usage error. */
-function parseArguments(args: readonly string[]): VisualizeOptions | null {
-  const positionals: string[] = [];
-  let isBrowserOpened = true;
-  let port = DEFAULT_PORT;
-  let host: string | undefined;
-  const allowedHosts: string[] = [];
-  let exportDir: string | null = null;
-  for (let index = 0; index < args.length; index++) {
-    const arg = args[index]!;
-    const isValueFlag = VALUE_FLAGS.includes(arg);
-    const value = isValueFlag ? args[++index] : undefined;
-    // A following flag is no value: `--export --no-open` must not export to a directory named "--no-open"
-    const isValueMissing = value === undefined || value.startsWith("-");
-    if (isValueFlag && isValueMissing) return null;
-    if (arg === "--no-open") isBrowserOpened = false;
-    else if (arg === "--port") {
-      port = /^\d+$/.test(value!) ? Number(value) : Number.NaN;
-      if (!isValidPort(port)) return null;
-    } else if (arg === "--host") host = value!;
-    else if (arg === "--allow-host") {
-      if (!isValidAllowedHost(value!)) return null;
-      allowedHosts.push(value!);
-    } else if (arg === "--export") exportDir = value!;
-    else if (arg.startsWith("-")) return null;
-    else positionals.push(arg);
-  }
-  if (positionals.length > 1) return null;
-  const [repositoryArgument = null] = positionals;
-  return { repositoryArgument, isBrowserOpened, port, host, allowedHosts, exportDir };
+function parseAllowedHost(value: string): string {
+  if (!isValidAllowedHost(value)) throw new Error(`--allow-host must be a host name without scheme or port, got ${JSON.stringify(value)}`);
+  return value;
+}
+
+function parseArguments(args: readonly string[]): VisualizeOptions {
+  // parseArgs would take a lone dash as a repository or a value
+  if (args.includes("-")) throw new Error('unknown argument "-"');
+  const { values, positionals } = parseArgs({
+    args: [...args],
+    options: {
+      "no-open": { type: "boolean", default: false },
+      port: { type: "string" },
+      host: { type: "string" },
+      "allow-host": { type: "string", multiple: true, default: [] },
+      export: { type: "string" },
+    },
+    allowPositionals: true,
+  });
+  if (positionals.length > 1) throw new Error(`expected at most one repository, got ${positionals.length}`);
+  return {
+    repositoryArgument: positionals[0] ?? null,
+    isBrowserOpened: !values["no-open"],
+    port: parsePort(values.port),
+    host: values.host,
+    allowedHosts: values["allow-host"].map(parseAllowedHost),
+    exportDir: values.export ?? null,
+  };
 }
 
 // Without a shell: the URL stays one argument. A failing launch is ignored.
@@ -117,9 +119,11 @@ async function serveUntilStopped(repository: string | null, options: VisualizeOp
 }
 
 export async function run(args: readonly string[]): Promise<number> {
-  const options = parseArguments(args);
-  if (options === null) {
-    process.stderr.write(`${USAGE}\n`);
+  let options: VisualizeOptions;
+  try {
+    options = parseArguments(args);
+  } catch (error) {
+    process.stderr.write(`repo-map: ${(error as Error).message}\n${USAGE}\n`);
     return EXIT_USAGE;
   }
   const { repositoryArgument } = options;

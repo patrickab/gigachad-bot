@@ -2,8 +2,8 @@
 // - The canvas and architecture editors are stubbed: only the bar around them is under test
 import { fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
-import { showingItem, TabContext, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
+import { fakeTabContext } from "@/__tests__/tabFixtures"
+import { showingItem, TabContext, type WorkspaceItem } from "@/contexts/TabContext"
 import { SidebarProvider } from "@/features/navigation/SidebarContext"
 
 const { readShareAccess } = vi.hoisted(() => ({ readShareAccess: vi.fn() }))
@@ -36,16 +36,7 @@ function CanvasTab() {
   />
 }
 
-function tabShowing(item: WorkspaceItem): TabContextValue {
-  const unused = () => {}
-  return {
-    tab: { id: "a", chatId: "chat-a", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, chatProjectSlug: null, ...showingItem(item) },
-    isActive: true,
-    setModeLabel: unused, updateConfig: unused, setWorkspaceItem: unused, hideItem: unused, dropItem: unused, setHistoryFile: unused, setTitle: unused,
-  }
-}
-
-const tabWith = (item: WorkspaceItem) => <SidebarProvider><TabContext.Provider value={tabShowing(item)}><CanvasTab /></TabContext.Provider></SidebarProvider>
+const tabWith = (item: WorkspaceItem) => <SidebarProvider><TabContext.Provider value={fakeTabContext(showingItem(item))}><CanvasTab /></TabContext.Provider></SidebarProvider>
 const storedCanvas = (path: string): WorkspaceItem => ({ kind: "canvas", path, projectSlug: "p" })
 
 describe("sharing a canvas from the top bar", () => {

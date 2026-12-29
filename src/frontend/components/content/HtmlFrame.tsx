@@ -1,14 +1,10 @@
-// Shows an untrusted HTML document in a frame that cannot reach the app, as high as its content or filling its place.
+// Shows an untrusted HTML document in a frame that cannot reach the app, filling its place in a flex column.
 // Its scripts run and it may load scripts, styles and images from https; it cannot fetch, open windows or submit forms.
 "use client"
 
-import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { useEffectEvent, useLayoutEffect, useMemo, useRef } from "react"
 
-export const HTML_FRAME_HEIGHT_MESSAGE = "gigachad:html-frame-height"
 export const HTML_FRAME_ERROR_MESSAGE = "gigachad:html-frame-error"
-
-const DEFAULT_MAX_HEIGHT_PX = 480
-const INITIAL_HEIGHT_PX = 0
 
 // Security boundary: requests from the frame are same-site to the app and would carry its cookies
 const CONTENT_SECURITY_POLICY = [
@@ -16,22 +12,6 @@ const CONTENT_SECURITY_POLICY = [
   "connect-src 'none'",
   "form-action 'none'",
 ].join("; ")
-
-// The app cannot read into the sandboxed frame, so the document reports its own height
-const HEIGHT_REPORTER = `(() => {
-  const root = document.documentElement
-  let reportedHeight = -1
-  const report = () => {
-    const height = Math.ceil(root.getBoundingClientRect().height)
-    if (height === reportedHeight) return
-    reportedHeight = height
-    parent.postMessage({ type: ${JSON.stringify(HTML_FRAME_HEIGHT_MESSAGE)}, height }, "*")
-  }
-  const observer = new ResizeObserver(report)
-  observer.observe(root)
-  document.addEventListener("DOMContentLoaded", () => { if (document.body) observer.observe(document.body); report() })
-  addEventListener("load", report)
-})()`
 
 const ERROR_REPORTER = `(() => {
   const report = (message) => parent.postMessage({ type: ${JSON.stringify(HTML_FRAME_ERROR_MESSAGE)}, message: String(message) }, "*")
@@ -43,7 +23,7 @@ const ERROR_REPORTER = `(() => {
 
 const FRAME_PREAMBLE =
   `<meta http-equiv="Content-Security-Policy" content="${CONTENT_SECURITY_POLICY}">` +
-  `<script>${HEIGHT_REPORTER}</script><script>${ERROR_REPORTER}</script>`
+  `<script>${ERROR_REPORTER}</script>`
 
 const DOCTYPE = /^\s*<!doctype[^>]*>/i
 
@@ -51,29 +31,17 @@ interface HtmlFrameProps {
   html: string
   /** Accessible name of the frame, e.g. the tool's name. */
   title: string
-  /** Height beyond which the document scrolls inside the frame. */
-  maxHeightPx?: number
-  /** Take the height of the flex column it sits in instead of the document's. */
-  isFilling?: boolean
   /** A script run ahead of the document's own, and the handler of every message the frame posts; `reply` posts back into the frame. */
   bridge?: { script: string; onMessage: (data: unknown, reply: (message: unknown) => void) => void }
   /** Called with each uncaught script error; its text comes from the untrusted document. */
   onScriptError?: (message: string) => void
 }
 
-/** The document with the content policy, the reporters and `script` ahead of its own markup. */
+/** The document with the content policy, the error reporter and `script` ahead of its own markup. */
 export function withFramePreamble(html: string, script?: string): string {
   // Anything before the doctype would switch the page to quirks mode
   const doctype = html.match(DOCTYPE)?.[0] ?? ""
   return doctype + FRAME_PREAMBLE + (script ? `<script>${script}</script>` : "") + html.slice(doctype.length)
-}
-
-function readReportedHeight(data: unknown): number | null {
-  if (typeof data !== "object" || data === null) return null
-  const message = data as { type?: unknown; height?: unknown }
-  const isHeightMessage = message.type === HTML_FRAME_HEIGHT_MESSAGE
-  const isValidHeight = typeof message.height === "number" && Number.isFinite(message.height) && message.height >= 0
-  return isHeightMessage && isValidHeight ? (message.height as number) : null
 }
 
 function readScriptError(data: unknown): string | null {
@@ -82,9 +50,8 @@ function readScriptError(data: unknown): string | null {
   return type === HTML_FRAME_ERROR_MESSAGE && typeof message === "string" ? message : null
 }
 
-export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, isFilling = false, bridge, onScriptError }: HtmlFrameProps) {
+export function HtmlFrame({ html, title, bridge, onScriptError }: HtmlFrameProps) {
   const frameRef = useRef<HTMLIFrameElement>(null)
-  const [contentHeightPx, setContentHeightPx] = useState(INITIAL_HEIGHT_PX)
   const bridgeScript = bridge?.script
   const frameDocument = useMemo(() => withFramePreamble(html, bridgeScript), [html, bridgeScript])
 
@@ -97,8 +64,6 @@ export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, is
     const onMessage = (event: MessageEvent) => {
       const isFromThisFrame = event.source !== null && event.source === frameRef.current?.contentWindow
       if (!isFromThisFrame) return
-      const height = readReportedHeight(event.data)
-      if (height !== null) setContentHeightPx(height)
       const scriptError = readScriptError(event.data)
       if (scriptError !== null) scriptFailed(scriptError)
       bridged(event.data)
@@ -115,14 +80,8 @@ export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, is
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
       srcDoc={frameDocument}
-      style={{
-        display: "block",
-        width: "100%",
-        ...(isFilling ? { flex: "1 1 0", minHeight: 0 } : { height: Math.min(contentHeightPx, maxHeightPx) }),
-        border: 0,
-        // A page without a background of its own expects a browser tab's white below its black text
-        background: isFilling ? "white" : "transparent",
-      }}
+      // A page without a background of its own expects a browser tab's white below its black text
+      style={{ display: "block", width: "100%", flex: "1 1 0", minHeight: 0, border: 0, background: "white" }}
     />
   )
 }

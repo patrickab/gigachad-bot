@@ -4,9 +4,9 @@
  */
 import { existsSync, lstatSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { directoriesAbove } from "../analysis/languages/unit.ts";
 import { recordFileRead } from "../file-reads.ts";
 import { ignoredFilesAt, ignoredTrackedFiles, repositoryRoot, trackedFiles, trackedFilesAt } from "../git.ts";
+import { directoriesAbove } from "../paths.ts";
 
 /** The repository's own ignore file, in its root. */
 const IGNORE_FILE_NAME = ".repomapignore";

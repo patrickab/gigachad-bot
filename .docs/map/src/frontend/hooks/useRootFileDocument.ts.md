@@ -56,6 +56,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/editor/FilePanel.tsx`](../features/editor/FilePanel.tsx.md)
+- [`src/frontend/features/editor/FileViewer.tsx`](../features/editor/FileViewer.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](../features/editor/RootFileView.tsx.md)
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../features/editor/TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](../features/editor/canvas/FileCanvasEditor.tsx.md)
@@ -67,19 +68,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useRootFileDocument`](#interface-useRootFileDocument) | function | ×5 | ×5 | Load, edit and save one file the backend serves, and follow the changes others make to it. | `src/frontend/hooks/useRootFileDocument.ts:139-285` |
+| [`useRootFileDocument`](#interface-useRootFileDocument) | function | ×5 | ×5 | Load, edit and save one file the backend serves, and follow the changes others make to it. | `src/frontend/hooks/useRootFileDocument.ts:138-283` |
 | [`FileLoadFailure`](#interface-FileLoadFailure) | type | ×4 | ×5 |  | `src/frontend/hooks/useRootFileDocument.ts:9` |
 | [`TEXT_CODEC`](#interface-TEXT_CODEC) | constant | ×3 | ×3 |  | `src/frontend/hooks/useRootFileDocument.ts:17` |
-| [`isRefusedOverStored`](#interface-isRefusedOverStored) | function | ×3 | ×3 | Whether a write failed because the store holds text it cannot merge with the written one. | `src/frontend/hooks/useRootFileDocument.ts:39-41` |
+| [`isRefusedOverStored`](#interface-isRefusedOverStored) | function | ×3 | ×3 | Whether a write failed because the store holds text it cannot merge with the written one. | `src/frontend/hooks/useRootFileDocument.ts:38-40` |
 | [`DocumentCodec`](#interface-DocumentCodec) | interface | ×2 | ×2 | Stored text to and from the edited value. Pass a module constant, the hook's callbacks depend on it. | `src/frontend/hooks/useRootFileDocument.ts:12-15` |
-| [`loadFailureOf`](#interface-loadFailureOf) | function | ×1 | ×1 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:44-50` |
+| [`loadFailureOf`](#interface-loadFailureOf) | function | ×2 | ×2 | Why a failed read of a file could not load it. | `src/frontend/hooks/useRootFileDocument.ts:43-49` |
 
 <a id="interface-useRootFileDocument"></a>
 
-**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:139-285` · function · ×5 files · ×5 uses
+**`useRootFileDocument`** · `src/frontend/hooks/useRootFileDocument.ts:138-283` · function · ×5 files · ×5 uses
 
 ```ts
-export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, followsRename = false, readBackAfterSave = false, onSaved, onFollowed }: RootFileDocumentOptions<T>)
+export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, followsRename = false, readBackAfterSave = false, onFollowed }: RootFileDocumentOptions<T>)
 ```
 
 Load, edit and save one file the backend serves, and follow the changes others make to it.
@@ -106,7 +107,7 @@ export const TEXT_CODEC: DocumentCodec<string>
 
 <a id="interface-isRefusedOverStored"></a>
 
-**`isRefusedOverStored`** · `src/frontend/hooks/useRootFileDocument.ts:39-41` · function · ×3 files · ×3 uses
+**`isRefusedOverStored`** · `src/frontend/hooks/useRootFileDocument.ts:38-40` · function · ×3 files · ×3 uses
 
 ```ts
 export function isRefusedOverStored(error: unknown): boolean
@@ -126,7 +127,7 @@ Stored text to and from the edited value. Pass a module constant, the hook's cal
 
 <a id="interface-loadFailureOf"></a>
 
-**`loadFailureOf`** · `src/frontend/hooks/useRootFileDocument.ts:44-50` · function · ×1 files · ×1 uses
+**`loadFailureOf`** · `src/frontend/hooks/useRootFileDocument.ts:43-49` · function · ×2 files · ×2 uses
 
 ```ts
 export function loadFailureOf(error: unknown): FileLoadFailure

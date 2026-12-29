@@ -12,15 +12,15 @@ Provides:
 - The wall-time bar, the gate time by kind and step, and the parallelism figures
 
 Invariants:
-- No figure is computed here
+- The only figures computed here are the coders running: the median of the waves' averages and the highest of their peaks
 - A null runtime reads "not recorded"
 
 State:
 - Whether the gate breakdown is open
 
 Facts:
-- For one wave the figures come from the first entry of the parallelism waves; over all waves the headline is the median
-- Coders running, average and peak, are always "not recorded" over all waves
+- The coders figures leave out waves without a value and read "not recorded" when no wave has one
+- The effective parallelism of one wave comes from the first entry of the parallelism waves; over all waves it is the median
 - The gate breakdown button appears only when gates or gate steps exist
 - An unknown runtime part or gate kind shows its raw name
 
@@ -31,6 +31,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/features/factory/panel/InsightCharts.tsx`](InsightCharts.tsx.md)
+- [`src/frontend/features/factory/panel/sortableTable.tsx`](sortableTable.tsx.md)
 - [`src/frontend/lib/domain/factory.ts`](../../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
 
@@ -42,11 +43,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RuntimeViews`](#interface-RuntimeViews) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightRuntime.tsx:36-49` |
+| [`RuntimeViews`](#interface-RuntimeViews) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightRuntime.tsx:37-50` |
 
 <a id="interface-RuntimeViews"></a>
 
-**`RuntimeViews`** · `src/frontend/features/factory/panel/InsightRuntime.tsx:36-49` · function · ×1 files · ×1 uses
+**`RuntimeViews`** · `src/frontend/features/factory/panel/InsightRuntime.tsx:37-50` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RuntimeViews({ runtime, parallelism, isAllWaves }: {

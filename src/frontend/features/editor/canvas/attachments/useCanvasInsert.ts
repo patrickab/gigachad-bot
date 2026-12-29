@@ -1,7 +1,6 @@
 // Everything that puts new content on a canvas: pages, image frames, attachment windows and pasted images.
 "use client"
 
-import { useCallback } from "react"
 import { useEventListener } from "@/hooks/useEventListener"
 import { attachmentTraits } from "@/lib/domain/canvasAttachments"
 import { A4_WIDTH, FALLBACK_ASPECT, canvasEntityId, emptyCanvasDoc, type CanvasAttachment, type CanvasDocument } from "@/lib/domain/canvasDocument"
@@ -26,54 +25,54 @@ interface CanvasInsertOptions {
 }
 
 export function useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, isTabActive, isPasteTarget, beginAction }: CanvasInsertOptions) {
-  const addPage = useCallback(() => {
+  const addPage = () => {
     const doc = liveRef.current.doc
     const pages = doc.frames.filter((f) => f.kind === "page")
     const last = pages[pages.length - 1]
     const newX = last ? last.x + last.width + PAGE_GAP : 0
     commit({ ...doc, frames: [...doc.frames, { id: canvasEntityId(), kind: "page", x: newX, y: last?.y ?? 0, width: A4_WIDTH }] })
-  }, [liveRef, commit])
+  }
 
-  const addImageFrameAt = useCallback((path: string, x: number, y: number) => {
+  const addImageFrameAt = (path: string, x: number, y: number) => {
     const doc = liveRef.current.doc
     commit({ ...doc, frames: [...doc.frames, { id: canvasEntityId(), kind: "image", x, y, width: DEFAULT_IMAGE_WIDTH, path }] })
-  }, [liveRef, commit])
+  }
 
-  const addImage = useCallback((path: string) => {
+  const addImage = (path: string) => {
     const { cx, cy } = pointAtCenter(DEFAULT_IMAGE_WIDTH, FALLBACK_ASPECT)
     addImageFrameAt(path, cx, cy)
-  }, [pointAtCenter, addImageFrameAt])
+  }
 
   /** A window of its kind's default size, centered in the view. */
-  const insertAttachment = useCallback((fields: NewAttachment) => {
+  const insertAttachment = (fields: NewAttachment) => {
     const doc = liveRef.current.doc
     const size = attachmentTraits[fields.kind].defaultSize
     const { cx, cy } = pointAtCenter(size.width, "height" in size ? size.height / size.width : size.aspect)
     const attachment: CanvasAttachment = { id: canvasEntityId(), ...fields, ...("height" in size && { height: size.height }), x: cx, y: cy, width: size.width }
     commit({ ...doc, attachments: [...doc.attachments, attachment] })
-  }, [liveRef, commit, pointAtCenter])
+  }
 
   /** Inserts a file's window unless the canvas already holds that file. */
-  const insertFileOnce = useCallback((fields: NewAttachment & { path: string }) => {
+  const insertFileOnce = (fields: NewAttachment & { path: string }) => {
     if (liveRef.current.doc.attachments.some((a) => a.path === fields.path)) return
     insertAttachment(fields)
-  }, [liveRef, insertAttachment])
+  }
 
-  const addPdf = useCallback((path: string) => insertFileOnce({ kind: "pdf", path }), [insertFileOnce])
+  const addPdf = (path: string) => insertFileOnce({ kind: "pdf", path })
 
-  const addNewCanvas = useCallback(() => insertAttachment({ kind: "canvas", canvas: emptyCanvasDoc() }), [insertAttachment])
+  const addNewCanvas = () => insertAttachment({ kind: "canvas", canvas: emptyCanvasDoc() })
 
-  const addCanvasFile = useCallback((path: string) => insertFileOnce({ kind: "canvas", path }), [insertFileOnce])
+  const addCanvasFile = (path: string) => insertFileOnce({ kind: "canvas", path })
 
   // Several windows on a project's one architecture are intended: each browses its own part
-  const addArchitecture = useCallback(() => {
+  const addArchitecture = () => {
     if (!slug) return
     insertAttachment({ kind: "architecture-graph", path: `graph/${slug}/` })
-  }, [insertAttachment, slug])
+  }
 
-  const addDocument = useCallback((path: string) => insertFileOnce({ kind: "document", path }), [insertFileOnce])
+  const addDocument = (path: string) => insertFileOnce({ kind: "document", path })
 
-  const uploadPastedImage = useCallback(async (blob: Blob, mime: string, x: number, y: number) => {
+  const uploadPastedImage = async (blob: Blob, mime: string, x: number, y: number) => {
     if (!slug) return
     const name = `pasted-${Date.now()}.${mime.split("/")[1] || "png"}`
     const report = beginAction("canvas")
@@ -84,7 +83,7 @@ export function useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, i
     } catch (cause) {
       report.failed("Could not store the pasted image", cause)
     }
-  }, [slug, addImageFrameAt, beginAction])
+  }
 
   useEventListener("window", "paste", (e) => {
     if (e.defaultPrevented) return // another field, such as the chat composer, already took it

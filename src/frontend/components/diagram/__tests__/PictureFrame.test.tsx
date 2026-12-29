@@ -18,10 +18,14 @@ function drawn(bounds: typeof SMALL) {
 const scrollsPage = (frame: HTMLElement, init: WheelEventInit) => fireEvent.wheel(frame, { deltaY: 40, ...init })
 
 beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({ matches: false }))
   vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(FRAME_WIDTH)
   vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockImplementation(function (this: HTMLElement) { return parseInt(this.style.height) || 0 })
 })
-afterEach(() => { vi.restoreAllMocks() })
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 describe("PictureFrame", () => {
   it("shows a small picture at its natural size", () => {

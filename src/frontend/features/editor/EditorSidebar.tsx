@@ -6,6 +6,7 @@ import { Check, X } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { AssistantChat, SendStopButton, useAssistantChat, useOneShotStream } from "@/components/content/AssistantChat"
 import { ErrorText } from "@/components/ui/ErrorText"
+import { IconButton } from "@/components/ui/IconButton"
 import { SidePanel } from "@/components/ui/SidePanel"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 
@@ -93,9 +94,12 @@ export function InlineEditPanel({ selectedText, model, onApply, onClose }: Inlin
           className="p-1 text-ink-subtle hover:text-ink shrink-0"
           iconClassName="h-3 w-3"
         />
-        <button aria-label="Close assistant" onClick={() => { abort(); onClose() }} className="p-1 text-ink-subtle hover:text-ink shrink-0">
-          <X className="h-3 w-3" />
-        </button>
+        <IconButton
+          icon={X}
+          label="Close assistant"
+          onClick={() => { abort(); onClose() }}
+          className="h-auto w-auto rounded-none p-1 transition-none hover:bg-transparent [&>svg]:h-3 [&>svg]:w-3"
+        />
       </div>
       {response && !isStreaming && !error && (
         <div className="flex items-center justify-end gap-3 px-3 py-1 border-t border-divider/50">

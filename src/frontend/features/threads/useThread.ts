@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useSyncExternalStore } from "react"
 import { useLoaded } from "@/hooks/useLoaded"
 import {
-  ApiError, answerThreadDialog, archiveThread, forkListedThread, interruptThread, pinThread, putThreadModel,
+  ApiError, answerThreadDialog, forkListedThread, interruptThread, putThreadModel,
   fetchThreadConfiguration, removeThreadTurn, runThreadCommand, sendToThread, steerThreadMessage, takeBackThreadMessage, liveThread, type LiveThread, type LiveThreadState,
   type Capability, type CheckpointId, type Json, type ModelRef, type OutgoingImage, type RemoveTurnOptions, type SendMode, type ThreadSummary,
   type PendingMessage, type TakenBackMessage, type ThreadId, type TurnId,
@@ -27,8 +27,6 @@ export interface ThreadActions {
   setModel: (model: ModelRef) => Promise<void>
   command: (name: string, args: string) => Promise<void>
   answerDialog: (dialogId: string, answer: Json) => Promise<void>
-  pin: (pinned: boolean) => Promise<void>
-  archive: (archived: boolean) => Promise<void>
   /** A new thread holding the transcript up to the checkpoint. */
   fork: (checkpointId: CheckpointId) => Promise<ThreadSummary>
   /** Remove `turn` and every later turn; answers them, oldest first. The thread is up to date once it resolves. */
@@ -75,12 +73,10 @@ function threadActions(threadId: string, live: LiveThread): ThreadActions {
     setModel: (model) => putThreadModel(threadId, model),
     command: (name, args) => runThreadCommand(threadId, name, args),
     answerDialog: (dialogId, answer) => answerThreadDialog(threadId, dialogId, answer),
-    pin: (pinned) => pinThread(threadId, pinned),
-    archive: (archived) => archiveThread(threadId, archived),
     fork: (checkpointId) => forkListedThread(threadId, checkpointId),
     removeTurn: async (turn, opts = {}) => {
       const droppedTurns = await removeThreadTurn(threadId, turn, opts)
-      if (!opts.dryRun) await live.reread() // the engine announces no removed items
+      await live.reread() // the engine announces no removed items
       return droppedTurns
     },
   }
@@ -123,21 +119,4 @@ export function useThreadCapabilities(threadId: string): ReadonlySet<Capability>
     const harness = harnesses.find(({ id }) => id === harnessId)
     return harness ? new Set(harness.capabilities as Capability[]) : NO_CAPABILITIES
   }, [harnesses, harnessId])
-}
-
-const wholeState = (state: LiveThreadState) => state
-
-/** Hold `threadId` live while mounted; re-renders on every change of the thread. `summary` is null until first read. */
-export function useThread(threadId: string) {
-  const state = useThreadSelector(threadId, wholeState)
-  const actions = useThreadActions(threadId)
-  return {
-    summary: state.summary,
-    transcript: state.thread.transcript,
-    contextUsage: state.thread.contextUsage,
-    isLoaded: state.isLoaded,
-    connection: state.connection,
-    error: state.error,
-    actions,
-  }
 }

@@ -38,6 +38,7 @@ Facts:
 
 - [`packages/memory-store/ts/repo_map/module-map/module-lines.ts`](../module-map/module-lines.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](read.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/render.ts`](render.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/status.ts`](status.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/types.ts`](types.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/versions.ts`](versions.ts.md)
@@ -48,18 +49,19 @@ Facts:
 ## Imported by
 
 - [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
+- [`packages/memory-store/ts/repo_map/module-map/test-support.ts`](../module-map/test-support.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`writeNote`](#interface-writeNote) | function | ×2 | ×1 | Store one new version of the note of `write.path` and answer its entry; throws when the note is refused. | `packages/memory-store/ts/repo_map/notes/write.ts:17-22` |
-| [`confirmNotes`](#interface-confirmNotes) | function | ×1 | ×0 | Confirm for the content now the note a read of this checkout shows for each path, and answer the entries sorted by… | `packages/memory-store/ts/repo_map/notes/write.ts:47-70` |
-| [`writeNotes`](#interface-writeNotes) | function | ×1 | ×0 | Store one new version per accepted note and answer one result per note, in the given order; a refused note blocks no… | `packages/memory-store/ts/repo_map/notes/write.ts:25-44` |
+| [`writeNote`](#interface-writeNote) | function | ×3 | ×2 | Store one new version of the note of `write.path` and answer its entry; throws when the note is refused. | `packages/memory-store/ts/repo_map/notes/write.ts:16-21` |
+| [`confirmNotes`](#interface-confirmNotes) | function | ×1 | ×0 | Confirm for the content now the note a read of this checkout shows for each path, and answer the entries sorted by… | `packages/memory-store/ts/repo_map/notes/write.ts:46-69` |
+| [`writeNotes`](#interface-writeNotes) | function | ×1 | ×0 | Store one new version per accepted note and answer one result per note, in the given order; a refused note blocks no… | `packages/memory-store/ts/repo_map/notes/write.ts:24-43` |
 
 <a id="interface-writeNote"></a>
 
-**`writeNote`** · `packages/memory-store/ts/repo_map/notes/write.ts:17-22` · function · ×2 files · ×1 uses
+**`writeNote`** · `packages/memory-store/ts/repo_map/notes/write.ts:16-21` · function · ×3 files · ×2 uses
 
 ```ts
 export async function writeNote(write: NoteWrite): Promise<FileEntry>
@@ -69,7 +71,7 @@ Store one new version of the note of `write.path` and answer its entry; throws w
 
 <a id="interface-confirmNotes"></a>
 
-**`confirmNotes`** · `packages/memory-store/ts/repo_map/notes/write.ts:47-70` · function · ×1 files · ×0 uses
+**`confirmNotes`** · `packages/memory-store/ts/repo_map/notes/write.ts:46-69` · function · ×1 files · ×0 uses
 
 ```ts
 export async function confirmNotes(confirm: NotesConfirm): Promise<FileEntry[]>
@@ -79,7 +81,7 @@ Confirm for the content now the note a read of this checkout shows for each path
 
 <a id="interface-writeNotes"></a>
 
-**`writeNotes`** · `packages/memory-store/ts/repo_map/notes/write.ts:25-44` · function · ×1 files · ×0 uses
+**`writeNotes`** · `packages/memory-store/ts/repo_map/notes/write.ts:24-43` · function · ×1 files · ×0 uses
 
 ```ts
 export async function writeNotes(write: NotesWrite): Promise<NoteWriteResult[]>

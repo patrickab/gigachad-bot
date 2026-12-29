@@ -9,7 +9,7 @@ Consumes:
 - Linux process information, to recognise a Pi process a dead service left behind
 
 Provides:
-- Closing of a Pi process 30 minutes after it started or its last turn ended, and on demand unless a turn runs
+- Closing of a Pi process 30 minutes after it started or its last turn ended, unless a turn runs
 - After a service crash: for each recorded turn an empty pending list, then, when the file names the turn, its end with the result the file holds or else failed, and an error notice saying that unread messages were lost
 - After a Pi crash during a turn: the pending messages dropped and an error notice, before the live session ends the turn; a Pi the live session ended because its turn did not stop counts as no crash
 - The close of an unneeded process that changing a session's setup also uses
@@ -37,7 +37,7 @@ Facts:
 
 ## Imports
 
-- [`packages/harness-bridge/src/pi/files.ts`](../files.ts.md)
+- [`packages/harness-bridge/src/files.ts`](../../files.ts.md)
 - [`packages/harness-bridge/src/pi/ids.ts`](../ids.ts.md)
 - [`packages/harness-bridge/src/pi/piProcess.ts`](../piProcess.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](liveSession.ts.md)
@@ -56,23 +56,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`closeProcessUnlessRunning`](#interface-closeProcessUnlessRunning) | function | ×1 | ×1 | Takes the session's writer lock; the next turn starts a new process. | `packages/harness-bridge/src/pi/service/lifecycle.ts:129-134` |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/lifecycle.ts:38` |
+| [`closeProcessUnlessRunning`](#interface-closeProcessUnlessRunning) | function | ×1 | ×1 | Takes the session's writer lock; the next turn starts a new process. | `packages/harness-bridge/src/pi/service/lifecycle.ts:120-128` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/lifecycle.ts:37` |
 | [`IDLE_PROCESS_CLOSE_MS`](#interface-IDLE_PROCESS_CLOSE_MS) | constant | ×0 | ×0 | Pi's `CACHE_WARMING_MAX_IDLE_AGE_MS`: it warms an idle session's prompt cache only while its process lives. | `packages/harness-bridge/src/pi/service/lifecycle.ts:19` |
 
 <a id="interface-closeProcessUnlessRunning"></a>
 
-**`closeProcessUnlessRunning`** · `packages/harness-bridge/src/pi/service/lifecycle.ts:129-134` · function · ×1 files · ×1 uses
+**`closeProcessUnlessRunning`** · `packages/harness-bridge/src/pi/service/lifecycle.ts:120-128` · function · ×1 files · ×1 uses
 
 ```ts
-export function closeProcessUnlessRunning(sessions: Sessions, id: SessionId): Promise<void>
+export function closeProcessUnlessRunning(
+  { service, sessions }: { service: ServiceApi; sessions: Sessions },
+  id: SessionId,
+): Promise<void>
 ```
 
 Takes the session's writer lock; the next turn starts a new process.
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/lifecycle.ts:38` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/lifecycle.ts:37` · unknown · ×1 files · ×1 uses
 
 <a id="interface-IDLE_PROCESS_CLOSE_MS"></a>
 

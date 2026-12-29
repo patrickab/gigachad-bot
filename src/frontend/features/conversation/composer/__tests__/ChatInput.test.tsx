@@ -35,15 +35,6 @@ const notes = (content: string): Attachment => ({ name: "notes.md", mime: "text/
 const messageOf = (text: string, attachments: unknown[] = []) => expect.objectContaining({ text, attachments })
 const sentAttachments = (onSend: Mock) => (onSend.mock.calls[0][0] as ComposerMessage).attachments
 
-/** `stored` as the `localStorage` until the next `vi.unstubAllGlobals`. */
-function stubLocalStorage(stored = new Map<string, string>()) {
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => { stored.set(key, value) },
-    removeItem: (key: string) => { stored.delete(key) },
-  })
-}
-
 function renderComposer(context: ChatContext) {
   return render(<ChatInput chatId="c1" onSend={() => {}} context={context} />)
 }
@@ -53,8 +44,6 @@ function contextOf(attachments: ChatContext["attachments"]): ChatContext {
 }
 
 describe("ChatInput context chips", () => {
-  afterEach(cleanup)
-
   it("routes open, toggle and remove to the message that carries the attachment", () => {
     const second = notes("v2")
     const context = contextOf([{ messageIndex: 0, attachment: notes("v1") }, { messageIndex: 2, attachment: second }])
@@ -128,8 +117,6 @@ describe("ChatInput keys", () => {
 })
 
 describe("ChatInput picker", () => {
-  afterEach(cleanup)
-
   const options = ["./scripts/setup.sh", "./README.md", "./notes/readme-old.md"]
 
   function renderPicker() {
@@ -170,8 +157,6 @@ describe("ChatInput picker", () => {
 })
 
 describe("ChatInput while streaming", () => {
-  afterEach(cleanup)
-
   function renderStreaming(sendWhileStreaming: boolean) {
     const onSend = vi.fn()
     const onCancel = vi.fn()
@@ -200,9 +185,6 @@ describe("ChatInput while streaming", () => {
 })
 
 describe("ChatInput draft", () => {
-  beforeEach(() => stubLocalStorage())
-  afterEach(() => { cleanup(); vi.unstubAllGlobals() })
-
   it("keeps unsent text of its conversation across closing, and drops it once sent", () => {
     const onSend = vi.fn()
     const first = render(<ChatInput chatId="c1" draftKey="chat:a" onSend={onSend} />)
@@ -264,9 +246,6 @@ describe("ChatInput draft", () => {
 })
 
 describe("ChatInput chips", () => {
-  beforeEach(() => stubLocalStorage())
-  afterEach(() => { cleanup(); vi.unstubAllGlobals() })
-
   const lines = (count: number) => Array.from({ length: count }, (_, index) => `line ${index}`).join("\n")
   const paste = (text: string) => fireEvent.paste(composerEditor(), { clipboardData: { files: [], items: [], getData: () => text } })
 
@@ -334,8 +313,6 @@ describe("ChatInput stored drafts", () => {
     ["gigachad:attachments:stored:a", '{"attachments":[{"name":"shot.png","mime":"image/png","url":"/uploads/shot.png","active":true}],"unchosen":[]}'],
   ] as const
 
-  afterEach(() => { cleanup(); vi.unstubAllGlobals() })
-
   function expectStoredDraft() {
     expect(draftText(composerEditor())).toBe("half a thought")
     expect(screen.getByRole("button", { name: "Edit cite this" })).toBeInTheDocument()
@@ -343,18 +320,16 @@ describe("ChatInput stored drafts", () => {
   }
 
   it("reads text, chips and attachments an earlier build stored", () => {
-    stubLocalStorage(new Map(STORED))
+    for (const [key, value] of STORED) localStorage.setItem(key, value)
     render(<ChatInput chatId="c1" draftKey={KEY} onSend={() => {}} />)
     expectStoredDraft()
   })
 
   it("shows text, chips and attachments another browser tab stores meanwhile", () => {
-    const stored = new Map<string, string>()
-    stubLocalStorage(stored)
     render(<ChatInput chatId="c1" draftKey={KEY} onSend={() => {}} />)
     act(() => {
       for (const [key, value] of STORED) {
-        stored.set(key, value)
+        localStorage.setItem(key, value)
         window.dispatchEvent(new StorageEvent("storage", { key }))
       }
     })
@@ -364,8 +339,7 @@ describe("ChatInput stored drafts", () => {
 
 describe("ChatInput after a send", () => {
   const KEY = "after:send"
-  beforeEach(() => stubLocalStorage())
-  afterEach(() => { cleanup(); clearComments(KEY); vi.unstubAllGlobals() })
+  afterEach(() => { cleanup(); clearComments(KEY) })
 
   /** What the composer still holds of a draft of typed text, a chip, an attachment and a comment. */
   const heldParts = () => [
@@ -424,8 +398,6 @@ describe("ChatInput after a send", () => {
 })
 
 describe("ChatInput pasted image", () => {
-  afterEach(cleanup)
-
   function pasteImage(draft: HTMLElement): File {
     const image = new File(["png"], "shot.png", { type: "image/png" })
     fireEvent.paste(draft, { clipboardData: { files: [image], items: [{ kind: "file", type: "image/png", getAsFile: () => image }], getData: () => "" } })
@@ -590,7 +562,7 @@ describe("ChatInput drawing", () => {
     pointerType: string
     constructor(type: string, init: PointerEventInit = {}) { super(type, init); this.pointerType = init.pointerType ?? "" }
   }))
-  afterEach(() => { cleanup(); vi.unstubAllGlobals() })
+  afterEach(() => { vi.unstubAllGlobals() })
 
   it("uploads a drawing of a project chat under the chat's project", async () => {
     render(<ChatInput chatId="c1" slug="physics" onSend={() => {}} />)
@@ -609,8 +581,6 @@ describe("ChatInput drawing", () => {
 })
 
 describe("ChatInput attachments of one name", () => {
-  afterEach(cleanup)
-
   const reference: Attachment = { name: "notes.md", mime: "text/markdown", url: "/raw/docs/notes.md", vaultPath: "/docs/notes.md", active: true }
   const stored: Attachment = { name: "notes.md", mime: "text/markdown", url: "/att/notes.md", active: true }
 
@@ -632,8 +602,6 @@ describe("ChatInput attachments of one name", () => {
 })
 
 describe("ChatInput PDF extraction choice", () => {
-  afterEach(cleanup)
-
   async function uploadPdf(onSend: () => void) {
     vi.mocked(uploadFile).mockResolvedValueOnce({ name: "paper.pdf", mime: "application/pdf", url: "/paper.pdf", active: true })
     const ref = { current: null as import("../ChatInput").ChatInputHandle | null }
@@ -671,7 +639,7 @@ describe("ChatInput PDF extraction choice", () => {
 
 describe("ChatInput while the backend is unreachable", () => {
   beforeEach(() => { mockIsBackendDown = true; vi.mocked(uploadFile).mockClear() })
-  afterEach(() => { cleanup(); mockIsBackendDown = false })
+  afterEach(() => { mockIsBackendDown = false })
 
   it("refuses Enter sends and keeps the draft while the backend is down", () => {
     const onSend = vi.fn()

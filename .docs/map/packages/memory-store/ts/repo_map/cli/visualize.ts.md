@@ -39,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`run`](#interface-run) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/cli/visualize.ts:119-130` |
+| [`run`](#interface-run) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/cli/visualize.ts:121-134` |
 
 <a id="interface-run"></a>
 
-**`run`** · `packages/memory-store/ts/repo_map/cli/visualize.ts:119-130` · function · ×0 files · ×0 uses
+**`run`** · `packages/memory-store/ts/repo_map/cli/visualize.ts:121-134` · function · ×0 files · ×0 uses
 
 ```ts
 export async function run(args: readonly string[]): Promise<number>

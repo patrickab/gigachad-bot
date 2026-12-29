@@ -41,26 +41,13 @@ Facts:
 ## Imported by
 
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
-- [`packages/harness-bridge/src/pi/service/visibility.ts`](visibility.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/fork.ts:25` |
-| [`forkSession`](#interface-forkSession) | function | ×1 | ×1 | Rejects `not_found` for an unknown session or checkpoint, `conflict` / `open_elsewhere` while a Pi outside the service… | `packages/harness-bridge/src/pi/service/fork.ts:31-38` |
 
 <a id="interface-default"></a>
 
 **`default`** · `packages/harness-bridge/src/pi/service/fork.ts:25` · unknown · ×1 files · ×1 uses
-
-<a id="interface-forkSession"></a>
-
-**`forkSession`** · `packages/harness-bridge/src/pi/service/fork.ts:31-38` · function · ×1 files · ×1 uses
-
-```ts
-export async function forkSession(service: ServiceApi, sessions: Sessions, input: ForkInput): Promise<SessionSummary>
-```
-
-Rejects `not_found` for an unknown session or checkpoint, `conflict` / `open_elsewhere` while a Pi outside the service
-holds the source.

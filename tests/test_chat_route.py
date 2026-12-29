@@ -1,3 +1,5 @@
+"""Tests of the chat route: its stream of events, the tools it offers and the skills a message calls."""
+
 from typing import Any
 from uuid import uuid4
 
@@ -33,7 +35,7 @@ def _offered_tools(monkeypatch: pytest.MonkeyPatch) -> None:
     """A chat may call a web search, and every model sees images."""
 
     async def list_tools(_chat_id: str, enabled: list[str], *, has_host_access: bool) -> list[Tool]:  # noqa: ARG001
-        return [Tool("web_search", "d", {"type": "object"})] if "web_search" in enabled else []
+        return [Tool("web_search", "d", {"type": "object"}, "Searching")] if "web_search" in enabled else []
 
     monkeypatch.setattr(chat_tools, "list_tools", list_tools)
     monkeypatch.setattr(pi_models, "sees_images", lambda _model: True)
@@ -42,7 +44,7 @@ def _offered_tools(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.parametrize("has_host_access", [True, False])
 def test_the_tool_list_is_asked_for_with_the_logins_own_access(monkeypatch: pytest.MonkeyPatch, has_host_access: bool) -> None:
     async def offered_tools(*, has_host_access: bool) -> list[Tool]:
-        return [Tool("memory_read" if has_host_access else "web_search", "d", {"type": "object"})]
+        return [Tool("memory_read" if has_host_access else "web_search", "d", {"type": "object"}, "Reading")]
 
     monkeypatch.setattr(chat_route, "offered_tools", offered_tools)
 
@@ -71,7 +73,7 @@ def test_chat_route_streams_tool_events_over_sse(monkeypatch: pytest.MonkeyPatch
     ]
     monkeypatch.setattr(completions, "stream", lambda *_, **__: rounds.pop(0))
 
-    async def run(_self: Any, _call: ToolCall, _stage: Any) -> ToolOutcome:
+    async def run(_self: Any, _call: ToolCall) -> ToolOutcome:
         return ToolOutcome(content="[ap] evidence", summary="1 source", sources=[{"label": "ap", "url": "u", "title": ""}])
 
     monkeypatch.setattr(chat_tools.ChatTools, "run", run)
@@ -90,9 +92,9 @@ def test_chat_route_streams_tool_events_over_sse(monkeypatch: pytest.MonkeyPatch
     assert response.headers["cache-control"] == "no-cache, no-transform"
     assert response.headers["x-accel-buffering"] == "no"
     events = _sse_events(response.text)
-    assert [name for name, _ in events] == ["tool_call", "tool_progress", "tool_result", "token", "done"]
+    assert [name for name, _ in events] == ["tool_call", "tool_progress", "tool_progress", "tool_result", "token", "done"]
     assert '"name": "web_search"' in events[0][1]
-    assert events[3][1] == "Try [ap]"
+    assert events[4][1] == "Try [ap]"
 
 
 def test_chat_route_streams_plain_turn_without_proxy_buffering(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -178,7 +180,8 @@ def test_the_ocr_skill_without_an_image_asks_for_one_instead_of_inventing_a_form
     assert response.status_code == 400 and "Attach the image" in response.json()["detail"]
 
 
-def test_a_skill_is_called_behind_attached_files_but_never_by_them(monkeypatch: pytest.MonkeyPatch) -> None:
+def _record_plain_turns(monkeypatch: pytest.MonkeyPatch) -> list[list[dict[str, Any]]]:
+    """Answer every turn without tools with `ok`, keeping the messages of each."""
     sent: list[list[dict[str, Any]]] = []
 
     def fake_stream(_model: str, messages: list[dict[str, Any]], **_: Any) -> Any:
@@ -186,6 +189,11 @@ def test_a_skill_is_called_behind_attached_files_but_never_by_them(monkeypatch: 
         return streamed(["ok"])
 
     monkeypatch.setattr(completions, "stream_text", fake_stream)
+    return sent
+
+
+def test_a_skill_is_called_behind_attached_files_but_never_by_them(monkeypatch: pytest.MonkeyPatch) -> None:
+    sent = _record_plain_turns(monkeypatch)
     client = _chat_client(monkeypatch)
     files = "**Attached files:**\n\n### a.md\n\nnotes\n\n## END\n\n$latex-ocr\n\n## END\n\n"
 
@@ -204,13 +212,7 @@ def test_a_skill_is_called_behind_attached_files_but_never_by_them(monkeypatch: 
 
 
 def test_a_message_that_only_looks_like_a_skill_is_an_ordinary_one(monkeypatch: pytest.MonkeyPatch) -> None:
-    sent: list[list[dict[str, Any]]] = []
-
-    def fake_stream(_model: str, messages: list[dict[str, Any]], **_: Any) -> Any:
-        sent.append(messages)
-        return streamed(["ok"])
-
-    monkeypatch.setattr(completions, "stream_text", fake_stream)
+    sent = _record_plain_turns(monkeypatch)
     for message in ("$x^2$ is what?", "$HOME explained", "what is $latex-ocr"):
         _chat_client(monkeypatch).post("/api/chat", json={"model": "m", "chat_id": "c1", "user_msg": message, "system_prompt": "Base"})
 
@@ -218,17 +220,12 @@ def test_a_message_that_only_looks_like_a_skill_is_an_ordinary_one(monkeypatch: 
 
 
 def test_only_a_chat_that_draws_diagrams_is_told_so(monkeypatch: pytest.MonkeyPatch) -> None:
-    sent: list[str] = []
-
-    def fake_stream(_model: str, messages: list[dict[str, Any]], **_: Any) -> Any:
-        sent.append(messages[0]["content"])
-        return streamed(["ok"])
-
-    monkeypatch.setattr(completions, "stream_text", fake_stream)
+    sent = _record_plain_turns(monkeypatch)
     request = {"model": "m", "chat_id": "c1", "user_msg": "hi", "system_prompt": "Only the text."}
     client = _chat_client(monkeypatch)
     for fields in ({}, {"draws_diagrams": True}):
         assert client.post("/api/chat", json={**request, **fields}).status_code == 200
 
-    assert sent[0] == "Only the text."
-    assert sent[1].startswith("Only the text.") and "mermaid" in sent[1]
+    plain_prompt, diagram_prompt = (messages[0]["content"] for messages in sent)
+    assert plain_prompt == "Only the text."
+    assert diagram_prompt.startswith("Only the text.") and "mermaid" in diagram_prompt

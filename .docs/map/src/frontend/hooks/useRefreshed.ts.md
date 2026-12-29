@@ -1,0 +1,33 @@
+# `src/frontend/hooks/useRefreshed.ts`
+
+Polls a value that nothing reports changes of, keeping the last one while a read fails and saying why it failed.
+
+## Directory
+
+- [`src/frontend/hooks/`](../hooks.md)
+
+## Imports
+
+- [`src/frontend/hooks/usePolling.ts`](usePolling.ts.md)
+- [`src/frontend/lib/utils.ts`](../lib/utils.ts.md)
+
+## Imported by
+
+- [`src/frontend/features/schedules/ScheduledTasks.tsx`](../features/schedules/ScheduledTasks.tsx.md)
+- [`src/frontend/features/zettelkasten/useZettelkasten.ts`](../features/zettelkasten/useZettelkasten.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`useRefreshed`](#interface-useRefreshed) | function | ×2 | ×3 | Polls `read` while `active`. A failure keeps the earlier value of the same `key`; `error` is null once a read succeeds. | `src/frontend/hooks/useRefreshed.ts:20-31` |
+
+<a id="interface-useRefreshed"></a>
+
+**`useRefreshed`** · `src/frontend/hooks/useRefreshed.ts:20-31` · function · ×2 files · ×3 uses
+
+```ts
+export function useRefreshed<T>(key: string, read: (signal: AbortSignal) => Promise<T>, { intervalMs, active, version = 0, refreshOnFocus, fallback }: RefreshedOptions): { value: T | undefined; error: string | null }
+```
+
+Polls `read` while `active`. A failure keeps the earlier value of the same `key`; `error` is null once a read succeeds.

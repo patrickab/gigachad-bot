@@ -58,22 +58,22 @@ A sent message starts a turn, steers the running one or is queued as a follow-up
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssistantMessage`](thread/transcriptParts.tsx.md#interface-AssistantMessage) | function | ×1 | ×2 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:60-66` |
-| [`ReasoningBlock`](thread/transcriptParts.tsx.md#interface-ReasoningBlock) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:97-103` |
+| [`AssistantMessage`](thread/transcriptParts.tsx.md#interface-AssistantMessage) | function | ×1 | ×2 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:58-64` |
+| [`ReasoningBlock`](thread/transcriptParts.tsx.md#interface-ReasoningBlock) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:95-101` |
 | [`ThreadConversation`](thread/ThreadConversation.tsx.md#interface-ThreadConversation) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadConversation.tsx:147-219` |
 | [`ThreadModelPicker`](thread/ThreadModelPicker.tsx.md#interface-ThreadModelPicker) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadModelPicker.tsx:15-44` |
 | [`ThreadScreen`](thread/ThreadScreen.tsx.md#interface-ThreadScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/ThreadScreen.tsx:51-117` |
-| [`ToolCallRow`](thread/transcriptParts.tsx.md#interface-ToolCallRow) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:161-178` |
-| [`TranscriptItems`](thread/TranscriptList.tsx.md#interface-TranscriptItems) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:51-190` |
-| [`UserMessage`](thread/transcriptParts.tsx.md#interface-UserMessage) | function | ×1 | ×2 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:42-58` |
+| [`ToolCallRow`](thread/transcriptParts.tsx.md#interface-ToolCallRow) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:159-176` |
+| [`TranscriptItems`](thread/TranscriptList.tsx.md#interface-TranscriptItems) | function | ×1 | ×1 |  | `src/frontend/features/mobile/thread/TranscriptList.tsx:46-173` |
+| [`UserMessage`](thread/transcriptParts.tsx.md#interface-UserMessage) | function | ×1 | ×2 |  | `src/frontend/features/mobile/thread/transcriptParts.tsx:40-56` |
 
-**`AssistantMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:60-66` · function · ×1 files · ×2 uses
+**`AssistantMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:58-64` · function · ×1 files · ×2 uses
 
 ```tsx
 export function AssistantMessage({ text, streaming = false }: { text: string; streaming?: boolean })
 ```
 
-**`ReasoningBlock`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:97-103` · function · ×1 files · ×1 uses
+**`ReasoningBlock`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:95-101` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ReasoningBlock({ text }: { text: string })
@@ -97,19 +97,19 @@ export function ThreadModelPicker({ current: stored, onChange }: { current: Mode
 export function ThreadScreen({ threadId }: { threadId: string })
 ```
 
-**`ToolCallRow`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:161-178` · function · ×1 files · ×1 uses
+**`ToolCallRow`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:159-176` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ToolCallRow({ name, input, output, shortened, isError = false, isRunning = false, images = [], nestedCalls = [] }: ToolCallRowProps)
 ```
 
-**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:51-190` · function · ×1 files · ×1 uses
+**`TranscriptItems`** · `src/frontend/features/mobile/thread/TranscriptList.tsx:46-173` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: TranscriptItemsProps)
 ```
 
-**`UserMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:42-58` · function · ×1 files · ×2 uses
+**`UserMessage`** · `src/frontend/features/mobile/thread/transcriptParts.tsx:40-56` · function · ×1 files · ×2 uses
 
 ```tsx
 export function UserMessage({ text, images = [], contextLabels = [] }: { text: string; images?: readonly ThreadImage[]; contextLabels?: readonly string[] })

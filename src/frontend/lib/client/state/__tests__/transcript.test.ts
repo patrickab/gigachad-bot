@@ -238,23 +238,23 @@ describe("nested calls of a codemode call", () => {
 })
 
 describe("harness-neutral items", () => {
-  it("keeps the title, ledger, nested children and estimated flag of folds and prunes", () => {
+  it("keeps the title, ledger, nested children and freed tokens of folds and prunes", () => {
     const grandchild = { from: "u1", to: "a0", summary: "Start", freedTokens: 100 }
     const child = { from: "u1", to: "a1", summary: "First", freedTokens: 300, children: [grandchild] }
     const state = loadThreadState(THREAD, [
       {
-        ...base, id: "f", type: "context_folded", from: "u1", to: "a3", summary: "All", freedTokens: 900, freedTokensEstimated: true,
+        ...base, id: "f", type: "context_folded", from: "u1", to: "a3", summary: "All", freedTokens: 900,
         title: "Epoch", ledger: ["Use bun"], children: [child],
       },
-      { ...base, id: "p", type: "context_pruned", callIds: ["k1"], summary: "Reads", freedTokens: 50, freedTokensEstimated: true },
+      { ...base, id: "p", type: "context_pruned", callIds: ["k1"], summary: "Reads", freedTokens: 50 },
     ], "idle")
 
     expect(state.transcript.items).toMatchObject([
       {
-        kind: "contextFolded", freedTokensEstimated: true, title: "Epoch", ledger: ["Use bun"],
+        kind: "contextFolded", freedTokens: 900, title: "Epoch", ledger: ["Use bun"],
         children: [{ fromItemId: "u1", toItemId: "a1", summary: "First", children: [{ fromItemId: "u1", toItemId: "a0", summary: "Start" }] }],
       },
-      { kind: "contextPruned", freedTokensEstimated: true },
+      { kind: "contextPruned", freedTokens: 50 },
     ])
   })
 

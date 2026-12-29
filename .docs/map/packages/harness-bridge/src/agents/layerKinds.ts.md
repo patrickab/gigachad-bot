@@ -31,6 +31,7 @@ Facts:
 - [`packages/harness-bridge/src/agents/types.ts`](types.ts.md)
 - [`packages/harness-bridge/src/connectors/connector.ts`](../connectors/connector.ts.md)
 - [`packages/harness-bridge/src/contract.ts`](../contract.ts.md)
+- [`packages/harness-bridge/src/files.ts`](../files.ts.md)
 - [`packages/harness-bridge/src/places/layerFile.ts`](../places/layerFile.ts.md)
 - [`packages/harness-bridge/src/places/ownerFolders.ts`](../places/ownerFolders.ts.md)
 - [`packages/harness-bridge/src/places/types.ts`](../places/types.ts.md)

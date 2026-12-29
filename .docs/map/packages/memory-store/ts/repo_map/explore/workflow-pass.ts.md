@@ -55,11 +55,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`workflowPass`](#interface-workflowPass) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:60-67` |
+| [`workflowPass`](#interface-workflowPass) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:59-66` |
 
 <a id="interface-workflowPass"></a>
 
-**`workflowPass`** · `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:60-67` · constant · ×1 files · ×1 uses
+**`workflowPass`** · `packages/memory-store/ts/repo_map/explore/workflow-pass.ts:59-66` · constant · ×1 files · ×1 uses
 
 ```ts
 export const workflowPass: ExploringPass<WorkflowPlan, WorkflowOutcome>

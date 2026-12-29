@@ -1,18 +1,18 @@
+// The zettelkasten tools and the zettelkasten's routes, on a temp `ZK_ROOT`.
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, readdir, readFile, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { EngineError } from "harness-bridge";
 import { cheapModel } from "../../src/gateway/cheapModel.ts";
 import { createZettelkastenTools } from "../../src/tools/zettelkasten.ts";
 import { handleZettelkasten } from "../../src/zettelkasten/routes.ts";
+import { setEnvironment, temporaryFolder } from "../support/fixtures.ts";
 import { fakeToolDeps, startToolServer, TEST_ROLE, TEST_SESSION, type FakeToolDeps, type TestToolServer } from "../support/toolServer.ts";
 
 const ANSWER = "# CRDTs: merging without a server\n\nReplicas converge without coordination.\n\n## Core idea\n\n- $a \\sqcup b$ is commutative";
 
 let folder: string;
 let stateFolder: string;
-let previousFolder: string | undefined;
 let deps: FakeToolDeps;
 let server: TestToolServer;
 let requests: string[];
@@ -21,10 +21,9 @@ let sortRequests: string[];
 let sorted: () => Promise<string>;
 
 beforeEach(async () => {
-  folder = await mkdtemp(join(tmpdir(), "zettelkasten-"));
-  stateFolder = await mkdtemp(join(tmpdir(), "zettelkasten-state-"));
-  previousFolder = process.env.ZK_ROOT;
-  process.env.ZK_ROOT = folder;
+  folder = temporaryFolder();
+  stateFolder = temporaryFolder();
+  setEnvironment("ZK_ROOT", folder);
   requests = [];
   answer = async () => ANSWER;
   sortRequests = [];
@@ -44,10 +43,6 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   await server.close();
-  if (previousFolder === undefined) delete process.env.ZK_ROOT;
-  else process.env.ZK_ROOT = previousFolder;
-  await rm(folder, { recursive: true });
-  await rm(stateFolder, { recursive: true });
 });
 
 /** Call the write tool and wait until its background work ended, which clears the status line. */
@@ -352,12 +347,8 @@ test.each([
 
 test("where the threads' engine has another ZK_ROOT the search answers absolute paths", async () => {
   await writeFile(join(folder, "raft.md"), "Text");
-  process.env.GIGACHAD_ZK_ABSOLUTE_PATHS = "1";
-  try {
-    expect((await server.callTool("zettelkasten_search", {})).text).toBe(join(folder, "raft.md"));
-  } finally {
-    delete process.env.GIGACHAD_ZK_ABSOLUTE_PATHS;
-  }
+  setEnvironment("GIGACHAD_ZK_ABSOLUTE_PATHS", "1");
+  expect((await server.callTool("zettelkasten_search", {})).text).toBe(join(folder, "raft.md"));
 });
 
 test("matches in path, tags or title come before matches in the text", async () => {

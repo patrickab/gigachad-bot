@@ -1,7 +1,14 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { chmodSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+/** Tests of ./measure.ts with a Repomix played within the test's process. */
+import { afterEach, expect, test } from "bun:test";
+import { readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import {
+  cleanUpTestWorld,
+  createRepository,
+  createTemporaryDirectory,
+  playCommand,
+  setTestEnvironment,
+} from "../module-map/test-support.ts";
 import { measureTokens, parseTokenCountTree } from "./measure.ts";
 
 const ESC = "\x1b";
@@ -27,55 +34,17 @@ const REPOMIX_STDOUT = [
   "",
 ].join("\n");
 
-const temporaryDirectories: string[] = [];
-let originalPath: string | undefined;
-
-function createTemporaryDirectory(prefix: string): string {
-  const directory = mkdtempSync(join(tmpdir(), prefix));
-  temporaryDirectories.push(directory);
-  return directory;
+function playFixedRepomix(stdout: string, stderr = "", exitCode = 0): void {
+  const binDirectory = createTemporaryDirectory();
+  playCommand(join(binDirectory, "repomix"), ({ args }) => {
+    // write the --output file like Repomix does
+    writeFileSync(args[args.indexOf("--output") + 1]!, "packed\n");
+    return { stdout, stderr, exitCode };
+  });
+  setTestEnvironment("PATH", `${binDirectory}:${process.env.PATH}`);
 }
 
-function git(repositoryDir: string, ...args: string[]): void {
-  const result = Bun.spawnSync(["git", ...args], { cwd: repositoryDir });
-  if (result.exitCode !== 0) throw new Error(`git ${args.join(" ")}: ${result.stderr.toString()}`);
-}
-
-function createRepository(): string {
-  const repositoryDir = createTemporaryDirectory("repo-map-scouting-measure-repo-");
-  git(repositoryDir, "init", "-q");
-  git(repositoryDir, "config", "user.name", "Test");
-  git(repositoryDir, "config", "user.email", "test@example.com");
-  return repositoryDir;
-}
-
-function installFakeRepomix(stdout: string, stderr: string, exitCode: number): void {
-  const binDirectory = createTemporaryDirectory("repo-map-scouting-measure-bin-");
-  writeFileSync(join(binDirectory, "stdout.txt"), stdout);
-  writeFileSync(join(binDirectory, "stderr.txt"), stderr);
-  const script = [
-    "#!/bin/sh",
-    "cat > /dev/null",
-    // write the --output file like Repomix does, so a missing --output lands in the working directory
-    'while [ $# -gt 0 ]; do if [ "$1" = --output ]; then echo packed > "$2"; fi; shift; done',
-    `cat '${join(binDirectory, "stdout.txt")}'`,
-    `cat '${join(binDirectory, "stderr.txt")}' >&2`,
-    `exit ${exitCode}`,
-  ].join("\n");
-  const scriptPath = join(binDirectory, "repomix");
-  writeFileSync(scriptPath, `${script}\n`);
-  chmodSync(scriptPath, 0o755);
-  process.env.PATH = `${binDirectory}:${originalPath}`;
-}
-
-beforeEach(() => {
-  originalPath = process.env.PATH;
-});
-
-afterEach(() => {
-  process.env.PATH = originalPath;
-  for (const directory of temporaryDirectories.splice(0)) rmSync(directory, { recursive: true, force: true });
-});
+afterEach(cleanUpTestWorld);
 
 test("parseTokenCountTree gives the tree's files with full paths and counts, ignoring the output around it", () => {
   expect(parseTokenCountTree(REPOMIX_STDOUT)).toEqual([
@@ -92,9 +61,9 @@ test("parseTokenCountTree gives no files when Repomix packed none of the paths",
 });
 
 test("measureTokens reports the measured candidates sorted and a candidate missing from the tree as skipped", async () => {
-  installFakeRepomix(REPOMIX_STDOUT, "", 0);
+  playFixedRepomix(REPOMIX_STDOUT);
   const repositoryDir = createRepository();
-  const workDirectory = createTemporaryDirectory("repo-map-scouting-measure-work-");
+  const workDirectory = createTemporaryDirectory();
   const candidates = ["ts/util.ts", "ts/index.ts", "ts/cli/main.ts", "logo.png", "package.json", "DECISIONS.md"];
 
   const measurement = await measureTokens(repositoryDir, candidates, workDirectory);
@@ -113,8 +82,8 @@ test("measureTokens reports the measured candidates sorted and a candidate missi
 });
 
 test("measureTokens keeps a file no scout could read whole out of the files to group", async () => {
-  installFakeRepomix(REPOMIX_STDOUT.replace("111 tokens", "100,001 tokens"), "", 0);
-  const workDirectory = createTemporaryDirectory("repo-map-scouting-measure-work-");
+  playFixedRepomix(REPOMIX_STDOUT.replace("111 tokens", "100,001 tokens"));
+  const workDirectory = createTemporaryDirectory();
   const candidates = ["DECISIONS.md", "package.json", "ts/index.ts", "ts/cli/main.ts", "ts/util.ts"];
 
   const measurement = await measureTokens(createRepository(), candidates, workDirectory);
@@ -124,9 +93,9 @@ test("measureTokens keeps a file no scout could read whole out of the files to g
 });
 
 test("measureTokens writes Repomix's output file into the work directory, not the repository", async () => {
-  installFakeRepomix(REPOMIX_STDOUT, "", 0);
+  playFixedRepomix(REPOMIX_STDOUT);
   const repositoryDir = createRepository();
-  const workDirectory = createTemporaryDirectory("repo-map-scouting-measure-work-");
+  const workDirectory = createTemporaryDirectory();
 
   await measureTokens(repositoryDir, ["DECISIONS.md", "package.json", "ts/index.ts", "ts/cli/main.ts", "ts/util.ts"], workDirectory);
 
@@ -135,9 +104,9 @@ test("measureTokens writes Repomix's output file into the work directory, not th
 });
 
 test("measureTokens fails with Repomix's stderr on a non-zero exit", async () => {
-  installFakeRepomix("", "boom: cannot read config", 1);
+  playFixedRepomix("", "boom: cannot read config", 1);
   const repositoryDir = createRepository();
-  const workDirectory = createTemporaryDirectory("repo-map-scouting-measure-work-");
+  const workDirectory = createTemporaryDirectory();
 
   const measuring = measureTokens(repositoryDir, ["package.json"], workDirectory);
 

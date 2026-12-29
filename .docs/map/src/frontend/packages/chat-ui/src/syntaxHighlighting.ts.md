@@ -25,7 +25,7 @@ Facts:
 - Only one theme is passed, for both app schemes: a second one would repeat every token's color in the markup
 - The JavaScript regex engine is used to avoid shipping WASM
 - A failed load of the bundle or of a grammar is forgotten, so the next call tries again
-- A failed bundle load rejects, a failed grammar load gives plain text; after another highlighting error the code is tried as plain text, and only if that fails too the result is an empty string or null
+- A failed bundle load rejects, a failed grammar load gives plain text; after another highlighting error the code is tried as plain text, and a failure of that too rejects
 - Fences inside a Markdown or LaTeX block are colored only when their language is already registered
 - The `<pre>` attributes and line markup are cut out of Shiki's HTML by string matching, which depends on its output shape
 
@@ -46,14 +46,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HighlightedLines`](#interface-HighlightedLines) | interface | ×1 | ×2 |  | `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:79-86` |
-| [`createIncrementalHighlighter`](#interface-createIncrementalHighlighter) | function | ×1 | ×1 | A highlighter for code that grows at its end, such as a streamed fence: a call costs only the lines that are new. Any… | `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:109-162` |
-| [`highlightCode`](#interface-highlightCode) | function | ×1 | ×1 | Highlighted HTML. Unknown languages show as plain text, "" when highlighting fails. | `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:64-75` |
-| [`IncrementalHighlighter`](#interface-IncrementalHighlighter) | interface | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:88-91` |
+| [`HighlightedLines`](#interface-HighlightedLines) | interface | ×1 | ×2 |  | `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:75-82` |
+| [`createIncrementalHighlighter`](#interface-createIncrementalHighlighter) | function | ×1 | ×1 | A highlighter for code that grows at its end, such as a streamed fence: a call costs only the lines that are new. Any… | `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:105-153` |
+| [`highlightCode`](#interface-highlightCode) | function | ×1 | ×1 | Highlighted HTML. Unknown languages and code their grammar cannot colour show as plain text. | `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:64-71` |
+| [`IncrementalHighlighter`](#interface-IncrementalHighlighter) | interface | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:84-87` |
 
 <a id="interface-HighlightedLines"></a>
 
-**`HighlightedLines`** · `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:79-86` · interface · ×1 files · ×2 uses
+**`HighlightedLines`** · `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:75-82` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface HighlightedLines
@@ -61,7 +61,7 @@ export interface HighlightedLines
 
 <a id="interface-createIncrementalHighlighter"></a>
 
-**`createIncrementalHighlighter`** · `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:109-162` · function · ×1 files · ×1 uses
+**`createIncrementalHighlighter`** · `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:105-153` · function · ×1 files · ×1 uses
 
 ```ts
 export function createIncrementalHighlighter(lang: string): IncrementalHighlighter
@@ -72,17 +72,17 @@ Any other code works too. The markup equals `highlightCode`'s, split at the last
 
 <a id="interface-highlightCode"></a>
 
-**`highlightCode`** · `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:64-75` · function · ×1 files · ×1 uses
+**`highlightCode`** · `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:64-71` · function · ×1 files · ×1 uses
 
 ```ts
 export async function highlightCode(code: string, lang: string): Promise<string>
 ```
 
-Highlighted HTML. Unknown languages show as plain text, "" when highlighting fails.
+Highlighted HTML. Unknown languages and code their grammar cannot colour show as plain text.
 
 <a id="interface-IncrementalHighlighter"></a>
 
-**`IncrementalHighlighter`** · `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:88-91` · interface · ×0 files · ×0 uses
+**`IncrementalHighlighter`** · `src/frontend/packages/chat-ui/src/syntaxHighlighting.ts:84-87` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface IncrementalHighlighter

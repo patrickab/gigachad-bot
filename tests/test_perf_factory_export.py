@@ -131,24 +131,24 @@ def test_two_exports_give_each_key_once(factory: Factory) -> None:
         assert stored_keys == [tuple(row[column] for column in table.key) for row in sample_rows(table)]
 
 
-@pytest.mark.parametrize("table", TABLES, ids=lambda table: table.name)
-def test_a_null_of_the_sample_is_null_in_scan(factory: Factory, table: Table) -> None:
+def test_a_null_of_the_sample_is_null_in_scan(factory: Factory) -> None:
     export_successfully()
 
-    for stored, row in zip(scan(table).sort(table.key).collect().to_dicts(), sample_rows(table), strict=True):
-        assert_same_nulls(stored, row)
+    for table in TABLES:
+        assert_same_nulls(scan(table).sort(table.key).collect().to_dicts(), sample_rows(table), table.name)
 
 
-def assert_same_nulls(stored: object, answered: object) -> None:
+def assert_same_nulls(stored: object, answered: object, path: str) -> None:
     """A field is null in the store exactly when the answer has it null or lacks it."""
-    assert (stored is None) == (answered is None)
+    assert (stored is None) == (answered is None), path
     if isinstance(stored, dict):
         for name, value in stored.items():
             if name not in ("at", "release", "exportedAt"):
-                assert_same_nulls(value, answered.get(name))
+                assert_same_nulls(value, answered.get(name), f"{path}.{name}")
     if isinstance(stored, list):
-        for stored_item, answered_item in zip(stored, answered, strict=True):
-            assert_same_nulls(stored_item, answered_item)
+        assert len(stored) == len(answered), path
+        for index, (stored_item, answered_item) in enumerate(zip(stored, answered, strict=True)):
+            assert_same_nulls(stored_item, answered_item, f"{path}[{index}]")
 
 
 def column_paths(dtype: pl.DataType, path: str) -> set[str]:

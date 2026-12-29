@@ -35,7 +35,7 @@ Pi's logins, the same on every host of the network: the newest login of a provid
 | [`LOOK_SECONDS`](#interface-LOOK_SECONDS) | constant | ×1 | ×1 |  | `src/lib/machine_sync/login_sync.py:50` |
 | [`OAuthLogin`](#interface-OAuthLogin) | class | ×1 | ×7 |  | `src/lib/machine_sync/login_sync.py:74-78` |
 | [`PARKED_PREFIX`](#interface-PARKED_PREFIX) | constant | ×1 | ×14 |  | `src/lib/machine_sync/login_sync.py:44` |
-| [`RenewalTurn`](#interface-RenewalTurn) | class | ×1 | ×2 | Whether this host is the one of the network that may renew logins now. | `src/lib/machine_sync/login_sync.py:609-620` |
+| [`RenewalTurn`](#interface-RenewalTurn) | class | ×1 | ×2 | Whether this host is the one of the network that may renew logins now. | `src/lib/machine_sync/login_sync.py:599-610` |
 | [`UNNAMED`](#interface-UNNAMED) | constant | ×1 | ×4 |  | `src/lib/machine_sync/login_sync.py:46` |
 | [`account_name`](#interface-account_name) | function | ×1 | ×2 | Whose Claude login this is: the email, with the organization where that is not the personal one. | `src/lib/machine_sync/login_sync.py:136-156` |
 | [`active_chosen_at`](#interface-active_chosen_at) | function | ×1 | ×2 | When the Claude account Pi uses was chosen, None if never. A renewal or a name found later leaves it as it is. | `src/lib/machine_sync/login_sync.py:281-285` |
@@ -56,7 +56,7 @@ Pi's logins, the same on every host of the network: the newest login of a provid
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/machine_sync/login_sync.py:39` |
 | [`newer_than`](#interface-newer_than) | function | ×0 | ×0 | The logins this host has newer than the asking one, and all of Claude's when one of them differs. | `src/lib/machine_sync/login_sync.py:402-419` |
 | [`signing_out`](#interface-signing_out) | function | ×0 | ×0 | Record the removal of *provider*'s login by the block as the owner's sign-out, not as part of a lost file. | `src/lib/machine_sync/login_sync.py:239-256` |
-| [`sync_forever`](#interface-sync_forever) | function | ×0 | ×0 | Keep the logins in step with the other hosts, and *turn* current. Production only: the other hosts are its peers. | `src/lib/machine_sync/login_sync.py:682-685` |
+| [`sync_forever`](#interface-sync_forever) | function | ×0 | ×0 | Keep the logins in step with the other hosts, and *turn* current. Production only: the other hosts are its peers. | `src/lib/machine_sync/login_sync.py:672-675` |
 | [`take_over`](#interface-take_over) | function | ×0 | ×0 | Store another host's logins where they are newer than this host's. | `src/lib/machine_sync/login_sync.py:426-439` |
 
 <a id="interface-LoginsUnreadable"></a>
@@ -121,7 +121,7 @@ PARKED_PREFIX
 
 <a id="interface-RenewalTurn"></a>
 
-**`RenewalTurn`** · `src/lib/machine_sync/login_sync.py:609-620` · class · ×1 files · ×2 uses
+**`RenewalTurn`** · `src/lib/machine_sync/login_sync.py:599-610` · class · ×1 files · ×2 uses
 
 ```python
 class RenewalTurn
@@ -321,7 +321,7 @@ Record the removal of *provider*'s login by the block as the owner's sign-out, n
 
 <a id="interface-sync_forever"></a>
 
-**`sync_forever`** · `src/lib/machine_sync/login_sync.py:682-685` · function · ×0 files · ×0 uses
+**`sync_forever`** · `src/lib/machine_sync/login_sync.py:672-675` · function · ×0 files · ×0 uses
 
 ```python
 async def sync_forever(pool: ConnectionPool, turn: RenewalTurn) -> None

@@ -5,7 +5,7 @@
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import { lstatSync } from "node:fs";
-import { isMissingFileError } from "./module-map/module-lines.ts";
+import { isMissingFileError } from "../plugin-kit.ts";
 
 /** Twice the longest tick of the Linux kernel, by which it advances the times of files. */
 export const FILE_TIME_STEP_MS = 20;

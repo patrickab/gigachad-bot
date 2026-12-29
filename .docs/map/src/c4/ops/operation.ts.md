@@ -1,21 +1,19 @@
 # `src/c4/ops/operation.ts`
 
-Defines the structured diagram edits the service applies, what planning one yields and what an edit request answers.
+Defines what planning and applying a diagram edit yield, and the error that refuses one with a message for the user.
 
-This is the contract between the diagram editor and the service: drawing gestures travel as these named operations rather than as text changes.
+The edit planners, the batch runner and the server share these shapes. The edit operations themselves and their fields are part of the diagram service's request and answer types in `src/c4/wire.ts`.
+
+Consumes:
+- The operation list in src/c4/wire.ts, from whose `op` names the planners' operation types are derived
 
 Provides:
-- The operation list and its fields, sent as JSON in an apply request
+- What one planner returns: source edits, renames, saved-position changes and what it created
+- What applying a batch yields: sources, snapshot files, the model and one `created` entry per operation
 - The error type whose message is shown to the user and answered as a 422
 
 Invariants:
-- Each operation name needs exactly one planner; the planner table's type enforces it
 - The snapshots in a result are the complete set: any other stored snapshot file is stale
-
-Facts:
-- The types do not check requests: the server checks only that each entry names a known operation, the fields arrive unchecked
-- A null pin or bend in a layout operation removes the saved one
-- The cleanup after a hand edit carries the sources from before that edit; the backend's architecture service sends it, not the diagram editor
 
 ## Directory
 
@@ -25,8 +23,7 @@ Facts:
 
 - [`src/c4/layout.ts`](../layout.ts.md)
 - [`src/c4/ops/text.ts`](text.ts.md)
-- [`src/c4/payload.ts`](../payload.ts.md)
-- [`src/c4/workspace.ts`](../workspace.ts.md)
+- [`src/c4/wire.ts`](../wire.ts.md)
 
 ## Imported by
 
@@ -46,16 +43,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OperationError`](#interface-OperationError) | class | ×10 | ×34 | A request the current model cannot honour; the message is shown to the user. | `src/c4/ops/operation.ts:43` |
-| [`Op`](#interface-Op) | type | ×7 | ×17 |  | `src/c4/ops/operation.ts:28` |
-| [`Plan`](#interface-Plan) | interface | ×6 | ×20 | What one operation does: source edits, plus how saved positions change. | `src/c4/ops/operation.ts:46-54` |
-| [`Operation`](#interface-Operation) | type | ×4 | ×7 |  | `src/c4/ops/operation.ts:7-24` |
-| [`ApplyResult`](#interface-ApplyResult) | interface | ×1 | ×1 |  | `src/c4/ops/operation.ts:30-40` |
-| [`OperationName`](#interface-OperationName) | type | ×1 | ×4 |  | `src/c4/ops/operation.ts:26` |
+| [`OperationError`](#interface-OperationError) | class | ×10 | ×34 | A request the current model cannot honour; the message is shown to the user. | `src/c4/ops/operation.ts:23` |
+| [`Op`](#interface-Op) | type | ×7 | ×17 |  | `src/c4/ops/operation.ts:8` |
+| [`Plan`](#interface-Plan) | interface | ×6 | ×20 | What one operation does: source edits, plus how saved positions change. | `src/c4/ops/operation.ts:26-34` |
+| [`ApplyResult`](#interface-ApplyResult) | interface | ×1 | ×1 |  | `src/c4/ops/operation.ts:10-20` |
+| [`OperationName`](#interface-OperationName) | type | ×1 | ×4 |  | `src/c4/ops/operation.ts:6` |
 
 <a id="interface-OperationError"></a>
 
-**`OperationError`** · `src/c4/ops/operation.ts:43` · class · ×10 files · ×34 uses
+**`OperationError`** · `src/c4/ops/operation.ts:23` · class · ×10 files · ×34 uses
 
 ```ts
 export class OperationError extends Error
@@ -65,7 +61,7 @@ A request the current model cannot honour; the message is shown to the user.
 
 <a id="interface-Op"></a>
 
-**`Op`** · `src/c4/ops/operation.ts:28` · type · ×7 files · ×17 uses
+**`Op`** · `src/c4/ops/operation.ts:8` · type · ×7 files · ×17 uses
 
 ```ts
 export type Op<K extends OperationName>
@@ -73,7 +69,7 @@ export type Op<K extends OperationName>
 
 <a id="interface-Plan"></a>
 
-**`Plan`** · `src/c4/ops/operation.ts:46-54` · interface · ×6 files · ×20 uses
+**`Plan`** · `src/c4/ops/operation.ts:26-34` · interface · ×6 files · ×20 uses
 
 ```ts
 export interface Plan
@@ -81,17 +77,9 @@ export interface Plan
 
 What one operation does: source edits, plus how saved positions change.
 
-<a id="interface-Operation"></a>
-
-**`Operation`** · `src/c4/ops/operation.ts:7-24` · type · ×4 files · ×7 uses
-
-```ts
-export type Operation
-```
-
 <a id="interface-ApplyResult"></a>
 
-**`ApplyResult`** · `src/c4/ops/operation.ts:30-40` · interface · ×1 files · ×1 uses
+**`ApplyResult`** · `src/c4/ops/operation.ts:10-20` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ApplyResult
@@ -99,7 +87,7 @@ export interface ApplyResult
 
 <a id="interface-OperationName"></a>
 
-**`OperationName`** · `src/c4/ops/operation.ts:26` · type · ×1 files · ×4 uses
+**`OperationName`** · `src/c4/ops/operation.ts:6` · type · ×1 files · ×4 uses
 
 ```ts
 export type OperationName

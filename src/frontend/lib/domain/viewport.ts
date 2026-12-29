@@ -57,6 +57,15 @@ export function zoomCamera(
   }
 }
 
+/** Shows world point `p` at screen point `p * scale + (x, y)`. */
+export interface OffsetCamera { x: number; y: number; scale: number }
+
+/** Zooms to `scale`, bringing the world point shown at `from` to `to`. */
+export function zoomOffsetCamera(camera: OffsetCamera, scale: number, from: Point, to: Point = from): OffsetCamera {
+  const ratio = scale / camera.scale
+  return { x: to.x - (from.x - camera.x) * ratio, y: to.y - (from.y - camera.y) * ratio, scale }
+}
+
 /** Carries a view across a frame resize and a host zoom `factor`, keeping the world point at the frame's center centered. */
 export function reframeCamera(offset: Point, scale: number, previous: ViewportSize, next: ViewportSize, factor = 1): { offset: Point, scale: number } {
   const camera = offsetToCamera(offset, scale, previous)

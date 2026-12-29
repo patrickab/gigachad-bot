@@ -27,6 +27,7 @@ from starlette import status
 from starlette.websockets import WebSocketState
 
 from backend.identity import RequestIdentity, get_request_identity
+from backend.reverse_proxy import relay_until_first_ends
 from backend.routes.deps import get_file_roots
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
 from lib.host_files.file_roots import FileRoots
@@ -394,14 +395,9 @@ async def _relay_input(websocket: WebSocket, session: NeovimSession, saves: _Bro
 async def _run(websocket: WebSocket, session: NeovimSession, roots: FileRoots, *, ask_keymap: bool) -> None:
     """Relay until `nvim` exits, the browser leaves, or the save hook cannot be installed."""
     saves = _BrowserSaves(websocket)
-    relays = [
-        asyncio.create_task(_relay_output(websocket, session)),
-        asyncio.create_task(_relay_input(websocket, session, saves, roots)),
-        asyncio.create_task(saves.relay_notices()),
-    ]
-    # Input flows while connecting: the user's config may prompt at startup
-    connecting = asyncio.create_task(
-        session.connect(
+
+    async def connect() -> None:
+        await session.connect(
             save=saves.save,
             on_yank=lambda text: saves.notify("yank", content=text),
             on_selection=(lambda selection: saves.notify("selection", **selection)) if ask_keymap else None,
@@ -412,17 +408,18 @@ async def _run(websocket: WebSocket, session: NeovimSession, roots: FileRoots, *
             on_forward_search=lambda path, line: saves.notify("forward_search", path=path, line=line),
             on_unsaved=lambda path, text: saves.notify("unsaved", path=path, content=text),
         )
+        await asyncio.Future()  # a connected hook ends nothing, only a failed one does
+
+    # Input flows while connecting: the user's config may prompt at startup
+    connecting = asyncio.create_task(connect())
+    await relay_until_first_ends(
+        _relay_output(websocket, session),
+        _relay_input(websocket, session, saves, roots),
+        saves.relay_notices(),
+        connecting,
     )
-    try:
-        done, _ = await asyncio.wait([*relays, connecting], return_when=asyncio.FIRST_COMPLETED)
-        if connecting in done and connecting.exception() is not None:
-            log.warning("Neovim save hook failed: %s", connecting.exception())
-            return
-        await asyncio.wait(relays, return_when=asyncio.FIRST_COMPLETED)
-    finally:
-        for task in (*relays, connecting):
-            task.cancel()
-        await asyncio.gather(*relays, connecting, return_exceptions=True)
+    if not connecting.cancelled():
+        log.warning("Neovim save hook failed: %s", connecting.exception())
 
 
 @router.websocket("/session")

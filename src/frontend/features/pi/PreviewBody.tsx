@@ -3,6 +3,7 @@
 
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { AppPreviewFrame } from "@/components/content/AppPreviewFrame"
+import { PRIMARY_BUTTON_CLASS } from "@/components/ui/controlClasses"
 import { ErrorText } from "@/components/ui/ErrorText"
 import type { WorkspacePreview } from "@/lib/domain/threads"
 import type { PageCopy, PreviewStart } from "./useWorkspacePreview"
@@ -11,7 +12,6 @@ import type { PageCopy, PreviewStart } from "./useWorkspacePreview"
 const COPY_PATH = "/preview-copy"
 /** How long the copy page may take to ask for the state before the preview is loaded without it, as a gate without that page never asks. */
 const COPY_TIMEOUT_MS = 5_000
-const START_BUTTON_CLASS = "button-primary rounded-full px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-offset-2 disabled:opacity-40"
 const ERROR_LOG_CLASS = "max-h-64 max-w-full overflow-auto whitespace-pre-wrap break-words text-left font-mono text-[11px] text-danger scrollbar-thin"
 
 export interface PreviewActions extends PreviewStart {
@@ -33,7 +33,7 @@ export function Centered({ children }: { children: ReactNode }) {
 }
 
 function StartButton({ actions }: { actions: PreviewStart }) {
-  return <button type="button" disabled={actions.isStarting} onClick={actions.start} className={START_BUTTON_CLASS}>Start preview</button>
+  return <button type="button" disabled={actions.isStarting} onClick={actions.start} className={PRIMARY_BUTTON_CLASS}>Start preview</button>
 }
 
 export function isFramed(preview: WorkspacePreview): boolean {

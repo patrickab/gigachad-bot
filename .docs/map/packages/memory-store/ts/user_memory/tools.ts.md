@@ -28,6 +28,7 @@ Facts:
 
 ## Imports
 
+- [`packages/memory-store/ts/plugin-kit.ts`](../plugin-kit.ts.md)
 - [`packages/memory-store/ts/user_memory/edit.ts`](edit.ts.md)
 - [`packages/memory-store/ts/user_memory/lines.ts`](lines.ts.md)
 - [`packages/memory-store/ts/user_memory/topics.ts`](topics.ts.md)
@@ -40,14 +41,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`USER_MEMORY_TOOLS`](#interface-USER_MEMORY_TOOLS) | constant | ×1 | ×0 |  | `packages/memory-store/ts/user_memory/tools.ts:59-83` |
-| [`UserMemoryToolContext`](#interface-UserMemoryToolContext) | type | ×1 | ×0 |  | `packages/memory-store/ts/user_memory/tools.ts:7` |
-| [`UserMemoryToolName`](#interface-UserMemoryToolName) | type | ×1 | ×0 |  | `packages/memory-store/ts/user_memory/tools.ts:6` |
-| [`callUserMemoryTool`](#interface-callUserMemoryTool) | function | ×1 | ×0 | Runs tool `name` with the model's `args`; edits record `context.actor` as who made them. A bad call, an unknown topic,… | `packages/memory-store/ts/user_memory/tools.ts:100-114` |
+| [`USER_MEMORY_TOOLS`](#interface-USER_MEMORY_TOOLS) | constant | ×1 | ×0 |  | `packages/memory-store/ts/user_memory/tools.ts:60-84` |
+| [`UserMemoryToolContext`](#interface-UserMemoryToolContext) | type | ×1 | ×0 |  | `packages/memory-store/ts/user_memory/tools.ts:8` |
+| [`UserMemoryToolName`](#interface-UserMemoryToolName) | type | ×1 | ×0 |  | `packages/memory-store/ts/user_memory/tools.ts:7` |
+| [`callUserMemoryTool`](#interface-callUserMemoryTool) | function | ×1 | ×0 | Runs tool `name` with the model's `args`; edits record `context.actor` as who made them. A bad call, an unknown topic,… | `packages/memory-store/ts/user_memory/tools.ts:101-115` |
 
 <a id="interface-USER_MEMORY_TOOLS"></a>
 
-**`USER_MEMORY_TOOLS`** · `packages/memory-store/ts/user_memory/tools.ts:59-83` · constant · ×1 files · ×0 uses
+**`USER_MEMORY_TOOLS`** · `packages/memory-store/ts/user_memory/tools.ts:60-84` · constant · ×1 files · ×0 uses
 
 ```ts
 export const USER_MEMORY_TOOLS: readonly ToolDefinition[]
@@ -55,7 +56,7 @@ export const USER_MEMORY_TOOLS: readonly ToolDefinition[]
 
 <a id="interface-UserMemoryToolContext"></a>
 
-**`UserMemoryToolContext`** · `packages/memory-store/ts/user_memory/tools.ts:7` · type · ×1 files · ×0 uses
+**`UserMemoryToolContext`** · `packages/memory-store/ts/user_memory/tools.ts:8` · type · ×1 files · ×0 uses
 
 ```ts
 export type UserMemoryToolContext
@@ -63,7 +64,7 @@ export type UserMemoryToolContext
 
 <a id="interface-UserMemoryToolName"></a>
 
-**`UserMemoryToolName`** · `packages/memory-store/ts/user_memory/tools.ts:6` · type · ×1 files · ×0 uses
+**`UserMemoryToolName`** · `packages/memory-store/ts/user_memory/tools.ts:7` · type · ×1 files · ×0 uses
 
 ```ts
 export type UserMemoryToolName
@@ -71,7 +72,7 @@ export type UserMemoryToolName
 
 <a id="interface-callUserMemoryTool"></a>
 
-**`callUserMemoryTool`** · `packages/memory-store/ts/user_memory/tools.ts:100-114` · function · ×1 files · ×0 uses
+**`callUserMemoryTool`** · `packages/memory-store/ts/user_memory/tools.ts:101-115` · function · ×1 files · ×0 uses
 
 ```ts
 export async function callUserMemoryTool(name: UserMemoryToolName, args: unknown, context: UserMemoryToolContext): Promise<ToolAnswer>

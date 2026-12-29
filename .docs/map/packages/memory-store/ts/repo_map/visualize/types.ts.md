@@ -50,20 +50,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MapGraph`](#interface-MapGraph) | interface | ×9 | ×22 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:33-43` |
-| [`MapNode`](#interface-MapNode) | type | ×6 | ×15 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:24` |
-| [`NodePage`](#interface-NodePage) | type | ×3 | ×11 | A node's map view at detail "full": `full` and `interfaces` are present. | `packages/memory-store/ts/repo_map/visualize/types.ts:46` |
+| [`MapGraph`](#interface-MapGraph) | interface | ×9 | ×19 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:33-43` |
+| [`MapNode`](#interface-MapNode) | type | ×6 | ×12 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:24` |
+| [`FileNode`](#interface-FileNode) | interface | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:14-18` |
+| [`NodePage`](#interface-NodePage) | type | ×3 | ×10 | A node's map view at detail "full": `full` and `interfaces` are present. | `packages/memory-store/ts/repo_map/visualize/types.ts:46` |
 | [`ViewerAssets`](#interface-ViewerAssets) | interface | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:75-83` |
 | [`DirectoryNode`](#interface-DirectoryNode) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:20-22` |
-| [`FileNode`](#interface-FileNode) | interface | ×2 | ×4 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:14-18` |
 | [`MapEdge`](#interface-MapEdge) | interface | ×2 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:26-31` |
 | [`SearchEntry`](#interface-SearchEntry) | interface | ×2 | ×4 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:48-54` |
-| [`SearchIndex`](#interface-SearchIndex) | interface | ×2 | ×6 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:56-60` |
+| [`SearchIndex`](#interface-SearchIndex) | interface | ×2 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:56-60` |
 | [`StaticDocument`](#interface-StaticDocument) | interface | ×2 | ×5 | What a static copy holds in place of the server's answers. | `packages/memory-store/ts/repo_map/visualize/types.ts:63-73` |
 
 <a id="interface-MapGraph"></a>
 
-**`MapGraph`** · `packages/memory-store/ts/repo_map/visualize/types.ts:33-43` · interface · ×9 files · ×22 uses
+**`MapGraph`** · `packages/memory-store/ts/repo_map/visualize/types.ts:33-43` · interface · ×9 files · ×19 uses
 
 ```ts
 export interface MapGraph
@@ -71,15 +71,23 @@ export interface MapGraph
 
 <a id="interface-MapNode"></a>
 
-**`MapNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:24` · type · ×6 files · ×15 uses
+**`MapNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:24` · type · ×6 files · ×12 uses
 
 ```ts
 export type MapNode
 ```
 
+<a id="interface-FileNode"></a>
+
+**`FileNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:14-18` · interface · ×3 files · ×5 uses
+
+```ts
+export interface FileNode extends NodeBase
+```
+
 <a id="interface-NodePage"></a>
 
-**`NodePage`** · `packages/memory-store/ts/repo_map/visualize/types.ts:46` · type · ×3 files · ×11 uses
+**`NodePage`** · `packages/memory-store/ts/repo_map/visualize/types.ts:46` · type · ×3 files · ×10 uses
 
 ```ts
 export type NodePage
@@ -103,14 +111,6 @@ export interface ViewerAssets
 export interface DirectoryNode extends NodeBase
 ```
 
-<a id="interface-FileNode"></a>
-
-**`FileNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:14-18` · interface · ×2 files · ×4 uses
-
-```ts
-export interface FileNode extends NodeBase
-```
-
 <a id="interface-MapEdge"></a>
 
 **`MapEdge`** · `packages/memory-store/ts/repo_map/visualize/types.ts:26-31` · interface · ×2 files · ×5 uses
@@ -129,7 +129,7 @@ export interface SearchEntry
 
 <a id="interface-SearchIndex"></a>
 
-**`SearchIndex`** · `packages/memory-store/ts/repo_map/visualize/types.ts:56-60` · interface · ×2 files · ×6 uses
+**`SearchIndex`** · `packages/memory-store/ts/repo_map/visualize/types.ts:56-60` · interface · ×2 files · ×5 uses
 
 ```ts
 export interface SearchIndex

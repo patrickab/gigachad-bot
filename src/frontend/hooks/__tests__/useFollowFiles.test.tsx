@@ -1,5 +1,7 @@
+// Which followed files and folders are watched on disk, and which changes reach the follower.
 import { cleanup, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { latestSocket, stubFakeSocket, type FakeSocket } from "@/__tests__/fakeSocket"
 import { useFollowFiles } from "@/hooks/useFollowFiles"
 import type { ChangeEvent } from "@/lib/client"
 
@@ -14,54 +16,12 @@ vi.mock("@/lib/client/streams/changes", () => ({
   },
 }))
 
-class FakeSocket {
-  static readonly CONNECTING = 0
-  static readonly OPEN = 1
-  static readonly CLOSED = 3
-  static instances: FakeSocket[] = []
-  readyState = FakeSocket.CONNECTING
-  closedByClient = false
-  sent: string[] = []
-  onopen: (() => void) | null = null
-  onmessage: ((event: { data: unknown }) => void) | null = null
-  onclose: (() => void) | null = null
-
-  constructor(readonly url: string) {
-    FakeSocket.instances.push(this)
-  }
-
-  send(data: string) {
-    if (this.readyState !== FakeSocket.OPEN) throw new Error("send on a socket that is not open")
-    this.sent.push(data)
-  }
-
-  close() {
-    this.closedByClient = true
-    this.readyState = FakeSocket.CLOSED
-    this.onclose?.()
-  }
-
-  open() {
-    this.readyState = FakeSocket.OPEN
-    this.onopen?.()
-  }
-
-  drop() {
-    this.readyState = FakeSocket.CLOSED
-    this.onclose?.()
-  }
-
-  receive(message: object) { this.onmessage?.({ data: JSON.stringify(message) }) }
-
-  get frames(): Record<string, unknown>[] { return this.sent.map((frame) => JSON.parse(frame)) }
-}
-
 const SETTLED_MS = 100
 
 /** Let the debounced set update go out and open the socket it created. */
 function connect(): FakeSocket {
   vi.advanceTimersByTime(SETTLED_MS)
-  const socket = FakeSocket.instances.at(-1)!
+  const socket = latestSocket()
   socket.open()
   return socket
 }
@@ -70,14 +30,13 @@ const changed = (path: string): ChangeEvent => ({ seq: 1, resource_kind: "docume
 
 beforeEach(() => {
   vi.useFakeTimers()
-  vi.stubGlobal("WebSocket", FakeSocket)
+  stubFakeSocket()
 })
 
 afterEach(() => {
   cleanup()
   feed.listeners.clear()
   vi.runOnlyPendingTimers()
-  FakeSocket.instances = []
   vi.useRealTimers()
   vi.unstubAllGlobals()
 })

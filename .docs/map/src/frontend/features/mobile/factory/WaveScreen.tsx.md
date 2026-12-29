@@ -19,11 +19,11 @@ One factory wave on the phone (`/m/wave`): its goal, tasks, reviews and their fi
 - [`src/frontend/features/mobile/MobileComposer.tsx`](../MobileComposer.tsx.md)
 - [`src/frontend/features/mobile/MobileScreen.tsx`](../MobileScreen.tsx.md)
 - [`src/frontend/features/mobile/factory/FactoryRows.tsx`](FactoryRows.tsx.md)
+- [`src/frontend/features/mobile/factory/retryCancelMenu.tsx`](retryCancelMenu.tsx.md)
 - [`src/frontend/features/mobile/routes.ts`](../routes.ts.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../../lib/domain/factory.ts.md)
-- [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -33,11 +33,11 @@ One factory wave on the phone (`/m/wave`): its goal, tasks, reviews and their fi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveScreen`](#interface-WaveScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/WaveScreen.tsx:63-109` |
+| [`WaveScreen`](#interface-WaveScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/WaveScreen.tsx:61-87` |
 
 <a id="interface-WaveScreen"></a>
 
-**`WaveScreen`** · `src/frontend/features/mobile/factory/WaveScreen.tsx:63-109` · function · ×1 files · ×1 uses
+**`WaveScreen`** · `src/frontend/features/mobile/factory/WaveScreen.tsx:61-87` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WaveScreen({ repo, waveId }: { repo: string; waveId: string })

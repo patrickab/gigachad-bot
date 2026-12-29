@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { appendFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { readTopic, topicLog, topicTree, UserMemoryError, type TopicNode } from "./topics.ts";
+import { readTopic, topicLog, topicTree, type TopicNode } from "./topics.ts";
 
 let directory: string;
 let root: string;
@@ -26,11 +26,8 @@ async function writeTopic(path: string, descriptor: string, pinned?: boolean): P
   await (await logOf(path)).event(pinned === undefined ? { descriptor } : { descriptor, pinned }, "user");
 }
 
-async function errorCode(promise: Promise<unknown>): Promise<string> {
-  const error = await promise.then(() => null, (caught: unknown) => caught);
-  expect(error).toBeInstanceOf(UserMemoryError);
-  return (error as UserMemoryError).code;
-}
+/** What a rejection with a `UserMemoryError` of `code` matches; the store's errors share some codes. */
+const userMemoryError = (code: string) => ({ name: "UserMemoryError", code });
 
 const leaf = (path: string, descriptor: string, factCount = 0, pinned = false): TopicNode => ({ path, descriptor, factCount, pinned, children: [] });
 
@@ -68,10 +65,10 @@ describe("topicTree", () => {
 
   test("an unknown path rejects with not_found, a bad path with invalid, a corrupt log with corrupt", async () => {
     await writeTopic("work", "Work");
-    expect(await errorCode(topicTree("missing", { root }))).toBe("not_found");
-    expect(await errorCode(topicTree("a//b", { root }))).toBe("invalid");
+    await expect(topicTree("missing", { root })).rejects.toMatchObject(userMemoryError("not_found"));
+    await expect(topicTree("a//b", { root })).rejects.toMatchObject(userMemoryError("invalid"));
     await appendFile(join(root, "user", "work.jsonl"), `{"seq":2}\n`);
-    expect(await errorCode(topicTree(undefined, { root }))).toBe("corrupt");
+    await expect(topicTree(undefined, { root })).rejects.toMatchObject(userMemoryError("corrupt"));
   });
 });
 
@@ -103,12 +100,12 @@ describe("readTopic", () => {
 
   test("an unknown topic rejects with not_found, a bad path with invalid, a line that is no action with corrupt", async () => {
     await writeTopic("work", "Work");
-    expect(await errorCode(readTopic("missing", { root }))).toBe("not_found");
-    expect(await errorCode(readTopic("work/missing", { root }))).toBe("not_found");
+    await expect(readTopic("missing", { root })).rejects.toMatchObject(userMemoryError("not_found"));
+    await expect(readTopic("work/missing", { root })).rejects.toMatchObject(userMemoryError("not_found"));
     for (const badPath of ["", "/work", "a//b", "../x", ".hidden", "a.lock"]) {
-      expect(await errorCode(readTopic(badPath, { root }))).toBe("invalid");
+      await expect(readTopic(badPath, { root })).rejects.toMatchObject(userMemoryError("invalid"));
     }
     await appendFile(join(root, "user", "work.jsonl"), `not json\n`);
-    expect(await errorCode(readTopic("work", { root }))).toBe("corrupt");
+    await expect(readTopic("work", { root })).rejects.toMatchObject(userMemoryError("corrupt"));
   });
 });

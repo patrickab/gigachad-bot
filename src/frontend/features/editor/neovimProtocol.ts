@@ -62,14 +62,6 @@ export type NeovimReport =
 /** One handler per event type, each optional. */
 export type NeovimEventHandlers = Partial<{ [K in NeovimEvent["type"]]: (event: Extract<NeovimEvent, { type: K }>) => void }>
 
-/** The frame `command` goes out as: `open_file` names no column for column 0 and neither without a line. */
-export function wireFrame(command: NeovimCommand): NeovimCommand {
-  if (command.type !== "open_file") return command
-  const { type, path, line, column } = command
-  if (line === undefined) return { type, path }
-  return column ? { type, path, line, column } : { type, path, line }
-}
-
 export function dispatchNeovimEvent(handlers: NeovimEventHandlers, event: NeovimEvent): void {
   const handle = handlers[event.type] as ((event: NeovimEvent) => void) | undefined
   handle?.(event)

@@ -31,6 +31,7 @@ Facts:
 - [`src/frontend/components/ui/Field.tsx`](../../components/ui/Field.tsx.md)
 - [`src/frontend/components/ui/MenuPopover.tsx`](../../components/ui/MenuPopover.tsx.md)
 - [`src/frontend/components/ui/Switch.tsx`](../../components/ui/Switch.tsx.md)
+- [`src/frontend/components/ui/controlClasses.ts`](../../components/ui/controlClasses.ts.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/features/settings/ServerAddress.tsx`](ServerAddress.tsx.md)
 - [`src/frontend/features/settings/ThemeSection.tsx`](ThemeSection.tsx.md)
@@ -48,11 +49,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SettingsMenu`](#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:61-233` |
+| [`SettingsMenu`](#interface-SettingsMenu) | function | ×1 | ×1 |  | `src/frontend/features/settings/SettingsMenu.tsx:63-235` |
 
 <a id="interface-SettingsMenu"></a>
 
-**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:61-233` · function · ×1 files · ×1 uses
+**`SettingsMenu`** · `src/frontend/features/settings/SettingsMenu.tsx:63-235` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SettingsMenu({

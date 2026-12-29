@@ -13,7 +13,7 @@ const note = record("note", { describe: "A note.", fields: { title: line() } });
 await createMemoryStore("demo", ["run"]);
 const log = new Log(note, join(defaultRoot(), "demo", "run", "notes.jsonl"), { user: schema({ fields: [note.fields.title] }) });
 await log.add({ title: "Hello from consumer" }, "consumer");
-const rendered = await log.render("user");
+const rendered = log.schema("user").render(await log.state());
 await withLock(join(process.argv[2], "out.lock"), "busy", 1000, () => writeAtomic(join(process.argv[2], "out.md"), rendered));
 console.log(JSON.stringify({ isError: new MemoryStoreError("invalid", "x") instanceof Error }));
 `;

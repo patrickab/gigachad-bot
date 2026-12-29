@@ -1,5 +1,6 @@
+// Tests of the details of a selected plan graph card: its links to other cards, states, figures and agents.
 import { useState } from "react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import type { BrainstormGraphNode } from "@/lib/domain/brainstorm"
 import type { WorkNode, WorkState } from "agent-factory/answers"
@@ -46,14 +47,7 @@ function renderDetails(node: WorkNode, { graphNodes = [], others = [] }: { graph
 const linkRows = () => within(screen.getByRole("list", { name: "Waits for" })).getAllByRole("listitem").map((row) => row.textContent)
 const figure = (label: string) => within(details()).getByText(label).nextElementSibling?.textContent
 
-beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
-})
-afterEach(() => {
-  cleanup()
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
-})
+afterEach(() => { vi.restoreAllMocks() })
 
 describe("PlanGraphDetails", () => {
   it("names a wave of another plan together with its plan, in both directions", () => {

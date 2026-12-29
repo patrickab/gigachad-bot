@@ -67,25 +67,7 @@ interface AnswerReader<T> {
 /** Creates the reader of one read; `show` puts an answer that gained loaded parts in place of the shown one. */
 type CreateAnswerReader<T> = (params: Readonly<Record<string, unknown>>, show: (answer: T) => void) => AnswerReader<T>
 
-/** Reads a task list, whole from a factory that refuses `rows`: a whole task holds its row's fields. */
-function createTaskListReader(params: Readonly<Record<string, unknown>>): AnswerReader<FactoryReadAnswers["tasks.list"]> {
-  const { rows, ...wholeParams } = params
-  let isRowsRefused = rows === undefined
-  const read = async () => {
-    if (isRowsRefused) return readListAnswer("tasks.list", wholeParams)
-    try {
-      return await readListAnswer("tasks.list", params)
-    } catch (refusal) {
-      if (!(refusal instanceof Error && refusal.message.includes("unknown field rows"))) throw refusal
-      isRowsRefused = true
-      return readListAnswer("tasks.list", wholeParams)
-    }
-  }
-  return { read, same: KEEP_EQUAL.same }
-}
-
 const answerReaders: { [A in FactoryReadAction]?: CreateAnswerReader<FactoryReadAnswers[A]> } = {
-  "tasks.list": createTaskListReader,
   "brainstorm.get": (params, show) => {
     const { read, loadMissing, loadPlan } = createBrainstormReader(params, show)
     // It answers the held object while nothing changed, which spares comparing megabytes as text

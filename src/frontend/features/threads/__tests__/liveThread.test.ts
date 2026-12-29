@@ -1,169 +1,55 @@
+// An open thread as its views see it: loading, resting after the last view closed, checkpoints, revision and removed turns.
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
-import type { Checkpoint, EngineEvent, ThreadSummary, TranscriptItem, TurnId } from "@/lib/domain/threads"
-import { dropRestingThreads, errorLine, liveThread } from "@/lib/client"
-import { useThread, useThreadActions, useWholeTranscript } from "../useThread"
+import { addThread, backend, holdAnswers, installFakeThreadBackend, resetFakeThreadBackend, socket, threadReads } from "@/__tests__/threadBackend"
+import { assistantItem, AT, userItem } from "@/__tests__/threadFixtures"
+import type { Checkpoint } from "@/lib/domain/threads"
+import { errorLine, liveThread, type LiveThreadState } from "@/lib/client"
+import { useThreadActions, useThreadSelector, useWholeTranscript } from "../useThread"
 
-/** An engine event without the fields the fake socket fills in. */
-type EventBody = EngineEvent extends infer Event ? (Event extends unknown ? Omit<Event, "cursor" | "session" | "at"> : never) : never
-
-let cursor = 0
-
-/** The backend's end of the page's socket. */
-class FakeSocket {
-  static OPEN = 1
-  static instances: FakeSocket[] = []
-  static isHoldingSubscribed = false
-  readyState = 0
-  onopen: (() => void) | null = null
-  onmessage: ((message: { data: string }) => void) | null = null
-  onclose: ((event: { reason: string }) => void) | null = null
-
-  constructor() {
-    FakeSocket.instances.push(this)
-  }
-
-  send(data: string) {
-    const { type, threadId, cursor } = JSON.parse(data)
-    const isAnswered = type === "subscribe" && !FakeSocket.isHoldingSubscribed
-    if (isAnswered) this.confirm(threadId, cursor !== undefined)
-  }
-
-  /** The subscription stands. */
-  confirm(threadId: string, resumed = false) {
-    act(() => this.onmessage?.({ data: JSON.stringify({ type: "subscribed", threadId, resumed }) }))
-  }
-
-  close() {}
-
-  open() {
-    this.readyState = FakeSocket.OPEN
-    act(() => this.onopen?.())
-  }
-
-  emit(threadId: string, event: EventBody) {
-    cursor += 1
-    const frame = { type: "event", threadId, event: { ...event, cursor: `c${cursor}`, session: threadId, at } }
-    act(() => this.onmessage?.({ data: JSON.stringify(frame) }))
-  }
-}
-
-const at = "2026-01-01T00:00:00Z"
-
-function user(id: string, turn: string): TranscriptItem {
-  return { id, turn, at, type: "user", content: [{ type: "text", text: id }] }
-}
-
-function assistant(id: string, turn: string): TranscriptItem {
-  return { id, turn, at, type: "assistant", text: id }
-}
+const user = (id: string, turn: string) => userItem(id, turn, id)
+const assistant = (id: string, turn: string) => assistantItem(id, turn, id)
 
 function checkpoint(turn: string): Checkpoint {
-  return { id: `cp-${turn}`, turn, at }
+  return { id: `cp-${turn}`, turn, at: AT }
 }
 
-function summary(threadId: string): ThreadSummary {
-  return {
-    threadId, title: null, cwd: "/w", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null,
-  }
-}
+const transcriptOf = (state: LiveThreadState) => state.thread.transcript
 
-const persisted = new Map<string, { items: TranscriptItem[]; checkpoints: Checkpoint[]; earlier?: { before: string; toolNames: string[] } }>()
-/** The threads whose items were requested. */
-const itemReads: string[] = []
-/** What each answer with items waits for. */
-let itemsAnswer = Promise.resolve()
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(body === null ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
-}
-
-/** Drop `turn` and the later ones, unless a dry run; answers the dropped turns. */
-function removeTurn(threadId: string, { turn, dryRun }: { turn: TurnId; dryRun: boolean }): TurnId[] {
-  const thread = persisted.get(threadId)!
-  const turns = [...new Set(thread.items.map((item) => item.turn))]
-  const droppedTurns = turns.slice(turns.indexOf(turn))
-  if (!dryRun) thread.items = thread.items.filter((item) => !droppedTurns.includes(item.turn))
-  return droppedTurns
-}
-
-async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const path = new URL(String(input)).pathname
-  const [, threadId, rest = ""] = path.match(/\/threads\/([^/]+)(\/[a-z-]+)?$/) ?? []
-  const thread = threadId ? persisted.get(threadId) : undefined
-  if (!thread) throw new Error(`Unexpected request ${path}`)
-  switch (rest) {
-    case "":
-      return jsonResponse(summary(threadId))
-    case "/items": {
-      itemReads.push(threadId)
-      const items = [...thread.items]
-      await itemsAnswer
-      return jsonResponse({ items, earlier: thread.earlier ?? null })
-    }
-    case "/checkpoints":
-      return jsonResponse(thread.checkpoints)
-    case "/pending":
-      return jsonResponse([])
-    case "/tool-status":
-      return jsonResponse({ lines: [] })
-    case "/remove-turn":
-      return jsonResponse({ droppedTurns: removeTurn(threadId, JSON.parse(String(init?.body))) })
-    case "/ui-parts":
-      return jsonResponse({ parts: [] })
-  }
-  throw new Error(`Unexpected request ${path}`)
-}
-
-function socket(): FakeSocket {
-  const current = FakeSocket.instances.at(-1)!
-  if (current.readyState !== FakeSocket.OPEN) current.open()
-  return current
-}
-
-function checkpointIdsOf(view: { current: ReturnType<typeof useThread> }) {
-  const { items, streaming } = view.current.transcript
+function checkpointIdsOf(view: { current: ReturnType<typeof transcriptOf> }) {
+  const { items, streaming } = view.current
   return [...items, ...(streaming ? [streaming] : [])].map((item) => [item.itemId, item.checkpointId])
 }
 
 const unmounts: (() => void)[] = []
 
 function mountThread(threadId: string) {
-  const { result, unmount } = renderHook(() => useThread(threadId))
+  const { result, unmount } = renderHook(() => useThreadSelector(threadId, transcriptOf))
   unmounts.push(unmount)
   socket()
   return result
 }
 
-beforeAll(() => {
-  vi.stubGlobal("WebSocket", FakeSocket)
-  vi.stubGlobal("fetch", vi.fn(fakeFetch))
-})
+beforeAll(() => installFakeThreadBackend())
 
 afterEach(() => {
   unmounts.splice(0).forEach((unmount) => unmount())
-  dropRestingThreads()
-  persisted.clear()
-  FakeSocket.isHoldingSubscribed = false
-  itemReads.length = 0
-  itemsAnswer = Promise.resolve()
+  resetFakeThreadBackend()
 })
 
 describe("opening a thread while its agent works", () => {
   it("reads the items once the subscription stands and applies what streams meanwhile, each item once", async () => {
-    persisted.set("op", { items: [user("u1", "t1")], checkpoints: [] })
-    FakeSocket.isHoldingSubscribed = true
+    const thread = addThread("op", { items: [user("u1", "t1")] })
+    backend.areSubscriptionsHeld = true
     const view = mountThread("op")
-    const itemIds = () => view.current.transcript.items.map(({ itemId }) => itemId)
-    persisted.get("op")!.items.push(assistant("a1", "t1"))
-    expect(itemReads).toEqual([])
+    const itemIds = () => view.current.items.map(({ itemId }) => itemId)
+    thread.items.push(assistant("a1", "t1"))
+    expect(threadReads("/items")).toEqual([])
 
-    let answerItems = () => {}
-    itemsAnswer = new Promise((resolve) => { answerItems = resolve })
-    persisted.get("op")!.items.push(assistant("a2", "t1"))
+    const answerItems = holdAnswers("GET /items")
+    thread.items.push(assistant("a2", "t1"))
     socket().confirm("op")
-    await vi.waitFor(() => expect(itemReads).toEqual(["op"]))
+    await vi.waitFor(() => expect(threadReads("/items")).toEqual(["op"]))
     socket().emit("op", { type: "item.added", item: assistant("a2", "t1") })
     socket().emit("op", { type: "item.added", item: assistant("a3", "t1") })
     answerItems()
@@ -174,9 +60,9 @@ describe("opening a thread while its agent works", () => {
 
 describe("going back to a thread", () => {
   async function openAndLeave(threadId: string) {
-    persisted.set(threadId, { items: [user("u1", "t1")], checkpoints: [] })
+    addThread(threadId, { items: [user("u1", "t1")] })
     const view = mountThread(threadId)
-    await vi.waitFor(() => expect(view.current.transcript.items).toHaveLength(1))
+    await vi.waitFor(() => expect(view.current.items).toHaveLength(1))
     unmounts.pop()!()
   }
 
@@ -185,8 +71,8 @@ describe("going back to a thread", () => {
     socket().emit("back", { type: "item.added", item: assistant("a1", "t1") })
     await vi.waitFor(() => expect(liveThread("back").store.get().thread.transcript.items).toHaveLength(2))
     const view = mountThread("back")
-    expect(view.current.transcript.items.map(({ itemId }) => itemId)).toEqual(["u1", "a1"])
-    expect(itemReads).toEqual(["back"])
+    expect(view.current.items.map(({ itemId }) => itemId)).toEqual(["u1", "a1"])
+    expect(threadReads("/items")).toEqual(["back"])
   })
 
   it("keeps only the threads left last", async () => {
@@ -199,14 +85,15 @@ describe("going back to a thread", () => {
     await openAndLeave("failed")
     vi.useFakeTimers()
     try {
-      const send = vi.spyOn(FakeSocket.prototype, "send")
-      act(() => socket().onmessage?.({ data: JSON.stringify({ type: "error", threadId: "failed", status: 503, message: "down" }) }))
+      // The client closes it while the time passes
+      const connection = socket()
+      const sentBefore = connection.frames.length
+      connection.frame({ type: "error", threadId: "failed", status: 503, message: "down" })
       vi.advanceTimersByTime(10_000)
       expect(liveThread("failed").store.get().isLoaded).toBe(false)
-      expect(send.mock.calls.map(([data]) => JSON.parse(data).type)).toEqual(["unsubscribe"])
+      expect(connection.frames.slice(sentBefore)).toEqual([{ type: "unsubscribe", threadId: "failed" }])
     } finally {
       vi.useRealTimers()
-      vi.restoreAllMocks()
     }
   })
 
@@ -214,15 +101,15 @@ describe("going back to a thread", () => {
     await openAndLeave("missed")
     act(() => liveThread("missed").store.set({ ...liveThread("missed").store.get(), error: "down" }))
     const view = mountThread("missed")
-    await vi.waitFor(() => expect(itemReads).toEqual(["missed", "missed"]))
-    await vi.waitFor(() => expect(view.current.transcript.items).toHaveLength(1))
+    await vi.waitFor(() => expect(threadReads("/items")).toEqual(["missed", "missed"]))
+    await vi.waitFor(() => expect(view.current.items).toHaveLength(1))
     expect(liveThread("missed").store.get().error).toBeNull()
   })
 })
 
 describe("a live thread's checkpoints", () => {
   it("gives the new turn's items their checkpointId once turn.ended arrives", async () => {
-    persisted.set("te", { items: [user("u1", "t1")], checkpoints: [checkpoint("t1")] })
+    const thread = addThread("te", { items: [user("u1", "t1")], checkpoints: [checkpoint("t1")] })
     const view = mountThread("te")
     await vi.waitFor(() => expect(checkpointIdsOf(view)).toEqual([["u1", "cp-t1"]]))
 
@@ -231,7 +118,7 @@ describe("a live thread's checkpoints", () => {
     socket().emit("te", { type: "item.added", item: assistant("a2", "t2") })
     await vi.waitFor(() => expect(checkpointIdsOf(view)).toEqual([["u1", "cp-t1"], ["u2", undefined], ["a2", undefined]]))
 
-    persisted.get("te")!.checkpoints.push(checkpoint("t2"))
+    thread.checkpoints!.push(checkpoint("t2"))
     socket().emit("te", { type: "turn.ended", turn: "t2", result: { status: "completed", usage: null } })
 
     await vi.waitFor(() => expect(checkpointIdsOf(view)).toEqual([["u1", "cp-t1"], ["u2", "cp-t2"], ["a2", "cp-t2"]]))
@@ -240,7 +127,7 @@ describe("a live thread's checkpoints", () => {
 
 describe("a live thread's revision", () => {
   it("goes up on load and on turn.ended, not on other events", async () => {
-    persisted.set("rv", { items: [user("u1", "t1")], checkpoints: [checkpoint("t1")] })
+    addThread("rv", { items: [user("u1", "t1")], checkpoints: [checkpoint("t1")] })
     const view = mountThread("rv")
     const revision = () => liveThread("rv").store.get().revision
     await vi.waitFor(() => expect(checkpointIdsOf(view)).toEqual([["u1", "cp-t1"]]))
@@ -259,12 +146,12 @@ describe("a live thread's revision", () => {
 
 describe("useWholeTranscript", () => {
   it("loads the rest while shown, again after a reload, and stops once hidden or complete", async () => {
-    persisted.set("wt", { items: [user("u2", "t2")], checkpoints: [], earlier: { before: "u2", toolNames: [] } })
+    const thread = addThread("wt", { items: [user("u1", "t1"), user("u2", "t2")], pageSize: 1 })
     const live = liveThread("wt")
     const stop = vi.fn()
     const load = vi.spyOn(live, "loadInBackground").mockReturnValue(stop)
     const { result, rerender, unmount } = renderHook(({ isShown }) => useWholeTranscript("wt", isShown), { initialProps: { isShown: false } })
-    if (socket().readyState !== FakeSocket.OPEN) socket().open()
+    socket()
     await vi.waitFor(() => expect(result.current).toBe(true))
     expect(load).not.toHaveBeenCalled()
 
@@ -275,7 +162,7 @@ describe("useWholeTranscript", () => {
     rerender({ isShown: false })
     expect([load.mock.calls.length, stop.mock.calls.length]).toEqual([2, 2])
 
-    persisted.get("wt")!.earlier = undefined
+    thread.pageSize = undefined
     await act(() => live.reread())
     rerender({ isShown: true })
     expect(result.current).toBe(false)
@@ -285,8 +172,8 @@ describe("useWholeTranscript", () => {
 })
 
 describe("removeTurn", () => {
-  it("re-reads the thread before a non-dry run resolves; a dry run changes nothing", async () => {
-    persisted.set("rt", { items: [assistant("a1", "t1"), assistant("a2", "t2"), assistant("a3", "t3")], checkpoints: [] })
+  it("re-reads the thread before it resolves", async () => {
+    addThread("rt", { items: [assistant("a1", "t1"), assistant("a2", "t2"), assistant("a3", "t3")] })
     const live = liveThread("rt")
     unmounts.push(live.attach())
     socket()
@@ -295,24 +182,21 @@ describe("removeTurn", () => {
     const { result: actions } = renderHook(() => useThreadActions("rt"))
 
     // Awaited without `act`, which would also flush a re-read that `removeTurn` did not wait for
-    expect(await actions.current.removeTurn("t2", { dryRun: true })).toEqual(["t2", "t3"])
-    expect(itemIds()).toEqual(["a1", "a2", "a3"])
-
     expect(await actions.current.removeTurn("t2", { restoreFiles: false })).toEqual(["t2", "t3"])
     expect(itemIds()).toEqual(["a1"])
   })
 
   it("has a thread left before the removal answered read again when it comes back", async () => {
-    persisted.set("rr", { items: [assistant("a1", "t1"), assistant("a2", "t2")], checkpoints: [] })
+    addThread("rr", { items: [assistant("a1", "t1"), assistant("a2", "t2")] })
     const view = mountThread("rr")
-    await vi.waitFor(() => expect(view.current.transcript.items).toHaveLength(2))
+    await vi.waitFor(() => expect(view.current.items).toHaveLength(2))
     const { result: actions } = renderHook(() => useThreadActions("rr"))
     unmounts.pop()!()
 
     await actions.current.removeTurn("t2", { restoreFiles: false })
 
     const back = mountThread("rr")
-    await vi.waitFor(() => expect(back.current.transcript.items.map(({ itemId }) => itemId)).toEqual(["a1"]))
+    await vi.waitFor(() => expect(back.current.items.map(({ itemId }) => itemId)).toEqual(["a1"]))
   })
 })
 

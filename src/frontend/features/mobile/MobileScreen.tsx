@@ -13,6 +13,7 @@ import { ConnectionStatus } from "@/components/ui/ConnectionStatus"
 import { cn } from "@/lib/utils"
 import { CANVASES_HREF, FACTORY_HREF, FILES_HREF, NEW_HREF, SESSIONS_HREF, WORKBENCH_HREF } from "./routes"
 import { hasScreenBefore, noteScreen } from "./screenTrail"
+import { ICON_BUTTON } from "./ui"
 
 interface MobileScreenProps {
   title: string
@@ -61,7 +62,7 @@ export function MobileScreen({ title, subtitle, onTitle, back, actions, children
         back && "border-b border-divider",
       )}>
         {back && (
-          <Link href={back} onClick={goBack} aria-label="Back" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-subtle active:bg-hover">
+          <Link href={back} onClick={goBack} aria-label="Back" className={ICON_BUTTON}>
             <ChevronLeft className="h-5 w-5" aria-hidden="true" />
           </Link>
         )}

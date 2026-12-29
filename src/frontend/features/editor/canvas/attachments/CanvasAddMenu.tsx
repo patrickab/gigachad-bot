@@ -5,6 +5,7 @@ import { useRef, useState, type ReactNode } from "react"
 import { FileType, ImageIcon, Network, Pencil, PenLine, Plus, SquarePen, X } from "lucide-react"
 import { isDiagramPath, isPlotPath, visualTitle } from "@/components/content/visualFiles"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
+import { IconButton } from "@/components/ui/IconButton"
 import type { useMenuPopover } from "@/components/ui/MenuPopover"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useQuietResource } from "@/hooks/useResource"
@@ -17,6 +18,7 @@ import { CanvasFailureLine, type CanvasFailure } from "../canvasFailures"
 const NO_DOCUMENTS: ProjectDocument[] = []
 
 const ITEM = "flex w-full items-center gap-2 px-3 py-1.5 text-left text-[11px] text-ink-muted hover:text-ink hover:bg-hover transition-colors truncate"
+const ROW_ACTION = "h-auto w-auto rounded p-0.5 text-ink-faint hover:bg-transparent [&>svg]:size-3"
 
 interface CanvasAddMenuProps {
   /** Opened without its Escape handling, so that Escape leaves a rename first. */
@@ -144,20 +146,8 @@ export function CanvasAddMenu({ popover, slug, depth, docPath, onAddPage, onAddI
                       <span className="truncate">{docItem.name}</span>
                     </button>
                   )}
-                  <button
-                    onClick={() => setRenamingPath(docItem.path)}
-                    aria-label={`Rename ${docItem.name}`}
-                    className="rounded p-0.5 text-ink-faint hover:text-ink transition-colors shrink-0"
-                  >
-                    <Pencil className="h-3 w-3" />
-                  </button>
-                  <button
-                    onClick={() => deleteDocumentRow(docItem)}
-                    aria-label={`Delete ${docItem.name}`}
-                    className="rounded p-0.5 text-ink-faint hover:text-danger transition-colors shrink-0"
-                  >
-                    <X className="h-3 w-3" />
-                  </button>
+                  <IconButton icon={Pencil} label={`Rename ${docItem.name}`} onClick={() => setRenamingPath(docItem.path)} className={ROW_ACTION} />
+                  <IconButton icon={X} label={`Delete ${docItem.name}`} onClick={() => deleteDocumentRow(docItem)} className={`${ROW_ACTION} hover:text-danger`} />
                 </div>
               ))}
             </Section>

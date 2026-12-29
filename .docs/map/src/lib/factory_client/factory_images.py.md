@@ -38,7 +38,7 @@ Facts:
 | [`IMAGE_SUFFIXES`](#interface-IMAGE_SUFFIXES) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_images.py:12` |
 | [`MAX_IMAGE_BYTES`](#interface-MAX_IMAGE_BYTES) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_images.py:11` |
 | [`image_suffix`](#interface-image_suffix) | function | ×0 | ×0 | The suffix to store the image under; ValueError for anything but png, jpg, gif and webp. | `src/lib/factory_client/factory_images.py:16-22` |
-| [`store_image`](#interface-store_image) | function | ×0 | ×0 | Store the image under a new name built from *filename*, in `IMAGES_DIRECTORY` by default, and return its path. | `src/lib/factory_client/factory_images.py:25-33` |
+| [`store_image`](#interface-store_image) | function | ×0 | ×0 | Store the image in `IMAGES_DIRECTORY` under a new name built from *filename*, and return its path. | `src/lib/factory_client/factory_images.py:25-32` |
 
 <a id="interface-IMAGES_DIRECTORY"></a>
 
@@ -76,10 +76,10 @@ The suffix to store the image under; ValueError for anything but png, jpg, gif a
 
 <a id="interface-store_image"></a>
 
-**`store_image`** · `src/lib/factory_client/factory_images.py:25-33` · function · ×0 files · ×0 uses
+**`store_image`** · `src/lib/factory_client/factory_images.py:25-32` · function · ×0 files · ×0 uses
 
 ```python
-def store_image(filename: str, suffix: str, content: bytes, now: datetime, directory: Path | None = None) -> Path
+def store_image(filename: str, suffix: str, content: bytes, now: datetime) -> Path
 ```
 
-Store the image under a new name built from *filename*, in `IMAGES_DIRECTORY` by default, and return its path.
+Store the image in `IMAGES_DIRECTORY` under a new name built from *filename*, and return its path.

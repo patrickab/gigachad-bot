@@ -10,7 +10,7 @@ import { nestCards } from "@/components/diagram/nestedNodes"
 import { useFrameRoutes } from "@/components/diagram/useConnectionRoutes"
 import { useUnchangedItems } from "@/components/diagram/useUnchangedItems"
 import type { Point } from "@/lib/domain/edgeRouting"
-import { cn } from "@/lib/utils"
+import { cn, toggled } from "@/lib/utils"
 import type { WorkGraph, WorkNode } from "agent-factory/answers"
 import { usePlanLoads, type UnloadedPlans } from "../UnloadedPlan"
 import { CardActionsContext, PlanGraphCard, type CardActions, type PartLoad, type PlanGraphCardNode } from "./PlanGraphCard"
@@ -204,12 +204,6 @@ function partLoadOf({ id, isAwaitingPart }: GraphCard, failures: ReadonlyMap<str
 // The waves of a plan open and close together, also one that a later answer adds
 function openKey({ kind, id, parent }: WorkNode): string {
   return kind === "wave" ? `waves of ${parent}` : id
-}
-
-function toggled(keys: ReadonlySet<string>, key: string): ReadonlySet<string> {
-  const next = new Set(keys)
-  if (!next.delete(key)) next.add(key)
-  return next
 }
 
 /** Lit are only the cards that lit lines join, not what holds them or lies in them. */

@@ -5,7 +5,8 @@
 import type { ReactNode } from "react"
 import type { StandstillFigure, StandstillInsight } from "agent-factory/answers"
 import { formatDuration } from "@/lib/domain/factory"
-import { labelOf, NOT_RECORDED, StackedBarChart, type StackedRow } from "./InsightCharts"
+import { labelOf, NOT_RECORDED, NOTE, StackedBarChart, type StackedRow } from "./InsightCharts"
+import { FIGURE_CELL } from "./sortableTable"
 
 const CAUSE_LABELS: Record<StandstillFigure["cause"], string> = {
   task_interrupted: "task interrupted",
@@ -20,9 +21,7 @@ const CAUSE_LABELS: Record<StandstillFigure["cause"], string> = {
   rejected: "review rejected",
   unrecorded: "cause not recorded",
 }
-const NOTE = "font-sans text-[9px] text-ink-faint"
 const LABEL_CELL = "px-1.5 py-0.5 text-left font-normal"
-const FIGURE_CELL = "whitespace-nowrap px-1.5 py-0.5 text-right font-mono tabular-nums"
 
 interface PlanWeek { key: string; week: string; plan: string; figures: StandstillFigure[] }
 
@@ -30,18 +29,17 @@ const causeLabel = (cause: string): string => labelOf(CAUSE_LABELS, cause)
 const waveCount = (count: number): string => `${count} ${count === 1 ? "wave" : "waves"}`
 const totalMs = (figures: StandstillFigure[]): number => figures.reduce((sum, figure) => sum + figure.ms, 0)
 
-export function StandstillViews({ standstills }: { standstills: StandstillInsight | undefined }): ReactNode {
-  // `standstills` is undefined in the answer of an older factory release
-  if (!standstills || standstills.coveredWaves === 0) {
+export function StandstillViews({ standstills }: { standstills: StandstillInsight }): ReactNode {
+  const { figures, coveredWaves, uncoveredWaves } = standstills
+  if (coveredWaves === 0) {
     return (
       <>
         <p className="text-ink-faint">{NOT_RECORDED}</p>
-        {standstills && <UncoveredNote count={standstills.uncoveredWaves} />}
+        <UncoveredNote count={uncoveredWaves} />
       </>
     )
   }
 
-  const { figures, coveredWaves, uncoveredWaves } = standstills
   const newestFirst = [...figures].sort((first, second) => second.week.localeCompare(first.week))
   return (
     <>

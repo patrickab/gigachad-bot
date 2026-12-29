@@ -2,14 +2,15 @@
 
 Defines what every agent tool gets from genai-host: sessions, waking, publishing, secrets and calls to the backend.
 
-It holds types almost only. Tool modules are written against this seam and the tool host implements it, so both are built and tested apart.
+Tool modules are written against this seam and the tool host implements it, so both are built and tested apart. Beside the types it holds the few helpers by which tools answer a refusal the same way.
 
 Consumes:
 - harness-bridge's session, context and tool types
-- The type of the backend request function
+- The backend request function's type and its error for a refused call
 
 Provides:
 - The dependency contract, the factory shape every tool module exports and the lifecycle hooks (started, session deleted, close)
+- A tool's error answer, and a wrapper that turns a backend refusal into one while other errors are thrown
 
 Invariants:
 - A change here is a contract change: every tool module, the host and the fake tool server of the tests build against it
@@ -55,10 +56,12 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`ToolFactory`](#interface-ToolFactory) | type | ×16 | ×16 |  | `genai-host/src/tools/deps.ts:56` |
 | [`ToolDeps`](#interface-ToolDeps) | type | ×9 | ×12 |  | `genai-host/src/tools/deps.ts:6-32` |
-| [`AppThreadTool`](#interface-AppThreadTool) | type | ×1 | ×3 | A tool only threads started in the app may get, never a Pi running in a terminal. | `genai-host/src/tools/deps.ts:59` |
+| [`answerUnlessRefused`](#interface-answerUnlessRefused) | function | ×4 | ×11 | The text `ask` answers; a refusal of the backend becomes the tool's error answer, anything else is thrown. | `genai-host/src/tools/deps.ts:61-68` |
+| [`refusal`](#interface-refusal) | constant | ×3 | ×20 |  | `genai-host/src/tools/deps.ts:58` |
+| [`AppThreadTool`](#interface-AppThreadTool) | type | ×1 | ×3 | A tool only threads started in the app may get, never a Pi running in a terminal. | `genai-host/src/tools/deps.ts:71` |
 | [`PublishedUiPart`](#interface-PublishedUiPart) | type | ×1 | ×2 | A UI-only part a tool publishes by itself, outside a call's result. | `genai-host/src/tools/deps.ts:45` |
 | [`SecretStore`](#interface-SecretStore) | type | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:47-54` |
-| [`isForAppThreadsOnly`](#interface-isForAppThreadsOnly) | function | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:61-63` |
+| [`isForAppThreadsOnly`](#interface-isForAppThreadsOnly) | function | ×1 | ×1 |  | `genai-host/src/tools/deps.ts:73-75` |
 | [`ToolLifecycle`](#interface-ToolLifecycle) | type | ×0 | ×0 | Hooks a tool factory registers while it is called; one that rejects is logged and stops neither the others nor the host. | `genai-host/src/tools/deps.ts:35-42` |
 
 <a id="interface-ToolFactory"></a>
@@ -77,9 +80,27 @@ export type ToolFactory
 export type ToolDeps
 ```
 
+<a id="interface-answerUnlessRefused"></a>
+
+**`answerUnlessRefused`** · `genai-host/src/tools/deps.ts:61-68` · function · ×4 files · ×11 uses
+
+```ts
+export async function answerUnlessRefused(ask: () => Promise<string>): Promise<ToolResult>
+```
+
+The text `ask` answers; a refusal of the backend becomes the tool's error answer, anything else is thrown.
+
+<a id="interface-refusal"></a>
+
+**`refusal`** · `genai-host/src/tools/deps.ts:58` · constant · ×3 files · ×20 uses
+
+```ts
+export const refusal
+```
+
 <a id="interface-AppThreadTool"></a>
 
-**`AppThreadTool`** · `genai-host/src/tools/deps.ts:59` · type · ×1 files · ×3 uses
+**`AppThreadTool`** · `genai-host/src/tools/deps.ts:71` · type · ×1 files · ×3 uses
 
 ```ts
 export type AppThreadTool
@@ -107,7 +128,7 @@ export type SecretStore
 
 <a id="interface-isForAppThreadsOnly"></a>
 
-**`isForAppThreadsOnly`** · `genai-host/src/tools/deps.ts:61-63` · function · ×1 files · ×1 uses
+**`isForAppThreadsOnly`** · `genai-host/src/tools/deps.ts:73-75` · function · ×1 files · ×1 uses
 
 ```ts
 export function isForAppThreadsOnly(tool: Tool): tool is AppThreadTool

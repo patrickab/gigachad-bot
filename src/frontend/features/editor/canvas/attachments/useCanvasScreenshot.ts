@@ -1,7 +1,7 @@
 // Canvas screenshots: a rectangle of the canvas as PNG, handed to whoever captures them and copied to the clipboard.
 "use client"
 
-import { useCallback, useContext, useRef, type RefObject } from "react"
+import { useContext, useRef, type RefObject } from "react"
 import { renderPageToPng, type CanvasEmbedRect } from "@/lib/canvasExport"
 import type { CanvasDocument } from "@/lib/domain/canvasDocument"
 import { imageFrameEmbeds } from "@/lib/canvasRender"
@@ -28,7 +28,7 @@ export function useCanvasScreenshot({ liveRef, containerRef, screenToCanvas, beg
   const screenshotSequence = useRef(0)
   const onCapture = useContext(CanvasCaptureContext)
 
-  return useCallback(async ([x0, y0]: [number, number], [x1, y1]: [number, number]) => {
+  return async ([x0, y0]: [number, number], [x1, y1]: [number, number]) => {
     const x = Math.min(x0, x1)
     const y = Math.min(y0, y1)
     const w = Math.abs(x1 - x0)
@@ -65,5 +65,5 @@ export function useCanvasScreenshot({ liveRef, containerRef, screenToCanvas, beg
       const whatFailed = onCapture ? "Screenshot added to the chat, but not copied" : "Screenshot not copied"
       if (isLatest()) report.failed(whatFailed, cause)
     }
-  }, [liveRef, containerRef, screenToCanvas, onCapture, beginAction])
+  }
 }

@@ -2,7 +2,7 @@
 
 Conformance tests for messages waiting to be read: queued follow-ups and steers sent into a running turn.
 
-A user can send messages while the agent works; until the harness reads them they are listed as pending. The suite checks the list, its live announcements, and that an interrupt drops what is waiting.
+A user can send messages while the agent works; until the harness reads them they are listed as pending. The suite checks the list, its live announcements, that a queued message runs as a turn of its own, and that an interrupt drops what is waiting.
 
 Consumes:
 - The capabilities `steer` and `queue`
@@ -10,7 +10,8 @@ Consumes:
 
 Provides:
 - Proof that a pending message is listed until its turn starts or the harness reads it
-- Proof that an interrupt empties the list and announces it
+- Proof that a queued message runs as the next turn after the running one ends, and that a resume replays the pending changes
+- Proof that an interrupt empties the list and announces it, and that a dropped message starts no turn and never reaches the conversation
 
 Invariants:
 - Wait for the announcement before reading the list: a read right after the send races the harness's own record
@@ -35,11 +36,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerPendingMessageSuite`](#interface-registerPendingMessageSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/pendingMessages.ts:21-150` |
+| [`registerPendingMessageSuite`](#interface-registerPendingMessageSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/pendingMessages.ts:25-177` |
 
 <a id="interface-registerPendingMessageSuite"></a>
 
-**`registerPendingMessageSuite`** · `packages/harness-bridge/src/conformance/pendingMessages.ts:21-150` · function · ×1 files · ×1 uses
+**`registerPendingMessageSuite`** · `packages/harness-bridge/src/conformance/pendingMessages.ts:25-177` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerPendingMessageSuite(subject: ConformanceSubject): void

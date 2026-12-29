@@ -1,13 +1,15 @@
 // The markdown language of the draft fields: GFM with code fences and HTML tags highlighted in their own language, each
-// grammar loaded on first use. A link pasted over a selection makes the selection its text.
+// grammar loaded on first use. A link pasted over a selection makes the selection its text. Also tells where a draft holds code.
 // Not `markdown()` of `@codemirror/lang-markdown`: its import alone loads the HTML, CSS and JavaScript grammars.
 import { defineLanguageFacet, indentNodeProp, Language, languageDataProp, LanguageDescription, LanguageSupport, ParseContext, syntaxTree } from "@codemirror/language"
+import type { EditorState } from "@codemirror/state"
 import { EditorView } from "@codemirror/view"
 import { Parser, type SyntaxNodeRef } from "@lezer/common"
 import { Emoji, GFM, parseCode, parser, Subscript, Superscript } from "@lezer/markdown"
 
 const URL_PATTERN = /^(https?:\/\/|mailto:|xmpp:|www\.)/
 const NOT_LINKABLE_NODE = /link|processing|image|url/i
+const CODE_NODE_NAMES = new Set(["InlineCode", "FencedCode", "CodeBlock"])
 
 const DATA = defineLanguageFacet({ commentTokens: { block: { open: "<!--", close: "-->" } } })
 const HTML_IN_MARKDOWN = LanguageDescription.of({
@@ -46,6 +48,19 @@ const pasteLinkOverSelection = (language: Language) => EditorView.domEventHandle
     return true
   },
 })
+
+/** Inline code and code blocks, in document order. */
+export function codeRanges(state: EditorState): { from: number; to: number }[] {
+  const ranges: { from: number; to: number }[] = []
+  syntaxTree(state).iterate({
+    enter: (node) => {
+      if (!CODE_NODE_NAMES.has(node.name)) return undefined
+      ranges.push({ from: node.from, to: node.to })
+      return false
+    },
+  })
+  return ranges
+}
 
 export function draftMarkdown(codeLanguages: readonly LanguageDescription[]): LanguageSupport {
   const language = new Language(DATA, parser.configure([

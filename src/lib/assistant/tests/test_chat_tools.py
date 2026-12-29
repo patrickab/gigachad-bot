@@ -68,7 +68,7 @@ def chat(*, sees_images: bool = True, files: Figures | None = None, **options: s
 
 
 async def call(tools: ChatTools, name: str, **arguments: Any) -> ToolOutcome:
-    return await tools.run(ToolCall("t1", name, arguments), lambda _label: None)
+    return await tools.run(ToolCall("t1", name, arguments))
 
 
 def text(value: str) -> dict[str, str]:
@@ -99,7 +99,7 @@ async def test_only_the_enabled_tools_are_offered(server: ToolServer, as_event_s
 
     offered = await chat_tools.list_tools("Chat ä/1", ["show_plot", "workspace_agent"], has_host_access=False)
 
-    assert [tool.name for tool in offered] == ["show_plot"]
+    assert [(tool.name, tool.stage_label) for tool in offered] == [("show_plot", "Drawing the plot")]
     # A header carries ASCII only
     assert server.chats == ["Chat%20%C3%A4%2F1"]
     assert await chat_tools.list_tools("c", [], has_host_access=True) == [] and len(server.sent) == 1
@@ -133,7 +133,7 @@ async def test_a_page_with_unicode_line_separators_arrives_whole(server: ToolSer
     page = "one\u2028two\u2029three\u0085four"
     server.result = {"content": [text(page)]}
 
-    outcome = await chat().run(ToolCall("a", "web_fetch", {"url": "https://example.com"}), lambda _: None)
+    outcome = await chat().run(ToolCall("a", "web_fetch", {"url": "https://example.com"}))
 
     assert outcome.error is None and page in outcome.content
 
@@ -215,7 +215,7 @@ async def test_only_a_turn_that_showed_no_plot_gets_its_latest_draft(
     async def turn(*, run: Any, **_: Any) -> Any:
         nonlocal has_answered
         for arguments in calls:
-            await run(ToolCall("p", "show_plot", arguments), lambda _label: None)
+            await run(ToolCall("p", "show_plot", arguments))
         has_answered = True
         yield ("token", "As the plot shows")
 

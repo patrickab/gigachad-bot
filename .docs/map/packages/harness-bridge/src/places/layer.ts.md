@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - The hand-over format between reading place files and merging them; the role runner builds one too, but it is not part of the package entry
+- The one spelling of a workspace context file entry, `workspace:<path>`, for reading it from files and deviations and for writing it back
 
 Invariants:
 - Paths in a layer are already resolved, except those inside harness extras, which stay as written: role and skill paths absolute, workspace context files relative to the workspace
@@ -41,12 +42,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlaceLayer`](#interface-PlaceLayer) | type | ×5 | ×38 |  | `packages/harness-bridge/src/places/layer.ts:8-30` |
-| [`ContextFileRef`](#interface-ContextFileRef) | type | ×3 | ×11 | `path`: absolute for `role`, relative to the workspace for `workspace`. | `packages/harness-bridge/src/places/layer.ts:6` |
+| [`PlaceLayer`](#interface-PlaceLayer) | type | ×5 | ×38 |  | `packages/harness-bridge/src/places/layer.ts:21-43` |
+| [`ContextFileRef`](#interface-ContextFileRef) | type | ×3 | ×11 | `path`: absolute for `role`, relative to the workspace for `workspace`. | `packages/harness-bridge/src/places/layer.ts:7` |
+| [`workspacePathOf`](#interface-workspacePathOf) | function | ×3 | ×3 | The path a `workspace:&lt;path>` entry names; `null` for any other entry. | `packages/harness-bridge/src/places/layer.ts:17-19` |
+| [`workspaceEntry`](#interface-workspaceEntry) | function | ×2 | ×2 | How a file writes the context file at `path` of the workspace. | `packages/harness-bridge/src/places/layer.ts:12-14` |
 
 <a id="interface-PlaceLayer"></a>
 
-**`PlaceLayer`** · `packages/harness-bridge/src/places/layer.ts:8-30` · type · ×5 files · ×38 uses
+**`PlaceLayer`** · `packages/harness-bridge/src/places/layer.ts:21-43` · type · ×5 files · ×38 uses
 
 ```ts
 export type PlaceLayer
@@ -54,10 +57,30 @@ export type PlaceLayer
 
 <a id="interface-ContextFileRef"></a>
 
-**`ContextFileRef`** · `packages/harness-bridge/src/places/layer.ts:6` · type · ×3 files · ×11 uses
+**`ContextFileRef`** · `packages/harness-bridge/src/places/layer.ts:7` · type · ×3 files · ×11 uses
 
 ```ts
 export type ContextFileRef
 ```
 
 `path`: absolute for `role`, relative to the workspace for `workspace`.
+
+<a id="interface-workspacePathOf"></a>
+
+**`workspacePathOf`** · `packages/harness-bridge/src/places/layer.ts:17-19` · function · ×3 files · ×3 uses
+
+```ts
+export function workspacePathOf(entry: string): string | null
+```
+
+The path a `workspace:<path>` entry names; `null` for any other entry.
+
+<a id="interface-workspaceEntry"></a>
+
+**`workspaceEntry`** · `packages/harness-bridge/src/places/layer.ts:12-14` · function · ×2 files · ×2 uses
+
+```ts
+export function workspaceEntry(path: string): string
+```
+
+How a file writes the context file at `path` of the workspace.

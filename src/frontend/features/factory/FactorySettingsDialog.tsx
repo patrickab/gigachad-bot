@@ -42,11 +42,9 @@ export async function loadFactoryModels(): Promise<string[]> {
 
 export const NO_FACTORY_MODELS = "No factory models are set (add them in the factory settings)"
 
-/** `fallback` for no model (the value ""), then `models`; a `selected` model that is not among them stays, marked. */
-export function agentModelOptions(fallback: string, models: readonly string[], selected: string): { value: string; label: string }[] {
-  const options = [{ value: "", label: fallback }, ...models.map((model) => ({ value: model, label: model }))]
-  if (selected === "" || models.includes(selected)) return options
-  return [...options, { value: selected, label: `${selected} (not in the list)` }]
+/** `fallback` for no model (the value ""), then `models`. */
+export function agentModelOptions(fallback: string, models: readonly string[]): { value: string; label: string }[] {
+  return [{ value: "", label: fallback }, ...models.map((model) => ({ value: model, label: model }))]
 }
 
 export function loadRepoSettings(repo: string): Promise<FactoryRepoSettings> {
@@ -62,8 +60,7 @@ interface SettingRow {
 
 function settingRows({ stored, resolved }: FactoryRepoSettings): SettingRow[] {
   return [
-    // An older factory does not know every tier
-    ...FACTORY_TIERS.filter((tier) => resolved.models[tier] !== undefined).map((tier) => ({ label: TIER_MODEL_LABELS[tier], value: resolved.models[tier], isDefault: stored.models?.[tier] === undefined })),
+    ...FACTORY_TIERS.map((tier) => ({ label: TIER_MODEL_LABELS[tier], value: resolved.models[tier], isDefault: stored.models?.[tier] === undefined })),
     ...ROLES.map((role) => ({ label: ROLE_LABELS[role], value: [resolved.roles[role]].flat().join(", "), isDefault: stored.roles?.[role] === undefined })),
     { label: "Preview", value: resolved.preview ? "on" : "off", isDefault: stored.preview === undefined },
     { label: "Max rounds", value: String(resolved.maxRounds), isDefault: stored.maxRounds === undefined },

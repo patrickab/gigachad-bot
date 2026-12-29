@@ -2,12 +2,11 @@
 import { EngineError, type Engine, type InjectedContext, type Json, type McpServer, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
 import { createToolServer, type RunningToolServer, type Tool, type ToolServer } from "harness-bridge/tools";
 import type { ThreadRecords } from "../../src/engine/threadSetup";
+import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry, type McpListedTool, type McpToolResult } from "../../../packages/harness-bridge/test/support/mcpClient";
 import type { BackendRequest } from "../../src/tools/backend";
 import type { PublishedUiPart, SecretStore, ToolDeps } from "../../src/tools/deps";
 
 const SERVER_NAME = "gigachad";
-const PROTOCOL_VERSION = "2025-06-18";
-const CLIENT_INFO = { name: "genai-host-tool-test", version: "0.0.0" };
 
 export const TEST_SESSION = "tool-test-session" as SessionId;
 export const TEST_ROLE = "worker";
@@ -19,14 +18,10 @@ export const NO_RECORDS: ThreadRecords = {
   hasPlugins: async () => false,
 };
 
-export type ListedTool = { name: string; description?: string; inputSchema?: Json };
-/** `images`: the base64 data of each image, left out without one. */
-export type CalledToolResult = { text: string; images?: string[]; isError: boolean };
-
 export type ToolClient = {
-  listTools(): Promise<ListedTool[]>;
+  listTools(): Promise<McpListedTool[]>;
   /** `tools/call`; a JSON-RPC error answers as a failed result holding its message. */
-  callTool(name: string, args?: { [key: string]: Json }): Promise<CalledToolResult>;
+  callTool(name: string, args?: { [key: string]: Json }): Promise<McpToolResult>;
 };
 
 export type TestToolServer = ToolClient & {
@@ -73,11 +68,12 @@ export function connectTerminal(server: RunningToolServer, fixedToken: string, s
   return connect({ url: `${server.url}/mcp`, headers });
 }
 
-async function connect(endpoint: McpEndpoint): Promise<ToolClient> {
-  await initialize(endpoint);
+// Not the SDK's client: a test must see what any harness sees
+async function connect(entry: McpHttpEntry): Promise<ToolClient> {
+  await initializeMcp(entry);
   return {
-    listTools: () => listTools(endpoint),
-    callTool: (name, args = {}) => callTool(endpoint, name, args),
+    listTools: () => listMcpTools(entry),
+    callTool: (name, args = {}) => callMcpTool(entry, name, args),
   };
 }
 
@@ -234,76 +230,4 @@ function sendingEngine(): Engine {
       throw new Error(`The test engine fakes only send, not ${String(property)}`);
     },
   });
-}
-
-// Written by hand: a test must see what any harness sees, not what an SDK makes of it
-
-type McpEndpoint = { url: string; headers: Record<string, string> };
-type JsonRpcResponse = { result?: Json; error?: { code: number; message: string } };
-type ToolCallContent = { type: string; text?: string; data?: string };
-
-async function initialize(endpoint: McpEndpoint): Promise<void> {
-  const params = { protocolVersion: PROTOCOL_VERSION, capabilities: {}, clientInfo: CLIENT_INFO };
-  const response = await request(endpoint, "initialize", params);
-  throwOnError(response, "initialize");
-  await notify(endpoint, "notifications/initialized");
-}
-
-async function listTools(endpoint: McpEndpoint): Promise<ListedTool[]> {
-  const response = await request(endpoint, "tools/list", {});
-  throwOnError(response, "tools/list");
-  return (response.result as { tools: ListedTool[] }).tools;
-}
-
-async function callTool(endpoint: McpEndpoint, name: string, args: { [key: string]: Json }): Promise<CalledToolResult> {
-  const response = await request(endpoint, "tools/call", { name, arguments: args });
-  if (response.error !== undefined) return { text: response.error.message, isError: true };
-  const { content, isError } = response.result as { content: ToolCallContent[]; isError?: boolean };
-  const textParts = content.flatMap((part) => (part.type === "text" && part.text !== undefined ? [part.text] : []));
-  const images = content.flatMap((part) => (part.type === "image" && part.data !== undefined ? [part.data] : []));
-  return { text: textParts.join("\n"), ...(images.length > 0 && { images }), isError: isError ?? false };
-}
-
-async function request(endpoint: McpEndpoint, method: string, params: Json): Promise<JsonRpcResponse> {
-  const response = await post(endpoint, { jsonrpc: "2.0", id: crypto.randomUUID(), method, params });
-  if (response.status !== 200) throw new Error(`MCP ${method} answered HTTP ${response.status}: ${await response.text()}`);
-  const isEventStream = response.headers.get("content-type")?.startsWith("text/event-stream") ?? false;
-  if (!isEventStream) return (await response.json()) as JsonRpcResponse;
-  const answer = firstMessageEventData(await response.text());
-  if (answer === undefined) throw new Error(`MCP ${method} answered an event stream without a message event`);
-  return JSON.parse(answer) as JsonRpcResponse;
-}
-
-/** The data of the first `message` event (the default event type) of a server-sent event stream. */
-function firstMessageEventData(stream: string): string | undefined {
-  for (const block of stream.replace(/\r\n?/g, "\n").split("\n\n")) {
-    const fields = block.split("\n").map((line) => /^([^:]*):? ?(.*)$/.exec(line)!);
-    const eventType = fields.findLast(([, field]) => field === "event")?.[2] ?? "message";
-    const dataLines = fields.filter(([, field]) => field === "data").map(([, , value]) => value);
-    if (eventType === "message" && dataLines.length > 0) return dataLines.join("\n");
-  }
-  return undefined;
-}
-
-async function notify(endpoint: McpEndpoint, method: string): Promise<void> {
-  const response = await post(endpoint, { jsonrpc: "2.0", method });
-  await response.body?.cancel();
-  if (!response.ok) throw new Error(`MCP ${method} answered HTTP ${response.status}`);
-}
-
-function post(endpoint: McpEndpoint, message: Json): Promise<Response> {
-  return fetch(endpoint.url, {
-    method: "POST",
-    headers: {
-      ...endpoint.headers,
-      "Content-Type": "application/json",
-      Accept: "application/json, text/event-stream",
-    },
-    body: JSON.stringify(message),
-  });
-}
-
-function throwOnError(response: JsonRpcResponse, method: string): void {
-  if (response.error === undefined) return;
-  throw new Error(`MCP ${method} failed with ${response.error.code}: ${response.error.message}`);
 }

@@ -55,9 +55,9 @@ A check of notes or of overviews first collects the agents an aborted run left o
 | [`SourceLine`](checks/types.ts.md#interface-SourceLine) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/types.ts:21-25` |
 | [`UncheckedPage`](checks/types.ts.md#interface-UncheckedPage) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/types.ts:79-83` |
 | [`WrongDocumentation`](checks/types.ts.md#interface-WrongDocumentation) | interface | ×1 | ×2 | A wrong docstring, comment or README line a scout met; listed, never changed. | `packages/memory-store/ts/repo_map/checks/types.ts:41-47` |
-| [`checkNotes`](checks/check-pass.ts.md#interface-checkNotes) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:76-78` |
-| [`checkOverviews`](checks/check-pass.ts.md#interface-checkOverviews) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:80-82` |
-| [`planCheck`](checks/check-pass.ts.md#interface-planCheck) | function | ×1 | ×1 | What a check would do with the map as it is now; scouts an aborted run left open are not waited for. | `packages/memory-store/ts/repo_map/checks/check-pass.ts:85-95` |
+| [`checkNotes`](checks/check-pass.ts.md#interface-checkNotes) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:75-77` |
+| [`checkOverviews`](checks/check-pass.ts.md#interface-checkOverviews) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:79-81` |
+| [`planCheck`](checks/check-pass.ts.md#interface-planCheck) | function | ×1 | ×1 | What a check would do with the map as it is now; scouts an aborted run left open are not waited for. | `packages/memory-store/ts/repo_map/checks/check-pass.ts:84-94` |
 
 **`CheckOutcome`** · `packages/memory-store/ts/repo_map/checks/types.ts:100-107` · interface · ×2 files · ×2 uses
 
@@ -123,19 +123,19 @@ export interface WrongDocumentation
 
 A wrong docstring, comment or README line a scout met; listed, never changed.
 
-**`checkNotes`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:76-78` · function · ×1 files · ×1 uses
+**`checkNotes`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:75-77` · function · ×1 files · ×1 uses
 
 ```ts
 export function checkNotes(options: CheckPassOptions): Promise<CheckOutcome>
 ```
 
-**`checkOverviews`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:80-82` · function · ×1 files · ×1 uses
+**`checkOverviews`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:79-81` · function · ×1 files · ×1 uses
 
 ```ts
 export function checkOverviews(options: CheckPassOptions): Promise<CheckOutcome>
 ```
 
-**`planCheck`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:85-95` · function · ×1 files · ×1 uses
+**`planCheck`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:84-94` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planCheck(kind: PageKind, options: PlanOptions): Promise<CheckPlan>

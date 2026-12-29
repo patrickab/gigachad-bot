@@ -1,9 +1,9 @@
 /** Factory grants of moved threads, whose Pi session id differs from the thread id, and of deleted ones. */
-import { afterEach, expect, test } from "bun:test";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { expect, test } from "bun:test";
+import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { EngineError, type McpServer, type SessionId } from "harness-bridge";
+import { temporaryFolder } from "../../test/support/fixtures.ts";
 import { createFactoryGrants, type FactoryCli } from "./factoryGrants.ts";
 
 const THREAD = "thread-old-id" as SessionId;
@@ -11,16 +11,8 @@ const PI_SESSION = "pi-session-1" as SessionId;
 const TOOLS = ["tasks.list"];
 const ENTRY: McpServer = { name: "factory", url: "http://127.0.0.1:7/mcp", headers: { Authorization: "Bearer factory-token" } };
 
-const folders: string[] = [];
-
-afterEach(() => {
-  for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
-});
-
 function world(recorded: unknown[] = []) {
-  const folder = mkdtempSync(join(tmpdir(), "factory-grants-"));
-  folders.push(folder);
-  const recordPath = join(folder, "factory-grants.json");
+  const recordPath = join(temporaryFolder(), "factory-grants.json");
   writeFileSync(recordPath, JSON.stringify(recorded));
   const calls: { action: string; params: Record<string, unknown> }[] = [];
   const failingActions = new Set<string>();

@@ -207,10 +207,9 @@ export function SelectionControls({ open }: { open: readonly FindingRef[] }) {
   )
 }
 
-/** Starts the explainer's run over all open findings; `isReady` says it is known whether one runs. */
-export function CleanUpButton({ repo, isReady, isRunning, onAnswered }: {
+/** Starts the explainer's run over all open findings. */
+export function CleanUpButton({ repo, isRunning, onAnswered }: {
   repo: string
-  isReady: boolean
   isRunning: boolean
   onAnswered: (isStarted: boolean) => void
 }) {
@@ -231,7 +230,7 @@ export function CleanUpButton({ repo, isReady, isRunning, onAnswered }: {
   }
   const isBusy = isRunning || isStarting
   return <>
-    <ActionButton disabled={!isReady || isBusy} onClick={() => void start()} className="ml-auto">{isBusy ? "Cleaning up…" : "Clean up"}</ActionButton>
+    <ActionButton disabled={isBusy} onClick={() => void start()} className="ml-auto">{isBusy ? "Cleaning up…" : "Clean up"}</ActionButton>
     <ErrorText className="order-last basis-full text-right">{error}</ErrorText>
   </>
 }

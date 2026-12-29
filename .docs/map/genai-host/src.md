@@ -37,7 +37,7 @@ At start, `server.ts` loads two access tokens, opens the tool server on a port o
 | [`explainers.ts`](src/explainers.ts.md)         | Lets genai-host wake the agent factory's finding explainer or request a clean-up of a repository's findings. |
 | [`explorations.ts`](src/explorations.ts.md)     | HTTP routes of the app's Findings panel, answered from memory-store's exploration library. |
 | [`factoryCli.ts`](src/factoryCli.ts.md)         | Runs actions of the agent factory through its command line, for factory grants and finding explainers. |
-| [`json.ts`](src/json.ts.md)                     | Shared helpers of genai-host for checking JSON values and keeping small state files safely on disk. |
+| [`json.ts`](src/json.ts.md)                     | Shared helpers of genai-host for checking JSON values, naming caught errors and safely keeping small state files. |
 | [`library.ts`](src/library.ts.md)               | Serves the store over HTTP: searches, installs and removes agents, skills and connectors. |
 | [`logins.ts`](src/logins.ts.md)                 | HTTP routes that list, sign in to and sign out of everything that needs a login, through one flow of questions. |
 | [`server.ts`](src/server.ts.md)                 | Starts genai-host, the local service that gives the backend models, agent threads, agent tools and memory. |
@@ -58,8 +58,15 @@ At start, `server.ts` loads two access tokens, opens the tool server on a port o
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`errorMessage`](src/json.ts.md#interface-errorMessage) | function | ×1 | ×1 |  | `genai-host/src/json.ts:20-22` |
 | [`withUnreadMark`](src/zettelkasten/noteFile.ts.md#interface-withUnreadMark) | function | ×1 | ×1 | `source` marked as unread, the rest of it unchanged; a header that holds no entries is left alone. | `genai-host/src/zettelkasten/noteFile.ts:21-29` |
 | [`zettelkastenDir`](src/zettelkasten/noteFile.ts.md#interface-zettelkastenDir) | constant | ×1 | ×1 | "ZK" is short for zettelkasten, German for a box of linked notes. | `genai-host/src/zettelkasten/noteFile.ts:12` |
+
+**`errorMessage`** · `genai-host/src/json.ts:20-22` · function · ×1 files · ×1 uses
+
+```ts
+export function errorMessage(error: unknown): string
+```
 
 **`withUnreadMark`** · `genai-host/src/zettelkasten/noteFile.ts:21-29` · function · ×1 files · ×1 uses
 

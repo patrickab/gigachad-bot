@@ -42,13 +42,13 @@
 | [`decisionsByNodeId.ts`](panel/decisionsByNodeId.ts.md)           | The owner's open decisions by the node of the plan graph they belong to. |
 | [`fastLaneCards.ts`](panel/fastLaneCards.ts.md)                   | Turns factory tasks started outside a plan into cards of the Plans tab's Building and Landed sections |
 | [`mapAgentView.ts`](panel/mapAgentView.ts.md)                     | Loads what an agent role is given of a repository's map and arranges it as a directory tree with token counts |
-| [`planTree.ts`](panel/planTree.ts.md)                             | Builds the tree of a plan card from the brainstorm graph: branches, tasks, agents and their figures |
-| [`sortedByValue.ts`](panel/sortedByValue.ts.md)                   | Sorts table rows by one value, ascending or descending, for the Factory sidebar's tables. |
+| [`planTree.ts`](panel/planTree.ts.md)                             | Builds the tree of a plan card from the brainstorm graph, and derives the statuses of plans and their work |
+| [`sortableTable.tsx`](panel/sortableTable.tsx.md)                 | What the analytics page's tables share: cell classes, a head that sorts by its columns, and the sorting itself. A press… |
 | [`useBrainstorm.ts`](panel/useBrainstorm.ts.md)                   | Loads a factory session's brainstorm, keeps it current and sends the owner's additions, edits and deletions. |
 | [`useFastLaneTasks.ts`](panel/useFastLaneTasks.ts.md)             | Gives the Plans tab a repository's fast-lane factory tasks and the time they were read. |
 | [`usePlanPages.ts`](panel/usePlanPages.ts.md)                     | What the pages of the factory (./FactoryItemPage, ./FactoryGraphPage) read of a repository's brainstorm: its cards, the… |
 | [`useSessionWaves.ts`](panel/useSessionWaves.ts.md)               | Loads the factory work of one agent session: its waves as rows, active agents, cost and brainstorm |
-| [`waveAnalytics.ts`](panel/waveAnalytics.ts.md)                   | Defines the columns, cell texts and sorting of the table showing what each agent of a factory wave used and cost. |
+| [`waveAnalytics.ts`](panel/waveAnalytics.ts.md)                   | Defines the columns, cell texts and sort values of the table of what each agent of a factory wave used and cost |
 
 ## Imports from
 
@@ -86,15 +86,15 @@
 | [`OVERVIEW_TAB`](panel/brainstormDocument.ts.md#interface-OVERVIEW_TAB) | constant | ×2 | ×4 |  | `src/frontend/features/factory/panel/brainstormDocument.ts:5` |
 | [`useAgentWindow`](panel/agentWindow.ts.md#interface-useAgentWindow) | function | ×2 | ×2 | Null where there is no place to open an agent's page, as on the phone. | `src/frontend/features/factory/panel/agentWindow.ts:15-17` |
 | [`AgentLine`](panel/AgentLine.tsx.md#interface-AgentLine) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/AgentLine.tsx:25-38` |
-| [`FactoryGraphPage`](panel/FactoryGraphPage.tsx.md#interface-FactoryGraphPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryGraphPage.tsx:19-54` |
-| [`FactoryItemPage`](panel/FactoryItemPage.tsx.md#interface-FactoryItemPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryItemPage.tsx:45-154` |
+| [`FactoryGraphPage`](panel/FactoryGraphPage.tsx.md#interface-FactoryGraphPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryGraphPage.tsx:19-53` |
+| [`FactoryItemPage`](panel/FactoryItemPage.tsx.md#interface-FactoryItemPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryItemPage.tsx:45-152` |
 | [`FactorySetupForm`](panel/setup/FactorySetupForm.tsx.md#interface-FactorySetupForm) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/FactorySetupForm.tsx:30-39` |
 | [`FactorySidebar`](panel/FactorySidebar.tsx.md#interface-FactorySidebar) | function | ×1 | ×2 | The factory overview of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:104-142` |
 | [`OpenAgentWindow`](panel/agentWindow.ts.md#interface-OpenAgentWindow) | type | ×1 | ×1 | Takes the factory's handle of the agent: `coder:&lt;taskId>`, `orchestrator:&lt;waveId>`, ... | `src/frontend/features/factory/panel/agentWindow.ts:10` |
 | [`PlanDiscussion`](panel/BrainstormDocument.tsx.md#interface-PlanDiscussion) | interface | ×1 | ×2 | The chat a document is discussed with. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:29-33` |
 | [`SessionFactory`](panel/useSessionWaves.ts.md#interface-SessionFactory) | interface | ×1 | ×5 |  | `src/frontend/features/factory/panel/useSessionWaves.ts:11-23` |
 | [`SlimTreeContext`](panel/PlanTree.tsx.md#interface-SlimTreeContext) | constant | ×1 | ×2 | Whether the trees below stand in a slim sidebar: they show neither figures nor bars and never scroll sideways. | `src/frontend/features/factory/panel/PlanTree.tsx:52` |
-| [`WaveAnalytics`](panel/WaveAnalytics.tsx.md#interface-WaveAnalytics) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:61-91` |
+| [`WaveAnalytics`](panel/WaveAnalytics.tsx.md#interface-WaveAnalytics) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:58-88` |
 | [`useSessionWaves`](panel/useSessionWaves.ts.md#interface-useSessionWaves) | function | ×1 | ×3 | The factory's part of session `sessionId`, kept current while its tab shows; null, e.g. for a thread without a Pi… | `src/frontend/features/factory/panel/useSessionWaves.ts:87-103` |
 | [`useSetupQuestion`](panel/setup/useSetupQuestion.ts.md#interface-useSetupQuestion) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/setup/useSetupQuestion.ts:12-37` |
 
@@ -160,35 +160,35 @@ Null where there is no place to open an agent's page, as on the phone.
 export function AgentLine({ role, name, tier, tokens, cost, onOpen, size = "dense" }: AgentLineProps): ReactNode
 ```
 
-**`FactoryGraphPage`** · `src/frontend/features/factory/panel/FactoryGraphPage.tsx:19-54` · function · ×1 files · ×1 uses
+**`FactoryGraphPage`** · `src/frontend/features/factory/panel/FactoryGraphPage.tsx:19-53` · function · ×1 files · ×1 uses
 
 ```tsx
-export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown = true, onOpenItem }: {
+export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown, onOpenItem }: {
   brainstormRef: BrainstormRef
   origin: string | null
   /** The ids the page's session owns records as. */
   ownIds: readonly string[]
-  isShown?: boolean
+  isShown: boolean
   onOpenItem: (target: DocumentTarget, title: string) => void
 })
 ```
 
-**`FactoryItemPage`** · `src/frontend/features/factory/panel/FactoryItemPage.tsx:45-154` · function · ×1 files · ×1 uses
+**`FactoryItemPage`** · `src/frontend/features/factory/panel/FactoryItemPage.tsx:45-152` · function · ×1 files · ×1 uses
 
 ```tsx
-export function FactoryItemPage({ brainstormRef, origin, itemId, tab = OVERVIEW_TAB, view = "details", onSelectTab, onSelectView, isShown = true, discussion = null, onOpenItem, onShowDecision }: {
+export function FactoryItemPage({ brainstormRef, origin, itemId, tab, view, onSelectTab, onSelectView, isShown, discussion, onOpenItem, onShowDecision }: {
   brainstormRef: BrainstormRef
   /** The session the owner's changes are made from. */
   origin: string | null
   /** The id of a plan, idea, wave or task. */
   itemId: string
-  tab?: DocumentTab
-  view?: DocumentView
+  tab: DocumentTab
+  view: DocumentView
   /** Shows the document on `tab`. */
   onSelectTab: (tab: DocumentTab) => void
-  onSelectView?: (view: DocumentView) => void
-  isShown?: boolean
-  discussion?: PlanDiscussion | null
+  onSelectView: (view: DocumentView) => void
+  isShown: boolean
+  discussion: PlanDiscussion | null
   onOpenItem: (target: DocumentTarget, title: string) => void
   onShowDecision: (decisionId: string) => void
 })
@@ -253,7 +253,7 @@ export const SlimTreeContext
 
 Whether the trees below stand in a slim sidebar: they show neither figures nor bars and never scroll sideways.
 
-**`WaveAnalytics`** · `src/frontend/features/factory/panel/WaveAnalytics.tsx:61-91` · function · ×1 files · ×2 uses
+**`WaveAnalytics`** · `src/frontend/features/factory/panel/WaveAnalytics.tsx:58-88` · function · ×1 files · ×2 uses
 
 ```tsx
 export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode

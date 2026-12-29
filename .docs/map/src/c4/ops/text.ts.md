@@ -24,7 +24,7 @@ Facts:
 ## Imports
 
 - [`src/c4/ops/operation.ts`](operation.ts.md)
-- [`src/c4/workspace.ts`](../workspace.ts.md)
+- [`src/c4/wire.ts`](../wire.ts.md)
 
 ## Imported by
 

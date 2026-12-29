@@ -12,4 +12,4 @@ The backend applies the schema steps when it starts, so a database reaches the c
 
 | Name                      | Description |
 | ------------------------- | --- |
-| [`schema/`](db/schema.md) | The PostgreSQL schema of the app's database, as numbered SQL steps that build on one another. |
+| [`schema/`](db/schema.md) | The app's PostgreSQL schema: a base step that creates every table, then numbered SQL steps that change it. |

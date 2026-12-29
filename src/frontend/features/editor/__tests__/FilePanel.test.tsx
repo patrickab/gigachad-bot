@@ -1,12 +1,12 @@
+// The file panel beside a tab's chat: what it shows for an opened file or a launched panel, and collapsing it.
 import { useState } from "react"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { ListChecks } from "lucide-react"
-import { afterEach, expect, it, vi } from "vitest"
+import { expect, it, vi } from "vitest"
 import { FilePanel, FilePanelProvider, FilePanelSlot, FilePanelToggle, PanelLauncher, PinnedPanel, useBarePanel, useOpenFile, useRevealPanelTab } from "../FilePanel"
 
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 vi.mock("@/contexts/TabContext", () => ({ useTabId: () => "tab-1", useTabActive: () => true }))
-vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 
 /** An attachment-like panel owner next to a file link, both in one tab. */
 function Tab() {
@@ -20,8 +20,6 @@ function Tab() {
     </>
   )
 }
-
-afterEach(cleanup)
 
 it("shows one item at a time: opening a file closes the shown attachment", async () => {
   render(<FilePanelProvider><Tab /></FilePanelProvider>)

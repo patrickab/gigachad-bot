@@ -1,3 +1,5 @@
+"""Tests of the decision routes: asking, answering, delivering an answer to its asker and overruling a decision."""
+
 from typing import Any
 from unittest.mock import MagicMock
 
@@ -10,8 +12,14 @@ from lib.factory_client import factory_cli
 from lib.threads import engine
 from lib.threads.thread_owners import ThreadOwners
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
-from tests.support.routes import request_identity, route_client
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.factory_workspaces import workspace_answer
+from tests.support.routes import request_identity, route_client, route_pool_fixture  # noqa: F401
+from tests.support.threads import (
+    idle_all_threads_events_fixture,  # noqa: F401
+    install_engine,
+    repository_store_fixture,  # noqa: F401
+    thread_summary,
+)
 
 SESSION = "session-1"
 ORIGIN = "http://localhost:2999"
@@ -23,19 +31,7 @@ FACTORY_DECISIONS = [
     {"at": "2025-01-03T09:00:00.000Z", "card": {"title": "Merged", "text": ""}},
     {"at": "2025-01-04T09:00:00.000Z", "onBehalf": {"what": "Kept the old API", "alternative": "A new endpoint"}},
 ]
-WORKSPACE = {
-    "id": "ws-1",
-    "repo": "/repo",
-    "title": "work",
-    "branch": "ws/work",
-    "target": "master",
-    "path": "/worktree",
-    "state": "open",
-    "behind": 0,
-    "conflict": None,
-    "lastLand": None,
-    "review": None,
-}
+WORKSPACE = workspace_answer(repo="/repo", path="/worktree")
 
 
 class FakeFactory:
@@ -67,19 +63,7 @@ class FakeEngine:
         self.refusal: Exception | None = None
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
-        return engine.ThreadSummary(
-            thread_id=thread_id,
-            title=None,
-            cwd="/worktree",
-            harness="pi",
-            model=engine.ModelRef(harness="pi", model="anthropic/opus"),
-            created_at="2025-01-01T10:00:00Z",
-            updated_at="2025-01-01T10:00:00Z",
-            status="idle",
-            archived=False,
-            pinned=False,
-            harness_session_id=self.session_by_thread[thread_id],
-        )
+        return thread_summary(thread_id, cwd="/worktree", harness_session_id=self.session_by_thread[thread_id])
 
     async def list_sessions(self) -> list[engine.ThreadSummary]:
         return [await self.get_thread(thread_id) for thread_id in self.session_by_thread]
@@ -94,8 +78,7 @@ class FakeEngine:
 @pytest.fixture
 def fake_engine(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in ("get_thread", "list_sessions", "inject"):
-        monkeypatch.setattr(engine, name, getattr(fake, name))
+    install_engine(monkeypatch, fake)
     return fake
 
 
@@ -113,11 +96,10 @@ def factory(monkeypatch) -> FakeFactory:
 
 
 @pytest.fixture
-def client(postgres_pool, clean_database, monkeypatch, factory, fake_engine):
-    with postgres_pool.connection() as connection:
+def client(pool, clean_database, monkeypatch, factory, fake_engine):
+    with pool.connection() as connection:
         connection.execute("TRUNCATE decision_asks, decided_entries, decision_overrules")
-    monkeypatch.setattr("lib.threads.decision_asks.get_postgres_pool", lambda: postgres_pool)
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
+    monkeypatch.setattr("lib.threads.decision_asks.get_postgres_pool", lambda: pool)
     return route_client(router, threads.router, overrides={get_request_identity: request_identity()})
 
 

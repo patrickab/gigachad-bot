@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
+// Which views are open, docked or floating, and how they follow their files, tabs and projects.
+import { beforeEach, expect, it, vi } from "vitest"
 import { closeView, closeViewsOfTab, dockView, findView, floatOwnView, floatView, floatViewsOfTab, navigateView, openView, openViews, placeView, PUT_AWAY, relocateViewProject, returnView, SIDEBAR_DOCK, watchOpenViews, type SnapParams } from "../openViews"
 
 const listeners = vi.hoisted(() => ({ move: (() => {}) as (move: { from: string; to: string }) => void, removal: (() => {}) as (path: string) => void }))
@@ -15,7 +16,6 @@ const watch = (projectOf: (path: string, current: string | null) => string | nul
 const paths = () => openViews.get().map(({ path }) => path)
 
 beforeEach(() => { sessionStorage.clear(); openViews.set([]) })
-afterEach(() => sessionStorage.clear())
 
 it("opens a canvas once and raises it when asked again", () => {
   open(a)

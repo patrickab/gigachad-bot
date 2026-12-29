@@ -1,15 +1,12 @@
 // Line numbers and the inline edit split hold under wrapping: each line of the text is one element that carries its own
 // number, and Ctrl+I splits the text at a line, never at a pixel height. jsdom has no layout, so no positions are checked.
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, beforeAll, expect, it, vi } from "vitest"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { expect, it } from "vitest"
 import { AssistedConsoleEditor } from "../AssistedConsoleEditor"
 
 const WRAPPING_PARAGRAPH = "a paragraph wider than the pane ".repeat(20)
 const LINES = ["# Title", "", WRAPPING_PARAGRAPH, "selected line", "after", "last"]
 const TEXT = LINES.join("\n")
-
-beforeAll(() => { Element.prototype.scrollIntoView = vi.fn() })
-afterEach(cleanup)
 
 /** The text of each numbered line element, per editor, once the highlighter's markup has replaced the plain one. */
 async function highlightedLines(container: HTMLElement): Promise<string[][]> {

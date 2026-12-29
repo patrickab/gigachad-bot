@@ -211,8 +211,7 @@ function MarkdownRenderer({
     // One reaching beyond this text is the document's `copyAcrossTexts` to take
     if (!event.currentTarget.contains(selection.getRangeAt(0).commonAncestorContainer)) return
     const rendered = event.currentTarget.querySelector<HTMLElement>(":scope > div") ?? event.currentTarget
-    const renderedText = rendered.innerText ?? rendered.textContent ?? ""
-    const selectsAll = selection.toString().trim() === renderedText.trim()
+    const selectsAll = selection.toString().trim() === rendered.innerText.trim()
     const markdown = selectsAll ? content : selectionToMarkdown(selection, event.currentTarget)
     if (!markdown) return
     event.preventDefault()

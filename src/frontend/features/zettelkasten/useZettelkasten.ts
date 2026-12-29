@@ -2,34 +2,24 @@
 // Polled: the folder on disk reports no change.
 "use client"
 
-import { useCallback, useState } from "react"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
-import { usePolling } from "@/hooks/usePolling"
+import { useAsyncAction } from "@/hooks/useAsyncAction"
+import { useRefreshed } from "@/hooks/useRefreshed"
 import { useStore } from "@/hooks/useStore"
 import {
   createZettelkastenFolder, deleteZettelkastenFolder, deleteZettelkastenNote, editZettelkastenNote, moveZettelkastenNote, renameZettelkastenFolder,
   zettelkastenFolders, zettelkastenNotes, type ZettelkastenEntry,
 } from "@/lib/client"
 import { createStore } from "@/lib/store"
-import { errorMessage } from "@/lib/utils"
 import { dropDraft } from "./NoteEditor"
 
 const REFRESH_MS = 10_000
 
 const deleteKey = (name: string) => `zettelkasten:${name}`
 
-/** Polls `read` while `isShown`, at once when `version` changes. A failure keeps the earlier value of the same `key`. */
-export function useRefreshed<T>(key: string, read: (signal: AbortSignal) => Promise<T>, isShown: boolean, version = 0): { value: T | undefined; error: string | null } {
-  const [held, setHeld] = useState<{ key: string; value?: T; error: string | null }>({ key, error: null })
-  usePolling(async (signal) => {
-    try {
-      const value = await read(signal)
-      if (!signal.aborted) setHeld({ key, value, error: null })
-    } catch (cause) {
-      if (!signal.aborted) setHeld((earlier) => ({ ...(earlier.key === key ? earlier : {}), key, error: errorMessage(cause, "Could not read the zettelkasten") }))
-    }
-  }, { intervalMs: REFRESH_MS, active: isShown, refreshOnFocus: true, restartKey: `${version}:${key}` })
-  return held.key === key ? { value: held.value, error: held.error } : { value: undefined, error: null }
+/** `useRefreshed` at the zettelkasten's pace: reads while `isShown`, at once when `version` changes. */
+export function useZettelkastenRead<T>(key: string, read: (signal: AbortSignal) => Promise<T>, isShown: boolean, version: number) {
+  return useRefreshed(key, read, { intervalMs: REFRESH_MS, active: isShown, version, refreshOnFocus: true, fallback: "Could not read the zettelkasten" })
 }
 
 export interface NoteFolder {
@@ -46,7 +36,7 @@ export interface ZettelkastenLibrary {
   /** Raised by every change. */
   version: number
   error: string | null
-  /** Each change answers whether it worked; a failure is in `error`. */
+  /** Each change answers whether it worked; a failure is in `error`. One asked for while another of the same folder or note runs is not made. */
   createFolder: (name: string) => Promise<boolean>
   renameFolder: (name: string, to: string) => Promise<boolean>
   deleteFolder: (name: string) => Promise<boolean>
@@ -61,27 +51,29 @@ export interface ZettelkastenLibrary {
 const changeCount = createStore(0)
 const noteChange = () => changeCount.set(changeCount.get() + 1)
 
+/** The folders and notes with a change under way. */
+const changing = new Set<string>()
+
+async function makeChange(target: string, act: () => Promise<void>): Promise<void> {
+  changing.add(target)
+  try {
+    await act()
+  } finally {
+    changing.delete(target)
+    noteChange()
+  }
+}
+
 /** `query` "" matches every note. Reads only while `isShown`. */
 export function useZettelkasten(query: string, isShown: boolean): ZettelkastenLibrary {
   const version = useStore(changeCount)
-  const [changeError, setChangeError] = useState<string | null>(null)
+  const { run, error: changeError } = useAsyncAction(makeChange, "Could not change the zettelkasten")
   const { schedule, pending } = useUndoDelete()
-  const notes = useRefreshed("notes", (signal) => zettelkastenNotes("", signal), isShown, version)
-  const matches = useRefreshed(`matches:${query}`, async (signal) => (query ? zettelkastenNotes(query, signal) : null), isShown, version)
-  const folders = useRefreshed("folders", zettelkastenFolders, isShown, version)
+  const notes = useZettelkastenRead("notes", (signal) => zettelkastenNotes("", signal), isShown, version)
+  const matches = useZettelkastenRead(`matches:${query}`, async (signal) => (query ? zettelkastenNotes(query, signal) : null), isShown, version)
+  const folders = useZettelkastenRead("folders", zettelkastenFolders, isShown, version)
 
-  const change = useCallback(async (run: () => Promise<void>) => {
-    try {
-      await run()
-      setChangeError(null)
-      return true
-    } catch (cause) {
-      setChangeError(errorMessage(cause, "Could not change the zettelkasten"))
-      return false
-    } finally {
-      noteChange()
-    }
-  }, [])
+  const change = async (target: string, act: () => Promise<void>) => !changing.has(target) && run(target, act)
 
   const isKept = ({ name }: ZettelkastenEntry) => !pending(deleteKey(name))
   const kept = notes.value?.filter(isKept)
@@ -90,11 +82,11 @@ export function useZettelkasten(query: string, isShown: boolean): ZettelkastenLi
     found: query ? matches.value?.filter(isKept) : kept,
     folders: folders.value ?? [],
     version,
-    error: changeError ?? notes.error ?? matches.error ?? folders.error,
-    createFolder: (name) => change(() => createZettelkastenFolder(name)),
-    renameFolder: (name, to) => change(() => renameZettelkastenFolder(name, to)),
-    deleteFolder: (name) => change(() => deleteZettelkastenFolder(name)),
-    moveNote: (name, folder) => change(() => moveZettelkastenNote(name, folder)),
+    error: changeError || (notes.error ?? matches.error ?? folders.error),
+    createFolder: (name) => change(`folder:${name}`, () => createZettelkastenFolder(name)),
+    renameFolder: (name, to) => change(`folder:${name}`, () => renameZettelkastenFolder(name, to)),
+    deleteFolder: (name) => change(`folder:${name}`, () => deleteZettelkastenFolder(name)),
+    moveNote: (name, folder) => change(`note:${name}`, () => moveZettelkastenNote(name, folder)),
     editNote: async (name, source, replaced) => {
       await editZettelkastenNote(name, source, replaced)
       noteChange()

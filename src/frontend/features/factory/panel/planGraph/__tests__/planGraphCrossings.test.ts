@@ -1,5 +1,6 @@
+// Test with the real router that connections crossing the borders of open plans stay clear of cards and headers.
 import path from "node:path"
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
+import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { useFrameRoutes } from "@/components/diagram/useConnectionRoutes"
 import { isClearOfCards, type Point, type Routes } from "@/lib/domain/edgeRouting"
@@ -20,10 +21,7 @@ vi.stubGlobal("Worker", class {
 })
 
 beforeAll(async () => { await loadRouting(path.resolve(__dirname, "../../../../../node_modules/libavoid-js/dist/libavoid.wasm")) })
-afterEach(() => {
-  cleanup()
-  router.routedPieceIds.clear()
-})
+afterEach(() => { router.routedPieceIds.clear() })
 
 const closed = (ids: string[], parent: string | null = null): LayoutCard[] => ids.map((id) => ({ id, parent, isOpen: false }))
 const open = (id: string): LayoutCard => ({ id, parent: null, isOpen: true })

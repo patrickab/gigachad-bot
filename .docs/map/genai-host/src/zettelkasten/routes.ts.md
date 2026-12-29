@@ -9,6 +9,7 @@ The HTTP routes under `/zettelkasten/`, through which the app lists, searches, r
 ## Imports
 
 - [`genai-host/src/answer-schemas.ts`](../answer-schemas.ts.md)
+- [`genai-host/src/auth.ts`](../auth.ts.md)
 - [`genai-host/src/json.ts`](../json.ts.md)
 - [`genai-host/src/zettelkasten/store.ts`](store.ts.md)
 
@@ -20,11 +21,11 @@ The HTTP routes under `/zettelkasten/`, through which the app lists, searches, r
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`handleZettelkasten`](#interface-handleZettelkasten) | function | ×1 | ×1 | The answer to a `/zettelkasten/*` request, `undefined` for any other path. | `genai-host/src/zettelkasten/routes.ts:47-57` |
+| [`handleZettelkasten`](#interface-handleZettelkasten) | function | ×1 | ×1 | The answer to a `/zettelkasten/*` request, `undefined` for any other path. | `genai-host/src/zettelkasten/routes.ts:48-58` |
 
 <a id="interface-handleZettelkasten"></a>
 
-**`handleZettelkasten`** · `genai-host/src/zettelkasten/routes.ts:47-57` · function · ×1 files · ×1 uses
+**`handleZettelkasten`** · `genai-host/src/zettelkasten/routes.ts:48-58` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handleZettelkasten(request: Request, url: URL): Promise<Response | undefined>

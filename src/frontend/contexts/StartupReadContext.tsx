@@ -1,7 +1,7 @@
 // Time-limits the app's startup reads and reports their failures in one banner, whose retry leaves the workspace mounted.
 "use client"
 
-import { createContext, useCallback, useContext, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useEffectEvent, useId, useState, type ReactNode } from "react"
 import { currentConnectionPool, leaveConnectionPool, syncCursorReady } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
 
@@ -44,13 +44,14 @@ export function StartupReadProvider({ children }: { children: ReactNode }) {
   </StartupReadContext.Provider>
 }
 
-/** Runs a startup read, once more by itself after a first failure. A new `load` starts it again, so keep it stable. */
-export function useStartupRead<T>(label: string, load: (signal: AbortSignal) => Promise<T>, apply: (value: T) => void, enabled = true) {
+/**
+ * Runs a startup read, once more by itself after a first failure, and answers why it failed.
+ * A new `load` starts it again, so keep it stable.
+ */
+export function useStartupRead<T>(label: string, load: (signal: AbortSignal) => Promise<T>, apply: (value: T) => void, enabled = true): string | null {
   const id = useId()
   const report = useContext(StartupReadContext)
-  const [state, setState] = useState<{ loading: boolean; error: string | null }>({ loading: enabled, error: null })
-  const retryRef = useRef<() => void>(() => {})
-  const retry = useCallback(() => retryRef.current(), [])
+  const [error, setError] = useState<string | null>(null)
   const applyValue = useEffectEvent(apply)
 
   useEffect(() => {
@@ -62,12 +63,13 @@ export function useStartupRead<T>(label: string, load: (signal: AbortSignal) => 
     let timer: ReturnType<typeof setTimeout> | undefined
     let autoRetryTimer: ReturnType<typeof setTimeout> | undefined
 
+    const retry = () => { void run() }
     const run = async () => {
-      if (controller) return
+      if (disposed || controller) return
       const attempt = new AbortController()
       const pool = currentConnectionPool()
       controller = attempt
-      setState({ loading: true, error: null })
+      setError(null)
       if (failed) report(id, { label, error: "", loading: true, retry })
       try {
         const timeout = new Promise<never>((_, reject) => {
@@ -81,21 +83,18 @@ export function useStartupRead<T>(label: string, load: (signal: AbortSignal) => 
         const value = await Promise.race([syncCursorReady().then(() => load(attempt.signal)), timeout])
         if (disposed) return
         applyValue(value)
-        autoRetried = true
-        failed = false
-        setState({ loading: false, error: null })
         report(id, null)
       } catch (cause) {
         if (disposed) return
         attempt.abort()
         if (!autoRetried) {
           autoRetried = true
-          autoRetryTimer = setTimeout(() => { void run() }, AUTO_RETRY_DELAY_MS)
+          autoRetryTimer = setTimeout(retry, AUTO_RETRY_DELAY_MS)
           return
         }
         failed = true
         const error = errorMessage(cause, "The backend request failed.")
-        setState({ loading: false, error })
+        setError(error)
         report(id, { label, error, loading: false, retry })
       } finally {
         clearTimeout(timer)
@@ -103,17 +102,15 @@ export function useStartupRead<T>(label: string, load: (signal: AbortSignal) => 
       }
     }
 
-    retryRef.current = () => { void run() }
     void run()
     return () => {
       disposed = true
       clearTimeout(timer)
       clearTimeout(autoRetryTimer)
       controller?.abort()
-      retryRef.current = () => {}
       report(id, null)
     }
-  }, [enabled, id, label, load, report, retry])
+  }, [enabled, id, label, load, report])
 
-  return useMemo(() => ({ ...state, loading: enabled && state.loading, retry }), [enabled, state, retry])
+  return error
 }

@@ -28,9 +28,7 @@ export interface Group {
 }
 
 export interface GroupPack {
-  /** Absolute, outside the repository. */
-  directory: string;
-  /** Absolute, in reading order. */
+  /** Absolute and outside the repository, in reading order. */
   partPaths: string[];
   /** The packed files that no file of the map imports. */
   entryCandidates: string[];
@@ -44,7 +42,7 @@ export interface ScoutRun {
   costDollars: number | null;
   /** Set only for a scout in state done. */
   report: string | null;
-  /** Null when none was asked for, the factory is older or the scout failed. */
+  /** Null when none was asked for, the scout left no typed answer or it failed. */
   answer: unknown;
   /** No final state was seen, so the scout may still be running. */
   mayStillRun: boolean;

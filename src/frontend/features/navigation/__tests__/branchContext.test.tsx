@@ -1,6 +1,7 @@
+// The chat branches the sidebar shows: reading them, moving a chat with its branches, and a refused merge.
 import { createRef } from "react"
 import { afterEach, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { BranchProvider, useBranches } from "@/features/navigation/BranchContext"
 import { ChatBranchPreview } from "@/features/navigation/ChatBranchPreview"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
@@ -22,10 +23,7 @@ vi.mock("@/contexts/ProjectContext", () => ({ useDisplayName: () => () => undefi
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => ({ schedule: () => {}, pending: () => false }) }))
 vi.mock("@/lib/client/streams/changes", () => ({ subscribeToChanges: () => () => {}, syncCursorReady: async () => {} }))
 
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
+afterEach(() => { vi.clearAllMocks() })
 
 it("reads histories and branch metadata together, and a refresh reads the projects again", async () => {
   let branches: ReturnType<typeof useBranches> | undefined

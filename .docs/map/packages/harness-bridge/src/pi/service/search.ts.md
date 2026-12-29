@@ -37,8 +37,8 @@ Facts:
 
 ## Imports
 
+- [`packages/harness-bridge/src/files.ts`](../../files.ts.md)
 - [`packages/harness-bridge/src/pi/catalogue.ts`](../catalogue.ts.md)
-- [`packages/harness-bridge/src/pi/files.ts`](../files.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
 - [`packages/harness-bridge/src/pi/sessionFile.ts`](../sessionFile.ts.md)

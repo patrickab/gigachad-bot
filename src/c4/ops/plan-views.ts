@@ -2,9 +2,10 @@
 // the user's drawing gesture.
 import type { AstNode } from 'langium'
 import { expressionEntries, isFqnRef, isPredicate, type ViewNode } from '../ast.ts'
+import type { Operation } from '../wire.ts'
 import type { Workspace } from '../workspace.ts'
 import { cst, type PlanContext } from './context.ts'
-import { OperationError, type Op, type Operation, type Plan } from './operation.ts'
+import { OperationError, type Op, type Plan } from './operation.ts'
 import type { TextEdit } from './text.ts'
 
 function editableView(c: PlanContext, id: string): ViewNode {

@@ -1,8 +1,9 @@
 /** The search palette: an overlay on Ctrl+K that ranks the shown repository's nodes as the user types and selects the chosen one. */
+import { errorMessage } from "../client-lib.ts";
 import type { MapGraph, SearchEntry, SearchIndex } from "../types.ts";
 import type { ExplorerApp, ExplorerEvent } from "./app.ts";
 import { fetchDocument, staticDocument } from "./data.ts";
-import { $, errorMessage, insertHtml } from "./dom.ts";
+import { $, insertHtml } from "./dom.ts";
 import { type PreparedEntry, type SearchResult, prepareSearch, rankEntries, resultRowHtml } from "./palette-lib.ts";
 
 const RESULT_LIMIT = 50;

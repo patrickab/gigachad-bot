@@ -60,11 +60,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureWindow`](#interface-ArchitectureWindow) | function | ×0 | ×0 | Shows the view the file opens in, for a module its system's with the module selected. Never scale it by CSS: React… | `src/frontend/features/editor/architecture/ArchitectureWindow.tsx:44-187` |
+| [`ArchitectureWindow`](#interface-ArchitectureWindow) | function | ×0 | ×0 | Shows the view the file opens in, for a module its system's with the module selected. Never scale it by CSS: React… | `src/frontend/features/editor/architecture/ArchitectureWindow.tsx:43-186` |
 
 <a id="interface-ArchitectureWindow"></a>
 
-**`ArchitectureWindow`** · `src/frontend/features/editor/architecture/ArchitectureWindow.tsx:44-187` · function · ×0 files · ×0 uses
+**`ArchitectureWindow`** · `src/frontend/features/editor/architecture/ArchitectureWindow.tsx:43-186` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ArchitectureWindow({ path, maximized, hostScale, edgeStyle = "elbow", onEdgeStyleChange, onNavigate }: {

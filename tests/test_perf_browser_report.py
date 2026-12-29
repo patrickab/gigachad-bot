@@ -1,5 +1,4 @@
 from datetime import date, datetime, timedelta
-import json
 from pathlib import Path
 import random
 
@@ -7,6 +6,7 @@ import pytest
 
 from perf import browser_report, report, store
 from perf.browser_report import PARTS, ServerRecord, WaitSplit, split_wait
+from tests.support.perf_records import perf_dir_fixture, plant_record  # noqa: F401
 
 DAY = date(2026, 1, 8)
 RANGE = ["--from", DAY.isoformat(), "--to", DAY.isoformat()]
@@ -14,19 +14,14 @@ NOON = datetime(2026, 1, 8, 12)
 
 
 @pytest.fixture(autouse=True)
-def perf_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("GIGACHAD_PERF_DIR", str(tmp_path / "perf"))
+def records_of_the_test_only(perf_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path / "agent"))
 
 
 def write_record(area: str, name: str, *, end_ms: float = 0, process: str = "backend", **fields: object) -> None:
     """Write a record that ended `end_ms` after noon."""
     at = (NOON + timedelta(milliseconds=end_ms)).isoformat(timespec="milliseconds")
-    record = {"at": f"{at}Z", "instance": "dev", "commit": "aaaaaaaaaaaa", "area": area, "name": name, "outcome": "ok"}
-    path = store.raw_day_dir(DAY) / f"{process}-1-abcd.jsonl"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a") as file:
-        file.write(json.dumps(record | fields) + "\n")
+    plant_record(at, name, process=process, area=area, **fields)
 
 
 def served(

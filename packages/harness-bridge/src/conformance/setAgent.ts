@@ -12,13 +12,13 @@ import {
   INVALID_AGENT_DIR_ENTRIES,
   INVALID_AGENT_DIR_FILES_EXTRAS,
   runLoadedDefinitionTurn,
-  UNTAKEN_EXTRAS,
   writeMarkedDefinition,
   type MarkedDefinition,
 } from "./definitions";
 import {
-  createSubjectSession,
+  completeTurn,
   EMPTY_AGENT,
+  newSubjectSession,
   rejectionOf,
   useEngine,
   useHarnessCapabilities,
@@ -47,33 +47,23 @@ export function registerSetAgentSuite(subject: ConformanceSubject): void {
       if (definitionFiles) await rm(definitionFiles, { recursive: true, force: true });
     });
 
-    const createSession = async (agent: AgentDefinition, opts: { workspace?: string; hooks?: RunHooks } = {}) => {
-      const session = await createSubjectSession(engine(), subject, { agent, ...opts });
-      return session.id;
-    };
+    const createSession = (agent: AgentDefinition, opts: { workspace?: string; hooks?: RunHooks } = {}) =>
+      newSubjectSession(engine(), subject, { agent, ...opts });
     const markedDefinition = () => writeMarkedDefinition(subject, definitionFiles);
     const loadedDefinitionOf = (session: SessionId) => runLoadedDefinitionTurn(engine(), subject, session);
 
     const refusedDefinitions = (): RefusedDefinition[] => {
       const unnamedTools = BUILTIN_TOOLS.filter((tool) => subject.toolNames[tool] === undefined);
-      const piExtrasWith = (fields: { [key: string]: Json }) => ({
-        ...EMPTY_AGENT,
-        extras: { ...(subject.extras as { [key: string]: Json }), ...fields },
-      });
       return [
         ...unnamedTools.map((tool) => ({ agent: { ...EMPTY_AGENT, tools: [tool] }, code: "unsupported" as const })),
-        ...(subject.extras === undefined
-          ? [{ agent: { ...EMPTY_AGENT, extras: UNTAKEN_EXTRAS }, code: "unsupported" as const }]
-          : []),
         { agent: { ...EMPTY_AGENT, contextFiles: [{ path: "relative/context.md" }] }, code: "invalid_input" },
         { agent: { ...EMPTY_AGENT, contextFiles: [{ path: join(definitionFiles, "missing.md") }] }, code: "invalid_input" },
-        ...(subject.readsPiExtras
-          ? [
-              ...INVALID_AGENT_DIR_ENTRIES.map((entry) => piExtrasWith({ agentDirEntries: [entry] })),
-              ...INVALID_AGENT_DIR_FILES_EXTRAS.map(piExtrasWith),
-            ].map((agent) => ({ agent, code: "invalid_input" as const }))
-          : []),
       ];
+    };
+
+    const invalidPiExtras = (): { [key: string]: Json }[] => {
+      if (!subject.readsPiExtras) return [];
+      return [...INVALID_AGENT_DIR_ENTRIES.map((entry) => ({ agentDirEntries: [entry] })), ...INVALID_AGENT_DIR_FILES_EXTRAS];
     };
 
     test("a definition set before a session's first turn is the one its harness loads", async () => {
@@ -108,6 +98,12 @@ export function registerSetAgentSuite(subject: ConformanceSubject): void {
         const replacementRefusal = refusalOf(await rejectionOf(engine().setAgent(session, agent)));
         expect(creationRefusal.code).toBe(code);
         expect(replacementRefusal).toEqual(creationRefusal);
+      }
+      // That createSession refuses these is proven with the agent definitions.
+      for (const invalidFields of invalidPiExtras()) {
+        const extras = { ...(subject.extras as { [key: string]: Json }), ...invalidFields };
+        const refusal = await rejectionOf(engine().setAgent(session, { ...EMPTY_AGENT, extras }));
+        expect(refusal).toMatchObject({ code: "invalid_input" });
       }
 
       expectLoadedDefinition(await loadedDefinitionOf(session), created);
@@ -154,10 +150,8 @@ export function registerSetAgentSuite(subject: ConformanceSubject): void {
       const session = await createSession(EMPTY_AGENT, { workspace, hooks: { beforeTool: { decide } } });
 
       await engine().setAgent(session, (await markedDefinition()).agent);
-      const message = [{ type: "text" as const, text: subject.scenarios.writeFile("inside.txt", "landed") }];
-      const turn = await engine().send(session, { message });
+      const turn = await completeTurn(engine(), session, subject.scenarios.writeFile("inside.txt", "landed"));
 
-      expect(await engine().awaitTurn(turn)).toMatchObject({ status: "completed" });
       expect(calls).toEqual([expect.objectContaining({ session, turn, writes: [join(workspace, "inside.txt")] })]);
       expect(await readFile(join(workspace, "inside.txt"), "utf8")).toBe("landed");
     }, TURN_TIMEOUT_MS);

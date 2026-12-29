@@ -6,6 +6,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useContext, useEffect } from "react"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { stubFakeSocket } from "@/__tests__/fakeSocket"
+import { fakeTab } from "@/__tests__/tabFixtures"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import { useTab, type Tab } from "@/contexts/TabContext"
 import { newChatDraftKey } from "@/features/conversation/composer/useComposerDraft"
@@ -14,6 +16,7 @@ import { TabStripContext, type TabStripValue } from "@/features/navigation/tabs"
 import type { Resource } from "@/lib/client"
 import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
 
+const { resourceHooks, undoDeleteContext } = await vi.hoisted(() => import("./tabChatStubs"))
 const { renders, mounts, openSurfaces, chatBodies, repositories, branching, strip, saved, branchMeta, promptLists } = vi.hoisted(() => ({
   /** Renders by piece; the surface's by tab id. */
   renders: new Map<string, number>(),
@@ -110,7 +113,7 @@ async function answerRead<T>(value: T): Promise<T> {
 }
 
 // Never opens nor drops
-vi.stubGlobal("WebSocket", class { static OPEN = 1; readyState = 0; send() {} close() {} })
+stubFakeSocket()
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   listChatHistories: () => answerRead({ files: ["a.json", "b.json", "c.json"] }),
@@ -127,22 +130,15 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
 }))
 // Only the chat histories load, which a save reads again.
 vi.mock("@/hooks/useResource", async (importOriginal) => {
-  const { useResourceState, useResourceOnMount } = await importOriginal<typeof import("@/hooks/useResource")>()
+  const { useResourceState } = await importOriginal<typeof import("@/hooks/useResource")>()
   const { historiesResource } = await import("@/lib/client/state/resources")
   return {
-    useResourceOnMount,
-    useResource: () => undefined,
+    ...await resourceHooks(importOriginal),
     useResourceState: (label: string, resource: Resource<unknown>) => useResourceState(label, resource, resource === historiesResource),
-    useResourceFamily: () => ({}),
-    useQuietResource: () => undefined,
-    useQuietResourceState: () => ({ value: undefined, error: null }),
-    useQuietResourceFamily: () => ({}),
-    useQuietResourceFamilyState: () => ({ values: {}, errors: {} }),
   }
 })
 const settings = { tabDefaults: DEFAULT_TAB_CONFIG, ocrModel: "" }
-const project = { projects: [], refreshProjects: async () => {} }
-const undoDelete = { schedule: () => {}, pending: () => false }
+const project = { projects: [] }
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useSettings: () => settings,
@@ -151,7 +147,7 @@ vi.mock("@/contexts/ProjectContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/ProjectContext")>(),
   useProject: () => project,
 }))
-vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => undoDelete }))
+vi.mock("@/contexts/UndoDeleteContext", undoDeleteContext)
 // Not shown here, and most of what this file would import
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null }))
 vi.mock("@/features/pi/notifications", () => ({ startPiNotifications: () => () => {} }))
@@ -164,18 +160,10 @@ vi.mock("@/lib/client/state/resources", async (importOriginal) => ({
   watchDocumentLists: () => () => {},
 }))
 
-vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-const stored = new Map<string, string>()
-vi.stubGlobal("localStorage", {
-  getItem: (key: string) => stored.get(key) ?? null,
-  setItem: (key: string, value: string) => { stored.set(key, value) },
-  removeItem: (key: string) => { stored.delete(key) },
-})
-
 const { AppShell } = await import("../AppShell")
 const { resetResources } = await import("@/lib/client")
 
-const tab = (id: string): Tab => ({ id, chatId: `chat-${id}`, historyFile: `${id}.json`, title: id, config: DEFAULT_TAB_CONFIG, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false })
+const tab = (id: string) => fakeTab({ id, chatId: `chat-${id}`, historyFile: `${id}.json`, title: id })
 /** Settle until a whole round passes without an answered read: a commit's effects may begin the next one. */
 const flush = async () => {
   let answeredBefore: number
@@ -216,7 +204,6 @@ describe("restored tabs", () => {
     sessionStorage.setItem("gigachad:tabs", JSON.stringify({ tabs: [tab("a"), tab("b"), newChat], activeId: "a" }))
     await start()
   })
-  afterEach(cleanup)
 
   it("mount on their first switch and stay", async () => {
     expect([...openSurfaces]).toEqual(["a"])
@@ -245,7 +232,6 @@ describe("restored tabs", () => {
     expect([...openSurfaces]).toEqual(["b"])
     expect(strip.current!.tabs.map(({ id, title }) => [id, title])).toEqual([["a", "a"], ["b", "b"], ["c", "Plans"]])
     expect(readStorageOrMemory(draftKey)).toBe("unsent")
-    writeStorageOrMemory(draftKey, null)
   })
 })
 
@@ -258,7 +244,6 @@ it("a draft handed over from another host lands in a new chat that says why it i
   const tabId = strip.current!.activeTabId
   expect(readStorageOrMemory(`gigachad:draft:${newChatDraftKey(tabId)}`)).toBe("Count them")
   expect(chatBodies.get(tabId)!.props.composerNotice).toMatch(/frogs.*disk unplugged/)
-  cleanup()
 })
 
 describe("chrome mounts, tab switch and chat save renders", () => {
@@ -270,23 +255,20 @@ describe("chrome mounts, tab switch and chat save renders", () => {
     await openEveryTab()
   })
   afterEach(() => {
-    cleanup()
     branchMeta.current = {}
     reads.delayMs = 0
   })
 
   it("opens a branch in the tab that asked for it when another tab is in front by then", async () => {
-    let answer = () => {}
-    branching.mockImplementationOnce(() => new Promise((resolve) => {
-      answer = () => resolve({ status: "ok", child_file: "child.json", chat_id: "child" })
-    }))
+    const branch = Promise.withResolvers<Awaited<ReturnType<typeof branching>>>()
+    branching.mockReturnValueOnce(branch.promise)
     act(() => { void chatBodies.get("a")!.props.onBranch!(0) })
     await flush()
     nextTabKey()
     await flush()
     expect(strip.current!.activeTabId).toBe("b")
 
-    answer()
+    branch.resolve({ status: "ok", child_file: "child.json", chat_id: "child" })
     await flush()
 
     expect(strip.current!.tabs.map((shown) => shown.historyFile)).toEqual(["child.json", "b.json", "c.json"])
@@ -332,8 +314,6 @@ describe("dialogs across a tab switch", () => {
     await flush()
   })
   afterEach(() => {
-    cleanup()
-    localStorage.removeItem("sidebar-collapsed")
     saved.mockReset()
     promptLists.mockClear()
   })
@@ -368,15 +348,15 @@ describe("dialogs across a tab switch", () => {
   })
 
   it("leaves another tab's dialog open when a tab's save resolves", async () => {
-    let release = () => {}
-    saved.mockImplementationOnce(() => new Promise<void>((resolve) => { release = resolve }))
+    const save = Promise.withResolvers<void>()
+    saved.mockReturnValueOnce(save.promise)
     await saveAs()
     type("Notes")
     fireEvent.submit(nameField().form!)
     await switchTab()
     await saveAs()
     type("Other")
-    await act(async () => release())
+    await act(async () => save.resolve())
     // Past the dialog's exit animation
     await act(() => new Promise((resolve) => setTimeout(resolve, 300)))
     expect(nameField().value).toBe("Other")

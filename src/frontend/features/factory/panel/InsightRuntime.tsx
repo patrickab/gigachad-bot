@@ -1,10 +1,13 @@
 // The analytics page's runtime views: where the wall time went, the gate time by kind and step, and how parallel the waves ran.
-// An unrecorded figure reads "not recorded".
+// Over several waves the coders figures are the median average and the highest peak; an unrecorded figure reads "not recorded".
 "use client"
 
 import { useState, type ReactNode } from "react"
 import { RUNTIME_PARTS, type GateKind, type GateTime, type ParallelismInsight, type RuntimeBreakdown } from "agent-factory/answers"
-import { DistributionChart, formatRecorded, labelOf, NOT_RECORDED, presentEntries, StackedBarChart, type StackedRow } from "./InsightCharts"
+import {
+  DistributionChart, Figure, formatRecorded, labelOf, NOTE, presentEntries, StackedBarChart, TextToggle, type StackedRow,
+} from "./InsightCharts"
+import { CELL, FIGURE_CELL } from "./sortableTable"
 import { formatDuration } from "@/lib/domain/factory"
 
 const PART_LABELS: Record<string, string> = {
@@ -26,8 +29,6 @@ const GATE_KIND_LABELS: Record<string, string> = {
   landing: "landing gate",
   proof: "proof gate",
 }
-const FIGURE_CELL = "whitespace-nowrap px-1.5 py-0.5 text-right font-mono tabular-nums"
-const LABEL_CELL = "whitespace-nowrap px-1.5 py-0.5 text-left"
 
 const formatParallelism = (value: number) => `${value.toFixed(1)}×`
 const formatCoders = (value: number) => value.toFixed(1)
@@ -59,28 +60,23 @@ function GateBreakdown({ runtime }: { runtime: RuntimeBreakdown }) {
   const gates = presentEntries<GateKind, GateTime>(runtime.gates)
   return (
     <div className="flex flex-col gap-1">
-      <button
-        type="button"
-        aria-expanded={isOpen}
-        onClick={() => setOpen((wasOpen) => !wasOpen)}
-        className="self-start rounded px-1 font-sans text-[10px] text-ink-faint hover:bg-hover"
-      >
+      <TextToggle aria-expanded={isOpen} onClick={() => setOpen((wasOpen) => !wasOpen)} className="self-start">
         {isOpen ? "Hide gate time by kind" : "Gate time by kind"}
-      </button>
+      </TextToggle>
       {isOpen && (
         <div className="overflow-x-auto">
           <table aria-label="Gate time by kind" className="border-collapse font-sans text-[12px]">
             <thead className="text-[10px] text-ink-faint">
               <tr>
                 {["gate", "runs", "failed", "queue", "run"].map((label) => (
-                  <th key={label} scope="col" className={`${LABEL_CELL} font-normal`}>{label}</th>
+                  <th key={label} scope="col" className={`${CELL} font-normal`}>{label}</th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {gates.map(([kind, gate]) => (
                 <tr key={kind}>
-                  <th scope="row" className={`${LABEL_CELL} font-normal text-ink`}>{labelOf(GATE_KIND_LABELS, kind)}</th>
+                  <th scope="row" className={`${CELL} font-normal text-ink`}>{labelOf(GATE_KIND_LABELS, kind)}</th>
                   <td className={FIGURE_CELL}>{gate.runs}</td>
                   <td className={FIGURE_CELL}>{gate.failed}</td>
                   <td className={FIGURE_CELL}>{formatDuration(gate.queueMs)}</td>
@@ -92,7 +88,7 @@ function GateBreakdown({ runtime }: { runtime: RuntimeBreakdown }) {
               <tbody>
                 {runtime.steps.map((step) => (
                   <tr key={step.name} className="text-ink-muted">
-                    <td className={`${LABEL_CELL} pl-4 text-[10px]`}>{step.name}</td>
+                    <td className={`${CELL} pl-4 text-[10px]`}>{step.name}</td>
                     <td className={FIGURE_CELL}>{step.runs}</td>
                     <td />
                     <td />
@@ -108,18 +104,29 @@ function GateBreakdown({ runtime }: { runtime: RuntimeBreakdown }) {
   )
 }
 
+function medianOf(values: number[]): number | null {
+  if (values.length === 0) return null
+  const sorted = values.toSorted((first, second) => first - second)
+  const middle = (sorted.length - 1) / 2
+  return (sorted[Math.floor(middle)] + sorted[Math.ceil(middle)]) / 2
+}
+
 function ParallelismView({ parallelism, isAllWaves }: { parallelism: ParallelismInsight; isAllWaves: boolean }) {
   const { box } = parallelism
-  const wave = isAllWaves ? undefined : parallelism.waves[0]
-  const effective = isAllWaves ? box?.median ?? null : wave?.effective ?? null
+  const effective = isAllWaves ? box?.median ?? null : parallelism.waves[0]?.effective ?? null
+  const averages = parallelism.waves.flatMap((wave) => wave.codersAverage ?? [])
+  const peaks = parallelism.waves.flatMap((wave) => wave.codersPeak ?? [])
+  const highestPeak = peaks.length > 0 ? Math.max(...peaks) : null
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap gap-4">
         <Figure label="Effective parallelism" value={formatRecorded(effective, formatParallelism)} />
-        <Figure label="Coders running, average" value={formatRecorded(wave?.codersAverage ?? null, formatCoders)} />
-        <Figure label="Coders running, peak" value={formatRecorded(wave?.codersPeak ?? null, formatPeak)} />
+        <Figure label="Coders running, average" value={formatRecorded(medianOf(averages), formatCoders)} />
+        <Figure label="Coders running, peak" value={formatRecorded(highestPeak, formatPeak)} />
       </div>
-      <p className="font-sans text-[9px] text-ink-faint">Agent time over wave time{isAllWaves ? ", median over waves" : ""}.</p>
+      <p className={NOTE}>
+        Agent time over wave time{isAllWaves ? ", median over waves. Coders: median of the waves' averages, highest peak of any wave" : ""}.
+      </p>
       {isAllWaves && box && (
         <DistributionChart
           title="Parallelism over waves"
@@ -127,16 +134,6 @@ function ParallelismView({ parallelism, isAllWaves }: { parallelism: Parallelism
           formatValue={formatParallelism}
         />
       )}
-    </div>
-  )
-}
-
-function Figure({ label, value }: { label: string; value: string }) {
-  const figureClass = value === NOT_RECORDED ? "font-sans text-ink-faint" : "font-mono tabular-nums text-ink"
-  return (
-    <div className="flex flex-col">
-      <span className="font-sans text-[10px] text-ink-faint">{label}</span>
-      <span aria-label={label} className={`${figureClass} text-[12px]`}>{value}</span>
     </div>
   )
 }

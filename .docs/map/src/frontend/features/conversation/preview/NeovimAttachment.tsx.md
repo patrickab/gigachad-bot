@@ -20,11 +20,11 @@ A text attachment edited in Neovim, stored through the preview's `onContentChang
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NeovimAttachment`](#interface-NeovimAttachment) | function | ×0 | ×0 | `:w` stores the buffer, read-only without `onContentChange`; `:q` closes. | `src/frontend/features/conversation/preview/NeovimAttachment.tsx:10-23` |
+| [`NeovimAttachment`](#interface-NeovimAttachment) | function | ×0 | ×0 | `:w` stores the buffer, read-only without `onContentChange`; `:q` closes. | `src/frontend/features/conversation/preview/NeovimAttachment.tsx:9-22` |
 
 <a id="interface-NeovimAttachment"></a>
 
-**`NeovimAttachment`** · `src/frontend/features/conversation/preview/NeovimAttachment.tsx:10-23` · function · ×0 files · ×0 uses
+**`NeovimAttachment`** · `src/frontend/features/conversation/preview/NeovimAttachment.tsx:9-22` · function · ×0 files · ×0 uses
 
 ```tsx
 export function NeovimAttachment({ attachment, content, onContentChange, onClose }: {

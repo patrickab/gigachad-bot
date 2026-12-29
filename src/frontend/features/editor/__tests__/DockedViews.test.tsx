@@ -1,3 +1,4 @@
+// Views docked in a tab's file panel or the left sidebar: which one is in front, how it floats and closes.
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import { ListChecks } from "lucide-react"
@@ -18,7 +19,6 @@ vi.mock("../canvas/LazyCanvas", () => ({ LazyCompanionCanvas: ({ path }: { path:
   if (path.includes("broken")) throw new Error("The canvas broke")
   return <div>drawing {path}</div>
 } }))
-vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 
 const PATH = "note/ideas.canvas"
 const dock = (path = PATH) => act(() => dockView(openSnapView(canvasView, { path, projectSlug: null }), "t1"))

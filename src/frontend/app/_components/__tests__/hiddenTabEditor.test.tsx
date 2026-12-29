@@ -3,11 +3,15 @@
 // - The tab manager is stood in for by a tab context that holds the opened item and `isActive`
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
-import { beforeAll, expect, it, vi } from "vitest"
+import { expect, it, vi } from "vitest"
+import { stubFakeSocket } from "@/__tests__/fakeSocket"
+import { fakeTabContext } from "@/__tests__/tabFixtures"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
-import { showingItem, TabContext, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
+import { showingItem, TabContext, type WorkspaceItem } from "@/contexts/TabContext"
 import { closeView, floatOwnView, openViews } from "@/components/ui/snap-view/openViews"
 import { SidebarProvider } from "@/features/navigation/SidebarContext"
+
+const { branchContext, resourceHooks, settingsContext, undoDeleteContext } = await vi.hoisted(() => import("./tabChatStubs"))
 
 vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
@@ -19,43 +23,28 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchSkills: async () => [],
 }))
 vi.mock("@/hooks/useResource", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/hooks/useResource")>(),
+  ...await resourceHooks(importOriginal),
   useResource: (label: string | null) => label === "Root files" ? true : undefined,
-  useResourceState: () => ({ value: undefined, error: null }),
-  useResourceFamily: () => ({}),
-  useQuietResource: () => undefined,
-  useQuietResourceFamily: () => ({}),
 }))
-vi.mock("@/features/navigation/BranchContext", () => ({ useBranchActions: () => ({ refreshAll: async () => {} }) }))
-vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => ({ schedule: () => {}, pending: () => false }) }))
-vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
-  useSettings: () => ({ ocrModel: "" }),
-  useHostAccess: () => true,
-  useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }),
-}))
+vi.mock("@/features/navigation/BranchContext", branchContext)
+vi.mock("@/contexts/UndoDeleteContext", undoDeleteContext)
+vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({ ...await settingsContext(importOriginal), useHostAccess: () => true }))
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null }))
 vi.mock("@/features/workbench/LazyWorkbench", () => ({ LazyMarkdownWorkbench: () => null, LazyFileChat: () => null, LazyNotebookWorkbench: () => null }))
 vi.mock("@/features/editor/ShellTerminal", () => ({ openAgentTerminal: () => {} }))
 
-vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-vi.stubGlobal("WebSocket", class { static OPEN = 1; readyState = 0; send() {} close() {} })
-beforeAll(() => { Element.prototype.scrollIntoView = () => {} })
+// No socket ever opens
+stubFakeSocket()
 
 const { TabContent } = await import("../TabContent")
 
 const noop = () => {}
 function Tab({ isActive, shows = null }: { isActive: boolean; shows?: WorkspaceItem | null }) {
   const [item, setItem] = useState(shows)
-  const value: TabContextValue = {
-    tab: {
-      id: "t1", chatId: "c1", historyFile: null, title: null,
-      config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false,
-      ...(item && showingItem(item)),
-    },
-    isActive,
-    setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: setItem, setHistoryFile: noop, setTitle: noop,
-  }
+  const value = fakeTabContext(
+    { id: "t1", config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }, ...(item && showingItem(item)) },
+    { isActive, setWorkspaceItem: setItem },
+  )
   return (
     <SidebarProvider>
       <TabContext.Provider value={value}><TabContent onOpenChat={noop} onOpenItem={setItem} reveal={null as never} /></TabContext.Provider>

@@ -3,12 +3,10 @@ import { realpath, stat } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
 import type { Tool, ToolResult } from "harness-bridge/tools";
 import type { SessionId } from "harness-bridge";
-import type { ToolDeps, ToolFactory } from "./deps.ts";
+import { refusal, type ToolDeps, type ToolFactory } from "./deps.ts";
 
 const TOOL_NAME = "show_preview";
 const MAX_TITLE_LENGTH = 80;
-
-const refusal = (text: string): ToolResult => ({ text, isError: true });
 
 /** The real path of `file`, or a refusal when it is no file inside the working directory once symlinks are resolved. */
 export async function workspaceFile(deps: ToolDeps, session: SessionId, file: string): Promise<{ path: string } | ToolResult> {

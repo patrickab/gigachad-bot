@@ -1,8 +1,11 @@
 // The phone's sessions page against a fake backend at a phone viewport.
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { stubFakeSocket } from "@/__tests__/fakeSocket"
+import { threadSummary } from "@/__tests__/threadFixtures"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import type { ChatListing } from "@/lib/client"
+import { forgetDraft, readDraft, threadDraftKey, updateDraft } from "@/features/mobile/drafts"
 import { chatHref, threadHref } from "@/features/mobile/routes"
 import { SessionsScreen } from "@/features/mobile/sessions/SessionsScreen"
 
@@ -16,22 +19,8 @@ vi.mock("next/navigation", () => ({
 const PHONE_WIDTH_PX = 390
 const PHONE_HEIGHT_PX = 844
 
-// Never opens: the lists are read over HTTP only
-class SilentSocket {
-  static OPEN = 1
-  readyState = 0
-  onopen = null
-  onmessage = null
-  onclose = null
-  send() {}
-  close() {}
-}
-
 function thread(threadId: string, updatedAt: string, extra: Partial<ThreadSummary> = {}): ThreadSummary {
-  return {
-    threadId, title: `Thread ${threadId}`, cwd: "/work/repo", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: updatedAt, updatedAt, status: "idle", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null, ...extra,
-  }
+  return threadSummary(threadId, { title: `Thread ${threadId}`, cwd: "/work/repo", createdAt: updatedAt, updatedAt, ...extra })
 }
 
 function chat(historyFile: string, updatedAt: string, projectSlug: string | null = null): ChatListing {
@@ -47,6 +36,7 @@ const backend = {
   chatSearch: new Map<string, ChatListing[]>(),
   unmerged: [] as string[],
   archived: [] as string[],
+  failsDelete: false,
 }
 
 function json(value: unknown): Response {
@@ -71,13 +61,19 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
     backend.archived.push(url.pathname.split("/").at(-2)!)
     return new Response(null, { status: 204 })
   }
+  if (request.method === "DELETE") {
+    if (backend.failsDelete) return new Response(JSON.stringify({ detail: "Engine unavailable" }), { status: 503 })
+    backend.threads = backend.threads.filter(({ threadId }) => threadId !== url.pathname.split("/").at(-1))
+    return new Response(null, { status: 204 })
+  }
   if (url.pathname.endsWith("/threads")) return json(backend.threads)
   if (url.pathname.endsWith("/chat-histories/all")) return json({ chats: backend.chats })
   throw new Error(`Unexpected request ${url.pathname}`)
 }
 
 beforeAll(() => {
-  vi.stubGlobal("WebSocket", SilentSocket)
+  // Its sockets never open: the lists are read over HTTP only
+  stubFakeSocket()
   vi.stubGlobal("fetch", vi.fn(fakeFetch))
   Object.assign(window, { innerWidth: PHONE_WIDTH_PX, innerHeight: PHONE_HEIGHT_PX })
   window.dispatchEvent(new Event("resize"))
@@ -97,6 +93,7 @@ afterEach(() => {
   backend.chatSearch.clear()
   backend.unmerged = []
   backend.archived = []
+  backend.failsDelete = false
   router.push.mockReset()
 })
 
@@ -191,6 +188,29 @@ describe("mobile sessions list", () => {
     fireEvent.click(screen.getByRole("button", { name: "Keep it" }))
     expect(await screen.findByRole("button", { name: "Archive" })).toBeInTheDocument()
     expect(screen.queryByText(/has unmerged changes/)).not.toBeInTheDocument()
+  })
+
+  it("forgets the draft typed for a session once it is deleted, not when the delete fails", async () => {
+    const draftKey = threadDraftKey("older")
+    const typed = { text: "unsent", model: "m", files: [new File(["x"], "x.png")] }
+    updateDraft(draftKey, typed)
+    backend.failsDelete = true
+    try {
+      render(<SessionsScreen />)
+      await rowTitles(4)
+      fireEvent.click(screen.getByRole("button", { name: "Actions of Thread older" }))
+      fireEvent.click(await screen.findByRole("button", { name: "Delete" }))
+      fireEvent.click(await screen.findByRole("button", { name: "Yes, delete this session" }))
+      await screen.findByText(/Engine unavailable/)
+      expect(readDraft(draftKey)).toMatchObject(typed)
+
+      backend.failsDelete = false
+      fireEvent.click(screen.getByRole("button", { name: "Yes, delete this session" }))
+      expect(await rowTitles(3)).not.toContain("Thread older")
+      await waitFor(() => expect(readDraft(draftKey)).toMatchObject({ text: "", model: null, files: [] }))
+    } finally {
+      forgetDraft(draftKey)
+    }
   })
 
   it("links thread rows to the thread route and chat rows to the chat route", async () => {

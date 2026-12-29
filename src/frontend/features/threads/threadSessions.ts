@@ -2,8 +2,8 @@
 import { useEffect, useState, useSyncExternalStore } from "react"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import {
-  currentReadMarks, IDLE_SESSION_STATUS, sessionRowList, sessionStatus, subagentThreadsResource, subscribeReadMarks, watchSessionRows,
-  type SessionRow, type SessionStatus, type ThreadListFilter, type WorkspaceJob,
+  currentReadMarks, IDLE_SESSION_STATUS, sessionRowsResource, sessionStatus, subagentThreadsResource, subscribeReadMarks, watchSessionRows,
+  type SessionRow, type SessionStatus, type WorkspaceJob,
 } from "@/lib/client"
 import { usePolling } from "@/hooks/usePolling"
 import { useQuietResource, useResourceOnMount } from "@/hooks/useResource"
@@ -14,9 +14,9 @@ function useReadMarks(): Record<string, string> {
   return useSyncExternalStore(subscribeReadMarks, currentReadMarks, currentReadMarks)
 }
 
-/** The rows of `filter`, newest first, kept live. */
-export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRow[]; loading: boolean; error: string | null; retry: () => void } {
-  const { value, error, retry } = useResourceOnMount(sessionRowList(filter))
+/** The rows of every session, newest first, kept live. */
+export function useSessionRows(): { rows: SessionRow[]; loading: boolean; error: string | null; retry: () => void } {
+  const { value, error, retry } = useResourceOnMount(sessionRowsResource)
   useEffect(watchSessionRows, [])
   return { rows: value ?? NO_ROWS, loading: value === undefined && error === null, error, retry }
 }

@@ -12,24 +12,15 @@ import { getApiBase } from "../setup"
 import { toQuery } from "../urls"
 import { apiClient, dataOf } from "../http/request"
 
-export interface ThreadListFilter {
-  cwd?: string
-  archived?: boolean
-  /** Only these threads; one the list does not show is left out of the answer. */
-  threadIds?: readonly ThreadId[]
-}
-
-/** A new thread; `role` names a role file, absent for a plain coding thread. */
+/** A new coding thread. */
 export type NewThread = components["schemas"]["NewThreadBody"]
-
-/** `archived: false` filters nothing, like an absent one. */
-function listQuery(filter: ThreadListFilter): { archived?: boolean; cwd?: string; threadId?: string[] } {
-  return { archived: filter.archived || undefined, cwd: filter.cwd, threadId: filter.threadIds && [...filter.threadIds] }
-}
 
 function threadPath(threadId: ThreadId, rest = ""): string {
   return `/threads/${encodeURIComponent(threadId)}${rest}`
 }
+
+const threadKey = (threadId: ThreadId) => ({ thread_id: threadId })
+const threadParams = (threadId: ThreadId) => ({ path: threadKey(threadId) })
 
 /** URL of an image a transcript item refers to, usable as an `<img>` src. */
 export function threadImageUrl(threadId: ThreadId, image: ImageRef): string {
@@ -47,23 +38,23 @@ export function fetchHarnesses(signal?: AbortSignal): Promise<Harness[]> {
 }
 
 /** The harness, model and thinking a new coding thread in `cwd`, with `agent` if given, starts on when created without a model. */
-export function fetchThreadDefaults(cwd: string, agent?: string | null, signal?: AbortSignal): Promise<ThreadDefaults> {
-  return dataOf(apiClient.GET("/api/threads/defaults", { params: { query: { cwd, agent } }, signal }))
+export function fetchThreadDefaults(cwd: string, agent?: string | null): Promise<ThreadDefaults> {
+  return dataOf(apiClient.GET("/api/threads/defaults", { params: { query: { cwd, agent } } }))
 }
 
 /** What the thread runs on now; rejects with ApiError 404 or 400 once its agent was deleted or became invalid. */
-export function fetchThreadConfiguration(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadConfiguration> {
-  const path = { thread_id: threadId }
-  return dataOf(apiClient.GET("/api/threads/{thread_id}/configuration", { params: { path }, signal }))
+export function fetchThreadConfiguration(threadId: ThreadId): Promise<ThreadConfiguration> {
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/configuration", { params: threadParams(threadId) }))
 }
 
 /** The branches a new thread in `cwd` can start from; null when it gets no workspace of its own. */
-export function fetchThreadBranches(cwd: string, signal?: AbortSignal): Promise<ThreadBranches | null> {
-  return dataOf(apiClient.GET("/api/threads/branches", { params: { query: { cwd } }, signal }))
+export function fetchThreadBranches(cwd: string): Promise<ThreadBranches | null> {
+  return dataOf(apiClient.GET("/api/threads/branches", { params: { query: { cwd } } }))
 }
 
-export function fetchThreads(filter: ThreadListFilter = {}, signal?: AbortSignal): Promise<ThreadSummary[]> {
-  return dataOf(apiClient.GET("/api/threads", { params: { query: listQuery(filter) }, signal }))
+/** Every listed thread, or only `threadIds`; one the list does not show is left out of the answer. */
+export function fetchThreads(threadIds?: ThreadId[], signal?: AbortSignal): Promise<ThreadSummary[]> {
+  return dataOf(apiClient.GET("/api/threads", { params: { query: { threadId: threadIds } }, signal }))
 }
 
 export function postThread(thread: NewThread): Promise<ThreadSummary> {
@@ -74,8 +65,8 @@ export function searchThreads(query: string, signal?: AbortSignal): Promise<Thre
   return dataOf(apiClient.GET("/api/threads/search", { params: { query: { q: query } }, signal }))
 }
 
-export function fetchThread(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadSummary> {
-  return dataOf(apiClient.GET("/api/threads/{thread_id}", { params: { path: { thread_id: threadId } }, signal }))
+export function fetchThread(threadId: ThreadId): Promise<ThreadSummary> {
+  return dataOf(apiClient.GET("/api/threads/{thread_id}", { params: threadParams(threadId) }))
 }
 
 /** A page of the persisted transcript, oldest first. */
@@ -93,7 +84,7 @@ export interface ThreadItemsRange {
 }
 
 export async function fetchThreadItems(threadId: ThreadId, { signal, ...range }: ThreadItemsRange & { signal?: AbortSignal } = {}): Promise<ThreadItemsPage> {
-  const params = { path: { thread_id: threadId }, query: range }
+  const params = { ...threadParams(threadId), query: range }
   const { items, earlier } = await dataOf(apiClient.GET("/api/threads/{thread_id}/items", { params, signal }))
   // A backend from before paging answers the whole transcript, without `earlier`
   return { items: items as TranscriptItem[], earlier: earlier ?? null }
@@ -101,7 +92,7 @@ export async function fetchThreadItems(threadId: ThreadId, { signal, ...range }:
 
 /** The whole text of a tool output that the items carry shortened. */
 export async function fetchToolOutput(threadId: ThreadId, callId: string): Promise<string> {
-  const path = { thread_id: threadId, call_id: callId }
+  const path = { ...threadKey(threadId), call_id: callId }
   return (await dataOf(apiClient.GET("/api/threads/{thread_id}/tool-outputs/{call_id}", { params: { path } }))).output
 }
 
@@ -132,28 +123,28 @@ export function withImagesOnApiBase(items: ThreadItem[]): ThreadItem[] {
  * The whole transcript of a Pi or OMP session file that is not a thread.
  * `held`, the items of an earlier read, saves sending those that can no longer change.
  */
-export async function fetchLegacySessionItems(sessionId: string, signal?: AbortSignal, held: ThreadItem[] = []): Promise<LegacySessionItems> {
+export async function fetchLegacySessionItems(sessionId: string, held: ThreadItem[] = []): Promise<LegacySessionItems> {
   // From the first tool call without a result on, items still change
   const openCall = held.findIndex((item) => item.kind === "toolCall" && !item.result)
   const settled = openCall === -1 ? held : held.slice(0, openCall)
   const lastSettled = settled.at(-1)
   const params = { path: { session_id: sessionId }, query: lastSettled && { after: lastSettled.itemId } }
-  const { items, complete, after } = await dataOf(apiClient.GET("/api/threads/legacy/{session_id}/items", { params, signal }))
+  const { items, complete, after } = await dataOf(apiClient.GET("/api/threads/legacy/{session_id}/items", { params }))
   const read = withImagesOnApiBase(items as unknown as ThreadItem[])
   return { items: after ? [...settled, ...read] : read, complete }
 }
 
 /** An imported thread's history before the import, read from its original file. */
 export async function fetchThreadHistory(threadId: ThreadId, signal?: AbortSignal): Promise<LegacySessionItems> {
-  const path = { thread_id: threadId }
-  const { items, complete } = await dataOf(apiClient.GET("/api/threads/{thread_id}/history", { params: { path }, signal }))
+  const params = threadParams(threadId)
+  const { items, complete } = await dataOf(apiClient.GET("/api/threads/{thread_id}/history", { params, signal }))
   return { items: withImagesOnApiBase(items as unknown as ThreadItem[]), complete }
 }
 
 /** Send a message; one with a `messageKey` can be sent again with it, in mode `prompt` only, without arriving twice. */
 export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode, messageKey?: string): Promise<void> {
   const body = { text, images, mode, message_key: messageKey }
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/send", { params: { path: { thread_id: threadId } }, body }))
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/send", { params: threadParams(threadId), body }))
 }
 
 /** A finished `!`/`!!` command; `exitCode` is null when it was killed for its timeout. */
@@ -161,37 +152,35 @@ export type ThreadShellRun = components["schemas"]["ShellAnswer"]
 
 /** Run a shell command in the thread's folder; with `context` its output goes to the agent with the next message. */
 export function runThreadShell(threadId: ThreadId, command: string, context: boolean): Promise<ThreadShellRun> {
-  const path = { thread_id: threadId }
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/shell", { params: { path }, body: { command, context } }))
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/shell", { params: threadParams(threadId), body: { command, context } }))
 }
 
 export function interruptThread(threadId: ThreadId): Promise<void> {
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/interrupt", { params: { path: { thread_id: threadId } } }))
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/interrupt", { params: threadParams(threadId) }))
 }
 
 export function putThreadModel(threadId: ThreadId, model: ModelRef): Promise<void> {
-  return dataOf(apiClient.PUT("/api/threads/{thread_id}/model", { params: { path: { thread_id: threadId } }, body: { model } }))
+  return dataOf(apiClient.PUT("/api/threads/{thread_id}/model", { params: threadParams(threadId), body: { model } }))
 }
 
 export function pinThread(threadId: ThreadId, pinned: boolean): Promise<void> {
-  return dataOf(apiClient.PUT("/api/threads/{thread_id}/pin", { params: { path: { thread_id: threadId } }, body: { pinned } }))
+  return dataOf(apiClient.PUT("/api/threads/{thread_id}/pin", { params: threadParams(threadId), body: { pinned } }))
 }
 
 export function renameThread(threadId: ThreadId, title: string): Promise<void> {
-  return dataOf(apiClient.PUT("/api/threads/{thread_id}/title", { params: { path: { thread_id: threadId } }, body: { title } }))
+  return dataOf(apiClient.PUT("/api/threads/{thread_id}/title", { params: threadParams(threadId), body: { title } }))
 }
 
 export function archiveThread(threadId: ThreadId, archived: boolean): Promise<void> {
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/archive", { params: { path: { thread_id: threadId } }, body: { archived } }))
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/archive", { params: threadParams(threadId), body: { archived } }))
 }
 
 export function deleteThread(threadId: ThreadId): Promise<void> {
-  return dataOf(apiClient.DELETE("/api/threads/{thread_id}", { params: { path: { thread_id: threadId } } }))
+  return dataOf(apiClient.DELETE("/api/threads/{thread_id}", { params: threadParams(threadId) }))
 }
 
-export async function fetchThreadCommands(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadCommand[]> {
-  const path = { thread_id: threadId }
-  const commands = await dataOf(apiClient.GET("/api/threads/{thread_id}/commands", { params: { path }, signal }))
+export async function fetchThreadCommands(threadId: ThreadId): Promise<ThreadCommand[]> {
+  const commands = await dataOf(apiClient.GET("/api/threads/{thread_id}/commands", { params: threadParams(threadId) }))
   return commands.map((command) => ({ ...command, description: command.description ?? "" }))
 }
 
@@ -201,83 +190,75 @@ export function fetchSkills(): Promise<SkillSummary[]> {
 }
 
 export function runThreadCommand(threadId: ThreadId, name: string, args: string): Promise<void> {
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/command", { params: { path: { thread_id: threadId } }, body: { name, args } }))
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/command", { params: threadParams(threadId), body: { name, args } }))
 }
 
 export function answerThreadDialog(threadId: ThreadId, dialogId: string, answer: Json): Promise<void> {
-  const path = { thread_id: threadId, dialog_id: dialogId }
+  const path = { ...threadKey(threadId), dialog_id: dialogId }
   return dataOf(apiClient.POST("/api/threads/{thread_id}/dialogs/{dialog_id}", { params: { path }, body: { answer } }))
 }
 
 /** The turns the thread can return to, one checkpoint per completed turn, oldest first. */
-export function fetchThreadCheckpoints(threadId: ThreadId, signal?: AbortSignal): Promise<Checkpoint[]> {
-  return dataOf(apiClient.GET("/api/threads/{thread_id}/checkpoints", { params: { path: { thread_id: threadId } }, signal }))
+export function fetchThreadCheckpoints(threadId: ThreadId): Promise<Checkpoint[]> {
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/checkpoints", { params: threadParams(threadId) }))
 }
 
 export interface RemoveTurnOptions {
-  /** Only answer which turns would go; changes nothing. */
-  dryRun?: boolean
   /** Restore the workspace files to before `turn` too (default true). */
   restoreFiles?: boolean
 }
 
 /**
  * Remove `turn` and every later turn; answers them, oldest first. Rejects with ApiError 409 while a turn runs.
- * No event announces the removed items: read the items again after a real run.
+ * No event announces the removed items: read the items again afterwards.
  */
-export async function removeThreadTurn(threadId: ThreadId, turn: TurnId, { dryRun = false, restoreFiles = true }: RemoveTurnOptions = {}): Promise<TurnId[]> {
-  const path = { thread_id: threadId }
-  const body = { turn, dryRun, restoreFiles }
-  const { droppedTurns } = await dataOf(apiClient.POST("/api/threads/{thread_id}/remove-turn", { params: { path }, body }))
+export async function removeThreadTurn(threadId: ThreadId, turn: TurnId, { restoreFiles = true }: RemoveTurnOptions = {}): Promise<TurnId[]> {
+  const body = { turn, restoreFiles }
+  const { droppedTurns } = await dataOf(apiClient.POST("/api/threads/{thread_id}/remove-turn", { params: threadParams(threadId), body }))
   return droppedTurns
 }
 
 /** The messages waiting for delivery, oldest first; rejects with ApiError 409 when the harness has neither steer nor queue. */
-export function fetchThreadPending(threadId: ThreadId, signal?: AbortSignal): Promise<PendingMessage[]> {
-  return dataOf(apiClient.GET("/api/threads/{thread_id}/pending", { params: { path: { thread_id: threadId } }, signal }))
+export function fetchThreadPending(threadId: ThreadId): Promise<PendingMessage[]> {
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/pending", { params: threadParams(threadId) }))
 }
 
 /** Take a waiting message off the queue and answer its content; rejects with ApiError 409 once the agent is taking it, 404 once it is gone. */
 export function takeBackThreadMessage(threadId: ThreadId, messageId: string): Promise<TakenBackMessage> {
-  const path = { thread_id: threadId, message_id: messageId }
+  const path = { ...threadKey(threadId), message_id: messageId }
   return dataOf(apiClient.POST("/api/threads/{thread_id}/pending/{message_id}/take-back", { params: { path } }))
 }
 
 /** Give a waiting follow-up to the running turn; refused as `takeBackThreadMessage`. */
 export function steerThreadMessage(threadId: ThreadId, messageId: string): Promise<void> {
-  const path = { thread_id: threadId, message_id: messageId }
+  const path = { ...threadKey(threadId), message_id: messageId }
   return dataOf(apiClient.POST("/api/threads/{thread_id}/pending/{message_id}/steer", { params: { path } }))
 }
 
 /** Where the thread's context tokens go; rejects with ApiError 409 when the harness cannot tell. */
 export function fetchThreadContextBreakdown(threadId: ThreadId, signal?: AbortSignal): Promise<ContextBreakdown> {
-  return dataOf(apiClient.GET("/api/threads/{thread_id}/context-breakdown", { params: { path: { thread_id: threadId } }, signal }))
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/context-breakdown", { params: threadParams(threadId), signal }))
 }
 
 /** The tool-server status lines set now on the thread. */
-export async function fetchThreadToolStatus(threadId: ThreadId, signal?: AbortSignal): Promise<ToolStatusLine[]> {
-  const path = { thread_id: threadId }
-  const { lines } = await dataOf(apiClient.GET("/api/threads/{thread_id}/tool-status", { params: { path }, signal }))
-  if (!Array.isArray(lines)) throw new Error(`${threadPath(threadId, "/tool-status")} answered without a lines list`)
+export async function fetchThreadToolStatus(threadId: ThreadId): Promise<ToolStatusLine[]> {
+  const { lines } = await dataOf(apiClient.GET("/api/threads/{thread_id}/tool-status", { params: threadParams(threadId) }))
   return lines
 }
 
 /** A new thread holding the transcript up to the checkpoint. */
 export function forkThread(threadId: ThreadId, checkpointId: CheckpointId): Promise<ThreadSummary> {
-  const path = { thread_id: threadId }
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/fork", { params: { path }, body: { checkpointId } }))
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/fork", { params: threadParams(threadId), body: { checkpointId } }))
 }
 
 /** A hidden fork of the thread at its latest checkpoint, for a `/btw` side question; thread lists never show it. */
 export function postSideQuestion(threadId: ThreadId): Promise<ThreadSummary> {
-  const path = { thread_id: threadId }
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/side-questions", { params: { path } }))
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/side-questions", { params: threadParams(threadId) }))
 }
 
 /** The thread's side-question forks, oldest first. */
 export function fetchSideQuestions(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadSummary[]> {
-  const path = { thread_id: threadId }
-  return dataOf(apiClient.GET("/api/threads/{thread_id}/side-questions", { params: { path }, signal }))
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/side-questions", { params: threadParams(threadId), signal }))
 }
 
 /** The usage dashboard's report; `refresh` counts sessions that changed since the last refresh too. */
@@ -290,15 +271,13 @@ export async function fetchUsageReport(
   return await dataOf(apiClient.GET("/api/threads/usage/report", { params: { query }, signal })) as unknown as UsageReport
 }
 
-export async function fetchThreadContextUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ContextUsage> {
-  const path = { thread_id: threadId }
-  return await dataOf(apiClient.GET("/api/threads/{thread_id}/context-usage", { params: { path }, signal })) as ContextUsage
+export async function fetchThreadContextUsage(threadId: ThreadId): Promise<ContextUsage> {
+  return await dataOf(apiClient.GET("/api/threads/{thread_id}/context-usage", { params: threadParams(threadId) })) as ContextUsage
 }
 
 /** The thread's open secret requests, oldest first. */
-export async function fetchThreadSecrets(threadId: ThreadId, signal?: AbortSignal): Promise<OpenSecretRequest[]> {
-  const path = { thread_id: threadId }
-  const { requests } = await dataOf(apiClient.GET("/api/threads/{thread_id}/secrets", { params: { path }, signal }))
+export async function fetchThreadSecrets(threadId: ThreadId): Promise<OpenSecretRequest[]> {
+  const { requests } = await dataOf(apiClient.GET("/api/threads/{thread_id}/secrets", { params: threadParams(threadId) }))
   return requests
 }
 
@@ -308,36 +287,33 @@ const SECRET_REFERENCE_PREFIXES = ["bw://", "op://"]
 export function answerThreadSecret(threadId: ThreadId, requestId: string, answer: string): Promise<void> {
   const isReference = SECRET_REFERENCE_PREFIXES.some((prefix) => answer.startsWith(prefix))
   const body = isReference ? { reference: answer } : { value: answer }
-  const path = { thread_id: threadId, request_id: requestId }
+  const path = { ...threadKey(threadId), request_id: requestId }
   return dataOf(apiClient.POST("/api/threads/{thread_id}/secrets/{request_id}", { params: { path }, body }))
 }
 
 export function declineThreadSecret(threadId: ThreadId, requestId: string): Promise<void> {
-  const path = { thread_id: threadId, request_id: requestId }
+  const path = { ...threadKey(threadId), request_id: requestId }
   return dataOf(apiClient.POST("/api/threads/{thread_id}/secrets/{request_id}", { params: { path }, body: { decline: true } }))
 }
 
 /** The thread's UI-only tool output, oldest first. */
-export async function fetchThreadUiParts(threadId: ThreadId, signal?: AbortSignal): Promise<UiPart[]> {
-  const path = { thread_id: threadId }
-  const { parts } = await dataOf(apiClient.GET("/api/threads/{thread_id}/ui-parts", { params: { path }, signal }))
-  if (!Array.isArray(parts)) throw new Error(`${threadPath(threadId, "/ui-parts")} answered without a parts list`)
+export async function fetchThreadUiParts(threadId: ThreadId): Promise<UiPart[]> {
+  const { parts } = await dataOf(apiClient.GET("/api/threads/{thread_id}/ui-parts", { params: threadParams(threadId) }))
   return parts as UiPart[]
 }
 
 export function fetchThreadUsage(threadId: ThreadId, signal?: AbortSignal): Promise<ThreadUsage> {
-  const path = { thread_id: threadId }
-  return dataOf(apiClient.GET("/api/threads/{thread_id}/usage", { params: { path }, signal }))
+  return dataOf(apiClient.GET("/api/threads/{thread_id}/usage", { params: threadParams(threadId), signal }))
 }
 
 /** Hand a script error of a shown widget to the thread's agent with the next message. */
 export async function reportWidgetError(threadId: string, widget: string, message: string): Promise<void> {
-  const path = { thread_id: threadId, widget_id: widget }
+  const path = { ...threadKey(threadId), widget_id: widget }
   await dataOf(apiClient.POST("/api/threads/{thread_id}/widgets/{widget_id}/errors", { params: { path }, body: { message } }))
 }
 
 /** The figure of a plot the thread's agent showed, by the id of its part. */
 export function fetchThreadPlot(threadId: ThreadId, callId: string): Promise<PlotFigure> {
-  const path = { thread_id: threadId, call_id: callId }
+  const path = { ...threadKey(threadId), call_id: callId }
   return dataOf(apiClient.GET("/api/threads/{thread_id}/plots/{call_id}", { params: { path } })) as Promise<PlotFigure>
 }

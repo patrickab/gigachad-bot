@@ -1,6 +1,7 @@
 // Converts the files of the phone's composer: scales large photos down before they are sent, and turns images into what an
 // agent thread takes and back.
 import type { OutgoingImage, TakenBackMessage } from "@/lib/client"
+import { blobToDataUrl, filesOfBase64Images } from "@/lib/utils"
 
 // A camera's original is many megabytes, slow to send on mobile, and the model scales it down anyway
 const MAX_EDGE_PX = 2000
@@ -38,26 +39,14 @@ export async function oneByOne<T>(files: readonly File[], work: (file: File) => 
   return results
 }
 
-function dataUrlOf(file: File): Promise<string> {
-  const { promise, resolve, reject } = Promise.withResolvers<string>()
-  const reader = new FileReader()
-  reader.onload = () => resolve(String(reader.result))
-  reader.onerror = () => reject(reader.error)
-  reader.readAsDataURL(file)
-  return promise
-}
-
 export function outgoingImages(files: readonly File[]): Promise<OutgoingImage[]> {
   return oneByOne(files, async (file) => {
-    const dataUrl = await dataUrlOf(await scaledPhoto(file))
+    const dataUrl = await blobToDataUrl(await scaledPhoto(file))
     const [head, data] = dataUrl.split(",", 2)
     return { type: "image" as const, data, mimeType: head.slice("data:".length).split(";")[0] }
   })
 }
 
 export function filesOfMessage(message: TakenBackMessage): File[] {
-  return message.images.map(({ data, mimeType }, index) => {
-    const bytes = Uint8Array.from(atob(data), (character) => character.charCodeAt(0))
-    return new File([bytes], `image-${index + 1}.${mimeType.split("/")[1] ?? "png"}`, { type: mimeType })
-  })
+  return filesOfBase64Images(message.images)
 }

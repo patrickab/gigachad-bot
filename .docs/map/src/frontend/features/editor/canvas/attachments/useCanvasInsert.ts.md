@@ -43,11 +43,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCanvasInsert`](#interface-useCanvasInsert) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts:28-105` |
+| [`useCanvasInsert`](#interface-useCanvasInsert) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts:27-104` |
 
 <a id="interface-useCanvasInsert"></a>
 
-**`useCanvasInsert`** · `src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts:28-105` · function · ×1 files · ×1 uses
+**`useCanvasInsert`** · `src/frontend/features/editor/canvas/attachments/useCanvasInsert.ts:27-104` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, isTabActive, isPasteTarget, beginAction }: CanvasInsertOptions)

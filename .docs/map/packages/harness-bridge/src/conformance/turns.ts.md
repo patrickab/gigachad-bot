@@ -3,7 +3,7 @@
 Conformance tests for turns run to their end: their result, their token usage and the session's state afterwards.
 
 Consumes:
-- The subject's `reportsTurnUsage` flag, which decides whether token counts or null are expected
+- The subject's `reportsTurnUsage` flag, which decides whether a turn's token counts are checked
 - The subject's reply, fail, busy and slow-reply scenarios, for the tests of a session's summed usage
 
 Provides:
@@ -31,11 +31,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerTurnSuite`](#interface-registerTurnSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/turns.ts:19-132` |
+| [`registerTurnSuite`](#interface-registerTurnSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/turns.ts:22-125` |
 
 <a id="interface-registerTurnSuite"></a>
 
-**`registerTurnSuite`** · `packages/harness-bridge/src/conformance/turns.ts:19-132` · function · ×1 files · ×1 uses
+**`registerTurnSuite`** · `packages/harness-bridge/src/conformance/turns.ts:22-125` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerTurnSuite(subject: ConformanceSubject): void

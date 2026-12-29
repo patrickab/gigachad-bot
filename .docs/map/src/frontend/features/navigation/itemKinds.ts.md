@@ -11,12 +11,12 @@ Consumes:
 Provides:
 - Whether an item holds a file, by its kind or as a view of one: opening it again switches to its tab, a rename moves it and a deletion closes it
 - Which input counts as working in the tab, for the tab picker's order
-- The category and name shown for an item, and its screen reader label
+- The category and name shown for an item
 
 Invariants:
 - A new kind needs an entry here, a surface in the tab context's `SURFACE_OF` and a body in WorkspaceSurface
 - Imports no components, so the tab logic and its tests stay free of UI
-- A label comes from the item, its tab's title and the project's display name, never from its mounted surface: a restored tab has none until it is first shown
+- A name comes from the item, its tab's title and the project's display name, never from its mounted surface: a restored tab has none until it is first shown
 
 Facts:
 - Pi agent items, plugins and views need not hold a file, yet reopening one still switches to its tab: the tab logic matches them separately
@@ -43,14 +43,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ITEM_KINDS`](#interface-ITEM_KINDS) | constant | ×3 | ×5 |  | `src/frontend/features/navigation/itemKinds.ts:35-99` |
-| [`ShownName`](#interface-ShownName) | type | ×1 | ×2 | The display name project `slug` gives its file `path`, if any. | `src/frontend/features/navigation/itemKinds.ts:9` |
-| [`holdsFile`](#interface-holdsFile) | constant | ×1 | ×4 | Whether `item` holds a file: by its kind, or as a view of one. | `src/frontend/features/navigation/itemKinds.ts:33` |
-| [`ItemKind`](#interface-ItemKind) | interface | ×0 | ×0 |  | `src/frontend/features/navigation/itemKinds.ts:17-26` |
+| [`ITEM_KINDS`](#interface-ITEM_KINDS) | constant | ×3 | ×4 |  | `src/frontend/features/navigation/itemKinds.ts:33-87` |
+| [`ShownName`](#interface-ShownName) | type | ×1 | ×1 | The display name project `slug` gives its file `path`, if any. | `src/frontend/features/navigation/itemKinds.ts:9` |
+| [`holdsFile`](#interface-holdsFile) | constant | ×1 | ×4 | Whether `item` holds a file: by its kind, or as a view of one. | `src/frontend/features/navigation/itemKinds.ts:31` |
+| [`ItemKind`](#interface-ItemKind) | interface | ×0 | ×0 |  | `src/frontend/features/navigation/itemKinds.ts:17-24` |
 
 <a id="interface-ITEM_KINDS"></a>
 
-**`ITEM_KINDS`** · `src/frontend/features/navigation/itemKinds.ts:35-99` · constant · ×3 files · ×5 uses
+**`ITEM_KINDS`** · `src/frontend/features/navigation/itemKinds.ts:33-87` · constant · ×3 files · ×4 uses
 
 ```ts
 export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind>
@@ -58,7 +58,7 @@ export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind>
 
 <a id="interface-ShownName"></a>
 
-**`ShownName`** · `src/frontend/features/navigation/itemKinds.ts:9` · type · ×1 files · ×2 uses
+**`ShownName`** · `src/frontend/features/navigation/itemKinds.ts:9` · type · ×1 files · ×1 uses
 
 ```ts
 export type ShownName
@@ -68,7 +68,7 @@ The display name project `slug` gives its file `path`, if any.
 
 <a id="interface-holdsFile"></a>
 
-**`holdsFile`** · `src/frontend/features/navigation/itemKinds.ts:33` · constant · ×1 files · ×4 uses
+**`holdsFile`** · `src/frontend/features/navigation/itemKinds.ts:31` · constant · ×1 files · ×4 uses
 
 ```ts
 export const holdsFile
@@ -78,7 +78,7 @@ Whether `item` holds a file: by its kind, or as a view of one.
 
 <a id="interface-ItemKind"></a>
 
-**`ItemKind`** · `src/frontend/features/navigation/itemKinds.ts:17-26` · interface · ×0 files · ×0 uses
+**`ItemKind`** · `src/frontend/features/navigation/itemKinds.ts:17-24` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ItemKind

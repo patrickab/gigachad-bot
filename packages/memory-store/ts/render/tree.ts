@@ -15,8 +15,6 @@ export interface TreeNode {
 export interface TreeRenderOptions {
   /** Show only this node, its ancestors and its descendants; the indents stay. */
   under?: string;
-  /** Levels shown below `under`, else from the top: 1 = the direct children, or the one-segment nodes. */
-  depth?: number;
 }
 
 const INDENT_UNIT = "  ";
@@ -55,17 +53,13 @@ function assertValidNodes(nodes: readonly TreeNode[]): void {
   }
 }
 
-function assertValidOptions(nodes: readonly TreeNode[], { under, depth }: TreeRenderOptions): void {
-  const isDepthValid = depth === undefined || depth >= 1;
-  if (!isDepthValid) throw new MemoryStoreError("invalid", `Tree depth must be at least 1, got ${depth}`);
+function assertKnownUnder(nodes: readonly TreeNode[], under: string | undefined): void {
   const isUnderKnown = under === undefined || nodes.some((node) => node.path === under);
   if (!isUnderKnown) throw new MemoryStoreError("not_found", `No tree node "${under}"`);
 }
 
-function isShown(path: string, { under, depth = Number.POSITIVE_INFINITY }: TreeRenderOptions): boolean {
-  if (under === undefined) return segmentsOf(path).length <= depth;
-  if (path === under || isAncestor(path, under)) return true;
-  return isAncestor(under, path) && segmentsOf(path).length <= segmentsOf(under).length + depth;
+function isShown(path: string, under: string | undefined): boolean {
+  return under === undefined || path === under || isAncestor(path, under) || isAncestor(under, path);
 }
 
 function renderLine(node: TreeNode, hasRoot: boolean): string {
@@ -78,12 +72,12 @@ function renderLine(node: TreeNode, hasRoot: boolean): string {
   return hasDescriptor ? `${indentation}- ${label}${SEPARATOR}${node.descriptor}\n` : `${indentation}- ${label}\n`;
 }
 
-export function renderTree(nodes: readonly TreeNode[], options: TreeRenderOptions = {}): string {
+export function renderTree(nodes: readonly TreeNode[], { under }: TreeRenderOptions = {}): string {
   assertValidNodes(nodes);
-  assertValidOptions(nodes, options);
+  assertKnownUnder(nodes, under);
   const hasRoot = nodes.some((node) => node.path === ROOT_PATH);
   return nodes
-    .filter((node) => isShown(node.path, options))
+    .filter((node) => isShown(node.path, under))
     .map((node) => renderLine(node, hasRoot))
     .join("");
 }

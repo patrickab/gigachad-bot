@@ -6,15 +6,7 @@ import { fromSources, type LikeC4 } from '@likec4/language-services/node'
 import { AstUtils, CstUtils, type AstNode, type LangiumDocument } from 'langium'
 import { expressionEntries, isAutoLayoutRule, isEditableExpression, isElement, isPredicate, isRelation, isView, langiumDocuments, type ElementNode, type RelationNode, type ViewNode } from './ast.ts'
 import { isWithin } from './fqn.ts'
-
-export type Sources = Record<string, string>
-
-export interface WorkspaceError {
-  message: string
-  file: string
-  /** Zero-based. */
-  line: number
-}
+import type { Sources, WorkspaceError } from './wire.ts'
 
 const WORKSPACE_URI_PREFIX = '/workspace/'
 

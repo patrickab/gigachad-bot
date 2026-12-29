@@ -1,20 +1,20 @@
 // The actions on one session as rows of a bottom sheet. Deleting, and archiving with unmerged work, asks once more and names
-// that work.
+// that work. A deleted session's draft on this phone goes with it.
 "use client"
 
 import { useState } from "react"
 import { Archive, ArchiveRestore, Pin, PinOff, Trash2 } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { unmergedWarning } from "@/features/threads/threadWorkspace"
+import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { archiveSessionRow, cascadeDelete, deleteSessionRow, pinSessionRow, type SessionRow } from "@/lib/client"
-import { describeError } from "@/lib/utils"
+import { forgetDraft, threadDraftKey } from "../drafts"
 import { SheetRow } from "../ui"
 
 /** Deleting a chat takes its branches along, as on the desktop. */
 export function ChatActions({ historyFile, onGone }: { historyFile: string; onGone: () => void }) {
   const [isConfirming, setConfirming] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const remove = () => cascadeDelete(historyFile).then(onGone, (reason: unknown) => setError(describeError(reason)))
+  const { run: remove, error } = useAsyncAction(() => cascadeDelete(historyFile).then(onGone), "The chat could not be deleted")
   return <>
     <ErrorText className="px-3 py-1">{error}</ErrorText>
     <SheetRow icon={Trash2} danger label={isConfirming ? "Yes, delete this chat" : "Delete"} onClick={() => isConfirming ? void remove() : setConfirming(true)} />
@@ -30,34 +30,30 @@ export function SessionActions({ row, onDone, onGone }: {
 }) {
   const [isConfirming, setConfirming] = useState(false)
   const [warning, setWarning] = useState<string | null>(null)
-  const [isBusy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const run = async (action: () => Promise<unknown>, isGone: boolean) => {
-    setBusy(true)
-    setError(null)
-    try {
-      await action()
-      onDone()
-      if (isGone) onGone?.()
-    } catch (reason) {
-      setError(describeError(reason))
-    } finally {
-      setBusy(false)
-    }
-  }
+  const { run, pending: isBusy, error } = useAsyncAction((action: () => Promise<void>) => action(), "The session could not be changed")
   const { archived } = row.thread
-  const archive = () => run(() => archiveSessionRow(row, !archived), !archived)
+  const pin = async () => {
+    await pinSessionRow(row, !row.pinned)
+    onDone()
+  }
+  const archive = async () => {
+    await archiveSessionRow(row, !archived)
+    onDone()
+    if (!archived) onGone?.()
+  }
+  const remove = async () => {
+    await deleteSessionRow(row)
+    forgetDraft(threadDraftKey(row.key))
+    onDone()
+    onGone?.()
+  }
   const askToArchive = async () => {
-    setBusy(true)
     const found = archived ? null : await unmergedWarning(row.key, row.title, "archive")
-    setBusy(false)
     if (found === null) return archive()
     setWarning(found)
   }
   const askToDelete = async () => {
-    setBusy(true)
     setWarning(await unmergedWarning(row.key, row.title, "delete"))
-    setBusy(false)
     setConfirming(true)
   }
   const warningText = warning !== null && <p className="break-words px-3 py-1 text-sm text-ink-muted">{warning}</p>
@@ -68,19 +64,19 @@ export function SessionActions({ row, onDone, onGone }: {
   if (warning !== null && !isConfirming) return <>
     <ErrorText className="px-3 py-1">{error}</ErrorText>
     {warningText}
-    <SheetRow icon={Archive} disabled={isBusy} label="Yes, archive this session" onClick={() => void archive()} />
+    <SheetRow icon={Archive} disabled={isBusy} label="Yes, archive this session" onClick={() => void run(archive)} />
     <SheetRow label="Keep it" onClick={keep} />
   </>
   if (isConfirming) return <>
     <ErrorText className="px-3 py-1">{error}</ErrorText>
     {warningText}
-    <SheetRow icon={Trash2} danger disabled={isBusy} label="Yes, delete this session" onClick={() => void run(() => deleteSessionRow(row), true)} />
+    <SheetRow icon={Trash2} danger disabled={isBusy} label="Yes, delete this session" onClick={() => void run(remove)} />
     <SheetRow label="Keep it" onClick={keep} />
   </>
   return <>
     <ErrorText className="px-3 py-1">{error}</ErrorText>
-    <SheetRow icon={row.pinned ? PinOff : Pin} disabled={isBusy} label={row.pinned ? "Unpin" : "Pin"} onClick={() => void run(() => pinSessionRow(row, !row.pinned), false)} />
-    <SheetRow icon={archived ? ArchiveRestore : Archive} disabled={isBusy} label={archived ? "Restore" : "Archive"} onClick={() => void askToArchive()} />
-    <SheetRow icon={Trash2} danger disabled={isBusy} label="Delete" onClick={() => void askToDelete()} />
+    <SheetRow icon={row.pinned ? PinOff : Pin} disabled={isBusy} label={row.pinned ? "Unpin" : "Pin"} onClick={() => void run(pin)} />
+    <SheetRow icon={archived ? ArchiveRestore : Archive} disabled={isBusy} label={archived ? "Restore" : "Archive"} onClick={() => void run(askToArchive)} />
+    <SheetRow icon={Trash2} danger disabled={isBusy} label="Delete" onClick={() => void run(askToDelete)} />
   </>
 }

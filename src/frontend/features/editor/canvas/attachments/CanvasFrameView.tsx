@@ -48,14 +48,11 @@ export function CanvasFrameView({ frame: f, aspect, scale, onDragStart, onRemove
             x={f.x} y={f.y} width={w} height={h}
             preserveAspectRatio="none"
             onError={image.onError}
-            onLoad={(e) => {
-              const img = e.currentTarget as unknown as SVGImageElement & { naturalWidth?: number; naturalHeight?: number }
-              if (img.naturalWidth && img.naturalHeight) onAspect(img.naturalHeight / img.naturalWidth)
-              else {
-                const probe = new Image()
-                probe.onload = () => { if (probe.naturalWidth) onAspect(probe.naturalHeight / probe.naturalWidth) }
-                probe.src = fileViewerRawUrl(f.path!)
-              }
+            onLoad={() => {
+              // An SVG image does not tell its natural size
+              const probe = new Image()
+              probe.onload = () => { if (probe.naturalWidth) onAspect(probe.naturalHeight / probe.naturalWidth) }
+              probe.src = fileViewerRawUrl(f.path!)
             }}
           />
         )}

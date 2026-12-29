@@ -5,10 +5,10 @@ import { join } from "node:path";
 
 import { EngineError, type SessionId, type TurnId, type TurnResult } from "harness-bridge";
 
-import { readFileUnlessMissingSync, writeFileByRenameSync } from "../files";
+import { readFileUnlessMissingSync, writeFileByRenameSync } from "../../files";
 import { decodeTurnId, encodeTurnId } from "../ids";
 import { signalProcessGroup } from "../piProcess";
-import { LIFECYCLE_METHODS, OPERATIONS, TURN_LEFT_WITHOUT_END } from "../wire/operations";
+import { OPERATIONS, TURN_LEFT_WITHOUT_END } from "../wire/operations";
 import type { LiveSession } from "./liveSession";
 import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
@@ -31,7 +31,6 @@ const lifecycle: OperationGroup = {
   register: async ({ service, sessions, turnControl }) => {
     const processes = new PiProcessLifecycle(service, sessions, turnControl);
     await processes.endTurnsOfStoppedService();
-    service.registerMethod(LIFECYCLE_METHODS.closeIdleProcess, (input) => processes.closeIdleProcess(input.id));
   },
 };
 
@@ -66,14 +65,6 @@ class PiProcessLifecycle {
     api.onStop(() => {
       for (const timer of this.idleTimers.values()) clearTimeout(timer);
     });
-  }
-
-  async closeIdleProcess(id: SessionId): Promise<void> {
-    await this.sessions.getSession(id);
-    if (this.sessions.runningTurnOf(id) !== undefined) {
-      throw new EngineError("conflict", `Session ${id} is running a turn`, undefined, undefined, "running");
-    }
-    await closeProcessUnlessRunning(this.sessions, id);
   }
 
   /** Ends the turns a stopped service left running, as their files read; call it before clients are answered. */
@@ -116,7 +107,7 @@ class PiProcessLifecycle {
     clearTimeout(this.idleTimers.get(id));
     const timer = setTimeout(() => {
       this.idleTimers.delete(id);
-      closeProcessUnlessRunning(this.sessions, id).catch((error: unknown) =>
+      closeProcessUnlessRunning({ service: this.api, sessions: this.sessions }, id).catch((error: unknown) =>
         console.error(`Pi session ${id}: idle close failed:`, error),
       );
     }, IDLE_PROCESS_CLOSE_MS);
@@ -126,8 +117,11 @@ class PiProcessLifecycle {
 }
 
 /** Takes the session's writer lock; the next turn starts a new process. */
-export function closeProcessUnlessRunning(sessions: Sessions, id: SessionId): Promise<void> {
-  return sessions.withWriter(id, async () => {
+export function closeProcessUnlessRunning(
+  { service, sessions }: { service: ServiceApi; sessions: Sessions },
+  id: SessionId,
+): Promise<void> {
+  return service.withSessionWriter(id, async () => {
     if (sessions.runningTurnOf(id) !== undefined) return;
     await sessions.liveSessionOf(id)?.close();
   });

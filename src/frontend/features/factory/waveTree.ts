@@ -1,11 +1,11 @@
 // Where the board shows a wave: its column, and its place in the tree of tracks and milestones its tag names.
-import type { FactoryBoardWave, FactoryUsage } from "@/lib/domain/factory"
+import type { FactoryUsage, FactoryWaveRow } from "@/lib/domain/factory"
 
 /** `waiting` is the Waiting block of the Working column. */
 export type WaveColumn = "waiting" | "merging" | "finished"
 
 /** Null for a wave the board does not show: one being built without a done task (`hasDone`). */
-export function waveColumn(wave: Pick<FactoryBoardWave, "stage" | "interrupted">, hasDone: boolean): WaveColumn | null {
+export function waveColumn(wave: Pick<FactoryWaveRow, "stage" | "interrupted">, hasDone: boolean): WaveColumn | null {
   if (wave.interrupted) return "waiting"
   switch (wave.stage) {
     case "blocked":
@@ -27,7 +27,7 @@ export interface WaveGroup {
   path: string
   children: WaveGroup[]
   /** The waves of this group itself. */
-  waves: FactoryBoardWave[]
+  waves: FactoryWaveRow[]
   /** Of this group and all below. */
   counts: { total: number; merged: number }
   /** Of this group and all below, null when no wave has any. */
@@ -35,7 +35,7 @@ export interface WaveGroup {
 }
 
 /** The last segment of the wave's tag. */
-export function waveName(wave: Pick<FactoryBoardWave, "tag">): string {
+export function waveName(wave: Pick<FactoryWaveRow, "tag">): string {
   return wave.tag.split("/").at(-1) || wave.tag
 }
 
@@ -67,7 +67,7 @@ function sortedWithSums(group: WaveGroup): WaveGroup {
 }
 
 /** The root of the waves' groups. Groups and waves sort by name, numbers in it by value (`w2` before `w10`). */
-export function treeOfWaves(waves: readonly FactoryBoardWave[]): WaveGroup {
+export function treeOfWaves(waves: readonly FactoryWaveRow[]): WaveGroup {
   const root: WaveGroup = { name: "", path: "", children: [], waves: [], counts: { total: 0, merged: 0 }, usage: null }
   for (const wave of waves) {
     let group = root

@@ -58,11 +58,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorktrees`](#interface-useWorktrees) | function | ×1 | ×1 | The selected worktrees and the sidebar's "Worktrees" folder of each of the `mounts`. | `src/frontend/features/navigation/useWorktrees.tsx:65-207` |
+| [`useWorktrees`](#interface-useWorktrees) | function | ×1 | ×1 | The selected worktrees and the sidebar's "Worktrees" folder of each of the `mounts`. | `src/frontend/features/navigation/useWorktrees.tsx:66-208` |
 
 <a id="interface-useWorktrees"></a>
 
-**`useWorktrees`** · `src/frontend/features/navigation/useWorktrees.tsx:65-207` · function · ×1 files · ×1 uses
+**`useWorktrees`** · `src/frontend/features/navigation/useWorktrees.tsx:66-208` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useWorktrees(mounts: string[])

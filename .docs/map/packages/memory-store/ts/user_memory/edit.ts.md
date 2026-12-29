@@ -51,11 +51,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`editTopics`](#interface-editTopics) | function | ×2 | ×2 | Applies `edits` in order and answers one result per edit; when an edit fails, no edit naming the same `topic` applies.… | `packages/memory-store/ts/user_memory/edit.ts:74-87` |
+| [`editTopics`](#interface-editTopics) | function | ×2 | ×2 | Applies `edits` in order and answers one result per edit; when an edit fails, no edit naming the same `topic` applies.… | `packages/memory-store/ts/user_memory/edit.ts:75-88` |
 
 <a id="interface-editTopics"></a>
 
-**`editTopics`** · `packages/memory-store/ts/user_memory/edit.ts:74-87` · function · ×2 files · ×2 uses
+**`editTopics`** · `packages/memory-store/ts/user_memory/edit.ts:75-88` · function · ×2 files · ×2 uses
 
 ```ts
 export async function editTopics(edits: TopicEdit[], options: UserMemoryOptions & { actor: string }): Promise<EditResult[]>

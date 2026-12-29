@@ -6,7 +6,9 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { readFindings } from "memory-store/exploration";
-import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import {
+  cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, setTestEnvironment, writeRepositoryFile,
+} from "../module-map/test-support.ts";
 import { finishedScoutReply, listedItemsOf, playFactory, typedAnswer, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { decouplingPass } from "./decoupling-pass.ts";
@@ -47,7 +49,6 @@ interface StartedScout {
   contract?: string;
 }
 
-const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
 let world: string;
 let repositoryDir: string;
 let store: ResolvedStore;
@@ -57,7 +58,7 @@ let startedScouts: StartedScout[];
 
 beforeEach(async () => {
   world = createTemporaryDirectory();
-  process.env.MEMORY_STORE_ROOT = createTemporaryDirectory();
+  setTestEnvironment("MEMORY_STORE_ROOT", createTemporaryDirectory());
   scoutPlan = {};
   startedScouts = [];
   playFactory(join(world, "factory"), examineByPlan);
@@ -66,11 +67,7 @@ beforeEach(async () => {
   store = await resolveStore(repositoryDir);
 });
 
-afterEach(() => {
-  if (savedStoreRoot === undefined) delete process.env.MEMORY_STORE_ROOT;
-  else process.env.MEMORY_STORE_ROOT = savedStoreRoot;
-  cleanUpTestWorld();
-});
+afterEach(cleanUpTestWorld);
 
 test("every coupled folder goes to one scout with its facts, and the findings are kept with their boundary", async () => {
   scoutPlan = { finding: FINDING };

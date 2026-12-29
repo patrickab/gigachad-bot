@@ -28,6 +28,7 @@ Facts:
 
 ## Imports
 
+- [`genai-host/src/json.ts`](../json.ts.md)
 - [`genai-host/src/tools/deps.ts`](deps.ts.md)
 
 ## Imported by
@@ -38,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`secretTools`](#interface-secretTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/secrets.ts:8` |
+| [`secretTools`](#interface-secretTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/secrets.ts:9` |
 
 <a id="interface-secretTools"></a>
 
-**`secretTools`** · `genai-host/src/tools/secrets.ts:8` · constant · ×1 files · ×1 uses
+**`secretTools`** · `genai-host/src/tools/secrets.ts:9` · constant · ×1 files · ×1 uses
 
 ```ts
 export const secretTools: ToolFactory

@@ -1,8 +1,7 @@
-import { afterEach, describe, expect, it } from "vitest"
-import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
+// The presentation's slide position: windows on one channel share the slide, kept within the deck.
+import { describe, expect, it } from "vitest"
+import { act, renderHook, waitFor } from "@testing-library/react"
 import { useSlidePosition } from "../useSlidePosition"
-
-afterEach(cleanup)
 
 describe("useSlidePosition", () => {
   it("syncs the slide both ways between windows on one channel, clamped to the deck", async () => {

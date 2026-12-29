@@ -32,7 +32,6 @@ function useIsNarrow(element: HTMLElement | null): boolean {
       if (element.offsetWidth > 0) setIsNarrow(element.offsetWidth < NARROW_WIDTH_PX)
     }
     measure()
-    if (typeof ResizeObserver === "undefined") return
     const observer = new ResizeObserver(measure)
     observer.observe(element)
     return () => observer.disconnect()

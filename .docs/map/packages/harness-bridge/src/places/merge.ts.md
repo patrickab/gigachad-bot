@@ -2,7 +2,7 @@
 
 Merges the layered agent settings into one agent definition and records which layer set each value.
 
-Settings for an agent thread come from several layers: global, role, project, the agent and the thread itself. Running a role and resolving a thread's place both merge their layers here, so they follow the same rules; which layer's role pick wins is decided while resolving the place, and a loaded role's defaults and handoff while reading its chain. It also flattens a role and the base roles it includes into a single layer, and does the same for the several layers an agent brings.
+Settings for an agent thread come from several layers: global, role, project, the agent and the thread itself. Running a role and resolving a thread's place both merge their layers here, so they follow the same rules; which layer's role pick wins is decided while resolving the place. It also flattens a role and the base roles it includes into a single layer, and does the same for the several layers an agent brings.
 
 Consumes:
 - Parsed layers with resolved paths, ordered lowest precedence first
@@ -58,14 +58,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`emptyLayer`](#interface-emptyLayer) | function | ×2 | ×4 |  | `packages/harness-bridge/src/places/merge.ts:156-168` |
-| [`flattenLayers`](#interface-flattenLayers) | function | ×2 | ×2 | The layers of one place as one layer with the last one's `source`; its `hide` is all they hide of lower places. | `packages/harness-bridge/src/places/merge.ts:97-132` |
-| [`resolveLayers`](#interface-resolveLayers) | function | ×2 | ×3 | The definition for the harness the layers set. Rejects `PlaceError` `invalid` when none sets a harness or a model. | `packages/harness-bridge/src/places/merge.ts:48-94` |
-| [`roleLayer`](#interface-roleLayer) | function | ×2 | ×2 |  | `packages/harness-bridge/src/places/merge.ts:134-154` |
+| [`emptyLayer`](#interface-emptyLayer) | function | ×2 | ×4 |  | `packages/harness-bridge/src/places/merge.ts:155-167` |
+| [`flattenLayers`](#interface-flattenLayers) | function | ×2 | ×2 | The layers of one place as one layer with the last one's `source`; its `hide` is all they hide of lower places. | `packages/harness-bridge/src/places/merge.ts:96-131` |
+| [`resolveLayers`](#interface-resolveLayers) | function | ×2 | ×2 | The definition for the harness the layers set. Rejects `PlaceError` `invalid` when none sets a harness or a model. | `packages/harness-bridge/src/places/merge.ts:47-93` |
+| [`roleLayer`](#interface-roleLayer) | function | ×1 | ×1 |  | `packages/harness-bridge/src/places/merge.ts:133-153` |
 
 <a id="interface-emptyLayer"></a>
 
-**`emptyLayer`** · `packages/harness-bridge/src/places/merge.ts:156-168` · function · ×2 files · ×4 uses
+**`emptyLayer`** · `packages/harness-bridge/src/places/merge.ts:155-167` · function · ×2 files · ×4 uses
 
 ```ts
 export function emptyLayer(source: PlaceSource): PlaceLayer
@@ -73,7 +73,7 @@ export function emptyLayer(source: PlaceSource): PlaceLayer
 
 <a id="interface-flattenLayers"></a>
 
-**`flattenLayers`** · `packages/harness-bridge/src/places/merge.ts:97-132` · function · ×2 files · ×2 uses
+**`flattenLayers`** · `packages/harness-bridge/src/places/merge.ts:96-131` · function · ×2 files · ×2 uses
 
 ```ts
 export function flattenLayers(layers: PlaceLayer[]): PlaceLayer
@@ -83,7 +83,7 @@ The layers of one place as one layer with the last one's `source`; its `hide` is
 
 <a id="interface-resolveLayers"></a>
 
-**`resolveLayers`** · `packages/harness-bridge/src/places/merge.ts:48-94` · function · ×2 files · ×3 uses
+**`resolveLayers`** · `packages/harness-bridge/src/places/merge.ts:47-93` · function · ×2 files · ×2 uses
 
 ```ts
 export async function resolveLayers(
@@ -96,7 +96,7 @@ The definition for the harness the layers set. Rejects `PlaceError` `invalid` wh
 
 <a id="interface-roleLayer"></a>
 
-**`roleLayer`** · `packages/harness-bridge/src/places/merge.ts:134-154` · function · ×2 files · ×2 uses
+**`roleLayer`** · `packages/harness-bridge/src/places/merge.ts:133-153` · function · ×1 files · ×1 uses
 
 ```ts
 export function roleLayer(role: Role): PlaceLayer

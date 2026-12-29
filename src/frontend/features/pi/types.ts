@@ -10,7 +10,7 @@ export interface CustomMessage { role: "custom"; customType: string; content: st
 /** A skill is named `skill:<name>`. */
 export interface PiCommand { name: string; description?: string; source: "extension" | "prompt" | "skill" }
 
-export interface PiModel { id: string; name?: string; provider: string; reasoning?: boolean }
+export interface PiModel { id: string; name?: string; provider: string }
 
 /** An extension's dialog, which blocks Pi until answered. */
 export type ExtensionDialog =

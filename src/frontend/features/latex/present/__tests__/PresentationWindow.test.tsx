@@ -1,3 +1,4 @@
+// The presentation window on a faked react-pdf: slide keys, notes, embedded applets and videos, the audience window.
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { readFileSync } from "node:fs"
@@ -45,17 +46,14 @@ const offsetHeight = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "off
 beforeAll(() => {
   Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => 800 })
   Object.defineProperty(HTMLElement.prototype, "offsetHeight", { configurable: true, get: () => 600 })
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 })
 
 afterAll(() => {
   if (offsetWidth) Object.defineProperty(HTMLElement.prototype, "offsetWidth", offsetWidth)
   if (offsetHeight) Object.defineProperty(HTMLElement.prototype, "offsetHeight", offsetHeight)
-  vi.unstubAllGlobals()
 })
 
 afterEach(() => {
-  cleanup()
   deck.annotations.clear()
   vi.restoreAllMocks()
 })

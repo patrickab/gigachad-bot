@@ -18,11 +18,11 @@ Conformance suite of `modelRequests`: every request of a turn, also of a failed 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerModelRequestSuite`](#interface-registerModelRequestSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/modelRequests.ts:20-117` |
+| [`registerModelRequestSuite`](#interface-registerModelRequestSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/modelRequests.ts:22-113` |
 
 <a id="interface-registerModelRequestSuite"></a>
 
-**`registerModelRequestSuite`** · `packages/harness-bridge/src/conformance/modelRequests.ts:20-117` · function · ×1 files · ×1 uses
+**`registerModelRequestSuite`** · `packages/harness-bridge/src/conformance/modelRequests.ts:22-113` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerModelRequestSuite(subject: ConformanceSubject): void

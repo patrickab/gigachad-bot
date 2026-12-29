@@ -6,8 +6,6 @@ import time
 from typing import Any
 from uuid import uuid4
 
-import psycopg
-from psycopg import sql
 import pytest
 import yaml
 
@@ -15,7 +13,14 @@ from lib.factory_client import factory_cli
 from lib.factory_client.factory_cli import FactoryCallError, FactoryCliMissing
 from lib.foundation.upstream import UpstreamContractError
 from lib.previews import preview_cleanup, preview_runtime, workspace_preview
-from tests.support.database import database_url_fixture  # noqa: F401
+from tests.support.database import (
+    create_database,
+    database_exists,
+    database_url_fixture,  # noqa: F401
+    drop_database,
+    query_rows,
+)
+from tests.support.factory_workspaces import workspace_answer
 from tests.support.processes import free_ports, requires_proc, still_running
 
 PREVIEW_SECTION = {
@@ -33,27 +38,18 @@ class PreviewServer:
         self.prefix = prefix
 
     def create(self, workspace_id: str) -> None:
-        self._execute("CREATE DATABASE {}", f"{self.prefix}{workspace_id}")
+        create_database(self.url, f"{self.prefix}{workspace_id}")
 
     def drop_all(self) -> None:
         for name in self.names():
-            self._execute("DROP DATABASE IF EXISTS {} WITH (FORCE)", name)
+            drop_database(self.url, name)
 
     def ids(self) -> set[str]:
         return {name.removeprefix(self.prefix) for name in self.names()}
 
     def names(self) -> list[str]:
-        with psycopg.connect(self.url) as connection:
-            query = "SELECT datname FROM pg_database WHERE starts_with(datname, %s)"
-            return [name for (name,) in connection.execute(query, (self.prefix,))]
-
-    def has(self, name: str) -> bool:
-        with psycopg.connect(self.url) as connection:
-            return connection.execute("SELECT 1 FROM pg_database WHERE datname = %s", (name,)).fetchone() is not None
-
-    def _execute(self, statement: str, name: str) -> None:
-        with psycopg.connect(self.url, autocommit=True) as connection:
-            connection.execute(sql.SQL(statement).format(sql.Identifier(name)))
+        query = "SELECT datname FROM pg_database WHERE starts_with(datname, %s)"
+        return [name for (name,) in query_rows(self.url, query, (self.prefix,))]
 
 
 @pytest.fixture
@@ -74,31 +70,8 @@ def state_root(scratch_state_home: Path) -> Path:
     return root
 
 
-def _workspace_view(workspace_id: str) -> dict[str, Any]:
-    """An open workspace as the factory lists it (`WorkspaceView` in `packages/agent-factory/src/answers.ts`)."""
-    return {
-        "id": workspace_id,
-        "repo": "repo",
-        "title": "work",
-        "owner": None,
-        "branch": "ws/work",
-        "target": "master",
-        "path": "/worktrees/work",
-        "state": "open",
-        "base": "abc",
-        "behind": 0,
-        "conflict": None,
-        "lastLand": None,
-        "review": None,
-        "createdAt": "2026-11-19T10:00:00Z",
-        "lastActiveAt": "2026-11-19T10:00:00Z",
-        "releasesAt": None,
-        "cost": 0,
-    }
-
-
 def _answer(*open_ids: str) -> dict[str, Any]:
-    return {"version": 1, "workspaces": [_workspace_view(workspace_id) for workspace_id in open_ids]}
+    return {"version": 1, "workspaces": [workspace_answer(workspace_id) for workspace_id in open_ids]}
 
 
 def _task_answer(*task_ids: str) -> dict[str, Any]:
@@ -136,7 +109,7 @@ def test_an_ended_workspaces_preview_goes_with_its_processes_directory_and_datab
 
         assert still_running([process.pid for process in state.processes], 5) == []
         assert not (state_root / f"live-{workspace_id}").exists()
-        assert not server.has(state.database)
+        assert not database_exists(server.url, state.database)
     finally:
         workspace_preview.forget(workspace_id)
 
@@ -176,11 +149,11 @@ def test_previews_of_removed_tasks_and_overaged_previews_end_and_the_others_run_
         for key in (removed_task, overaged_task, overaged_review):
             assert still_running([process.pid for process in states[key].processes], 5) == []
             assert not (state_root / key).exists()
-            assert not server.has(states[key].database)
+            assert not database_exists(server.url, states[key].database)
         for key in (listed_task, fresh_review):
             assert preview_runtime.ended_process(states[key]) is None
             assert (state_root / key / "state.json").exists()
-            assert server.has(states[key].database)
+            assert database_exists(server.url, states[key].database)
     finally:
         for key in keys:
             preview_runtime.stop_preview(key)

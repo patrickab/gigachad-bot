@@ -6,6 +6,7 @@ import { useSyncExternalStore } from "react"
 import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings"
 import { Smartphone, X } from "lucide-react"
 import { SESSIONS_HREF } from "./routes"
+import { ICON_BUTTON } from "./ui"
 
 const PHONE_QUERY = "(max-width: 767px) and (pointer: coarse)"
 
@@ -39,7 +40,7 @@ export function PhoneOffer() {
       <Link href={SESSIONS_HREF} className="flex h-11 shrink-0 items-center rounded-md px-3 text-sm font-medium text-ink active:bg-hover">
         Open phone UI
       </Link>
-      <button type="button" aria-label="Dismiss" onClick={dismiss} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-ink-subtle active:bg-hover">
+      <button type="button" aria-label="Dismiss" onClick={dismiss} className={ICON_BUTTON}>
         <X className="h-5 w-5" aria-hidden="true" />
       </button>
     </div>

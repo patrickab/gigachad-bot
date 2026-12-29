@@ -28,6 +28,7 @@ Facts:
 
 - [`src/frontend/components/content/HtmlFrame.tsx`](../../components/content/HtmlFrame.tsx.md)
 - [`src/frontend/features/plugins/hostApi.ts`](hostApi.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -37,11 +38,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HtmlPage`](#interface-HtmlPage) | function | ×1 | ×1 |  | `src/frontend/features/plugins/HtmlPage.tsx:36-55` |
+| [`HtmlPage`](#interface-HtmlPage) | function | ×1 | ×1 |  | `src/frontend/features/plugins/HtmlPage.tsx:37-56` |
 
 <a id="interface-HtmlPage"></a>
 
-**`HtmlPage`** · `src/frontend/features/plugins/HtmlPage.tsx:36-55` · function · ×1 files · ×1 uses
+**`HtmlPage`** · `src/frontend/features/plugins/HtmlPage.tsx:37-56` · function · ×1 files · ×1 uses
 
 ```tsx
 export function HtmlPage({ html, title, host, subscribeToDataChanges }: {

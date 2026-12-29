@@ -1,17 +1,26 @@
+// Tests which agent sessions the sidebar lists where, and what deleting one there does.
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { stubFakeSocket } from "@/__tests__/fakeSocket"
+import { threadSummary } from "@/__tests__/threadFixtures"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
+import { threadItem, type WorkspaceItem } from "@/contexts/TabContext"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import { isInside } from "@/lib/paths"
 import { piSessionRepository } from "@/features/threads/sessionCheckouts"
-import { resetResources, sessionRows, type PiRepository, type SessionRow } from "@/lib/client"
+import { sessionRows, type PiRepository, type SessionRow } from "@/lib/client"
 import { unmountedPiWorkspaces, usePiSidebar } from "../usePiSidebar"
 
 vi.mock("@/contexts/TabContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/TabContext")>(),
-  useTab: () => ({ tab: { workspaceItem: null } }),
+  useTab: () => ({ tab: { workspaceItem: front.item }, dropItem: () => { front.item = null } }),
 }))
-const backend = vi.hoisted(() => ({ threads: [] as ThreadSummary[], repositories: [] as PiRepository[] }))
+const front = vi.hoisted(() => ({ item: null as WorkspaceItem | null }))
+const backend = vi.hoisted(() => ({
+  threads: [] as ThreadSummary[],
+  repositories: [] as PiRepository[],
+  remove: vi.fn<(threadId: string) => Promise<void>>(),
+}))
 vi.mock("@/lib/paths", async (importOriginal) => {
   const paths = await importOriginal<typeof import("@/lib/paths")>()
   return { ...paths, isInside: vi.fn(paths.isInside) }
@@ -20,29 +29,79 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchThreads: async () => backend.threads,
   fetchPiRepositories: async () => backend.repositories,
+  readUnmergedThreads: async () => [],
+  deleteThread: async (threadId: string) => {
+    await backend.remove(threadId)
+    backend.threads = backend.threads.filter((listed) => listed.threadId !== threadId)
+  },
 }))
-/** A socket that never opens: the lists are read over HTTP only. */
-vi.stubGlobal("WebSocket", class { static OPEN = 1; readyState = 0; send() {} close() {} })
+// The socket never opens: the lists are read over HTTP only
+stubFakeSocket()
 
 afterEach(() => {
-  resetResources()
   backend.threads = []
   backend.repositories = []
+  backend.remove.mockReset()
+  front.item = null
 })
 
 const repositories = ["proj", "proj-two", "tool"].map((name) => ({ name, path: `/git/${name}`, worktrees_path: `/git/worktrees/${name}` }))
 
 function thread(threadId: string, cwd: string, extra: Partial<ThreadSummary> = {}): ThreadSummary {
-  return {
-    threadId, title: threadId, cwd, harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", status: "idle", archived: false, pinned: false, isReadOnly: false,
-    parentThreadId: null, imported: null, ...extra,
-  }
+  return threadSummary(threadId, { title: threadId, cwd, ...extra })
 }
 
 function row(threadId: string, cwd: string, extra: Partial<ThreadSummary> = {}): SessionRow {
   return sessionRows([thread(threadId, cwd, extra)])[0]!
 }
+
+describe("deleting a session from the sidebar", () => {
+  const shown = thread("shown", "/git/proj")
+  const other = thread("other", "/git/proj")
+
+  /** The sidebar with `shown` in the front tab, once both sessions are listed. */
+  async function renderSidebar() {
+    backend.repositories = repositories
+    backend.threads = [shown, other]
+    front.item = threadItem(shown, null)
+    const { result, rerender } = renderHook(() => usePiSidebar({}))
+    const sessions = () => result.current.directoryCode("/git/proj", "proj", null).children ?? []
+    await waitFor(() => expect(sessions()).toHaveLength(2))
+    const remove = (label: string) => act(async () => { sessions().find((item) => item.label === label)!.onDelete!() })
+    return { labels: () => sessions().map((item) => item.label), remove, rerender }
+  }
+
+  it("sends the front tab that shows it to the start page", async () => {
+    const { labels, remove } = await renderSidebar()
+    await remove("shown")
+    await waitFor(() => expect(front.item).toBeNull())
+    expect(labels()).toEqual(["other"])
+  })
+
+  it("keeps a session the user opened in the tab while the delete ran", async () => {
+    const deletion = Promise.withResolvers<void>()
+    backend.remove.mockReturnValue(deletion.promise)
+    const { labels, remove, rerender } = await renderSidebar()
+    await remove("shown")
+    await waitFor(() => expect(backend.remove).toHaveBeenCalledWith("shown"))
+
+    front.item = threadItem(other, null)
+    rerender()
+    await act(async () => { deletion.resolve() })
+    await waitFor(() => expect(backend.threads).toEqual([other]))
+    expect(labels()).toEqual(["other"])
+    expect(front.item).toEqual(threadItem(other, null))
+  })
+
+  it("keeps the tab and the row when the delete fails", async () => {
+    backend.remove.mockRejectedValue(new Error("no backend"))
+    const { labels, remove } = await renderSidebar()
+    await remove("shown")
+    await waitFor(() => expect(backend.remove).toHaveBeenCalled())
+    await waitFor(() => expect(labels()).toContain("shown"))
+    expect(front.item).toEqual(threadItem(shown, null))
+  })
+})
 
 describe("Pi sidebar grouping", () => {
   it("lists checkouts outside every mount with their sessions", () => {

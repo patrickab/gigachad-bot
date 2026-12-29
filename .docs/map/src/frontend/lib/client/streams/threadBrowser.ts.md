@@ -19,7 +19,7 @@ Invariants:
 - Input is sent only while the last status says this socket holds control
 
 Facts:
-- It does not use the shared reconnect core, so that a browser that fails to start does not mark the whole app as offline
+- It is no stream of the shared reconnect core and takes only the retry wait from it, so that a browser that fails to start does not mark the whole app as offline
 - Close codes 1008 and 4404 are final; every other close is retried with backoff up to 30 s
 - A frame is acknowledged even when drawing it failed
 - The viewport size is remembered and sent again on every reconnect, control is not
@@ -33,6 +33,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/lib/client/setup.ts`](../setup.ts.md)
+- [`src/frontend/lib/client/streams/connection.ts`](connection.ts.md)
 - [`src/frontend/lib/client/streams/transports.ts`](transports.ts.md)
 - [`src/frontend/lib/client/urls.ts`](../urls.ts.md)
 
@@ -44,22 +45,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrowserPage`](#interface-BrowserPage) | interface | ×2 | ×3 | A page the agent has open in its browser; the stream shows the active one. | `src/frontend/lib/client/streams/threadBrowser.ts:31-36` |
-| [`BrowserStatus`](#interface-BrowserStatus) | interface | ×2 | ×4 | Whether a browser runs and who controls it. | `src/frontend/lib/client/streams/threadBrowser.ts:10-20` |
-| [`BrowserConnection`](#interface-BrowserConnection) | interface | ×1 | ×3 |  | `src/frontend/lib/client/streams/threadBrowser.ts:57-61` |
-| [`BrowserFrame`](#interface-BrowserFrame) | interface | ×1 | ×1 | One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. | `src/frontend/lib/client/streams/threadBrowser.ts:23-28` |
-| [`BrowserInput`](#interface-BrowserInput) | type | ×1 | ×2 | Owner input in page coordinates. | `src/frontend/lib/client/streams/threadBrowser.ts:47-52` |
-| [`BrowserPageCopy`](#interface-BrowserPageCopy) | interface | ×1 | ×1 | The shown page's address and `sessionStorage`: what a copy of it in another browser starts from. | `src/frontend/lib/client/streams/threadBrowser.ts:39-42` |
-| [`MouseButton`](#interface-MouseButton) | type | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:44` |
-| [`ThreadBrowserSession`](#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:73-85` |
-| [`openThreadBrowser`](#interface-openThreadBrowser) | function | ×1 | ×1 | Follow the browser of `threadId`, reconnecting until `close()` or a refusal. | `src/frontend/lib/client/streams/threadBrowser.ts:142-311` |
-| [`BrowserConnectionState`](#interface-BrowserConnectionState) | type | ×0 | ×0 | `refused`: the backend will not serve this thread's browser to this login; no retry. | `src/frontend/lib/client/streams/threadBrowser.ts:55` |
-| [`BrowserHolder`](#interface-BrowserHolder) | type | ×0 | ×0 |  | `src/frontend/lib/client/streams/threadBrowser.ts:7` |
-| [`ThreadBrowserListener`](#interface-ThreadBrowserListener) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/threadBrowser.ts:63-71` |
+| [`BrowserPage`](#interface-BrowserPage) | interface | ×2 | ×3 | A page the agent has open in its browser; the stream shows the active one. | `src/frontend/lib/client/streams/threadBrowser.ts:32-37` |
+| [`BrowserStatus`](#interface-BrowserStatus) | interface | ×2 | ×4 | Whether a browser runs and who controls it. | `src/frontend/lib/client/streams/threadBrowser.ts:11-21` |
+| [`BrowserConnection`](#interface-BrowserConnection) | interface | ×1 | ×3 |  | `src/frontend/lib/client/streams/threadBrowser.ts:58-62` |
+| [`BrowserFrame`](#interface-BrowserFrame) | interface | ×1 | ×1 | One screencast frame: a base64 JPEG of the page at its device size in CSS pixels. | `src/frontend/lib/client/streams/threadBrowser.ts:24-29` |
+| [`BrowserInput`](#interface-BrowserInput) | type | ×1 | ×2 | Owner input in page coordinates. | `src/frontend/lib/client/streams/threadBrowser.ts:48-53` |
+| [`BrowserPageCopy`](#interface-BrowserPageCopy) | interface | ×1 | ×1 | The shown page's address and `sessionStorage`: what a copy of it in another browser starts from. | `src/frontend/lib/client/streams/threadBrowser.ts:40-43` |
+| [`MouseButton`](#interface-MouseButton) | type | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:45` |
+| [`ThreadBrowserSession`](#interface-ThreadBrowserSession) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/threadBrowser.ts:74-86` |
+| [`openThreadBrowser`](#interface-openThreadBrowser) | function | ×1 | ×1 | Follow the browser of `threadId`, reconnecting until `close()` or a refusal. | `src/frontend/lib/client/streams/threadBrowser.ts:132-300` |
+| [`BrowserConnectionState`](#interface-BrowserConnectionState) | type | ×0 | ×0 | `refused`: the backend will not serve this thread's browser to this login; no retry. | `src/frontend/lib/client/streams/threadBrowser.ts:56` |
+| [`BrowserHolder`](#interface-BrowserHolder) | type | ×0 | ×0 |  | `src/frontend/lib/client/streams/threadBrowser.ts:8` |
+| [`ThreadBrowserListener`](#interface-ThreadBrowserListener) | interface | ×0 | ×0 |  | `src/frontend/lib/client/streams/threadBrowser.ts:64-72` |
 
 <a id="interface-BrowserPage"></a>
 
-**`BrowserPage`** · `src/frontend/lib/client/streams/threadBrowser.ts:31-36` · interface · ×2 files · ×3 uses
+**`BrowserPage`** · `src/frontend/lib/client/streams/threadBrowser.ts:32-37` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface BrowserPage
@@ -69,7 +70,7 @@ A page the agent has open in its browser; the stream shows the active one.
 
 <a id="interface-BrowserStatus"></a>
 
-**`BrowserStatus`** · `src/frontend/lib/client/streams/threadBrowser.ts:10-20` · interface · ×2 files · ×4 uses
+**`BrowserStatus`** · `src/frontend/lib/client/streams/threadBrowser.ts:11-21` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface BrowserStatus
@@ -79,7 +80,7 @@ Whether a browser runs and who controls it.
 
 <a id="interface-BrowserConnection"></a>
 
-**`BrowserConnection`** · `src/frontend/lib/client/streams/threadBrowser.ts:57-61` · interface · ×1 files · ×3 uses
+**`BrowserConnection`** · `src/frontend/lib/client/streams/threadBrowser.ts:58-62` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface BrowserConnection
@@ -87,7 +88,7 @@ export interface BrowserConnection
 
 <a id="interface-BrowserFrame"></a>
 
-**`BrowserFrame`** · `src/frontend/lib/client/streams/threadBrowser.ts:23-28` · interface · ×1 files · ×1 uses
+**`BrowserFrame`** · `src/frontend/lib/client/streams/threadBrowser.ts:24-29` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface BrowserFrame
@@ -97,7 +98,7 @@ One screencast frame: a base64 JPEG of the page at its device size in CSS pixels
 
 <a id="interface-BrowserInput"></a>
 
-**`BrowserInput`** · `src/frontend/lib/client/streams/threadBrowser.ts:47-52` · type · ×1 files · ×2 uses
+**`BrowserInput`** · `src/frontend/lib/client/streams/threadBrowser.ts:48-53` · type · ×1 files · ×2 uses
 
 ```ts
 export type BrowserInput
@@ -107,7 +108,7 @@ Owner input in page coordinates.
 
 <a id="interface-BrowserPageCopy"></a>
 
-**`BrowserPageCopy`** · `src/frontend/lib/client/streams/threadBrowser.ts:39-42` · interface · ×1 files · ×1 uses
+**`BrowserPageCopy`** · `src/frontend/lib/client/streams/threadBrowser.ts:40-43` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface BrowserPageCopy
@@ -117,7 +118,7 @@ The shown page's address and `sessionStorage`: what a copy of it in another brow
 
 <a id="interface-MouseButton"></a>
 
-**`MouseButton`** · `src/frontend/lib/client/streams/threadBrowser.ts:44` · type · ×1 files · ×1 uses
+**`MouseButton`** · `src/frontend/lib/client/streams/threadBrowser.ts:45` · type · ×1 files · ×1 uses
 
 ```ts
 export type MouseButton
@@ -125,7 +126,7 @@ export type MouseButton
 
 <a id="interface-ThreadBrowserSession"></a>
 
-**`ThreadBrowserSession`** · `src/frontend/lib/client/streams/threadBrowser.ts:73-85` · interface · ×1 files · ×1 uses
+**`ThreadBrowserSession`** · `src/frontend/lib/client/streams/threadBrowser.ts:74-86` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ThreadBrowserSession
@@ -133,7 +134,7 @@ export interface ThreadBrowserSession
 
 <a id="interface-openThreadBrowser"></a>
 
-**`openThreadBrowser`** · `src/frontend/lib/client/streams/threadBrowser.ts:142-311` · function · ×1 files · ×1 uses
+**`openThreadBrowser`** · `src/frontend/lib/client/streams/threadBrowser.ts:132-300` · function · ×1 files · ×1 uses
 
 ```ts
 export function openThreadBrowser(threadId: string, listener: ThreadBrowserListener): ThreadBrowserSession
@@ -143,7 +144,7 @@ Follow the browser of `threadId`, reconnecting until `close()` or a refusal.
 
 <a id="interface-BrowserConnectionState"></a>
 
-**`BrowserConnectionState`** · `src/frontend/lib/client/streams/threadBrowser.ts:55` · type · ×0 files · ×0 uses
+**`BrowserConnectionState`** · `src/frontend/lib/client/streams/threadBrowser.ts:56` · type · ×0 files · ×0 uses
 
 ```ts
 export type BrowserConnectionState
@@ -153,7 +154,7 @@ export type BrowserConnectionState
 
 <a id="interface-BrowserHolder"></a>
 
-**`BrowserHolder`** · `src/frontend/lib/client/streams/threadBrowser.ts:7` · type · ×0 files · ×0 uses
+**`BrowserHolder`** · `src/frontend/lib/client/streams/threadBrowser.ts:8` · type · ×0 files · ×0 uses
 
 ```ts
 export type BrowserHolder
@@ -161,7 +162,7 @@ export type BrowserHolder
 
 <a id="interface-ThreadBrowserListener"></a>
 
-**`ThreadBrowserListener`** · `src/frontend/lib/client/streams/threadBrowser.ts:63-71` · interface · ×0 files · ×0 uses
+**`ThreadBrowserListener`** · `src/frontend/lib/client/streams/threadBrowser.ts:64-72` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadBrowserListener

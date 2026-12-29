@@ -18,7 +18,7 @@ import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { useNowMs } from "@/hooks/useNowMs"
 import { ApiError, callFactory } from "@/lib/client"
-import { TASK_STATE_LABELS, type FactoryBoardWave, type FactoryConfig, type FactoryTask, type FactoryTaskRemoval } from "@/lib/domain/factory"
+import { formatAge, TASK_STATE_LABELS, type FactoryConfig, type FactoryTask, type FactoryTaskRemoval, type FactoryWaveRow } from "@/lib/domain/factory"
 import { baseName } from "@/lib/paths"
 import { cn, errorMessage } from "@/lib/utils"
 import { FactorySetupDialog } from "./panel/setup/FactorySetupDialog"
@@ -110,16 +110,6 @@ function newestFirst(left: FactoryTask, right: FactoryTask): number {
   return right.createdAt.localeCompare(left.createdAt)
 }
 
-/** `5min`, `3h`, `2d` or `4w`, in the largest unit that fits. */
-export function formatAge(createdAt: string, now = Date.now()): string {
-  const minutes = Math.max(0, Math.floor((now - Date.parse(createdAt)) / 60_000))
-  if (minutes < 60) return `${minutes}min`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h`
-  const days = Math.floor(hours / 24)
-  return days < 7 ? `${days}d` : `${Math.floor(days / 7)}w`
-}
-
 function parseArchivedIds(raw: unknown): string[] {
   return Array.isArray(raw) ? raw.filter((id): id is string => typeof id === "string") : []
 }
@@ -148,7 +138,7 @@ function TaskCard({ task, archived, waveLabel, onArchive, onOpen, onDelete, onDe
   const state = shownState(task)
   const failed = state === "blocked" || state === "interrupted"
   // The backend refuses to delete a merged task of a wave
-  const revertsCode = task.state === "done" && Boolean(task.merged) && task.wave == null
+  const revertsCode = task.state === "done" && Boolean(task.merged) && task.wave === null
   const close = () => {
     setConfirming(false)
     setRefusal(null)
@@ -248,7 +238,7 @@ function LaunchCard({ launch }: { launch: FactoryLaunch }) {
 export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh, onOpenTask, onOpenSession }: {
   repo: string
   tasks: FactoryTask[]
-  waves: FactoryBoardWave[]
+  waves: FactoryWaveRow[]
   error: string | null
   refresh: () => Promise<void>
   onOpenTask: (taskId: string) => void
@@ -275,8 +265,7 @@ export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh,
     await Promise.all([refresh(), refreshOlder()])
   }
   const listed = useMemo(() => new Map(waves.map((wave) => [wave.id, wave])), [waves])
-  // `== null`: a task of an older factory has no `wave`
-  const waveOf = useCallback((task: FactoryTask) => (task.wave == null ? undefined : listed.get(task.wave)), [listed])
+  const waveOf = useCallback((task: FactoryTask) => (task.wave === null ? undefined : listed.get(task.wave)), [listed])
   const labelOf = (task: FactoryTask) => {
     const wave = waveOf(task)
     return wave ? waveName(wave) : null
@@ -293,7 +282,7 @@ export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh,
     return { doneTasks: done, columnsTasks: rest }
   }, [tasks, waveOf])
   const waveTrees = useMemo(() => {
-    const byColumn = new Map<WaveColumn, FactoryBoardWave[]>()
+    const byColumn = new Map<WaveColumn, FactoryWaveRow[]>()
     for (const wave of waves) {
       const column = waveColumn(wave, wave.counts.done > 0 || doneTasks.has(wave.id))
       if (column) byColumn.set(column, [...(byColumn.get(column) ?? []), wave])

@@ -11,37 +11,6 @@ const GIB = 2 ** 30;
 const PATH_VARIABLES = ["GIGACHAD_MACHINE_FILE", "XDG_CONFIG_HOME", "HOME"] as const;
 const originalPaths = PATH_VARIABLES.map((variable) => [variable, process.env[variable]] as const);
 
-const WITHOUT_FILE: MachineSettings = {
-  name: hostname().split(".")[0].toLowerCase(),
-  tailnet: null,
-  cores: cpus().length,
-  reserved: 4,
-  suiteCores: 8,
-  suites: 2,
-  agentSlots: agentSlotsByMemory(totalmem()),
-  appStartMb: 8000,
-  appReserveMb: 2000,
-  appCompressBelowMb: 12000,
-  appStopBelowMb: 5000,
-  warmPreviews: 2,
-  perfDetailDays: 90,
-};
-const SOURCES_WITHOUT_FILE: ReturnType<typeof machineSettingSources> = {
-  name: "hardware",
-  tailnet: "unset",
-  cores: "hardware",
-  reserved: "default",
-  suiteCores: "default",
-  suites: "default",
-  agentSlots: "hardware",
-  appStartMb: "default",
-  appReserveMb: "default",
-  appCompressBelowMb: "default",
-  appStopBelowMb: "default",
-  warmPreviews: "default",
-  perfDetailDays: "default",
-};
-
 let directory: string;
 let machineFile: string;
 
@@ -61,9 +30,25 @@ function setVariable(variable: string, value: string | undefined): void {
   else process.env[variable] = value;
 }
 
-test("a missing file gives every entry's value without it", () => {
-  expect(machineSettings()).toEqual(WITHOUT_FILE);
-  expect(machineSettingSources()).toEqual(SOURCES_WITHOUT_FILE);
+function readSettingsAndSources() {
+  return { settings: machineSettings(), sources: machineSettingSources() };
+}
+
+test("a missing file leaves the hardware entries to this machine", () => {
+  const { settings, sources } = readSettingsAndSources();
+  expect(settings).toMatchObject({
+    name: hostname().split(".")[0].toLowerCase(),
+    tailnet: null,
+    cores: cpus().length,
+    agentSlots: agentSlotsByMemory(totalmem()),
+  });
+  expect(sources).toMatchObject({
+    name: "hardware",
+    tailnet: "unset",
+    cores: "hardware",
+    reserved: "default",
+    agentSlots: "hardware",
+  });
 });
 
 test("a process that may use only one core counts the machine's cores", () => {
@@ -74,15 +59,18 @@ test("a process that may use only one core counts the machine's cores", () => {
 });
 
 test.each(["", "# nothing set\n"])("an empty file (%j) is like a missing one", (content) => {
+  const withoutFile = readSettingsAndSources();
   writeFileSync(machineFile, content);
-  expect(machineSettings()).toEqual(WITHOUT_FILE);
-  expect(machineSettingSources()).toEqual(SOURCES_WITHOUT_FILE);
+  expect(readSettingsAndSources()).toEqual(withoutFile);
 });
 
 test("a partial file sets only its own entries", () => {
+  const { settings, sources } = readSettingsAndSources();
   writeFileSync(machineFile, "tailnet: example-1234.ts.net\nreserved: 0\nsuites: 2\n");
-  expect(machineSettings()).toEqual({ ...WITHOUT_FILE, tailnet: "example-1234.ts.net", reserved: 0, suites: 2 });
-  expect(machineSettingSources()).toEqual({ ...SOURCES_WITHOUT_FILE, tailnet: "file", reserved: "file", suites: "file" });
+  expect(readSettingsAndSources()).toEqual({
+    settings: { ...settings, tailnet: "example-1234.ts.net", reserved: 0, suites: 2 },
+    sources: { ...sources, tailnet: "file", reserved: "file", suites: "file" },
+  });
 });
 
 test("a full file sets every entry", () => {

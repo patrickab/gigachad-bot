@@ -1,4 +1,4 @@
-// The kanban board when the backend refuses a change: a new card's typed text and a moved card.
+// The kanban board when the backend refuses: loading the project, a new card's typed text and a moved card.
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
@@ -13,6 +13,21 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal
 
 /** The column that the "Add card" button of `label` heads. */
 const column = (label: string) => screen.getByRole("button", { name: `Add card to ${label}` }).parentElement!.parentElement!
+
+it("shows why the project cannot be loaded and loads it on a second try", async () => {
+  api.loadProject.mockRejectedValueOnce(new Error("Storage unavailable"))
+  const onClose = vi.fn()
+  render(<UndoDeleteProvider><ProjectDashboard slug="proj" onClose={onClose} /></UndoDeleteProvider>)
+
+  expect(await screen.findByRole("alert")).toHaveTextContent("Storage unavailable")
+  const failureWindow = screen.getByRole("dialog")
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }))
+
+  expect(await screen.findByRole("button", { name: "Add card to Backlog" })).toBeInTheDocument()
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  expect(screen.getByRole("dialog")).toBe(failureWindow)
+  expect(onClose).not.toHaveBeenCalled()
+})
 
 it("puts a refused move back and shows why until a move succeeds", async () => {
   api.loadProject.mockResolvedValueOnce({ slug: "proj", name: "Proj", kanban: [{ id: "card-1", title: "Outline", description: "", state: "backlog" }] } as never)

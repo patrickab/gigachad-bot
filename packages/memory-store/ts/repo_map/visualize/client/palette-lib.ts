@@ -3,6 +3,7 @@
  * the name ranks before the rest of the path, the summary and the page text. Case and the separators of paths are ignored.
  */
 import type { FileState } from "../../index.ts";
+import { compareCodeUnits } from "../../paths.ts";
 import { escapeHtml } from "../client-lib.ts";
 import type { SearchEntry } from "../types.ts";
 
@@ -178,11 +179,6 @@ function compareCandidates(first: Candidate, second: Candidate): number {
     first.positionSum - second.positionSum ||
     compareCodeUnits(first.prepared.entry.id, second.prepared.entry.id)
   );
-}
-
-function compareCodeUnits(first: string, second: string): number {
-  if (first === second) return 0;
-  return first < second ? -1 : 1;
 }
 
 function searchResult(candidate: Candidate, words: readonly string[]): SearchResult {

@@ -1,13 +1,12 @@
+// The machines window over a stubbed backend: what it shows of each machine and what it saves.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 
 const api = vi.hoisted(() => ({ fetchHosts: vi.fn(), fetchMachines: vi.fn(), fetchMachineStatuses: vi.fn(), saveMachines: vi.fn() }))
 vi.mock("@/lib/client", () => api)
 
 import { MachinesWindow } from "../MachinesWindow"
 import { placeMachines, type NetworkMachine } from "../NetworkMap"
-
-vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
 
 const HERE = { name: "desk", ssh: null, address: "desk.ts.net", role: "host", tasks: ["ci", "cpu", "gpu"], preference: "normal" }
 const CUBE = { name: "cube", ssh: "me@cube", address: null, role: "host", tasks: ["ci", "gpu"], preference: "normal" }
@@ -26,10 +25,7 @@ beforeEach(() => {
   api.saveMachines.mockImplementation(async (machines: unknown) => machines)
 })
 
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
+afterEach(() => vi.clearAllMocks())
 
 describe("MachinesWindow", () => {
   it("shows what each machine has free or why it takes no work", async () => {

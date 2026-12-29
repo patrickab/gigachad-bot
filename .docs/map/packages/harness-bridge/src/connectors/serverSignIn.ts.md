@@ -60,7 +60,7 @@ Rejects with `EngineError` `unavailable` when no MCP server answers in time, or 
 **`needsSignIn`** · `packages/harness-bridge/src/connectors/serverSignIn.ts:14-17` · function · ×1 files · ×1 uses
 
 ```ts
-export async function needsSignIn(server: HttpServer, signal?: AbortSignal): Promise<boolean>
+export async function needsSignIn(server: HttpServer): Promise<boolean>
 ```
 
 <a id="interface-noServerAt"></a>

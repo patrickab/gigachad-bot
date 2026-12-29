@@ -1,5 +1,6 @@
+// Tests of the view of what agents read of the repository map: its directory tree, token sums and shown text.
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import type { MapViewPart } from "agent-factory/answers"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
@@ -15,10 +16,7 @@ const part = (path: string, tokens: number, kind: MapViewPart["kind"] = "on-dema
 /** Each node as `path=tokens`, depth first. */
 const subtotals = (node: MapDirectoryNode): string[] => [`${node.path}=${node.tokens}`, ...node.children.flatMap(subtotals)]
 
-afterEach(() => {
-  cleanup()
-  api.callFactory.mockReset()
-})
+afterEach(() => { api.callFactory.mockReset() })
 
 describe("mapDirectoryTree", () => {
   it("nests the parts by directory and sums each folder's parts at or below it", () => {

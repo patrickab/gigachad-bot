@@ -2,10 +2,10 @@
 
 The `memory-store exploration` command: record problems found in a repository, explain, settle and report them.
 
-Lets a person or an agent with a shell work on an exploration, a shared collection of problems found in one repository. Adding and listing go through the same tool that agents get, so shell and tool give the same answers and refusals; starting, explaining, settling, closing and reopening call the library.
+Lets a person or an agent with a shell work on an exploration, a shared collection of problems found in one repository. Adding and listing are passed to the library as a finder's request, a finder being who records findings; starting, explaining, settling, closing and reopening call their own library functions.
 
 Consumes:
-- The exploration plugin's finder tool: `add` and `list` go through it
+- The library's answer to a finder's request: `add` and `list` go through it and its refusal becomes the error
 - The library's start, explainer request and report, overview, report, resolve and reopen functions
 - The agent contract `finding_outcomes`, whose JSON block rules `brief` appends to the explainer's request
 - Data for start, add and explain as one JSON object, from `--data` or else from stdin
@@ -21,7 +21,7 @@ Invariants:
 
 Facts:
 - Data is one JSON object instead of a flag per field, because evidence holds backticks and quotes that break in a shell
-- `list` drops `--all` when a finding id is given, since the tool refuses an id together with other data
+- `list` drops `--all` when a finding id is given, so that a finding asked for by id is shown whatever its state
 - `brief` and `explain` need `--commit`, the checkout's HEAD when the explainer started
 - `settle` needs `--commit` and `--reason`, `close` only `--reason`; changes by them and by `reopen` are recorded as by `cli`
 - `-h` or `--help` anywhere in the arguments shows the usage and runs nothing
@@ -44,7 +44,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`EXPLORATION_OPTIONS`](#interface-EXPLORATION_OPTIONS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/exploration/cli.ts:44-57` |
-| [`runExplorationCli`](#interface-runExplorationCli) | function | ×1 | ×1 | Runs one invocation; `argv` starts with `exploration`, apart from options. | `packages/memory-store/ts/exploration/cli.ts:217-228` |
+| [`runExplorationCli`](#interface-runExplorationCli) | function | ×1 | ×1 | Runs one invocation; `argv` starts with `exploration`, apart from options. | `packages/memory-store/ts/exploration/cli.ts:214-225` |
 
 <a id="interface-EXPLORATION_OPTIONS"></a>
 
@@ -56,7 +56,7 @@ export const EXPLORATION_OPTIONS
 
 <a id="interface-runExplorationCli"></a>
 
-**`runExplorationCli`** · `packages/memory-store/ts/exploration/cli.ts:217-228` · function · ×1 files · ×1 uses
+**`runExplorationCli`** · `packages/memory-store/ts/exploration/cli.ts:214-225` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runExplorationCli(argv: readonly string[], readStdin: () => Promise<string>): Promise<Output>

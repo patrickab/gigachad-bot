@@ -42,17 +42,18 @@ Facts:
 - [`src/c4/ops/operation.ts`](ops/operation.ts.md)
 - [`src/c4/ops/plan.ts`](ops/plan.ts.md)
 - [`src/c4/payload.ts`](payload.ts.md)
+- [`src/c4/wire.ts`](wire.ts.md)
 - [`src/c4/workspace.ts`](workspace.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createC4Server`](#interface-createC4Server) | constant | ×0 | ×0 |  | `src/c4/server.ts:122-128` |
+| [`createC4Server`](#interface-createC4Server) | constant | ×0 | ×0 |  | `src/c4/server.ts:123-129` |
 
 <a id="interface-createC4Server"></a>
 
-**`createC4Server`** · `src/c4/server.ts:122-128` · constant · ×0 files · ×0 uses
+**`createC4Server`** · `src/c4/server.ts:123-129` · constant · ×0 files · ×0 uses
 
 ```ts
 export const createC4Server

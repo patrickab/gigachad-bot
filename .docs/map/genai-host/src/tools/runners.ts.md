@@ -23,7 +23,6 @@ Facts:
 ## Imports
 
 - [`genai-host/src/json.ts`](../json.ts.md)
-- [`genai-host/src/tools/backend.ts`](backend.ts.md)
 - [`genai-host/src/tools/deps.ts`](deps.ts.md)
 
 ## Imported by
@@ -34,13 +33,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runnerTools`](#interface-runnerTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/runners.ts:30-37` |
-| [`Runner`](#interface-Runner) | type | ×0 | ×0 | `ssh` is null for the machine gigachad runs on. | `genai-host/src/tools/runners.ts:13-20` |
-| [`RunnerRequest`](#interface-RunnerRequest) | type | ×0 | ×0 |  | `genai-host/src/tools/runners.ts:10` |
+| [`runnerTools`](#interface-runnerTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/runners.ts:29-36` |
+| [`Runner`](#interface-Runner) | type | ×0 | ×0 | `ssh` is null for the machine gigachad runs on. | `genai-host/src/tools/runners.ts:12-19` |
+| [`RunnerRequest`](#interface-RunnerRequest) | type | ×0 | ×0 |  | `genai-host/src/tools/runners.ts:9` |
 
 <a id="interface-runnerTools"></a>
 
-**`runnerTools`** · `genai-host/src/tools/runners.ts:30-37` · constant · ×1 files · ×1 uses
+**`runnerTools`** · `genai-host/src/tools/runners.ts:29-36` · constant · ×1 files · ×1 uses
 
 ```ts
 export const runnerTools: ToolFactory
@@ -48,7 +47,7 @@ export const runnerTools: ToolFactory
 
 <a id="interface-Runner"></a>
 
-**`Runner`** · `genai-host/src/tools/runners.ts:13-20` · type · ×0 files · ×0 uses
+**`Runner`** · `genai-host/src/tools/runners.ts:12-19` · type · ×0 files · ×0 uses
 
 ```ts
 export type Runner
@@ -58,7 +57,7 @@ export type Runner
 
 <a id="interface-RunnerRequest"></a>
 
-**`RunnerRequest`** · `genai-host/src/tools/runners.ts:10` · type · ×0 files · ×0 uses
+**`RunnerRequest`** · `genai-host/src/tools/runners.ts:9` · type · ×0 files · ×0 uses
 
 ```ts
 export type RunnerRequest

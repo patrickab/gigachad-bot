@@ -29,6 +29,7 @@ Facts:
 
 - [`src/frontend/components/content/markdown/katex.ts`](../../content/markdown/katex.ts.md)
 - [`src/frontend/components/content/markdown/math.ts`](../../content/markdown/math.ts.md)
+- [`src/frontend/components/ui/composerEditor/markdownLanguage.ts`](markdownLanguage.ts.md)
 
 ## Imported by
 
@@ -39,13 +40,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`liveMath`](#interface-liveMath) | function | ×1 | ×1 | Needs a markdown language in the editor. | `src/frontend/components/ui/composerEditor/liveMath.ts:172-174` |
-| [`mathRanges`](#interface-mathRanges) | function | ×1 | ×1 | The formulas outside of code, in document order. | `src/frontend/components/ui/composerEditor/liveMath.ts:66-74` |
+| [`liveMath`](#interface-liveMath) | function | ×1 | ×1 | Needs a markdown language in the editor. | `src/frontend/components/ui/composerEditor/liveMath.ts:160-162` |
+| [`mathRanges`](#interface-mathRanges) | function | ×1 | ×1 | The formulas outside of code, in document order. | `src/frontend/components/ui/composerEditor/liveMath.ts:54-62` |
 | [`MathRange`](#interface-MathRange) | interface | ×0 | ×0 |  | `src/frontend/components/ui/composerEditor/liveMath.ts:12-17` |
 
 <a id="interface-liveMath"></a>
 
-**`liveMath`** · `src/frontend/components/ui/composerEditor/liveMath.ts:172-174` · function · ×1 files · ×1 uses
+**`liveMath`** · `src/frontend/components/ui/composerEditor/liveMath.ts:160-162` · function · ×1 files · ×1 uses
 
 ```ts
 export function liveMath(): Extension
@@ -55,7 +56,7 @@ Needs a markdown language in the editor.
 
 <a id="interface-mathRanges"></a>
 
-**`mathRanges`** · `src/frontend/components/ui/composerEditor/liveMath.ts:66-74` · function · ×1 files · ×1 uses
+**`mathRanges`** · `src/frontend/components/ui/composerEditor/liveMath.ts:54-62` · function · ×1 files · ×1 uses
 
 ```ts
 export function mathRanges(state: EditorState): MathRange[]

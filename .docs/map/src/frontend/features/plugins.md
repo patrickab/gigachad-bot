@@ -33,6 +33,7 @@ Plugins are often written while they are shown, so an open tab keeps its plugin 
 - [`src/frontend/components/content/`](../components/content.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/components/ui/snap-view/`](../components/ui/snap-view.md)
+- [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/client/`](../lib/client.md)
 
 ## Imported by

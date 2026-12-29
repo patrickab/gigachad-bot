@@ -14,7 +14,7 @@ from typing import TYPE_CHECKING
 
 from config import pi_agent_dir, session_owner_login
 from lib.foundation import background
-from lib.threads import engine, factory_agents_migration
+from lib.threads import engine
 from lib.threads.thread_imports import terminal_sessions
 from lib.threads.thread_owners import ThreadOwners, created_thread_ids
 
@@ -79,9 +79,8 @@ async def sweep(pool: ConnectionPool) -> int:
     """Make every terminal session that no user owns and the engine does not hide a thread of the owner; the number adopted."""
     # From the start of the round: a slow one must not adopt a session registered after it read the records.
     created_before = datetime.now(UTC) - timedelta(seconds=ADOPTION_GRACE_SECONDS)
-    factory_agent_ids = await factory_agents_migration.migrate()
     owner = await asyncio.to_thread(_owner, pool)
-    if owner is None or factory_agent_ids is None:
+    if owner is None:
         return 0
     created_ids = await asyncio.to_thread(_created_ids)
     if created_ids is None:
@@ -90,7 +89,7 @@ async def sweep(pool: ConnectionPool) -> int:
     listings = await asyncio.to_thread(terminal_sessions, terminal_session_roots())
     registered = await asyncio.to_thread(owners.registered)
     session_ids = {listing.header.session_id for listing in listings}
-    sessions = await _listed_sessions(session_ids - created_ids - factory_agent_ids - registered - _hidden_ids)
+    sessions = await _listed_sessions(session_ids - created_ids - registered - _hidden_ids)
     adoptable = [
         session.thread_id
         for session in sessions

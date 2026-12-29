@@ -4,6 +4,7 @@
 
 import { useEffect, useRef } from "react"
 import { HtmlFrame } from "@/components/content/HtmlFrame"
+import { describeError } from "@/lib/utils"
 import type { PluginHost } from "./hostApi"
 
 const READY = "gigachad:plugin-ready"
@@ -48,8 +49,8 @@ export function HtmlPage({ html, title, host, subscribeToDataChanges }: {
     if (message?.type !== CALL) return
     host.callAction(String(message.action), (message.input ?? {}) as Record<string, unknown>).then(
       (result) => reply({ type: RESULT, id: message.id, result }),
-      (cause: unknown) => reply({ type: RESULT, id: message.id, error: cause instanceof Error ? cause.message : String(cause) }),
+      (cause: unknown) => reply({ type: RESULT, id: message.id, error: describeError(cause) }),
     )
   }
-  return <div className="flex h-full flex-col"><HtmlFrame html={html} title={title} isFilling bridge={{ script: BRIDGE, onMessage: answer }} /></div>
+  return <div className="flex h-full flex-col"><HtmlFrame html={html} title={title} bridge={{ script: BRIDGE, onMessage: answer }} /></div>
 }

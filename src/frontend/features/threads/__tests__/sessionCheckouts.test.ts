@@ -1,7 +1,7 @@
 // Which checkout, folder and worktree a session is shown under.
 import { describe, expect, it } from "vitest"
+import { threadSummary } from "@/__tests__/threadFixtures"
 import { sessionRows, type PiRepository, type SessionRow } from "@/lib/client"
-import type { ThreadSummary } from "@/lib/domain/threads"
 import { piSessionFolder, piSessionPlace, piSessionRepository, piSessionsInside, piSessionWorktree } from "../sessionCheckouts"
 
 const repositories = [
@@ -11,12 +11,7 @@ const repositories = [
 ]
 
 function row(threadId: string, cwd: string): SessionRow {
-  const thread: ThreadSummary = {
-    threadId, title: threadId, cwd, harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", status: "idle", archived: false, pinned: false, isReadOnly: false,
-    parentThreadId: null, imported: null,
-  }
-  return sessionRows([thread])[0]!
+  return sessionRows([threadSummary(threadId, { cwd })])[0]!
 }
 
 describe("session checkouts", () => {

@@ -34,6 +34,7 @@ Facts:
 - [`src/frontend/hooks/useViewportReframe.ts`](../../hooks/useViewportReframe.ts.md)
 - [`src/frontend/lib/copyText.ts`](../../lib/copyText.ts.md)
 - [`src/frontend/lib/domain/edgeRouting.ts`](../../lib/domain/edgeRouting.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 - [`src/frontend/packages/chat-ui/src/index.ts`](../../packages/chat-ui/src/index.ts.md)
 
 ## Imported by
@@ -44,11 +45,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PictureFrame`](#interface-PictureFrame) | function | ×1 | ×2 |  | `src/frontend/components/diagram/PictureFrame.tsx:50-248` |
+| [`PictureFrame`](#interface-PictureFrame) | function | ×1 | ×2 |  | `src/frontend/components/diagram/PictureFrame.tsx:51-249` |
 
 <a id="interface-PictureFrame"></a>
 
-**`PictureFrame`** · `src/frontend/components/diagram/PictureFrame.tsx:50-248` · function · ×1 files · ×2 uses
+**`PictureFrame`** · `src/frontend/components/diagram/PictureFrame.tsx:51-249` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PictureFrame({ source, bounds, children }: DiagramFrameProps)

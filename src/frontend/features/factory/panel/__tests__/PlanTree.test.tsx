@@ -15,20 +15,11 @@ const START_MS = Date.UTC(2025, 0, 1, 12)
 const NOW_MS = START_MS + 100_000
 
 beforeEach(() => {
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => { stored.set(key, value) },
-  })
   vi.useFakeTimers({ toFake: ["Date"] })
   vi.setSystemTime(NOW_MS)
 })
 
-afterEach(() => {
-  cleanup()
-  vi.useRealTimers()
-  vi.unstubAllGlobals()
-})
+afterEach(() => { vi.useRealTimers() })
 
 function agent(handle: string, fields: Partial<PlanTreeAgent> = {}): PlanTreeAgent {
   return { handle, role: "coder", tier: "big", name: handle, status: "done", span: null, tokens: null, cost: null, ...fields }
@@ -154,7 +145,7 @@ describe("PlanTree", () => {
     expect(screen.queryByText("coder one")).toBeNull()
     const figuresOf = (handle: string) =>
       [...agentRow(handle).querySelectorAll("[data-cell='figures'] [data-column]")].map((cell) => [cell.getAttribute("data-column"), cell.textContent])
-    expect(figuresOf("coder:t1")).toEqual([["cached", "15.0k"], ["uncached", "3,000"], ["output", "2.0k"]])
+    expect(figuresOf("coder:t1")).toEqual([["cached", "15k"], ["uncached", "3,000"], ["output", "2k"]])
     expect(figuresOf("scout:s1").map(([, text]) => text)).toEqual(["–", "–", "–"])
   })
 
@@ -173,7 +164,7 @@ describe("PlanTree", () => {
     for (const row of rows) expect(row.textContent).not.toMatch(/cached|input:|output:|tasks/)
     expect(rows[0].querySelector("[data-column='cached']")).toHaveTextContent("33.9M")
     expect(rows[0].querySelector("[data-column='uncached']")).toHaveTextContent("886")
-    expect(rows[0].querySelector("[data-column='output']")).toHaveTextContent("258.6k")
+    expect(rows[0].querySelector("[data-column='output']")).toHaveTextContent("259k")
     expect(rows[0].querySelector("[data-column='cost']")).toBeNull()
     expect(rows[0].querySelector("[data-cell='task-count']")).toHaveTextContent(/^8\/9$/)
     expect(rows[1].querySelector("[data-cell='task-count']")).toHaveTextContent(/^1\/2$/)
@@ -232,7 +223,7 @@ describe("PlanTree", () => {
 
   it("shows figures only in the figure columns, every row's in the header's column", () => {
     const tokens = { input: 886, output: 258_600, cacheRead: 33_900_000, cacheWrite: 0 }
-    const figures = ["33.9M", "886", "258.6k", "$24.96"]
+    const figures = ["33.9M", "886", "259k", "$24.96"]
     const tree = plan({
       summary: summary({ span: { startedMs: START_MS, endedMs: null }, tasksDone: 8, tasksTotal: 9, tokens, cost: 24.96 }),
       agents: [agent("architect:plan", { tokens, cost: 24.96 })],

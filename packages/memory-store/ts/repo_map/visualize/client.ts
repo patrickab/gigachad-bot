@@ -1,10 +1,10 @@
 /** The entry of the viewer's browser bundle: mounts the panels and shows the start view, the top bar's status, load errors and the toast. */
 import type { KnownRepository } from "../index.ts";
-import { STATE_COLORS, STATE_ORDER, type SummaryLoad, escapeHtml, parseErrorNotice, repositoryEntryHtml } from "./client-lib.ts";
+import { STATE_COLORS, STATE_ORDER, type SummaryLoad, errorMessage, escapeHtml, parseErrorNotice, repositoryEntryHtml } from "./client-lib.ts";
 import { type ExplorerApp, type ExplorerEvent, createExplorerApp } from "./client/app.ts";
 import { mountCanvas } from "./client/canvas.ts";
 import { loadSummary, staticDocument } from "./client/data.ts";
-import { $, errorMessage, insertHtml } from "./client/dom.ts";
+import { $, insertHtml } from "./client/dom.ts";
 import { mountPalette } from "./client/palette.ts";
 import { mountShell } from "./client/shell.ts";
 import { mountSidebar } from "./client/sidebar.ts";

@@ -58,6 +58,7 @@ Facts:
 - [`src/frontend/lib/client/state/documentChanges.ts`](documentChanges.ts.md)
 - [`src/frontend/lib/client/state/factoryReads.ts`](factoryReads.ts.md)
 - [`src/frontend/lib/client/state/sessionRows.ts`](sessionRows.ts.md)
+- [`src/frontend/lib/client/state/threadWorkspace.ts`](threadWorkspace.ts.md)
 
 ## Interfaces
 
@@ -65,6 +66,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`projectDocumentsResource`](#interface-projectDocumentsResource) | constant | ×7 | ×7 | The files each project lists, by project slug, none for a project that no longer exists. | `src/frontend/lib/client/state/resources.ts:128-136` |
 | [`projectsResource`](#interface-projectsResource) | constant | ×7 | ×10 |  | `src/frontend/lib/client/state/resources.ts:122` |
+| [`KEEP_EQUAL`](#interface-KEEP_EQUAL) | constant | ×4 | ×6 | For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. | `src/frontend/lib/client/state/resources.ts:23` |
 | [`modelsResource`](#interface-modelsResource) | constant | ×4 | ×5 |  | `src/frontend/lib/client/state/resources.ts:71` |
 | [`notesResource`](#interface-notesResource) | constant | ×4 | ×5 | Canvases and notes outside any project. | `src/frontend/lib/client/state/resources.ts:125` |
 | [`rootTreeKey`](#interface-rootTreeKey) | constant | ×4 | ×6 | The key of `rootTreeResource`; the same folders in another order are the same key. | `src/frontend/lib/client/state/resources.ts:142-143` |
@@ -74,7 +76,6 @@ Facts:
 | [`claudeApiKeysResource`](#interface-claudeApiKeysResource) | constant | ×3 | ×4 | The API credits of the Claude accounts, spent once all subscriptions are used up. Host-access logins only. | `src/frontend/lib/client/state/resources.ts:112` |
 | [`promptsResource`](#interface-promptsResource) | constant | ×3 | ×3 | Resolved system prompt per prompt slug. | `src/frontend/lib/client/state/resources.ts:80` |
 | [`watchDocumentLists`](#interface-watchDocumentLists) | function | ×3 | ×3 | Keep the projects, the document lists, the file mounts and the chat histories current with changes made on any device,… | `src/frontend/lib/client/state/resources.ts:244-310` |
-| [`KEEP_EQUAL`](#interface-KEEP_EQUAL) | constant | ×2 | ×3 | For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. | `src/frontend/lib/client/state/resources.ts:23` |
 | [`allDocumentsResource`](#interface-allDocumentsResource) | constant | ×2 | ×2 | Every document any project references, the document picker's global list. | `src/frontend/lib/client/state/resources.ts:139` |
 | [`backendConfigResource`](#interface-backendConfigResource) | constant | ×2 | ×3 | The backend's config for this login: default models, host access, Neovim, the animated background. | `src/frontend/lib/client/state/resources.ts:26` |
 | [`fileRootsEnabledResource`](#interface-fileRootsEnabledResource) | constant | ×2 | ×3 | Whether any file root is mounted. | `src/frontend/lib/client/state/resources.ts:89` |
@@ -118,6 +119,16 @@ The files each project lists, by project slug, none for a project that no longer
 ```ts
 export const projectsResource
 ```
+
+<a id="interface-KEEP_EQUAL"></a>
+
+**`KEEP_EQUAL`** · `src/frontend/lib/client/state/resources.ts:23` · constant · ×4 files · ×6 uses
+
+```ts
+export const KEEP_EQUAL
+```
+
+For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders.
 
 <a id="interface-modelsResource"></a>
 
@@ -206,16 +217,6 @@ export function watchDocumentLists(): () => void
 ```
 
 Keep the projects, the document lists, the file mounts and the chat histories current with changes made on any device, this one included. Returns the stop.
-
-<a id="interface-KEEP_EQUAL"></a>
-
-**`KEEP_EQUAL`** · `src/frontend/lib/client/state/resources.ts:23` · constant · ×2 files · ×3 uses
-
-```ts
-export const KEEP_EQUAL
-```
-
-For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders.
 
 <a id="interface-allDocumentsResource"></a>
 

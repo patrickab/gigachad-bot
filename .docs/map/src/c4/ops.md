@@ -4,7 +4,7 @@ Turns edits a user makes in an architecture diagram into changes of the diagram'
 
 Diagrams are stored as hand-editable text in the LikeC4 language, so drawing, renaming or deleting something must rewrite that text without disturbing its formatting or leaving broken references.
 
-The list of named operations, defined in `operation.ts`, comes from the diagram editor, or from the backend itself when source text was saved or a source file deleted. `apply.ts` takes them one at a time: `plan.ts` hands each to its planner, which returns text edits and changes to saved positions; the edits are applied and the sources parsed again before the next operation. After each operation `apply.ts` also asks `plan-views.ts` whether a follow-up is needed, for example when a view still does not show an added element. Any failure or new parse error refuses the whole batch, and since nothing is stored here the caller keeps its old sources.
+A list of named operations, defined with the diagram service's request types in `src/c4/wire.ts`, comes from the diagram editor, or from the backend itself when source text was saved or a source file deleted. `apply.ts` takes them one at a time: `plan.ts` hands each to its planner, which returns text edits and changes to saved positions; the edits are applied and the sources parsed again before the next operation. After each operation `apply.ts` also asks `plan-views.ts` whether a follow-up is needed, for example when a view still does not show an added element. Any failure or new parse error refuses the whole batch, and since nothing is stored here the caller keeps its old sources.
 
 ## Boundaries
 
@@ -13,7 +13,7 @@ The list of named operations, defined in `operation.ts`, comes from the diagram 
 
 ## Where to change
 
-- Add a new kind of diagram edit: `src/c4/ops/operation.ts`, `src/c4/ops/plan.ts`
+- Add a new kind of diagram edit (declare it in `src/c4/wire.ts` first): `src/c4/ops/plan.ts`
 - Change the folder and file layout new systems, modules and views get: `src/c4/ops/plan-files.ts`
 - Fix references or views left wrong after a move or a delete: `src/c4/ops/plan-delete.ts`, `src/c4/ops/plan-move.ts`, `src/c4/ops/plan-views.ts`
 
@@ -28,7 +28,7 @@ The list of named operations, defined in `operation.ts`, comes from the diagram 
 | [`apply.ts`](ops/apply.ts.md)                 | Runs a batch of diagram edits all or nothing, re-parsing and checking the sources after each change of their text. |
 | [`context.ts`](ops/context.ts.md)             | Shared toolkit of the diagram edit planners: finds elements and builds text edits that fit the source's layout. |
 | [`ids.ts`](ops/ids.ts.md)                     | Derives identifiers for new diagram elements, views and files from their titles and makes them unique. |
-| [`operation.ts`](ops/operation.ts.md)         | Defines the structured diagram edits the service applies, what planning one yields and what an edit request answers. |
+| [`operation.ts`](ops/operation.ts.md)         | Defines what planning and applying a diagram edit yield, and the error that refuses one with a message for the user. |
 | [`pins.ts`](ops/pins.ts.md)                   | Updates saved diagram positions when elements are renamed or moved and when the user arranges a view. |
 | [`plan-delete.ts`](ops/plan-delete.ts.md)     | Plans deletions in a diagram, taking connections, scoped views, extend blocks and view entries of the element along. |
 | [`plan-elements.ts`](ops/plan-elements.ts.md) | Plans adding elements and connections to a diagram and editing their title, description, kind or label. |
@@ -50,18 +50,11 @@ The list of named operations, defined in `operation.ts`, comes from the diagram 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Operation`](ops/operation.ts.md#interface-Operation) | type | ×1 | ×2 |  | `src/c4/ops/operation.ts:7-24` |
-| [`OperationError`](ops/operation.ts.md#interface-OperationError) | class | ×1 | ×10 | A request the current model cannot honour; the message is shown to the user. | `src/c4/ops/operation.ts:43` |
-| [`applyOperations`](ops/apply.ts.md#interface-applyOperations) | function | ×1 | ×1 | Applies `operations` in order, all or nothing; `home` is the file new top-level elements go into. | `src/c4/ops/apply.ts:78-94` |
-| [`isOperationName`](ops/plan.ts.md#interface-isOperationName) | constant | ×1 | ×1 |  | `src/c4/ops/plan.ts:39` |
+| [`OperationError`](ops/operation.ts.md#interface-OperationError) | class | ×1 | ×10 | A request the current model cannot honour; the message is shown to the user. | `src/c4/ops/operation.ts:23` |
+| [`applyOperations`](ops/apply.ts.md#interface-applyOperations) | function | ×1 | ×1 | Applies `operations` in order, all or nothing; `home` is the file new top-level elements go into. | `src/c4/ops/apply.ts:79-95` |
+| [`isOperationName`](ops/plan.ts.md#interface-isOperationName) | constant | ×1 | ×1 |  | `src/c4/ops/plan.ts:40` |
 
-**`Operation`** · `src/c4/ops/operation.ts:7-24` · type · ×1 files · ×2 uses
-
-```ts
-export type Operation
-```
-
-**`OperationError`** · `src/c4/ops/operation.ts:43` · class · ×1 files · ×10 uses
+**`OperationError`** · `src/c4/ops/operation.ts:23` · class · ×1 files · ×10 uses
 
 ```ts
 export class OperationError extends Error
@@ -69,7 +62,7 @@ export class OperationError extends Error
 
 A request the current model cannot honour; the message is shown to the user.
 
-**`applyOperations`** · `src/c4/ops/apply.ts:78-94` · function · ×1 files · ×1 uses
+**`applyOperations`** · `src/c4/ops/apply.ts:79-95` · function · ×1 files · ×1 uses
 
 ```ts
 export async function applyOperations(sources: Sources, layouts: SavedLayouts, operations: Operation[], home: string | null): Promise<ApplyResult>
@@ -77,7 +70,7 @@ export async function applyOperations(sources: Sources, layouts: SavedLayouts, o
 
 Applies `operations` in order, all or nothing; `home` is the file new top-level elements go into.
 
-**`isOperationName`** · `src/c4/ops/plan.ts:39` · constant · ×1 files · ×1 uses
+**`isOperationName`** · `src/c4/ops/plan.ts:40` · constant · ×1 files · ×1 uses
 
 ```ts
 export const isOperationName

@@ -14,7 +14,7 @@ Provides:
 Invariants:
 - Pure: no file access, no git and no parsing
 - A file is never listed as its own importer
-- Only files of a language with import resolution get rows
+- Only files of a language with a grammar get rows
 
 Facts:
 - A use of a whole module (namespace or side-effect import) gives no row
@@ -32,6 +32,7 @@ Facts:
 - [`packages/memory-store/ts/repo_map/analysis/index.ts`](../analysis/index.ts.md)
 - [`packages/memory-store/ts/repo_map/module-map/module-lines.ts`](../module-map/module-lines.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/types.ts`](types.ts.md)
+- [`packages/memory-store/ts/repo_map/paths.ts`](../paths.ts.md)
 
 ## Imported by
 
@@ -41,11 +42,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`interfaceRows`](#interface-interfaceRows) | function | ×1 | ×2 | The rows of `askedPaths`, by default of every file, sorted by path then name; `analyses` holds the whole tree, whose… | `packages/memory-store/ts/repo_map/notes/interfaces.ts:33-39` |
+| [`interfaceRows`](#interface-interfaceRows) | function | ×1 | ×2 | The rows of `askedPaths`, by default of every file, sorted by path then name; `analyses` holds the whole tree, whose… | `packages/memory-store/ts/repo_map/notes/interfaces.ts:34-40` |
 
 <a id="interface-interfaceRows"></a>
 
-**`interfaceRows`** · `packages/memory-store/ts/repo_map/notes/interfaces.ts:33-39` · function · ×1 files · ×2 uses
+**`interfaceRows`** · `packages/memory-store/ts/repo_map/notes/interfaces.ts:34-40` · function · ×1 files · ×2 uses
 
 ```ts
 export function interfaceRows(analyses: ReadonlyMap<string, FileAnalysis>, askedPaths?: ReadonlySet<string>): FileInterface[]

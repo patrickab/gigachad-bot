@@ -38,17 +38,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`callFactory`](#interface-callFactory) | function | ×22 | ×37 | Run a factory action and answer its result unchecked as `T`. | `src/frontend/lib/client/api/factory.ts:17-27` |
-| [`uploadFactoryImage`](#interface-uploadFactoryImage) | function | ×2 | ×2 | Store an image for a task's request or message on the host, resolves to its absolute path. | `src/frontend/lib/client/api/factory.ts:55-60` |
-| [`getFactoryPreview`](#interface-getFactoryPreview) | function | ×1 | ×1 | The task's preview, null when none was started. | `src/frontend/lib/client/api/factory.ts:42-44` |
-| [`getFactoryTaskDiff`](#interface-getFactoryTaskDiff) | function | ×1 | ×1 | The task's code changes against its target branch or the commit it started on. | `src/frontend/lib/client/api/factory.ts:32-34` |
-| [`postTaskQuestion`](#interface-postTaskQuestion) | function | ×1 | ×1 | A hidden thread that reads the task's folder, for a question about its changes; the caller deletes it. | `src/frontend/lib/client/api/factory.ts:37-39` |
-| [`startFactoryPreview`](#interface-startFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:46-48` |
-| [`stopFactoryPreview`](#interface-stopFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:50-52` |
+| [`callFactory`](#interface-callFactory) | function | ×23 | ×36 | Run a factory action and answer its result unchecked as `T`. | `src/frontend/lib/client/api/factory.ts:16-26` |
+| [`uploadFactoryImage`](#interface-uploadFactoryImage) | function | ×2 | ×2 | Store an image for a task's request or message on the host, resolves to its absolute path. | `src/frontend/lib/client/api/factory.ts:54-57` |
+| [`getFactoryPreview`](#interface-getFactoryPreview) | function | ×1 | ×1 | The task's preview, null when none was started. | `src/frontend/lib/client/api/factory.ts:41-43` |
+| [`getFactoryTaskDiff`](#interface-getFactoryTaskDiff) | function | ×1 | ×1 | The task's code changes against its target branch or the commit it started on. | `src/frontend/lib/client/api/factory.ts:31-33` |
+| [`postTaskQuestion`](#interface-postTaskQuestion) | function | ×1 | ×1 | A hidden thread that reads the task's folder, for a question about its changes; the caller deletes it. | `src/frontend/lib/client/api/factory.ts:36-38` |
+| [`startFactoryPreview`](#interface-startFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:45-47` |
+| [`stopFactoryPreview`](#interface-stopFactoryPreview) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/factory.ts:49-51` |
 
 <a id="interface-callFactory"></a>
 
-**`callFactory`** · `src/frontend/lib/client/api/factory.ts:17-27` · function · ×22 files · ×37 uses
+**`callFactory`** · `src/frontend/lib/client/api/factory.ts:16-26` · function · ×23 files · ×36 uses
 
 ```ts
 export function callFactory<T>(
@@ -65,7 +65,7 @@ Run a factory action and answer its result unchecked as `T`.
 
 <a id="interface-uploadFactoryImage"></a>
 
-**`uploadFactoryImage`** · `src/frontend/lib/client/api/factory.ts:55-60` · function · ×2 files · ×2 uses
+**`uploadFactoryImage`** · `src/frontend/lib/client/api/factory.ts:54-57` · function · ×2 files · ×2 uses
 
 ```ts
 export async function uploadFactoryImage(image: File): Promise<string>
@@ -75,7 +75,7 @@ Store an image for a task's request or message on the host, resolves to its abso
 
 <a id="interface-getFactoryPreview"></a>
 
-**`getFactoryPreview`** · `src/frontend/lib/client/api/factory.ts:42-44` · function · ×1 files · ×1 uses
+**`getFactoryPreview`** · `src/frontend/lib/client/api/factory.ts:41-43` · function · ×1 files · ×1 uses
 
 ```ts
 export function getFactoryPreview(id: string): Promise<FactoryPreview | null>
@@ -85,7 +85,7 @@ The task's preview, null when none was started.
 
 <a id="interface-getFactoryTaskDiff"></a>
 
-**`getFactoryTaskDiff`** · `src/frontend/lib/client/api/factory.ts:32-34` · function · ×1 files · ×1 uses
+**`getFactoryTaskDiff`** · `src/frontend/lib/client/api/factory.ts:31-33` · function · ×1 files · ×1 uses
 
 ```ts
 export function getFactoryTaskDiff(id: string, since: DiffStart): Promise<BranchChanges>
@@ -95,7 +95,7 @@ The task's code changes against its target branch or the commit it started on.
 
 <a id="interface-postTaskQuestion"></a>
 
-**`postTaskQuestion`** · `src/frontend/lib/client/api/factory.ts:37-39` · function · ×1 files · ×1 uses
+**`postTaskQuestion`** · `src/frontend/lib/client/api/factory.ts:36-38` · function · ×1 files · ×1 uses
 
 ```ts
 export function postTaskQuestion(id: string): Promise<ThreadSummary>
@@ -105,7 +105,7 @@ A hidden thread that reads the task's folder, for a question about its changes; 
 
 <a id="interface-startFactoryPreview"></a>
 
-**`startFactoryPreview`** · `src/frontend/lib/client/api/factory.ts:46-48` · function · ×1 files · ×1 uses
+**`startFactoryPreview`** · `src/frontend/lib/client/api/factory.ts:45-47` · function · ×1 files · ×1 uses
 
 ```ts
 export function startFactoryPreview(id: string): Promise<FactoryPreview>
@@ -113,7 +113,7 @@ export function startFactoryPreview(id: string): Promise<FactoryPreview>
 
 <a id="interface-stopFactoryPreview"></a>
 
-**`stopFactoryPreview`** · `src/frontend/lib/client/api/factory.ts:50-52` · function · ×1 files · ×1 uses
+**`stopFactoryPreview`** · `src/frontend/lib/client/api/factory.ts:49-51` · function · ×1 files · ×1 uses
 
 ```ts
 export function stopFactoryPreview(id: string): Promise<FactoryPreview>

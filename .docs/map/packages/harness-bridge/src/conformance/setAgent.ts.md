@@ -2,14 +2,15 @@
 
 Conformance tests for replacing the agent definition of an existing session.
 
-A session's prompt, tools, skills and context files can be swapped after creation. The suite checks when the new definition takes effect and that invalid ones are refused exactly as at creation.
+A session's prompt, tools, skills and context files can be swapped after creation. The suite checks when the new definition takes effect and that invalid ones are refused.
 
 Consumes:
 - The marked definitions, their check and the refused parts of the definitions suite
 - The subject's optional `closeIdleProcess`, which ends an idle harness process as the engine would
 
 Provides:
-- Proof that a refusal has the same code, field, harness and capability as at session creation, and the old definition stays
+- Proof that a refused tool or context file gives the same code, field, harness and capability as at session creation
+- Proof that invalid Pi extras reject `invalid_input` on a subject that reads them, and that the old definition stays after the refusals
 - Proof that forks and the context breakdown follow the new definition
 - Proof that a session's tool-call hook survives the replacement
 
@@ -34,11 +35,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerSetAgentSuite`](#interface-registerSetAgentSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/setAgent.ts:37-165` |
+| [`registerSetAgentSuite`](#interface-registerSetAgentSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/setAgent.ts:37-159` |
 
 <a id="interface-registerSetAgentSuite"></a>
 
-**`registerSetAgentSuite`** · `packages/harness-bridge/src/conformance/setAgent.ts:37-165` · function · ×1 files · ×1 uses
+**`registerSetAgentSuite`** · `packages/harness-bridge/src/conformance/setAgent.ts:37-159` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerSetAgentSuite(subject: ConformanceSubject): void

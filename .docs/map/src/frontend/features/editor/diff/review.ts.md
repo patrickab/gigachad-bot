@@ -33,6 +33,7 @@ Facts:
 
 - [`src/frontend/lib/diff.ts`](../../../lib/diff.ts.md)
 - [`src/frontend/lib/storage.ts`](../../../lib/storage.ts.md)
+- [`src/frontend/packages/chat-ui/src/index.ts`](../../../packages/chat-ui/src/index.ts.md)
 
 ## Imported by
 
@@ -53,19 +54,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ReviewNote`](#interface-ReviewNote) | interface | ×6 | ×17 |  | `src/frontend/features/editor/diff/review.ts:21-24` |
-| [`useReviewNotes`](#interface-useReviewNotes) | function | ×4 | ×4 | The pending notes of `root`, kept across reloads. | `src/frontend/features/editor/diff/review.ts:125-136` |
-| [`ReviewSide`](#interface-ReviewSide) | type | ×3 | ×4 |  | `src/frontend/features/editor/diff/review.ts:6` |
-| [`NoteAnchor`](#interface-NoteAnchor) | interface | ×2 | ×2 | Stored in the browser across releases: a new field has to be optional | `src/frontend/features/editor/diff/review.ts:9-19` |
-| [`StoredReviewNotes`](#interface-StoredReviewNotes) | interface | ×2 | ×2 |  | `src/frontend/features/editor/diff/review.ts:119-122` |
-| [`anchorAt`](#interface-anchorAt) | function | ×2 | ×3 |  | `src/frontend/features/editor/diff/review.ts:30-41` |
-| [`locateNote`](#interface-locateNote) | function | ×2 | ×3 | The index of the note's line in `lines`, null when it is gone or ambiguous. | `src/frontend/features/editor/diff/review.ts:44-78` |
-| [`formatReview`](#interface-formatReview) | function | ×1 | ×1 | The message of a review, at the notes' current lines; a note whose line is gone is marked outdated. | `src/frontend/features/editor/diff/review.ts:88-102` |
-| [`discardReviewNotes`](#interface-discardReviewNotes) | function | ×0 | ×0 |  | `src/frontend/features/editor/diff/review.ts:115-117` |
+| [`ReviewNote`](#interface-ReviewNote) | interface | ×6 | ×17 |  | `src/frontend/features/editor/diff/review.ts:22-25` |
+| [`useReviewNotes`](#interface-useReviewNotes) | function | ×4 | ×4 | The pending notes of `root`, kept across reloads. | `src/frontend/features/editor/diff/review.ts:119-130` |
+| [`ReviewSide`](#interface-ReviewSide) | type | ×3 | ×4 |  | `src/frontend/features/editor/diff/review.ts:7` |
+| [`NoteAnchor`](#interface-NoteAnchor) | interface | ×2 | ×2 | Stored in the browser across releases: a new field has to be optional | `src/frontend/features/editor/diff/review.ts:10-20` |
+| [`StoredReviewNotes`](#interface-StoredReviewNotes) | interface | ×2 | ×2 |  | `src/frontend/features/editor/diff/review.ts:113-116` |
+| [`anchorAt`](#interface-anchorAt) | function | ×2 | ×3 |  | `src/frontend/features/editor/diff/review.ts:31-42` |
+| [`locateNote`](#interface-locateNote) | function | ×2 | ×3 | The index of the note's line in `lines`, null when it is gone or ambiguous. | `src/frontend/features/editor/diff/review.ts:45-79` |
+| [`formatReview`](#interface-formatReview) | function | ×1 | ×1 | The message of a review, at the notes' current lines; a note whose line is gone is marked outdated. | `src/frontend/features/editor/diff/review.ts:82-96` |
+| [`discardReviewNotes`](#interface-discardReviewNotes) | function | ×0 | ×0 |  | `src/frontend/features/editor/diff/review.ts:109-111` |
 
 <a id="interface-ReviewNote"></a>
 
-**`ReviewNote`** · `src/frontend/features/editor/diff/review.ts:21-24` · interface · ×6 files · ×17 uses
+**`ReviewNote`** · `src/frontend/features/editor/diff/review.ts:22-25` · interface · ×6 files · ×17 uses
 
 ```ts
 export interface ReviewNote extends NoteAnchor
@@ -73,7 +74,7 @@ export interface ReviewNote extends NoteAnchor
 
 <a id="interface-useReviewNotes"></a>
 
-**`useReviewNotes`** · `src/frontend/features/editor/diff/review.ts:125-136` · function · ×4 files · ×4 uses
+**`useReviewNotes`** · `src/frontend/features/editor/diff/review.ts:119-130` · function · ×4 files · ×4 uses
 
 ```ts
 export function useReviewNotes(root: string): StoredReviewNotes
@@ -83,7 +84,7 @@ The pending notes of `root`, kept across reloads.
 
 <a id="interface-ReviewSide"></a>
 
-**`ReviewSide`** · `src/frontend/features/editor/diff/review.ts:6` · type · ×3 files · ×4 uses
+**`ReviewSide`** · `src/frontend/features/editor/diff/review.ts:7` · type · ×3 files · ×4 uses
 
 ```ts
 export type ReviewSide
@@ -91,7 +92,7 @@ export type ReviewSide
 
 <a id="interface-NoteAnchor"></a>
 
-**`NoteAnchor`** · `src/frontend/features/editor/diff/review.ts:9-19` · interface · ×2 files · ×2 uses
+**`NoteAnchor`** · `src/frontend/features/editor/diff/review.ts:10-20` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface NoteAnchor
@@ -101,7 +102,7 @@ Stored in the browser across releases: a new field has to be optional
 
 <a id="interface-StoredReviewNotes"></a>
 
-**`StoredReviewNotes`** · `src/frontend/features/editor/diff/review.ts:119-122` · interface · ×2 files · ×2 uses
+**`StoredReviewNotes`** · `src/frontend/features/editor/diff/review.ts:113-116` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface StoredReviewNotes
@@ -109,7 +110,7 @@ export interface StoredReviewNotes
 
 <a id="interface-anchorAt"></a>
 
-**`anchorAt`** · `src/frontend/features/editor/diff/review.ts:30-41` · function · ×2 files · ×3 uses
+**`anchorAt`** · `src/frontend/features/editor/diff/review.ts:31-42` · function · ×2 files · ×3 uses
 
 ```ts
 export function anchorAt(path: string, lines: PatchLine[], index: number, side: ReviewSide): NoteAnchor | null
@@ -117,7 +118,7 @@ export function anchorAt(path: string, lines: PatchLine[], index: number, side: 
 
 <a id="interface-locateNote"></a>
 
-**`locateNote`** · `src/frontend/features/editor/diff/review.ts:44-78` · function · ×2 files · ×3 uses
+**`locateNote`** · `src/frontend/features/editor/diff/review.ts:45-79` · function · ×2 files · ×3 uses
 
 ```ts
 export function locateNote(anchor: NoteAnchor, lines: PatchLine[]): number | null
@@ -127,7 +128,7 @@ The index of the note's line in `lines`, null when it is gone or ambiguous.
 
 <a id="interface-formatReview"></a>
 
-**`formatReview`** · `src/frontend/features/editor/diff/review.ts:88-102` · function · ×1 files · ×1 uses
+**`formatReview`** · `src/frontend/features/editor/diff/review.ts:82-96` · function · ×1 files · ×1 uses
 
 ```ts
 export function formatReview(notes: ReviewNote[], patches: Record<string, PatchLine[] | null | undefined>): string
@@ -137,7 +138,7 @@ The message of a review, at the notes' current lines; a note whose line is gone 
 
 <a id="interface-discardReviewNotes"></a>
 
-**`discardReviewNotes`** · `src/frontend/features/editor/diff/review.ts:115-117` · function · ×0 files · ×0 uses
+**`discardReviewNotes`** · `src/frontend/features/editor/diff/review.ts:109-111` · function · ×0 files · ×0 uses
 
 ```ts
 export function discardReviewNotes(root: string): void

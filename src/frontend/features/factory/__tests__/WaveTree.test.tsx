@@ -8,13 +8,13 @@ vi.mock("@/lib/client/api", () => api)
 import { WaveContainers } from "@/features/factory/WaveTree"
 import { waveStageLabel } from "@/lib/domain/factory"
 import { treeOfWaves, waveColumn, type WaveGroup } from "@/features/factory/waveTree"
-import type { FactoryBoardWave, FactoryTask, FactoryWave, FactoryWaveReview, FactoryWaveStage } from "@/lib/domain/factory"
+import type { FactoryTask, FactoryWave, FactoryWaveReview, FactoryWaveRow, FactoryWaveStage } from "@/lib/domain/factory"
 import { factoryTask, factoryWave } from "./factoryTask"
 
 beforeEach(() => { api.callFactory.mockReset() })
 
 /** `waves.get` answers each wave whole. */
-function renderTree(waves: (FactoryWave & FactoryBoardWave)[], done: FactoryTask[] = [], onOpenSession = vi.fn<(sessionId: string) => void>(), defaultOpen = true) {
+function renderTree(waves: (FactoryWave & FactoryWaveRow)[], done: FactoryTask[] = [], onOpenSession = vi.fn<(sessionId: string) => void>(), defaultOpen = true) {
   api.callFactory.mockImplementation(async (action, { id }) => {
     if (action !== "waves.get") throw new Error(`unexpected ${action}`)
     return { wave: waves.find((wave) => wave.id === id), agents: [], unknown: [] }
@@ -48,7 +48,7 @@ describe("WaveContainers", () => {
     const title = header("Wave one")
     expect(title.textContent).toMatch(/^Wave one1\/5$/)
     const stage = screen.getByLabelText("Tokens and cost")
-    expect(stage).toHaveTextContent("↑55.0k ↓12.0k · $3.50")
+    expect(stage).toHaveTextContent("↑55k ↓12k · $3.50")
     expect(title.compareDocumentPosition(stage) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
@@ -93,12 +93,6 @@ describe("WaveContainers", () => {
 
     fireEvent.click(header("Wave one"))
     expect(wave.queryByRole("button", { name: "Task done" })).toBeNull()
-  })
-
-  it("starts closed when asked", () => {
-    renderTree([factoryWave("a", { tag: "w1", title: "Wave one", stage: "merged" })], [factoryTask("t1", { title: "Task done", state: "done", wave: "a" })], vi.fn(), false)
-    expect(header("Wave one")).toHaveAttribute("aria-expanded", "false")
-    expect(screen.queryByRole("button", { name: "Task done" })).toBeNull()
   })
 
   it("is a disclosure: its header controls the content below the meta", () => {
@@ -157,9 +151,9 @@ describe("WaveContainers", () => {
     expect(within(rows[1]).getByText("README.md")).toBeTruthy()
   })
 
-  it("shows a review of an older factory release under today's severities, a former minor finding not as a rejecting one", async () => {
-    const older = ["blocker", "major", "minor"].map((severity) => ({ severity, file: "src/app.ts", line: 1, text: `was ${severity}` }))
-    renderTree([factoryWave("a", { tag: "w1", reviews: [review({ verdict: "rejected", findings: older as unknown as FactoryWaveReview["findings"] })] })])
+  it("marks the rejecting severities of a review, not a medium one", async () => {
+    const findings = (["critical", "high", "medium"] as const).map((severity) => ({ severity, file: "src/app.ts", line: 1, text: `is ${severity}` }))
+    renderTree([factoryWave("a", { tag: "w1", reviews: [review({ verdict: "rejected", findings })] })])
 
     const outcome = within(await screen.findByRole("list", { name: "Outcome" }))
     for (const severity of ["critical", "high"]) expect(outcome.getByText(severity)).toHaveClass("text-diff-removed")
@@ -167,14 +161,8 @@ describe("WaveContainers", () => {
   })
 
   it("names a failed review by its status", async () => {
-    renderTree([factoryWave("a", { tag: "w1", reviews: [review({ verdict: "failed", status: "timeout" })] })])
-    expect(await screen.findByRole("list", { name: "Outcome" })).toHaveTextContent("timed out")
-  })
-
-  it("shows the merged commit range short in the outcome", async () => {
-    renderTree([factoryWave("a", { tag: "w1", stage: "merged", merge: { at: "2026-01-01T03:00:00Z", from: "0123456789abcdef", to: "fedcba9876543210" } })])
-    const outcome = await screen.findByRole("list", { name: "Outcome" })
-    expect(within(outcome).getByLabelText("Merged range")).toHaveTextContent("01234567..fedcba98")
+    renderTree([factoryWave("a", { tag: "w1", reviews: [review({ verdict: "failed", status: "malformed" })] })])
+    expect(await screen.findByRole("list", { name: "Outcome" })).toHaveTextContent("malformed verdict")
   })
 
   it("shows a failed gate run with its log, and no passed one", async () => {

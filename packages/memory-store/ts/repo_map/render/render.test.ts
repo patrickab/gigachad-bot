@@ -1,12 +1,21 @@
+/** Tests of the rendered markdown pages of a map and of how a render updates its folder. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join, relative } from "node:path";
-import { cleanUpTestWorld, commitAll, createCommittedRepository, createRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
-import { readCurrentBaselines, readNotes } from "../notes/read.ts";
+import {
+  cleanUpTestWorld,
+  commitAll,
+  createCommittedRepository,
+  createRepository,
+  createTemporaryDirectory,
+  git,
+  writeRepositoryFile,
+  writeTestNote,
+  writeTestOverview,
+} from "../module-map/test-support.ts";
+import { readNotes } from "../notes/read.ts";
 import { readRepository } from "../notes/snapshot.ts";
-import { appendNote } from "../notes/versions.ts";
 import { writeOverview } from "../pages/page.ts";
-import { resolveStore } from "../store.ts";
 import type { Author, OverviewPartsWrite, StoreOptions } from "../types.ts";
 import { interfaceLocation } from "../views/render.ts";
 import { renderMap } from "./render.ts";
@@ -54,14 +63,11 @@ async function createWorld(): Promise<World> {
 }
 
 async function noteFile(world: World, path: string, summary: string, entry?: string, description = `About ${path}.`): Promise<void> {
-  const store = await resolveStore(world.repositoryDir, world.options);
-  const baselines = await readCurrentBaselines(world.repositoryDir, [path]);
-  const content = { summary, description, consumes: [], provides: [], invariants: [], state: [], facts: [], entry };
-  await appendNote(store, { path, content, author: coder, baseline: baselines.get(path)! });
+  await writeTestNote(world.repositoryDir, path, { summary, description, entry }, { ...world.options, author: coder });
 }
 
 async function writeStructuredOverview(world: World, directory: string, parts: OverviewPartsWrite): Promise<void> {
-  await writeOverview({ repositoryDir: world.repositoryDir, ...world.options, author: coder, directory, base: null, parts });
+  await writeTestOverview(world.repositoryDir, directory, parts, { ...world.options, author: coder });
 }
 
 function readOutDir(outDir: string): Map<string, string> {

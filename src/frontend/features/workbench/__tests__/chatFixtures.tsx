@@ -1,30 +1,16 @@
 // Threads and opened workbench chats for the workbench chat tests.
+import { threadSummary } from "@/__tests__/threadFixtures"
 import type { OpenedWorkbenchChat, WorkbenchChatKind, WorkbenchPdfText } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"
 
-/** Thread `id` in `cwd`, on Pi's Haiku at thinking `low`. */
-export function threadSummary({ id, cwd, title = null, updatedAt = "2026-01-01T00:00:00Z" }: {
-  id: string
-  cwd: string
-  title?: string | null
-  updatedAt?: string
-}): ThreadSummary {
-  return {
-    threadId: id,
-    title,
-    cwd,
+/** A workbench's thread, on Pi's Haiku at thinking `low`. */
+export function workbenchThread(id: string, overrides: Partial<ThreadSummary>): ThreadSummary {
+  return threadSummary(id, {
     harness: "pi",
     model: { harness: "pi", model: "anthropic/claude-haiku-4-5", thinking: "low" },
     role: "workbench-markdown",
-    createdAt: "2026-01-01T00:00:00Z",
-    updatedAt,
-    status: "idle",
-    archived: false,
-    pinned: false,
-    isReadOnly: false,
-    parentThreadId: null,
-    imported: null,
-  }
+    ...overrides,
+  })
 }
 
 /** An opened workbench chat of thread `id` in `cwd`. */
@@ -36,5 +22,5 @@ export function openedChat({ id, cwd, kind = "markdown", moved = [], pdfText = n
   pdfText?: WorkbenchPdfText | null
   templates?: string | null
 }): OpenedWorkbenchChat {
-  return { thread: threadSummary({ id, cwd }), link: { active: id, sessionIds: [id], moved }, kind, cwd, pdfText, templates }
+  return { thread: workbenchThread(id, { cwd }), link: { active: id, sessionIds: [id], moved }, kind, cwd, pdfText, templates }
 }

@@ -25,7 +25,7 @@ type FolderRowContext =
     /** Rename a file of project `scope`, "" for a mounted file. Rejects with the reason, e.g. a taken name. */
     renameFile: (scope: string, path: string, name: string) => Promise<void>
     activeDocumentPath?: string | null
-    onFileSelect?: (path: string) => void
+    onFileSelect: (path: string) => void
     moveToFolder: (path: string, folder: string) => Promise<void>
     /** Create `name` in the LaTeX project folder `folder` and open it. */
     createLatexFile: (folder: string, name: string) => Promise<void>
@@ -53,10 +53,10 @@ type ProjectTreeContext =
     activeCanvasPath?: string | null
     activeDocumentPath?: string | null
     activeProjectSlug: string | null
-    onNewChat?: (slug: string | null) => void
+    onNewChat: (slug: string | null) => void
     deleteChat: (path: string) => void
-    onItemOpen?: (item: WorkspaceItem) => void
-    onProjectSelect?: (slug: string) => void
+    onItemOpen: (item: WorkspaceItem) => void
+    onProjectSelect: (slug: string) => void
   }
 
 type CodeTreeContext =
@@ -66,7 +66,7 @@ type CodeTreeContext =
     sessions: Pick<CodeMounts["sessions"], "directoryCode" | "directoryActions">
     projects: ProjectListItem[]
     pending: (key: string) => boolean
-    onItemOpen?: (item: WorkspaceItem) => void
+    onItemOpen: (item: WorkspaceItem) => void
   }
 
 /** What a dragged project file carries, so that only files sections and folders on disk accept it. */
@@ -95,7 +95,7 @@ export function projectItems(context: ProjectTreeContext): FileTreeItem<string>[
   return [
     ...projects.filter((project) => !project.archived && !pending(`project:${project.slug}`)).map((project): FileTreeItem<string> => ({
       id: project.slug, label: project.name, type: "root", isActive: context.activeProjectSlug === project.slug,
-      onSelect: () => context.onProjectSelect?.(project.slug),
+      onSelect: () => context.onProjectSelect(project.slug),
       rename: context.renameOf(`project:${project.slug}`, (name) => context.renameProjectTo(project, name)),
       onDelete: () => context.removeProject(project),
       actions: [
@@ -123,7 +123,7 @@ export function projectItems(context: ProjectTreeContext): FileTreeItem<string>[
 function categoryItems(context: ProjectTreeContext, project: ProjectListItem | null, projectMeta: [string, BranchMeta][] = []): FileTreeItem<string>[] {
   const { branchMeta, pending, appMode, move, createAndOpen, remove } = context
   const scope = project?.slug ?? ""
-  const openCanvas = (path: string) => context.onItemOpen?.({ kind: "canvas", path, projectSlug: scope || null })
+  const openCanvas = (path: string) => context.onItemOpen({ kind: "canvas", path, projectSlug: scope || null })
   const owner = project?.name ?? "general"
   const prefix = project ? `project:${scope}` : "shared"
   const docs = (project ? context.documents[scope] ?? [] : context.notes)
@@ -137,7 +137,7 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
   return [
     {
       id: `${prefix}:chats`, label: "Chats", icon: MessageSquare, type: "folder",
-      create: { label: `New chat in ${owner}`, onClick: () => context.onNewChat?.(scope || null) },
+      create: { label: `New chat in ${owner}`, onClick: () => context.onNewChat(scope || null) },
       onMoveHere: (path) => move(path, scope),
       children: chats.filter((chat) => !pending(`history:${chat.path}`)).map((chat) => {
         const count = branchMeta[chat.path]?.qa_count ?? 0
@@ -202,7 +202,7 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
         id: `${prefix}:plugin:${plugin.name}`, label: plugin.title, type: "element",
         description: plugin.error ?? plugin.description,
         isActive: context.activeProjectSlug === scope && context.activePlugin === plugin.name,
-        onSelect: () => context.onItemOpen?.({ kind: "plugin", path: plugin.name, projectSlug: scope, pluginTitle: plugin.title }),
+        onSelect: () => context.onItemOpen({ kind: "plugin", path: plugin.name, projectSlug: scope, pluginTitle: plugin.title }),
       })),
     }] : []),
   ]
@@ -263,8 +263,8 @@ function mountItems(context: CodeTreeContext): FileTreeItem<string>[] {
         // Dragging a mount adds its path, which names another folder while it shows a worktree
         multiSelect: node.path === mount,
         actions: [
-          { label: `Open changelog of ${node.name}`, menuLabel: "Open changelog", icon: History, inline: true, onClick: () => context.onItemOpen?.({ kind: "changelog", path: node.path, projectSlug: null }) },
-          { label: `Open diff for ${node.name}`, menuLabel: "Open diff", icon: GitCompare, onClick: () => context.onItemOpen?.({ kind: "diff", path: node.path, projectSlug: null }) },
+          { label: `Open changelog of ${node.name}`, menuLabel: "Open changelog", icon: History, inline: true, onClick: () => context.onItemOpen({ kind: "changelog", path: node.path, projectSlug: null }) },
+          { label: `Open diff for ${node.name}`, menuLabel: "Open diff", icon: GitCompare, onClick: () => context.onItemOpen({ kind: "diff", path: node.path, projectSlug: null }) },
           { label: `Archive ${node.name}`, menuLabel: "Archive", icon: Archive, onClick: () => context.setArchived(mount, true) },
           ...sessions.directoryActions(mount, node.name),
         ],
@@ -296,7 +296,7 @@ function rootFileItems(context: FolderRowContext, nodes: FileTreeNode[]): FileTr
     accepts: [PROJECT_FILE_DRAG_KIND],
     multiSelect: true,
     isActive: node.path === context.activeDocumentPath,
-    onSelect: node.type === "file" ? () => context.onFileSelect?.(node.path) : undefined,
+    onSelect: node.type === "file" ? () => context.onFileSelect(node.path) : undefined,
     create: isFolderNode(node) && holdsTex(node) ? createFileAction(context, node.path, node.name) : undefined,
     rename: node.type === "file"
       ? context.renameOf(`code:${node.path}`, (name) => context.renameFile("", node.path, name), true)

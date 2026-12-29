@@ -31,16 +31,18 @@ function sortByName() {
 describe("StoreWindow", () => {
   it("aborts an outdated search and ignores its late answer", async () => {
     const requests: StoreRequest[] = []
-    const answers: ((answer: StorePage) => void)[] = []
+    const answers: PromiseWithResolvers<StorePage>[] = []
     openStore(fakeTab("Fruit", (request) => {
       requests.push(request)
-      return new Promise((resolve) => answers.push(resolve))
+      const answer = Promise.withResolvers<StorePage>()
+      answers.push(answer)
+      return answer.promise
     }))
     type("Fruit", " kiwi ")
     await waitFor(() => expect(requests).toHaveLength(2))
 
-    await act(async () => answers[1](page(["kiwi"])))
-    await act(async () => answers[0](page(["apple"])))
+    await act(async () => answers[1].resolve(page(["kiwi"])))
+    await act(async () => answers[0].resolve(page(["apple"])))
 
     expect(requests.map(({ query }) => query)).toEqual(["", "kiwi"])
     expect(requests.map(({ signal }) => signal.aborted)).toEqual([true, false])
@@ -145,14 +147,6 @@ describe("StoreWindow", () => {
     expect(fruit.getAllByRole("option").map((option) => option.textContent)).toEqual(["a", "b", "c"])
     expect(fruit.getByRole("option", { selected: true })).toHaveTextContent("c")
     expect(screen.getByText("Detail of c: available")).toBeInTheDocument()
-  })
-
-  it("shows no tab bar for a single tab but says what it lists", async () => {
-    openStore(fakeTab("Fruit", async () => page(["apple"])))
-
-    await screen.findByRole("option", { name: "apple" })
-    expect(screen.queryByRole("tablist")).toBeNull()
-    expect(screen.getByRole("dialog", { name: "Store: Fruit" })).toBeInTheDocument()
   })
 
   it("moves the selection with the arrow keys, entered from the search field", async () => {

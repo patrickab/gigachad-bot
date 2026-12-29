@@ -1,0 +1,98 @@
+# `packages/memory-store/ts/repo_map/paths.ts`
+
+Repository-relative POSIX paths: the directories a path lies in or below, and an order that ignores the locale. Needs…
+
+## Directory
+
+- [`packages/memory-store/ts/repo_map/`](../repo_map.md)
+
+## Imports
+
+- [`packages/memory-store/ts/repo_map/types.ts`](types.ts.md)
+
+## Imported by
+
+- [`packages/memory-store/ts/repo_map/affected-tests.ts`](affected-tests.ts.md)
+- [`packages/memory-store/ts/repo_map/analysis/languages/python.ts`](analysis/languages/python.ts.md)
+- [`packages/memory-store/ts/repo_map/analysis/languages/rust.ts`](analysis/languages/rust.ts.md)
+- [`packages/memory-store/ts/repo_map/analysis/languages/typescript.ts`](analysis/languages/typescript.ts.md)
+- [`packages/memory-store/ts/repo_map/checks/check-pass.ts`](checks/check-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/checks/records.ts`](checks/records.ts.md)
+- [`packages/memory-store/ts/repo_map/cli/populate.ts`](cli/populate.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/coupling.ts`](explore/coupling.ts.md)
+- [`packages/memory-store/ts/repo_map/module-map/tree.ts`](module-map/tree.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/interfaces.ts`](notes/interfaces.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/snapshot.ts`](notes/snapshot.ts.md)
+- [`packages/memory-store/ts/repo_map/pages/overviews.ts`](pages/overviews.ts.md)
+- [`packages/memory-store/ts/repo_map/pages/page.ts`](pages/page.ts.md)
+- [`packages/memory-store/ts/repo_map/populate/overview-pass.ts`](populate/overview-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/populate/report.ts`](populate/report.ts.md)
+- [`packages/memory-store/ts/repo_map/render/pages.ts`](render/pages.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/directory-views.ts`](scouting/directory-views.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/measure.ts`](scouting/measure.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/split.ts`](scouting/split.ts.md)
+- [`packages/memory-store/ts/repo_map/views/render.ts`](views/render.ts.md)
+- [`packages/memory-store/ts/repo_map/views/views.ts`](views/views.ts.md)
+- [`packages/memory-store/ts/repo_map/visualize/client-lib.ts`](visualize/client-lib.ts.md)
+- [`packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts`](visualize/client/canvas-lib.ts.md)
+- [`packages/memory-store/ts/repo_map/visualize/client/palette-lib.ts`](visualize/client/palette-lib.ts.md)
+- [`packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts`](visualize/client/wiki-lib.ts.md)
+- [`packages/memory-store/ts/repo_map/visualize/graph.ts`](visualize/graph.ts.md)
+
+## Interfaces
+
+| Name | Kind | Imported by (files) | Uses | Description | Location |
+| --- | --- | --- | --- | --- | --- |
+| [`ROOT_DIRECTORY`](#interface-ROOT_DIRECTORY) | constant | ×14 | ×30 |  | `packages/memory-store/ts/repo_map/paths.ts:7` |
+| [`compareCodeUnits`](#interface-compareCodeUnits) | function | ×9 | ×25 | Orders two strings by their code units: -1, 0 or 1. | `packages/memory-store/ts/repo_map/paths.ts:27-30` |
+| [`parentDirectoryOf`](#interface-parentDirectoryOf) | function | ×7 | ×16 | `a/b.ts` -> `a`, `b.ts` -> `""`; for a path without a trailing slash. | `packages/memory-store/ts/repo_map/paths.ts:10-12` |
+| [`directoriesAbove`](#interface-directoriesAbove) | function | ×6 | ×7 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/paths.ts:21-24` |
+| [`isBelow`](#interface-isBelow) | function | ×4 | ×10 | Whether `path` lies below `directory`: the root holds every path, no directory is below itself. | `packages/memory-store/ts/repo_map/paths.ts:15-18` |
+
+<a id="interface-ROOT_DIRECTORY"></a>
+
+**`ROOT_DIRECTORY`** · `packages/memory-store/ts/repo_map/paths.ts:7` · constant · ×14 files · ×30 uses
+
+```ts
+export const ROOT_DIRECTORY: DirectoryPath
+```
+
+<a id="interface-compareCodeUnits"></a>
+
+**`compareCodeUnits`** · `packages/memory-store/ts/repo_map/paths.ts:27-30` · function · ×9 files · ×25 uses
+
+```ts
+export function compareCodeUnits(left: string, right: string): number
+```
+
+Orders two strings by their code units: -1, 0 or 1.
+
+<a id="interface-parentDirectoryOf"></a>
+
+**`parentDirectoryOf`** · `packages/memory-store/ts/repo_map/paths.ts:10-12` · function · ×7 files · ×16 uses
+
+```ts
+export function parentDirectoryOf(path: string): DirectoryPath
+```
+
+`a/b.ts` -> `a`, `b.ts` -> `""`; for a path without a trailing slash.
+
+<a id="interface-directoriesAbove"></a>
+
+**`directoriesAbove`** · `packages/memory-store/ts/repo_map/paths.ts:21-24` · function · ×6 files · ×7 uses
+
+```ts
+export function directoriesAbove(path: string): string[]
+```
+
+`a/b/c.py` -> `.`, `a`, `a/b`.
+
+<a id="interface-isBelow"></a>
+
+**`isBelow`** · `packages/memory-store/ts/repo_map/paths.ts:15-18` · function · ×4 files · ×10 uses
+
+```ts
+export function isBelow(directory: DirectoryPath, path: string): boolean
+```
+
+Whether `path` lies below `directory`: the root holds every path, no directory is below itself.

@@ -59,6 +59,7 @@ Facts:
 - [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
 - [`src/frontend/features/conversation/preview/AttachmentPreview.tsx`](../conversation/preview/AttachmentPreview.tsx.md)
 - [`src/frontend/features/editor/DockedViews.tsx`](DockedViews.tsx.md)
+- [`src/frontend/features/editor/FileViewer.tsx`](FileViewer.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](RootFileView.tsx.md)
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](pdf/PdfAssistant.tsx.md)
 - [`src/frontend/features/factory/AgentPanel.tsx`](../factory/AgentPanel.tsx.md)
@@ -82,15 +83,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FilePanel`](#interface-FilePanel) | function | ×7 | ×18 | Show `children` as the owner of the tab's file panel, closing the previous owner. `width` px replaces the width the… | `src/frontend/features/editor/FilePanel.tsx:499-531` |
-| [`PinnedPanel`](#interface-PinnedPanel) | function | ×6 | ×14 | Keep `children` in the tab's file panel as pinned tab `id`; with `onClose` the tab has a close button. | `src/frontend/features/editor/FilePanel.tsx:539-577` |
+| [`FilePanel`](#interface-FilePanel) | function | ×7 | ×18 | Show `children` as the owner of the tab's file panel, closing the previous owner. `width` px replaces the width the… | `src/frontend/features/editor/FilePanel.tsx:491-523` |
+| [`PinnedPanel`](#interface-PinnedPanel) | function | ×6 | ×14 | Keep `children` in the tab's file panel as pinned tab `id`; with `onClose` the tab has a close button. | `src/frontend/features/editor/FilePanel.tsx:531-569` |
 | [`useOpenFile`](#interface-useOpenFile) | function | ×4 | ×4 | Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim). | `src/frontend/features/editor/FilePanel.tsx:134-136` |
+| [`LOAD_MESSAGES`](#interface-LOAD_MESSAGES) | constant | ×3 | ×5 |  | `src/frontend/features/editor/FilePanel.tsx:580-585` |
 | [`usePanelTabShown`](#interface-usePanelTabShown) | function | ×3 | ×3 | Whether pinned tab `id` is in front and the panel is not collapsed. It knows nothing of a hidden app tab or page. | `src/frontend/features/editor/FilePanel.tsx:185-188` |
 | [`usePanelView`](#interface-usePanelView) | function | ×3 | ×4 | Pinned tab `id` as a view to open and leave again: `show` mounts its `PinnedPanel`, `unmount` takes it away. Without… | `src/frontend/features/editor/FilePanel.tsx:171-182` |
 | [`useRevealPanelTab`](#interface-useRevealPanelTab) | function | ×3 | ×3 | Show a pinned tab by its id, expanding the panel; one not pinned yet shows once it is. | `src/frontend/features/editor/FilePanel.tsx:144-146` |
 | [`CHAT_PANEL_WIDTH_PX`](#interface-CHAT_PANEL_WIDTH_PX) | constant | ×2 | ×3 |  | `src/frontend/features/editor/FilePanel.tsx:30` |
-| [`LOAD_MESSAGES`](#interface-LOAD_MESSAGES) | constant | ×2 | ×4 |  | `src/frontend/features/editor/FilePanel.tsx:588-593` |
-| [`PanelLauncher`](#interface-PanelLauncher) | function | ×2 | ×2 | Keep the tab of pinned panel `id` in the row while mounted, whether or not that panel is there. `onOpen` runs on every… | `src/frontend/features/editor/FilePanel.tsx:580-586` |
+| [`PanelLauncher`](#interface-PanelLauncher) | function | ×2 | ×2 | Keep the tab of pinned panel `id` in the row while mounted, whether or not that panel is there. `onOpen` runs on every… | `src/frontend/features/editor/FilePanel.tsx:572-578` |
 | [`useBarePanel`](#interface-useBarePanel) | function | ×2 | ×4 | Whether a `bare` `FilePanel` is open, and its setter for the user: opening also brings an open but covered one to the… | `src/frontend/features/editor/FilePanel.tsx:149-157` |
 | [`FilePanelProvider`](#interface-FilePanelProvider) | function | ×1 | ×2 | Holds the file panel of one app tab and the file opened in it. `onOpenInWorkbench` opens a file in the workbench of a… | `src/frontend/features/editor/FilePanel.tsx:203-367` |
 | [`FilePanelSlot`](#interface-FilePanelSlot) | function | ×1 | ×1 | The panel itself. It must directly follow the tab's main surface, whose width it shares. | `src/frontend/features/editor/FilePanel.tsx:370-415` |
@@ -101,7 +102,7 @@ Facts:
 
 <a id="interface-FilePanel"></a>
 
-**`FilePanel`** · `src/frontend/features/editor/FilePanel.tsx:499-531` · function · ×7 files · ×18 uses
+**`FilePanel`** · `src/frontend/features/editor/FilePanel.tsx:491-523` · function · ×7 files · ×18 uses
 
 ```tsx
 export function FilePanel({ label, onClose, actions, width, bare = false, children }: {
@@ -120,7 +121,7 @@ Show `children` as the owner of the tab's file panel, closing the previous owner
 
 <a id="interface-PinnedPanel"></a>
 
-**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:539-577` · function · ×6 files · ×14 uses
+**`PinnedPanel`** · `src/frontend/features/editor/FilePanel.tsx:531-569` · function · ×6 files · ×14 uses
 
 ```tsx
 export function PinnedPanel({ id, label, icon, place, isActive = false, onClose, isHeld = false, detach, revealKey = null, children }: {
@@ -151,6 +152,14 @@ export function useOpenFile(): (path: string, line?: number) => void
 ```
 
 Open an absolute file path in this tab's file panel, at 1-based `line` when given (in Neovim).
+
+<a id="interface-LOAD_MESSAGES"></a>
+
+**`LOAD_MESSAGES`** · `src/frontend/features/editor/FilePanel.tsx:580-585` · constant · ×3 files · ×5 uses
+
+```tsx
+export const LOAD_MESSAGES: Record<FileLoadFailure, string>
+```
 
 <a id="interface-usePanelTabShown"></a>
 
@@ -190,17 +199,9 @@ Show a pinned tab by its id, expanding the panel; one not pinned yet shows once 
 export const CHAT_PANEL_WIDTH_PX
 ```
 
-<a id="interface-LOAD_MESSAGES"></a>
-
-**`LOAD_MESSAGES`** · `src/frontend/features/editor/FilePanel.tsx:588-593` · constant · ×2 files · ×4 uses
-
-```tsx
-export const LOAD_MESSAGES: Record<FileLoadFailure, string>
-```
-
 <a id="interface-PanelLauncher"></a>
 
-**`PanelLauncher`** · `src/frontend/features/editor/FilePanel.tsx:580-586` · function · ×2 files · ×2 uses
+**`PanelLauncher`** · `src/frontend/features/editor/FilePanel.tsx:572-578` · function · ×2 files · ×2 uses
 
 ```tsx
 export function PanelLauncher({ id, label, icon, place, onOpen }: Launcher)

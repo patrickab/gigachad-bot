@@ -6,20 +6,19 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { readDirectories } from "../index.ts";
 import type { DirectoryView } from "../index.ts";
+import { parentDirectoryOf, ROOT_DIRECTORY } from "../paths.ts";
 import {
   depthOf,
   estimatedTokens,
-  groupDirectories,
-  parentOf,
   readDirectoryViewTexts,
   type SizedDirectory,
 } from "../scouting/directory-views.ts";
 import { isInScope } from "../scouting/measure.ts";
 import { writeParts } from "../scouting/pack.ts";
 import { runScoutJobs, type ScoutPass } from "../scouting/scout-rounds.ts";
+import { groupUpToTarget } from "../scouting/split.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 
-const ROOT_DIRECTORY = "";
 const ROOT_WRITES_ENTRY = ".";
 
 export interface OverviewPassOptions {
@@ -59,7 +58,7 @@ export function needsOverview(directory: DirectoryView): boolean {
 function ancestorsOf(directoryPath: string): string[] {
   const ancestors: string[] = [];
   for (let current = directoryPath; current !== ROOT_DIRECTORY; ) {
-    current = parentOf(current);
+    current = parentDirectoryOf(current);
     ancestors.push(current);
   }
   return ancestors;
@@ -214,7 +213,7 @@ function groupsOfDepth(
   firstIndex: number,
 ): OverviewGroup[] {
   const sizedDirectories = candidates.map((path) => ({ path, tokens: estimatedTokens(viewTextOf(viewTexts, path)) }));
-  return groupDirectories(sizedDirectories, targetTokens).map((directories, groupOffset) => ({
+  return groupUpToTarget(sizedDirectories, targetTokens).map((directories, groupOffset) => ({
     index: firstIndex + groupOffset,
     depth,
     directories,

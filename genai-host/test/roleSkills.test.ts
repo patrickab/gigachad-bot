@@ -1,11 +1,12 @@
+// How a role's skills folders expand into single skills.
 import { expect, test } from "bun:test";
-import { mkdir, mkdtemp, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expandedSkills } from "../src/engine/roleDefinition.ts";
+import { temporaryFolder } from "./support/fixtures.ts";
 
 test("a skills folder becomes the skills in it, a skill folder stays as it is", async () => {
-  const root = await mkdtemp(join(tmpdir(), "role-skills-"));
+  const root = temporaryFolder();
   const folder = join(root, "skills");
   for (const name of ["alpha", "beta"]) {
     await mkdir(join(folder, name), { recursive: true });

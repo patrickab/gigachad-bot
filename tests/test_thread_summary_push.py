@@ -9,20 +9,21 @@ import httpx
 import pytest
 from starlette.requests import HTTPConnection
 
-from backend import thread_feed
+from backend import sync, thread_feed
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads
 from lib.model_access import genai_host
 from lib.threads import engine
-from lib.threads.thread_owners import ThreadOwners
-from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.database import clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.genai_host import genai_host_token_fixture  # noqa: F401
+from tests.support.routes import request_identity, route_pool_fixture  # noqa: F401
 from tests.support.threads import (
     SESSION,
     THREAD_ID,
-    TOKEN,
     FakeEngine,
     idle_all_threads_events_fixture,  # noqa: F401
     repository_store_fixture,  # noqa: F401
+    thread_owner,
 )
 
 pytestmark = pytest.mark.usefixtures("clean_database")
@@ -91,28 +92,14 @@ class FakeAllEvents:
 
 
 @pytest.fixture
-def pool(postgres_pool, monkeypatch):
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
-    return postgres_pool
-
-
-@pytest.fixture
 def all_events(monkeypatch) -> FakeAllEvents:
     fake = FakeAllEvents()
     monkeypatch.setattr(engine, "open_all_events", fake.open)
     return fake
 
 
-def _owner(pool, *thread_ids: str) -> UUID:
-    user_id = create_user(pool)
-    for thread_id in thread_ids:
-        ThreadOwners(pool, user_id).register(thread_id)
-    return user_id
-
-
 def _identity_from_header(connection: HTTPConnection) -> RequestIdentity:
-    user_id = UUID(connection.headers[USER_HEADER])
-    return RequestIdentity(user_id, f"{user_id}@example.test", None, has_host_access=True)
+    return request_identity(user_id=UUID(connection.headers[USER_HEADER]))
 
 
 @pytest.fixture
@@ -136,7 +123,7 @@ def _wait_until_served(socket) -> None:
 
 
 def test_an_unsubscribed_owned_threads_summary_change_reaches_only_its_owner(pool, all_events, client):
-    alice, bob = _owner(pool, "alice-thread"), _owner(pool, "bob-thread")
+    alice, bob = thread_owner(pool, "alice-thread"), thread_owner(pool, "bob-thread")
 
     with _connect(client, alice) as alice_socket, _connect(client, bob) as bob_socket:
         _wait_until_served(alice_socket)
@@ -152,7 +139,7 @@ def test_an_unsubscribed_owned_threads_summary_change_reaches_only_its_owner(poo
 
 
 def test_a_changed_thread_is_announced_to_every_socket_of_its_owner_only(pool, all_events, client):
-    alice, bob = _owner(pool, "alice-thread"), _owner(pool, "bob-thread")
+    alice, bob = thread_owner(pool, "alice-thread"), thread_owner(pool, "bob-thread")
 
     with _connect(client, alice) as first_tab, _connect(client, alice) as second_tab, _connect(client, bob) as bob_socket:
         for socket in (first_tab, second_tab, bob_socket):
@@ -186,7 +173,7 @@ DIALOG_ENDED: engine.Event = {
 
 @pytest.mark.parametrize("dialog_event", [DIALOG_REQUESTED, DIALOG_ENDED], ids=lambda event: event["type"])
 def test_a_dialog_event_announces_its_thread_to_the_owner(pool, all_events, client, dialog_event):
-    alice = _owner(pool, "alice-thread", "alice-other")
+    alice = thread_owner(pool, "alice-thread", "alice-other")
 
     with _connect(client, alice) as alice_socket:
         _wait_until_served(alice_socket)
@@ -199,16 +186,13 @@ def test_a_dialog_event_announces_its_thread_to_the_owner(pool, all_events, clie
 
 
 def test_a_list_read_on_the_watchs_reconnect_answers_the_state_after_the_drop(
-    pool, all_events, client, monkeypatch, tmp_path
+    pool, all_events, client, monkeypatch, genai_host_token
 ):
-    token_file = tmp_path / "genai-host.token"
-    token_file.write_text(TOKEN)
-    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(token_file))
     fake = FakeEngine({"getSession": SESSION, "pendingDialogs": []})
     monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(fake.handle))
     monkeypatch.setattr(engine, "DIRECTORY_RETRY_SECONDS", 0)
-    monkeypatch.setattr(thread_feed, "CHANGES_LISTEN_RETRY_SECONDS", 0)
-    alice = _owner(pool, THREAD_ID)
+    monkeypatch.setattr(sync, "RETRY_SECONDS", 0)
+    alice = thread_owner(pool, THREAD_ID)
 
     list_threads = engine.list_threads
 
@@ -244,7 +228,7 @@ def test_a_list_read_on_the_watchs_reconnect_answers_the_state_after_the_drop(
 
 
 def test_an_unresumable_stream_announces_each_owners_threads_once(pool, all_events, client):
-    alice, bob = _owner(pool, "alice-old", "alice-new"), _owner(pool, "bob-thread")
+    alice, bob = thread_owner(pool, "alice-old", "alice-new"), thread_owner(pool, "bob-thread")
 
     with _connect(client, alice) as alice_socket, _connect(client, bob) as bob_socket:
         _wait_until_served(alice_socket)

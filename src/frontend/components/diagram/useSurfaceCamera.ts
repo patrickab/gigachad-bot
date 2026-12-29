@@ -2,7 +2,7 @@
 // New nodes alone never move it once the first view has settled.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FocusEvent, type KeyboardEvent, type RefObject } from "react"
 import type { Edge, Node, ReactFlowInstance, Viewport } from "@xyflow/react"
-import { FALLBACK_SIZE } from "@/components/diagram/nestedNodes"
+import { absolutePositions, FALLBACK_SIZE } from "@/components/diagram/nestedNodes"
 import { useElementSize } from "@/hooks/useElementSize"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
@@ -11,6 +11,7 @@ import { useWheelGestures } from "@/hooks/useWheelGestures"
 import type { Point, Rect } from "@/lib/domain/edgeRouting"
 import type { ViewportSize } from "@/lib/domain/viewport"
 import { CAMERA_REVEAL_EVENT } from "@/lib/findInPage"
+import { prefersReducedMotion } from "@/lib/utils"
 
 /** The zoom range at a host scale of 1. */
 export const MIN_ZOOM = 0.1
@@ -31,16 +32,10 @@ export type DiagramFraming = "fit" | "readable-start"
 
 /** The cards' boxes in absolute flow coordinates, by id. */
 function cardRects(nodes: readonly Node[]): Map<string, Rect> {
-  const byId = new Map(nodes.map((node) => [node.id, node]))
-  const absolute = (node: Node): Point => {
-    const parent = node.parentId ? byId.get(node.parentId) : undefined
-    if (!parent) return node.position
-    const origin = absolute(parent)
-    return { x: origin.x + node.position.x, y: origin.y + node.position.y }
-  }
+  const positionOf = absolutePositions(nodes)
   const pixels = (length: unknown) => typeof length === "number" ? length : undefined
   return new Map(nodes.map((node) => [node.id, {
-    ...absolute(node),
+    ...positionOf(node),
     width: pixels(node.style?.width) ?? node.measured?.width ?? FALLBACK_SIZE.width,
     height: pixels(node.style?.height) ?? node.measured?.height ?? FALLBACK_SIZE.height,
   }]))
@@ -80,7 +75,7 @@ function revealedOffset(offset: number, start: number, length: number, boxLength
   return Math.max(lowest, Math.min(highest, offset))
 }
 
-const glideMs = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ? 0 : GLIDE_MS
+const glideMs = () => prefersReducedMotion() ? 0 : GLIDE_MS
 
 /**
  * Frames the graph once its box has a size and there is a card, then moves only as asked.
@@ -202,7 +197,7 @@ export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({
 
   const afterResize = useCallback((moveCamera: () => void) => {
     const box = boxRef.current
-    if (!box || typeof ResizeObserver === "undefined") return () => {}
+    if (!box) return () => {}
     // A new observer reports once after the next layout, and after the older ones: those that size the box and carry the view over
     const observer = new ResizeObserver(() => {
       observer.disconnect()

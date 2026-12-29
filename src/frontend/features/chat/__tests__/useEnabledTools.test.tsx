@@ -1,6 +1,6 @@
 import { act, render, renderHook, waitFor } from "@testing-library/react"
 import { useLayoutEffect, useState, type ReactNode } from "react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { useEnabledTools, useSeedEnabledTools } from "@/features/chat/useEnabledTools"
@@ -19,17 +19,10 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
 }))
 
 beforeEach(() => {
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) } })
   offered = KNOWN_TOOLS
-  resetResources()
   chatToolsResource.set(KNOWN_TOOLS)
   // Settings cached in the browser count as loaded, so tabs take their tools
-  stored.set("user-settings", "{}")
-})
-
-afterEach(() => {
-  vi.unstubAllGlobals()
+  localStorage.setItem("user-settings", "{}")
 })
 
 /** A tab holding its chat's config, as the tab manager does. */

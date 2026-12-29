@@ -4,41 +4,37 @@
 
 import { useState, type FormEvent, type ReactNode } from "react"
 import { Code2, Pencil, Server } from "lucide-react"
+import { PRIMARY_BUTTON_CLASS, SMALL_FIELD_CLASS, SMALL_ICON_BUTTON_CLASS } from "@/components/ui/controlClasses"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { Switch } from "@/components/ui/Switch"
+import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { platform } from "@/lib/platform"
-import { cn, describeError } from "@/lib/utils"
+import { cn } from "@/lib/utils"
 
 const ADDRESS_EXAMPLE = "https://host.tailnet.ts.net"
-const INPUT_CLASS = "w-full rounded-md border border-divider bg-surface px-2 py-1 text-xs text-ink placeholder:text-ink-faint outline-none focus:border-divider-strong"
-const BUTTON_CLASS = "button-primary rounded-full px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-offset-2 disabled:opacity-40"
 
 export function ServerAddressForm({ initialAddress, autoFocus }: { initialAddress: string; autoFocus?: boolean }) {
   const [address, setAddress] = useState(initialAddress)
-  const [error, setError] = useState<string | null>(null)
+  const { run: connect, pending: isConnecting, error, setError } = useAsyncAction(() => platform.setServerOrigin(address), "Could not change the server address")
 
-  const submit = async (event: FormEvent) => {
+  const submit = (event: FormEvent) => {
     event.preventDefault()
-    try {
-      await platform.setServerOrigin(address)
-    } catch (refusal) {
-      setError(describeError(refusal))
-    }
+    if (!isConnecting) void connect()
   }
 
   return (
-    <form onSubmit={(event) => void submit(event)} className="flex flex-col gap-2">
+    <form onSubmit={submit} className="flex flex-col gap-2">
       <div className="flex items-center gap-2">
         <input
           aria-label="Server address"
           value={address}
-          onChange={(event) => { setAddress(event.target.value); setError(null) }}
+          onChange={(event) => { setAddress(event.target.value); setError("") }}
           placeholder={ADDRESS_EXAMPLE}
           spellCheck={false}
           autoFocus={autoFocus}
-          className={INPUT_CLASS}
+          className={SMALL_FIELD_CLASS}
         />
-        <button type="submit" disabled={!address.trim()} className={BUTTON_CLASS}>Connect</button>
+        <button type="submit" disabled={isConnecting || !address.trim()} className={cn(PRIMARY_BUTTON_CLASS, "py-1")}>Connect</button>
       </div>
       <ErrorText>{error}</ErrorText>
     </form>
@@ -82,7 +78,7 @@ export function ServerAddressSetting({ rowClassName, labelClassName }: { rowClas
           <Server className="h-3.5 w-3.5 shrink-0" />
           <span className="truncate">{serverOrigin}</span>
         </div>
-        <button aria-label="Change server address" onClick={() => setIsEditing((editing) => !editing)} className="p-0.5 rounded hover:bg-hover text-ink-faint hover:text-ink transition-colors">
+        <button aria-label="Change server address" onClick={() => setIsEditing((editing) => !editing)} className={SMALL_ICON_BUTTON_CLASS}>
           <Pencil className="h-3 w-3" />
         </button>
       </div>
@@ -92,18 +88,9 @@ export function ServerAddressSetting({ rowClassName, labelClassName }: { rowClas
 }
 
 export function DesktopModeSetting({ rowClassName, labelClassName }: { rowClassName: string; labelClassName: string }) {
-  const [error, setError] = useState<string | null>(null)
   const isDevMode = platform.mode() === "dev"
   const hasServerOrigin = platform.serverOrigin() !== null
-
-  const toggle = async () => {
-    setError(null)
-    try {
-      await platform.setMode(isDevMode ? "prod" : "dev")
-    } catch (refusal) {
-      setError(describeError(refusal))
-    }
-  }
+  const { run: toggle, pending: isSwitching, error } = useAsyncAction(() => platform.setMode(isDevMode ? "prod" : "dev"), "Could not switch dev mode")
 
   return (
     <div>
@@ -112,7 +99,7 @@ export function DesktopModeSetting({ rowClassName, labelClassName }: { rowClassN
           <Code2 className="h-3.5 w-3.5" />
           Dev mode
         </div>
-        <Switch label="Dev mode" checked={isDevMode} disabled={!isDevMode && !hasServerOrigin} onToggle={() => void toggle()} />
+        <Switch label="Dev mode" checked={isDevMode} disabled={isSwitching || (!isDevMode && !hasServerOrigin)} onToggle={() => void toggle()} />
       </div>
       <ErrorText>{error}</ErrorText>
     </div>

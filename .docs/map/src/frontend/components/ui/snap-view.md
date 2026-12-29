@@ -63,11 +63,11 @@
 | [`openViews`](snap-view/openViews.ts.md#interface-openViews) | constant | ×4 | ×6 | In stacking order, the last one on top. | `src/frontend/components/ui/snap-view/openViews.ts:48` |
 | [`useShownContent`](snap-view/content.ts.md#interface-useShownContent) | function | ×4 | ×4 | The `path` of `kind` last opened beside the tab in front or in a window, null without one. | `src/frontend/components/ui/snap-view/content.ts:19-22` |
 | [`OpenView`](snap-view/openViews.ts.md#interface-OpenView) | interface | ×3 | ×5 |  | `src/frontend/components/ui/snap-view/openViews.ts:17-31` |
-| [`SnapViewKind`](snap-view/defineSnapView.ts.md#interface-SnapViewKind) | interface | ×3 | ×3 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:8-26` |
 | [`snapViewKind`](snap-view/defineSnapView.ts.md#interface-snapViewKind) | function | ×3 | ×4 | The definition of an open view, undefined for one stored by a version that had another kind. | `src/frontend/components/ui/snap-view/defineSnapView.ts:49-51` |
 | [`useDetachDrag`](snap-view/detachDrag.ts.md#interface-useDetachDrag) | function | ×3 | ×4 | The press handler of a handle that takes a view out of its place. Once it popped free, `onDetach` opens its window at… | `src/frontend/components/ui/snap-view/detachDrag.ts:76-121` |
 | [`SnapRect`](snap-view/openViews.ts.md#interface-SnapRect) | interface | ×2 | ×3 |  | `src/frontend/components/ui/snap-view/openViews.ts:7` |
 | [`SnapSlot`](snap-view/SnapContent.tsx.md#interface-SnapSlot) | function | ×2 | ×2 | Where the content of view `id` shows. Of several, the one `isFront` or else the one mounted last holds it; when that… | `src/frontend/components/ui/snap-view/SnapContent.tsx:51-68` |
+| [`SnapViewKind`](snap-view/defineSnapView.ts.md#interface-SnapViewKind) | interface | ×2 | ×2 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:8-26` |
 | [`floatViewsOfTab`](snap-view/openViews.ts.md#interface-floatViewsOfTab) | function | ×2 | ×2 | For a tab that goes without the user closing it: the views docked in it become windows, its own one goes with it. | `src/frontend/components/ui/snap-view/openViews.ts:195-198` |
 | [`frontTab`](snap-view/content.ts.md#interface-frontTab) | constant | ×2 | ×2 | Id of the tab in front, null before there is one; set by the app. | `src/frontend/components/ui/snap-view/content.ts:11` |
 | [`openSidebarTool`](snap-view/sidebarTools.ts.md#interface-openSidebarTool) | function | ×2 | ×2 | Show the tool at `path`: in its window when it has one, else in the sidebar, which it opens. | `src/frontend/components/ui/snap-view/sidebarTools.ts:72-80` |
@@ -82,7 +82,6 @@
 | [`PUT_AWAY`](snap-view/openViews.ts.md#interface-PUT_AWAY) | constant | ×1 | ×1 | `dockedIn` of a closed view that its tab renders: it shows nowhere but keeps e.g. unsaved text. | `src/frontend/components/ui/snap-view/openViews.ts:36` |
 | [`SIDEBAR_DOCK`](snap-view/openViews.ts.md#interface-SIDEBAR_DOCK) | constant | ×1 | ×1 | `dockedIn` of the view in the left sidebar. | `src/frontend/components/ui/snap-view/openViews.ts:34` |
 | [`SidebarHead`](snap-view/SidebarView.tsx.md#interface-SidebarHead) | function | ×1 | ×1 | The sidebar's top row. Dragging it takes a docked tool out. | `src/frontend/components/ui/snap-view/SidebarView.tsx:21-42` |
-| [`SidebarTool`](snap-view/defineSnapView.ts.md#interface-SidebarTool) | interface | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:28-32` |
 | [`SidebarView`](snap-view/SidebarView.tsx.md#interface-SidebarView) | function | ×1 | ×1 | `view` filling the left sidebar, one that is no tool under a bar of its own with a button for `onCollapse`. | `src/frontend/components/ui/snap-view/SidebarView.tsx:45-59` |
 | [`SnapContentLayer`](snap-view/SnapContent.tsx.md#interface-SnapContentLayer) | function | ×1 | ×1 | The content of every open view. Render it once, inside the providers the views need. | `src/frontend/components/ui/snap-view/SnapContent.tsx:158-167` |
 | [`SnapControls`](snap-view/SnapContent.tsx.md#interface-SnapControls) | function | ×1 | ×1 | Where a frame's bar shows the controls of view `id`. | `src/frontend/components/ui/snap-view/SnapContent.tsx:126-138` |
@@ -183,12 +182,6 @@ The `path` of `kind` last opened beside the tab in front or in a window, null wi
 export interface OpenView extends SnapParams
 ```
 
-**`SnapViewKind`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:8-26` · interface · ×3 files · ×3 uses
-
-```ts
-export interface SnapViewKind
-```
-
 **`snapViewKind`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:49-51` · function · ×3 files · ×4 uses
 
 ```ts
@@ -221,6 +214,12 @@ export function SnapSlot({ id, isFront = false, className }: { id: string; isFro
 ```
 
 Where the content of view `id` shows. Of several, the one `isFront` or else the one mounted last holds it; when that one goes, the next takes over.
+
+**`SnapViewKind`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:8-26` · interface · ×2 files · ×2 uses
+
+```ts
+export interface SnapViewKind
+```
 
 **`floatViewsOfTab`** · `src/frontend/components/ui/snap-view/openViews.ts:195-198` · function · ×2 files · ×2 uses
 
@@ -330,12 +329,6 @@ export function SidebarHead({ hasTools, onCollapse }: { hasTools: boolean; onCol
 ```
 
 The sidebar's top row. Dragging it takes a docked tool out.
-
-**`SidebarTool`** · `src/frontend/components/ui/snap-view/defineSnapView.ts:28-32` · interface · ×1 files · ×1 uses
-
-```ts
-export interface SidebarTool
-```
 
 **`SidebarView`** · `src/frontend/components/ui/snap-view/SidebarView.tsx:45-59` · function · ×1 files · ×1 uses
 

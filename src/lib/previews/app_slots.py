@@ -31,6 +31,7 @@ from lib.foundation.machine_settings import (
     is_machine_scarce,
     machine_settings,
 )
+from lib.foundation.process_owner import process_stat
 from lib.previews.preview_runtime import (
     DIRECT_OPENER,
     AppConfig,
@@ -46,6 +47,7 @@ from lib.previews.preview_runtime import (
     drop_database,
     ended_error,
     ended_process,
+    fill_argv,
     fill_placeholders,
     new_state,
     own_groups,
@@ -53,7 +55,6 @@ from lib.previews.preview_runtime import (
     preview_directory,
     preview_processes,
     process_environment,
-    process_stat,
     read_log_tail,
     read_preview_config,
     responds,
@@ -64,6 +65,7 @@ from lib.previews.preview_runtime import (
     state_root,
     still_runs,
     wait_until_gone,
+    with_replaced_argv,
     write_state,
 )
 
@@ -463,7 +465,7 @@ def _start_missing(state: SlotState, config: PreviewConfig) -> list[str]:
     for process in preview_processes(config, with_review_gate=True):
         if process.name in running:
             continue
-        argv = [fill_placeholders(argument, values) for argument in process.argv]
+        argv = fill_argv(process.argv, values)
         log = preview_directory(state.task_id) / f"{process.name}.log"
         try:
             state.processes.append(spawn_process(
@@ -594,7 +596,7 @@ def _build(state: SlotState, commit: str, config: PreviewConfig) -> None:
 
 
 def _run(commands: list[list[str]], state: SlotState, config: PreviewConfig, values: dict[str, str]) -> None:
-    filled = [[fill_placeholders(argument, values) for argument in argv] for argv in commands]
+    filled = [fill_argv(argv, values) for argv in commands]
     run_setup(filled, _checkout(state), process_environment(config, values), preview_directory(state.task_id) / "setup.log")
 
 
@@ -707,14 +709,14 @@ def _app_config(worktree: Path, app: str) -> PreviewConfig:
     if definition is None:
         raise PreviewError(f"There is no app {app!r}; defined are: {', '.join(config.apps) or 'none'}")
 
-    def as_slot(process: PreviewProcess) -> PreviewProcess:
-        argv = definition.argv.get(process.name)
-        return process if argv is None else process.model_copy(update={"argv": argv})
-
     left_out = [process.name for process in config.processes if process.name not in definition.processes]
     return config.model_copy(update={
-        "processes": [as_slot(process) for process in config.processes if process.name in definition.processes],
-        "review_gate": config.review_gate and as_slot(config.review_gate),
+        "processes": [
+            with_replaced_argv(process, definition.argv)
+            for process in config.processes
+            if process.name in definition.processes
+        ],
+        "review_gate": config.review_gate and with_replaced_argv(config.review_gate, definition.argv),
         "extra_ports": config.extra_ports + left_out,
     })
 
@@ -732,7 +734,7 @@ def _launches(state: SlotState, config: PreviewConfig) -> dict[str, str]:
     environment = {name: fill_placeholders(value, values) for name, value in config.env.items()}
 
     def launch_hash(process: PreviewProcess) -> str:
-        argv = [fill_placeholders(argument, values) for argument in process.argv]
+        argv = fill_argv(process.argv, values)
         return hashlib.sha1(json.dumps([argv, environment]).encode()).hexdigest()
 
     return {process.name: launch_hash(process) for process in processes}
@@ -799,7 +801,7 @@ def _is_held(state: SlotState) -> bool:
 
 def _start_ticks(pid: int | None) -> int | None:
     stat = process_stat(pid) if pid is not None else None
-    return None if stat is None or stat[0] == "Z" else stat[2]
+    return None if stat is None or stat.state == "Z" else stat.start_ticks
 
 
 def _idle_seconds(state: SlotState) -> int:

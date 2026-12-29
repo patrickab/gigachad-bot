@@ -7,7 +7,7 @@ import { useQuietResource } from "@/hooks/useResource"
 import { useStore } from "@/hooks/useStore"
 import { piCatalogResource } from "@/lib/client"
 import { gatewayModelId } from "@/lib/models"
-import { cn, compactTokens, contextTone } from "@/lib/utils"
+import { cn, formatCount, contextTone } from "@/lib/utils"
 
 /** Reads like `12.3k | 1%`, tokens only when the context window is unknown; hidden before the first turn. */
 export function ChatContextUsage({ chat, model }: { chat: ChatStore; model: string }) {
@@ -18,9 +18,9 @@ export function ChatContextUsage({ chat, model }: { chat: ChatStore; model: stri
   const gatewayId = gatewayModelId(model)
   const contextWindow = catalog?.providers.flatMap((provider) => provider.models).find((entry) => entry.id === gatewayId)?.context_window
   const percent = contextWindow ? (usage.total_tokens / contextWindow) * 100 : undefined
-  const tokensText = compactTokens(usage.total_tokens)
+  const tokensText = formatCount(usage.total_tokens)
   const percentText = percent === undefined ? null : `${Math.round(percent)}%`
-  const label = `Context ${tokensText} tokens${percentText ? `, ${percentText}` : ""}${contextWindow ? ` of ${compactTokens(contextWindow)}` : ""}`
+  const label = `Context ${tokensText} tokens${percentText ? `, ${percentText}` : ""}${contextWindow ? ` of ${formatCount(contextWindow)}` : ""}`
   // The tokens give way to the share where the bar is short of room
   return (
     <span aria-label={label} className={cn("inline-flex shrink-0 items-center whitespace-nowrap px-3 text-xs tabular-nums text-ink-muted", contextTone(usage.total_tokens))}>

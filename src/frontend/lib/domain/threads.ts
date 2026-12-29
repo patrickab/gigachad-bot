@@ -16,8 +16,6 @@ type WireMember<Engine> =
   : Engine extends ReadonlySet<infer Member> ? Wire<Member>[]
   : { [Key in keyof Engine]: Wire<Engine[Key]> }
 
-export type HarnessId = string
-export type ModelId = string
 export type ThreadId = string
 export type TurnId = string
 export type CheckpointId = string
@@ -56,7 +54,7 @@ export type PendingMessage = Schemas["PendingMessage"]
 export type ContextBreakdown = Schemas["ContextBreakdown"]
 
 /** A status line a tool server set on a thread. */
-export type ToolStatusLine = Schemas["StatusLineView"]
+export type ToolStatusLine = Schemas["StatusLine"]
 
 /** A tool server's notice; `id` is unique per notice. */
 export interface ToolNotice {
@@ -176,8 +174,6 @@ export type ThreadContextFold = {
   toItemId: string
   summary: string
   freedTokens: number | null
-  /** True when `freedTokens` was converted from characters, not counted by the harness. */
-  freedTokensEstimated?: boolean
   title?: string
   /** Decisions and user constraints kept verbatim, oldest first. */
   ledger?: string[]
@@ -195,13 +191,11 @@ export type ThreadItem = ItemBase & (
    * `nestedCalls`: the calls the tool made, of all depths, each followed by the calls it made; absent when it made none.
    */
   | { kind: "toolCall"; callId: string; toolName: string; args: Json; result?: ToolResult; liveOutput?: string; startedAt?: string; nestedCalls?: NestedToolCall[] }
-  /** `status` is null until a summary of the child thread is known. */
-  | { kind: "subagent"; childThreadId?: string; label: string; status: ThreadStatus | null }
   | { kind: "notice"; level: NoticeLevel; text: string }
   /** The harness folded the items `fromItemId` to `toItemId` (inclusive) into `summary`. */
   | ({ kind: "contextFolded" } & ThreadContextFold)
   /** The harness pruned the outputs of the tool calls `callIds` from its context. */
-  | { kind: "contextPruned"; callIds: string[]; summary: string; freedTokens: number | null; freedTokensEstimated?: boolean }
+  | { kind: "contextPruned"; callIds: string[]; summary: string; freedTokens: number | null }
   /** Context given to the agent by someone other than the user; `processExit`: the ended process's output part paired with it. */
   | ({ kind: "contextInjected"; processExit?: ProcessExit } & Omit<InjectedContext, "react">)
   /** A harness-specific item passed through, e.g. Pi's `custom/<customType>` extension messages. */
@@ -216,7 +210,7 @@ export function threadTurnKey(firstItem: ThreadItem): string {
 }
 
 /** Tool output for people, which the agent never reads; `at` is an ISO time. */
-export type UiPart = Omit<Schemas["UiPartView"], "content"> & { content: Json }
+export type UiPart = Omit<Schemas["UiPart"], "content"> & { content: Json }
 
 /** What a backend older than this page leaves out of a thread's summary. */
 type FieldsUnknownToOlderBackends = "agent" | "harnessSessionId" | "isSupervisor"
@@ -294,7 +288,7 @@ export type ThreadServerFrame =
   | { type: "decided_changed" }
 
 /** A secret an agent asked for, open until the user answers or declines it. */
-export type OpenSecretRequest = Schemas["SecretRequestView"]
+export type OpenSecretRequest = Schemas["SecretRequest"]
 
 const DEFAULT_THINKING = "medium"
 

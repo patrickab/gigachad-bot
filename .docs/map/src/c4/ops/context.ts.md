@@ -27,9 +27,9 @@ Facts:
 
 - [`src/c4/ast.ts`](../ast.ts.md)
 - [`src/c4/fqn.ts`](../fqn.ts.md)
-- [`src/c4/layout.ts`](../layout.ts.md)
 - [`src/c4/ops/operation.ts`](operation.ts.md)
 - [`src/c4/ops/text.ts`](text.ts.md)
+- [`src/c4/wire.ts`](../wire.ts.md)
 - [`src/c4/workspace.ts`](../workspace.ts.md)
 
 ## Imported by

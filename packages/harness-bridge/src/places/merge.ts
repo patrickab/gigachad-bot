@@ -5,11 +5,10 @@ import { isSameConnectorName } from "../connectors/connector";
 import type { AgentDefinition, BuiltinTool, HarnessId, Json, McpServer, ModelId, ThinkingLevel } from "../contract";
 import type { Role } from "../roles/role";
 import { expandHome } from "./expandHome";
-import type { ContextFileRef, PlaceLayer } from "./layer";
+import { workspaceEntry, workspacePathOf, type ContextFileRef, type PlaceLayer } from "./layer";
 import { PlaceError, type PlaceHide, type PlaceSource, type ProvenanceEntry, type ResolvedPlace } from "./types";
 import { isPlainObject } from "../values";
 
-const WORKSPACE_PREFIX = "workspace:";
 const HIDE_ALL = "*";
 const HIDE_LIST_KINDS = ["tools", "mcpServers", "skills", "contextFiles"] as const;
 
@@ -280,12 +279,12 @@ function groupServerTools(serverTools: ServerTool[]): { [server: string]: string
 /** `workspace` null: not known yet, so a workspace file is told by its relative path. */
 function contextFileIdentity(file: ContextFileRef, workspace: string | null): string {
   if (file.root === "role") return file.path;
-  return workspace === null ? `${WORKSPACE_PREFIX}${file.path}` : resolve(workspace, file.path);
+  return workspace === null ? workspaceEntry(file.path) : resolve(workspace, file.path);
 }
 
 function hiddenContextFileIdentity(entry: string, workspace: string | null): string {
-  const isWorkspaceEntry = entry.startsWith(WORKSPACE_PREFIX) && workspace !== null;
-  return isWorkspaceEntry ? resolve(workspace, entry.slice(WORKSPACE_PREFIX.length)) : entry;
+  const workspacePath = workspacePathOf(entry);
+  return workspacePath === null || workspace === null ? entry : resolve(workspace, workspacePath);
 }
 
 function mergeContextFiles(

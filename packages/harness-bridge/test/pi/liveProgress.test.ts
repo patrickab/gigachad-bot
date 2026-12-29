@@ -1,60 +1,44 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-
-import type { AgentDefinition, Engine, EngineEvent, HarnessId, ModelId, SessionId } from "harness-bridge";
+// Tests the live events of a running turn: its activity and the output of running tools.
+import { beforeAll, expect, test } from "bun:test";
+import type { EngineEvent, SessionId } from "harness-bridge";
 
 import liveProgress from "../../src/pi/service/liveProgress";
-import { isLiveEvent } from "../../src/conformance/subject";
-import { stopService } from "../../src/pi/client";
-import { FAKE_PI_MODEL, fakePiPrompt, reply, toolCall } from "../support/fakePi";
-import { connectQuietPi } from "../support/quietService";
+import { EMPTY_AGENT, eventsUntil, isLiveEvent } from "../../src/conformance/subject";
+import { fakePiPrompt, reply, toolCall } from "../support/fakePi";
+import { usePi } from "../support/quietService";
+import { createFakeSession, sendText } from "../support/piSessions";
 
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
-const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TURN_TIMEOUT_MS = 30_000;
 
-let root: string;
-let engine: Engine;
+const home = usePi();
 let session: SessionId;
 
 beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-live-progress-"));
-  const [agentDir, workspace] = [join(root, "agent"), join(root, "workspace")];
-  await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectQuietPi({ agentDir, stateDir: join(root, "state") });
-  session = (await engine.createSession({ agent: AGENT, harness: "pi-bare" as HarnessId, model: MODEL, workspace })).id;
+  session = await createFakeSession(home.engine, { agent: EMPTY_AGENT, workspace: home.workspace });
 });
 
-afterAll(async () => {
-  await engine.close();
-  await stopService(join(root, "state"));
-  await rm(root, { recursive: true, force: true });
-});
-
-async function eventsUntil(isLast: (event: EngineEvent) => boolean, from?: EngineEvent["cursor"]): Promise<EngineEvent[]> {
-  const seen: EngineEvent[] = [];
-  for await (const event of engine.events({ session }, from)) {
-    seen.push(event);
-    if (isLast(event)) return seen;
+async function sessionEventsUntil(isLast: (event: EngineEvent) => boolean, from?: EngineEvent["cursor"]): Promise<EngineEvent[]> {
+  const events = home.engine.events({ session }, from)[Symbol.asyncIterator]();
+  try {
+    return await eventsUntil(events, isLast);
+  } finally {
+    await events.return?.();
   }
-  throw new Error(`The events ended early: ${JSON.stringify(seen)}`);
 }
 
 test(
   "a turn shows what it does and a tool's output while it runs, then neither",
   async () => {
-    const watched = eventsUntil((event) => event.type === "activity" && event.activity === null);
+    const watched = sessionEventsUntil((event) => event.type === "activity" && event.activity === null);
     const call = toolCall({ name: "bash", input: { command: "make" }, output: "one\ntwo", partialOutputs: ["one", "one\ntwo"] });
-    const turn = await engine.send(session, { message: [{ type: "text", text: fakePiPrompt(call, reply("done")) }] });
+    const turn = await sendText(home.engine, session, fakePiPrompt(call, reply("done")));
 
     // A subscription made while the tool runs starts with the values standing.
-    await eventsUntil((event) => event.type === "tool.output" && event.output !== null);
-    const joined = await eventsUntil((event) => event.type === "tool.output");
+    await sessionEventsUntil((event) => event.type === "tool.output" && event.output !== null);
+    const joined = await sessionEventsUntil((event) => event.type === "tool.output");
     expect(joined.map((event) => event.type)).toEqual(["activity", "tool.output"]);
 
-    await engine.awaitTurn(turn);
+    await home.engine.awaitTurn(turn);
     const events = await watched;
     const kinds = events.flatMap((event) => (event.type === "activity" ? [event.activity?.kind ?? null] : []));
     expect(kinds).toEqual(["waiting", "calling", "tools", "waiting", "writing", null]);
@@ -64,7 +48,7 @@ test(
     const tools = events.find((event) => event.type === "activity" && event.activity?.kind === "tools");
     expect(tools).toMatchObject({ activity: { callIds: calls, startedAt: { [calls[0]!]: expect.any(String) } } });
 
-    const replayed = await eventsUntil((event) => event.type === "turn.ended", events[0]!.cursor);
+    const replayed = await sessionEventsUntil((event) => event.type === "turn.ended", events[0]!.cursor);
     expect(replayed.filter(isLiveEvent)).toEqual([]);
   },
   TURN_TIMEOUT_MS,

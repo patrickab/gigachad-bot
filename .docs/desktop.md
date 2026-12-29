@@ -121,8 +121,6 @@ From the repository root:
   the page's `localStorage`, whose origin differs between the modes
 - A missing or unreadable file, or a stored origin that is not an http(s) address, reads as prod with no address
 - Addresses are normalized to scheme, host and port; a path, query or fragment is dropped, other schemes are refused
-- Migration: an address an older build kept in the bundled page's `localStorage` (`server-origin`) is handed to
-  `desktop_settings_set` once by the frontend, and the key dropped
 - Zoom stays in the page's `localStorage`, so each mode (each origin) keeps its own level
 
 **How to switch**
@@ -134,7 +132,6 @@ From the repository root:
 - The settings are stored, then the process restarts: the window closes and reopens after about a second
 - A refused change (bad address, dev without an address) stores nothing and shows its reason in the form
 - Under `cargo tauri dev` the relaunched process is detached from the CLI: stopping the CLI no longer stops the app
-- First start after the migration: the address prompt shows briefly until the migration's restart
 
 ### The dev page's grant
 

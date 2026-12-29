@@ -1,10 +1,9 @@
 // Geometry of the phone's read-only architecture diagram: the camera that fits a view, and where connections run.
 import type { ArchitectureViewNode } from "@/lib/domain/architecture"
 import { bendPoint, centre as centreOf, type Point, type Rect as Box } from "@/lib/domain/edgeRouting"
+import type { OffsetCamera } from "@/lib/domain/viewport"
 
 export type { Point }
-/** Diagram px to screen px: `screen = diagram * scale + (x, y)`. */
-export interface Camera { x: number; y: number; scale: number }
 
 export const MIN_SCALE = 0.1
 export const MAX_SCALE = 3
@@ -14,7 +13,7 @@ const FIT_MAX_SCALE = 1
 export const clampScale = (scale: number) => Math.min(MAX_SCALE, Math.max(MIN_SCALE, scale))
 
 /** The camera showing every node within `width` x `height`, never enlarged past 100%. */
-export function fitCamera(nodes: readonly ArchitectureViewNode[], width: number, height: number): Camera {
+export function fitCamera(nodes: readonly ArchitectureViewNode[], width: number, height: number): OffsetCamera {
   if (nodes.length === 0) return { x: 0, y: 0, scale: FIT_MAX_SCALE }
   const left = Math.min(...nodes.map((node) => node.x))
   const top = Math.min(...nodes.map((node) => node.y))

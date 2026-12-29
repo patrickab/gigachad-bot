@@ -1,3 +1,4 @@
+// The phone's new-session screen: what starts an agent, a chat or a factory task, and what keeps the typed text.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { Harness } from "@/lib/domain/threads"
@@ -56,12 +57,6 @@ async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })
 }
 
-const stored = new Map<string, string>()
-vi.stubGlobal("localStorage", {
-  getItem: (key: string) => stored.get(key) ?? null,
-  setItem: (key: string, value: string) => { stored.set(key, value) },
-  removeItem: (key: string) => { stored.delete(key) },
-})
 vi.stubGlobal("fetch", vi.fn(fakeFetch))
 
 const field = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Message" })
@@ -89,7 +84,6 @@ describe("NewSession", () => {
   beforeEach(async () => {
     // Attached files outlive the screen
     updateDraft("new", { text: "", files: [], outgoing: null, error: null })
-    stored.clear()
     vi.clearAllMocks()
     fetchHosts.mockResolvedValue([HERE])
     catalog.isRead = true
@@ -249,7 +243,7 @@ describe("NewSession", () => {
     type("chore: tidy up")
     press("Send")
     await waitFor(() => expect(backend.startTask).toHaveBeenCalledTimes(1))
-    expect([...stored.values()]).toContain("chore: tidy up")
+    expect(localStorage.getItem("mobile-draft:new")).toBe("chore: tidy up")
     expect(router.replace).not.toHaveBeenCalled()
     await act(async () => starting.reject(new Error("connection lost")))
     await screen.findByText(/connection lost/)
@@ -316,7 +310,7 @@ describe("NewSession", () => {
   })
 
   it("opens a hand-over in the project of that name, and asks for one where this host lacks it", async () => {
-    stored.set("mobile-new-folder", "/w/other")
+    localStorage.setItem("mobile-new-folder", "/w/other")
     window.history.replaceState(null, "", "/m/new?kind=agent#handoff=1&repo=repo&text=from+afar")
     const view = render(<NewSession kind="agent" repo={null} text="" />)
     await screen.findByRole("button", { name: "Project: repo" })

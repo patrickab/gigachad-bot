@@ -15,24 +15,22 @@ export interface SyncResult {
 }
 
 export interface SyncOptions {
-  /** What may be written and removed under `dir`, default everything: `map/` is a folder, `module-map.md` a file. */
-  owned?: readonly string[];
+  /** What may be written and removed under `dir`: `map/` is a folder, `module-map.md` a file. */
+  owned: readonly string[];
 }
 
-/** Owned paths relative to `dir`, POSIX; the folder "" is `dir` itself. */
+/** Owned paths relative to `dir`, POSIX. */
 interface Ownership {
   files: readonly string[];
   folders: readonly string[];
 }
 
-const EVERYTHING: Ownership = { files: [], folders: [""] };
-
 /**
  * `pages` maps a path relative to the absolute `dir` (POSIX) to the file's whole text. An invalid path is refused
  * before anything changes; after another failure a rerun completes the sync.
  */
-export async function syncPages(dir: string, pages: ReadonlyMap<string, string>, options: SyncOptions = {}): Promise<SyncResult> {
-  const ownership = options.owned === undefined ? EVERYTHING : parseOwned(options.owned);
+export async function syncPages(dir: string, pages: ReadonlyMap<string, string>, { owned }: SyncOptions): Promise<SyncResult> {
+  const ownership = parseOwned(owned);
   const pagePaths = [...pages.keys()].sort();
   const invalidPaths = pagePaths.filter((path) => !isRelativePath(path) || !isOwned(path, ownership));
   if (invalidPaths.length > 0) {
@@ -70,7 +68,7 @@ function isRelativePath(path: string): boolean {
 }
 
 function isOwned(path: string, ownership: Ownership): boolean {
-  const isUnderOwnedFolder = ownership.folders.some((folder) => folder === "" || path.startsWith(`${folder}/`));
+  const isUnderOwnedFolder = ownership.folders.some((folder) => path.startsWith(`${folder}/`));
   return ownership.files.includes(path) || isUnderOwnedFolder;
 }
 
@@ -102,15 +100,14 @@ async function filesUnder(dir: string, folder: string): Promise<string[]> {
     .map((entry) => relative(dir, join(entry.parentPath, entry.name)).split(sep).join("/"));
 }
 
-/** Remove every empty folder under `<dir>/<folder>`, deepest first, then the folder itself unless it is `dir`. */
+/** Remove every empty folder under `<dir>/<folder>`, deepest first, then the folder itself when it is empty. */
 async function removeEmptyFolders(dir: string, folder: string): Promise<void> {
   const root = join(dir, folder);
   const entries = await ifMissing(readdir(root, { recursive: true, withFileTypes: true }), null);
   if (entries === null) return;
   const subfolders = entries.filter((entry) => entry.isDirectory()).map((entry) => join(entry.parentPath, entry.name));
   const deepestFirst = subfolders.sort().reverse();
-  if (folder !== "") deepestFirst.push(root);
-  for (const candidate of deepestFirst) {
+  for (const candidate of [...deepestFirst, root]) {
     const isEmpty = (await readdir(candidate)).length === 0;
     if (isEmpty) await rmdir(candidate);
   }

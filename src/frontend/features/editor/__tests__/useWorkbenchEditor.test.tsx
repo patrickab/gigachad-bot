@@ -1,15 +1,19 @@
+// The editor's Neovim session over several files: renames, saves, outside changes and what waits for the session to start.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import type { NeovimDocument, NeovimStatus } from "@/features/editor/NeovimEditor"
 import type { NeovimCommand, NeovimEventHandlers } from "@/features/editor/neovimProtocol"
 import { announceFileMove, type ChangeEvent } from "@/lib/client"
+import { FakeSocket, latestSocket, stubFakeSocket } from "@/__tests__/fakeSocket"
 
 const api = vi.hoisted(() => ({
-  ApiError: class ApiError extends Error { status = 500 },
   loadFileViewerText: vi.fn<(path: string) => Promise<string>>(),
   writeRootFile: vi.fn<(path: string, text: string, base: string) => Promise<string | undefined>>(async () => undefined),
 }))
-vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/api", async () => ({
+  ...api,
+  ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
+}))
 const feed = vi.hoisted(() => ({ listener: null as ((event: ChangeEvent) => void) | null }))
 vi.mock("@/lib/client/streams/changes", () => ({
   syncCursorReady: () => Promise.resolve(),
@@ -27,18 +31,7 @@ vi.mock("@/hooks/useFollowFiles", () => ({
 }))
 
 vi.mock("@xterm/xterm/css/xterm.css", () => ({}))
-vi.mock("@xterm/xterm", () => ({
-  Terminal: class {
-    rows = 24
-    cols = 80
-    loadAddon() {}
-    onData() {}
-    onBinary() {}
-    onResize() {}
-    attachCustomKeyEventHandler() {}
-    dispose() {}
-  },
-}))
+vi.mock("@xterm/xterm", async () => ({ Terminal: (await import("./fakeXterm")).FakeTerminal }))
 vi.mock("@xterm/addon-fit", () => ({ FitAddon: class {} }))
 vi.mock("@xterm/addon-webgl", () => ({ WebglAddon: class {} }))
 
@@ -82,30 +75,10 @@ vi.mock("@/features/editor/NeovimEditor", async (importActual) => {
 
 import { useWorkbenchEditor } from "../useWorkbenchEditor"
 
-class FakeSocket {
-  static readonly CONNECTING = 0
-  static readonly OPEN = 1
-  static readonly CLOSED = 3
-  static instances: FakeSocket[] = []
-  readyState = FakeSocket.CONNECTING
-  frames: Record<string, unknown>[] = []
-  onopen: (() => void) | null = null
-
-  constructor() { FakeSocket.instances.push(this) }
-
-  send(data: string) { this.frames.push(JSON.parse(data)) }
-  close() { this.readyState = FakeSocket.CLOSED }
-
-  open() {
-    this.readyState = FakeSocket.OPEN
-    this.onopen?.()
-  }
-}
-
 /** The socket of the `count`th session, once it connects. */
 const socketOf = (count: number) => waitFor(() => {
   expect(FakeSocket.instances).toHaveLength(count)
-  return FakeSocket.instances[count - 1]
+  return latestSocket()
 })
 
 const MAIN = "/home/me/thesis/main.tex"
@@ -241,8 +214,7 @@ describe("useWorkbenchEditor", () => {
   describe("while the session is starting", () => {
     beforeEach(() => {
       editor.isReal = true
-      FakeSocket.instances = []
-      vi.stubGlobal("WebSocket", FakeSocket)
+      stubFakeSocket()
       vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(null)
     })
     afterEach(() => {
@@ -270,7 +242,7 @@ describe("useWorkbenchEditor", () => {
       act(() => socket.open())
       expect(socket.frames[0]).toMatchObject({ type: "open", path: MAIN, content: textOf(MAIN) })
       expect(socket.frames.slice(1)).toEqual([
-        { type: "open_file", path: MAIN, line: 3 },
+        { type: "open_file", path: MAIN, line: 3, column: 0 },
         { type: "open_file", path: CHAPTER },
         { type: "renamed", from: CHAPTER, path: RENAMED },
       ])
@@ -285,7 +257,7 @@ describe("useWorkbenchEditor", () => {
 
       const socket = await socketOf(1)
       act(() => socket.open())
-      expect(socket.frames.slice(1)).toEqual([{ type: "open_file", path: MAIN, line: 7 }])
+      expect(socket.frames.slice(1)).toEqual([{ type: "open_file", path: MAIN, line: 7, column: 0 }])
     })
 
     it("sends nothing that waited for a closed session to the next one", async () => {
@@ -296,7 +268,7 @@ describe("useWorkbenchEditor", () => {
 
       act(() => next.open())
       // The file in front, without the line asked for before
-      expect(next.frames.map(({ type, path }) => ({ type, path }))).toEqual([{ type: "open", path: MAIN }, { type: "open_file", path: CHAPTER }])
+      expect(next.frames).toMatchObject([{ type: "open", path: MAIN }, { type: "open_file", path: CHAPTER }])
       expect(closed.frames).toEqual([])
     })
   })

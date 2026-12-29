@@ -11,13 +11,16 @@ backend completion goes to the gateway under `gateway_model_id(selector)` (`lib/
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
 import httpx
 
 from lib.foundation.ttl_cache import TtlCache
-from lib.foundation.upstream import tls_context
+from lib.foundation.upstream import ContractModel, UpstreamContractError, tls_context, validate_answer
 from lib.model_access import genai_host
+
+log = logging.getLogger(__name__)
 
 # The provider prefix of a Pi model in stored selectors (a LiteLLM provider id until P7). Stored selectors carry it, so it
 # never changes.
@@ -55,13 +58,28 @@ class GatewayUnavailable(RuntimeError):
     """genai-host's gateway does not answer, has no token yet, or sent an unreadable model list."""
 
 
+class CompletionModel(ContractModel):
+    """The fields read of a `/v1/models` row, `CompletionModel` in `packages/completion-bridge/src/contract.ts`."""
+
+    id: str
+    owned_by: str
+    context_window: int
+    input: list[str]
+    thinking_levels: list[str]
+    """Holds `off` only when thinking can be off, empty when the model cannot reason."""
+
+
+class _ModelList(ContractModel):
+    data: list[CompletionModel]
+
+
 def provider_label(provider_id: str) -> str:
     known = _PROVIDER_LABELS.get(provider_id)
     return known if known else provider_id.replace("-", " ").replace("_", " ").title()
 
 
-def catalog_entries() -> list[dict[str, Any]]:
-    """The gateway's raw `/v1/models` rows, uncached. Raises `GatewayUnavailable`."""
+def served_models() -> list[CompletionModel]:
+    """The models the gateway serves, uncached. Raises `GatewayUnavailable`."""
     try:
         response = httpx.get(
             f"{genai_host.gateway_url()}/models",
@@ -70,39 +88,16 @@ def catalog_entries() -> list[dict[str, Any]]:
             verify=tls_context(),
         )
         response.raise_for_status()
-        payload = response.json()
-    except (genai_host.GenaiHostUnavailable, httpx.HTTPError, ValueError) as exc:
+        return validate_answer(_ModelList, response.content, label=genai_host.LABEL, path="/v1/models").data
+    except (genai_host.GenaiHostUnavailable, httpx.HTTPError, UpstreamContractError) as exc:
         raise GatewayUnavailable(f"no Pi gateway at {genai_host.gateway_url()} ({exc})") from exc
-    entries = payload.get("data") if isinstance(payload, dict) else None
-    if not isinstance(entries, list):
-        raise GatewayUnavailable(f"the Pi gateway at {genai_host.gateway_url()} sent no model list")
-    return [entry for entry in entries if isinstance(entry, dict)]
 
 
-def entry_thinking_levels(entry: dict[str, Any]) -> list[str]:
-    """Pi's thinking ladder of a `/v1/models` row: `off` only when thinking can be off, empty when the model cannot reason."""
-    levels = entry.get("thinking_levels")
-    return [level for level in levels if isinstance(level, str)] if isinstance(levels, list) else []
-
-
-def group_by_provider(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def group_by_provider(served: list[CompletionModel]) -> list[dict[str, Any]]:
     """Fold the flat gateway model list into its providers."""
     grouped: dict[str, list[dict[str, Any]]] = {}
-    for entry in entries:
-        model_id = str(entry.get("id") or "").strip().lstrip("/")
-        if not model_id:
-            continue
-        provider_id = str(entry.get("owned_by") or "").strip() or model_id.split("/")[0]
-        modalities = entry.get("input")
-        grouped.setdefault(provider_id, []).append(
-            {
-                "id": model_id,
-                "name": str(entry.get("name") or model_id),
-                "vision": isinstance(modalities, list) and "image" in modalities,
-                "context_window": entry.get("context_window"),
-                "thinking_levels": entry_thinking_levels(entry),
-            }
-        )
+    for model in served:
+        grouped.setdefault(model.owned_by, []).append({"id": model.id, "context_window": model.context_window})
     return [
         {"id": provider_id, "label": provider_label(provider_id), "models": sorted(models, key=lambda model: model["id"])}
         for provider_id, models in sorted(grouped.items())
@@ -125,21 +120,19 @@ def _read_catalog() -> dict[str, Any]:
         "gateway": genai_host.gateway_url(),
         "provider_id": LITELLM_ID,
         "providers": [],
-        "error": None,
     }
     if not result["installed"]:
-        result["error"] = "genai-host has not started on this machine yet"
         return result
     try:
-        result["providers"] = group_by_provider(catalog_entries())
+        result["providers"] = group_by_provider(served_models())
         result["online"] = True
     except GatewayUnavailable as exc:
-        result["error"] = str(exc)
+        log.warning("Pi's models are missing: %s", exc)
     return result
 
 
 def catalog(*, refresh: bool = False) -> dict[str, Any]:
-    """Pi's providers and their models, or why they are missing (`online: false` plus a reason, never a failure)."""
+    """Pi's providers and their models, `online: false` instead of a failure while they cannot be read."""
     return _catalog.get(_read_catalog, refresh=refresh)
 
 
@@ -156,7 +149,7 @@ def sees_images(model_id: str) -> bool:
 
 
 def _vision_models() -> set[str]:
-    return {model["id"] for provider in group_by_provider(catalog_entries()) for model in provider["models"] if model["vision"]}
+    return {model.id for model in served_models() if "image" in model.input}
 
 
 def reset_cache() -> None:
@@ -167,7 +160,7 @@ def reset_cache() -> None:
 
 def thinking_registry() -> dict[str, list[str]]:
     """`<provider>/<model>` -> its effort ladder, empty for non-reasoning models, uncached. Raises `GatewayUnavailable`."""
-    return {str(entry.get("id")): entry_thinking_levels(entry) for entry in catalog_entries() if entry.get("id")}
+    return {model.id: model.thinking_levels for model in served_models()}
 
 
 def served_ladders() -> dict[str, list[str]] | None:

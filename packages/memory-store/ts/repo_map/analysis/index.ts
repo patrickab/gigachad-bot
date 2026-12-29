@@ -6,13 +6,15 @@
 import { openExtractionCache } from "./cache.ts";
 import { unitFor } from "./languages/index.ts";
 import { extractAll, type ExtractionRequest } from "./pool.ts";
-import { resolveExtraction, supportOf } from "./resolve.ts";
+import { resolveExtraction } from "./resolve.ts";
 import type { AnalysisContext, AnalysisInput, FileAnalysis, LanguageSupport } from "./types.ts";
 
 export type * from "./types.ts";
 
 export function languageOf(path: string): LanguageSupport {
-  return supportOf(unitFor(path));
+  const unit = unitFor(path);
+  if (unit === null) return { language: null, grammar: false };
+  return { language: unit.id, grammar: true, codeFence: unit.codeFence };
 }
 
 export { configPathsFor } from "./resolve.ts";
@@ -34,5 +36,5 @@ export async function analyseFiles(inputs: readonly AnalysisInput[], context: An
 }
 
 function analysisWithoutGrammar(path: string): FileAnalysis {
-  return { path, support: supportOf(null), outcome: "no-grammar", imports: [], definitions: [], reExports: [], nameUses: [] };
+  return { path, outcome: "no-grammar", imports: [], definitions: [], reExports: [], nameUses: [] };
 }

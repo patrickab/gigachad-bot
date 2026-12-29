@@ -10,7 +10,7 @@ Consumes:
 
 Provides:
 - Proof that an injection is stored and announced exactly once as its own item, never as a user message or pending message
-- Proof that without `idleContext` an injection into an idle session that should not start a turn is refused and adds nothing
+- Proof that an injection into an idle session that should not start a turn adds its item and reaches the agent at its next turn, on a harness with `idleContext`
 - Proof that an injection overtaken by an interrupt starts no turn and reaches the agent once with the next turn
 - Proof that repeated and concurrent calls with one key add one item, and that such a call into a running turn answers only once the transcript holds it
 
@@ -18,6 +18,7 @@ Invariants:
 - Empty text, an empty summary, an empty key or a summary with a line break rejects `invalid_input` before anything is added
 
 Facts:
+- Without `idleContext`, the suite does not check how an idle injection that should start no turn is refused
 - An engine may announce the item only once the agent read it, so with a `busy` turn the test interrupts before waiting for the item
 - The overtaken-by-interrupt case is checked only with `idleContext`: keeping context without a turn is that capability
 - The idle item belongs to a turn id that never starts
@@ -39,11 +40,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerInjectedContextSuite`](#interface-registerInjectedContextSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/injectedContext.ts:36-335` |
+| [`registerInjectedContextSuite`](#interface-registerInjectedContextSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/injectedContext.ts:36-321` |
 
 <a id="interface-registerInjectedContextSuite"></a>
 
-**`registerInjectedContextSuite`** · `packages/harness-bridge/src/conformance/injectedContext.ts:36-335` · function · ×1 files · ×1 uses
+**`registerInjectedContextSuite`** · `packages/harness-bridge/src/conformance/injectedContext.ts:36-321` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerInjectedContextSuite(subject: ConformanceSubject): void

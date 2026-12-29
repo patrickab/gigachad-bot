@@ -4,22 +4,14 @@ import { fireEvent, render, screen, within } from "@testing-library/react"
 import type { Message } from "@/lib/domain/types"
 import { ChatContainer, type ChatRevealHit } from "../ChatContainer"
 
-vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 vi.mock("@/features/conversation/composer/ChatInput", () => ({ ChatInput: () => null }))
 
 let scrolledTo: Element[] = []
 beforeEach(() => {
   scrolledTo = []
-  // jsdom has no layout and no scrolling
-  Element.prototype.scrollIntoView = function (this: Element) { scrolledTo.push(this) }
-  Element.prototype.scrollTo = () => {}
-  Range.prototype.getBoundingClientRect = () => new DOMRect()
+  vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) { scrolledTo.push(this) })
 })
-afterEach(() => {
-  for (const [prototype, method] of [[Element.prototype, "scrollIntoView"], [Element.prototype, "scrollTo"], [Range.prototype, "getBoundingClientRect"]] as const) {
-    Reflect.deleteProperty(prototype, method)
-  }
-})
+afterEach(() => { vi.restoreAllMocks() })
 
 describe("reasoning in the chat column", () => {
   const answerOf = (reasoning: string, text: string) => `<thought>\n${reasoning}\n</thought>${text}`

@@ -64,7 +64,7 @@ export function PopoverSelector<T>({
   }, [onClose]))
   const { open, close, panelRef } = popover
   useEffect(() => {
-    if (open) panelRef.current?.querySelector("[data-selected]")?.scrollIntoView?.({ block: "nearest" })
+    if (open) panelRef.current?.querySelector("[data-selected]")?.scrollIntoView({ block: "nearest" })
   }, [open, panelRef])
 
   const active = categories.find((category) => category.key === manualCategory)

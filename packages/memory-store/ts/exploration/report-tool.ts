@@ -5,7 +5,7 @@
 import { posix } from "node:path";
 
 import { IMPACTS, type CodeFindings } from "agent-definitions/contracts";
-import { MemoryStoreError } from "../plugin-kit.ts";
+import { isRecord, MemoryStoreError } from "../plugin-kit.ts";
 
 /** Category name -> the one sentence that says what belongs to it. */
 export type FindingCategories = Readonly<Record<string, string>>;
@@ -44,8 +44,7 @@ export const EVIDENCE_FORMS = "{file, line} or {command, input and/or output}";
 
 /** `declared`, a repository's `categories_findings`, as categories; the error starts with `place`. */
 export function checkedCategories(declared: unknown, place: string): FindingCategories {
-  const isMap = typeof declared === "object" && declared !== null && !Array.isArray(declared);
-  const entries = isMap ? Object.entries(declared) : [];
+  const entries = isRecord(declared) ? Object.entries(declared) : [];
   const isNamedSentence = ([name, sentence]: [string, unknown]) => name.trim() !== "" && optionalText(sentence) !== undefined;
   const isCategoryMap = entries.length > 0 && entries.every(isNamedSentence);
   if (!isCategoryMap) throw invalid(`${place} must map at least one category name to one sentence`);
@@ -122,7 +121,7 @@ export function checkedReport(input: Record<string, unknown>, categories: Findin
 
 /** Leaves out a blank input or output and unknown keys; throws `invalid` for an entry in neither form. */
 export function checkedEvidence(entry: unknown): Evidence {
-  const fields = (typeof entry === "object" && entry !== null ? entry : {}) as Record<string, unknown>;
+  const fields = isRecord(entry) ? entry : {};
   const isFileEvidence = fields.file !== undefined && fields.command === undefined;
   const isCommandEvidence = fields.command !== undefined && fields.file === undefined;
   if (isFileEvidence) return checkedFileEvidence(fields);

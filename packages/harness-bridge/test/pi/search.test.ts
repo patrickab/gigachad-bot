@@ -1,116 +1,57 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { chmod, mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+// Search over the sessions on the fake Pi and over written session files: what matches, in which order and what fails.
+import { expect, test } from "bun:test";
+import { chmod, mkdir, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import type { AgentDefinition, Engine, HarnessId, Json, ModelId, SearchMatch, SessionId } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
+import type { SearchMatch, SessionId } from "harness-bridge";
 
-import { stopService } from "../../src/pi/client";
+import { EMPTY_AGENT } from "../../src/conformance/subject";
 import type { CatalogueEntry } from "../../src/pi/catalogue";
 import searchGroup from "../../src/pi/service/search";
 import type { GroupContext } from "../../src/pi/service/sessionMethods";
 import type { Sessions } from "../../src/pi/service/sessions";
 import type { SearchInput } from "../../src/pi/wire/operations";
-import { FAKE_PI_MODEL, fakePiNativeCommand, fakePiPrompt, streamedText } from "../support/fakePi";
-import { startQuietService } from "../support/quietService";
+import { fakePiPrompt, streamedText } from "../support/fakePi";
+import { createFakeSession, sendText } from "../support/piSessions";
+import { PiSessionWriter, textPart } from "../support/piSessionWriter";
+import { usePi } from "../support/quietService";
 
-const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TEST_TIMEOUT_MS = 30_000;
 const LARGE_TEXT_LENGTH = 1024 * 1024;
 
-let root: string;
-let agentDir: string;
-let stateDir: string;
-let engine: Engine;
-
-beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-search-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  await mkdir(join(agentDir, "sessions"), { recursive: true });
-  await startQuietService({ agentDir, stateDir });
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
-});
-
-afterAll(async () => {
-  await engine.close();
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
-});
+const home = usePi();
 
 function uniqueWord(): string {
   return `word${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
 }
 
 async function newWorkspace(): Promise<string> {
-  const workspace = join(root, `workspace-${crypto.randomUUID()}`);
+  const workspace = join(home.root, `workspace-${crypto.randomUUID()}`);
   await mkdir(workspace);
   return workspace;
 }
 
 async function sessionWithTurn(workspace: string, prompt: string): Promise<SessionId> {
-  const { id } = await engine.createSession({ agent: EMPTY_AGENT, harness: PI_BARE, model: MODEL, workspace });
-  const turn = await engine.send(id, { message: [{ type: "text", text: prompt }] });
-  expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+  const id = await createFakeSession(home.engine, { agent: EMPTY_AGENT, workspace });
+  const turn = await sendText(home.engine, id, prompt);
+  expect(await home.engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
   return id;
 }
 
 async function itemTypeOf(match: SearchMatch): Promise<string> {
-  const { items } = await engine.transcript(match.session);
+  const { items } = await home.engine.transcript(match.session);
   const item = items.find((candidate) => candidate.id === match.item);
   expect(item).toBeDefined();
   return item!.type;
 }
 
-type Fields = { [key: string]: Json };
+function terminalSession(workspace: string, startedAt = new Date()): PiSessionWriter {
+  return new PiSessionWriter({ workspace, startedAt });
+}
 
-class TerminalSessionFile {
-  readonly id = crypto.randomUUID() as SessionId;
-  private readonly lines: Fields[];
-  private leafId: string | null = null;
-  private entryCount = 0;
-
-  constructor(workspace: string, private readonly writtenAt = new Date()) {
-    this.lines = [{ type: "session", version: 3, id: this.id, timestamp: writtenAt.toISOString(), cwd: workspace }];
-  }
-
-  user(text: string): string {
-    return this.message({ role: "user", content: [{ type: "text", text }] });
-  }
-
-  assistant(text: string): string {
-    const usage = { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, totalTokens: 2, cost: { total: 0 } };
-    const fields = { content: [{ type: "text", text }], stopReason: "stop", usage, provider: "fake", model: "echo" };
-    return this.message({ role: "assistant", ...fields });
-  }
-
-  branchFrom(entryId: string): void {
-    this.leafId = entryId;
-  }
-
-  async write(): Promise<string> {
-    const folder = join(agentDir, "sessions", "--terminal--");
-    await mkdir(folder, { recursive: true });
-    const file = join(folder, `${this.id}.jsonl`);
-    await writeFile(file, this.content());
-    return file;
-  }
-
-  content(): string {
-    return this.lines.map((line) => `${JSON.stringify(line)}\n`).join("");
-  }
-
-  private message(message: Fields): string {
-    const id = (++this.entryCount).toString(16).padStart(8, "0");
-    const timestamp = this.writtenAt.getTime();
-    const entry = { message: { ...message, timestamp } };
-    this.lines.push({ type: "message", id, parentId: this.leafId, timestamp: new Date(timestamp).toISOString(), ...entry });
-    this.leafId = id;
-    return id;
-  }
+/** Writes the session into the sessions tree, as a Pi outside the service does. */
+function writeToTree(session: PiSessionWriter): Promise<string> {
+  return session.write(join(home.agentDir, "sessions", "--terminal--"));
 }
 
 test(
@@ -122,13 +63,13 @@ test(
     const prompt = fakePiPrompt(`Remember ${userWord} please.`, streamedText([assistantWordStart, assistantWordEnd], { pauseMs: 0 }));
     const session = await sessionWithTurn(workspace, prompt);
 
-    const [userMatch, ...otherUserMatches] = await engine.search(userWord.toUpperCase());
+    const [userMatch, ...otherUserMatches] = await home.engine.search(userWord.toUpperCase());
     expect(otherUserMatches).toEqual([]);
     expect(userMatch).toMatchObject({ session, snippet: expect.stringContaining(userWord) });
     expect(await itemTypeOf(userMatch!)).toBe("user");
 
     const assistantWord = `${assistantWordStart}${assistantWordEnd}`;
-    const [assistantMatch, ...otherAssistantMatches] = await engine.search(assistantWord, { workspace });
+    const [assistantMatch, ...otherAssistantMatches] = await home.engine.search(assistantWord, { workspace });
     expect(otherAssistantMatches).toEqual([]);
     expect(assistantMatch).toMatchObject({ session, snippet: expect.stringContaining(assistantWord) });
     expect(await itemTypeOf(assistantMatch!)).toBe("assistant");
@@ -139,20 +80,20 @@ test(
 test("a session file a terminal Pi wrote is found, a word only its abandoned branch holds is not", async () => {
   const workspace = await newWorkspace();
   const [keptWord, abandonedWord] = [uniqueWord(), uniqueWord()];
-  const file = new TerminalSessionFile(workspace);
+  const file = terminalSession(workspace);
   file.user("first question");
-  const firstReply = file.assistant("first answer");
+  const firstReply = file.assistant([textPart("first answer")]);
   file.user(`abandoned ${abandonedWord}`);
-  file.assistant(`also abandoned ${abandonedWord}`);
+  file.assistant([textPart(`also abandoned ${abandonedWord}`)]);
   file.branchFrom(firstReply);
   file.user("second question");
-  file.assistant(`kept ${keptWord}`);
-  await file.write();
+  file.assistant([textPart(`kept ${keptWord}`)]);
+  await writeToTree(file);
 
-  const matches = await engine.search(keptWord, { workspace });
-  expect(matches).toEqual([{ session: file.id, snippet: `kept ${keptWord}`, item: expect.any(String) }]);
+  const matches = await home.engine.search(keptWord, { workspace });
+  expect(matches).toEqual([{ session: file.sessionId, snippet: `kept ${keptWord}`, item: expect.any(String) }]);
   expect(await itemTypeOf(matches[0]!)).toBe("assistant");
-  expect(await engine.search(abandonedWord)).toEqual([]);
+  expect(await home.engine.search(abandonedWord)).toEqual([]);
 });
 
 test(
@@ -166,11 +107,11 @@ test(
     ];
     const sessionElsewhere = await sessionWithTurn(otherWorkspace, `elsewhere ${word}`);
 
-    const inWorkspace = await engine.search(word, { workspace });
+    const inWorkspace = await home.engine.search(word, { workspace });
     expect(inWorkspace.map((match) => match.session).sort()).toEqual([...sessionsInWorkspace].sort());
-    expect((await engine.search(word)).map((match) => match.session)).toContain(sessionElsewhere);
+    expect((await home.engine.search(word)).map((match) => match.session)).toContain(sessionElsewhere);
 
-    const limited = await engine.search(word, { limit: 1 });
+    const limited = await home.engine.search(word, { limit: 1 });
     expect(limited).toHaveLength(1);
   },
   TEST_TIMEOUT_MS,
@@ -179,16 +120,16 @@ test(
 test("a wanted session older than 50 other matching ones is found when the search names it", async () => {
   const workspace = await newWorkspace();
   const word = uniqueWord();
-  const wanted = new TerminalSessionFile(workspace, new Date("2020-01-01T00:00:00.000Z"));
-  const others = Array.from({ length: 50 }, () => new TerminalSessionFile(workspace));
+  const wanted = terminalSession(workspace, new Date("2020-01-01T00:00:00.000Z"));
+  const others = Array.from({ length: 50 }, () => terminalSession(workspace));
   for (const file of [wanted, ...others]) {
     file.user(word);
-    await file.write();
+    await writeToTree(file);
   }
 
   const sessionsFound = async (sessions?: SessionId[]) =>
-    (await engine.search(word, { sessions })).map((match) => match.session);
-  expect(await sessionsFound([wanted.id])).toEqual([wanted.id]);
+    (await home.engine.search(word, { sessions })).map((match) => match.session);
+  expect(await sessionsFound([wanted.sessionId])).toEqual([wanted.sessionId]);
   expect(await sessionsFound([])).toEqual([]);
   expect(await sessionsFound()).toHaveLength(50);
 });
@@ -196,7 +137,7 @@ test("a wanted session older than 50 other matching ones is found when the searc
 function listedSession(file: string, updatedAt: string): CatalogueEntry {
   const id = crypto.randomUUID() as SessionId;
   const times = { createdAt: updatedAt, updatedAt };
-  return { id, file, workspace: root, isReadOnly: false, ...times, title: "", model: null, thinking: null, lastTurn: null };
+  return { id, file, workspace: home.root, isReadOnly: false, ...times, title: "", model: null, thinking: null, lastTurn: null };
 }
 
 type RunningSession = { file: string; readLiveText: () => Promise<string> };
@@ -220,10 +161,10 @@ async function searchListing(files: string[], word: string, running?: RunningSes
 }
 
 async function sessionFileWith(text: string): Promise<string> {
-  const file = new TerminalSessionFile(root);
-  file.user("question");
-  file.assistant(text);
-  return file.write();
+  const session = terminalSession(home.root);
+  session.user("question");
+  session.assistant([textPart(text)]);
+  return writeToTree(session);
 }
 
 async function withEnvironment<Result>(name: string, value: string, action: () => Promise<Result>): Promise<Result> {
@@ -278,10 +219,10 @@ test("regex characters in a query are taken literally", async () => {
 
 test("a binary-looking file in a hidden, ignored folder is found, whatever the user's rg config says", async () => {
   const word = uniqueWord();
-  const folder = join(root, `.hidden-${crypto.randomUUID()}`);
+  const folder = join(home.root, `.hidden-${crypto.randomUUID()}`);
   await mkdir(folder);
   await writeFile(join(folder, ".ignore"), "*\n");
-  const session = new TerminalSessionFile(root);
+  const session = terminalSession(home.root);
   session.user(word);
   const file = join(folder, "session.jsonl");
   // A NUL byte makes the file look binary.
@@ -296,7 +237,7 @@ test("a binary-looking file in a hidden, ignored folder is found, whatever the u
 test("a search without rg on the PATH is refused with an error naming rg", async () => {
   const file = await sessionFileWith("some text");
 
-  const search = withEnvironment("PATH", root, () => searchListing([file], "some text"));
+  const search = withEnvironment("PATH", home.root, () => searchListing([file], "some text"));
   await expect(search).rejects.toMatchObject({ code: "unavailable", message: expect.stringContaining("rg") });
 });
 
@@ -318,7 +259,7 @@ test("a session file removed during the search is no match, a running session is
 test("a session file removed after the listing is no match, the others still match", async () => {
   const word = uniqueWord();
   const keptFile = await sessionFileWith(word);
-  const removedFile = join(root, `removed-${crypto.randomUUID()}.jsonl`);
+  const removedFile = join(home.root, `removed-${crypto.randomUUID()}.jsonl`);
 
   const matches = await searchListing([keptFile, removedFile], word);
   expect(matches).toHaveLength(1);

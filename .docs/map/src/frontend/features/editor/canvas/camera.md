@@ -20,6 +20,7 @@ Everything on a canvas, except a window shown fullscreen, is placed through the 
 
 - [`src/frontend/features/editor/canvas/attachments/`](attachments.md)
 - [`src/frontend/hooks/`](../../../hooks.md)
+- [`src/frontend/lib/`](../../../lib.md)
 - [`src/frontend/lib/domain/`](../../../lib/domain.md)
 
 ## Imported by
@@ -30,13 +31,12 @@ Everything on a canvas, except a window shown fullscreen, is placed through the 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasDotGrid`](camera/CanvasDotGrid.tsx.md#interface-CanvasDotGrid) | function | ×1 | ×1 | Faint at rest, stronger while the canvas moves or is `active`, i.e. drawn on. | `src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx:12-38` |
-| [`INK_MARGIN`](camera/useCanvasCamera.ts.md#interface-INK_MARGIN) | constant | ×1 | ×8 | How far the ink is drawn beyond each edge of the view, in screen px at the last layout. | `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:20` |
-| [`LiveCamera`](camera/liveCamera.ts.md#interface-LiveCamera) | interface | ×1 | ×2 |  | `src/frontend/features/editor/canvas/camera/liveCamera.ts:7-11` |
-| [`useCanvasCamera`](camera/useCanvasCamera.ts.md#interface-useCanvasCamera) | function | ×1 | ×1 | Pan/zoom state of one canvas. `scale` is the on-screen scale, the host's zoom included. | `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:37-180` |
-| [`useLiveCamera`](camera/liveCamera.ts.md#interface-useLiveCamera) | function | ×1 | ×1 | What `select` picks from the live camera; renders again only when that changes. | `src/frontend/features/editor/canvas/camera/liveCamera.ts:30-33` |
+| [`CanvasDotGrid`](camera/CanvasDotGrid.tsx.md#interface-CanvasDotGrid) | function | ×1 | ×1 | Faint at rest, stronger while the canvas moves or is `active`, i.e. drawn on. | `src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx:13-39` |
+| [`INK_MARGIN`](camera/useCanvasCamera.ts.md#interface-INK_MARGIN) | constant | ×1 | ×8 | How far the ink is drawn beyond each edge of the view, in screen px at the last layout. | `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:21` |
+| [`LiveCamera`](camera/liveCamera.ts.md#interface-LiveCamera) | type | ×1 | ×2 |  | `src/frontend/features/editor/canvas/camera/liveCamera.ts:7` |
+| [`useCanvasCamera`](camera/useCanvasCamera.ts.md#interface-useCanvasCamera) | function | ×1 | ×1 | Pan/zoom state of one canvas. `scale` is the on-screen scale, the host's zoom included. | `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:38-181` |
 
-**`CanvasDotGrid`** · `src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx:12-38` · function · ×1 files · ×1 uses
+**`CanvasDotGrid`** · `src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx:13-39` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasDotGrid({ camera, active }: { camera: LiveCamera; active: boolean })
@@ -44,7 +44,7 @@ export function CanvasDotGrid({ camera, active }: { camera: LiveCamera; active: 
 
 Faint at rest, stronger while the canvas moves or is `active`, i.e. drawn on.
 
-**`INK_MARGIN`** · `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:20` · constant · ×1 files · ×8 uses
+**`INK_MARGIN`** · `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:21` · constant · ×1 files · ×8 uses
 
 ```ts
 export const INK_MARGIN
@@ -52,13 +52,13 @@ export const INK_MARGIN
 
 How far the ink is drawn beyond each edge of the view, in screen px at the last layout.
 
-**`LiveCamera`** · `src/frontend/features/editor/canvas/camera/liveCamera.ts:7-11` · interface · ×1 files · ×2 uses
+**`LiveCamera`** · `src/frontend/features/editor/canvas/camera/liveCamera.ts:7` · type · ×1 files · ×2 uses
 
 ```ts
-export interface LiveCamera
+export type LiveCamera
 ```
 
-**`useCanvasCamera`** · `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:37-180` · function · ×1 files · ×1 uses
+**`useCanvasCamera`** · `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:38-181` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, { viewport, hostScale, depth }: CanvasCameraOptions)
@@ -68,11 +68,3 @@ Pan/zoom state of one canvas. `scale` is the on-screen scale, the host's zoom in
 
 - While the camera moves nothing renders: `scale` and `offset` follow once it has settled
 - In a gesture read `scaleRef`, `offsetRef` or `liveCamera`, which hold the camera as shown
-
-**`useLiveCamera`** · `src/frontend/features/editor/canvas/camera/liveCamera.ts:30-33` · function · ×1 files · ×1 uses
-
-```ts
-export function useLiveCamera<T>(camera: LiveCamera, select: (frame: CameraFrame) => T): T
-```
-
-What `select` picks from the live camera; renders again only when that changes.

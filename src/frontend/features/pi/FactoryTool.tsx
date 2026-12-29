@@ -16,19 +16,18 @@ import { runResultText, ToolRowFrame } from "@/features/conversation/tools/ToolR
 import { WholeOutput } from "@/components/content/WholeOutput"
 import type { ToolRun } from "./types"
 
-export function RowDetails({ children }: { children: ReactNode }) {
+function RowDetails({ children }: { children: ReactNode }) {
   return <div className="space-y-1 px-2 py-1.5 text-[11px]">{children}</div>
 }
 
-/** A finished run's result, collapsed; `render` draws it unless it is an error, else it shows as plain text. */
-export function ResultDisclosure({ run, render }: { run: ToolRun | undefined; render?: (text: string) => ReactNode }) {
+/** A finished run's result, collapsed. */
+function ResultDisclosure({ run }: { run: ToolRun | undefined }) {
   const text = runResultText(run)
   if (text === null || run?.running) return null
-  const isEmpty = text.trim() === ""
   return (
     <Disclosure summary="Result">
       <WholeOutput text={text} shortened={run?.result?.shortened}>
-        {(wholeText) => render && !isEmpty && !run?.isError ? render(wholeText) : <PairedResult text={wholeText} isEmpty={isEmpty} isError={run?.isError === true} />}
+        {(wholeText) => <PairedResult text={wholeText} isEmpty={text.trim() === ""} isError={run?.isError === true} />}
       </WholeOutput>
     </Disclosure>
   )

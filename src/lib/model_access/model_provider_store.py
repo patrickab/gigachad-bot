@@ -28,15 +28,6 @@ DEFAULT_PROVIDERS = {
 OPENAI_PROVIDER = {"provider_id": "openai", "models": ["gpt-5.6"]}
 DEFAULT_MODEL_DEFAULTS = dict.fromkeys(MODEL_DEFAULT_KEYS, TEST_MODEL)
 
-# Older catalogs hold the Pi row under these names, some in one row per login ("OMP · Anthropic").
-LEGACY_SOURCE = "omp"
-LEGACY_LABEL = "OMP"
-# Older files hold these defaults, which nothing reads any more.
-LEGACY_DEFAULT_KEYS = ("default_model", "sandbox_model", "omp_model", "memory_model")
-# Older catalogs hold `provider_id` under this key.
-LEGACY_PROVIDER_ID_KEY = "litellm_id"
-PROVIDER_ID_KEY = "provider_id"
-
 
 def providers_for_ui(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
     """*providers* plus OpenAI when `OPENAI_API_KEY` is set, and in a preview the factory's models."""
@@ -53,24 +44,6 @@ def _with_preview_models(providers: dict[str, dict[str, Any]]) -> dict[str, dict
     tiers = yaml.safe_load(FACTORY_CONFIG.read_text(encoding="utf-8"))["settings"]["models"]
     row = providers.get(pi_models.PROVIDER_LABEL, {"provider_id": pi_models.LITELLM_ID, "models": [], "source": pi_models.SOURCE})
     return {**providers, pi_models.PROVIDER_LABEL: {**row, "models": list(dict.fromkeys([*row["models"], *tiers.values()]))}}
-
-
-def _migrated_providers(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]] | None:
-    """*providers* with every legacy row merged into the Pi row, in place of the first; None without one."""
-    legacy = [provider for provider in providers.values() if provider.get("source") == LEGACY_SOURCE]
-    if not legacy:
-        return None
-    models: list[str] = []
-    for provider in legacy:
-        models.extend(model for model in provider["models"] if model not in models)
-    pi_row = {"provider_id": legacy[0]["provider_id"], "models": models, "source": pi_models.SOURCE}
-    migrated: dict[str, dict[str, Any]] = {}
-    for label, provider in providers.items():
-        if provider.get("source") != LEGACY_SOURCE:
-            migrated[label] = provider
-        elif pi_models.PROVIDER_LABEL not in migrated:
-            migrated[pi_models.PROVIDER_LABEL] = pi_row
-    return migrated
 
 
 def _is_nonempty_string(value: object) -> TypeGuard[str]:
@@ -96,30 +69,11 @@ def _checked_defaults(defaults: object) -> dict[str, str]:
     return {key: _nonempty(value, "Default models must be non-empty strings") for key, value in defaults.items()}
 
 
-def _migrated_defaults(defaults: object) -> dict[str, Any] | None:
-    """*defaults* without the legacy keys, None when there is nothing to migrate."""
-    if not isinstance(defaults, dict) or not any(key in defaults for key in LEGACY_DEFAULT_KEYS):
-        return None
-    return {key: value for key, value in defaults.items() if key not in LEGACY_DEFAULT_KEYS}
-
-
 def _current_defaults(stored: object) -> dict[str, str]:
     """Every current default: its value in *stored* where that is usable, else the shipped one."""
     values = stored if isinstance(stored, dict) else {}
     return {
         key: values[key] if _is_nonempty_string(values.get(key)) else shipped for key, shipped in DEFAULT_MODEL_DEFAULTS.items()
-    }
-
-
-def _renamed_provider_ids(data: object) -> dict[str, Any] | None:
-    """*data* with every legacy `litellm_id` key renamed in place, None when there is nothing to migrate."""
-    if not isinstance(data, dict) or not any(isinstance(raw, dict) and LEGACY_PROVIDER_ID_KEY in raw for raw in data.values()):
-        return None
-    return {
-        label: {PROVIDER_ID_KEY if key == LEGACY_PROVIDER_ID_KEY else key: value for key, value in raw.items()}
-        if isinstance(raw, dict) and PROVIDER_ID_KEY not in raw
-        else raw
-        for label, raw in data.items()
     }
 
 
@@ -135,7 +89,7 @@ class Provider:
     def from_raw(cls, label: str, raw: object) -> Provider:
         if not isinstance(raw, dict):
             raise ValueError(f"Provider '{label}' must be a mapping")
-        provider_id = _nonempty(raw.get(PROVIDER_ID_KEY), f"Provider '{label}' needs a provider id without '/'")
+        provider_id = _nonempty(raw.get("provider_id"), f"Provider '{label}' needs a provider id without '/'")
         if "/" in provider_id:
             raise ValueError(f"Provider '{label}' needs a provider id without '/'")
         models = raw.get("models")
@@ -207,13 +161,7 @@ class ModelProviderStore:
 
     def load(self) -> dict[str, dict[str, Any]]:
         """The catalog by label, the shipped one when none is stored."""
-        stored = self._load_or_seed(MODEL_PROVIDERS_FILE, {}, DEFAULT_PROVIDERS, allow_unicode=True)
-        renamed = _renamed_provider_ids(stored)
-        providers = _validate(stored if renamed is None else renamed)
-        migrated = _migrated_providers(providers)
-        if migrated is not None:
-            return self.save(migrated)
-        return providers if renamed is None else self.save(providers)
+        return _validate(self._load_or_seed(MODEL_PROVIDERS_FILE, {}, DEFAULT_PROVIDERS, allow_unicode=True))
 
     def save(self, providers: object) -> dict[str, dict[str, Any]]:
         cleaned = _validate(providers)
@@ -222,12 +170,7 @@ class ModelProviderStore:
 
     def load_defaults(self) -> dict[str, str]:
         """Every default model, the shipped one where none usable is stored."""
-        stored = self._load_or_seed(MODEL_DEFAULTS_FILE, {}, dict(DEFAULT_MODEL_DEFAULTS))
-        migrated = _migrated_defaults(stored)
-        if migrated is None:
-            return _current_defaults(stored)
-        self._dump_yaml(MODEL_DEFAULTS_FILE, migrated)
-        return _current_defaults(migrated)
+        return _current_defaults(self._load_or_seed(MODEL_DEFAULTS_FILE, {}, dict(DEFAULT_MODEL_DEFAULTS)))
 
     def save_defaults(self, defaults: object) -> dict[str, str]:
         cleaned = _checked_defaults(defaults)
@@ -240,10 +183,7 @@ class ModelProviderStore:
             order = self._load_yaml(MODEL_TAB_ORDER_FILE, [])
         except StorageNotFoundError:
             return []
-        labels = _labels(order, "model-tab-order.yaml must be a list of non-empty tab labels")
-        if LEGACY_LABEL not in labels or pi_models.PROVIDER_LABEL in labels:
-            return labels
-        return self.save_tab_order([pi_models.PROVIDER_LABEL if label == LEGACY_LABEL else label for label in labels])
+        return _labels(order, "model-tab-order.yaml must be a list of non-empty tab labels")
 
     def save_tab_order(self, order: object) -> list[str]:
         cleaned = _labels(order, "Tab order must be a list of non-empty labels")

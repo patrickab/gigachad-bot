@@ -1,15 +1,56 @@
-"""The document and asset stores in memory."""
+"""The document and asset stores in memory, and hooks that let a competing action run amid a store's calls."""
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import UTC, datetime
 import hashlib
 from pathlib import Path
+from threading import Thread
 from typing import Any
 from uuid import uuid4
+
+import pytest
 
 from lib.foundation.mime import mime_for
 from lib.storage.asset_store import Asset, AssetStore
 from lib.storage.data_store import ABSENT, Entry, Revision, StorageConflictError, StorageNotFoundError
+
+
+def compete_once(
+    monkeypatch: pytest.MonkeyPatch, store: object, methods: tuple[str, ...], competing_action: Callable[[], object], *,
+    is_moment: Callable[..., bool] = lambda *_: True, is_after: bool = False,
+) -> None:
+    """Run *competing_action* once, at the next call of one of *methods* whose positional arguments *is_moment* accepts.
+
+    It runs right before that call, or with *is_after* right after it, also when the call raises.
+    """
+    pending = [competing_action]
+
+    def compete_if_due(args: tuple[object, ...]) -> None:
+        if pending and is_moment(*args):
+            pending.pop()()
+
+    def hooked(call: Callable[..., Any]) -> Callable[..., Any]:
+        def run(*args: object, **kwargs: object) -> object:
+            if not is_after:
+                compete_if_due(args)
+            try:
+                return call(*args, **kwargs)
+            finally:
+                if is_after:
+                    compete_if_due(args)
+        return run
+
+    for method in methods:
+        monkeypatch.setattr(store, method, hooked(getattr(store, method)))
+
+
+def write_as_the_replacement_arrives(monkeypatch: pytest.MonkeyPatch, assets: AssetStore, replacement: Thread) -> None:
+    """Start *replacement* right before the next write of extracted markdown."""
+    def arrive() -> None:
+        replacement.start()
+        replacement.join(timeout=0.5)  # ends early unless the store keeps it out
+
+    compete_once(monkeypatch, assets, ("write",), arrive, is_moment=lambda kind, *_: kind == "mineru_markdown")
 
 
 class MemoryDataStore:

@@ -7,10 +7,10 @@ from lib.assistant import toolcalling
 
 
 def tool(name: str = "web_search") -> toolcalling.Tool:
-    return toolcalling.Tool(name, f"{name} description", {"type": "object", "properties": {}})
+    return toolcalling.Tool(name, f"{name} description", {"type": "object", "properties": {}}, f"Running {name}")
 
 
-async def evidence(_call: toolcalling.ToolCall, _stage: toolcalling.Stage) -> toolcalling.ToolOutcome:
+async def evidence(_call: toolcalling.ToolCall) -> toolcalling.ToolOutcome:
     return toolcalling.ToolOutcome(content="evidence")
 
 

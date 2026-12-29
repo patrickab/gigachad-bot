@@ -25,6 +25,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/hooks/useStore.ts`](../../hooks/useStore.ts.md)
 - [`src/frontend/lib/ambientCanvas.ts`](../../lib/ambientCanvas.ts.md)
 
 ## Imported by
@@ -35,11 +36,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AmbientCopy`](#interface-AmbientCopy) | function | ×1 | ×1 | The part of the app's background that lies behind a window at `left` and `top`, as that window's own background. Shows… | `src/frontend/components/ui/AmbientCopy.tsx:13-30` |
+| [`AmbientCopy`](#interface-AmbientCopy) | function | ×1 | ×1 | The part of the app's background that lies behind a window at `left` and `top`, as that window's own background. Shows… | `src/frontend/components/ui/AmbientCopy.tsx:12-29` |
 
 <a id="interface-AmbientCopy"></a>
 
-**`AmbientCopy`** · `src/frontend/components/ui/AmbientCopy.tsx:13-30` · function · ×1 files · ×1 uses
+**`AmbientCopy`** · `src/frontend/components/ui/AmbientCopy.tsx:12-29` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AmbientCopy({ left, top }: { left: number; top: number })

@@ -43,14 +43,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`populateGroups`](#interface-populateGroups) | function | ×1 | ×1 | Outcomes in group order. | `packages/memory-store/ts/repo_map/populate/fan-out.ts:35-50` |
-| [`populationCandidates`](#interface-populationCandidates) | function | ×1 | ×1 | The sorted paths of the files that need a note, with `isRewrite` of all files. | `packages/memory-store/ts/repo_map/populate/fan-out.ts:29-32` |
-| [`FanOutOptions`](#interface-FanOutOptions) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/fan-out.ts:14-21` |
-| [`MAX_CONCURRENT_SCOUTS`](../scouting/scout-rounds.ts.md#interface-MAX_CONCURRENT_SCOUTS) | re-export | ×0 | ×0 | from packages/memory-store/ts/repo_map/scouting/scout-rounds.ts | `packages/memory-store/ts/repo_map/populate/fan-out.ts:12` |
+| [`populateGroups`](#interface-populateGroups) | function | ×1 | ×1 | Outcomes in group order. | `packages/memory-store/ts/repo_map/populate/fan-out.ts:33-48` |
+| [`populationCandidates`](#interface-populationCandidates) | function | ×1 | ×1 | The sorted paths of the files that need a note, with `isRewrite` of all files. | `packages/memory-store/ts/repo_map/populate/fan-out.ts:27-30` |
+| [`FanOutOptions`](#interface-FanOutOptions) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/fan-out.ts:12-19` |
 
 <a id="interface-populateGroups"></a>
 
-**`populateGroups`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:35-50` · function · ×1 files · ×1 uses
+**`populateGroups`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:33-48` · function · ×1 files · ×1 uses
 
 ```ts
 export async function populateGroups(options: FanOutOptions): Promise<GroupOutcome[]>
@@ -60,7 +59,7 @@ Outcomes in group order.
 
 <a id="interface-populationCandidates"></a>
 
-**`populationCandidates`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:29-32` · function · ×1 files · ×1 uses
+**`populationCandidates`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:27-30` · function · ×1 files · ×1 uses
 
 ```ts
 export function populationCandidates(files: readonly FileEntry[], isRewrite: boolean): string[]
@@ -70,14 +69,8 @@ The sorted paths of the files that need a note, with `isRewrite` of all files.
 
 <a id="interface-FanOutOptions"></a>
 
-**`FanOutOptions`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:14-21` · interface · ×0 files · ×0 uses
+**`FanOutOptions`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:12-19` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface FanOutOptions
 ```
-
-<a id="interface-MAX_CONCURRENT_SCOUTS"></a>
-
-**`MAX_CONCURRENT_SCOUTS`** · `packages/memory-store/ts/repo_map/populate/fan-out.ts:12` · re-export · ×0 files · ×0 uses
-
-Defined in [`packages/memory-store/ts/repo_map/scouting/scout-rounds.ts`](../scouting/scout-rounds.ts.md#interface-MAX_CONCURRENT_SCOUTS)

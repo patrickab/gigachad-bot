@@ -8,17 +8,17 @@ import {
   type BuiltinTool,
   type HarnessId,
   type Json,
-  type JsonSchema,
   type McpServer,
   type ModelId,
   type ThinkingLevel,
 } from "../contract";
+import { readFileUnlessMissing } from "../files";
 import { RoleError, type Role } from "../roles/role";
 import { expandHome } from "./expandHome";
 import { readFrontmatter } from "./frontmatter";
-import type { ContextFileRef, PlaceLayer } from "./layer";
+import { workspaceEntry, workspacePathOf, type ContextFileRef, type PlaceLayer } from "./layer";
 import { PlaceError, type PlaceHide, type PlaceSource } from "./types";
-import { isFilledString, isPlainObject } from "../values";
+import { errorText, isFilledString, isPlainObject, isStringList } from "../values";
 
 const ROLE_FILE_SUFFIX = ".role.md";
 
@@ -46,7 +46,7 @@ export const THINKING_LEVELS: Record<ThinkingLevel, true> = {
 
 const SHARED_FIELDS = ["worktree", "tools", "mcpServers", "serverTools", "skills", "contextFiles", "defaults", "harness", "hide"];
 const CATEGORIES_FIELD = "categories_findings_additional";
-const ROLE_FILE_FIELDS = ["name", "handoff", "include", CATEGORIES_FIELD, ...SHARED_FIELDS];
+const ROLE_FILE_FIELDS = ["name", "include", CATEGORIES_FIELD, ...SHARED_FIELDS];
 const PLACE_FILE_FIELDS = ["role", ...SHARED_FIELDS];
 const DEFAULTS_FIELDS = ["harness", "model", "thinking"];
 const HIDE_FIELDS = ["tools", "mcpServers", "serverTools", "skills", "contextFiles", "harness"];
@@ -66,7 +66,6 @@ type RoleFile = {
   layer: PlaceLayer;
   path: string;
   name: string;
-  handoffSchema: JsonSchema | null;
   categoriesFindingsAdditional?: FindingCategories;
   /** Absolute path of the base role. */
   include?: string;
@@ -79,8 +78,6 @@ export type RoleChain = {
   /** `name` and `path` of the role asked for. */
   name: string;
   path: string;
-  /** The one nearest to the role asked for. */
-  handoffSchema: JsonSchema | null;
   /** Those of all files. */
   categoriesFindingsAdditional?: FindingCategories;
   /** Each file's text as read, in the order of `layers`. */
@@ -113,7 +110,7 @@ export async function parsePlaceFile(
  */
 export async function readRoleChain(
   path: string,
-  readText: (absolutePath: string) => Promise<string | null> = readTextFromDisk,
+  readText: (absolutePath: string) => Promise<string | null> = readRoleTextFromDisk,
 ): Promise<RoleChain> {
   const askedPath = resolve(expandHome(path));
   const filesChildFirst: RoleFile[] = [];
@@ -135,25 +132,26 @@ export async function readRoleChain(
   const files = filesChildFirst.toReversed();
   const layers = files.map((file) => file.layer);
   const askedFile = filesChildFirst[0]!;
-  const nearestHandoff = filesChildFirst.find((file) => file.handoffSchema !== null);
   const categories = addUpFindingCategories(files);
   return {
     ...(categories === undefined ? {} : { categoriesFindingsAdditional: categories }),
     layers,
     name: askedFile.name,
     path: askedPath,
-    handoffSchema: nearestHandoff?.handoffSchema ?? null,
     texts: files.map((file) => file.text),
   };
 }
 
-async function readTextFromDisk(absolutePath: string): Promise<string | null> {
+export function readRoleTextFromDisk(path: string): Promise<string | null> {
+  return readTextFromDisk(path, (issue) => new RoleError("invalid", path, [issue]));
+}
+
+/** null when the file does not exist. */
+export async function readTextFromDisk(path: string, unreadable: (issue: string) => Error): Promise<string | null> {
   try {
-    return await readFile(absolutePath, "utf8");
+    return (await readFileUnlessMissing(path)) ?? null;
   } catch (error) {
-    const isMissing = (error as NodeJS.ErrnoException).code === "ENOENT";
-    if (isMissing) return null;
-    throw new RoleError("invalid", absolutePath, [`role file cannot be read: ${errorMessage(error)}`]);
+    throw unreadable(`file cannot be read: ${errorText(error)}`);
   }
 }
 
@@ -193,7 +191,6 @@ async function parseRoleFile(text: string, path: string): Promise<RoleFile> {
   const name = readName(frontmatter.name, path, issues);
   const hasInclude = frontmatter.include !== undefined && frontmatter.include !== null;
   const include = readFilePath(frontmatter.include, "include", directory, issues);
-  const handoffSchema = await readHandoffSchema(frontmatter.handoff, directory, issues);
   const categories = readFindingCategories(frontmatter[CATEGORIES_FIELD], issues);
   const readDefaults = hasInclude ? readPartialDefaults : readRequiredDefaults;
   const defaults = readDefaults(frontmatter.defaults, issues);
@@ -201,7 +198,7 @@ async function parseRoleFile(text: string, path: string): Promise<RoleFile> {
 
   if (issues.length > 0) throw invalid(issues);
   const layer: PlaceLayer = { source: { place: "role", path, name }, ...defaults, ...fields };
-  const roleFile: RoleFile = { layer, path, name, handoffSchema, categoriesFindingsAdditional: categories, text };
+  const roleFile: RoleFile = { layer, path, name, categoriesFindingsAdditional: categories, text };
   return include === undefined ? roleFile : { ...roleFile, include };
 }
 
@@ -283,7 +280,7 @@ function readFilePath(value: unknown, field: string, directory: string, issues: 
 }
 
 export function readTools(value: unknown, issues: string[]): BuiltinTool[] {
-  if (!isStringArray(value)) {
+  if (!isStringList(value)) {
     issues.push("tools: must be a list of tool names");
     return [];
   }
@@ -318,7 +315,7 @@ function readMcpServer(value: unknown, field: string, issues: string[]): McpServ
   if (isCommandServer) {
     reportUnknownFields(value, COMMAND_SERVER_FIELDS, `${field}.`, issues);
     if (typeof value.command !== "string") issues.push(`${field}.command: must be a string`);
-    if (!isStringArray(value.args)) issues.push(`${field}.args: required, must be a list of strings`);
+    if (!isStringList(value.args)) issues.push(`${field}.args: required, must be a list of strings`);
     if (value.env !== undefined && !isStringRecord(value.env)) issues.push(`${field}.env: must map names to strings`);
   } else {
     reportUnknownFields(value, URL_SERVER_FIELDS, `${field}.`, issues);
@@ -332,7 +329,7 @@ function readMcpServer(value: unknown, field: string, issues: string[]): McpServ
 
 function readServerTools(value: unknown, issues: string[]): PlaceLayer["serverTools"] {
   const isToolList = (tools: unknown) =>
-    isStringArray(tools) && tools.length > 0 && tools.every((tool) => tool !== "");
+    isStringList(tools) && tools.length > 0 && tools.every((tool) => tool !== "");
   const isServerToolsMapping = isPlainObject(value) && Object.values(value).every(isToolList);
   if (!isServerToolsMapping) {
     issues.push("serverTools: must map tool server names to non-empty lists of tool names");
@@ -342,7 +339,7 @@ function readServerTools(value: unknown, issues: string[]): PlaceLayer["serverTo
 }
 
 function readSkills(value: unknown, directory: string, issues: string[]): PlaceLayer["skills"] {
-  if (!isStringArray(value)) {
+  if (!isStringList(value)) {
     issues.push("skills: must be a list of paths");
     return [];
   }
@@ -358,7 +355,7 @@ async function readContextFiles(
   directory: string,
   issues: string[],
 ): Promise<ContextFileRef[]> {
-  if (!isStringArray(value)) {
+  if (!isStringList(value)) {
     issues.push(`${listField}: must be a list of \`role:<path>\` or \`workspace:<path>\` entries`);
     return [];
   }
@@ -375,14 +372,15 @@ async function readContextFiles(
       await readFile(reference.path);
       contextFiles.push(reference);
     } catch (error) {
-      issues.push(`${field}: cannot read ${reference.path}: ${errorMessage(error)}`);
+      issues.push(`${field}: cannot read ${reference.path}: ${errorText(error)}`);
     }
   }
   return contextFiles;
 }
 
 function readContextFileEntry(entry: string, field: string, directory: string, issues: string[]): ContextFileRef | null {
-  if (entry.startsWith("workspace:")) return { root: "workspace", path: entry.slice("workspace:".length) };
+  const workspacePath = workspacePathOf(entry);
+  if (workspacePath !== null) return { root: "workspace", path: workspacePath };
   if (entry.startsWith("role:")) return { root: "role", path: resolvePath(directory, entry.slice("role:".length)) };
   issues.push(`${field}: "${entry}" must start with \`role:\` or \`workspace:\``);
   return null;
@@ -426,28 +424,6 @@ function readDefaultsFields(value: Record<string, unknown>, issues: string[]): P
   return defaults;
 }
 
-async function readHandoffSchema(value: unknown, directory: string, issues: string[]): Promise<JsonSchema | null> {
-  if (value === undefined || value === null) return null;
-  if (isPlainObject(value)) return value as JsonSchema;
-  if (typeof value !== "string") {
-    issues.push("handoff: must be a JSON Schema object or the path of a JSON file holding one");
-    return null;
-  }
-  const path = resolvePath(directory, value);
-  let schema: unknown;
-  try {
-    schema = JSON.parse(await readFile(path, "utf8"));
-  } catch (error) {
-    issues.push(`handoff: cannot read a JSON schema from ${path}: ${errorMessage(error)}`);
-    return null;
-  }
-  if (!isPlainObject(schema)) {
-    issues.push(`handoff: ${path} must hold a JSON object`);
-    return null;
-  }
-  return schema as JsonSchema;
-}
-
 async function readHarnessBlocks(value: unknown, directory: string, issues: string[]): Promise<HarnessBlocks> {
   if (!isPlainObject(value)) {
     issues.push("harness: must map harness ids to their extras");
@@ -476,7 +452,7 @@ async function readHarnessBlocks(value: unknown, directory: string, issues: stri
 
 function checkAgentDirEntries(value: unknown, harnessField: string, issues: string[]): void {
   const field = `${harnessField}.agentDirEntries`;
-  if (!isStringArray(value)) {
+  if (!isStringList(value)) {
     issues.push(`${field}: must be a list of paths relative to the Pi agent dir`);
     return;
   }
@@ -491,11 +467,11 @@ export function readAgentDirCopies(extras: Record<string, unknown>, extrasField:
   const { agentDirCopies, agentDirEntries } = extras;
   if (agentDirCopies === undefined) return [];
   const field = `${extrasField}.agentDirCopies`;
-  if (!isStringArray(agentDirCopies)) {
+  if (!isStringList(agentDirCopies)) {
     issues.push(`${field}: must be a list of paths relative to the Pi agent dir`);
     return [];
   }
-  const linkedEntries = isStringArray(agentDirEntries) ? agentDirEntries : [];
+  const linkedEntries = isStringList(agentDirEntries) ? agentDirEntries : [];
   agentDirCopies.forEach((path, index) => {
     const entryField = `${field}[${index}]`;
     const issue = agentDirFileIssue(path);
@@ -509,7 +485,7 @@ export function readAgentDirCopies(extras: Record<string, unknown>, extrasField:
 }
 
 function checkSettingsKeys(value: unknown, harnessField: string, issues: string[]): void {
-  const isSettingsKeyList = isStringArray(value) && value.every((key) => key !== "");
+  const isSettingsKeyList = isStringList(value) && value.every((key) => key !== "");
   if (!isSettingsKeyList) issues.push(`${harnessField}.settingsKeys: must be a list of non-empty strings`);
 }
 
@@ -524,12 +500,12 @@ function readHide(value: unknown, directory: string, issues: string[]): PlaceHid
   for (const field of HIDE_NAME_LISTS) {
     const names = value[field];
     if (names === undefined || names === null) continue;
-    if (isStringArray(names)) hide[field] = names;
+    if (isStringList(names)) hide[field] = names;
     else issues.push(`hide.${field}: must be a list of names`);
   }
   if (value.serverTools !== undefined && value.serverTools !== null) {
     const isServerToolsMapping =
-      isPlainObject(value.serverTools) && Object.values(value.serverTools).every(isStringArray);
+      isPlainObject(value.serverTools) && Object.values(value.serverTools).every(isStringList);
     if (isServerToolsMapping) hide.serverTools = value.serverTools as Record<string, string[]>;
     else issues.push("hide.serverTools: must map tool server names to lists of tool names");
   }
@@ -537,7 +513,7 @@ function readHide(value: unknown, directory: string, issues: string[]): PlaceHid
     hide.contextFiles = readHiddenContextFiles(value.contextFiles, directory, issues);
   }
   if (value.harness !== undefined && value.harness !== null) {
-    const isExtrasListsMapping = (block: unknown) => isPlainObject(block) && Object.values(block).every(isStringArray);
+    const isExtrasListsMapping = (block: unknown) => isPlainObject(block) && Object.values(block).every(isStringList);
     const isHarnessMapping = isPlainObject(value.harness) && Object.values(value.harness).every(isExtrasListsMapping);
     if (isHarnessMapping) hide.harness = value.harness as NonNullable<PlaceHide["harness"]>;
     else issues.push("hide.harness: must map harness ids to mappings of extras list keys to lists of items");
@@ -546,14 +522,14 @@ function readHide(value: unknown, directory: string, issues: string[]): PlaceHid
 }
 
 function readHiddenContextFiles(value: unknown, directory: string, issues: string[]): string[] {
-  if (!isStringArray(value)) {
+  if (!isStringList(value)) {
     issues.push("hide.contextFiles: must be a list of `role:<path>` or `workspace:<path>` entries");
     return [];
   }
   return value.flatMap((entry, index) => {
     const reference = readContextFileEntry(entry, `hide.contextFiles[${index}]`, directory, issues);
     if (reference === null) return [];
-    return reference.root === "role" ? [reference.path] : [`workspace:${reference.path}`];
+    return reference.root === "role" ? [reference.path] : [workspaceEntry(reference.path)];
   });
 }
 
@@ -567,12 +543,8 @@ function resolvePath(directory: string, path: string): string {
   return resolve(directory, expandHome(path));
 }
 
-function isStringArray(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === "string");
-}
-
 function isStringRecord(value: unknown): value is Record<string, string> {
-  return isPlainObject(value) && Object.values(value).every((item) => typeof item === "string");
+  return isPlainObject(value) && isStringList(Object.values(value));
 }
 
 function isNonEmptyString(value: unknown): value is string {
@@ -585,8 +557,4 @@ function isBuiltinTool(value: string): value is BuiltinTool {
 
 export function isThinkingLevel(value: unknown): value is ThinkingLevel {
   return typeof value === "string" && Object.hasOwn(THINKING_LEVELS, value);
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }

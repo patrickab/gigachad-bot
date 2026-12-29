@@ -68,7 +68,6 @@ export const CARD_FIXTURES = {
     tag: "ui/2",
     id: "c8eb1223",
     text: "Keep quiet cards collapsed.",
-    answers: "task:c8eb1223:question:1",
   },
   action: {
     v: 1,
@@ -130,7 +129,7 @@ export const CONTRACT_CHANGES_CARD = {
     { label: "old", text: "- rows stay\n  - in order" },
     { label: "new", text: "- rows stay unchanged\n  - in order\n- no field added" },
     { label: "added", text: "run/contract/wave-m1-notices/contract-changes" },
-    { label: "new", text: "export function cardBody(card)\n  answers changes and rows" },
+    { label: "new", text: "one row per change\n  in order" },
     { label: "removed", text: "run/contract/wave-m1-notices/legacy" },
     { label: "old", text: "the old rule\nover two lines" },
     { label: "done tasks", text: "cards" },

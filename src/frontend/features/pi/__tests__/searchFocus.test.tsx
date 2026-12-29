@@ -1,5 +1,6 @@
+// Tests stepping through the search hits of a thread: its keys, its header and the turns it scrolls to.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react"
 import type { ThreadItem } from "@/lib/client"
 import {
   clearThreadSearchHit, focusThreadSearchHit, locateThreadHit, stepThreadSearchHit, useThreadSearch, useThreadSearchFocus, type ThreadSearchHit,
@@ -24,7 +25,6 @@ const position = () => screen.queryByRole("group", { name: "Search hits" })?.tex
 
 afterEach(() => {
   act(() => clearThreadSearchHit())
-  cleanup()
   live.items = []
 })
 
@@ -124,15 +124,9 @@ describe("searching a loaded transcript", () => {
   let scrolled: Element[] = []
   beforeEach(() => {
     scrolled = []
-    Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this) }
-    Element.prototype.scrollTo = () => {}
-    Range.prototype.getBoundingClientRect = () => new DOMRect()
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) { scrolled.push(this) })
   })
-  afterEach(() => {
-    Reflect.deleteProperty(Element.prototype, "scrollIntoView")
-    Reflect.deleteProperty(Element.prototype, "scrollTo")
-    Reflect.deleteProperty(Range.prototype, "getBoundingClientRect")
-  })
+  afterEach(() => { vi.restoreAllMocks() })
 
   function Thread() {
     const search = useThreadSearch("thread")

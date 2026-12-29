@@ -40,8 +40,7 @@ Facts:
 | [`NeovimReport`](#interface-NeovimReport) | type | ×1 | ×3 | Every frame of a session. `save` and `clipboard_read` are answered under their `id`. | `src/frontend/features/editor/neovimProtocol.ts:52-60` |
 | [`NeovimSessionFrame`](#interface-NeovimSessionFrame) | type | ×1 | ×2 | Frames that keep the terminal itself running. | `src/frontend/features/editor/neovimProtocol.ts:29-36` |
 | [`WAITS_FOR_OPEN`](#interface-WAITS_FOR_OPEN) | constant | ×1 | ×1 |  | `src/frontend/features/editor/neovimProtocol.ts:26` |
-| [`dispatchNeovimEvent`](#interface-dispatchNeovimEvent) | function | ×1 | ×1 |  | `src/frontend/features/editor/neovimProtocol.ts:73-76` |
-| [`wireFrame`](#interface-wireFrame) | function | ×1 | ×2 | The frame `command` goes out as: `open_file` names no column for column 0 and neither without a line. | `src/frontend/features/editor/neovimProtocol.ts:66-71` |
+| [`dispatchNeovimEvent`](#interface-dispatchNeovimEvent) | function | ×1 | ×1 |  | `src/frontend/features/editor/neovimProtocol.ts:65-68` |
 
 <a id="interface-NeovimCommand"></a>
 
@@ -103,18 +102,8 @@ export const WAITS_FOR_OPEN: ReadonlySet<NeovimCommand["type"]>
 
 <a id="interface-dispatchNeovimEvent"></a>
 
-**`dispatchNeovimEvent`** · `src/frontend/features/editor/neovimProtocol.ts:73-76` · function · ×1 files · ×1 uses
+**`dispatchNeovimEvent`** · `src/frontend/features/editor/neovimProtocol.ts:65-68` · function · ×1 files · ×1 uses
 
 ```ts
 export function dispatchNeovimEvent(handlers: NeovimEventHandlers, event: NeovimEvent): void
 ```
-
-<a id="interface-wireFrame"></a>
-
-**`wireFrame`** · `src/frontend/features/editor/neovimProtocol.ts:66-71` · function · ×1 files · ×2 uses
-
-```ts
-export function wireFrame(command: NeovimCommand): NeovimCommand
-```
-
-The frame `command` goes out as: `open_file` names no column for column 0 and neither without a line.

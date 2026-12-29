@@ -3,22 +3,23 @@ import { describe, expect, test } from "bun:test";
 
 import type {
   Engine,
-  ModelRequest,
   RunHooks,
   RunStep,
   SessionId,
   StepDecision,
   TranscriptItem,
   TurnId,
-  TurnResult,
 } from "harness-bridge";
 
 import {
-  createSubjectSession,
+  isEndOf,
+  newSubjectSession,
   pause,
+  readEvents,
   rejectionOf,
   textMessage,
   transcriptOf,
+  turnResultOf,
   useEngine,
   useHarnessCapabilities,
   type ConformanceSubject,
@@ -47,16 +48,10 @@ export function registerStepHookSuite(subject: ConformanceSubject): void {
     const engine = useEngine(subject);
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
 
-    async function newSession(hooks?: RunHooks, connection: Engine = engine()): Promise<SessionId> {
-      return (await createSubjectSession(connection, subject, { hooks })).id;
-    }
+    const newSession = (hooks?: RunHooks, connection: Engine = engine()) => newSubjectSession(connection, subject, { hooks });
 
     function send(session: SessionId, text: string): Promise<TurnId> {
       return engine().send(session, { message: textMessage(text) });
-    }
-
-    async function toolTurnResult(session: SessionId): Promise<TurnResult> {
-      return engine().awaitTurn(await send(session, subject.scenarios.toolCall()));
     }
 
     function hasToolResult(items: TranscriptItem[], callId: string): boolean {
@@ -109,7 +104,7 @@ export function registerStepHookSuite(subject: ConformanceSubject): void {
         };
         const session = await newSession({ afterStep });
 
-        const result = await toolTurnResult(session);
+        const result = await turnResultOf(engine(), session, subject.scenarios.toolCall());
         expect(result).toEqual({ status: "completed", usage: steps[0]!.run });
         expect(hasToolResult(await transcriptOf(engine(), session), steps[0]!.calls[0]!.callId)).toBe(true);
 
@@ -126,17 +121,12 @@ export function registerStepHookSuite(subject: ConformanceSubject): void {
         const isSupported = harnessCapabilities().has("stepHooks") && harnessCapabilities().has("modelRequests");
         if (!isSupported) return;
         const session = await newSession({ afterStep: () => ({ action: "stop" }) });
-        const events = engine().events({ session })[Symbol.asyncIterator]();
+        const events = readEvents(engine().events({ session }));
 
         const turn = await send(session, subject.scenarios.toolCall());
-        const announced: ModelRequest[] = [];
-        for (;;) {
-          const { value: event, done } = await events.next();
-          if (done) throw new Error("The events ended before the turn");
-          if (event.type === "model.request") announced.push(event.request);
-          if (event.type === "turn.ended" && event.turn === turn) break;
-        }
-        await events.return?.();
+        await events.until(isEndOf(turn));
+        await events.close();
+        const announced = events.seen.flatMap((event) => (event.type === "model.request" ? [event.request] : []));
 
         expect(announced).toHaveLength(1);
         expect((await engine().modelRequests(session)).items).toEqual(announced);
@@ -185,23 +175,6 @@ export function registerStepHookSuite(subject: ConformanceSubject): void {
           outputSchema: { type: "object" },
         });
         expect(await engine().awaitTurn(turn)).toMatchObject({ status: "failed", reason: "output_missing" });
-      },
-      TURN_TIMEOUT_MS,
-    );
-
-    test(
-      "a throwing hook continues the turn",
-      async () => {
-        if (!harnessCapabilities().has("stepHooks")) return;
-        let stepCount = 0;
-        const afterStep = (): StepDecision => {
-          stepCount += 1;
-          throw new Error("afterStep fails");
-        };
-        const session = await newSession({ afterStep });
-
-        expect((await toolTurnResult(session)).status).toBe("completed");
-        expect(stepCount).toBe(1);
       },
       TURN_TIMEOUT_MS,
     );

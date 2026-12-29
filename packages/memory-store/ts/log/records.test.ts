@@ -450,8 +450,9 @@ test("a schema renders and diffs boolean as true/false and json as one-line JSON
   const item = await log.add({ done: true, plan }, "user");
   await log.edit(item.id, { done: false, draft: plan }, "user", item.seq);
   const planText = JSON.stringify(plan);
-  expect(await log.render("user")).toBe(`## ${item.id} (seq 2)\n- done: false\n- plan: ${planText}\n- draft: ${planText}`);
-  expect(await log.diff("user", 0)).toBe(`seq 1 add ${item.id} by user: done: true; plan: ${planText}; draft: null\nseq 2 edit ${item.id} by user: done: false; draft: ${planText}`);
+  const shown = log.schema("user");
+  expect(shown.render(await log.state())).toBe(`## ${item.id} (seq 2)\n- done: false\n- plan: ${planText}\n- draft: ${planText}`);
+  expect(shown.diff(await log.since(0))).toBe(`seq 1 add ${item.id} by user: done: true; plan: ${planText}; draft: null\nseq 2 edit ${item.id} by user: done: false; draft: ${planText}`);
 });
 
 test("appendWith hands decide the live items, last seq and fold state, once per call", async () => {

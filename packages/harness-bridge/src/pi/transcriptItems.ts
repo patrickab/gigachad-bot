@@ -2,7 +2,6 @@
 // ways give the same items when the same messages and records are fed in the same order.
 import {
   EngineError,
-  type Cursor,
   type HarnessId,
   type ImageId,
   type ImageRef,
@@ -12,7 +11,6 @@ import {
   type JsonSchema,
   type ModelId,
   type ModelRequest,
-  type Page,
   type SessionId,
   type TranscriptItem,
   type TurnId,
@@ -47,7 +45,7 @@ import {
 } from "./sessionFile";
 import { splitOutputRequest, structuredResultOf } from "./structuredOutput";
 import { newTurnProgress, progressAfter, turnEndOf, type TurnEvent, type TurnProgress } from "./turnEnd";
-import { isPlainObject, pageOf, sourceOf } from "../values";
+import { isPlainObject, sourceOf } from "../values";
 
 /** The custom message pi-context-prune adds after a turn's answer, before the step that prunes. */
 export const PRUNE_NOTE_TYPE = "context-prune-note";
@@ -427,13 +425,6 @@ function messageAt(message: PiMessage): string {
   return new Date(message.timestamp).toISOString();
 }
 
-export function transcriptPage(
-  items: readonly TranscriptItem[],
-  opts: { cursor?: Cursor; limit?: number } = {},
-): Page<TranscriptItem> {
-  return pageOf(items, opts);
-}
-
 function isSteerMark(entry: PiEntry): boolean {
   return entry.type === "custom" && entry.customType === STEER_MARK_TYPE;
 }
@@ -489,7 +480,7 @@ function modelRequestOf(message: PiAssistantMessage, turn: TurnId, endedAt: stri
   };
 }
 
-function noUsage(): TurnUsage {
+export function noUsage(): TurnUsage {
   return { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null };
 }
 
@@ -528,12 +519,23 @@ function nestedCallItems(turnKey: string, record: PiNestedCallRecord, turn: Turn
 }
 
 export function addUsage(sum: TurnUsage, usage: PiUsage): void {
-  sum.inputTokens += usage.input;
-  sum.outputTokens += usage.output;
-  sum.cacheReadTokens += usage.cacheRead;
-  sum.cacheWriteTokens += usage.cacheWrite;
   const cost = usage.cost?.total;
-  if (typeof cost === "number") sum.costUsd = (sum.costUsd ?? 0) + cost;
+  addTurnUsage(sum, {
+    inputTokens: usage.input,
+    outputTokens: usage.output,
+    cacheReadTokens: usage.cacheRead,
+    cacheWriteTokens: usage.cacheWrite,
+    costUsd: typeof cost === "number" ? cost : null,
+  });
+}
+
+/** Adds `usage` to `sum`, whose cost stays `null` until a usage names one. */
+export function addTurnUsage(sum: TurnUsage, usage: TurnUsage): void {
+  sum.inputTokens += usage.inputTokens;
+  sum.outputTokens += usage.outputTokens;
+  sum.cacheReadTokens += usage.cacheReadTokens;
+  sum.cacheWriteTokens += usage.cacheWriteTokens;
+  if (usage.costUsd !== null) sum.costUsd = (sum.costUsd ?? 0) + usage.costUsd;
 }
 
 /** Whether Pi counts the message's usage as the context's size. */

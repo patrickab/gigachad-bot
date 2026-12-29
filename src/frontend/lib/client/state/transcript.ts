@@ -142,8 +142,8 @@ function piExtensionPayload(input: Json, output: string | undefined): Json {
 }
 
 /** A wire fold and the folds it covers, of all depths, in the shape the views read. */
-function contextFoldOf({ from, to, summary, freedTokens, freedTokensEstimated, title, ledger, children }: WireContextFold): ThreadContextFold {
-  return { fromItemId: from, toItemId: to, summary, freedTokens, freedTokensEstimated, title, ledger, children: children?.map(contextFoldOf) }
+function contextFoldOf({ from, to, summary, freedTokens, title, ledger, children }: WireContextFold): ThreadContextFold {
+  return { fromItemId: from, toItemId: to, summary, freedTokens, title, ledger, children: children?.map(contextFoldOf) }
 }
 
 function toolCallItem(
@@ -463,8 +463,6 @@ class ThreadDraft {
       case "assistant":
       case "reasoning":
         return { kind: item.type, itemId: item.id, text: item.text }
-      case "subagent":
-        return { kind: "subagent", itemId: item.id, childThreadId: item.session, label: item.title, status: null }
       case "native": {
         const message = nativeErrorMessage(item)
         if (message !== undefined) return { kind: "notice", itemId: item.id, level: "error", text: message }
@@ -475,10 +473,7 @@ class ThreadDraft {
       case "context_folded":
         return { kind: "contextFolded", itemId: item.id, ...contextFoldOf(item) }
       case "context_pruned":
-        return {
-          kind: "contextPruned", itemId: item.id, callIds: item.callIds, summary: item.summary, freedTokens: item.freedTokens,
-          freedTokensEstimated: item.freedTokensEstimated,
-        }
+        return { kind: "contextPruned", itemId: item.id, callIds: item.callIds, summary: item.summary, freedTokens: item.freedTokens }
       case "context_injected":
         return { kind: "contextInjected", itemId: item.id, text: item.text, summary: item.summary, outcome: item.outcome, source: item.source }
       default:

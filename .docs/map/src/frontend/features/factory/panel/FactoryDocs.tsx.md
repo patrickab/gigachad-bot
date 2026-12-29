@@ -16,6 +16,7 @@ The agent docs page: what an agent of the chosen role loads of the repository's 
 - [`src/frontend/hooks/useLoaded.ts`](../../../hooks/useLoaded.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
+- [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
@@ -26,11 +27,11 @@ The agent docs page: what an agent of the chosen role loads of the repository's 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryDocs`](#interface-FactoryDocs) | function | ×0 | ×0 |  | `src/frontend/features/factory/panel/FactoryDocs.tsx:141-172` |
+| [`FactoryDocs`](#interface-FactoryDocs) | function | ×0 | ×0 |  | `src/frontend/features/factory/panel/FactoryDocs.tsx:135-166` |
 
 <a id="interface-FactoryDocs"></a>
 
-**`FactoryDocs`** · `src/frontend/features/factory/panel/FactoryDocs.tsx:141-172` · function · ×0 files · ×0 uses
+**`FactoryDocs`** · `src/frontend/features/factory/panel/FactoryDocs.tsx:135-166` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FactoryDocs({ repo }: { repo: string })

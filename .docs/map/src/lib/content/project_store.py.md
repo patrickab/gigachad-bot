@@ -48,7 +48,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectStore`](#interface-ProjectStore) | class | ×11 | ×50 | Reads and changes one user's projects. A change made while another device writes is applied to what that device stored. | `src/lib/content/project_store.py:91-455` |
+| [`ProjectStore`](#interface-ProjectStore) | class | ×11 | ×50 | Reads and changes one user's projects. A change made while another device writes is applied to what that device stored. | `src/lib/content/project_store.py:91-451` |
 | [`may_move_project_folders`](#interface-may_move_project_folders) | function | ×2 | ×2 | Whether a rename by *user_id* of project *slug* may take the host's folders of that name along. | `src/lib/content/project_store.py:85-88` |
 | [`project_states`](#interface-project_states) | function | ×1 | ×1 | `(slug, state)` of the projects in *slugs*, across all users but *except_user*. | `src/lib/content/project_store.py:74-82` |
 | [`ProjectFile`](#interface-ProjectFile) | class | ×0 | ×0 | What a project says about a file it references. | `src/lib/content/project_store.py:31-43` |
@@ -56,7 +56,7 @@ Facts:
 
 <a id="interface-ProjectStore"></a>
 
-**`ProjectStore`** · `src/lib/content/project_store.py:91-455` · class · ×11 files · ×50 uses
+**`ProjectStore`** · `src/lib/content/project_store.py:91-451` · class · ×11 files · ×50 uses
 
 ```python
 class ProjectStore

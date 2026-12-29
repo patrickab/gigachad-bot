@@ -19,12 +19,16 @@ State:
 
 Facts:
 - The switch is set during rendering, so the fade begins in the commit that brings the tab to the front
-- Reduced motion switches at once, and is assumed on the server and where `matchMedia` is missing
+- Reduced motion switches at once, and is assumed on the server
 - If reduced motion turns on during a fade, the outgoing tab is cleared on the next render, without the animation's end
 
 ## Directory
 
 - [`src/frontend/features/navigation/`](../navigation.md)
+
+## Imports
+
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -34,12 +38,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WORKSPACE_SWITCH_MS`](#interface-WORKSPACE_SWITCH_MS) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/useWorkspaceSwitch.ts:6` |
-| [`useWorkspaceSwitch`](#interface-useWorkspaceSwitch) | function | ×1 | ×1 | How the tab `activeId` dissolves in over the one in front before it. Reduced motion skips the dissolve. | `src/frontend/features/navigation/useWorkspaceSwitch.ts:19-38` |
+| [`WORKSPACE_SWITCH_MS`](#interface-WORKSPACE_SWITCH_MS) | constant | ×1 | ×1 |  | `src/frontend/features/navigation/useWorkspaceSwitch.ts:7` |
+| [`useWorkspaceSwitch`](#interface-useWorkspaceSwitch) | function | ×1 | ×1 | How the tab `activeId` dissolves in over the one in front before it. Reduced motion skips the dissolve. | `src/frontend/features/navigation/useWorkspaceSwitch.ts:16-35` |
 
 <a id="interface-WORKSPACE_SWITCH_MS"></a>
 
-**`WORKSPACE_SWITCH_MS`** · `src/frontend/features/navigation/useWorkspaceSwitch.ts:6` · constant · ×1 files · ×1 uses
+**`WORKSPACE_SWITCH_MS`** · `src/frontend/features/navigation/useWorkspaceSwitch.ts:7` · constant · ×1 files · ×1 uses
 
 ```ts
 export const WORKSPACE_SWITCH_MS
@@ -47,7 +51,7 @@ export const WORKSPACE_SWITCH_MS
 
 <a id="interface-useWorkspaceSwitch"></a>
 
-**`useWorkspaceSwitch`** · `src/frontend/features/navigation/useWorkspaceSwitch.ts:19-38` · function · ×1 files · ×1 uses
+**`useWorkspaceSwitch`** · `src/frontend/features/navigation/useWorkspaceSwitch.ts:16-35` · function · ×1 files · ×1 uses
 
 ```ts
 export function useWorkspaceSwitch(activeId: string)

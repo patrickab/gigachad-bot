@@ -43,13 +43,13 @@ One flow for everything that needs a login, such as the model providers of the c
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SignInButton`](sign-in/SignInControl.tsx.md#interface-SignInButton) | function | ×3 | ×3 | The sign-in button alone, in the text size around it. An unknown id renders nothing. | `src/frontend/features/sign-in/SignInControl.tsx:52-60` |
-| [`SignInControl`](sign-in/SignInControl.tsx.md#interface-SignInControl) | function | ×2 | ×2 | State of the login with sign in, sign in again and sign out. An unknown id renders nothing. | `src/frontend/features/sign-in/SignInControl.tsx:63-94` |
+| [`SignInButton`](sign-in/SignInControl.tsx.md#interface-SignInButton) | function | ×3 | ×3 | The sign-in button alone, in the text size around it. An unknown id renders nothing. | `src/frontend/features/sign-in/SignInControl.tsx:53-61` |
+| [`SignInControl`](sign-in/SignInControl.tsx.md#interface-SignInControl) | function | ×2 | ×2 | State of the login with sign in, sign in again and sign out. An unknown id renders nothing. | `src/frontend/features/sign-in/SignInControl.tsx:64-86` |
 | [`SignInDialog`](sign-in/SignInDialog.tsx.md#interface-SignInDialog) | function | ×2 | ×2 |  | `src/frontend/features/sign-in/SignInDialog.tsx:130-159` |
-| [`LoginStateDot`](sign-in/SignInControl.tsx.md#interface-LoginStateDot) | function | ×1 | ×1 |  | `src/frontend/features/sign-in/SignInControl.tsx:23-26` |
+| [`LoginStateDot`](sign-in/SignInControl.tsx.md#interface-LoginStateDot) | function | ×1 | ×1 |  | `src/frontend/features/sign-in/SignInControl.tsx:24-27` |
 | [`loginsResource`](sign-in/loginsResource.ts.md#interface-loginsResource) | constant | ×1 | ×1 |  | `src/frontend/features/sign-in/loginsResource.ts:4` |
 
-**`SignInButton`** · `src/frontend/features/sign-in/SignInControl.tsx:52-60` · function · ×3 files · ×3 uses
+**`SignInButton`** · `src/frontend/features/sign-in/SignInControl.tsx:53-61` · function · ×3 files · ×3 uses
 
 ```tsx
 export function SignInButton({ login: loginId, onChanged }: { login: string; onChanged?: () => void })
@@ -57,7 +57,7 @@ export function SignInButton({ login: loginId, onChanged }: { login: string; onC
 
 The sign-in button alone, in the text size around it. An unknown id renders nothing.
 
-**`SignInControl`** · `src/frontend/features/sign-in/SignInControl.tsx:63-94` · function · ×2 files · ×2 uses
+**`SignInControl`** · `src/frontend/features/sign-in/SignInControl.tsx:64-86` · function · ×2 files · ×2 uses
 
 ```tsx
 export function SignInControl({ login: loginId, onChanged }: { login: string; onChanged?: () => void })
@@ -77,7 +77,7 @@ export function SignInDialog({ login: loginId, onClose, onDone }: {
 })
 ```
 
-**`LoginStateDot`** · `src/frontend/features/sign-in/SignInControl.tsx:23-26` · function · ×1 files · ×1 uses
+**`LoginStateDot`** · `src/frontend/features/sign-in/SignInControl.tsx:24-27` · function · ×1 files · ×1 uses
 
 ```tsx
 export function LoginStateDot({ state }: { state: Login["state"] })

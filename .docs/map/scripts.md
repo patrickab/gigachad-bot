@@ -13,7 +13,6 @@ The database setup starts PostgreSQL in Docker; when no password is stored or se
 | Name                                                                        | Description |
 | --------------------------------------------------------------------------- | --- |
 | [`backup-production-database.sh`](scripts/backup-production-database.sh.md) | Backs production's database up into ~/backups/gigachad and keeps the newest three backups. An older one is deleted only… |
-| [`compact_stored_data.py`](scripts/compact_stored_data.py.md)               | Shrinks what older versions stored: `compact_stored_data.py [--apply --backup &lt;fresh dump>]`, once per database. |
 | [`compress_ui.py`](scripts/compress_ui.py.md)                               | Prepares a freshly built web UI for transfer by writing compressed copies of its files before a deploy serves it. |
 | [`dev-db-from-prod.sh`](scripts/dev-db-from-prod.sh.md)                     | Replaces the development database with a copy of production's, to try things on real data. |
 | [`machine-job.sh`](scripts/machine-job.sh.md)                               | Runs a project's long job in a reserved terminal session on this or another machine and follows its log. |
@@ -26,10 +25,3 @@ The database setup starts PostgreSQL in Docker; when no password is stored or se
 
 - [`scripts/dev-db-from-prod.sh`](scripts/dev-db-from-prod.sh.md) — Command `scripts/dev-db-from-prod.sh`
 - [`scripts/setup-postgres.sh`](scripts/setup-postgres.sh.md) — Command `scripts/setup-postgres.sh`
-
-## Imports from
-
-- [`src/lib/assistant/`](src/lib/assistant.md)
-- [`src/lib/content/`](src/lib/content.md)
-- [`src/lib/foundation/`](src/lib/foundation.md)
-- [`src/lib/storage/`](src/lib/storage.md)

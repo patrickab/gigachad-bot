@@ -31,10 +31,12 @@ Facts:
 ## Imports
 
 - [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
+- [`packages/memory-store/ts/repo_map/paths.ts`](../paths.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/directory-views.ts`](../scouting/directory-views.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/measure.ts`](../scouting/measure.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/pack.ts`](../scouting/pack.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/scout-rounds.ts`](../scouting/scout-rounds.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/split.ts`](../scouting/split.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/types.ts`](../scouting/types.ts.md)
 
 ## Imported by
@@ -46,17 +48,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OverviewGroupOutcome`](#interface-OverviewGroupOutcome) | interface | ×2 | ×2 | `written`: the directories with a structured, current overview after the pass, under rewrite a new one; `missed`: the… | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:44-49` |
-| [`OverviewGroup`](#interface-OverviewGroup) | interface | ×1 | ×2 | One scout's directories, all of one depth, sorted by path; `index` is 1-based over the whole pass in run order. | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:36-41` |
-| [`predictOverviewGroups`](#interface-predictOverviewGroups) | function | ×1 | ×1 | The groups a run would start, estimated from the map as it is now; deepest depth first. | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:108-124` |
-| [`writeOverviews`](#interface-writeOverviews) | function | ×1 | ×1 | Outcomes in run order. | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:84-105` |
-| [`OverviewPassOptions`](#interface-OverviewPassOptions) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:25-33` |
-| [`needsOverview`](#interface-needsOverview) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:51-57` |
-| [`predictedOverviewCandidates`](#interface-predictedOverviewCandidates) | function | ×0 | ×0 | The sorted directories a run is expected to ask for, with `isRewrite` all of them. | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:69-81` |
+| [`OverviewGroupOutcome`](#interface-OverviewGroupOutcome) | interface | ×2 | ×2 | `written`: the directories with a structured, current overview after the pass, under rewrite a new one; `missed`: the… | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:43-48` |
+| [`OverviewGroup`](#interface-OverviewGroup) | interface | ×1 | ×2 | One scout's directories, all of one depth, sorted by path; `index` is 1-based over the whole pass in run order. | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:35-40` |
+| [`predictOverviewGroups`](#interface-predictOverviewGroups) | function | ×1 | ×1 | The groups a run would start, estimated from the map as it is now; deepest depth first. | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:107-123` |
+| [`writeOverviews`](#interface-writeOverviews) | function | ×1 | ×1 | Outcomes in run order. | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:83-104` |
+| [`OverviewPassOptions`](#interface-OverviewPassOptions) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:24-32` |
+| [`needsOverview`](#interface-needsOverview) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:50-56` |
+| [`predictedOverviewCandidates`](#interface-predictedOverviewCandidates) | function | ×0 | ×0 | The sorted directories a run is expected to ask for, with `isRewrite` all of them. | `packages/memory-store/ts/repo_map/populate/overview-pass.ts:68-80` |
 
 <a id="interface-OverviewGroupOutcome"></a>
 
-**`OverviewGroupOutcome`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:44-49` · interface · ×2 files · ×2 uses
+**`OverviewGroupOutcome`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:43-48` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface OverviewGroupOutcome
@@ -66,7 +68,7 @@ export interface OverviewGroupOutcome
 
 <a id="interface-OverviewGroup"></a>
 
-**`OverviewGroup`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:36-41` · interface · ×1 files · ×2 uses
+**`OverviewGroup`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:35-40` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface OverviewGroup
@@ -76,7 +78,7 @@ One scout's directories, all of one depth, sorted by path; `index` is 1-based ov
 
 <a id="interface-predictOverviewGroups"></a>
 
-**`predictOverviewGroups`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:108-124` · function · ×1 files · ×1 uses
+**`predictOverviewGroups`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:107-123` · function · ×1 files · ×1 uses
 
 ```ts
 export async function predictOverviewGroups(
@@ -91,7 +93,7 @@ The groups a run would start, estimated from the map as it is now; deepest depth
 
 <a id="interface-writeOverviews"></a>
 
-**`writeOverviews`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:84-105` · function · ×1 files · ×1 uses
+**`writeOverviews`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:83-104` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeOverviews(options: OverviewPassOptions): Promise<OverviewGroupOutcome[]>
@@ -101,7 +103,7 @@ Outcomes in run order.
 
 <a id="interface-OverviewPassOptions"></a>
 
-**`OverviewPassOptions`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:25-33` · interface · ×0 files · ×0 uses
+**`OverviewPassOptions`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:24-32` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface OverviewPassOptions
@@ -109,7 +111,7 @@ export interface OverviewPassOptions
 
 <a id="interface-needsOverview"></a>
 
-**`needsOverview`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:51-57` · function · ×0 files · ×0 uses
+**`needsOverview`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:50-56` · function · ×0 files · ×0 uses
 
 ```ts
 export function needsOverview(directory: DirectoryView): boolean
@@ -117,7 +119,7 @@ export function needsOverview(directory: DirectoryView): boolean
 
 <a id="interface-predictedOverviewCandidates"></a>
 
-**`predictedOverviewCandidates`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:69-81` · function · ×0 files · ×0 uses
+**`predictedOverviewCandidates`** · `packages/memory-store/ts/repo_map/populate/overview-pass.ts:68-80` · function · ×0 files · ×0 uses
 
 ```ts
 export function predictedOverviewCandidates(directories: readonly DirectoryView[], isRewrite: boolean): string[]

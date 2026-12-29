@@ -11,6 +11,7 @@ import pytest
 
 from lib.threads import engine, spare_threads
 from tests.support.database import create_user
+from tests.support.threads import install_engine, thread_summary
 
 OPUS = engine.ModelRef(harness="pi", model="anthropic/opus")
 
@@ -43,10 +44,7 @@ class FakeEngine:
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
         if thread_id not in self.cwds:
             raise engine.ThreadNotFound(thread_id)
-        return engine.ThreadSummary(
-            thread_id=thread_id, title=None, cwd=self.cwds[thread_id], harness="pi", model=self.models[thread_id],
-            created_at="2026-11-19T10:00:00Z", updated_at="2026-11-19T10:00:00Z", status="idle", archived=False, pinned=False,
-        )
+        return thread_summary(thread_id, cwd=self.cwds[thread_id], model=self.models[thread_id])
 
     async def start_process(self, thread_id: str) -> None:
         await self.get_thread(thread_id)
@@ -69,8 +67,7 @@ class FakeEngine:
 def fake_fixture(monkeypatch, tmp_path) -> FakeEngine:
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     fake = FakeEngine()
-    for name in ("resolve", "create_thread", "get_thread", "start_process", "set_model", "require_deletable", "delete_thread"):
-        monkeypatch.setattr(engine, name, getattr(fake, name))
+    install_engine(monkeypatch, fake)
     return fake
 
 
