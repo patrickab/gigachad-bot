@@ -145,6 +145,7 @@ ${list(overviews)}
 - Confirm a page with map_write when it still holds, else rewrite it
 - A write of an overview is refused only when one for the same code was written meanwhile: go on from the one the refusal answers
 - A rewritten overview makes the one above it stale: confirm or rewrite that one too, up to the root
+- An overview above that is not listed here but stands with stale reasons in this message was already written for other code: check its whole text against the source, like a page marked (other code)
 - Explore nothing else and write no other page, also not of a file you read: other scouts own the other pages of this change
 - Your report is RESULT alone: how many pages you confirmed and rewrote, and each page you did not reach`;
 }

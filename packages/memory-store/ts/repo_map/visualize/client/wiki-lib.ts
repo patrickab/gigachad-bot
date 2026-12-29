@@ -75,7 +75,7 @@ const DIRECTORY_STATE_REASONS: Readonly<Record<FileState, string>> = {
   stale: "The overview was written for other code (an earlier state or another branch). This tree differs from it in:",
   check: "",
   unexplored: "No overview.",
-  current: "Nothing changed since the overview was written.",
+  current: "File names, header comments and child overviews match those the overview was written for.",
 };
 
 function fileHeadHtml(path: string, status: FileStatus, carriedFrom: string | undefined, context: PageContext): string {

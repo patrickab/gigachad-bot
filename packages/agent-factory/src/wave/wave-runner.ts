@@ -207,13 +207,14 @@ async function isKeptRecordWaiting(id: string, reported: Reported): Promise<bool
 const dueMapUpdates = new Map<string, () => Promise<void>>();
 
 /** Has scouts update the stale pages of the wave's own change; nothing waits for them and the wave does not change by it. */
-function startMapUpdate(fold: WaveFold, upstreams: readonly WaveUpstream[]): void {
+export function startMapUpdate(fold: WaveFold, upstreams: readonly WaveUpstream[]): void {
   const { id } = fold;
   dueMapUpdates.set(id, () => updateWaveMap(fold, upstreams, (text) => log(id, text), process.env));
   runInBackground(id, "map-update", async () => {
     for (let update = dueMapUpdates.get(id); update !== undefined && !stopping; update = dueMapUpdates.get(id)) {
       dueMapUpdates.delete(id);
-      await update();
+      // Caught per update: one that fails must not take the one due after it down with it.
+      await update().catch((error: unknown) => log(id, `map-update: ${errorText(error)}`));
     }
     return false;
   });

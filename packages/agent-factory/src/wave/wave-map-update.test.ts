@@ -13,7 +13,8 @@ import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { scoutsSection } from "./orchestrator.ts";
 import { recordWaveKept } from "./wave-kept.ts";
 import { updateWaveMap } from "./wave-map-update.ts";
-import { runWave } from "./wave-runner.ts";
+import { settleJobs } from "./wave-process.ts";
+import { runWave, startMapUpdate } from "./wave-runner.ts";
 import { appendWaveEvent, createWave, readWave } from "./wave-store.ts";
 import { BRANCH, commit, declaration, REVIEWER } from "./wave-test-kit.ts";
 import { lookWave } from "./wave-views.ts";
@@ -169,6 +170,16 @@ test.each([
   expect(events.filter((event) => event.kind === "note")).toEqual([]);
   expect(await scoutDirs()).toHaveLength(scoutCount);
 }, 30_000);
+
+test("an update asked for while a failing one runs follows it", async () => {
+  const id = await reviewingWave(await mappedRepo(1), [sourcePath(0)]);
+  const { fold } = await readWave(id);
+  spyOn(mapGapsModule, "staleMapPages").mockRejectedValueOnce(new Error("the map store does not read"));
+  startMapUpdate(fold, []);
+  startMapUpdate(fold, []);
+  await settleJobs();
+  expect(await scoutDirs()).toHaveLength(1);
+});
 
 test("a merged wave's update goes on after its kept record, its other scouts are cancelled and it shows as final", async () => {
   const repo = await mappedRepo(1);

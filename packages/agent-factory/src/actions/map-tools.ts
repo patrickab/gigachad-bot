@@ -238,7 +238,7 @@ async function writeDirectoryOverview(params: OverviewParams, context: MapToolCo
   }
   if (!written.ok) {
     await recordWrite("refused");
-    return toolError(`map_write: an overview of ${directoryName(directory)} for your code was written since version ${params.base ?? "(none)"}; nothing was written. That overview:\n\n${renderOverview(directory, written.current)}`);
+    return toolError(`map_write: version ${params.base ?? "(none)"} is not the overview of ${directoryName(directory)} to base on: another one for your code was written since, or no such version exists; nothing was written. The one your code shows:\n\n${renderOverview(directory, written.current)}`);
   }
   await recordWrite(isReplace ? "replace" : "confirm");
   if (scoutDir !== undefined) await writtenLog(scoutDir).add({ path: directory }, author.id);
@@ -343,7 +343,7 @@ export const MAP_TOOL_SPECS = {
     description: `Write the repository's map, in exactly one mode; a refused call writes nothing.
 - Overview {directory, base?, summary, description?, boundaries?, whereToChange?}: the directory's overview, written whole
   - \`base\`: the overview's version you read (a directory's full view, a refused write or a scout's first message shows it); omit when the directory had no overview
-  - {directory, base?} alone: confirms the current overview as still true
+  - {directory, base} alone: confirms that the overview \`base\` names still holds
   - Refused when another overview for your code was written since \`base\`, or \`base\` names none of the directory's overviews: the answer holds the one your code shows
   - A caller limited to its own directories (a scout's \`writes\`) is refused any other
 - Note {file, contentHash, summary, description, consumes, provides, invariants?, state?, facts?, entry?}: one file's note
