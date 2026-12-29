@@ -71,6 +71,7 @@ import { ThreadFollower, transcriptItems } from "./thread-transcript.ts";
 import { ownFactoryRoot } from "../base/release-roots.ts";
 import { runCommand } from "../base/run.ts";
 import { lastSlotDir, moveSession, sessionFolder } from "../base/session-move.ts";
+import type { AgentContract } from "agent-definitions/contracts";
 import type { AgentLaunch } from "../answers.ts";
 import { FactoryError } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -146,6 +147,17 @@ export interface RoleRun {
   edited: string[];
   isSystemPromptWritten: boolean;
   handOver: HandOverOutcome<unknown>;
+}
+
+/** What a plan agent's run handed over; throws why there is nothing. */
+export function handedOver<T>(role: "architect" | "planner", run: RoleRun | null, contract: AgentContract<T>): T {
+  if (run === null) throw new FactoryError("failed", `the ${role} got no reading folder`);
+  const { end, edited, handOver } = run;
+  if (end.kind !== "settled") throw new FactoryError("failed", `the ${role}'s run ended ${end.kind}: ${end.error}`);
+  if (edited.length > 0) throw new FactoryError("failed", `the ${role} changed its worktree (${edited.join(", ")})`);
+  if (handOver.kind === "missing") throw new FactoryError("failed", `the ${role} ended without ${contract.name}`);
+  if (handOver.kind === "refused") throw new FactoryError("failed", `the ${role}'s ${contract.name} was refused: ${handOver.reason}`);
+  return handOver.value as T;
 }
 
 /** How a thread's run ended and what it gave. */

@@ -31,7 +31,7 @@ export const OUTPUT_STOP_TYPE = "factory-output-stop";
 export const ORCHESTRATOR_NOTICE_TOKENS = 40_000;
 export const ORCHESTRATOR_NOTICE_TYPE = "factory-orchestrator-notice";
 // By name alone: a thread's step tells no arguments, so any message call counts, not only its `ask`.
-const ORCHESTRATOR_RESULT_TOOLS = ["factory", "contract_write", MESSAGE_TOOL_NAME, PI_MESSAGE_TOOL_NAME, "ask_supervisor", "orchestration_done", "rule_on_findings"];
+const ORCHESTRATOR_RESULT_TOOLS = ["factory", "contract_write", MESSAGE_TOOL_NAME, PI_MESSAGE_TOOL_NAME, "orchestration_done", "rule_on_findings"];
 
 export type SessionEntry = { type: string; customType?: unknown; message?: unknown };
 export type OutputSpan = { tokens: number; isTold: boolean };

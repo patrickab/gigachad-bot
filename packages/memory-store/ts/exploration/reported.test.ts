@@ -3,8 +3,8 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  importFindings, listExplorations, readReportedFindings, reportAnswer, reportFinding, resolveFindings, applyExplainerReport,
-  type FindingOutcome, type FindingReport, type ImportedFinding, type ReportSource, type Resolution,
+  listExplorations, readReportedFindings, reportAnswer, reportFinding, resolveFindings, applyExplainerReport,
+  type FindingOutcome, type FindingReport, type ReportSource, type Resolution,
 } from "./index.ts";
 
 const LOG = "shop/explorations/reported";
@@ -13,10 +13,6 @@ const REPORT: FindingReport = {
   evidence: [{ file: "gates.sh", line: 4 }, { command: "gates.sh", output: "exit 1" }],
 };
 const SOURCE: ReportSource = { session: "coder-1", chat: "chat-1", task: "task-1", wave: "wave-1", plan: "plan-1", commit: "abcdef1", by: "coder" };
-const IMPORTED: ImportedFinding = {
-  ...REPORT, evidence: [], imported_from: "feedback-1", date: "2025-03-01T10:00:00.000Z",
-  session: "coder-9", chat: "", task: "task-9", wave: "", plan: "", by: "coder",
-};
 
 let root: string;
 beforeEach(async () => {
@@ -121,20 +117,4 @@ test("the open findings on the same file or command are named", async () => {
 test("a report without evidence is refused before a log is created", async () => {
   await expect(report({ evidence: [] })).rejects.toMatchObject({ code: "invalid" });
   expect(await listExplorations("shop", { root })).toEqual([]);
-});
-
-test("importing twice adds nothing, and equal findings of different records stay apart with their dates", async () => {
-  const imports = [IMPORTED, { ...IMPORTED, imported_from: "feedback-2", by: "reviewer" }];
-  expect(await importFindings("shop", imports, { root })).toEqual({ imported: 2, skipped: 0 });
-  const later = { ...IMPORTED, imported_from: "feedback-3" };
-  expect(await importFindings("shop", [...imports, later, later], { root })).toEqual({ imported: 1, skipped: 3 });
-
-  const stored = await findings();
-  expect(stored.map(({ imported_from, by }) => [imported_from, by])).toEqual([["feedback-1", "coder"], ["feedback-2", "reviewer"], ["feedback-3", "coder"]]);
-  expect(stored[0]!.sightings).toEqual([{ session: "coder-9", chat: "", task: "task-9", date: IMPORTED.date }]);
-});
-
-test("an import without the id of its source is refused", async () => {
-  await report();
-  await expect(importFindings("shop", [{ ...IMPORTED, imported_from: "" }], { root })).rejects.toMatchObject({ code: "invalid" });
 });

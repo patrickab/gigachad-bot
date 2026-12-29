@@ -35,8 +35,6 @@ export class FakeEngine implements Engine {
   readonly capabilities: ReadonlySet<Capability>;
   readonly createSessionCalls: CreateSessionInput[] = [];
   readonly sendCalls: { session: SessionId; input: SendInput }[] = [];
-  readonly handoffCalls: { session: SessionId; input: Parameters<Engine["handoff"]>[1] }[] = [];
-  handoffResult: HandoffResult | undefined;
   transcriptPageSize = 2;
 
   private readonly scriptedTurns: FakeTurn[] = [];
@@ -106,10 +104,8 @@ export class FakeEngine implements Engine {
     return { items: transcript.slice(start, end), nextCursor };
   }
 
-  async handoff(session: SessionId, input: Parameters<Engine["handoff"]>[1]): Promise<HandoffResult> {
-    this.handoffCalls.push({ session, input });
-    if (this.handoffResult === undefined) throw new EngineError("unsupported", "No handoff is scripted", "handoff");
-    return this.handoffResult;
+  async handoff(): Promise<HandoffResult> {
+    throw new EngineError("unsupported", "No handoff is scripted", "handoff");
   }
 
   private requireTranscript(session: SessionId): TranscriptItem[] {

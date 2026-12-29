@@ -188,7 +188,6 @@ What agents find when they search a repository for problems, each finding checke
     | dropped or rejected | is counted and answered with the reason, the finding stays closed |
     | fixed or obsolete | is stored as a new finding: the problem is back |
 
-  - `importFindings` takes findings over from another source, each once by its `imported_from`, and never counts them as repeats of each other
   - `readReportedFindings` answers them all, `categoryNumbers` counts them per category and state, without duplicates
   - `outdatedFindings` names those whose evidence files have other contents at HEAD than at the finding's commit, or whose commit git no longer has. It is computed on reading and needs git 2.42 or newer
 - **Findings panel** (`ts/exploration/panel.ts`): it alone decides the panel's sections, order and scope; readers draw what they get

@@ -17,26 +17,23 @@
  * - Every append to a log rewrites the empty marker `architects/<store URI-encoded>.changed`: the notifier watches
  *   `architectsDir()` alone, so one watch hears every store
  * - A turn runs in a reading folder at the tip of the plan's central branch (detached), released after the turn
- * - The planner (`planner.ts`) keeps its records with `planJobRecords` and reads its hand-over with `handedOver`, too
  */
-import { mkdir, readdir, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { contractNames, contractsByStability, readContract } from "../wave/contracts.ts";
 import { git } from "../base/git.ts";
 import { planRecordOf } from "./plan-store.ts";
 import { readPlanState } from "./plan-state.ts";
-import { type Job, type JobKind, startJob } from "../base/job.ts";
+import { type Job, type JobKind, planJobRecords, startJob } from "../base/job.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { deliveredUses, goalMap } from "../agents/context-map.ts";
 import { recordMapUse } from "../agents/map-use.ts";
 import { ARCHITECT_DONE, type ArchitectDone } from "agent-definitions/contracts";
-import { Log, record } from "memory-store";
-import type { AgentContract } from "agent-definitions/contracts";
+import { record } from "memory-store";
 import type { AgentLaunch, SpecificationContracts } from "../answers.ts";
-import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt, type RoleRun } from "../agents/role-child.ts";
+import { composedPrompt, handedOver, runRoleChild, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
 import { runCommand } from "../base/run.ts";
-import { factoryHome } from "../base/home.ts";
-import { FactoryError, ifMissing, isBusy } from "../base/util.ts";
+import { FactoryError, isBusy } from "../base/util.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -47,42 +44,6 @@ export type ArchitectEvent =
   | ({ at: string; kind: "end"; id: string; state: "done" } & ArchitectDone)
   | { at: string; kind: "end"; id: string; state: "failed"; error: string };
 type Distribute<T> = T extends unknown ? Omit<T, "at"> : never;
-
-/**
- * The records of a plan agent's jobs in `<factory home>/<folder>/`: per job id a directory, the id URI-encoded, with
- * `log.jsonl`, `lock` and `runner.log`. Every append rewrites the empty marker beside it, `<directory>.changed`.
- */
-export function planJobRecords<Event extends Record<string, unknown>>(folder: string, kind: ReturnType<typeof record>) {
-  const root = (): string => join(factoryHome(), folder);
-  const dir = (id: string): string => join(root(), encodeURIComponent(id));
-  const log = (id: string) => new Log(kind, join(dir(id), "log.jsonl"), {});
-  return {
-    root,
-    dir,
-    files: (id: string) => ({ lock: join(dir(id), "lock"), log: join(dir(id), "runner.log") }),
-    ids: async (): Promise<string[]> => {
-      const entries = await ifMissing(readdir(root(), { withFileTypes: true }), []);
-      return entries.filter((entry) => entry.isDirectory()).map((entry) => decodeURIComponent(entry.name));
-    },
-    read: async (id: string) => (await log(id).since(0)).map(({ at, data }) => ({ at, ...data }) as Event & { at: string }),
-    append: async (id: string, event: Event): Promise<void> => {
-      await log(id).event(event, "factory");
-      // The event is recorded: a marker that cannot be written only delays its notice to the notifier's slow look.
-      await writeFile(`${dir(id)}.changed`, "").catch(() => undefined);
-    },
-  };
-}
-
-/** What a plan agent's run handed over; throws why there is nothing. */
-export function handedOver<T>(role: "architect" | "planner", run: RoleRun | null, contract: AgentContract<T>): T {
-  if (run === null) throw new FactoryError("failed", `the ${role} got no reading folder`);
-  const { end, edited, handOver } = run;
-  if (end.kind !== "settled") throw new FactoryError("failed", `the ${role}'s run ended ${end.kind}: ${end.error}`);
-  if (edited.length > 0) throw new FactoryError("failed", `the ${role} changed its worktree (${edited.join(", ")})`);
-  if (handOver.kind === "missing") throw new FactoryError("failed", `the ${role} ended without ${contract.name}`);
-  if (handOver.kind === "refused") throw new FactoryError("failed", `the ${role}'s ${contract.name} was refused: ${handOver.reason}`);
-  return handOver.value as T;
-}
 
 const architectRecords = planJobRecords<Distribute<ArchitectEvent>>("architects", record("architect_turn", { describe: "an architect turn's start and end", fields: {} }));
 export const { root: architectsDir, dir: architectDir, read: readArchitectLog, append: appendArchitectEvent } = architectRecords;

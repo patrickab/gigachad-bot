@@ -1,9 +1,9 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
-  addFindings, applyExplainerReport, explainerBrief, explanationState, finishCleanUp, importFindings, isCleanUpRunning, isClosedByExplainer,
+  addFindings, applyExplainerReport, explainerBrief, explanationState, finishCleanUp, isCleanUpRunning, isClosedByExplainer,
   leftToCleanUp, readExplainerAnswer, readFindings, recordExplainFailure, reopenFindings, reportFinding, requestCleanUp,
   requestedCleanUp, resolveFindings, startExploration, waitingForExplanation, type ExplainerRun, type Explanation, type Finding, type FindingOutcome, type FindingReport,
 } from "./index.ts";
@@ -189,16 +189,16 @@ test("a duplicate whose original was rejected gets a new outcome without the old
 const fail = (ids: string[], kind: ExplainerRun["kind"] = "explain") => recordExplainFailure({ ...RUN, kind, ids }, "no block", "scout:1", { root });
 
 test("critical findings wait first, then the oldest; medium, explained, closed, duplicate and twice failed ones do not", async () => {
-  const importAt = (title: string, impact: Finding["impact"], year: number) =>
-    importFindings("shop", [{
-      category: "bug", impact, title, problem: "p", evidence: [], imported_from: title, date: `${year}-01-01T00:00:00.000Z`,
-      session: "", chat: "", task: "", wave: "", plan: "", by: "import",
-    }], { root });
-  await importAt("newer high", "high", 2002);
-  await importAt("older high", "high", 2001);
-  await importAt("critical", "critical", 2003);
-  await importAt("medium", "medium", 2000);
-  for (const title of ["explained", "closed", "duplicate", "not real"]) await importAt(title, "critical", 2000);
+  const reportIn = async (year: number, title: string, impact: Finding["impact"]) => {
+    setSystemTime(new Date(`${year}-01-01T00:00:00.000Z`));
+    await report(title, { impact });
+  };
+  await reportIn(2002, "newer high", "high");
+  await reportIn(2001, "older high", "high");
+  await reportIn(2003, "critical", "critical");
+  await reportIn(2000, "medium", "medium");
+  for (const title of ["explained", "closed", "duplicate", "not real"]) await reportIn(2000, title, "critical");
+  setSystemTime();
   await apply([real("finding-5"), duplicate("finding-7", "finding-5"), { id: "finding-8", outcome: "not-real", ...REASON }], ["finding-5"]);
   await drop("finding-6");
   const waiting = async () => waitingForExplanation(await findings()).map(({ title }) => title);
