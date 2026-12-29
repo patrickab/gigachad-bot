@@ -66,6 +66,8 @@ export async function confirmCarriedNotes(repositoryDir: string, paths: readonly
  */
 export async function pagesWrittenForOtherCode(repositoryDir: string, stale: StaleMapPages, options: StoreOptions & { base: string; commit: string }): Promise<StalePaths> {
   const { base, commit, ...storeOptions } = options;
+  const isNothingStale = stale.staleNotes.length === 0 && stale.staleOverviews.length === 0;
+  if (isNothingStale) return { notes: new Set(), overviews: new Set() };
   const atBase = { ...storeOptions, commit: base };
   const atCommit = { ...storeOptions, commit };
 

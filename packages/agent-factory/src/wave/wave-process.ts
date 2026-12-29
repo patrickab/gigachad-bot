@@ -4,6 +4,7 @@
  * - A stage change is a compare-and-append on the stage it left: a `waves.add` that came first wins
  * - Background jobs: at most one orchestrator turn, one start of the map update and one review per task at a time (reviews
  *   of different tasks run together, queued only at the cap on reading folders); the runner awaits them before it ends
+ * - A turn and a task review hold their wave in `building` (`isWaveHeldByJob`), the map update does not
  */
 import { writeFile } from "node:fs/promises";
 import { errorText, withoutPaths } from "../base/util.ts";
@@ -139,6 +140,11 @@ type JobKind = "turn" | "map-update" | `review:${string}`;
 export const reviewJob = (taskId: string): JobKind => `review:${taskId}`;
 
 const jobs = new Map<JobKind, Promise<void>>();
+
+/** Whether a background job runs whose outcome the wave acts on: any but the map update. */
+export function isWaveHeldByJob(): boolean {
+  return [...jobs.keys()].some((kind) => kind !== "map-update");
+}
 
 /** Whether the background job `kind` runs; without `kind`, whether any does. */
 export function isJobRunning(kind?: JobKind): boolean {
