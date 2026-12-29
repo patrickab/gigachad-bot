@@ -189,7 +189,7 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`taskTimeline`](task/task-views.ts.md#interface-taskTimeline) | function | ×2 | ×3 | The task's entries after the cursor `since` (0: from the start), oldest first; `next` is the cursor behind them. | `packages/agent-factory/src/task/task-views.ts:513-520` |
 | [`tasksIn`](task/task-views.ts.md#interface-tasksIn) | function | ×2 | ×2 | The tasks of `repo` (every repository's without), only those in the tag group `tag` when given. | `packages/agent-factory/src/task/task-views.ts:543-548` |
 | [`testFiles`](task/task-shape.ts.md#interface-testFiles) | function | ×2 | ×2 | The repository paths of the test files `task` names under `kinds`, each once; none for a text task or a `ui` test. | `packages/agent-factory/src/task/task-shape.ts:35-40` |
-| [`textPage`](task/diff-pages.ts.md#interface-textPage) | function | ×2 | ×3 | Part `part` (default 1) of `text`, cut at its lines; a text that fits is answered as it is. `invalid` for a part it… | `packages/agent-factory/src/task/diff-pages.ts:168-174` |
+| [`textPage`](task/diff-pages.ts.md#interface-textPage) | function | ×2 | ×5 | Part `part` (default 1) of `text`, cut at its lines; a text that fits is answered as it is. `invalid` for a part it… | `packages/agent-factory/src/task/diff-pages.ts:168-174` |
 | [`trackGates`](task/gate-progress.ts.md#interface-trackGates) | function | ×2 | ×2 | Publishes the progress of `gates`, all the gates the landing or proof `id` runs. | `packages/agent-factory/src/task/gate-progress.ts:125-154` |
 | [`workspaceLandingGates`](task/gates.ts.md#interface-workspaceLandingGates) | function | ×2 | ×2 | The gates of a workspace's landing: `task_gates` alone with `gates_at_task_merge: false` where the repository has any,… | `packages/agent-factory/src/task/gates.ts:210-213` |
 | [`worktreeOfBranch`](task/launch.ts.md#interface-worktreeOfBranch) | function | ×2 | ×4 | The path of the worktree that has `branch` checked out, if any. | `packages/agent-factory/src/task/launch.ts:75-81` |
@@ -289,8 +289,9 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`newTaskSession`](task/ops.ts.md#interface-newTaskSession) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/ops.ts:137-139` |
 | [`openCoderInbox`](task/coder-inbox.ts.md#interface-openCoderInbox) | function | ×1 | ×1 | `unsent`: texts of earlier messages the host has taken back from its engine and sends again itself. | `packages/agent-factory/src/task/coder-inbox.ts:76-142` |
 | [`outputStopRefusal`](task/output-limits.ts.md#interface-outputStopRefusal) | constant | ×1 | ×1 | Why a tool call after the stop is refused. | `packages/agent-factory/src/task/output-limits.ts:26-27` |
-| [`overviewsUpFrom`](task/map-gaps.ts.md#interface-overviewsUpFrom) | function | ×1 | ×1 | `directories` and those above them that have an overview: what rewriting the overviews of `directories` can make stale. | `packages/agent-factory/src/task/map-gaps.ts:62-67` |
+| [`overviewsUpFrom`](task/map-gaps.ts.md#interface-overviewsUpFrom) | function | ×1 | ×1 | `directories` and those above them that have an overview: what rewriting the overviews of `directories` can make stale. | `packages/agent-factory/src/task/map-gaps.ts:91-96` |
 | [`ownSubjects`](task/landing-commit.ts.md#interface-ownSubjects) | function | ×1 | ×1 | The subjects of a branch's own commits: `onto..head` oldest first, without merges. | `packages/agent-factory/src/task/landing-commit.ts:32-35` |
+| [`pagesWrittenForOtherCode`](task/map-gaps.ts.md#interface-pagesWrittenForOtherCode) | function | ×1 | ×1 | The pages of `stale` whose text shown at `commit` did not fit the code at `base`: it is not the version shown there, or… | `packages/agent-factory/src/task/map-gaps.ts:67-88` |
 | [`pushLanded`](task/land-hook.ts.md#interface-pushLanded) | function | ×1 | ×1 | Pushes `commit`, landed on `branch`, to the branch's upstream; null with `push: false`. When other hosts landed… | `packages/agent-factory/src/task/land-hook.ts:254-309` |
 | [`pushPlanCentral`](task/land-hook.ts.md#interface-pushPlanCentral) | function | ×1 | ×1 | Pushes `commit` as `refs/heads/&lt;branch>` to the remote of `target`'s upstream; its line is the pushed ref… | `packages/agent-factory/src/task/land-hook.ts:315-322` |
 | [`readDiffText`](task/reviewer.ts.md#interface-readDiffText) | function | ×1 | ×1 | `read_diff`'s text of the diff file `json` (`{paths, patch}`): one part of it (`diffPage`), of only `paths` when given. | `packages/agent-factory/src/task/reviewer.ts:71-75` |
@@ -317,7 +318,7 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`setMachine`](task/core-test-kit.ts.md#interface-setMachine) | function | ×1 | ×1 | Points this process and what it starts to a machine file in `dir` that holds `settings`, with `TEST_FOLDERS` pi-slots… | `packages/agent-factory/src/task/core-test-kit.ts:53-56` |
 | [`settleRun`](task/ops.ts.md#interface-settleRun) | function | ×1 | ×2 | Rests the task after its coder run ended for good: `ended` is the state the run's round steps left (undefined: none ran… | `packages/agent-factory/src/task/ops.ts:394-405` |
 | [`stackCommit`](task/launch.ts.md#interface-stackCommit) | function | ×1 | ×1 | One commit on the tip of `branch` holding every passed change (`base` commit -> `tree`) merged in, in order, each by a… | `packages/agent-factory/src/task/launch.ts:132-141` |
-| [`staleMapPages`](task/map-gaps.ts.md#interface-staleMapPages) | function | ×1 | ×1 | The overviews and notes the change of `paths` leaves stale in the map of `repositoryDir` at `options.commit`. | `packages/agent-factory/src/task/map-gaps.ts:76-87` |
+| [`staleMapPages`](task/map-gaps.ts.md#interface-staleMapPages) | function | ×1 | ×1 | The overviews and notes the change of `paths` leaves stale in the map of `repositoryDir` at `options.commit`. | `packages/agent-factory/src/task/map-gaps.ts:105-116` |
 | [`startLandHook`](task/land-hook.ts.md#interface-startLandHook) | function | ×1 | ×1 | Starts the detached runner of `hook` in its repository with `env` plus `landHookEnv`, once per landing. Nothing to run… | `packages/agent-factory/src/task/land-hook.ts:140-151` |
 | [`startLoggedRunner`](task/launch.ts.md#interface-startLoggedRunner) | function | ×1 | ×1 | `startRunner` with this start's output under a heading of its own in the log. | `packages/agent-factory/src/task/launch.ts:272-280` |
 | [`startPlanStore`](task/core-test-kit.ts.md#interface-startPlanStore) | function | ×1 | ×1 | A plan store of `repo` (its own brainstorm) as the approval creates it, without its plan record. | `packages/agent-factory/src/task/core-test-kit.ts:282-284` |
@@ -1033,7 +1034,7 @@ export function testFiles(task: TaskBody, kinds: readonly TestKind[] = FILE_TEST
 
 The repository paths of the test files `task` names under `kinds`, each once; none for a text task or a `ui` test.
 
-**`textPage`** · `packages/agent-factory/src/task/diff-pages.ts:168-174` · function · ×2 files · ×3 uses
+**`textPage`** · `packages/agent-factory/src/task/diff-pages.ts:168-174` · function · ×2 files · ×5 uses
 
 ```ts
 export function textPage(text: string, part = 1, param = "part"): string
@@ -1800,7 +1801,7 @@ export const outputStopRefusal
 
 Why a tool call after the stop is refused.
 
-**`overviewsUpFrom`** · `packages/agent-factory/src/task/map-gaps.ts:62-67` · function · ×1 files · ×1 uses
+**`overviewsUpFrom`** · `packages/agent-factory/src/task/map-gaps.ts:91-96` · function · ×1 files · ×1 uses
 
 ```ts
 export async function overviewsUpFrom(repositoryDir: string, directories: string[], options: StoreOptions & { commit: string }): Promise<DirectoryPath[]>
@@ -1815,6 +1816,15 @@ export async function ownSubjects(exec: Exec, root: string, onto: string, head: 
 ```
 
 The subjects of a branch's own commits: `onto..head` oldest first, without merges.
+
+**`pagesWrittenForOtherCode`** · `packages/agent-factory/src/task/map-gaps.ts:67-88` · function · ×1 files · ×1 uses
+
+```ts
+export async function pagesWrittenForOtherCode(repositoryDir: string, stale: StaleMapPages, options: StoreOptions & { base: string; commit: string }): Promise<StalePaths>
+```
+
+The pages of `stale` whose text shown at `commit` did not fit the code at `base`: it is not the version shown there, or
+was stale there. A diff from `base` does not settle whether such a text holds.
 
 **`pushLanded`** · `packages/agent-factory/src/task/land-hook.ts:254-309` · function · ×1 files · ×1 uses
 
@@ -2041,7 +2051,7 @@ export async function stackCommit(exec: Exec, repo: string, branch: string, chan
 One commit on the tip of `branch` holding every passed change (`base` commit -> `tree`) merged in, in order, each
 by a three-way merge from its `base`; null at the first conflict. Touches no worktree and no ref.
 
-**`staleMapPages`** · `packages/agent-factory/src/task/map-gaps.ts:76-87` · function · ×1 files · ×1 uses
+**`staleMapPages`** · `packages/agent-factory/src/task/map-gaps.ts:105-116` · function · ×1 files · ×1 uses
 
 ```ts
 export async function staleMapPages(repositoryDir: string, paths: string[], options: StoreOptions & { commit: string }): Promise<StaleMapPages>

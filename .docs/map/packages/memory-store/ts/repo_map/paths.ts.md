@@ -31,6 +31,7 @@ Repository-relative POSIX paths: the directories a path lies in or below, and an
 - [`packages/memory-store/ts/repo_map/scouting/directory-views.ts`](scouting/directory-views.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/measure.ts`](scouting/measure.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/split.ts`](scouting/split.ts.md)
+- [`packages/memory-store/ts/repo_map/usage.ts`](usage.ts.md)
 - [`packages/memory-store/ts/repo_map/views/render.ts`](views/render.ts.md)
 - [`packages/memory-store/ts/repo_map/views/views.ts`](views/views.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/client-lib.ts`](visualize/client-lib.ts.md)
@@ -44,10 +45,10 @@ Repository-relative POSIX paths: the directories a path lies in or below, and an
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ROOT_DIRECTORY`](#interface-ROOT_DIRECTORY) | constant | ×14 | ×30 |  | `packages/memory-store/ts/repo_map/paths.ts:7` |
-| [`compareCodeUnits`](#interface-compareCodeUnits) | function | ×9 | ×25 | Orders two strings by their code units: -1, 0 or 1. | `packages/memory-store/ts/repo_map/paths.ts:27-30` |
-| [`parentDirectoryOf`](#interface-parentDirectoryOf) | function | ×7 | ×16 | `a/b.ts` -> `a`, `b.ts` -> `""`; for a path without a trailing slash. | `packages/memory-store/ts/repo_map/paths.ts:10-12` |
-| [`directoriesAbove`](#interface-directoriesAbove) | function | ×6 | ×7 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/paths.ts:21-24` |
-| [`isBelow`](#interface-isBelow) | function | ×4 | ×10 | Whether `path` lies below `directory`: the root holds every path, no directory is below itself. | `packages/memory-store/ts/repo_map/paths.ts:15-18` |
+| [`compareCodeUnits`](#interface-compareCodeUnits) | function | ×10 | ×26 | Orders two strings by their code units: -1, 0 or 1. | `packages/memory-store/ts/repo_map/paths.ts:27-30` |
+| [`directoriesAbove`](#interface-directoriesAbove) | function | ×7 | ×8 | `a/b/c.py` -> `.`, `a`, `a/b`. | `packages/memory-store/ts/repo_map/paths.ts:21-24` |
+| [`parentDirectoryOf`](#interface-parentDirectoryOf) | function | ×7 | ×18 | `a/b.ts` -> `a`, `b.ts` -> `""`; for a path without a trailing slash. | `packages/memory-store/ts/repo_map/paths.ts:10-12` |
+| [`isBelow`](#interface-isBelow) | function | ×4 | ×11 | Whether `path` lies below `directory`: the root holds every path, no directory is below itself. | `packages/memory-store/ts/repo_map/paths.ts:15-18` |
 
 <a id="interface-ROOT_DIRECTORY"></a>
 
@@ -59,7 +60,7 @@ export const ROOT_DIRECTORY: DirectoryPath
 
 <a id="interface-compareCodeUnits"></a>
 
-**`compareCodeUnits`** · `packages/memory-store/ts/repo_map/paths.ts:27-30` · function · ×9 files · ×25 uses
+**`compareCodeUnits`** · `packages/memory-store/ts/repo_map/paths.ts:27-30` · function · ×10 files · ×26 uses
 
 ```ts
 export function compareCodeUnits(left: string, right: string): number
@@ -67,19 +68,9 @@ export function compareCodeUnits(left: string, right: string): number
 
 Orders two strings by their code units: -1, 0 or 1.
 
-<a id="interface-parentDirectoryOf"></a>
-
-**`parentDirectoryOf`** · `packages/memory-store/ts/repo_map/paths.ts:10-12` · function · ×7 files · ×16 uses
-
-```ts
-export function parentDirectoryOf(path: string): DirectoryPath
-```
-
-`a/b.ts` -> `a`, `b.ts` -> `""`; for a path without a trailing slash.
-
 <a id="interface-directoriesAbove"></a>
 
-**`directoriesAbove`** · `packages/memory-store/ts/repo_map/paths.ts:21-24` · function · ×6 files · ×7 uses
+**`directoriesAbove`** · `packages/memory-store/ts/repo_map/paths.ts:21-24` · function · ×7 files · ×8 uses
 
 ```ts
 export function directoriesAbove(path: string): string[]
@@ -87,9 +78,19 @@ export function directoriesAbove(path: string): string[]
 
 `a/b/c.py` -> `.`, `a`, `a/b`.
 
+<a id="interface-parentDirectoryOf"></a>
+
+**`parentDirectoryOf`** · `packages/memory-store/ts/repo_map/paths.ts:10-12` · function · ×7 files · ×18 uses
+
+```ts
+export function parentDirectoryOf(path: string): DirectoryPath
+```
+
+`a/b.ts` -> `a`, `b.ts` -> `""`; for a path without a trailing slash.
+
 <a id="interface-isBelow"></a>
 
-**`isBelow`** · `packages/memory-store/ts/repo_map/paths.ts:15-18` · function · ×4 files · ×10 uses
+**`isBelow`** · `packages/memory-store/ts/repo_map/paths.ts:15-18` · function · ×4 files · ×11 uses
 
 ```ts
 export function isBelow(directory: DirectoryPath, path: string): boolean

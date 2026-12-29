@@ -6,7 +6,7 @@ Defines what a directory's overview (the stored text explaining a directory) con
 
 Provides:
 - The full set of error codes callers can test for, for overviews, notes, settings and store damage
-- The result of an overview write, where a newer version by someone else is a returned answer and not an error
+- The result of an overview write, where a refusal (another version fits the writer's tree, or the base names none) is a returned answer and not an error
 
 Invariants:
 - The root directory is the empty string; no other directory path has a leading `./` or a trailing `/`
@@ -14,7 +14,7 @@ Invariants:
 - Every overview has parts with a one-line summary; its text is their markdown rendering
 
 Facts:
-- An overview write takes structured parts; confirming the current version is a request of its own, without them
+- An overview write takes structured parts; confirming a base version is a request of its own, without them
 
 ## Directory
 
@@ -49,9 +49,9 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DirectoryPath`](#interface-DirectoryPath) | type | ×12 | ×60 | Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". | `packages/memory-store/ts/repo_map/types.ts:4` |
+| [`DirectoryPath`](#interface-DirectoryPath) | type | ×12 | ×61 | Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". | `packages/memory-store/ts/repo_map/types.ts:4` |
 | [`RepoMapError`](#interface-RepoMapError) | class | ×9 | ×23 |  | `packages/memory-store/ts/repo_map/types.ts:94-114` |
-| [`StoreOptions`](#interface-StoreOptions) | interface | ×9 | ×13 |  | `packages/memory-store/ts/repo_map/types.ts:67-71` |
+| [`StoreOptions`](#interface-StoreOptions) | interface | ×9 | ×12 |  | `packages/memory-store/ts/repo_map/types.ts:67-71` |
 | [`Overview`](#interface-Overview) | interface | ×8 | ×12 |  | `packages/memory-store/ts/repo_map/types.ts:49-59` |
 | [`Author`](#interface-Author) | interface | ×6 | ×10 | Who wrote a version. Both non-empty, one line. | `packages/memory-store/ts/repo_map/types.ts:7-10` |
 | [`StaleReason`](#interface-StaleReason) | type | ×4 | ×8 | Why an overview is stale; `path` is repository-relative. | `packages/memory-store/ts/repo_map/types.ts:16-18` |
@@ -66,7 +66,7 @@ Facts:
 
 <a id="interface-DirectoryPath"></a>
 
-**`DirectoryPath`** · `packages/memory-store/ts/repo_map/types.ts:4` · type · ×12 files · ×60 uses
+**`DirectoryPath`** · `packages/memory-store/ts/repo_map/types.ts:4` · type · ×12 files · ×61 uses
 
 ```ts
 export type DirectoryPath
@@ -84,7 +84,7 @@ export class RepoMapError extends Error
 
 <a id="interface-StoreOptions"></a>
 
-**`StoreOptions`** · `packages/memory-store/ts/repo_map/types.ts:67-71` · interface · ×9 files · ×13 uses
+**`StoreOptions`** · `packages/memory-store/ts/repo_map/types.ts:67-71` · interface · ×9 files · ×12 uses
 
 ```ts
 export interface StoreOptions

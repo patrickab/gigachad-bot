@@ -54,6 +54,7 @@ ${plainSummaryLines("directory", "the map computes the directory's contents, and
   - boundaries: what the directory must not depend on and who may depend on it, one line each
   - whereToChange: up to six rows, each a change someone would plan here, in their words, and the files or directories inside the directory to start at. Only changes whose starting point the names and summaries do not already give away
 - Never list the directory's files or subdirectories: they are computed and shown beside the overview
+- A rule (what must, must not or may never be done) names in parentheses the file that states or enforces it. One you only derived from how the code behaves is written as that behaviour and its consequence, not as a rule
 ${TRUTH_LINES}
 - When the overview still holds, confirm it instead of rewriting it`;
 
@@ -61,9 +62,11 @@ export const NOTE_READER_GUIDANCE = `Reading file notes:
 - Source is authoritative; the map and its notes are context. Where they disagree, the source wins
 - States and their markers in the module map:
   - \`?\` unexplored: no note and no header comment; nothing to rely on, read the source
-  - \`!\` stale: the file changed since its note was written or confirmed; the note may be wrong anywhere, verify against the source
+  - \`!\` stale: the note or overview was written for other code than your tree has (an earlier state or another branch); it may be wrong anywhere, verify against the source
   - \`~\` check: the file is unchanged but files it imports changed; the note holds for the file itself, verify what it says about those imports
-  - no marker, current: the note matches the file and its imports as they are, or the file has no note but a header comment; rely on it as context`;
+  - no marker, current: the note matches the file and its imports as they are, or the file has no note but a header comment; rely on it as context
+- An unmarked overview was compared by file names, header comments and child overviews, not by code
+- A rule that names no source is unproven: check the code before following it`;
 
 /** The repository's writer instructions, null when it has none; throws `invalid_instructions` for a text over the limit. */
 export async function readWriterInstructions(

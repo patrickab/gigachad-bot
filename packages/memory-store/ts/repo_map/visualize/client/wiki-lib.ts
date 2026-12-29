@@ -65,17 +65,17 @@ function directoryPageHtml(page: Extract<NodePage, { kind: "directory" }>, conte
 }
 
 const FILE_STATE_REASONS: Readonly<Record<FileState, string>> = {
-  stale: "The file's content changed since the note was written or confirmed.",
+  stale: "The note was written for other code than this file holds: an earlier state or another branch.",
   check: "Imported files changed since the note was confirmed:",
   unexplored: "Neither note nor header comment.",
   current: "Nothing changed since the note was written or confirmed.",
 };
 
 const DIRECTORY_STATE_REASONS: Readonly<Record<FileState, string>> = {
-  stale: "The directory changed since the overview was written:",
+  stale: "The overview was written for other code (an earlier state or another branch). This tree differs from it in:",
   check: "",
   unexplored: "No overview.",
-  current: "Nothing changed since the overview was written.",
+  current: "File names, header comments and child overviews match those the overview was written for.",
 };
 
 function fileHeadHtml(path: string, status: FileStatus, carriedFrom: string | undefined, context: PageContext): string {

@@ -53,23 +53,26 @@ A caller hands `index.ts` a batch of file contents. The pool looks each file up 
 - [`packages/memory-store/ts/repo_map/module-map/`](module-map.md)
 - [`packages/memory-store/ts/repo_map/notes/`](notes.md)
 - [`packages/memory-store/ts/repo_map/render/`](render.md)
+- [`packages/memory-store/ts/repo_map/views/`](views.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`languageOf`](analysis/index.ts.md#interface-languageOf) | function | ×5 | ×6 |  | `packages/memory-store/ts/repo_map/analysis/index.ts:14-18` |
-| [`FileAnalysis`](analysis/types.ts.md#interface-FileAnalysis) | re-export | ×3 | ×16 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
-| [`FileAnalysis`](analysis/types.ts.md#interface-FileAnalysis) | interface | ×3 | ×16 |  | `packages/memory-store/ts/repo_map/analysis/types.ts:67-77` |
+| [`languageOf`](analysis/index.ts.md#interface-languageOf) | function | ×6 | ×7 |  | `packages/memory-store/ts/repo_map/analysis/index.ts:14-18` |
+| [`FileAnalysis`](analysis/types.ts.md#interface-FileAnalysis) | re-export | ×5 | ×23 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
+| [`FileAnalysis`](analysis/types.ts.md#interface-FileAnalysis) | interface | ×5 | ×23 |  | `packages/memory-store/ts/repo_map/analysis/types.ts:67-77` |
+| [`ImportRecord`](analysis/types.ts.md#interface-ImportRecord) | re-export | ×2 | ×3 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
+| [`ImportRecord`](analysis/types.ts.md#interface-ImportRecord) | interface | ×2 | ×3 | One import statement's reach into one module. | `packages/memory-store/ts/repo_map/analysis/types.ts:21-34` |
 | [`LanguageId`](analysis/types.ts.md#interface-LanguageId) | re-export | ×2 | ×2 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
 | [`LanguageId`](analysis/types.ts.md#interface-LanguageId) | type | ×2 | ×2 | e.g. "typescript", "tsx", "python". | `packages/memory-store/ts/repo_map/analysis/types.ts:5` |
-| [`ImportRecord`](analysis/types.ts.md#interface-ImportRecord) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
-| [`ImportRecord`](analysis/types.ts.md#interface-ImportRecord) | interface | ×1 | ×1 | One import statement's reach into one module. | `packages/memory-store/ts/repo_map/analysis/types.ts:21-34` |
 | [`NameUse`](analysis/types.ts.md#interface-NameUse) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
 | [`NameUse`](analysis/types.ts.md#interface-NameUse) | interface | ×1 | ×1 | How often the file references a name it imports. | `packages/memory-store/ts/repo_map/analysis/types.ts:61-65` |
 | [`Node`](analysis/grammars.ts.md#interface-Node) | re-export | ×1 | ×4 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:13` |
 | [`ParseOutcome`](analysis/types.ts.md#interface-ParseOutcome) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
 | [`ParseOutcome`](analysis/types.ts.md#interface-ParseOutcome) | type | ×1 | ×1 | "errors": the tree has error or missing nodes but is still used; "failed": no tree. | `packages/memory-store/ts/repo_map/analysis/types.ts:12` |
+| [`ReExport`](analysis/types.ts.md#interface-ReExport) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
+| [`ReExport`](analysis/types.ts.md#interface-ReExport) | interface | ×1 | ×1 | A name a file re-exports from another; `name` null = the whole module, `exportedName` null = a star. | `packages/memory-store/ts/repo_map/analysis/types.ts:53-58` |
 | [`analyseFiles`](analysis/index.ts.md#interface-analyseFiles) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/index.ts:22-36` |
 | [`configPathsFor`](analysis/resolve.ts.md#interface-configPathsFor) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/resolve.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:20` |
 | [`configPathsFor`](analysis/resolve.ts.md#interface-configPathsFor) | function | ×1 | ×1 | The config files whose content the import resolution of `path` needs. | `packages/memory-store/ts/repo_map/analysis/resolve.ts:8-10` |
@@ -79,21 +82,33 @@ A caller hands `index.ts` a batch of file contents. The pool looks each file up 
 | [`textWithoutOuterBlankLines`](analysis/languages/comments.ts.md#interface-textWithoutOuterBlankLines) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/comments.ts:40-42` |
 | [`unitFor`](analysis/languages/index.ts.md#interface-unitFor) | function | ×1 | ×2 | By the last extension of `path`; null for an unknown language. | `packages/memory-store/ts/repo_map/analysis/languages/index.ts:20-22` |
 
-**`languageOf`** · `packages/memory-store/ts/repo_map/analysis/index.ts:14-18` · function · ×5 files · ×6 uses
+**`languageOf`** · `packages/memory-store/ts/repo_map/analysis/index.ts:14-18` · function · ×6 files · ×7 uses
 
 ```ts
 export function languageOf(path: string): LanguageSupport
 ```
 
-**`FileAnalysis`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×3 files · ×16 uses
+**`FileAnalysis`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×5 files · ×23 uses
 
 Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](analysis/types.ts.md#interface-FileAnalysis)
 
-**`FileAnalysis`** · `packages/memory-store/ts/repo_map/analysis/types.ts:67-77` · interface · ×3 files · ×16 uses
+**`FileAnalysis`** · `packages/memory-store/ts/repo_map/analysis/types.ts:67-77` · interface · ×5 files · ×23 uses
 
 ```ts
 export interface FileAnalysis
 ```
+
+**`ImportRecord`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×2 files · ×3 uses
+
+Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](analysis/types.ts.md#interface-ImportRecord)
+
+**`ImportRecord`** · `packages/memory-store/ts/repo_map/analysis/types.ts:21-34` · interface · ×2 files · ×3 uses
+
+```ts
+export interface ImportRecord
+```
+
+One import statement's reach into one module.
 
 **`LanguageId`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×2 files · ×2 uses
 
@@ -106,18 +121,6 @@ export type LanguageId
 ```
 
 e.g. "typescript", "tsx", "python".
-
-**`ImportRecord`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×1 files · ×1 uses
-
-Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](analysis/types.ts.md#interface-ImportRecord)
-
-**`ImportRecord`** · `packages/memory-store/ts/repo_map/analysis/types.ts:21-34` · interface · ×1 files · ×1 uses
-
-```ts
-export interface ImportRecord
-```
-
-One import statement's reach into one module.
 
 **`NameUse`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×1 files · ×1 uses
 
@@ -144,6 +147,18 @@ export type ParseOutcome
 ```
 
 "errors": the tree has error or missing nodes but is still used; "failed": no tree.
+
+**`ReExport`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×1 files · ×1 uses
+
+Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](analysis/types.ts.md#interface-ReExport)
+
+**`ReExport`** · `packages/memory-store/ts/repo_map/analysis/types.ts:53-58` · interface · ×1 files · ×1 uses
+
+```ts
+export interface ReExport
+```
+
+A name a file re-exports from another; `name` null = the whole module, `exportedName` null = a star.
 
 **`analyseFiles`** · `packages/memory-store/ts/repo_map/analysis/index.ts:22-36` · function · ×1 files · ×1 uses
 

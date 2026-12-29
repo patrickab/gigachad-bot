@@ -908,7 +908,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── versions.ts               Stores every version of each file's note in an append-only log per file, and picks the one that fits a file's content.
 │   │   │   │   │   └── write.ts                  Checks and stores new file notes, one or many per call, and confirms existing ones against a file's present content.
 │   │   │   │   ├── pages/                        Checks and stores the overview of each directory, and decides which version is shown and when it is out of date.
-│   │   │   │   │   ├── overviews.ts              Stores every version of each directory's overview in an append-only log per directory, and picks the one that fits.
+│   │   │   │   │   ├── overviews.ts              Stores every version of each directory's overview in an append-only log per directory, and picks the closest one.
 │   │   │   │   │   ├── page.ts                   Checks and stores new directory overviews, and decides which stored version a tree shows and why it is stale.
 │   │   │   │   │   └── staleness.ts              The one rule that decides whether a directory's overview is out of date, and why.
 │   │   │   │   ├── paths.ts                      Repository-relative POSIX paths: the directories a path lies in or below, and an order that ignores the locale. Needs…
@@ -934,10 +934,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── store.ts                      Finds where a repository's map is stored, remembers which repositories have one and reads its logs safely.
 │   │   │   │   ├── test-setups.ts                The files the bun and vitest configurations of an import graph name for a test run, added to the graph for…
 │   │   │   │   ├── types.ts                      Shared data shapes of directory overviews, and the repository map's own error type with its codes.
-│   │   │   │   ├── views/                        Computes what the map shows for the whole repository, a directory or a file, and formats it as text.
-│   │   │   │   │   ├── render.ts                 Turns the repository index, directory and file views and single overviews into compact markdown for agents and people.
-│   │   │   │   │   ├── types.ts                  Defines the data shapes of the map's index and of directory and file views at each detail level.
-│   │   │   │   │   └── views.ts                  Computes what the map shows for the repository index and for a directory or file at each detail level.
+│   │   │   │   ├── usage.ts                      Answers who uses a file, computed from the code of the working tree or a commit: its importers, the users of each name…
+│   │   │   │   ├── views/                        Computes what the map shows for the whole repository, a directory, a file or a test path, and formats it as text.
+│   │   │   │   │   ├── render.ts                 Turns the map's index, views, overviews and file usages into compact markdown for agents and people.
+│   │   │   │   │   ├── types.ts                  Defines the data shapes of the map's index and of directory, file and test views at each detail level.
+│   │   │   │   │   └── views.ts                  Computes what the map shows for the repository index and for a directory, file or test path at each detail level.
 │   │   │   │   └── visualize/                    The map viewer: a web page for browsing repository maps, served locally or saved as a copy that opens from disk.
 │   │   │   │       ├── assets.ts                 Loads the map viewer's page, bundled browser script, stylesheet, fonts and vendored libraries into memory.
 │   │   │   │       ├── client-lib.ts             Shared pure helpers of the map viewer: node ids, URL fragments, state colours, escaping and start page entries.

@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readNote, writeNote, writeOverview, type Author } from "memory-store/repo-map";
+import { readDirectories, readNote, writeNote, writeOverview, type Author } from "memory-store/repo-map";
 import { startIdleScouts } from "../agents/scout-test-kit.ts";
 import { cancelScout, planScouts, readScout, recordScoutState, SCOUT_LIMIT, scoutDirs, scoutJob, sendScout } from "../agents/scouts.ts";
 import { git, until } from "../base/base-test-kit.ts";
@@ -13,7 +13,8 @@ import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { scoutsSection } from "./orchestrator.ts";
 import { recordWaveKept } from "./wave-kept.ts";
 import { updateWaveMap } from "./wave-map-update.ts";
-import { runWave } from "./wave-runner.ts";
+import { settleJobs } from "./wave-process.ts";
+import { runWave, startMapUpdate } from "./wave-runner.ts";
 import { appendWaveEvent, createWave, readWave } from "./wave-store.ts";
 import { BRANCH, commit, declaration, REVIEWER } from "./wave-test-kit.ts";
 import { lookWave } from "./wave-views.ts";
@@ -107,6 +108,28 @@ test("all overviews go to one scout, which may also write those above them", asy
   expect(writes).toHaveLength(2);
 });
 
+/** Another branch gives `path` other content and writes its note and `src`'s overview for it. */
+async function writePagesForOtherCode(repo: string, path: string): Promise<void> {
+  git(repo, "checkout", "--quiet", "-b", "other");
+  commit(repo, path, "/** Source of another branch. */\n", "feat: other");
+  const { contentHash, note } = await readNote(repo, path, { store: STORE });
+  await writeNote({ store: STORE, repositoryDir: repo, path, contentHash: contentHash!, author: AUTHOR, summary: "Note for other code.", description: "", consumes: [], provides: [] });
+  const { directories } = await readDirectories(repo, { store: STORE, commit: git(repo, "rev-parse", "HEAD") });
+  const base = directories.find((directory) => directory.path === "src")!.overview!.version;
+  await writeOverview({ store: STORE, repositoryDir: repo, directory: "src", base, author: AUTHOR, parts: { summary: "The sources of other code." } });
+  git(repo, "checkout", "--quiet", "main");
+}
+
+test("a stale page whose text was written for other code than the wave started from is marked for its scout", async () => {
+  const repo = await mappedRepo(2);
+  await writePagesForOtherCode(repo, sourcePath(1));
+  const id = await reviewingWave(repo, [sourcePath(0), sourcePath(1)]);
+  await update(id);
+  const [{ declaration }] = await scouts();
+  const listedPages = [...declaration.concern.matchAll(/^- (src.*)$/gm)].map(([, page]) => page);
+  expect(listedPages).toEqual([sourcePath(0), `${sourcePath(1)} (other code)`, "src (other code)"]);
+});
+
 test("a wave whose change leaves no page stale sends no scout", async () => {
   const id = await reviewingWave(await mappedRepo(1), []);
   expect(await update(id)).toEqual([]);
@@ -147,6 +170,16 @@ test.each([
   expect(events.filter((event) => event.kind === "note")).toEqual([]);
   expect(await scoutDirs()).toHaveLength(scoutCount);
 }, 30_000);
+
+test("an update asked for while a failing one runs follows it", async () => {
+  const id = await reviewingWave(await mappedRepo(1), [sourcePath(0)]);
+  const { fold } = await readWave(id);
+  spyOn(mapGapsModule, "staleMapPages").mockRejectedValueOnce(new Error("the map store does not read"));
+  startMapUpdate(fold, []);
+  startMapUpdate(fold, []);
+  await settleJobs();
+  expect(await scoutDirs()).toHaveLength(1);
+});
 
 test("a merged wave's update goes on after its kept record, its other scouts are cancelled and it shows as final", async () => {
   const repo = await mappedRepo(1);

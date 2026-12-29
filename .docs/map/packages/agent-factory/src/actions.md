@@ -4,7 +4,7 @@ Defines the agent factory's commands and the tools through which agents call the
 
 An action is one command of the factory, such as starting a task or landing a plan. The command line, the agents' tool and other programs such as gigachad's backend all call actions here, so a command's parameters, help text, execution and the card shown to people are declared once. The work itself is done by the factory's domains (tasks, waves of tasks, plans, workspaces, statistics); an action checks the parameters, hands over and shapes the answer. The directory also holds what agent sessions get on top of the commands: the table of tools an agent thread may use, and the delivery of notices to the sessions that supervise work.
 
-A call names an action and passes JSON to the dispatcher in `action-loading.ts`, which loads that action's group (namespace) alone, checks the parameters, runs the action and returns plain JSON or fails with the factory's own error type; `namespaces.ts` loads all groups for callers that need the whole table. For agents, `factory-tool.ts` sits in front: it offers the actions of the agent's role, lets a wave's orchestrator read any wave and act on its own alone, turns the result into text and a card, and, when the call has a session, logs decisions: each retry, cancellation or change of a task, wave or contract and each message to an orchestrator, but a message to a task or tasks added to a wave only when they answer a question or a block. A thread's tool call runs a tool of `agent-tools.ts`, whose `factory` tool goes through `factory-call.ts` into a fresh process of the command line. That table also holds one hand-over tool per contract under the repository's `agents/contracts/` (the named schema of what a role returns): `hand-over-tool.ts` checks a call, including what a schema cannot express, and stores it with the thread's factory session for the process that ran the agent to read. Long work such as gate proofs, workspace landings and reviews goes on in the background after the call has answered. The action modules build the notices of ended gate proofs, scouts, architect turns, planner runs and after-landing commands, which `notifier.ts` fetches through `actions-notices.ts`, for the Pi plugin or, through `thread-supervisors.ts`, for the factory's tool server; the end of a workspace landing or review makes no notice. A caller that gets none can block on the wait action in `actions-tasks.ts`, which watches tasks, waves, gate proofs and workspaces.
+A call names an action and passes JSON to the dispatcher in `action-loading.ts`, which loads that action's group (namespace) alone, checks the parameters, runs the action and returns plain JSON or fails with the factory's own error type; `namespaces.ts` loads all groups for callers that need the whole table. For agents, `factory-tool.ts` sits in front: it offers the actions of the agent's role, lets a wave's orchestrator read any wave and act on its own alone, turns the result into text and a card, and, when the call has a session, logs decisions: each retry, cancellation or change of a task, wave or contract and each message to an orchestrator, but a message to a task or tasks added to a wave only when they answer a question or a block. A thread's tool call runs a tool of `agent-tools.ts`, whose `factory` tool goes through `factory-call.ts` into a fresh process of the command line. That table also holds one hand-over tool per contract under the repository's `agents/contracts/` (the named schema of what a role returns): `hand-over-tool.ts` checks a call, including what a schema cannot express, and stores it with the thread's factory session for the process that ran the agent to read. Long work such as gate proofs, workspace landings and reviews goes on in the background after the call has answered. The action modules build the notices of ended gate proofs, scouts, architect turns, planner runs and after-landing commands, which `notifier.ts` fetches through `actions-notices.ts`, for the Pi plugin or, through `thread-supervisors.ts`, for the factory's tool server; the end of a workspace landing or review makes no notice. `thread-supervisors.ts` also reacts for the tool server to waiting pool messages: it pokes the wave of an orchestrator, signals or starts a coder's runner and sees to a supervisor session nobody serves. A caller that gets no notice can block on the wait action in `actions-tasks.ts`, which watches tasks, waves, gate proofs and workspaces.
 
 ## Boundaries
 
@@ -123,13 +123,13 @@ A call names an action and passes JSON to the dispatcher in `action-loading.ts`,
 | [`CallOptions`](actions/action-loading.ts.md#interface-CallOptions) | re-export | ×1 | ×0 | from packages/agent-factory/src/actions/action-loading.ts | `packages/agent-factory/src/actions/namespaces.ts:10` |
 | [`FACTORY_TOOL_NAME`](actions/factory-call.ts.md#interface-FACTORY_TOOL_NAME) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/factory-call.ts:30` |
 | [`HAND_OVER_TOOLS`](actions/hand-over-tool.ts.md#interface-HAND_OVER_TOOLS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/hand-over-tool.ts:66` |
-| [`MAP_TOOL_SPECS`](actions/map-tools.ts.md#interface-MAP_TOOL_SPECS) | constant | ×1 | ×2 | The map tools on a full context, Pi-free: the agent tool table (`agent-tools.ts`) serves them too. | `packages/agent-factory/src/actions/map-tools.ts:323-344` |
-| [`MapTool`](actions/map-tools.ts.md#interface-MapTool) | type | ×1 | ×1 |  | `packages/agent-factory/src/actions/map-tools.ts:85` |
-| [`MapToolContext`](actions/map-tools.ts.md#interface-MapToolContext) | type | ×1 | ×2 | `writes`: the only directories `map_write` may write (a scout's); `scoutDir`: where its writes are recorded. | `packages/agent-factory/src/actions/map-tools.ts:64` |
-| [`MapToolName`](actions/map-tools.ts.md#interface-MapToolName) | type | ×1 | ×3 |  | `packages/agent-factory/src/actions/map-tools.ts:55` |
+| [`MAP_TOOL_SPECS`](actions/map-tools.ts.md#interface-MAP_TOOL_SPECS) | constant | ×1 | ×2 | The map tools on a full context, Pi-free: the agent tool table (`agent-tools.ts`) serves them too. | `packages/agent-factory/src/actions/map-tools.ts:339-360` |
+| [`MapTool`](actions/map-tools.ts.md#interface-MapTool) | type | ×1 | ×1 |  | `packages/agent-factory/src/actions/map-tools.ts:89` |
+| [`MapToolContext`](actions/map-tools.ts.md#interface-MapToolContext) | type | ×1 | ×2 | `writes`: the only directories `map_write` may write (a scout's); `scoutDir`: where its writes are recorded. | `packages/agent-factory/src/actions/map-tools.ts:68` |
+| [`MapToolName`](actions/map-tools.ts.md#interface-MapToolName) | type | ×1 | ×3 |  | `packages/agent-factory/src/actions/map-tools.ts:59` |
 | [`MessageReactions`](actions/thread-supervisors.ts.md#interface-MessageReactions) | interface | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:72-76` |
 | [`Notifier`](actions/notifier.ts.md#interface-Notifier) | interface | ×1 | ×1 |  | `packages/agent-factory/src/actions/notifier.ts:73-81` |
-| [`SUPERVISOR_MAP_READ`](actions/map-tools.ts.md#interface-SUPERVISOR_MAP_READ) | constant | ×1 | ×1 | A supervisor session's read-only `map_read`: no plan, so nothing is logged. | `packages/agent-factory/src/actions/map-tools.ts:347` |
+| [`SUPERVISOR_MAP_READ`](actions/map-tools.ts.md#interface-SUPERVISOR_MAP_READ) | constant | ×1 | ×1 | A supervisor session's read-only `map_read`: no plan, so nothing is logged. | `packages/agent-factory/src/actions/map-tools.ts:363` |
 | [`actionView`](actions/factory-tool.ts.md#interface-actionView) | function | ×1 | ×1 | The card of `name`'s result from its view, and the agent's text of it; with a cause (`decisions.ts`) the card is a… | `packages/agent-factory/src/actions/factory-tool.ts:157-172` |
 | [`announceFactoryCallEnd`](actions/factory-call.ts.md#interface-announceFactoryCallEnd) | function | ×1 | ×1 | Tells the listeners that a factory tool call of the session `origin` ended. | `packages/agent-factory/src/actions/factory-call.ts:49-51` |
 | [`callAction`](actions/action-loading.ts.md#interface-callAction) | function | ×1 | ×2 | Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, rejects with a `FactoryError`. | `packages/agent-factory/src/actions/action-loading.ts:82-94` |
@@ -139,12 +139,12 @@ A call names an action and passes JSON to the dispatcher in `action-loading.ts`,
 | [`createScoutTracker`](actions/spawn-subagent-tool.ts.md#interface-createScoutTracker) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:100-166` |
 | [`factoryView`](actions/factory-call.ts.md#interface-factoryView) | function | ×1 | ×1 | The card and the agent's text of `action`'s `result`, rendered by the own CLI (`--view`); throws as… | `packages/agent-factory/src/actions/factory-call.ts:69-73` |
 | [`isToolOfRole`](actions/agent-tools.ts.md#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none. | `packages/agent-factory/src/actions/agent-tools.ts:461-465` |
-| [`mapLocation`](actions/map-tools.ts.md#interface-mapLocation) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/map-tools.ts:66-68` |
+| [`mapLocation`](actions/map-tools.ts.md#interface-mapLocation) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/map-tools.ts:70-72` |
 | [`startEngineSessionDelivery`](actions/thread-supervisors.ts.md#interface-startEngineSessionDelivery) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:258-297` |
 | [`startMessageReactions`](actions/thread-supervisors.ts.md#interface-startMessageReactions) | function | ×1 | ×1 | `stop` waits for a running look. | `packages/agent-factory/src/actions/thread-supervisors.ts:204-256` |
 | [`startThreadSupervisors`](actions/thread-supervisors.ts.md#interface-startThreadSupervisors) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:186-194` |
 | [`supervisorBrainstormTool`](actions/brainstorm-session.ts.md#interface-supervisorBrainstormTool) | function | ×1 | ×1 | The supervisor's brainstorm tool of `brainstorm` for session `origin`, with its plan approval. | `packages/agent-factory/src/actions/brainstorm-session.ts:106-109` |
-| [`taskMapContext`](actions/map-tools.ts.md#interface-taskMapContext) | function | ×1 | ×1 | The map context of a task's coder, whose pi session `session` works in the worktree `cwd`. | `packages/agent-factory/src/actions/map-tools.ts:76-79` |
+| [`taskMapContext`](actions/map-tools.ts.md#interface-taskMapContext) | function | ×1 | ×1 | The map context of a task's coder, whose pi session `session` works in the worktree `cwd`. | `packages/agent-factory/src/actions/map-tools.ts:80-83` |
 | [`toolRole`](actions/factory-call.ts.md#interface-toolRole) | function | ×1 | ×2 | The caller's role: the one the agent values assign, else coder in a session holding a task, else the supervisor. | `packages/agent-factory/src/actions/factory-call.ts:99-103` |
 
 **`toolError`** · `packages/agent-factory/src/actions/factory-call.ts:28` · constant · ×6 files · ×8 uses
@@ -296,7 +296,7 @@ export const FACTORY_TOOL_NAME
 export const HAND_OVER_TOOLS: readonly AgentTool[]
 ```
 
-**`MAP_TOOL_SPECS`** · `packages/agent-factory/src/actions/map-tools.ts:323-344` · constant · ×1 files · ×2 uses
+**`MAP_TOOL_SPECS`** · `packages/agent-factory/src/actions/map-tools.ts:339-360` · constant · ×1 files · ×2 uses
 
 ```ts
 export const MAP_TOOL_SPECS
@@ -304,13 +304,13 @@ export const MAP_TOOL_SPECS
 
 The map tools on a full context, Pi-free: the agent tool table (`agent-tools.ts`) serves them too.
 
-**`MapTool`** · `packages/agent-factory/src/actions/map-tools.ts:85` · type · ×1 files · ×1 uses
+**`MapTool`** · `packages/agent-factory/src/actions/map-tools.ts:89` · type · ×1 files · ×1 uses
 
 ```ts
 export type MapTool<Params, Context>
 ```
 
-**`MapToolContext`** · `packages/agent-factory/src/actions/map-tools.ts:64` · type · ×1 files · ×2 uses
+**`MapToolContext`** · `packages/agent-factory/src/actions/map-tools.ts:68` · type · ×1 files · ×2 uses
 
 ```ts
 export type MapToolContext
@@ -318,7 +318,7 @@ export type MapToolContext
 
 `writes`: the only directories `map_write` may write (a scout's); `scoutDir`: where its writes are recorded.
 
-**`MapToolName`** · `packages/agent-factory/src/actions/map-tools.ts:55` · type · ×1 files · ×3 uses
+**`MapToolName`** · `packages/agent-factory/src/actions/map-tools.ts:59` · type · ×1 files · ×3 uses
 
 ```ts
 export type MapToolName
@@ -336,7 +336,7 @@ export interface MessageReactions
 export interface Notifier
 ```
 
-**`SUPERVISOR_MAP_READ`** · `packages/agent-factory/src/actions/map-tools.ts:347` · constant · ×1 files · ×1 uses
+**`SUPERVISOR_MAP_READ`** · `packages/agent-factory/src/actions/map-tools.ts:363` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SUPERVISOR_MAP_READ: MapTool<ReadParams, MapLocation>
@@ -416,7 +416,7 @@ export function isToolOfRole(role: string, tool: string): boolean
 
 Whether `role`'s tool list (its factory tools and other tools) names `tool`; an unknown role names none.
 
-**`mapLocation`** · `packages/agent-factory/src/actions/map-tools.ts:66-68` · function · ×1 files · ×1 uses
+**`mapLocation`** · `packages/agent-factory/src/actions/map-tools.ts:70-72` · function · ×1 files · ×1 uses
 
 ```ts
 export async function mapLocation(cwd: string, commit: string): Promise<MapLocation>
@@ -450,7 +450,7 @@ export function supervisorBrainstormTool({ repo }: Brainstorm, origin: string): 
 
 The supervisor's brainstorm tool of `brainstorm` for session `origin`, with its plan approval.
 
-**`taskMapContext`** · `packages/agent-factory/src/actions/map-tools.ts:76-79` · function · ×1 files · ×1 uses
+**`taskMapContext`** · `packages/agent-factory/src/actions/map-tools.ts:80-83` · function · ×1 files · ×1 uses
 
 ```ts
 export async function taskMapContext({ id, role = "coder", plan }: TaskRecord, cwd: string, session: string): Promise<MapToolContext>

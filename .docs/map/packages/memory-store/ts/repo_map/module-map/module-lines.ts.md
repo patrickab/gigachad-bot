@@ -37,17 +37,18 @@ Facts:
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](../notes/read.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/write.ts`](../notes/write.ts.md)
 - [`packages/memory-store/ts/repo_map/pages/page.ts`](../pages/page.ts.md)
+- [`packages/memory-store/ts/repo_map/views/views.ts`](../views/views.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`MAX_LINE_CHARS`](#interface-MAX_LINE_CHARS) | constant | ×3 | ×4 | The longest line the map shows, also the limit of a summary. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:11` |
+| [`paragraphLine`](#interface-paragraphLine) | function | ×2 | ×2 | The first paragraph of `text` as one line, cut to MAX_LINE_CHARS; it ends before a blank line or a list item. A text… | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:101-109` |
 | [`HEADER_READ_BYTES`](#interface-HEADER_READ_BYTES) | constant | ×1 | ×1 | The bytes of a file a header is looked for in; a header block that goes on beyond them counts as none. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:9` |
 | [`fileHead`](#interface-fileHead) | function | ×1 | ×1 | The text a header is taken from. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:129-131` |
 | [`headerComment`](#interface-headerComment) | function | ×1 | ×1 | The whole text of the comment at the top of the file: its lines without comment markers, outer blank lines dropped. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:112-120` |
 | [`headerLine`](#interface-headerLine) | function | ×1 | ×1 | The first paragraph of the file's header comment as one line. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:123-126` |
-| [`paragraphLine`](#interface-paragraphLine) | function | ×1 | ×1 | The first paragraph of `text` as one line, cut to MAX_LINE_CHARS; it ends before a blank line or a list item. A text… | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:101-109` |
 | [`readHeadersAt`](#interface-readHeadersAt) | function | ×1 | ×1 | The header comment of every file among `files` that has one, from the content of `commit`. | `packages/memory-store/ts/repo_map/module-map/module-lines.ts:138-150` |
 
 <a id="interface-MAX_LINE_CHARS"></a>
@@ -59,6 +60,16 @@ export const MAX_LINE_CHARS
 ```
 
 The longest line the map shows, also the limit of a summary.
+
+<a id="interface-paragraphLine"></a>
+
+**`paragraphLine`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:101-109` · function · ×2 files · ×2 uses
+
+```ts
+export function paragraphLine(text: string): string
+```
+
+The first paragraph of `text` as one line, cut to MAX_LINE_CHARS; it ends before a blank line or a list item. A text starting with a list item gives that item's first line.
 
 <a id="interface-HEADER_READ_BYTES"></a>
 
@@ -99,16 +110,6 @@ export function headerLine(filePath: string, content: string): string | undefine
 ```
 
 The first paragraph of the file's header comment as one line.
-
-<a id="interface-paragraphLine"></a>
-
-**`paragraphLine`** · `packages/memory-store/ts/repo_map/module-map/module-lines.ts:101-109` · function · ×1 files · ×1 uses
-
-```ts
-export function paragraphLine(text: string): string
-```
-
-The first paragraph of `text` as one line, cut to MAX_LINE_CHARS; it ends before a blank line or a list item. A text starting with a list item gives that item's first line.
 
 <a id="interface-readHeadersAt"></a>
 

@@ -1,15 +1,16 @@
 /**
  * Selects the test files that a set of changed paths can affect through the import graph and the bun and vitest
  * configurations, or answers `all` with a reason where they cannot tell. Documentation and type-only imports affect
- * nothing. Runs no test.
+ * nothing. Runs no test. Also reads that graph, of the working tree or a commit, and walks it for other readers.
  */
 import { readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
 import { isRecord } from "../plugin-kit.ts";
-import { languageOf, type ImportRecord, type LanguageId } from "./analysis/index.ts";
-import { changedPathsSince, repositoryRoot } from "./git.ts";
+import { languageOf, type FileAnalysis, type ImportRecord, type LanguageId } from "./analysis/index.ts";
+import { changedPathsSince, fileContentsAt, repositoryRoot } from "./git.ts";
 import { isTestFile, readGraphFiles } from "./module-map/tree.ts";
 import { readTreeAnalyses } from "./notes/read.ts";
+import type { NotesReadOptions } from "./notes/types.ts";
 import { directoriesAbove } from "./paths.ts";
 import { addTestSetups, configuredRunner, isScript, parsedOrNull, SCRIPT_LANGUAGES, type GraphFile, type TestRunner } from "./test-setups.ts";
 import type { StoreOptions } from "./types.ts";
@@ -25,6 +26,15 @@ export type AffectedTests = ({ all: false; reason: null; tests: string[] } | { a
   /** The tests whose bun or vitest configuration is a changed file, loads one or cannot be read; absent when there are none. */
   bySetup?: string[];
 };
+
+export interface ImportGraph {
+  /** Every file of the graph with what it loads at run time. */
+  files: Map<string, GraphFile>;
+  /** The analyses the graph was built from; an import by a package's name is unresolved in them. */
+  analyses: Map<string, FileAnalysis>;
+  /** The file the `exports` of a package of the repository name for `specifier`, null when they name none. */
+  packageEntryOf: (specifier: string) => string | null;
+}
 
 /** A package of the repository, as an import by its name finds it. */
 interface NamedPackage {
@@ -58,8 +68,8 @@ export async function affectedTests(
 ): Promise<AffectedTests> {
   const changedPaths = await readChangedPaths(repositoryDir, request);
   if (changedPaths.length === 0) return NO_AFFECTED_TESTS;
-  const graph = await readImportGraph(repositoryDir, options);
-  return selectAffectedTests(graph, changedPaths);
+  const { files } = await readImportGraph(repositoryDir, options);
+  return selectAffectedTests(files, changedPaths);
 }
 
 async function readChangedPaths(repositoryDir: string, request: AffectedTestsRequest): Promise<string[]> {
@@ -67,10 +77,13 @@ async function readChangedPaths(repositoryDir: string, request: AffectedTestsReq
   return [...new Set([...(request.changedPaths ?? []), ...basePaths])];
 }
 
-async function readImportGraph(repositoryDir: string, options: Partial<StoreOptions>): Promise<Map<string, GraphFile>> {
-  const [root, files] = await Promise.all([repositoryRoot(repositoryDir), readGraphFiles(repositoryDir)]);
+export async function readImportGraph(repositoryDir: string, options: NotesReadOptions = {}): Promise<ImportGraph> {
+  const [root, files] = await Promise.all([repositoryRoot(repositoryDir), readGraphFiles(repositoryDir, options.commit)]);
   const { analyses, filesWithContent } = await readTreeAnalyses(repositoryDir, { ...options, tree: { paths: files, excluded: [] } });
-  const readText = (path: string) => readFile(join(root, path), "utf8");
+  const readText = async (path: string) =>
+    options.commit === undefined
+      ? readFile(join(root, path), "utf8")
+      : (await fileContentsAt(repositoryDir, options.commit, [path])).get(path)!;
   const packages = await readNamedPackages([...filesWithContent], readText);
   const graph = new Map(
     files.map((path) => {
@@ -87,7 +100,8 @@ async function readImportGraph(repositoryDir: string, options: Partial<StoreOpti
     }),
   );
   await addTestSetups(graph, analyses, (specifier) => filesOfPackageImport(specifier, packages, files), readText);
-  return graph;
+  const packageEntryOf = (specifier: string) => packageImportOf(specifier, packages, files)?.entryFile ?? null;
+  return { files: graph, analyses, packageEntryOf };
 }
 
 /** The files `record`, an import of `path`, loads at run time; a script's may name a package of the repository. */
@@ -109,17 +123,30 @@ async function readNamedPackages(files: readonly string[], readText: (path: stri
   return packages;
 }
 
-/** The file the package's `exports` give for `specifier`, every file of the package when they do not say; none for a foreign package. */
-function filesOfPackageImport(specifier: string, packages: ReadonlyMap<string, NamedPackage>, files: readonly string[]): string[] {
+/** The package of the repository that `specifier` names and the file its `exports` give for it; null for a foreign package. */
+function packageImportOf(
+  specifier: string,
+  packages: ReadonlyMap<string, NamedPackage>,
+  files: readonly string[],
+): { directory: string; entryFile: string | null } | null {
   const nameSegmentCount = specifier.startsWith("@") ? 2 : 1;
   const segments = specifier.split("/");
   const namedPackage = packages.get(segments.slice(0, nameSegmentCount).join("/"));
-  if (namedPackage === undefined) return [];
+  if (namedPackage === undefined) return null;
   const entryName = [".", ...segments.slice(nameSegmentCount)].join("/");
   const entry = isRecord(namedPackage.exports) ? namedPackage.exports[entryName] : undefined;
   const entryPath = typeof entry === "string" ? posix.join(namedPackage.directory, entry) : null;
-  if (entryPath !== null && files.includes(entryPath)) return [entryPath];
-  return files.filter((file) => namedPackage.directory === "." || file.startsWith(`${namedPackage.directory}/`));
+  const entryFile = entryPath !== null && files.includes(entryPath) ? entryPath : null;
+  return { directory: namedPackage.directory, entryFile };
+}
+
+/** The file the package's `exports` give for `specifier`, every file of the package when they do not say; none for a foreign package. */
+function filesOfPackageImport(specifier: string, packages: ReadonlyMap<string, NamedPackage>, files: readonly string[]): string[] {
+  const packageImport = packageImportOf(specifier, packages, files);
+  if (packageImport === null) return [];
+  const { directory, entryFile } = packageImport;
+  if (entryFile !== null) return [entryFile];
+  return files.filter((file) => directory === "." || file.startsWith(`${directory}/`));
 }
 
 /** The test files `changedPaths` can affect in `graph`, or `all` with the reason of the first path in sorted order that needs it. */
@@ -128,10 +155,11 @@ export function selectAffectedTests(graph: ReadonlyMap<string, GraphFile>, chang
   if (changedSourcePaths.length === 0) return NO_AFFECTED_TESTS;
 
   const configurationsByTest = testConfigurations(graph);
+  const loaders = loadersByPath(graph, configurationsByTest);
   const unreadableSetups = [...graph.keys()].filter((path) => graph.get(path)!.hasUnreadableSetup);
   // A file parsed with errors may have lost imports, so it counts as importing every changed file
   const startPaths = [...changedSourcePaths, ...filesParsedWithErrors(graph), ...unreadableSetups];
-  const reaching = filesReaching(graph, configurationsByTest, startPaths);
+  const reaching = filesReaching(loaders, startPaths);
   const testsBySetup = [...configurationsByTest].filter(([, configurations]) => configurations.some((path) => reaching.has(path)));
   const bySetup = testsBySetup.map(([path]) => path).sort();
   return { ...answerFor(graph, changedSourcePaths, unreadableSetups, reaching), ...(bySetup.length > 0 && { bySetup }) };
@@ -156,7 +184,7 @@ function answerFor(
 }
 
 /** The bun and vitest configurations each test of `graph` may run with: those above it, unless it imports the other runner. */
-function testConfigurations(graph: ReadonlyMap<string, GraphFile>): Map<string, string[]> {
+export function testConfigurations(graph: ReadonlyMap<string, GraphFile>): Map<string, string[]> {
   const configurationsByDirectory = Map.groupBy(
     [...graph.keys()].filter((path) => configuredRunner(path) !== null),
     (path) => posix.dirname(path),
@@ -223,12 +251,11 @@ function namesLoadedWithoutImport(path: string, isTest: boolean): string[] {
   return isTest ? [VITEST_SETUP_FILE_NAME] : [];
 }
 
-/** `startPaths` and every file that loads one of them, directly or indirectly. */
-function filesReaching(
+/** For each file the files that load it directly: by an import, or as a setup or configuration of a test. */
+export function loadersByPath(
   graph: ReadonlyMap<string, GraphFile>,
   configurationsByTest: ReadonlyMap<string, readonly string[]>,
-  startPaths: readonly string[],
-): Set<string> {
+): Map<string, string[]> {
   const importersByPath = new Map<string, string[]>();
   for (const [path, graphFile] of graph) {
     const loadedPaths = [
@@ -242,6 +269,11 @@ function filesReaching(
       importersByPath.set(loaded, importers);
     }
   }
+  return importersByPath;
+}
+
+/** `startPaths` and every file that loads one of them, directly or indirectly. */
+export function filesReaching(importersByPath: ReadonlyMap<string, readonly string[]>, startPaths: readonly string[]): Set<string> {
   const reaching = new Set(startPaths);
   const pending = [...startPaths];
   for (let path = pending.pop(); path !== undefined; path = pending.pop()) {

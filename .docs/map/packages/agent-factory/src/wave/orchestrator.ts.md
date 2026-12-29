@@ -7,7 +7,7 @@ Each wave with a goal has one orchestrator session, resumed for every turn. The 
 Consumes:
 - A reading folder (a bare pooled checkout, no pi-slot) at the wave branch's tip as the turn starts, with the wave's cross-repository dependencies linked
 - The plan's memory store: contracts and the list of scouts with their report paths; the index of the waves around this one is fetched by the runner and passed in
-- The repository map at the wave's base: its index goes into the system prompt, the views of the directories the goal names into the brief
+- The repository map at the wave's base: its index goes into the system prompt, the views of the goal's directories (chosen by `goalMap`, some of them short, none with interface lists) into the brief
 - The wave's log, its sync records and its coders' sessions, for what the orchestrator was not told yet
 - The `orchestration_done`, `wave_changelog` and `rule_on_findings` contracts of `agent-definitions/contracts` and the closing's recorder of `orchestration-closing.ts`
 - The settings stored with the wave when it was declared, for its tier and models: a later change of the repository's settings does not reach it
@@ -43,7 +43,7 @@ Facts:
 - A turn on disputed findings cannot close and is told nothing untold, so that still wakes the orchestrator afterwards; the pools are still read, since without them it could not hand over
 - Rulings accepted by a turn whose runner died before recording them are taken from the hand-over, without a new turn, when they name exactly the disputed findings
 - Only a planning turn reports the files it changed to its caller; ruling, relay and changelog turns drop that information
-- A goal that names no file or directory of the map runs on the huge tier instead of the wave's stored orchestrator tier
+- A goal that names no file or directory of the map runs on the huge tier instead of the wave's stored orchestrator tier, also where findings it names give it views
 - Planning turns and rulings on a block or the wave require a call of `orchestration_done`, a turn on disputed findings one of `rule_on_findings` and a changelog turn one of `wave_changelog`; on a relay turn the closing is optional, asked for only when the plan or its `plan_complete` changed
 - A closing is checked as it is handed over and recorded once the turn ended; a refused one goes back to the thread, and after the refusal limit the turn settles without a closing
 - A turn that lacks a required hand-over is asked for it once, then settles without it

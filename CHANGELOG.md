@@ -2,6 +2,59 @@
 
 # 2026-12-29
 
+## feat(repo-map): the map shows a file's tests and who uses each of its exports
+
+*Brainstorm plan repo-map-trust*
+
+- Agents can ask the repository map who uses each export of a file, with production code and tests listed apart, and which tests load the file. They get this only when they ask for it.
+- When the map finds no user, it says that none was found, not that the export is unused, and it names the kinds of use it cannot see.
+- Reading a test file or test folder in the map now says what it is, and a folder lists its shared helpers. Before, the map answered "unknown".
+- The orchestrator's launch brief no longer lists the interfaces of the directories its goal names. The architect's brief keeps them.
+
+<details><summary>What changed</summary>
+
+- `map_read` takes `detail: "usage"` with a list of `files`. The answer is computed from the imports in the reader's own tree, and nothing new is stored.
+- `memory-store/repo-map` exports `readFileUsages` and `renderFileUsages`.
+- `goalMap` takes `includesInterfaces` (default true). The orchestrator's launch passes false.
+- A full `map_read` of a directory also names its test folders.
+
+</details>
+
+## feat(repo-map): a reader sees when a map text was written for other code than its tree has
+
+*Brainstorm plan repo-map-trust*
+
+- A note or overview in the repository map that does not fit the code you are looking at now says it was written for other code: an earlier state or another branch. A stale overview also lists where your code differs from it
+- If no overview fits your code, the map shows the closest one instead of the newest, which often came from another branch
+- Agents on different branches no longer refuse each other's overviews of the same directory
+- Agents are told to name the source file of a rule they write into an overview, and to treat a rule without a source as unproven
+- A factory wave whose tasks are finished goes straight to its next review instead of sometimes idling for up to 10 s while the map update still runs
+
+<details><summary>What changed</summary>
+
+- An overview write or confirm is refused with `stale_base` only when another version already fits the writer's tree, or when `base` names no stored version. A confirm stores the text of its `base`
+- The scouts of a wave's map update see `(other code)` on listed pages whose text did not fit the code the wave started from, and check those against the source instead of the diff
+- Only an orchestrator turn or a task review holds a building wave back. A map update requested while another one runs follows it
+- A goal no longer counts ranges such as `findings 85-90`, or a numbered list below a "Findings" heading, as findings it names
+- Stored notes and overviews stay readable, their format is unchanged
+
+</details>
+
+## feat(factory): a brief carries the map of the directories its goal's findings are about
+
+*Brainstorm plan repo-map-trust*
+
+- When you hand the factory a clean-up goal that lists findings by number, the agent planning the work now starts with short descriptions of the directories those findings are about. Before, it saw only the few directories the goal happened to mention.
+
+<details><summary>What changed</summary>
+
+- `goalMap` (`packages/agent-factory/src/agents/context-map.ts`) builds the map part of the orchestrator's, architect's and planner's brief. For a goal with findings it shows `description` views of the directories named outside Constraints, then of those in the findings' evidence, up to 6,000 estimated tokens
+- The finding log is the first `<repository>/explorations/<name>` in the goal, also inside a file path; without one, the repository's reported findings are read
+- Goals without findings keep `full` views; directories named only under Constraints get a `description` view
+- Recognized references are `finding-7` and `findings: 1 2 and 3`, not ranges such as `findings 85-90`
+
+</details>
+
 ## feat(factory): start an orchestrator turn for every message
 
 *Interactive session*

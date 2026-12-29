@@ -12,6 +12,7 @@ Provides:
 - The rules for the states unexplored, current, stale and check, and for notes that follow a moved file
 - The rules for which version of a note or an overview a checkout reads and confirms, since all worktrees share one store
 - Which read opens which note logs, overview logs and source, and so which read a damaged log fails
+- What the views of test files and test directories and the file usage answer, and which uses the latter cannot see
 - When the viewer's server rereads a repository and how often an open page fetches
 - Command line usage with exit codes, and the error codes each operation throws
 - How to try, run, continue and read an exploration of the code, including that finders get the known findings and that the report shows the open ones

@@ -88,7 +88,7 @@ export interface OverviewWrite extends OverviewConfirm {
 export type WriteResult =
   /** The new version, stale: []. */
   | { ok: true; overview: Overview }
-  /** Base is not the latest; nothing written. */
+  /** Another version than base fits the writer's tree, or base names none; nothing written, current = the version shown. */
   | { ok: false; reason: "stale_base"; current: Overview };
 
 export class RepoMapError extends Error {

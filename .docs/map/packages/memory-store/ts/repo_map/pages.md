@@ -4,18 +4,18 @@ Checks and stores the overview of each directory, and decides which version is s
 
 An overview explains what a directory is for and how its parts fit together. The reads of the map in `notes/` and the views take from here which version each directory shows and why it is stale.
 
-A write names the version its writer read and is validated against the tree of a commit, HEAD unless the caller names another. It is then stored with a fingerprint of the directory: its files, their header comments and the overviews of its subdirectories. A later read takes the fingerprint again and shows the newest version that matches it, else the newest of all with every difference as a reason why it is stale. So an overview one worktree writes for changed code leaves the overview in other checkouts as it is. The choice runs from the deepest directories upwards, because the text chosen for a child is part of its parent's fingerprint. A write is accepted when its version is the one this choice gives for the writer's tree, compared under the lock of that directory's log; of two writers in one tree working from the same version one is refused and gets the other's text.
+A write names the version its writer read and is validated against the tree of a commit, HEAD unless the caller names another. It is then stored with a fingerprint of the directory: its files, their header comments and the overviews of its subdirectories. A later read takes the fingerprint again and shows the version that differs from it in the fewest points, the newest of those on a tie, with every difference as a reason why it is stale. So an overview one worktree writes for changed code does not replace one that still fits another checkout. The choice runs from the deepest directories upwards, because the text chosen for a child is part of its parent's fingerprint. A write is refused when another version than the one it names already fits the writer's tree, or when it names none of the directory's versions although there are some; this is judged under the lock of that directory's log. Otherwise it is stored, also when versions for other trees were written meanwhile. Of two writers in trees of the same content working from the same version one is refused and gets the other's text.
 
 ## Boundaries
 
-- A write is checked against a commit, never the working tree: a file missing from that commit cannot be named in a where-to-change row; for a coder the agent factory passes a snapshot commit that holds its uncommitted files
-- The staleness rule stays pure, without file access
+- A write is checked against a commit, never the working tree (`page.ts`): a file missing from that commit cannot be named in a where-to-change row; for a coder the agent factory passes a snapshot commit that holds its uncommitted files
+- The staleness rule stays pure, without file access (`staleness.ts`)
 
 ## Where to change
 
 - Add or limit a part of a directory overview: `packages/memory-store/ts/repo_map/pages/overviews.ts`, `packages/memory-store/ts/repo_map/pages/page.ts`
 - Change what makes an overview stale: `packages/memory-store/ts/repo_map/pages/staleness.ts`
-- Change which stored version of an overview a reader gets: `packages/memory-store/ts/repo_map/pages/overviews.ts`, `packages/memory-store/ts/repo_map/pages/page.ts`
+- Change which stored version of an overview a reader gets, or when a write is refused: `packages/memory-store/ts/repo_map/pages/overviews.ts`
 
 ## Parent
 
@@ -25,7 +25,7 @@ A write names the version its writer read and is validated against the tree of a
 
 | Name                                    | Description |
 | --------------------------------------- | --- |
-| [`overviews.ts`](pages/overviews.ts.md) | Stores every version of each directory's overview in an append-only log per directory, and picks the one that fits. |
+| [`overviews.ts`](pages/overviews.ts.md) | Stores every version of each directory's overview in an append-only log per directory, and picks the closest one. |
 | [`page.ts`](pages/page.ts.md)           | Checks and stores new directory overviews, and decides which stored version a tree shows and why it is stale. |
 | [`staleness.ts`](pages/staleness.ts.md) | The one rule that decides whether a directory's overview is out of date, and why. |
 
@@ -47,12 +47,12 @@ A write names the version its writer read and is validated against the tree of a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`writeOverview`](pages/page.ts.md#interface-writeOverview) | function | ×3 | ×2 | Store a new overview of a directory in place of the version `base`; a refusal stores nothing. | `packages/memory-store/ts/repo_map/pages/page.ts:260-267` |
+| [`writeOverview`](pages/page.ts.md#interface-writeOverview) | function | ×3 | ×2 | Store a new overview of a directory, written by a reader of the version `base`; a refusal stores nothing. | `packages/memory-store/ts/repo_map/pages/page.ts:260-267` |
 | [`changeRowLine`](pages/page.ts.md#interface-changeRowLine) | function | ×2 | ×2 | One where-to-change row as readers see it: the change, then its paths. | `packages/memory-store/ts/repo_map/pages/page.ts:250-252` |
 | [`MAX_TEXT_CHARACTERS`](pages/page.ts.md#interface-MAX_TEXT_CHARACTERS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/pages/page.ts:35` |
 | [`StoredOverview`](pages/overviews.ts.md#interface-StoredOverview) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/pages/overviews.ts:20-30` |
 | [`checkAuthor`](pages/page.ts.md#interface-checkAuthor) | function | ×1 | ×2 | Throws `invalid_author` unless role and id are each one non-empty line. | `packages/memory-store/ts/repo_map/pages/page.ts:179-182` |
-| [`confirmOverview`](pages/page.ts.md#interface-confirmOverview) | function | ×1 | ×0 | Store that the version `base` still holds: a new version with its text and parts, no longer stale. | `packages/memory-store/ts/repo_map/pages/page.ts:270-273` |
+| [`confirmOverview`](pages/page.ts.md#interface-confirmOverview) | function | ×1 | ×0 | Store that the version `base` still holds: a new version with its text and parts, not stale; a refusal stores nothing. | `packages/memory-store/ts/repo_map/pages/page.ts:270-273` |
 | [`directoriesFrom`](pages/page.ts.md#interface-directoriesFrom) | function | ×1 | ×2 | `directory` and every directory of `tree` below it, sorted. | `packages/memory-store/ts/repo_map/pages/page.ts:90-93` |
 | [`directoryContentsOf`](pages/page.ts.md#interface-directoryContentsOf) | function | ×1 | ×1 | The contents of `directory` in `tree`, each own file with its header from `headers` (absent or null: none). | `packages/memory-store/ts/repo_map/pages/page.ts:96-104` |
 | [`isOneLine`](pages/page.ts.md#interface-isOneLine) | function | ×1 | ×2 | Whether `value` holds text and, once trimmed, no line break. | `packages/memory-store/ts/repo_map/pages/page.ts:173-176` |
@@ -66,7 +66,7 @@ A write names the version its writer read and is validated against the tree of a
 export async function writeOverview(write: OverviewWrite): Promise<WriteResult>
 ```
 
-Store a new overview of a directory in place of the version `base`; a refusal stores nothing.
+Store a new overview of a directory, written by a reader of the version `base`; a refusal stores nothing.
 
 **`changeRowLine`** · `packages/memory-store/ts/repo_map/pages/page.ts:250-252` · function · ×2 files · ×2 uses
 
@@ -102,7 +102,7 @@ Throws `invalid_author` unless role and id are each one non-empty line.
 export async function confirmOverview(confirm: OverviewConfirm): Promise<WriteResult>
 ```
 
-Store that the version `base` still holds: a new version with its text and parts, no longer stale.
+Store that the version `base` still holds: a new version with its text and parts, not stale; a refusal stores nothing.
 
 **`directoriesFrom`** · `packages/memory-store/ts/repo_map/pages/page.ts:90-93` · function · ×1 files · ×2 uses
 

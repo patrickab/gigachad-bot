@@ -11,6 +11,7 @@ Consumes:
 
 Provides:
 - Separate guidance for note writers, overview writers and note readers
+- Reader guidance that says how far to trust the map: a stale page was written for other code, an unmarked overview was not compared by code, a rule without a named source is unproven
 - The note-writer guidance with the owner's instructions appended when there are some
 
 Invariants:
@@ -20,6 +21,7 @@ Invariants:
 - This file reads the owner's instructions file and does not write, move or delete it
 
 Facts:
+- The demand that a rule in a page names the file that states or enforces it is in the overview guidance only
 - Owner instructions over 2,000 characters after trimming fail with invalid_instructions instead of being cut
 - The owner's instructions are appended to the note guidance, not to the overview guidance
 - A missing or blank instructions file counts as no instructions
@@ -45,17 +47,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NOTE_READER_GUIDANCE`](#interface-NOTE_READER_GUIDANCE) | constant | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/guidance.ts:60-66` |
+| [`NOTE_READER_GUIDANCE`](#interface-NOTE_READER_GUIDANCE) | constant | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/guidance.ts:61-69` |
 | [`NOTE_WRITER_GUIDANCE`](#interface-NOTE_WRITER_GUIDANCE) | constant | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/guidance.ts:29-47` |
-| [`OVERVIEW_WRITER_GUIDANCE`](#interface-OVERVIEW_WRITER_GUIDANCE) | constant | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/guidance.ts:49-58` |
-| [`readWriterGuidance`](#interface-readWriterGuidance) | function | ×1 | ×1 | What a note writer of this repository receives: the general rules, then the owner's instructions. | `packages/memory-store/ts/repo_map/notes/guidance.ts:89-96` |
-| [`readWriterInstructions`](#interface-readWriterInstructions) | function | ×1 | ×0 | The repository's writer instructions, null when it has none; throws `invalid_instructions` for a text over the limit. | `packages/memory-store/ts/repo_map/notes/guidance.ts:69-86` |
+| [`OVERVIEW_WRITER_GUIDANCE`](#interface-OVERVIEW_WRITER_GUIDANCE) | constant | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/guidance.ts:49-59` |
+| [`readWriterGuidance`](#interface-readWriterGuidance) | function | ×1 | ×1 | What a note writer of this repository receives: the general rules, then the owner's instructions. | `packages/memory-store/ts/repo_map/notes/guidance.ts:92-99` |
+| [`readWriterInstructions`](#interface-readWriterInstructions) | function | ×1 | ×0 | The repository's writer instructions, null when it has none; throws `invalid_instructions` for a text over the limit. | `packages/memory-store/ts/repo_map/notes/guidance.ts:72-89` |
 | [`MAX_WRITER_INSTRUCTIONS_CHARACTERS`](#interface-MAX_WRITER_INSTRUCTIONS_CHARACTERS) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/notes/guidance.ts:12` |
 | [`WRITER_INSTRUCTIONS_FILE_NAME`](#interface-WRITER_INSTRUCTIONS_FILE_NAME) | constant | ×0 | ×0 | The owner's writer instructions, in the directory of the repository's store. | `packages/memory-store/ts/repo_map/notes/guidance.ts:11` |
 
 <a id="interface-NOTE_READER_GUIDANCE"></a>
 
-**`NOTE_READER_GUIDANCE`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:60-66` · constant · ×1 files · ×0 uses
+**`NOTE_READER_GUIDANCE`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:61-69` · constant · ×1 files · ×0 uses
 
 ```ts
 export const NOTE_READER_GUIDANCE
@@ -71,7 +73,7 @@ export const NOTE_WRITER_GUIDANCE
 
 <a id="interface-OVERVIEW_WRITER_GUIDANCE"></a>
 
-**`OVERVIEW_WRITER_GUIDANCE`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:49-58` · constant · ×1 files · ×0 uses
+**`OVERVIEW_WRITER_GUIDANCE`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:49-59` · constant · ×1 files · ×0 uses
 
 ```ts
 export const OVERVIEW_WRITER_GUIDANCE
@@ -79,7 +81,7 @@ export const OVERVIEW_WRITER_GUIDANCE
 
 <a id="interface-readWriterGuidance"></a>
 
-**`readWriterGuidance`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:89-96` · function · ×1 files · ×1 uses
+**`readWriterGuidance`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:92-99` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readWriterGuidance(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<string>
@@ -89,7 +91,7 @@ What a note writer of this repository receives: the general rules, then the owne
 
 <a id="interface-readWriterInstructions"></a>
 
-**`readWriterInstructions`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:69-86` · function · ×1 files · ×0 uses
+**`readWriterInstructions`** · `packages/memory-store/ts/repo_map/notes/guidance.ts:72-89` · function · ×1 files · ×0 uses
 
 ```ts
 export async function readWriterInstructions(

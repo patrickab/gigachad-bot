@@ -40,34 +40,43 @@ Facts:
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](../notes/read.ts.md)
 - [`packages/memory-store/ts/repo_map/render/pages.ts`](../render/pages.ts.md)
 - [`packages/memory-store/ts/repo_map/test-setups.ts`](../test-setups.ts.md)
+- [`packages/memory-store/ts/repo_map/usage.ts`](../usage.ts.md)
+- [`packages/memory-store/ts/repo_map/views/views.ts`](../views/views.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`languageOf`](#interface-languageOf) | function | ×5 | ×6 |  | `packages/memory-store/ts/repo_map/analysis/index.ts:14-18` |
-| [`FileAnalysis`](types.ts.md#interface-FileAnalysis) | re-export | ×4 | ×18 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
+| [`FileAnalysis`](types.ts.md#interface-FileAnalysis) | re-export | ×6 | ×25 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
+| [`languageOf`](#interface-languageOf) | function | ×6 | ×7 |  | `packages/memory-store/ts/repo_map/analysis/index.ts:14-18` |
+| [`ImportRecord`](types.ts.md#interface-ImportRecord) | re-export | ×2 | ×3 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
 | [`LanguageId`](types.ts.md#interface-LanguageId) | re-export | ×2 | ×2 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
 | [`analyseFiles`](#interface-analyseFiles) | function | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/index.ts:22-36` |
 | [`Definition`](types.ts.md#interface-Definition) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
-| [`ImportRecord`](types.ts.md#interface-ImportRecord) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
 | [`NameUse`](types.ts.md#interface-NameUse) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
 | [`ParseOutcome`](types.ts.md#interface-ParseOutcome) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
+| [`ReExport`](types.ts.md#interface-ReExport) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
 | [`configPathsFor`](resolve.ts.md#interface-configPathsFor) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/resolve.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:20` |
+
+<a id="interface-FileAnalysis"></a>
+
+**`FileAnalysis`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×6 files · ×25 uses
+
+Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](types.ts.md#interface-FileAnalysis)
 
 <a id="interface-languageOf"></a>
 
-**`languageOf`** · `packages/memory-store/ts/repo_map/analysis/index.ts:14-18` · function · ×5 files · ×6 uses
+**`languageOf`** · `packages/memory-store/ts/repo_map/analysis/index.ts:14-18` · function · ×6 files · ×7 uses
 
 ```ts
 export function languageOf(path: string): LanguageSupport
 ```
 
-<a id="interface-FileAnalysis"></a>
+<a id="interface-ImportRecord"></a>
 
-**`FileAnalysis`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×4 files · ×18 uses
+**`ImportRecord`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×2 files · ×3 uses
 
-Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](types.ts.md#interface-FileAnalysis)
+Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](types.ts.md#interface-ImportRecord)
 
 <a id="interface-LanguageId"></a>
 
@@ -89,12 +98,6 @@ export async function analyseFiles(inputs: readonly AnalysisInput[], context: An
 
 Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](types.ts.md#interface-Definition)
 
-<a id="interface-ImportRecord"></a>
-
-**`ImportRecord`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×1 files · ×1 uses
-
-Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](types.ts.md#interface-ImportRecord)
-
 <a id="interface-NameUse"></a>
 
 **`NameUse`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×1 files · ×1 uses
@@ -106,6 +109,12 @@ Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](types.ts.md#i
 **`ParseOutcome`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](types.ts.md#interface-ParseOutcome)
+
+<a id="interface-ReExport"></a>
+
+**`ReExport`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×1 files · ×1 uses
+
+Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](types.ts.md#interface-ReExport)
 
 <a id="interface-configPathsFor"></a>
 

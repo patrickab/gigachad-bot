@@ -37,16 +37,17 @@ Facts:
 ## Imported by
 
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](read.ts.md)
+- [`packages/memory-store/ts/repo_map/usage.ts`](../usage.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`interfaceRows`](#interface-interfaceRows) | function | ×1 | ×2 | The rows of `askedPaths`, by default of every file, sorted by path then name; `analyses` holds the whole tree, whose… | `packages/memory-store/ts/repo_map/notes/interfaces.ts:34-40` |
+| [`interfaceRows`](#interface-interfaceRows) | function | ×2 | ×3 | The rows of `askedPaths`, by default of every file, sorted by path then name; `analyses` holds the whole tree, whose… | `packages/memory-store/ts/repo_map/notes/interfaces.ts:34-40` |
 
 <a id="interface-interfaceRows"></a>
 
-**`interfaceRows`** · `packages/memory-store/ts/repo_map/notes/interfaces.ts:34-40` · function · ×1 files · ×2 uses
+**`interfaceRows`** · `packages/memory-store/ts/repo_map/notes/interfaces.ts:34-40` · function · ×2 files · ×3 uses
 
 ```ts
 export function interfaceRows(analyses: ReadonlyMap<string, FileAnalysis>, askedPaths?: ReadonlySet<string>): FileInterface[]

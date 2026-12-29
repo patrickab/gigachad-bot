@@ -79,6 +79,20 @@ describe("appendOverview", () => {
     expect(await latestVersionOf(options, "ts")).toEqual(second);
   });
 
+  test("a base that names no version of the directory is refused and stores nothing", async () => {
+    const options = storeOptions();
+    const first = storedOf(await appendOverview(options, { directory: "ts", base: null, author: coder, ...saying("v1"), baseline }));
+    const changedBaseline: Baseline = { files: {}, children: {} };
+    const unknownBase = { directory: "ts", base: "v-unknown", author: scout, baseline: changedBaseline };
+
+    const written = await appendOverview(options, { ...unknownBase, ...saying("v2") });
+    const confirmed = await appendConfirm(options, unknownBase);
+
+    expect(written).toEqual({ ok: false, current: first });
+    expect(confirmed).toEqual({ ok: false, current: first });
+    expect((await overviewVersions(options, ["ts"])).get("ts")).toEqual([first]);
+  });
+
   test("of several appends started together with the same base exactly one is stored", async () => {
     const options = storeOptions();
     const appends = Array.from({ length: PARALLEL_APPENDS }, (_, index) =>

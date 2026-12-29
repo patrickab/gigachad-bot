@@ -1,14 +1,16 @@
 /**
- * Renders the repository index, map views and overviews as compact markdown for agents and people. Imports and use
- * counts are left out.
+ * Renders the repository index, map views, overviews and file usages as compact markdown for agents and people.
+ * Imports and use counts are left out.
  */
 
 import { type TreeNode, renderTree } from "../../plugin-kit.ts";
 import { renderNote, stateMarker } from "../notes/render.ts";
 import type { FileInterface } from "../notes/types.ts";
+import { isTestFile } from "../module-map/tree.ts";
 import { changeRowLine } from "../pages/page.ts";
 import { ROOT_DIRECTORY } from "../paths.ts";
 import type { DirectoryPath, Overview, StaleReason } from "../types.ts";
+import type { ExportUsage, FileUsage } from "../usage.ts";
 import type {
   DirectoryFull,
   DirectoryMapView,
@@ -18,6 +20,9 @@ import type {
   IndexFile,
   MapViewEntry,
   RepositoryIndex,
+  TestDirectoryFile,
+  TestDirectoryView,
+  TestFileView,
 } from "./types.ts";
 
 const SEPARATOR = " — ";
@@ -150,7 +155,7 @@ function overviewLines(overview: Overview | null): string[] {
   if (overview === null) return ["No overview."];
   const { version, author, time, stale, parts } = overview;
   const versionLine = `Version \`${version}\` by ${author.role} ${author.id} at ${time}`;
-  const staleLines = stale.length === 0 ? [] : ["Stale:", ...stale.map((reason) => `- ${staleItem(reason)}`)];
+  const staleLines = stale.length === 0 ? [] : ["Stale, written for other code (an earlier state or another branch). This tree differs from it in:", ...stale.map((reason) => `- ${staleItem(reason)}`)];
   return [
     versionLine,
     ...staleLines,
@@ -165,21 +170,41 @@ export function renderOverview(directory: DirectoryPath, overview: Overview): st
   return `${[title, ...overviewLines(overview)].join("\n")}\n`;
 }
 
-function directoryFullLines(full: DirectoryFull): string[] {
+function directoryFullLines(full: DirectoryFull, testDirectories: readonly string[] = []): string[] {
   return [
     ...overviewLines(full.overview),
     ...listSection("Subdirectories", full.subdirectories.map((child) => directoryLabel(`${child.path}/`, child))),
     ...listSection("Files", full.files.map((file) => fileLabel(file.path, file))),
+    ...listSection("Test directories (left out of the map by rule, without notes)", testDirectories.map(directoryName)),
     ...listSection("Entry points", full.entryPoints),
   ];
 }
 
 function renderDirectoryView(view: DirectoryMapView): string {
   const lines = [`# ${directoryLabel(directoryName(view.path), view)}`];
-  if (view.full !== undefined) lines.push(...directoryFullLines(view.full));
+  if (view.full !== undefined) lines.push(...directoryFullLines(view.full, view.testDirectories));
   else if (view.description !== undefined) lines.push(view.description ?? "No overview.");
   lines.push(...interfaceSection("Interfaces:", view.interfaces));
   return lines.join("\n");
+}
+
+function testFileLabel(file: TestDirectoryFile): string {
+  return labelled(file.path, file.summary ?? "");
+}
+
+function renderTestFileView(view: TestFileView): string {
+  return [`# ${testFileLabel(view)}`, "Test file: the map leaves tests out by rule, so it holds no note of it."].join("\n");
+}
+
+function renderTestDirectoryView(view: TestDirectoryView): string {
+  return [
+    `# ${directoryName(view.path)}`,
+    "Test directory: the map leaves tests out by rule, so it holds no overview or notes of them.",
+    ...listSection("Shared helpers", view.helpers.map(testFileLabel)),
+    "",
+    `Test files in it and below: ${view.testFileCount}`,
+    ...listSection("Test files directly in it", (view.testFiles ?? []).map(testFileLabel)),
+  ].join("\n");
 }
 
 function renderEntry(entry: MapViewEntry): string {
@@ -188,6 +213,10 @@ function renderEntry(entry: MapViewEntry): string {
       return renderFileView(entry);
     case "directory":
       return renderDirectoryView(entry);
+    case "test-file":
+      return renderTestFileView(entry);
+    case "test-directory":
+      return renderTestDirectoryView(entry);
     case "unknown":
       return `# ${entry.path}${SEPARATOR}unknown: no such directory or file in the map`;
   }
@@ -195,4 +224,50 @@ function renderEntry(entry: MapViewEntry): string {
 
 export function renderMapViews(entries: MapViewEntry[]): string {
   return `${entries.map(renderEntry).join("\n\n")}\n`;
+}
+
+const USAGE_LIMITS =
+  "Read from the imports of other files: a use inside the file itself, by a dynamic path, a mocked module path or a name sent across a wire or process does not show.";
+
+function pathList(paths: readonly string[]): string {
+  return paths.length === 0 ? "none found" : paths.join(", ");
+}
+
+/** One block for the exports that share their users and the files handing them on. */
+function exportUsageLines(exports: readonly ExportUsage[]): string[] {
+  const names = exports.map(({ row }) => (row.line === null ? row.name : `${row.name}:${row.line}`));
+  const { usedBy, handedOnBy } = exports[0]!;
+  const lines = [
+    names.join(", "),
+    `  production: ${pathList(usedBy.filter((user) => !isTestFile(user)))}`,
+    `  tests: ${pathList(usedBy.filter(isTestFile))}`,
+  ];
+  if (handedOnBy.length > 0) lines.push(`  handed on by: ${pathList(handedOnBy)}`);
+  return lines;
+}
+
+function renderFileUsage(usage: FileUsage): string {
+  const { path, importedBy, exports, wholeFileImportedBy, tests, indirectTestCount } = usage;
+  const lines = [`# ${path}`];
+  if (wholeFileImportedBy.length > 0) {
+    lines.push(`Imported whole by ${pathList(wholeFileImportedBy)}: any export may be used there.`);
+  }
+  const exportsByUsers = Map.groupBy(exports, ({ usedBy, handedOnBy }) => JSON.stringify([usedBy, handedOnBy]));
+  // Without export rows, as for a JSON file, the file's importers are the only users to name
+  const noExportLine = importedBy.length === 0 ? "No export found." : `No export found. Imported by: ${pathList(importedBy)}`;
+  lines.push(...(exports.length === 0 ? [noExportLine] : [...exportsByUsers.values()].flatMap(exportUsageLines)));
+  lines.push(`Tests that load it: ${pathList(tests)}`);
+  if (indirectTestCount > 0) {
+    lines.push(`Further tests that load it only through other files: ${indirectTestCount} (\`repo-map affected-tests . ${path}\` lists them all)`);
+  }
+  return lines.join("\n");
+}
+
+/** The usage of `paths` as text, in their order; a path without an entry is said to be no source file of the tree. */
+export function renderFileUsages(paths: readonly string[], usages: ReadonlyMap<string, FileUsage>): string {
+  const blocks = paths.map((path) => {
+    const usage = usages.get(path);
+    return usage === undefined ? `# ${path}\nNot a source file of the tree.` : renderFileUsage(usage);
+  });
+  return `${[USAGE_LIMITS, ...blocks].join("\n\n")}\n`;
 }
