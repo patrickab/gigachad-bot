@@ -1,6 +1,6 @@
 # `src/frontend/features/threads/threadSessions.ts`
 
-Gives components the live session lists, each session's status dot and the match of a search by title and folder.
+Gives components the live session list, each session's status dot and the match of a search by title and folder.
 
 Shared by the desktop's lists and the phone's sessions list, so both show the same dot for a session and find it by the same words. The dot tells whether a session waits for the user, is being merged, runs, failed or has unread output, and whether its prompt cache is still warm.
 
@@ -17,7 +17,7 @@ Invariants:
 - Each mark carries its own rank and a group shows the lowest one, so a new mark needs a rank of its own among the others
 
 Facts:
-- Each mount of a list hook reads the list from the backend again, while the held rows show meanwhile
+- Each mount of the list hook reads the list from the backend again, while the held rows show meanwhile
 - A thread missing from the list counts as idle and read
 - The status map of all rows is rebuilt on every render of its user
 
@@ -51,7 +51,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSessionRows`](#interface-useSessionRows) | function | ×11 | ×13 | The rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:18-22` |
+| [`useSessionRows`](#interface-useSessionRows) | function | ×11 | ×13 | The rows of every session, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:18-22` |
 | [`useSessionStatuses`](#interface-useSessionStatuses) | function | ×6 | ×6 | The status of every row by its key, kept current while the page is visible. | `src/frontend/features/threads/threadSessions.ts:123-128` |
 | [`sessionStatusMark`](#interface-sessionStatusMark) | function | ×5 | ×5 | The dot of a session at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:76-95` |
 | [`isSessionNamed`](#interface-isSessionNamed) | function | ×2 | ×2 | Whether every word of `query` stands in the title or folder of `row`, ignoring case. | `src/frontend/features/threads/threadSessions.ts:33-36` |
@@ -65,10 +65,10 @@ Facts:
 **`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:18-22` · function · ×11 files · ×13 uses
 
 ```ts
-export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRow[]; loading: boolean; error: string | null; retry: () => void }
+export function useSessionRows(): { rows: SessionRow[]; loading: boolean; error: string | null; retry: () => void }
 ```
 
-The rows of `filter`, newest first, kept live.
+The rows of every session, newest first, kept live.
 
 <a id="interface-useSessionStatuses"></a>
 

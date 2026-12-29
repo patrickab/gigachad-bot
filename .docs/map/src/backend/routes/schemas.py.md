@@ -1,6 +1,6 @@
 # `src/backend/routes/schemas.py`
 
-Request and response shapes that several backend route files share: acknowledgements, chats, file listings and canvases.
+Request and response shapes that several backend route files share: chats, file listings, mounted files and canvases.
 
 Consumes:
 - Document metadata and the file tree walk of the libraries, from which file and folder entries are built
@@ -36,7 +36,6 @@ Facts:
 - [`src/backend/routes/file_attach.py`](file_attach.py.md)
 - [`src/backend/routes/file_git.py`](file_git.py.md)
 - [`src/backend/routes/file_roots.py`](file_roots.py.md)
-- [`src/backend/routes/files.py`](files.py.md)
 - [`src/backend/routes/fileviewer.py`](fileviewer.py.md)
 - [`src/backend/routes/histories.py`](histories.py.md)
 - [`src/backend/routes/projects.py`](projects.py.md)
@@ -46,36 +45,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StatusResponse`](#interface-StatusResponse) | class | ×4 | ×11 | An acknowledgement, always `{"status": "ok"}`. | `src/backend/routes/schemas.py:14-17` |
-| [`CanvasMutationBatchRequest`](#interface-CanvasMutationBatchRequest) | class | ×2 | ×3 |  | `src/backend/routes/schemas.py:94-95` |
-| [`CanvasRevision`](#interface-CanvasRevision) | class | ×2 | ×2 |  | `src/backend/routes/schemas.py:98-99` |
-| [`CanvasSnapshot`](#interface-CanvasSnapshot) | class | ×2 | ×2 |  | `src/backend/routes/schemas.py:113-115` |
-| [`ChatSnapshot`](#interface-ChatSnapshot) | class | ×2 | ×2 | A chat as the client saves it, whether into the history or into a project tab. | `src/backend/routes/schemas.py:26-36` |
-| [`FileContent`](#interface-FileContent) | class | ×2 | ×8 |  | `src/backend/routes/schemas.py:62-64` |
-| [`FileListResponse`](#interface-FileListResponse) | class | ×2 | ×9 |  | `src/backend/routes/schemas.py:58-59` |
-| [`FileMeta`](#interface-FileMeta) | class | ×2 | ×14 | A listed document. A folder entry (`mime` is `inode/directory`) carries `children`, its file tree. | `src/backend/routes/schemas.py:39-45` |
-| [`OkResponse`](#interface-OkResponse) | class | ×2 | ×5 | An acknowledgement, always `{"ok": true}`. | `src/backend/routes/schemas.py:20-23` |
-| [`RootFile`](#interface-RootFile) | class | ×2 | ×7 | A file under a file root, or a worktree checkout named by its branch. | `src/backend/routes/schemas.py:79-83` |
-| [`file_meta`](#interface-file_meta) | function | ×2 | ×10 | The API description of the document at *path*, its fields replaced by those in *override*. | `src/backend/routes/schemas.py:48-50` |
-| [`folder_meta`](#interface-folder_meta) | function | ×2 | ×2 | The API description of the folder *path* shown as *name*, with the tree of its files. | `src/backend/routes/schemas.py:53-55` |
-| [`RootFileWrite`](#interface-RootFileWrite) | class | ×1 | ×1 | A save of a mounted file. `base` is the text it was made from; without it the file is overwritten unchecked. | `src/backend/routes/schemas.py:67-70` |
-| [`RootFileWritten`](#interface-RootFileWritten) | class | ×1 | ×4 | `content` is the text the file holds now, null when that is the text the save sent. | `src/backend/routes/schemas.py:73-76` |
-| [`CanvasDocument`](#interface-CanvasDocument) | class | ×0 | ×0 | A stored canvas. Its entities are what the clients stored. | `src/backend/routes/schemas.py:102-110` |
-| [`CanvasMutationRequest`](#interface-CanvasMutationRequest) | class | ×0 | ×0 |  | `src/backend/routes/schemas.py:86-91` |
-
-<a id="interface-StatusResponse"></a>
-
-**`StatusResponse`** · `src/backend/routes/schemas.py:14-17` · class · ×4 files · ×11 uses
-
-```python
-class StatusResponse(BaseModel)
-```
-
-An acknowledgement, always `{"status": "ok"}`.
+| [`CanvasMutationBatchRequest`](#interface-CanvasMutationBatchRequest) | class | ×2 | ×3 |  | `src/backend/routes/schemas.py:82-83` |
+| [`CanvasRevision`](#interface-CanvasRevision) | class | ×2 | ×2 |  | `src/backend/routes/schemas.py:86-87` |
+| [`CanvasSnapshot`](#interface-CanvasSnapshot) | class | ×2 | ×2 |  | `src/backend/routes/schemas.py:101-103` |
+| [`ChatSnapshot`](#interface-ChatSnapshot) | class | ×2 | ×2 | A chat as the client saves it, whether into the history or into a project tab. | `src/backend/routes/schemas.py:14-24` |
+| [`FileContent`](#interface-FileContent) | class | ×2 | ×8 |  | `src/backend/routes/schemas.py:50-52` |
+| [`FileListResponse`](#interface-FileListResponse) | class | ×2 | ×9 |  | `src/backend/routes/schemas.py:46-47` |
+| [`FileMeta`](#interface-FileMeta) | class | ×2 | ×14 | A listed document. A folder entry (`mime` is `inode/directory`) carries `children`, its file tree. | `src/backend/routes/schemas.py:27-33` |
+| [`RootFile`](#interface-RootFile) | class | ×2 | ×7 | A file under a file root, or a worktree checkout named by its branch. | `src/backend/routes/schemas.py:67-71` |
+| [`file_meta`](#interface-file_meta) | function | ×2 | ×10 | The API description of the document at *path*, its fields replaced by those in *override*. | `src/backend/routes/schemas.py:36-38` |
+| [`folder_meta`](#interface-folder_meta) | function | ×2 | ×2 | The API description of the folder *path* shown as *name*, with the tree of its files. | `src/backend/routes/schemas.py:41-43` |
+| [`RootFileWrite`](#interface-RootFileWrite) | class | ×1 | ×1 | A save of a mounted file. `base` is the text it was made from; without it the file is overwritten unchecked. | `src/backend/routes/schemas.py:55-58` |
+| [`RootFileWritten`](#interface-RootFileWritten) | class | ×1 | ×4 | `content` is the text the file holds now, null when that is the text the save sent. | `src/backend/routes/schemas.py:61-64` |
+| [`CanvasDocument`](#interface-CanvasDocument) | class | ×0 | ×0 | A stored canvas. Its entities are what the clients stored. | `src/backend/routes/schemas.py:90-98` |
+| [`CanvasMutationRequest`](#interface-CanvasMutationRequest) | class | ×0 | ×0 |  | `src/backend/routes/schemas.py:74-79` |
 
 <a id="interface-CanvasMutationBatchRequest"></a>
 
-**`CanvasMutationBatchRequest`** · `src/backend/routes/schemas.py:94-95` · class · ×2 files · ×3 uses
+**`CanvasMutationBatchRequest`** · `src/backend/routes/schemas.py:82-83` · class · ×2 files · ×3 uses
 
 ```python
 class CanvasMutationBatchRequest(BaseModel)
@@ -83,7 +70,7 @@ class CanvasMutationBatchRequest(BaseModel)
 
 <a id="interface-CanvasRevision"></a>
 
-**`CanvasRevision`** · `src/backend/routes/schemas.py:98-99` · class · ×2 files · ×2 uses
+**`CanvasRevision`** · `src/backend/routes/schemas.py:86-87` · class · ×2 files · ×2 uses
 
 ```python
 class CanvasRevision(BaseModel)
@@ -91,7 +78,7 @@ class CanvasRevision(BaseModel)
 
 <a id="interface-CanvasSnapshot"></a>
 
-**`CanvasSnapshot`** · `src/backend/routes/schemas.py:113-115` · class · ×2 files · ×2 uses
+**`CanvasSnapshot`** · `src/backend/routes/schemas.py:101-103` · class · ×2 files · ×2 uses
 
 ```python
 class CanvasSnapshot(BaseModel)
@@ -99,7 +86,7 @@ class CanvasSnapshot(BaseModel)
 
 <a id="interface-ChatSnapshot"></a>
 
-**`ChatSnapshot`** · `src/backend/routes/schemas.py:26-36` · class · ×2 files · ×2 uses
+**`ChatSnapshot`** · `src/backend/routes/schemas.py:14-24` · class · ×2 files · ×2 uses
 
 ```python
 class ChatSnapshot(BaseModel)
@@ -111,7 +98,7 @@ With `expected_revision` the save is refused (412) unless the stored chat still 
 
 <a id="interface-FileContent"></a>
 
-**`FileContent`** · `src/backend/routes/schemas.py:62-64` · class · ×2 files · ×8 uses
+**`FileContent`** · `src/backend/routes/schemas.py:50-52` · class · ×2 files · ×8 uses
 
 ```python
 class FileContent(BaseModel)
@@ -119,7 +106,7 @@ class FileContent(BaseModel)
 
 <a id="interface-FileListResponse"></a>
 
-**`FileListResponse`** · `src/backend/routes/schemas.py:58-59` · class · ×2 files · ×9 uses
+**`FileListResponse`** · `src/backend/routes/schemas.py:46-47` · class · ×2 files · ×9 uses
 
 ```python
 class FileListResponse(BaseModel)
@@ -127,7 +114,7 @@ class FileListResponse(BaseModel)
 
 <a id="interface-FileMeta"></a>
 
-**`FileMeta`** · `src/backend/routes/schemas.py:39-45` · class · ×2 files · ×14 uses
+**`FileMeta`** · `src/backend/routes/schemas.py:27-33` · class · ×2 files · ×14 uses
 
 ```python
 class FileMeta(BaseModel)
@@ -135,19 +122,9 @@ class FileMeta(BaseModel)
 
 A listed document. A folder entry (`mime` is `inode/directory`) carries `children`, its file tree.
 
-<a id="interface-OkResponse"></a>
-
-**`OkResponse`** · `src/backend/routes/schemas.py:20-23` · class · ×2 files · ×5 uses
-
-```python
-class OkResponse(BaseModel)
-```
-
-An acknowledgement, always `{"ok": true}`.
-
 <a id="interface-RootFile"></a>
 
-**`RootFile`** · `src/backend/routes/schemas.py:79-83` · class · ×2 files · ×7 uses
+**`RootFile`** · `src/backend/routes/schemas.py:67-71` · class · ×2 files · ×7 uses
 
 ```python
 class RootFile(BaseModel)
@@ -157,7 +134,7 @@ A file under a file root, or a worktree checkout named by its branch.
 
 <a id="interface-file_meta"></a>
 
-**`file_meta`** · `src/backend/routes/schemas.py:48-50` · function · ×2 files · ×10 uses
+**`file_meta`** · `src/backend/routes/schemas.py:36-38` · function · ×2 files · ×10 uses
 
 ```python
 def file_meta(path: str | Path, **override: str) -> FileMeta
@@ -167,7 +144,7 @@ The API description of the document at *path*, its fields replaced by those in *
 
 <a id="interface-folder_meta"></a>
 
-**`folder_meta`** · `src/backend/routes/schemas.py:53-55` · function · ×2 files · ×2 uses
+**`folder_meta`** · `src/backend/routes/schemas.py:41-43` · function · ×2 files · ×2 uses
 
 ```python
 def folder_meta(path: str | Path, name: str) -> FileMeta
@@ -177,7 +154,7 @@ The API description of the folder *path* shown as *name*, with the tree of its f
 
 <a id="interface-RootFileWrite"></a>
 
-**`RootFileWrite`** · `src/backend/routes/schemas.py:67-70` · class · ×1 files · ×1 uses
+**`RootFileWrite`** · `src/backend/routes/schemas.py:55-58` · class · ×1 files · ×1 uses
 
 ```python
 class RootFileWrite(FileContent)
@@ -187,17 +164,17 @@ A save of a mounted file. `base` is the text it was made from; without it the fi
 
 <a id="interface-RootFileWritten"></a>
 
-**`RootFileWritten`** · `src/backend/routes/schemas.py:73-76` · class · ×1 files · ×4 uses
+**`RootFileWritten`** · `src/backend/routes/schemas.py:61-64` · class · ×1 files · ×4 uses
 
 ```python
-class RootFileWritten(OkResponse)
+class RootFileWritten(BaseModel)
 ```
 
 `content` is the text the file holds now, null when that is the text the save sent.
 
 <a id="interface-CanvasDocument"></a>
 
-**`CanvasDocument`** · `src/backend/routes/schemas.py:102-110` · class · ×0 files · ×0 uses
+**`CanvasDocument`** · `src/backend/routes/schemas.py:90-98` · class · ×0 files · ×0 uses
 
 ```python
 class CanvasDocument(BaseModel)
@@ -207,7 +184,7 @@ A stored canvas. Its entities are what the clients stored.
 
 <a id="interface-CanvasMutationRequest"></a>
 
-**`CanvasMutationRequest`** · `src/backend/routes/schemas.py:86-91` · class · ×0 files · ×0 uses
+**`CanvasMutationRequest`** · `src/backend/routes/schemas.py:74-79` · class · ×0 files · ×0 uses
 
 ```python
 class CanvasMutationRequest(BaseModel)

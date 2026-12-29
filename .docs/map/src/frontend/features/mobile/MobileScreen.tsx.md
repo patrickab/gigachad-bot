@@ -26,6 +26,7 @@ Facts:
 - [`src/frontend/components/ui/ConnectionStatus.tsx`](../../components/ui/ConnectionStatus.tsx.md)
 - [`src/frontend/features/mobile/routes.ts`](routes.ts.md)
 - [`src/frontend/features/mobile/screenTrail.ts`](screenTrail.ts.md)
+- [`src/frontend/features/mobile/ui.tsx`](ui.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/perf/index.ts`](../../lib/perf/index.ts.md)
 - [`src/frontend/lib/settings/userSettings.ts`](../../lib/settings/userSettings.ts.md)
@@ -56,11 +57,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MobileScreen`](#interface-MobileScreen) | function | ×18 | ×44 |  | `src/frontend/features/mobile/MobileScreen.tsx:38-82` |
+| [`MobileScreen`](#interface-MobileScreen) | function | ×18 | ×44 |  | `src/frontend/features/mobile/MobileScreen.tsx:39-83` |
 
 <a id="interface-MobileScreen"></a>
 
-**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:38-82` · function · ×18 files · ×44 uses
+**`MobileScreen`** · `src/frontend/features/mobile/MobileScreen.tsx:39-83` · function · ×18 files · ×44 uses
 
 ```tsx
 export function MobileScreen({ title, subtitle, onTitle, back, actions, children }: MobileScreenProps)

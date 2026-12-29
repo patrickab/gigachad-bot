@@ -35,11 +35,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`agentRole`](#interface-agentRole) | function | ×1 | ×0 | Throws `PlaceError` for an agent that names no tools, a tool that is not built in, or any other layer. | `packages/harness-bridge/src/agents/agentRole.ts:15-38` |
+| [`agentRole`](#interface-agentRole) | function | ×1 | ×0 | Throws `PlaceError` for an agent that names no tools, a tool that is not built in, or any other layer. | `packages/harness-bridge/src/agents/agentRole.ts:15-36` |
 
 <a id="interface-agentRole"></a>
 
-**`agentRole`** · `packages/harness-bridge/src/agents/agentRole.ts:15-38` · function · ×1 files · ×0 uses
+**`agentRole`** · `packages/harness-bridge/src/agents/agentRole.ts:15-36` · function · ×1 files · ×0 uses
 
 ```ts
 export function agentRole(agent: GeneralAgent, { path, defaults, serverTools = {} }: AgentRoleOptions): Role

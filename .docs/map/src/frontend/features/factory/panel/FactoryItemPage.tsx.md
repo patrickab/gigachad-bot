@@ -8,6 +8,7 @@ The page of one entry of the factory overview, a plan, idea, wave or task: its d
 
 ## Imports
 
+- [`src/frontend/components/diagram/useUnchangedItems.ts`](../../../components/diagram/useUnchangedItems.ts.md)
 - [`src/frontend/components/ui/Disclosure.tsx`](../../../components/ui/Disclosure.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/components/ui/Library.tsx`](../../../components/ui/Library.tsx.md)
@@ -40,26 +41,26 @@ The page of one entry of the factory overview, a plan, idea, wave or task: its d
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryItemPage`](#interface-FactoryItemPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryItemPage.tsx:45-154` |
+| [`FactoryItemPage`](#interface-FactoryItemPage) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/FactoryItemPage.tsx:45-152` |
 
 <a id="interface-FactoryItemPage"></a>
 
-**`FactoryItemPage`** · `src/frontend/features/factory/panel/FactoryItemPage.tsx:45-154` · function · ×1 files · ×1 uses
+**`FactoryItemPage`** · `src/frontend/features/factory/panel/FactoryItemPage.tsx:45-152` · function · ×1 files · ×1 uses
 
 ```tsx
-export function FactoryItemPage({ brainstormRef, origin, itemId, tab = OVERVIEW_TAB, view = "details", onSelectTab, onSelectView, isShown = true, discussion = null, onOpenItem, onShowDecision }: {
+export function FactoryItemPage({ brainstormRef, origin, itemId, tab, view, onSelectTab, onSelectView, isShown, discussion, onOpenItem, onShowDecision }: {
   brainstormRef: BrainstormRef
   /** The session the owner's changes are made from. */
   origin: string | null
   /** The id of a plan, idea, wave or task. */
   itemId: string
-  tab?: DocumentTab
-  view?: DocumentView
+  tab: DocumentTab
+  view: DocumentView
   /** Shows the document on `tab`. */
   onSelectTab: (tab: DocumentTab) => void
-  onSelectView?: (view: DocumentView) => void
-  isShown?: boolean
-  discussion?: PlanDiscussion | null
+  onSelectView: (view: DocumentView) => void
+  isShown: boolean
+  discussion: PlanDiscussion | null
   onOpenItem: (target: DocumentTarget, title: string) => void
   onShowDecision: (decisionId: string) => void
 })

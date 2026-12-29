@@ -21,13 +21,13 @@ One factory task on the phone (`/m/task`): its session, brief, handoff and chang
 - [`src/frontend/features/factory/useTaskTimeline.ts`](../../factory/useTaskTimeline.ts.md)
 - [`src/frontend/features/mobile/MobileComposer.tsx`](../MobileComposer.tsx.md)
 - [`src/frontend/features/mobile/MobileScreen.tsx`](../MobileScreen.tsx.md)
+- [`src/frontend/features/mobile/factory/retryCancelMenu.tsx`](retryCancelMenu.tsx.md)
 - [`src/frontend/features/mobile/review/DiffView.tsx`](../review/DiffView.tsx.md)
 - [`src/frontend/features/mobile/routes.ts`](../routes.ts.md)
 - [`src/frontend/features/mobile/thread/TranscriptList.tsx`](../thread/TranscriptList.tsx.md)
 - [`src/frontend/features/mobile/ui.tsx`](../ui.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
-- [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -37,11 +37,11 @@ One factory task on the phone (`/m/task`): its session, brief, handoff and chang
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskScreen`](#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:44-115` |
+| [`TaskScreen`](#interface-TaskScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/factory/TaskScreen.tsx:43-93` |
 
 <a id="interface-TaskScreen"></a>
 
-**`TaskScreen`** · `src/frontend/features/mobile/factory/TaskScreen.tsx:44-115` · function · ×1 files · ×1 uses
+**`TaskScreen`** · `src/frontend/features/mobile/factory/TaskScreen.tsx:43-93` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskScreen({ repo, taskId }: { repo: string; taskId: string })

@@ -1,17 +1,16 @@
+// Tests of the factory's release row: what it shows when behind master, how it promotes and when it reads the status.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { resetResources } from "@/lib/client"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { ApiError } from "@/lib/client"
 import { CAPTURED_RELEASE_STATUS } from "@/lib/domain/__tests__/releaseStatusCaptured"
 import type { FactoryReleaseStatus } from "@/lib/domain/factory"
 
-const api = vi.hoisted(() => {
-  class ApiError extends Error {
-    constructor(message: string, readonly status: number, readonly code?: string) { super(message) }
-  }
-  return { callFactory: vi.fn(), ApiError }
-})
+const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 
-vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/api", async () => ({
+  ...api,
+  ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
+}))
 
 import { RUNNING_FALLBACK_MS } from "@/hooks/useFactoryNotices"
 import { sendNotice, stubNoticeSocket } from "@/__tests__/fakeNoticeSocket"
@@ -57,11 +56,7 @@ const promoteCalls = () => api.callFactory.mock.calls.filter(([action]) => actio
 const renderRow = (isShown = true) => render(<FactoryReleaseRow isShown={isShown}><div role="tablist" aria-label="Factory views" /></FactoryReleaseRow>)
 const findPromoteButton = () => screen.findByRole("button", { name: "Promote the factory release" })
 
-afterEach(() => {
-  cleanup()
-  resetResources()
-  api.callFactory.mockReset()
-})
+afterEach(() => { api.callFactory.mockReset() })
 
 describe("FactoryReleaseRow", () => {
   it("shows neither tint nor button when the factory runs master's head", async () => {
@@ -125,7 +120,7 @@ describe("FactoryReleaseRow", () => {
   })
 
   it("shows a refused promotion", async () => {
-    serveRelease([IDLE_BEHIND], async () => { throw new api.ApiError("a promotion runs", 409, "refused") })
+    serveRelease([IDLE_BEHIND], async () => { throw new ApiError("a promotion runs", 409, "refused") })
     renderRow()
     fireEvent.click(await findPromoteButton())
     expect(await screen.findByRole("alert")).toHaveTextContent("a promotion runs")
@@ -209,9 +204,9 @@ describe("FactoryReleaseRow's reads", () => {
 
   it("starts one promotion however often the button is clicked until it ends, then says the new release is active", async () => {
     let status: FactoryReleaseStatus = IDLE_BEHIND
-    let answerPromote: (promotion: typeof PROMOTION) => void = () => {}
+    const promoteCall = Promise.withResolvers<typeof PROMOTION>()
     api.callFactory.mockImplementation((action: string) =>
-      action === "release.promote" ? new Promise((resolve) => { answerPromote = resolve }) : Promise.resolve(status))
+      action === "release.promote" ? promoteCall.promise : Promise.resolve(status))
     const clickPromote = () => fireEvent.click(screen.getByRole("button", { name: "Promote the factory release" }))
     renderRow()
     await advance(0)
@@ -221,7 +216,7 @@ describe("FactoryReleaseRow's reads", () => {
     expect(promoteCalls()).toHaveLength(1)
 
     // Started, while the last status read still says a promotion can start
-    await act(async () => { answerPromote(PROMOTION) })
+    await act(async () => { promoteCall.resolve(PROMOTION) })
     clickPromote()
     expect(promoteCalls()).toHaveLength(1)
 

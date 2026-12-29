@@ -35,8 +35,8 @@ Facts:
 
 ## Imports
 
+- [`packages/harness-bridge/src/files.ts`](../../files.ts.md)
 - [`packages/harness-bridge/src/pi/catalogue.ts`](../catalogue.ts.md)
-- [`packages/harness-bridge/src/pi/files.ts`](../files.ts.md)
 - [`packages/harness-bridge/src/pi/service/outsideWriters.ts`](outsideWriters.ts.md)
 
 ## Imported by

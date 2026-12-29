@@ -16,7 +16,7 @@ Provides:
 - The live values standing now, given to a session subscription right after its replay, also without a cursor
 - The open dialogs of a session, given to a session subscription without a cursor after the live values
 - A distinction between a cursor that cannot be read or names another scope (invalid) and one of another log or from before a removal (expired)
-- Removal of session files not written to for 7 days that were begun after removal first ran
+- Removal of session files not written to for 7 days
 
 Invariants:
 - Sequence numbers are reserved in blocks on disk before use, so a crash leaves gaps but never reuses a number
@@ -28,13 +28,13 @@ Invariants:
 
 State:
 - In the events directory: the log's random id, the reserved sequence number, one file per session and one for all sessions
-- `removable-after`: the sequence reserved when removal first ran; `removed-up-to`: the highest sequence removed
+- `removed-up-to`: the highest sequence removed
 - Current subscribers, standing live values and open dialogs, in memory
 
 Facts:
 - A session cursor at or below the highest removed sequence is expired, whichever session's file was removed, unless it is the cursor of now
 - All-scope cursors are not expired by removal: the all-sessions file is never shortened
-- A file whose first record is at or below `removable-after`, or that starts with no record, is never removed for idleness
+- An idle file that holds no record, as after a crash tore its first one, is removed too
 - Idleness is judged by the file's modification time
 - Item, turn and live events are not in the all-sessions scope
 - Open dialogs are not rebuilt from the files, so a service restart forgets them
@@ -52,7 +52,7 @@ Facts:
 
 ## Imports
 
-- [`packages/harness-bridge/src/pi/files.ts`](../files.ts.md)
+- [`packages/harness-bridge/src/files.ts`](../../files.ts.md)
 - [`packages/harness-bridge/src/pi/wire/protocol.ts`](../wire/protocol.ts.md)
 
 ## Imported by
@@ -63,13 +63,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EventLog`](#interface-EventLog) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:52-246` |
+| [`EventLog`](#interface-EventLog) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:50-240` |
 | [`LoggedEvent`](#interface-LoggedEvent) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:27` |
 | [`FIRST_TAIL_BLOCK_BYTES`](#interface-FIRST_TAIL_BLOCK_BYTES) | constant | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/eventLog.ts:39` |
 
 <a id="interface-EventLog"></a>
 
-**`EventLog`** · `packages/harness-bridge/src/pi/service/eventLog.ts:52-246` · class · ×1 files · ×2 uses
+**`EventLog`** · `packages/harness-bridge/src/pi/service/eventLog.ts:50-240` · class · ×1 files · ×2 uses
 
 ```ts
 export class EventLog

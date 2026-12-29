@@ -1,14 +1,14 @@
 // The LaTeX workbench around a faked editor and PDF pane: root choice, builds, SyncTeX both ways, slides, download, presenting.
 import type { ComponentProps } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { ApiError } from "@/lib/client"
 import type { WorkbenchEditorActions, WorkbenchProps } from "@/features/workbench/Workbench"
 import type { PdfReveal } from "@/components/content/PdfViewer"
 import type { PdfWord } from "@/components/content/pdf/pdfText"
 import type { LatexBuild, LatexPrimitive, LatexTemplates, SynctexClickedSource, SynctexSource, SynctexView, TexProject } from "@/lib/domain/latex"
 
 const api = vi.hoisted(() => ({
-  ApiError: class ApiError extends Error { status = 500 },
   buildLatex: vi.fn<(path: string) => Promise<LatexBuild>>(),
   loadTexProject: vi.fn<(path: string) => Promise<TexProject>>(),
   chooseTexRoot: vi.fn<(path: string, root: string) => Promise<TexProject>>(),
@@ -17,7 +17,10 @@ const api = vi.hoisted(() => ({
   findSynctexView: vi.fn<(root: string, file: string, line: number) => Promise<SynctexView>>(),
   findSlideEnd: vi.fn<(root: string, page: number) => Promise<SynctexSource>>(),
 }))
-vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/api", async () => ({
+  ...api,
+  ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
+}))
 const follow = vi.hoisted(() => ({ folders: [] as readonly string[], changed: null as ((path: string) => void) | null }))
 vi.mock("@/hooks/useFollowFiles", () => ({
   useFollowFiles: (_files: readonly string[], onChange: (path: string) => void, folders: readonly string[] = []) => {
@@ -81,20 +84,31 @@ const PRESENTATION: LatexTemplates = {
   ],
 }
 
+/** The project has the root `ROOT`, and its build succeeds. */
+function mockBuiltProject() {
+  api.loadTexProject.mockResolvedValue({ folder: FOLDER, root: ROOT, candidates: [] })
+  api.buildLatex.mockResolvedValue(built)
+}
+
+/** The workbench of `CHAPTER` with its PDF on screen. */
+async function showPdf() {
+  mockBuiltProject()
+  render(workbenchOf(CHAPTER))
+  await waitFor(() => expect(pdf.doubleClick).not.toBeNull())
+}
+
 /** What `send` gets for inserting the slide `text`. */
 const insertOf = (text: string) => [{ type: "insert_frame", text }, "Neovim is not ready, the slide was not added"] as const
 
 /** The workbench of a presentation root with its "Add slide" list open. */
 async function openSlideList() {
-  api.loadTexProject.mockResolvedValue({ folder: FOLDER, root: ROOT, candidates: [] })
-  api.buildLatex.mockResolvedValue(built)
+  mockBuiltProject()
   api.loadLatexTemplates.mockResolvedValueOnce(PRESENTATION)
   render(workbenchOf(ROOT))
   fireEvent.click(await screen.findByRole("button", { name: "Add slide" }))
 }
 
 afterEach(() => {
-  cleanup()
   vi.clearAllMocks()
   workbench.props = null
   pdf.doubleClick = null
@@ -104,8 +118,7 @@ afterEach(() => {
 
 describe("LatexWorkbench", () => {
   it("builds the project's root, not the open file, and again for every change in the project folder", async () => {
-    api.loadTexProject.mockResolvedValue({ folder: FOLDER, root: ROOT, candidates: [] })
-    api.buildLatex.mockResolvedValue(built)
+    mockBuiltProject()
     render(workbenchOf(CHAPTER))
     await waitFor(() => expect(api.buildLatex).toHaveBeenCalledTimes(1))
     expect(api.buildLatex).toHaveBeenLastCalledWith(ROOT)
@@ -167,9 +180,8 @@ describe("LatexWorkbench", () => {
   })
 
   it("offers a retry when the project cannot be read", async () => {
+    mockBuiltProject()
     api.loadTexProject.mockRejectedValueOnce(new Error("Outside the roots"))
-    api.loadTexProject.mockResolvedValue({ folder: FOLDER, root: ROOT, candidates: [] })
-    api.buildLatex.mockResolvedValue(built)
     render(workbenchOf(ROOT))
 
     fireEvent.click(await screen.findByRole("button", { name: "Retry" }))
@@ -178,8 +190,7 @@ describe("LatexWorkbench", () => {
   })
 
   it("says why the slide templates of the root could not be read", async () => {
-    api.loadTexProject.mockResolvedValue({ folder: FOLDER, root: ROOT, candidates: [] })
-    api.buildLatex.mockResolvedValue(built)
+    mockBuiltProject()
     api.loadLatexTemplates.mockRejectedValueOnce(new Error("Theme unreadable"))
     render(workbenchOf(ROOT))
 
@@ -201,14 +212,6 @@ describe("LatexWorkbench", () => {
 })
 
 describe("LatexWorkbench inverse search", () => {
-  /** The workbench of `CHAPTER` with its PDF on screen. */
-  async function showPdf() {
-    api.loadTexProject.mockResolvedValue({ folder: FOLDER, root: ROOT, candidates: [] })
-    api.buildLatex.mockResolvedValue(built)
-    render(workbenchOf(CHAPTER))
-    await waitFor(() => expect(pdf.doubleClick).not.toBeNull())
-  }
-
   it.each([
     { file: "the shown file", source: CHAPTER },
     { file: "another project file", source: ROOT },
@@ -224,7 +227,7 @@ describe("LatexWorkbench inverse search", () => {
   })
 
   it("says so when SyncTeX knows no source line for the spot, and clears it once a spot has one", async () => {
-    api.findSynctexSource.mockRejectedValueOnce(Object.assign(new api.ApiError("No match"), { status: 404 }))
+    api.findSynctexSource.mockRejectedValueOnce(new ApiError("No match", 404))
     await showPdf()
 
     act(() => pdf.doubleClick?.(1, 10, 10, NO_WORD))
@@ -240,14 +243,6 @@ describe("LatexWorkbench inverse search", () => {
 })
 
 describe("LatexWorkbench forward search", () => {
-  /** The workbench of `CHAPTER` with its PDF on screen. */
-  async function showPdf() {
-    api.loadTexProject.mockResolvedValue({ folder: FOLDER, root: ROOT, candidates: [] })
-    api.buildLatex.mockResolvedValue(built)
-    render(workbenchOf(CHAPTER))
-    await waitFor(() => expect(pdf.doubleClick).not.toBeNull())
-  }
-
   /** `<leader>v` on 1-based `line` of `CHAPTER`, resolving whether the PDF moved to its spot. */
   async function forwardSearch(line: number) {
     let moved: boolean | undefined
@@ -272,7 +267,7 @@ describe("LatexWorkbench forward search", () => {
   })
 
   it.each([404, 403])("says so when SyncTeX has no PDF spot for the line (%i) and answers that the PDF stayed", async (status) => {
-    api.findSynctexView.mockRejectedValueOnce(Object.assign(new api.ApiError("No match"), { status }))
+    api.findSynctexView.mockRejectedValueOnce(new ApiError("No match", status))
     await showPdf()
 
     expect(await forwardSearch(12)).toBe(false)
@@ -297,9 +292,7 @@ describe("LatexWorkbench PDF download", () => {
       static revokeObjectURL = () => {}
     })
     vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) { saved.push(this.download) })
-    api.loadTexProject.mockResolvedValue({ folder: FOLDER, root: ROOT, candidates: [] })
-    api.buildLatex.mockResolvedValue(built)
-    render(workbenchOf(CHAPTER))
+    await showPdf()
 
     const button = await screen.findByRole("button", { name: "Download PDF" })
     await waitFor(() => expect(button).toBeEnabled())
@@ -317,9 +310,7 @@ describe("LatexWorkbench presentation", () => {
 
   it("opens the presenter window of the built PDF from the top bar of a project with a root", async () => {
     const open = vi.spyOn(window, "open").mockReturnValue({} as Window)
-    api.loadTexProject.mockResolvedValue({ folder: FOLDER, root: ROOT, candidates: [] })
-    api.buildLatex.mockResolvedValue(built)
-    render(workbenchOf(CHAPTER))
+    await showPdf()
 
     const button = await screen.findByRole("button", { name: "Present" })
     await waitFor(() => expect(button).toBeEnabled())
@@ -335,8 +326,7 @@ describe("LatexWorkbench presentation", () => {
 describe("LatexWorkbench slide gap", () => {
   /** The workbench of a presentation root with its PDF on screen. */
   async function showPresentation() {
-    api.loadTexProject.mockResolvedValue({ folder: FOLDER, root: ROOT, candidates: [] })
-    api.buildLatex.mockResolvedValue(built)
+    mockBuiltProject()
     api.loadLatexTemplates.mockResolvedValueOnce(PRESENTATION)
     render(workbenchOf(ROOT))
     await waitFor(() => expect(pdf.slideGap).toBeDefined())

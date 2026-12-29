@@ -210,7 +210,7 @@ function SpecificationTabs({ document, tab, onSelectTab, idPrefix, panelId }: {
 }
 
 /** The document of an idea or plan; `actions` and `refusal` belong to its card. */
-export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDismissRefusal, actions, belowHeader, discussion = null, isShown = true }: {
+export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDismissRefusal, actions, belowHeader, discussion, isShown }: {
   document: BrainstormDocumentModel
   tab: DocumentTab
   onSelectTab: (tab: DocumentTab) => void
@@ -218,10 +218,10 @@ export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDism
   onDismissRefusal: () => void
   actions: OverviewActions
   /** What is known of the record beside its texts. */
-  belowHeader?: ReactNode
-  discussion?: PlanDiscussion | null
+  belowHeader: ReactNode
+  discussion: PlanDiscussion | null
   /** Whether the panel is in sight: the cards at its passages hide with it. */
-  isShown?: boolean
+  isShown: boolean
 }) {
   const [page, setPage] = useState<HTMLElement | null>(null)
   const idPrefix = useId()

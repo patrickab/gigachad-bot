@@ -23,16 +23,17 @@ Facts:
 - [`src/frontend/features/mobile/chat/ChatConversation.tsx`](../../../features/mobile/chat/ChatConversation.tsx.md)
 - [`src/frontend/features/mobile/chat/useChatSession.ts`](../../../features/mobile/chat/useChatSession.ts.md)
 - [`src/frontend/features/mobile/routes.ts`](../../../features/mobile/routes.ts.md)
+- [`src/frontend/features/mobile/ui.tsx`](../../../features/mobile/ui.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/chat/page.tsx:34-40` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/chat/page.tsx:35-41` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/app/m/chat/page.tsx:34-40` · function · ×0 files · ×0 uses
+**`default`** · `src/frontend/app/m/chat/page.tsx:35-41` · function · ×0 files · ×0 uses
 
 ```tsx
 export default function MobileChatPage()

@@ -2,16 +2,17 @@
 
 The canvas document model: what a canvas contains, how it loads, how changes are applied, compared and undone
 
-A canvas holds pages and images, pen strokes, text notes and live file windows. The desktop editor, PDF annotations, exports and the phone viewer all share this model; the editor gets a stored canvas already upgraded by the backend, while a canvas file on disk is upgraded here. Edits of a stored canvas travel to the server as single-entity changes instead of whole documents, a canvas file on disk is saved whole, and undo replays recorded per-entity differences onto whatever the document has become since.
+A canvas holds pages and images, pen strokes, text notes and live file windows. The desktop editor, PDF annotations, exports and the phone viewer all share this model; a canvas file on disk is read and completed here. Edits of a stored canvas travel to the server as single-entity changes instead of whole documents, a canvas file on disk is saved whole, and undo replays recorded per-entity differences onto whatever the document has become since.
 
 Consumes:
-- Saved canvas JSON of version 1, in the current shape or the older one with `pages`, `pdfEmbeds` and `imageEmbeds`
+- Saved canvas JSON of version 1, whose strokes may lack ids and text notes sizes
 - The backend's mutation protocol: singular entity names, upsert or delete, an accepted batch with its revision
 
 Provides:
-- Loading that upgrades legacy canvases, nested inline ones included
+- Loading that adds missing stroke ids and note sizes, nested inline canvases included
 - The per-entity difference between two documents, for saving and for history
 - Undo and redo that leave alone what was edited since the recorded change
+- A JSON equality that ignores key order
 
 Invariants:
 - Every entity needs a stable `id`: mutations, differences and history all match by it
@@ -21,9 +22,10 @@ Invariants:
 - Loading throws for invalid JSON, another version or entity lists that are not lists of objects, since a canvas shown as empty would be saved over the file; only blank text is a new, empty canvas
 
 Facts:
-- The refusal follows `canonical_snapshot` in `src/lib/content/canvas_store.py`; callers have to catch it
-- The version of a nested inline canvas is not checked, only its entity lists
-- A legacy stroke without an id gets a random one on each load, so parsing the same text twice gives different ids
+- A canvas, or a nested inline one, that has a `pages`, `imageEmbeds` or `pdfEmbeds` key is refused as an unsupported old format, even when the list is empty
+- The refusals follow `canonical_snapshot` in `src/lib/content/canvas_store.py`; callers have to catch them
+- The version of a nested inline canvas is not checked
+- A stroke without an id gets a random one on each load, so parsing the same text twice gives different ids
 - Entities are compared as JSON values whatever their key order, because the server's log stores them as jsonb, which reorders keys
 - Turning a PDF window's page is navigation: history ignores it, and undoing another change keeps the current page
 - Frames are the artwork that gets rasterised into exports; attachments are live references
@@ -61,6 +63,7 @@ Facts:
 - [`src/frontend/features/mobile/canvas/CanvasViewer.tsx`](../../features/mobile/canvas/CanvasViewer.tsx.md)
 - [`src/frontend/features/mobile/canvas/canvasGeometry.ts`](../../features/mobile/canvas/canvasGeometry.ts.md)
 - [`src/frontend/features/mobile/canvas/useCanvasDocument.ts`](../../features/mobile/canvas/useCanvasDocument.ts.md)
+- [`src/frontend/features/notebook/notebookSync.ts`](../../features/notebook/notebookSync.ts.md)
 - [`src/frontend/lib/canvasRender.ts`](../canvasRender.ts.md)
 - [`src/frontend/lib/client/api/canvases.ts`](../client/api/canvases.ts.md)
 - [`src/frontend/lib/client/streams/canvas.ts`](../client/streams/canvas.ts.md)
@@ -75,7 +78,7 @@ Facts:
 | [`CanvasFrame`](#interface-CanvasFrame) | interface | ×5 | ×5 | A page or image that is part of the artwork and so of the export. | `src/frontend/lib/domain/canvasDocument.ts:16-23` |
 | [`FALLBACK_ASPECT`](#interface-FALLBACK_ASPECT) | constant | ×5 | ×6 | Height / width of an image or PDF until its real aspect is measured. | `src/frontend/lib/domain/canvasDocument.ts:9` |
 | [`canvasEntityId`](#interface-canvasEntityId) | function | ×4 | ×6 |  | `src/frontend/lib/domain/canvasDocument.ts:150-152` |
-| [`parseCanvasDoc`](#interface-parseCanvasDoc) | function | ×4 | ×4 | Reads a saved canvas, upgrading a legacy one; blank text is a new, empty one. Throws for anything else that is no… | `src/frontend/lib/domain/canvasDocument.ts:226-236` |
+| [`parseCanvasDoc`](#interface-parseCanvasDoc) | function | ×4 | ×4 | Reads a saved canvas, adding missing stroke ids and note sizes; blank text is a new, empty one. Throws for anything… | `src/frontend/lib/domain/canvasDocument.ts:218-228` |
 | [`A4_ASPECT`](#interface-A4_ASPECT) | constant | ×3 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:7` |
 | [`CanvasMutation`](#interface-CanvasMutation) | interface | ×3 | ×8 | One canvas change: upsert sets `value` on entity `id`, delete omits it. | `src/frontend/lib/domain/canvasDocument.ts:108-114` |
 | [`emptyCanvasDoc`](#interface-emptyCanvasDoc) | function | ×3 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:146-148` |
@@ -92,11 +95,12 @@ Facts:
 | [`CanvasSnapshot`](#interface-CanvasSnapshot) | interface | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:122-125` |
 | [`TEXT_DEFAULT_HEIGHT`](#interface-TEXT_DEFAULT_HEIGHT) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:13` |
 | [`TEXT_DEFAULT_WIDTH`](#interface-TEXT_DEFAULT_WIDTH) | constant | ×1 | ×3 |  | `src/frontend/lib/domain/canvasDocument.ts:12` |
-| [`diffEntities`](#interface-diffEntities) | function | ×1 | ×1 | The entities that differ between two lists, ignoring those `same` calls equal. Changed and new ones come first in… | `src/frontend/lib/domain/canvasDocument.ts:267-284` |
-| [`historyChanges`](#interface-historyChanges) | function | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:300-307` |
-| [`omitKey`](#interface-omitKey) | function | ×1 | ×1 | Copy of `value` without `key`; the type stays that of `value` since the key may be a legacy field. | `src/frontend/lib/domain/canvasDocument.ts:177-179` |
-| [`restoreHistory`](#interface-restoreHistory) | function | ×1 | ×2 | Undoes or redoes a recorded delta on the live document. A change whose entity was edited since is skipped; removed… | `src/frontend/lib/domain/canvasDocument.ts:313-347` |
-| [`serializeCanvasDoc`](#interface-serializeCanvasDoc) | function | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:238-240` |
+| [`diffEntities`](#interface-diffEntities) | function | ×1 | ×1 | The entities that differ between two lists, ignoring those `same` calls equal. Changed and new ones come first in… | `src/frontend/lib/domain/canvasDocument.ts:259-276` |
+| [`historyChanges`](#interface-historyChanges) | function | ×1 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:292-299` |
+| [`jsonEqual`](#interface-jsonEqual) | function | ×1 | ×7 | Whether two values are the same JSON. Key order does not count: the server returns stored entities with reordered keys. | `src/frontend/lib/domain/canvasDocument.ts:243-253` |
+| [`omitKey`](#interface-omitKey) | function | ×1 | ×1 | Copy of `value` without `key`; the type stays that of `value`. | `src/frontend/lib/domain/canvasDocument.ts:174-176` |
+| [`restoreHistory`](#interface-restoreHistory) | function | ×1 | ×2 | Undoes or redoes a recorded delta on the live document. A change whose entity was edited since is skipped; removed… | `src/frontend/lib/domain/canvasDocument.ts:305-339` |
+| [`serializeCanvasDoc`](#interface-serializeCanvasDoc) | function | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:230-232` |
 | [`ArchitectureAttachment`](#interface-ArchitectureAttachment) | type | ×0 | ×0 |  | `src/frontend/lib/domain/canvasDocument.ts:46-50` |
 | [`CanvasCollection`](#interface-CanvasCollection) | type | ×0 | ×0 |  | `src/frontend/lib/domain/canvasDocument.ts:88` |
 | [`DocumentAttachment`](#interface-DocumentAttachment) | type | ×0 | ×0 |  | `src/frontend/lib/domain/canvasDocument.ts:52-55` |
@@ -151,13 +155,14 @@ export function canvasEntityId(): string
 
 <a id="interface-parseCanvasDoc"></a>
 
-**`parseCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:226-236` · function · ×4 files · ×4 uses
+**`parseCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:218-228` · function · ×4 files · ×4 uses
 
 ```ts
 export function parseCanvasDoc(text: string): CanvasDocument
 ```
 
-Reads a saved canvas, upgrading a legacy one; blank text is a new, empty one. Throws for anything else that is no version 1 canvas.
+Reads a saved canvas, adding missing stroke ids and note sizes; blank text is a new, empty one. Throws for anything else
+that is no version 1 canvas, and for one of the earliest shape.
 
 <a id="interface-A4_ASPECT"></a>
 
@@ -299,7 +304,7 @@ export const TEXT_DEFAULT_WIDTH
 
 <a id="interface-diffEntities"></a>
 
-**`diffEntities`** · `src/frontend/lib/domain/canvasDocument.ts:267-284` · function · ×1 files · ×1 uses
+**`diffEntities`** · `src/frontend/lib/domain/canvasDocument.ts:259-276` · function · ×1 files · ×1 uses
 
 ```ts
 export function diffEntities<T extends { id: string }>(
@@ -314,25 +319,35 @@ The entities that differ between two lists, ignoring those `same` calls equal. C
 
 <a id="interface-historyChanges"></a>
 
-**`historyChanges`** · `src/frontend/lib/domain/canvasDocument.ts:300-307` · function · ×1 files · ×2 uses
+**`historyChanges`** · `src/frontend/lib/domain/canvasDocument.ts:292-299` · function · ×1 files · ×2 uses
 
 ```ts
 export function historyChanges(before: CanvasDocument, after: CanvasDocument): CanvasHistoryChange[]
 ```
 
+<a id="interface-jsonEqual"></a>
+
+**`jsonEqual`** · `src/frontend/lib/domain/canvasDocument.ts:243-253` · function · ×1 files · ×7 uses
+
+```ts
+export function jsonEqual(a: unknown, b: unknown): boolean
+```
+
+Whether two values are the same JSON. Key order does not count: the server returns stored entities with reordered keys.
+
 <a id="interface-omitKey"></a>
 
-**`omitKey`** · `src/frontend/lib/domain/canvasDocument.ts:177-179` · function · ×1 files · ×1 uses
+**`omitKey`** · `src/frontend/lib/domain/canvasDocument.ts:174-176` · function · ×1 files · ×1 uses
 
 ```ts
 export function omitKey<T extends object>(value: T, key: string): T
 ```
 
-Copy of `value` without `key`; the type stays that of `value` since the key may be a legacy field.
+Copy of `value` without `key`; the type stays that of `value`.
 
 <a id="interface-restoreHistory"></a>
 
-**`restoreHistory`** · `src/frontend/lib/domain/canvasDocument.ts:313-347` · function · ×1 files · ×2 uses
+**`restoreHistory`** · `src/frontend/lib/domain/canvasDocument.ts:305-339` · function · ×1 files · ×2 uses
 
 ```ts
 export function restoreHistory(doc: CanvasDocument, changes: CanvasHistoryChange[], direction: "undo" | "redo"): CanvasDocument
@@ -343,7 +358,7 @@ entities return at their recorded index.
 
 <a id="interface-serializeCanvasDoc"></a>
 
-**`serializeCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:238-240` · function · ×1 files · ×1 uses
+**`serializeCanvasDoc`** · `src/frontend/lib/domain/canvasDocument.ts:230-232` · function · ×1 files · ×1 uses
 
 ```ts
 export function serializeCanvasDoc(doc: CanvasDocument): string

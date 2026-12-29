@@ -1,47 +1,11 @@
 // @vitest-environment node
-import type { BrainstormRecordName, GraphNodeKind } from "agent-factory/answers"
-import { SAMPLE_BRAINSTORM as SAMPLE } from "@/lib/domain/__tests__/brainstormSample"
+// Tests of the document behind a card: what it gathers, its tabs and its headings.
 import { describe, expect, it } from "vitest"
-import { type Brainstorm, type BrainstormGraphNode, type BrainstormItem } from "@/lib/domain/brainstorm"
 import { brainstormOverview } from "../brainstormOverview"
 import {
   documentHeadings, documentOf, OVERVIEW_TAB, resolvedTab, type IdeaDocument, type PlanDocument,
 } from "../brainstormDocument"
-
-const sampleItem = <R extends BrainstormRecordName>(record: R): BrainstormItem<R> => {
-  const [item] = SAMPLE.logs[record].items
-  if (item === undefined) throw new Error(`the sample has no ${record} item`)
-  return item
-}
-const { seq, at, by } = sampleItem("idea")
-const META = { seq, at, by }
-
-const idea = (id: string): BrainstormItem<"idea"> =>
-  ({ ...sampleItem("idea"), id, title: id, priority: 0, parked: "no", from: [] })
-const question = (id: string, from: string[]): BrainstormItem<"question"> => ({ ...sampleItem("question"), id, title: id, from })
-const decision = (id: string, from: string[], author = "user"): BrainstormItem<"decision"> =>
-  ({ ...sampleItem("decision"), id, by: author, title: id, priority: 0, from })
-const plan = (id: string, from: string[] = []): BrainstormItem<"plan"> =>
-  ({ ...sampleItem("plan"), id, plan_name: id, approved: "yes", factory_plans: [`app/${id}`], priority: 0, from })
-const specification = (id: string, planName: string, from: string[] = []): BrainstormItem<"specification"> =>
-  ({ ...sampleItem("specification"), id, plan_name: planName, title: id, repo: "", priority: 0, from })
-const point = (id: string, from: string[]): BrainstormItem<"point"> =>
-  ({ ...META, id, key: id, kind: "minor", state: "open", text: "", file: "", line: 0, waveId: "", wave: "", task: "", why: "", from })
-
-const graphNode = (kind: string, id: string, from: string[], fields: Partial<BrainstormGraphNode> = {}): BrainstormGraphNode => ({
-  ...SAMPLE.graph.nodes[0], kind: kind as GraphNodeKind, id, title: id, state: null, cost: 0, from, status: "open",
-  needsOwner: false, ...fields,
-})
-
-type AnyItem = BrainstormItem<BrainstormRecordName>
-const RECORDS = Object.keys(SAMPLE.logs) as BrainstormRecordName[]
-
-/** The sample with these logs and one record node per item. */
-function brainstormOf(items: Partial<Record<BrainstormRecordName, AnyItem[]>>, extraNodes: BrainstormGraphNode[] = []): Brainstorm {
-  const logs = Object.fromEntries(RECORDS.map((record) => [record, { seq: 1, items: items[record] ?? [] }])) as Brainstorm["logs"]
-  const recordNodes = RECORDS.flatMap((record) => (items[record] ?? []).map((item) => graphNode(record, item.id, item.from ?? [])))
-  return { ...SAMPLE, repo: "/home/me/git/app", logs, graph: { nodes: [...recordNodes, ...extraNodes], roots: [] } }
-}
+import { brainstormOf, decision, graphNode, idea, plan, point, question, specification } from "./brainstormBuilders"
 
 // basePlan's specification comes from rootIdea; mainPlan's chain reaches it, rootIdea's questions and a decision upward.
 const FIXTURE = brainstormOf(
@@ -55,15 +19,18 @@ const FIXTURE = brainstormOf(
     decision: [
       decision("chainAnswer", ["chainAnswered"]),
       decision("ideaDecision", ["rootIdea"]),
-      decision("factoryDecision", ["mainPlan"], "orchestrator"),
+      decision("factoryDecision", ["mainPlan"], { by: "orchestrator" }),
     ],
-    plan: [plan("basePlan"), plan("mainPlan", ["baseSpec", "chainOpen"])],
+    plan: [
+      plan("basePlan", { factory_plans: ["app/basePlan"] }),
+      plan("mainPlan", { factory_plans: ["app/mainPlan"], from: ["baseSpec", "chainOpen"] }),
+    ],
     specification: [
-      specification("baseSpec", "basePlan", ["rootIdea"]),
-      specification("mainSpec", "mainPlan", ["ideaDecision", "chainAnswer"]),
+      specification("baseSpec", "basePlan", { from: ["rootIdea"] }),
+      specification("mainSpec", "mainPlan", { from: ["ideaDecision", "chainAnswer"] }),
       specification("emptySpec", "mainPlan"),
     ],
-    point: [point("mainPoint", ["mainPlan"])],
+    point: [point("mainPoint", "open", ["mainPlan"])],
   },
   [
     graphNode("wave", "mainWave", ["mainSpec"], { state: "building" }),

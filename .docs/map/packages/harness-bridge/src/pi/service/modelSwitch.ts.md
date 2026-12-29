@@ -24,6 +24,7 @@ Facts:
 ## Imports
 
 - [`packages/harness-bridge/src/pi/catalogue.ts`](../catalogue.ts.md)
+- [`packages/harness-bridge/src/pi/launch.ts`](../launch.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](liveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/models.ts`](models.ts.md)
 - [`packages/harness-bridge/src/pi/service/recordedChange.ts`](recordedChange.ts.md)
@@ -38,8 +39,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/modelSwitch.ts:28` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/modelSwitch.ts:29` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/modelSwitch.ts:28` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/modelSwitch.ts:29` · unknown · ×1 files · ×1 uses

@@ -1,12 +1,13 @@
 // Tests how an agent's conversation shows the notices and calls of the agent factory.
-import { act, fireEvent, render, screen, within } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { act, fireEvent, render, screen } from "@testing-library/react"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("@/components/content/LaTeXMarkdown", () => ({
   LaTeXMarkdown: ({ content }: { content: string }) => <div data-testid="markdown">{content}</div>,
 }))
 
-import { TabContext, type Tab } from "@/contexts/TabContext"
+import { fakeTabContext } from "@/__tests__/tabFixtures"
+import { TabContext } from "@/contexts/TabContext"
 import type { Json, ThreadItem, Transcript } from "@/lib/client"
 import "../FactoryNotices"
 import "../FactoryTool"
@@ -26,14 +27,12 @@ const factoryCall = { type: "toolCall", id: "c1", name: "factory", arguments: { 
 const run = (details?: unknown): ToolRun => ({ result: { content: [{ type: "text", text: RESULT_TEXT }], details }, isError: false, running: false })
 const showTool = (details?: unknown) => render(<>{renderToolCall(factoryCall, run(details), () => <p>default row</p>)}</>)
 
-beforeEach(() => sessionStorage.clear())
 afterEach(() => vi.restoreAllMocks())
 
 describe("a factory notice", () => {
   it("with details.card shows the card, not the agent's text", () => {
-    const { container } = showNotice({ key: "task:c8eb1223:question:1", card: CARD_FIXTURES.task })
+    showNotice({ key: "task:c8eb1223:question:1", card: CARD_FIXTURES.task })
     expect(screen.getByText(CARD_FIXTURES.task.title)).toBeTruthy()
-    expect(container.querySelector("[data-factory-notice='task:c8eb1223:question:1']")).not.toBeNull()
     expect(screen.queryByText(/Should quiet cards/)).toBeNull()
   })
 
@@ -65,12 +64,11 @@ describe("a factory tool result", () => {
   })
 })
 
-const TAB = { id: "tab-1" } as Tab
 const fileLinks = { base: "/repo", open: vi.fn() }
 
 function inTab(transcript: Transcript) {
   return (
-    <TabContext.Provider value={{ tab: TAB, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+    <TabContext.Provider value={fakeTabContext()}>
       <ThreadTranscript transcript={transcript} fileLinks={fileLinks} interactive />
     </TabContext.Provider>
   )
@@ -82,7 +80,7 @@ const noticeItem = (itemId: string, details: Json, content = NOTICE_TEXT): Threa
 const running = (items: ThreadItem[]): Transcript => ({ items, streaming: null, status: "running", dialog: null })
 
 const DECISION_TEXT = "factory: decided for task c8eb1223"
-// Turn 1 holds the coder's question, turn 2 the decision that answers it
+// Turn 1 holds the coder's question, turn 2 the decision on it
 const items: ThreadItem[] = [
   user("u0", "Start the wave"),
   noticeItem("n0", { key: "task:c8eb1223:question:1", card: CARD_FIXTURES.task as unknown as Json }),
@@ -92,12 +90,6 @@ const items: ThreadItem[] = [
 const transcript = running(items)
 
 describe("factory events in a Pi tab", () => {
-  it("offers no jump for a decision whose notice is not in this transcript", () => {
-    render(inTab(running(items.filter((item) => item.itemId !== "n0"))))
-    expect(screen.getByText(CARD_FIXTURES.decision.title)).toBeTruthy()
-    expect(screen.queryByRole("button", { name: "Show what this answers" })).toBeNull()
-  })
-
   it("a finding's file:line opens the file at its line", () => {
     fileLinks.open.mockClear()
     render(inTab(running([user("u0", "Go"), noticeItem("n0", { key: "wave:w1:rejected:1", card: CARD_FIXTURES.wave as unknown as Json })])))
@@ -117,7 +109,7 @@ describe("factory events in a Pi tab", () => {
     unmount()
     const again = render(inTab(transcript))
     expect(again.container.querySelectorAll("[data-agent-text]")).toHaveLength(1)
-    fireEvent.click(within(again.container.querySelector("[data-factory-notice]")!).getByRole("button", { name: "Show the card" }))
+    fireEvent.click(screen.getByRole("button", { name: "Show the card" }))
     expect(again.container.querySelectorAll("[data-agent-text]")).toHaveLength(0)
   })
 

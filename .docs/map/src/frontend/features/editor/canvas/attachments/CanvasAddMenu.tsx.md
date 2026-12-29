@@ -34,6 +34,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/content/visualFiles.ts`](../../../../components/content/visualFiles.ts.md)
+- [`src/frontend/components/ui/IconButton.tsx`](../../../../components/ui/IconButton.tsx.md)
 - [`src/frontend/components/ui/MenuPopover.tsx`](../../../../components/ui/MenuPopover.tsx.md)
 - [`src/frontend/contexts/UndoDeleteContext.tsx`](../../../../contexts/UndoDeleteContext.tsx.md)
 - [`src/frontend/features/editor/canvas/canvasFailures.tsx`](../canvasFailures.tsx.md)
@@ -51,11 +52,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasAddMenu`](#interface-CanvasAddMenu) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:61-189` |
+| [`CanvasAddMenu`](#interface-CanvasAddMenu) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:63-179` |
 
 <a id="interface-CanvasAddMenu"></a>
 
-**`CanvasAddMenu`** · `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:61-189` · function · ×1 files · ×1 uses
+**`CanvasAddMenu`** · `src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx:63-179` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasAddMenu({ popover, slug, depth, docPath, onAddPage, onAddImage, onAddPdf, onAddDocument, onAddArchitecture, onAddNewCanvas, onAddCanvasFile, onRenameDocument, failure, onDismissFailure, onDocumentDeleted }: CanvasAddMenuProps)

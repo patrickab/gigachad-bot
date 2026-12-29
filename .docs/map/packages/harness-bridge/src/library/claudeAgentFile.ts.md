@@ -24,6 +24,7 @@ Facts:
 
 - [`packages/harness-bridge/src/agents/types.ts`](../agents/types.ts.md)
 - [`packages/harness-bridge/src/contract.ts`](../contract.ts.md)
+- [`packages/harness-bridge/src/files.ts`](../files.ts.md)
 - [`packages/harness-bridge/src/library/types.ts`](types.ts.md)
 - [`packages/harness-bridge/src/places/frontmatter.ts`](../places/frontmatter.ts.md)
 - [`packages/harness-bridge/src/places/layerFile.ts`](../places/layerFile.ts.md)
@@ -40,17 +41,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UnappliedField`](#interface-UnappliedField) | type | ×2 | ×10 |  | `packages/harness-bridge/src/library/claudeAgentFile.ts:12` |
-| [`parseClaudeFile`](#interface-parseClaudeFile) | function | ×2 | ×2 | null: no frontmatter. Throws `EngineError` `invalid_input` for one that cannot be read. A field without a value counts… | `packages/harness-bridge/src/library/claudeAgentFile.ts:68-73` |
-| [`AgentFormatResult`](#interface-AgentFormatResult) | type | ×1 | ×2 |  | `packages/harness-bridge/src/library/claudeAgentFile.ts:13` |
-| [`ClaudeFile`](#interface-ClaudeFile) | type | ×1 | ×1 |  | `packages/harness-bridge/src/library/claudeAgentFile.ts:14` |
-| [`claudeLayers`](#interface-claudeLayers) | function | ×1 | ×1 | `connectors`: the names of those that come with the agent. | `packages/harness-bridge/src/library/claudeAgentFile.ts:76-101` |
-| [`isInheritedModel`](#interface-isInheritedModel) | function | ×1 | ×1 |  | `packages/harness-bridge/src/library/claudeAgentFile.ts:103-105` |
-| [`readClaudeAgentFile`](#interface-readClaudeAgentFile) | function | ×1 | ×1 |  | `packages/harness-bridge/src/library/claudeAgentFile.ts:48-62` |
+| [`UnappliedField`](#interface-UnappliedField) | type | ×2 | ×10 |  | `packages/harness-bridge/src/library/claudeAgentFile.ts:13` |
+| [`parseClaudeFile`](#interface-parseClaudeFile) | function | ×2 | ×2 | null: no frontmatter. Throws `EngineError` `invalid_input` for one that cannot be read. A field without a value counts… | `packages/harness-bridge/src/library/claudeAgentFile.ts:69-74` |
+| [`AgentFormatResult`](#interface-AgentFormatResult) | type | ×1 | ×2 |  | `packages/harness-bridge/src/library/claudeAgentFile.ts:14` |
+| [`ClaudeFile`](#interface-ClaudeFile) | type | ×1 | ×1 |  | `packages/harness-bridge/src/library/claudeAgentFile.ts:15` |
+| [`claudeLayers`](#interface-claudeLayers) | function | ×1 | ×1 | `connectors`: the names of those that come with the agent. | `packages/harness-bridge/src/library/claudeAgentFile.ts:77-102` |
+| [`isInheritedModel`](#interface-isInheritedModel) | function | ×1 | ×1 |  | `packages/harness-bridge/src/library/claudeAgentFile.ts:104-106` |
+| [`readClaudeAgentFile`](#interface-readClaudeAgentFile) | function | ×1 | ×1 |  | `packages/harness-bridge/src/library/claudeAgentFile.ts:49-63` |
 
 <a id="interface-UnappliedField"></a>
 
-**`UnappliedField`** · `packages/harness-bridge/src/library/claudeAgentFile.ts:12` · type · ×2 files · ×10 uses
+**`UnappliedField`** · `packages/harness-bridge/src/library/claudeAgentFile.ts:13` · type · ×2 files · ×10 uses
 
 ```ts
 export type UnappliedField
@@ -58,7 +59,7 @@ export type UnappliedField
 
 <a id="interface-parseClaudeFile"></a>
 
-**`parseClaudeFile`** · `packages/harness-bridge/src/library/claudeAgentFile.ts:68-73` · function · ×2 files · ×2 uses
+**`parseClaudeFile`** · `packages/harness-bridge/src/library/claudeAgentFile.ts:69-74` · function · ×2 files · ×2 uses
 
 ```ts
 export function parseClaudeFile(text: string, path: string): ClaudeFile | null
@@ -69,7 +70,7 @@ as absent.
 
 <a id="interface-AgentFormatResult"></a>
 
-**`AgentFormatResult`** · `packages/harness-bridge/src/library/claudeAgentFile.ts:13` · type · ×1 files · ×2 uses
+**`AgentFormatResult`** · `packages/harness-bridge/src/library/claudeAgentFile.ts:14` · type · ×1 files · ×2 uses
 
 ```ts
 export type AgentFormatResult
@@ -77,7 +78,7 @@ export type AgentFormatResult
 
 <a id="interface-ClaudeFile"></a>
 
-**`ClaudeFile`** · `packages/harness-bridge/src/library/claudeAgentFile.ts:14` · type · ×1 files · ×1 uses
+**`ClaudeFile`** · `packages/harness-bridge/src/library/claudeAgentFile.ts:15` · type · ×1 files · ×1 uses
 
 ```ts
 export type ClaudeFile
@@ -85,7 +86,7 @@ export type ClaudeFile
 
 <a id="interface-claudeLayers"></a>
 
-**`claudeLayers`** · `packages/harness-bridge/src/library/claudeAgentFile.ts:76-101` · function · ×1 files · ×1 uses
+**`claudeLayers`** · `packages/harness-bridge/src/library/claudeAgentFile.ts:77-102` · function · ×1 files · ×1 uses
 
 ```ts
 export function claudeLayers(
@@ -98,7 +99,7 @@ export function claudeLayers(
 
 <a id="interface-isInheritedModel"></a>
 
-**`isInheritedModel`** · `packages/harness-bridge/src/library/claudeAgentFile.ts:103-105` · function · ×1 files · ×1 uses
+**`isInheritedModel`** · `packages/harness-bridge/src/library/claudeAgentFile.ts:104-106` · function · ×1 files · ×1 uses
 
 ```ts
 export function isInheritedModel(model: unknown): boolean
@@ -106,7 +107,7 @@ export function isInheritedModel(model: unknown): boolean
 
 <a id="interface-readClaudeAgentFile"></a>
 
-**`readClaudeAgentFile`** · `packages/harness-bridge/src/library/claudeAgentFile.ts:48-62` · function · ×1 files · ×1 uses
+**`readClaudeAgentFile`** · `packages/harness-bridge/src/library/claudeAgentFile.ts:49-63` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readClaudeAgentFile(path: string): Promise<AgentFormatResult | null>

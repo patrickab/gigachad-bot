@@ -1,48 +1,45 @@
+// A notebook's file: loading it, saving edits and merging what others wrote.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, renderHook } from "@testing-library/react"
+import { ApiError } from "@/lib/client"
 import { NOTEBOOK_SAVE_DELAY_MS, useNotebookFile } from "../useNotebookFile"
 import { rejoinNotebook, serializeNotebook, type NotebookCellContent, type NotebookContent } from "../notebookSync"
 import { FakeNotebook } from "./fakeNotebook"
 
 // A file store the api calls read and write
-const world = vi.hoisted(() => {
-  class ApiError extends Error {
-    constructor(message: string, readonly status: number) {
-      super(message)
-    }
-  }
+const world = vi.hoisted(() => ({
+  files: new Map<string, string>(),
+  reads: [] as string[],
+  writes: [] as { path: string; text: string }[],
+  /** Holds every write open until resolved, to see what happens while one is in flight. */
+  hold: null as null | (() => Promise<void>),
+  failWrites: null as null | Error,
+  failReads: null as null | Error,
+  changed: null as ((path: string) => void) | null,
+}))
+vi.mock("@/lib/client/api", async () => {
+  const { ApiError } = await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")
   return {
     ApiError,
-    files: new Map<string, string>(),
-    reads: [] as string[],
-    writes: [] as { path: string; text: string }[],
-    /** Holds every write open until resolved, to see what happens while one is in flight. */
-    hold: null as null | (() => Promise<void>),
-    failWrites: null as null | Error,
-    failReads: null as null | Error,
-    changed: null as ((path: string) => void) | null,
+    loadFileViewerText: async (path: string) => {
+      world.reads.push(path)
+      if (world.failReads) throw world.failReads
+      const text = world.files.get(path)
+      if (text === undefined) throw new ApiError("missing", 404)
+      return text
+    },
+    writeRootFile: async (path: string, text: string, base?: string) => {
+      if (world.failWrites) throw world.failWrites
+      // The backend never merges a notebook
+      const stored = world.files.get(path)
+      if (base !== undefined && stored !== undefined && stored !== base && stored !== text) throw new ApiError("nothing was saved", 409)
+      // The file changes when the write starts, its reply comes later
+      world.files.set(path, text)
+      world.writes.push({ path, text })
+      await world.hold?.()
+    },
   }
 })
-vi.mock("@/lib/client/api", () => ({
-  ApiError: world.ApiError,
-  loadFileViewerText: async (path: string) => {
-    world.reads.push(path)
-    if (world.failReads) throw world.failReads
-    const text = world.files.get(path)
-    if (text === undefined) throw new world.ApiError("missing", 404)
-    return text
-  },
-  writeRootFile: async (path: string, text: string, base?: string) => {
-    if (world.failWrites) throw world.failWrites
-    // The backend never merges a notebook
-    const stored = world.files.get(path)
-    if (base !== undefined && stored !== undefined && stored !== base && stored !== text) throw new world.ApiError("nothing was saved", 409)
-    // The file changes when the write starts, its reply comes later
-    world.files.set(path, text)
-    world.writes.push({ path, text })
-    await world.hold?.()
-  },
-}))
 vi.mock("@/lib/client/streams/changes", () => ({ syncCursorReady: () => Promise.resolve(), subscribeToChanges: () => () => {} }))
 vi.mock("@/hooks/useFollowFiles", () => ({
   useFollowFiles: (_files: readonly string[], onChange: (path: string) => void) => {
@@ -184,8 +181,8 @@ describe("save", () => {
   })
 
   it("never writes an older save after a newer one", async () => {
-    let release: () => void = () => {}
-    world.hold = () => new Promise<void>((resolve) => { release = resolve })
+    const held = Promise.withResolvers<void>()
+    world.hold = () => held.promise
     const { hook, model } = await open()
     model.edit(0, "first")
     const first = hook.result.current.save()
@@ -195,7 +192,7 @@ describe("save", () => {
     await settle()
     expect(world.writes.map((write) => write.text.includes('"first"'))).toEqual([true])
     world.hold = null
-    await act(async () => { release(); await first; await second })
+    await act(async () => { held.resolve(); await first; await second })
     expect(world.writes).toHaveLength(2)
     expect(world.writes[1].text).toContain('"second"')
   })
@@ -308,7 +305,7 @@ describe("save", () => {
   ])("%s the edits of a model that goes away after a failed read when the file holds %s", async (_outcome, _held, held, savedSource, saveError) => {
     const { hook, model } = await open()
     model.edit(1, "b = typed")
-    world.failReads = new world.ApiError("unavailable", 500)
+    world.failReads = new ApiError("unavailable", 500)
     await announce()
     world.failReads = null
     world.files.set(PATH, fileText(held))
@@ -339,8 +336,8 @@ describe("follow", () => {
   })
 
   it("ignores the echo that arrives while the write is still open", async () => {
-    let release: () => void = () => {}
-    world.hold = () => new Promise<void>((resolve) => { release = resolve })
+    const held = Promise.withResolvers<void>()
+    world.hold = () => held.promise
     const { hook, model } = await open()
     model.edit(0, "a = 2")
     const saving = hook.result.current.save()
@@ -349,7 +346,7 @@ describe("follow", () => {
     await announce()
     expect(model.cells[0].source).toBe("a = typed meanwhile")
     world.hold = null
-    await act(async () => { release(); await saving })
+    await act(async () => { held.resolve(); await saving })
     await announce()
     expect(model.cells[0].source).toBe("a = typed meanwhile")
     expect(model.transactions).toEqual([])
@@ -404,7 +401,7 @@ describe("follow", () => {
     const { hook, model } = await open()
     model.edit(1, "b = typed")
     world.files.set(PATH, fileText(notebook(code("a", "a = agent"), code("b", "b = 1"))))
-    world.failReads = new world.ApiError("refused", 403)
+    world.failReads = new ApiError("refused", 403)
     await announce()
     await elapse(NOTEBOOK_SAVE_DELAY_MS)
     expect(hook.result.current.error).toBeNull()

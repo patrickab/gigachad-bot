@@ -20,9 +20,6 @@ const flowNodes = (cards: NestableCard[]): Node[] =>
 
 beforeEach(() => {
   vi.useFakeTimers()
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
-  // Glides are jumps, so a move is complete when the call returns
-  vi.stubGlobal("matchMedia", () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
   for (const side of ["offset", "client"]) {
     vi.spyOn(HTMLElement.prototype, `${side}Width` as "offsetWidth", "get").mockReturnValue(BOX.width)
     vi.spyOn(HTMLElement.prototype, `${side}Height` as "offsetHeight", "get").mockReturnValue(BOX.height)

@@ -33,17 +33,18 @@ The diff view: the changed files as a tree, in the app's sidebar where there is 
 
 ## Imported by
 
-- [`src/frontend/features/editor/diff/BranchDiff.tsx`](BranchDiff.tsx.md)
 - [`src/frontend/features/editor/diff/DiffViewer.tsx`](DiffViewer.tsx.md)
+- [`src/frontend/features/editor/diff/LazyDiffViewer.ts`](LazyDiffViewer.ts.md)
+- [`src/frontend/features/factory/TaskView.tsx`](../../factory/TaskView.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DiffSurface`](#interface-DiffSurface) | function | ×2 | ×2 | - `files` is undefined until a list was read and keeps its identity while unchanged; `unavailable` says why there is no… | `src/frontend/features/editor/diff/DiffSurface.tsx:102-219` |
-| [`DiffReview`](#interface-DiffReview) | interface | ×1 | ×1 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:46-52` |
-| [`DiffStartChoice`](#interface-DiffStartChoice) | interface | ×1 | ×1 | What a branch's current state is compared with. | `src/frontend/features/editor/diff/DiffSurface.tsx:39-42` |
 | [`DiffEditing`](#interface-DiffEditing) | interface | ×0 | ×0 | While a file opens or is edited, no other file can be selected. | `src/frontend/features/editor/diff/DiffSurface.tsx:81-90` |
+| [`DiffReview`](#interface-DiffReview) | interface | ×0 | ×0 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:46-52` |
+| [`DiffStartChoice`](#interface-DiffStartChoice) | interface | ×0 | ×0 | What a branch's current state is compared with. | `src/frontend/features/editor/diff/DiffSurface.tsx:39-42` |
 | [`DiffSurfaceFile`](#interface-DiffSurfaceFile) | type | ×0 | ×0 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:31` |
 
 <a id="interface-DiffSurface"></a>
@@ -72,24 +73,6 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
 - Comments whose line or file left the diff show above their file or under the tree
 - Left and right arrows jump between comments
 
-<a id="interface-DiffReview"></a>
-
-**`DiffReview`** · `src/frontend/features/editor/diff/DiffSurface.tsx:46-52` · interface · ×1 files · ×1 uses
-
-```tsx
-export interface DiffReview
-```
-
-<a id="interface-DiffStartChoice"></a>
-
-**`DiffStartChoice`** · `src/frontend/features/editor/diff/DiffSurface.tsx:39-42` · interface · ×1 files · ×1 uses
-
-```tsx
-export interface DiffStartChoice
-```
-
-What a branch's current state is compared with.
-
 <a id="interface-DiffEditing"></a>
 
 **`DiffEditing`** · `src/frontend/features/editor/diff/DiffSurface.tsx:81-90` · interface · ×0 files · ×0 uses
@@ -99,6 +82,24 @@ export interface DiffEditing
 ```
 
 While a file opens or is edited, no other file can be selected.
+
+<a id="interface-DiffReview"></a>
+
+**`DiffReview`** · `src/frontend/features/editor/diff/DiffSurface.tsx:46-52` · interface · ×0 files · ×0 uses
+
+```tsx
+export interface DiffReview
+```
+
+<a id="interface-DiffStartChoice"></a>
+
+**`DiffStartChoice`** · `src/frontend/features/editor/diff/DiffSurface.tsx:39-42` · interface · ×0 files · ×0 uses
+
+```tsx
+export interface DiffStartChoice
+```
+
+What a branch's current state is compared with.
 
 <a id="interface-DiffSurfaceFile"></a>
 

@@ -25,6 +25,8 @@ State:
 Facts:
 - Switching the credentials mode is a deliberate trick: the browser pools credentialed and uncredentialed requests apart, which escapes an HTTP/2 connection Tailscale Serve dropped without a reset
 - A chat stream's POST is retried: at worst a reply is generated twice
+- A call passes `keepalive` so that a change the user made, such as a deletion or revocation, reaches the backend while the page unloads
+- The generated schema types a multipart file part as a string, so the upload form is cast here once and callers pass it as the typed body
 - JSON bodies from 2 Ki characters on are gzipped, which the backend must inflate; a `keepalive` body is not, because the page can be gone before compression ends
 - Requests that are not compressed reach `fetch` in the caller's tick, which callers and tests rely on
 - Only `fetch`'s TypeError counts as offline; an abort ends the retry at once
@@ -79,17 +81,17 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ApiError`](#interface-ApiError) | class | ×26 | ×35 | A non-2xx answer: its status, and the `code` and `detail` where the backend's refusal names them. | `src/frontend/lib/client/http/request.ts:13-18` |
-| [`apiClient`](#interface-apiClient) | constant | ×26 | ×234 | The HTTP client typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:135` |
-| [`dataOf`](#interface-dataOf) | function | ×24 | ×216 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:146-148` |
-| [`fileForm`](#interface-fileForm) | function | ×6 | ×6 |  | `src/frontend/lib/client/http/request.ts:201-206` |
+| [`apiClient`](#interface-apiClient) | constant | ×26 | ×234 | The HTTP client typed by the backend's schema; read results through `dataOf`. | `src/frontend/lib/client/http/request.ts:138` |
+| [`dataOf`](#interface-dataOf) | function | ×24 | ×216 | The body of a 2xx answer; any other status rejects with ApiError. | `src/frontend/lib/client/http/request.ts:149-151` |
+| [`fileForm`](#interface-fileForm) | function | ×6 | ×6 | The multipart body of an upload, the file under `file`. | `src/frontend/lib/client/http/request.ts:205-211` |
 | [`currentConnectionPool`](#interface-currentConnectionPool) | function | ×4 | ×3 |  | `src/frontend/lib/client/http/request.ts:45-47` |
 | [`leaveConnectionPool`](#interface-leaveConnectionPool) | function | ×4 | ×3 | Send later requests over a fresh connection. Does nothing when `pool` was left already. | `src/frontend/lib/client/http/request.ts:50-52` |
-| [`relayedDataOf`](#interface-relayedDataOf) | function | ×3 | ×19 | `dataOf` for a relay to genai-host: a refusal rejects with ApiError carrying genai-host's message and code. | `src/frontend/lib/client/http/request.ts:156-162` |
-| [`post`](#interface-post) | function | ×2 | ×2 |  | `src/frontend/lib/client/http/request.ts:197-199` |
-| [`sseStream`](#interface-sseStream) | function | ×2 | ×2 | POSTs `body` as JSON and streams the events of the answer. Reading them throws `ApiError` on a non-2xx. | `src/frontend/lib/client/http/request.ts:188-195` |
-| [`ApiInit`](#interface-ApiInit) | type | ×1 | ×1 | `retryOffline` sends also a POST again while the backend is unreachable: only for one that is safe to repeat. | `src/frontend/lib/client/http/request.ts:62` |
-| [`request`](#interface-request) | function | ×1 | ×1 | The JSON answer of the backend route at `path`, which starts below `/api`. | `src/frontend/lib/client/http/request.ts:179-181` |
-| [`sendUntyped`](#interface-sendUntyped) | function | ×1 | ×1 | Sends `init` as given (its body already serialized) to `url`: an absolute URL, or a root-relative backend path. | `src/frontend/lib/client/http/request.ts:169-174` |
+| [`relayedDataOf`](#interface-relayedDataOf) | function | ×3 | ×19 | `dataOf` for a relay to genai-host: a refusal rejects with ApiError carrying genai-host's message and code. | `src/frontend/lib/client/http/request.ts:159-165` |
+| [`post`](#interface-post) | function | ×2 | ×2 |  | `src/frontend/lib/client/http/request.ts:200-202` |
+| [`sseStream`](#interface-sseStream) | function | ×2 | ×2 | POSTs `body` as JSON and streams the events of the answer. Reading them throws `ApiError` on a non-2xx. | `src/frontend/lib/client/http/request.ts:191-198` |
+| [`ApiInit`](#interface-ApiInit) | type | ×1 | ×1 | - `retryOffline` sends also a POST again while the backend is unreachable: only for one that is safe to repeat | `src/frontend/lib/client/http/request.ts:65` |
+| [`request`](#interface-request) | function | ×1 | ×1 | The JSON answer of the backend route at `path`, which starts below `/api`. | `src/frontend/lib/client/http/request.ts:182-184` |
+| [`sendUntyped`](#interface-sendUntyped) | function | ×1 | ×1 | Sends `init` as given (its body already serialized) to `url`: an absolute URL, or a root-relative backend path. | `src/frontend/lib/client/http/request.ts:172-177` |
 
 <a id="interface-ApiError"></a>
 
@@ -103,7 +105,7 @@ A non-2xx answer: its status, and the `code` and `detail` where the backend's re
 
 <a id="interface-apiClient"></a>
 
-**`apiClient`** · `src/frontend/lib/client/http/request.ts:135` · constant · ×26 files · ×234 uses
+**`apiClient`** · `src/frontend/lib/client/http/request.ts:138` · constant · ×26 files · ×234 uses
 
 ```ts
 export const apiClient
@@ -113,7 +115,7 @@ The HTTP client typed by the backend's schema; read results through `dataOf`.
 
 <a id="interface-dataOf"></a>
 
-**`dataOf`** · `src/frontend/lib/client/http/request.ts:146-148` · function · ×24 files · ×216 uses
+**`dataOf`** · `src/frontend/lib/client/http/request.ts:149-151` · function · ×24 files · ×216 uses
 
 ```ts
 export async function dataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
@@ -123,11 +125,13 @@ The body of a 2xx answer; any other status rejects with ApiError.
 
 <a id="interface-fileForm"></a>
 
-**`fileForm`** · `src/frontend/lib/client/http/request.ts:201-206` · function · ×6 files · ×6 uses
+**`fileForm`** · `src/frontend/lib/client/http/request.ts:205-211` · function · ×6 files · ×6 uses
 
 ```ts
-export function fileForm(file: File | Blob, filename?: string): FormData
+export function fileForm(file: File | Blob, filename?: string): { file: string }
 ```
+
+The multipart body of an upload, the file under `file`.
 
 <a id="interface-currentConnectionPool"></a>
 
@@ -149,7 +153,7 @@ Send later requests over a fresh connection. Does nothing when `pool` was left a
 
 <a id="interface-relayedDataOf"></a>
 
-**`relayedDataOf`** · `src/frontend/lib/client/http/request.ts:156-162` · function · ×3 files · ×19 uses
+**`relayedDataOf`** · `src/frontend/lib/client/http/request.ts:159-165` · function · ×3 files · ×19 uses
 
 ```ts
 export async function relayedDataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
@@ -159,7 +163,7 @@ export async function relayedDataOf<T>(call: Promise<ApiResult<T>>): Promise<T>
 
 <a id="interface-post"></a>
 
-**`post`** · `src/frontend/lib/client/http/request.ts:197-199` · function · ×2 files · ×2 uses
+**`post`** · `src/frontend/lib/client/http/request.ts:200-202` · function · ×2 files · ×2 uses
 
 ```ts
 export async function post<T>(path: string, body: unknown, options: Pick<ApiInit, "retryOffline" | "keepalive"> = {}): Promise<T>
@@ -167,7 +171,7 @@ export async function post<T>(path: string, body: unknown, options: Pick<ApiInit
 
 <a id="interface-sseStream"></a>
 
-**`sseStream`** · `src/frontend/lib/client/http/request.ts:188-195` · function · ×2 files · ×2 uses
+**`sseStream`** · `src/frontend/lib/client/http/request.ts:191-198` · function · ×2 files · ×2 uses
 
 ```ts
 export function sseStream(path: string, body: Record<string, unknown>): SSEStreamResult
@@ -177,17 +181,18 @@ POSTs `body` as JSON and streams the events of the answer. Reading them throws `
 
 <a id="interface-ApiInit"></a>
 
-**`ApiInit`** · `src/frontend/lib/client/http/request.ts:62` · type · ×1 files · ×1 uses
+**`ApiInit`** · `src/frontend/lib/client/http/request.ts:65` · type · ×1 files · ×1 uses
 
 ```ts
 export type ApiInit
 ```
 
-`retryOffline` sends also a POST again while the backend is unreachable: only for one that is safe to repeat.
+- `retryOffline` sends also a POST again while the backend is unreachable: only for one that is safe to repeat
+- `keepalive` lets a change the user made, such as a deletion or revocation, reach the backend while the page unloads
 
 <a id="interface-request"></a>
 
-**`request`** · `src/frontend/lib/client/http/request.ts:179-181` · function · ×1 files · ×1 uses
+**`request`** · `src/frontend/lib/client/http/request.ts:182-184` · function · ×1 files · ×1 uses
 
 ```ts
 export async function request<T>(path: string, options: ApiInit = {}): Promise<T>
@@ -197,7 +202,7 @@ The JSON answer of the backend route at `path`, which starts below `/api`.
 
 <a id="interface-sendUntyped"></a>
 
-**`sendUntyped`** · `src/frontend/lib/client/http/request.ts:169-174` · function · ×1 files · ×1 uses
+**`sendUntyped`** · `src/frontend/lib/client/http/request.ts:172-177` · function · ×1 files · ×1 uses
 
 ```ts
 export function sendUntyped<T>(url: string, init: ApiInit, parseAs: ParseAs): Promise<ApiResult<T>>

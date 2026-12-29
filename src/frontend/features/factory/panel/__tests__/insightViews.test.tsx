@@ -1,15 +1,13 @@
 // Tests of the analytics page's `Insight*` views and the charts they share.
-import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import type {
   AgentType, ErrorLog, HandOverCounts, InsightLane, Insights, OrchestrationOverhead, ParallelismInsight, ProviderEventKind, RoleContext, RoleWaiting, RuntimeBreakdown,
   SpecificationOutcome, ToolFailures, ToolInputShare,
 } from "agent-factory/answers"
-import { CAPTURED_INSIGHTS_ALL } from "@/lib/domain/__tests__/insightsCaptured"
-import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { BlockerViews, ErrorLogView } from "../InsightBlockers"
-import { BarChart, DistributionChart, NOT_RECORDED, StackedBarChart, TrendChart, type ChartRow, type StackedRow } from "../InsightCharts"
+import { DistributionChart, NOT_RECORDED, StackedBarChart, TrendChart, type ChartRow, type StackedRow } from "../InsightCharts"
 import { ContextViews } from "../InsightContext"
 import { RuntimeViews } from "../InsightRuntime"
 import { SpecificationsTable } from "../InsightSpecifications"
@@ -19,8 +17,6 @@ import { WaveAnalytics } from "../WaveAnalytics"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn<() => Promise<unknown>>() }))
 vi.mock("@/lib/client/api", () => api)
-
-afterEach(cleanup)
 
 const formatValue = (value: number) => `${value}s`
 
@@ -32,19 +28,17 @@ function rowLine(label: string): HTMLElement {
   return screen.getByRole("group", { name: label })
 }
 
-describe("BarChart", () => {
+describe("DistributionChart", () => {
+  const box = { min: 1, q1: 2, median: 3, q3: 4, max: 9, low: 1, high: 5 }
+
   it("shows a null value as unknown and draws no bar for it", () => {
-    const { container } = render(<BarChart title="Cost" rows={[chartRow("coder", 4), chartRow("reviewer", null)]} formatValue={formatValue} />)
+    const { container } = render(<DistributionChart title="Cost" rows={[chartRow("coder", 4), chartRow("reviewer", null)]} formatValue={formatValue} />)
 
     expect(within(rowLine("reviewer")).getByText("unknown")).toBeTruthy()
     expect(rowLine("reviewer").querySelector('[data-chart="bar"]')).toBeNull()
     expect(within(rowLine("coder")).getByText("4s")).toBeTruthy()
     expect(container.querySelectorAll('[data-chart="bar"]')).toHaveLength(1)
   })
-})
-
-describe("DistributionChart", () => {
-  const box = { min: 1, q1: 2, median: 3, q3: 4, max: 9, low: 1, high: 5 }
 
   it("toggles one chart alone between bars and box plots, whose outlier points call onSelect", () => {
     const onSelect = vi.fn()
@@ -176,6 +170,7 @@ describe("ContextViews", () => {
 
     const segments = [...roleLine("Tool results in input", "coder").querySelectorAll('[data-chart="segment"]')]
     expect(segments.map((segment) => segment.getAttribute("aria-label"))).toEqual(["read: 40%", "bash: 30%", "grep: 10%", "other: 20%"])
+    expect(within(roleLine("Tool results in input", "coder")).getByText("100")).toBeTruthy()
   })
 })
 
@@ -198,8 +193,12 @@ const NULL_PARALLELISM: ParallelismInsight = {
   box: null,
 }
 
-function renderRuntimeViews(runtime: RuntimeBreakdown | null = RUNTIME, parallelism: ParallelismInsight = WAVE_PARALLELISM) {
-  return render(<RuntimeViews runtime={runtime} parallelism={parallelism} isAllWaves={false} />)
+function renderRuntimeViews(runtime: RuntimeBreakdown | null = RUNTIME, parallelism: ParallelismInsight = WAVE_PARALLELISM, isAllWaves = false) {
+  return render(<RuntimeViews runtime={runtime} parallelism={parallelism} isAllWaves={isAllWaves} />)
+}
+
+function coderFigures(): (string | null)[] {
+  return ["Coders running, average", "Coders running, peak"].map((label) => screen.getByLabelText(label).textContent)
 }
 
 describe("RuntimeViews", () => {
@@ -210,6 +209,27 @@ describe("RuntimeViews", () => {
     expect(container.querySelector('[data-chart="stack"]')).toBeNull()
     const figures = ["Effective parallelism", "Coders running, average", "Coders running, peak"].map((label) => screen.getByLabelText(label).textContent)
     expect(figures).toEqual(["not recorded", "not recorded", "not recorded"])
+  })
+
+  const [recordedWave] = WAVE_PARALLELISM.waves
+  const [unrecordedWave] = NULL_PARALLELISM.waves
+
+  it.each([
+    ["the median average and highest peak of the recorded waves", [
+      unrecordedWave,
+      { ...recordedWave, codersAverage: 1, codersPeak: 6 },
+      { ...recordedWave, codersAverage: 5, codersPeak: 3 },
+      { ...recordedWave, codersAverage: 2, codersPeak: 2 },
+    ], ["2.0", "6"]],
+    ["the mean of the two middle averages", [
+      { ...recordedWave, codersAverage: 1, codersPeak: 1 },
+      { ...recordedWave, codersAverage: 2, codersPeak: 2 },
+    ], ["1.5", "2"]],
+    ["not recorded without a recorded wave", [unrecordedWave], ["not recorded", "not recorded"]],
+  ])("shows for all waves %s", (_case, waves, figures) => {
+    renderRuntimeViews(null, { waves, box: null }, true)
+
+    expect(coderFigures()).toEqual(figures)
   })
 
   it("shows the parts in their order and an unknown gate kind by its raw name", () => {
@@ -348,15 +368,9 @@ describe("SpecificationsTable", () => {
   })
 })
 
-function standstillsOf(answer: unknown) {
-  const parsed = parseFactoryAnswer("insights", answer)
-  if (!parsed.ok) throw new Error(parsed.problem)
-  return parsed.answer.standstills
-}
-
 describe("StandstillViews", () => {
-  it("shows the captured answer's causes with number and time under their plan and week", () => {
-    render(<StandstillViews standstills={standstillsOf(CAPTURED_INSIGHTS_ALL)} />)
+  it("shows the sample answer's causes with number and time under their plan and week", () => {
+    render(<StandstillViews standstills={ANSWER_SAMPLES.insights.standstills} />)
 
     const rows = within(screen.getByRole("table")).getAllByRole("row").slice(1)
     expect(rows.map((row) => [...row.children].map((cell) => cell.textContent))).toEqual([

@@ -5,12 +5,13 @@ import { frontTab, showContent } from "@/components/ui/snap-view/content"
 import { closeView, openViews } from "@/components/ui/snap-view/openViews"
 import { SnapContentLayer, SnapSlot } from "@/components/ui/snap-view/SnapContent"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
-import type { Explanation, FindingDetails, FindingHead, FindingRef, FindingSection, FindingsPanel, PanelSection } from "@/lib/client"
+import type { FindingDetails, FindingHead, FindingRef, FindingSection, FindingsPanel, PanelSection } from "@/lib/client"
 import { FindingsOverview } from "../findings/FindingsOverview"
 import { FindingPage } from "../findings/FindingPage"
 import { findingPath } from "../findings/findingLevels"
 import { findingsView } from "../findings/snapFindingsView"
 import { frontThread } from "../frontThread"
+import { details, EXPLANATION, head, REPORTED, SEARCH } from "./findingsFixtures"
 
 const client = vi.hoisted(() => ({
   readFindingsPanel: vi.fn(), readFindingDetails: vi.fn(), dismissFindings: vi.fn(), reopenFindings: vi.fn(), startFindingsCleanUp: vi.fn(),
@@ -19,22 +20,8 @@ const client = vi.hoisted(() => ({
 vi.mock("@/lib/client", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client")>(), ...client }))
 
 const REPO = "/git/shop"
-const REPORTED = "shop/explorations/reported"
-const SEARCH = "shop/explorations/search"
 const UNDO_MS = 6000
 const REFRESH_MS = 10_000
-
-const EXPLANATION: Explanation = {
-  problem: "Two saves overwrite each other.", impact: "Anyone with two tabs.", recommended: 1, recommendation: "It needs no lock.",
-  solutions: [{ title: "Lock the row", description: "Take a lock.", effort: "high" }, { title: "Compare versions", description: "Refuse an old save.", effort: "small" }],
-}
-
-function head(number: string, title: string, fields: Partial<FindingHead> = {}): FindingHead {
-  return {
-    exploration: REPORTED, id: `finding-${number}`, number, category: "bug", impact: "high", title, place: "", gain: null, complexity: null,
-    sightings: 1, isOutdated: false, explanationState: "none", explanation: null, closedReason: "", ...fields,
-  }
-}
 
 const refOf = ({ exploration, id }: FindingRef): FindingRef => ({ exploration, id })
 const isSame = (one: FindingRef, other: FindingRef) => one.exploration === other.exploration && one.id === other.id
@@ -67,13 +54,11 @@ function panelNow(opened: readonly PanelSection[]): FindingsPanel {
 function detailsOf(ref: FindingRef): FindingDetails {
   const finding = [...ALL_OPEN, ...open, ...closed].find((candidate) => isSame(candidate, ref))
   if (!finding) throw new Error(`no finding ${ref.id}`)
-  const { exploration, id, number, category, impact, title, gain, complexity, isOutdated, sightings } = finding
-  return {
-    exploration, id, number, category, impact, title, gain, complexity, isOutdated, sightings, problem: `${title}: what is wrong.`,
+  return details(finding, {
+    problem: `${finding.title}: what is wrong.`,
     evidence: [{ file: "src/lock.ts", line: 12 }, { command: "shop unlock", output: "still locked" }],
-    explanationState: finding === LOST ? "explained" : "none", explanation: finding === LOST ? EXPLANATION : null,
-    proposedChange: "", expectedGain: "", addedComplexity: "", task: "", plan: "",
-  }
+    ...(finding === LOST && { explanationState: "explained", explanation: EXPLANATION }),
+  })
 }
 
 const settle = (milliseconds = 0) => act(() => vi.advanceTimersByTimeAsync(milliseconds))
@@ -106,10 +91,6 @@ async function renderView() {
 
 beforeEach(() => {
   vi.useFakeTimers()
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value), removeItem: (key: string) => void stored.delete(key),
-  })
   open = [...ALL_OPEN]
   closed = []
   isCleanUpRunning = false

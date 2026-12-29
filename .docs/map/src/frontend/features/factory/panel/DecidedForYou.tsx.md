@@ -38,11 +38,12 @@ Facts:
 
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
-- [`src/frontend/features/factory/panel/decideInbox.ts`](decideInbox.ts.md)
+- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/hooks/useNowMs.ts`](../../../hooks/useNowMs.ts.md)
 - [`src/frontend/hooks/usePolling.ts`](../../../hooks/usePolling.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/decisions.ts`](../../../lib/domain/decisions.ts.md)
+- [`src/frontend/lib/domain/factory.ts`](../../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
 
 ## Imported by

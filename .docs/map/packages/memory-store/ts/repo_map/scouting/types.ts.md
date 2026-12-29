@@ -30,15 +30,15 @@ Types of the measured files, their groups and packs, and the run of a scout.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ScoutRun`](#interface-ScoutRun) | interface | ×12 | ×31 |  | `packages/memory-store/ts/repo_map/scouting/types.ts:39-51` |
+| [`ScoutRun`](#interface-ScoutRun) | interface | ×12 | ×31 |  | `packages/memory-store/ts/repo_map/scouting/types.ts:37-49` |
 | [`Group`](#interface-Group) | interface | ×5 | ×9 |  | `packages/memory-store/ts/repo_map/scouting/types.ts:19-28` |
-| [`SizedFile`](#interface-SizedFile) | interface | ×5 | ×15 |  | `packages/memory-store/ts/repo_map/scouting/types.ts:3-8` |
-| [`GroupPack`](#interface-GroupPack) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/types.ts:30-37` |
+| [`SizedFile`](#interface-SizedFile) | interface | ×5 | ×14 |  | `packages/memory-store/ts/repo_map/scouting/types.ts:3-8` |
+| [`GroupPack`](#interface-GroupPack) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/types.ts:30-35` |
 | [`Measurement`](#interface-Measurement) | interface | ×1 | ×1 | Every list is sorted by path (code unit). | `packages/memory-store/ts/repo_map/scouting/types.ts:11-17` |
 
 <a id="interface-ScoutRun"></a>
 
-**`ScoutRun`** · `packages/memory-store/ts/repo_map/scouting/types.ts:39-51` · interface · ×12 files · ×31 uses
+**`ScoutRun`** · `packages/memory-store/ts/repo_map/scouting/types.ts:37-49` · interface · ×12 files · ×31 uses
 
 ```ts
 export interface ScoutRun
@@ -54,7 +54,7 @@ export interface Group
 
 <a id="interface-SizedFile"></a>
 
-**`SizedFile`** · `packages/memory-store/ts/repo_map/scouting/types.ts:3-8` · interface · ×5 files · ×15 uses
+**`SizedFile`** · `packages/memory-store/ts/repo_map/scouting/types.ts:3-8` · interface · ×5 files · ×14 uses
 
 ```ts
 export interface SizedFile
@@ -62,7 +62,7 @@ export interface SizedFile
 
 <a id="interface-GroupPack"></a>
 
-**`GroupPack`** · `packages/memory-store/ts/repo_map/scouting/types.ts:30-37` · interface · ×2 files · ×2 uses
+**`GroupPack`** · `packages/memory-store/ts/repo_map/scouting/types.ts:30-35` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface GroupPack

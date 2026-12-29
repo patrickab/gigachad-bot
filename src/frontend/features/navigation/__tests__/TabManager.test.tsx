@@ -1,7 +1,7 @@
 // Tests the tab manager: which tab shows what, and what opening, closing and reloading do to the open tabs.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest"
 import { createRef, StrictMode, useContext } from "react"
-import { act, cleanup, render } from "@testing-library/react"
+import { act, render } from "@testing-library/react"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { TabStripContext, filesOfTabs, nextTab, type TabStripValue } from "@/features/navigation/tabs"
 import { showingItem, tabSurface, useTab, type Tab, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
@@ -18,21 +18,23 @@ const NOTEBOOK = "/work/a.ipynb"
 const tabShowing = (item: WorkspaceItem): Tab => ({ ...nextTab(), ...showingItem(item) })
 const notebookTab = (path = NOTEBOOK) => tabShowing({ kind: "document", path, projectSlug: null })
 
-afterEach(cleanup)
+/** The tab manager with a probe in every tab or in its chrome: `probe` holds the context of the tab in front and the strip of open tabs. */
+function mount({ probeIn = "tabs", onCloseTab }: { probeIn?: "tabs" | "chrome"; onCloseTab?: (id: string) => void } = {}) {
+  const manager = createRef<TabManagerHandle>()
+  const probe = {} as { tab: TabContextValue; strip: TabStripValue }
+  function Probe() {
+    const tab = useTab()
+    if (tab.isActive) probe.tab = tab
+    probe.strip = useContext(TabStripContext)!
+    return null
+  }
+  const view = render(probeIn === "tabs"
+    ? <TabManager ref={manager} onCloseTab={onCloseTab}><Probe /></TabManager>
+    : <TabManager ref={manager} chrome={(stack) => <><Probe />{stack}</>}>{null}</TabManager>)
+  return { manager, probe, view }
+}
 
 describe("a file closed in its tab", () => {
-  function mount() {
-    const manager = createRef<TabManagerHandle>()
-    const probe: { tab?: TabContextValue } = {}
-    function Probe() {
-      const tab = useTab()
-      if (tab.isActive) probe.tab = tab
-      return null
-    }
-    render(<TabManager ref={manager}><Probe /></TabManager>)
-    return { manager, probe }
-  }
-
   it.each([
     ["closed", () => {}],
     ["closed and deleted", () => announceFileRemoval(doc.path)],
@@ -40,39 +42,39 @@ describe("a file closed in its tab", () => {
     const { manager, probe } = mount()
     act(() => manager.current!.openTab({ ...nextTab(), projectSlug: "a" }))
     act(() => manager.current!.showItem({ ...doc, projectSlug: "b" }))
-    expect(probe.tab!.tab.projectSlug).toBe("b")
-    act(() => probe.tab!.hideItem())
+    expect(probe.tab.tab.projectSlug).toBe("b")
+    act(() => probe.tab.hideItem())
     act(afterwards)
-    expect(probe.tab!.tab.projectSlug).toBe("a")
+    expect(probe.tab.tab.projectSlug).toBe("a")
   })
 
   it("puts an unsaved chat back into its project once the item over it is dropped", () => {
     const { manager, probe } = mount()
     act(() => manager.current!.openTab({ ...nextTab(), projectSlug: "a" }))
     act(() => manager.current!.showItem({ ...doc, projectSlug: "b" }))
-    act(() => probe.tab!.dropItem())
-    expect(probe.tab!.tab.projectSlug).toBe("a")
+    act(() => probe.tab.dropItem())
+    expect(probe.tab.tab.projectSlug).toBe("a")
   })
 
   it("reopens a closed file in its tab", () => {
     const { manager, probe } = mount()
     act(() => manager.current!.showItem(doc))
-    act(() => probe.tab!.hideItem())
-    expect(tabSurface(probe.tab!.tab)).toBe("chat")
+    act(() => probe.tab.hideItem())
+    expect(tabSurface(probe.tab.tab)).toBe("chat")
     act(() => manager.current!.showItem(doc))
-    expect(tabSurface(probe.tab!.tab)).toBe("document")
+    expect(tabSurface(probe.tab.tab)).toBe("document")
     expect(manager.current!.getTabs()).toHaveLength(1)
   })
 
   it("reopens a closed file in its tab from another tab", () => {
     const { manager, probe } = mount()
     act(() => manager.current!.showItem(doc))
-    const first = probe.tab!.tab.id
-    act(() => probe.tab!.hideItem())
+    const first = probe.tab.tab.id
+    act(() => probe.tab.hideItem())
     act(() => manager.current!.openTab(nextTab()))
     act(() => manager.current!.showItem(doc))
-    expect(probe.tab!.tab.id).toBe(first)
-    expect(tabSurface(probe.tab!.tab)).toBe("document")
+    expect(probe.tab.tab.id).toBe(first)
+    expect(tabSurface(probe.tab.tab)).toBe("document")
     expect(manager.current!.getTabs()).toHaveLength(2)
   })
 
@@ -81,22 +83,22 @@ describe("a file closed in its tab", () => {
     const closed = vi.fn()
     const off = onFileClosed(closed)
     act(() => manager.current!.showItem(doc))
-    const id = probe.tab!.tab.id
-    act(() => probe.tab!.hideItem())
+    const id = probe.tab.tab.id
+    act(() => probe.tab.hideItem())
     act(() => announceFileRemoval(doc.path))
     off()
     expect(manager.current!.getTabs()).toHaveLength(1)
-    expect(probe.tab!.tab).toMatchObject({ id, workspaceItem: null })
+    expect(probe.tab.tab).toMatchObject({ id, workspaceItem: null })
     expect(closed).toHaveBeenCalledWith(doc.path)
   })
 
   it("deleting a shown file closes the tab", () => {
     const { manager, probe } = mount()
     act(() => manager.current!.showItem(doc))
-    const id = probe.tab!.tab.id
+    const id = probe.tab.tab.id
     act(() => announceFileRemoval(doc.path))
     expect(manager.current!.getTabs()).toHaveLength(1)
-    expect(probe.tab!.tab.id).not.toBe(id)
+    expect(probe.tab.tab.id).not.toBe(id)
   })
 })
 
@@ -104,7 +106,6 @@ describe("what waits for the restored tabs", () => {
   const saved = [notebookTab(), nextTab()]
 
   it.each<[string, Tab[]]>([["stored tabs", saved], ["no stored tabs", []]])("runs once and acts on them, with %s", (_case, stored) => {
-    sessionStorage.clear()
     if (stored.length > 0) sessionStorage.setItem("gigachad:tabs", JSON.stringify({ tabs: stored, activeId: stored[1].id }))
     const manager = createRef<TabManagerHandle>()
     const idsWhenRestored: string[][] = []
@@ -125,119 +126,90 @@ describe("what waits for the restored tabs", () => {
 
 describe("the open tabs", () => {
   it("come back after a reload with the same one in front", () => {
-    sessionStorage.clear()
-    const manager = createRef<TabManagerHandle>()
-    let strip!: TabStripValue
-    function Probe() {
-      strip = useContext(TabStripContext)!
-      return null
-    }
-    const view = render(<TabManager ref={manager}><Probe /></TabManager>)
+    const { manager, probe, view } = mount()
     const [first, second, third] = [nextTab(), nextTab(), nextTab()]
     act(() => [first, second, third].forEach((tab) => manager.current!.openTab(tab)))
     act(() => manager.current!.switchToTab(first.id))
-    act(() => strip.close(second.id))
+    act(() => probe.strip.close(second.id))
     const openIds = manager.current!.getTabs().map(({ id }) => id)
     expect(openIds.slice(-2)).toEqual([first.id, third.id])
     view.unmount()
 
-    render(<TabManager ref={manager}><Probe /></TabManager>)
+    const { strip } = mount().probe
 
     expect(strip.tabs.map(({ id }) => id)).toEqual(openIds)
     expect(strip.activeTabId).toBe(first.id)
-    sessionStorage.clear()
   })
 })
 
 describe("files closed by tabs", () => {
-  function mount() {
-    const manager = createRef<TabManagerHandle>()
+  /** The files announced as closed from here on. */
+  function closedFiles() {
     const closed: string[] = []
-    const stop = onFileClosed((path) => closed.push(path))
-    let strip!: TabStripValue
-    function Probe() {
-      strip = useContext(TabStripContext)!
-      return null
-    }
-    render(<TabManager ref={manager}><Probe /></TabManager>)
-    return { manager, closed, stop, close: (id: string) => act(() => strip.close(id)) }
+    onTestFinished(onFileClosed((path) => closed.push(path)))
+    return closed
   }
 
   it("announces a file when the last tab holding it closes", () => {
-    const { manager, closed, stop, close } = mount()
+    const { manager, probe } = mount()
+    const closed = closedFiles()
     const first = notebookTab()
     const second = notebookTab()
     act(() => { manager.current!.openTab(first); manager.current!.openTab(second) })
-    close(first.id)
+    act(() => probe.strip.close(first.id))
     expect(closed).toEqual([])
-    close(second.id)
+    act(() => probe.strip.close(second.id))
     expect(closed).toEqual([NOTEBOOK])
-    stop()
   })
 
   it("reports a tab closed by hand, not one that goes with its deleted file", () => {
-    const manager = createRef<TabManagerHandle>()
     const onCloseTab = vi.fn()
-    let strip!: TabStripValue
-    function Probe() {
-      strip = useContext(TabStripContext)!
-      return null
-    }
-    render(<TabManager ref={manager} onCloseTab={onCloseTab}><Probe /></TabManager>)
+    const { manager, probe } = mount({ onCloseTab })
     const byHand = notebookTab()
     act(() => { manager.current!.openTab(byHand); manager.current!.openTab(tabShowing(doc)) })
     act(() => announceFileRemoval(doc.path))
-    act(() => strip.close(byHand.id))
+    act(() => probe.strip.close(byHand.id))
     expect(onCloseTab.mock.calls).toEqual([[byHand.id]])
   })
 
   it("announces the file a tab leaves for another item, not the one it keeps", () => {
-    const { manager, closed, stop } = mount()
+    const { manager } = mount()
+    const closed = closedFiles()
     const tab = notebookTab()
     act(() => manager.current!.openTab(tab))
     act(() => manager.current!.switchToTab(tab.id))
     act(() => manager.current!.showItem({ kind: "document", path: "/work/b.ipynb", projectSlug: null }))
     expect(closed).toEqual([NOTEBOOK])
-    stop()
   })
 
   it("announces the old path of a renamed file, which the backend moved the kernel away from", () => {
-    const { manager, closed, stop } = mount()
+    const { manager } = mount()
+    const closed = closedFiles()
     act(() => manager.current!.openTab(notebookTab()))
     act(() => manager.current!.relocateDocument(NOTEBOOK, "/work/renamed.ipynb"))
     expect(closed).toEqual([NOTEBOOK])
     expect([...filesOfTabs(manager.current!.getTabs())]).toEqual(["/work/renamed.ipynb"])
-    stop()
   })
 })
 
 describe("chrome", () => {
   it("sees the tab in front and acts on it alone, also after that tab opened another chat", () => {
-    const manager = createRef<TabManagerHandle>()
-    let front!: TabContextValue
-    function Probe() {
-      front = useTab()
-      return null
-    }
-    sessionStorage.clear()
-    render(<TabManager ref={manager} chrome={(stack) => <><Probe />{stack}</>}>{null}</TabManager>)
+    const { manager, probe } = mount({ probeIn: "chrome" })
     const [first] = manager.current!.getTabs()
     const second = nextTab()
     act(() => manager.current!.openTab(second))
-    expect(front.tab.id).toBe(second.id)
+    expect(probe.tab.tab.id).toBe(second.id)
     act(() => manager.current!.switchToTab(first.id))
-    expect(front.tab.id).toBe(first.id)
+    expect(probe.tab.tab.id).toBe(first.id)
     act(() => manager.current!.showChat("p/a.json"))
-    act(() => front.updateConfig({ selectedModel: "probe" }))
+    act(() => probe.tab.updateConfig({ selectedModel: "probe" }))
     const configs = manager.current!.getTabs().map((tab) => tab.config.selectedModel)
     expect(configs).toEqual(["probe", second.config.selectedModel])
-    expect(front.tab.historyFile).toBe("p/a.json")
+    expect(probe.tab.tab.historyFile).toBe("p/a.json")
   })
 
   it("resets the tab's tools when it opens another chat, not when the same chat shows again", () => {
-    const manager = createRef<TabManagerHandle>()
-    sessionStorage.clear()
-    render(<TabManager ref={manager}>{null}</TabManager>)
+    const { manager } = mount()
     act(() => manager.current!.openTab({ ...nextTab({ tools: ["web_search"] }), historyFile: "p/a.json" }))
     const chosen = manager.current!.getTabs()[1].id
     act(() => manager.current!.showChat("p/a.json", chosen))
@@ -250,14 +222,9 @@ describe("chrome", () => {
 describe("a document opened from an agent's chat", () => {
   const thread: WorkspaceItem = { kind: "pi", path: "repo", projectSlug: null, pi: { threadId: "t1", repo: "/repo" } }
   const tex: WorkspaceItem = { kind: "workbench", path: "/repo/talk/main.tex", projectSlug: null }
-  const mount = () => {
-    const manager = createRef<TabManagerHandle>()
-    render(<TabManager ref={manager}><span /></TabManager>)
-    return manager
-  }
 
   it.each([["knows the chat that opened it", { ...tex, fromThread: "t1" }], ["knows no chat when opened from elsewhere", tex]])("opens in a tab of its own that %s", (_case, item) => {
-    const manager = mount()
+    const { manager } = mount()
     act(() => manager.current!.showItem(thread))
     act(() => manager.current!.showItem(item))
     const [chat, document] = manager.current!.getTabs()
@@ -267,13 +234,13 @@ describe("a document opened from an agent's chat", () => {
   })
 
   it("takes the tab where no agent's chat shows", () => {
-    const manager = mount()
+    const { manager } = mount()
     act(() => manager.current!.showItem(tex))
     expect(manager.current!.getTabs().map((tab) => tab.workspaceItem)).toEqual([tex])
   })
 
   it("gets the chat it is snapped beside", () => {
-    const manager = mount()
+    const { manager } = mount()
     act(() => manager.current!.showItem(thread))
     act(() => manager.current!.showItem(tex))
     const [chat, document] = manager.current!.getTabs()
@@ -283,7 +250,7 @@ describe("a document opened from an agent's chat", () => {
   })
 
   it("keeps its chat when it is snapped into its own tab or beside something else than an agent's chat", () => {
-    const manager = mount()
+    const { manager } = mount()
     act(() => manager.current!.showItem(tex))
     const document = manager.current!.getTabs()[0].id
     act(() => manager.current!.attachDocument(document))
@@ -298,20 +265,7 @@ describe("performance records", () => {
   const board: WorkspaceItem = { kind: "factory", path: "/repo", projectSlug: null }
   const started = () => vi.mocked(startInteraction).mock.calls.map(([name, options]) => [name, options?.key])
 
-  function mount() {
-    const manager = createRef<TabManagerHandle>()
-    let front!: TabContextValue
-    function Probe() {
-      front = useTab()
-      return null
-    }
-    render(<TabManager ref={manager} chrome={(stack) => <><Probe />{stack}</>}>{null}</TabManager>)
-    vi.clearAllMocks()
-    return { manager, front: () => front }
-  }
-
   beforeEach(() => {
-    sessionStorage.clear()
     vi.clearAllMocks()
     const { store } = liveThread("loaded")
     store.set({ ...store.get(), isLoaded: true })
@@ -331,10 +285,10 @@ describe("performance records", () => {
   })
 
   it("start for a session that replaces another inside the tab in front", () => {
-    const { manager, front } = mount()
+    const { manager, probe } = mount({ probeIn: "chrome" })
     act(() => manager.current!.showItem(thread("unloaded")))
     vi.clearAllMocks()
-    act(() => front().setWorkspaceItem(thread("loaded")))
+    act(() => probe.tab.setWorkspaceItem(thread("loaded")))
     expect(started()).toEqual([["return_session", "loaded"]])
   })
 
@@ -369,8 +323,7 @@ describe("performance records", () => {
   it("start nothing for restored tabs", () => {
     const saved = tabShowing(thread("unloaded"))
     sessionStorage.setItem("gigachad:tabs", JSON.stringify({ tabs: [saved], activeId: saved.id }))
-    const manager = createRef<TabManagerHandle>()
-    render(<TabManager ref={manager}>{null}</TabManager>)
+    const { manager } = mount()
     expect(manager.current!.getTabs().map(({ id }) => id)).toEqual([saved.id])
     expect(started()).toEqual([])
   })
@@ -393,8 +346,7 @@ describe("a workbench whose document left the tab", () => {
   afterEach(() => openViews.set([]))
 
   function mountWith(item: WorkspaceItem) {
-    const manager = createRef<TabManagerHandle>()
-    render(<TabManager ref={manager}>{null}</TabManager>)
+    const { manager } = mount()
     act(() => manager.current!.openTab(tabShowing(item)))
     const owner = manager.current!.getTabs().at(-1)!.id
     return { manager, view: floatOwnView("workbench", owner, { path: item.path, projectSlug: null }) }
@@ -420,17 +372,10 @@ describe("a workbench whose document left the tab", () => {
 
 describe("the find bar's return to the main area", () => {
   it("follows what the user opens, not a first save, a rename or a new thread's id", () => {
-    const manager = createRef<TabManagerHandle>()
-    const probe: { tab?: TabContextValue } = {}
-    function Probe() {
-      const tab = useTab()
-      if (tab.isActive) probe.tab = tab
-      return null
-    }
     const opened = vi.fn()
     window.addEventListener(MAIN_OPENED_EVENT, opened)
-    render(<TabManager ref={manager}><Probe /></TabManager>)
-    act(() => probe.tab!.setHistoryFile("chat.json"))
+    const { manager, probe } = mount()
+    act(() => probe.tab.setHistoryFile("chat.json"))
     expect(opened).not.toHaveBeenCalled()
     act(() => manager.current!.showItem(doc))
     expect(opened).toHaveBeenCalledTimes(1)
@@ -440,9 +385,9 @@ describe("the find bar's return to the main area", () => {
     act(() => manager.current!.showItem({ ...doc, path: "/work/b.md" }))
     expect(opened).toHaveBeenCalledTimes(2)
     const launcher: WorkspaceItem = { kind: "pi", path: "repo", projectSlug: null, pi: { threadId: null, repo: "/repo" } }
-    act(() => probe.tab!.setWorkspaceItem(launcher))
+    act(() => probe.tab.setWorkspaceItem(launcher))
     expect(opened).toHaveBeenCalledTimes(3)
-    act(() => probe.tab!.setWorkspaceItem({ ...launcher, pi: { threadId: "t1", repo: "/repo" } }))
+    act(() => probe.tab.setWorkspaceItem({ ...launcher, pi: { threadId: "t1", repo: "/repo" } }))
     expect(opened).toHaveBeenCalledTimes(3)
     window.removeEventListener(MAIN_OPENED_EVENT, opened)
   })

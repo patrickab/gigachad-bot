@@ -25,6 +25,7 @@ Facts:
 
 - [`packages/memory-store/ts/repo_map/analysis/languages/comments.ts`](comments.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/languages/unit.ts`](unit.ts.md)
+- [`packages/memory-store/ts/repo_map/paths.ts`](../../paths.ts.md)
 
 ## Imported by
 

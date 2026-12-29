@@ -34,6 +34,7 @@ Facts:
 
 ## Imports
 
+- [`packages/memory-store/ts/repo_map/visualize/client-lib.ts`](../client-lib.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/app.ts`](app.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/data.ts`](data.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/client/dom.ts`](dom.ts.md)
@@ -48,11 +49,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`mountPalette`](#interface-mountPalette) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/palette.ts:34-41` |
+| [`mountPalette`](#interface-mountPalette) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/palette.ts:35-42` |
 
 <a id="interface-mountPalette"></a>
 
-**`mountPalette`** · `packages/memory-store/ts/repo_map/visualize/client/palette.ts:34-41` · function · ×1 files · ×1 uses
+**`mountPalette`** · `packages/memory-store/ts/repo_map/visualize/client/palette.ts:35-42` · function · ×1 files · ×1 uses
 
 ```ts
 export function mountPalette(paletteRegion: HTMLElement, explorerApp: ExplorerApp): void

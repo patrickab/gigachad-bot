@@ -26,7 +26,6 @@ Facts:
 ## Imports
 
 - [`genai-host/src/json.ts`](../json.ts.md)
-- [`genai-host/src/tools/backend.ts`](backend.ts.md)
 - [`genai-host/src/tools/deps.ts`](deps.ts.md)
 
 ## Imported by
@@ -38,12 +37,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PLUGIN_TOOLS`](#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 | Two tools instead of one per action: a thread's tools are fixed by its grant | `genai-host/src/tools/plugins.ts:17` |
-| [`pluginTools`](#interface-pluginTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/plugins.ts:27-82` |
+| [`PLUGIN_TOOLS`](#interface-PLUGIN_TOOLS) | constant | ×1 | ×2 | Two tools instead of one per action: a thread's tools are fixed by its grant | `genai-host/src/tools/plugins.ts:16` |
+| [`pluginTools`](#interface-pluginTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/plugins.ts:26-76` |
 
 <a id="interface-PLUGIN_TOOLS"></a>
 
-**`PLUGIN_TOOLS`** · `genai-host/src/tools/plugins.ts:17` · constant · ×1 files · ×2 uses
+**`PLUGIN_TOOLS`** · `genai-host/src/tools/plugins.ts:16` · constant · ×1 files · ×2 uses
 
 ```ts
 export const PLUGIN_TOOLS: readonly string[]
@@ -53,7 +52,7 @@ Two tools instead of one per action: a thread's tools are fixed by its grant
 
 <a id="interface-pluginTools"></a>
 
-**`pluginTools`** · `genai-host/src/tools/plugins.ts:27-82` · constant · ×1 files · ×1 uses
+**`pluginTools`** · `genai-host/src/tools/plugins.ts:26-76` · constant · ×1 files · ×1 uses
 
 ```ts
 export const pluginTools: ToolFactory

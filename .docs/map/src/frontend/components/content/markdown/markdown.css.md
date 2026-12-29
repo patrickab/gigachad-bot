@@ -6,9 +6,11 @@ Consumes:
 - The color, radius and font variables of the app's global stylesheet
 
 Provides:
-- Prose styles scoped to the renderer's root classes
+- Prose styles scoped to the renderer's root classes, the normal one and the compact one
 
 Facts:
+- Headings, quotes, rules and images share their base rules between normal and compact text; the compact block holds only what differs
+- The compact rules win by their order alone, so they must stay after the shared ones
 - The task checkbox tick is an inline copy of the lucide check used by tool call rows
 
 ## Directory

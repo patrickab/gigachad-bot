@@ -37,8 +37,6 @@ Facts:
 - [`src/frontend/features/pi/BrainstormDiffNotice.tsx`](BrainstormDiffNotice.tsx.md)
 - [`src/frontend/features/pi/FactoryNotices.tsx`](FactoryNotices.tsx.md)
 - [`src/frontend/features/pi/FactoryTool.tsx`](FactoryTool.tsx.md)
-- [`src/frontend/features/pi/MemoryTool.tsx`](MemoryTool.tsx.md)
-- [`src/frontend/features/pi/ShellNotices.tsx`](ShellNotices.tsx.md)
 - [`src/frontend/features/pi/SubagentMessages.tsx`](SubagentMessages.tsx.md)
 - [`src/frontend/features/pi/VideoPreview.tsx`](VideoPreview.tsx.md)
 - [`src/frontend/features/pi/ZettelkastenEdit.tsx`](ZettelkastenEdit.tsx.md)
@@ -47,27 +45,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerMessageRenderer`](#interface-registerMessageRenderer) | function | ×5 | ×6 | Replaces an earlier registration of `customType`. | `src/frontend/features/pi/renderers.ts:14-16` |
-| [`registerToolRenderer`](../conversation/tools/renderers.ts.md#interface-registerToolRenderer) | re-export | ×3 | ×3 | from src/frontend/features/conversation/tools/renderers.ts | `src/frontend/features/pi/renderers.ts:8` |
+| [`registerMessageRenderer`](#interface-registerMessageRenderer) | function | ×4 | ×5 | Replaces an earlier registration of `customType`. | `src/frontend/features/pi/renderers.ts:14-16` |
 | [`textOf`](#interface-textOf) | function | ×3 | ×4 |  | `src/frontend/features/pi/renderers.ts:25-28` |
+| [`registerToolRenderer`](../conversation/tools/renderers.ts.md#interface-registerToolRenderer) | re-export | ×2 | ×2 | from src/frontend/features/conversation/tools/renderers.ts | `src/frontend/features/pi/renderers.ts:8` |
 | [`MessageRenderer`](#interface-MessageRenderer) | type | ×0 | ×0 | Draws a message, or passes it on by returning `next()`. | `src/frontend/features/pi/renderers.ts:11` |
 | [`renderToolCall`](../conversation/tools/renderers.ts.md#interface-renderToolCall) | re-export | ×0 | ×0 | from src/frontend/features/conversation/tools/renderers.ts | `src/frontend/features/pi/renderers.ts:8` |
 
 <a id="interface-registerMessageRenderer"></a>
 
-**`registerMessageRenderer`** · `src/frontend/features/pi/renderers.ts:14-16` · function · ×5 files · ×6 uses
+**`registerMessageRenderer`** · `src/frontend/features/pi/renderers.ts:14-16` · function · ×4 files · ×5 uses
 
 ```ts
 export function registerMessageRenderer(customType: string, render: MessageRenderer): void
 ```
 
 Replaces an earlier registration of `customType`.
-
-<a id="interface-registerToolRenderer"></a>
-
-**`registerToolRenderer`** · `src/frontend/features/pi/renderers.ts:8` · re-export · ×3 files · ×3 uses
-
-Defined in [`src/frontend/features/conversation/tools/renderers.ts`](../conversation/tools/renderers.ts.md#interface-registerToolRenderer)
 
 <a id="interface-textOf"></a>
 
@@ -76,6 +68,12 @@ Defined in [`src/frontend/features/conversation/tools/renderers.ts`](../conversa
 ```ts
 export function textOf(content: string | { type: string; text?: string }[]): string
 ```
+
+<a id="interface-registerToolRenderer"></a>
+
+**`registerToolRenderer`** · `src/frontend/features/pi/renderers.ts:8` · re-export · ×2 files · ×2 uses
+
+Defined in [`src/frontend/features/conversation/tools/renderers.ts`](../conversation/tools/renderers.ts.md#interface-registerToolRenderer)
 
 <a id="interface-MessageRenderer"></a>
 

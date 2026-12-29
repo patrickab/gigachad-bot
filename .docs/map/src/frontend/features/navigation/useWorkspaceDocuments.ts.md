@@ -65,7 +65,7 @@ Facts:
 
 ```ts
 export function useWorkspaceDocuments({
-  projects, moveHistory, workbench = false, onItemOpen,
+  projects, moveHistory, workbench, onItemOpen,
 }: WorkspaceDocumentsOptions)
 ```
 

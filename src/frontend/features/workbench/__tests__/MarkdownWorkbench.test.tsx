@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // Tests the Markdown workbench through its rendered pane.
-import { act, cleanup, render, screen } from "@testing-library/react"
+import { act, render, screen } from "@testing-library/react"
 import { useState, type ReactNode } from "react"
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { beforeEach, expect, it, vi } from "vitest"
 import type { WorkbenchPane } from "@/features/workbench/Workbench"
 import type { WorkbenchNoticeChannel } from "@/features/workbench/useWorkbenchNotice"
 import { MarkdownWorkbench } from "@/features/workbench/MarkdownWorkbench"
@@ -52,7 +52,6 @@ const edit = (next: string) => act(async () => mocks.edit(next))
 const preview = () => screen.getByTestId("preview")
 
 beforeEach(() => { mocks.write.mockReset() })
-afterEach(cleanup)
 
 it("sends a preview edit with the text it was made from and shows what was stored", async () => {
   openWorkbench()

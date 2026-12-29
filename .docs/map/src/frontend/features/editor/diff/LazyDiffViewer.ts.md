@@ -1,14 +1,14 @@
 # `src/frontend/features/editor/diff/LazyDiffViewer.ts`
 
-Loads the code review views (folder diff, branch diff) on demand, in the browser only
+Loads the code review views (folder diff, branch diff) on demand, in the browser only.
 
 Keeps the diff and review interface out of the start page's bundle.
 
 Provides:
-- The folder diff and the branch diff as separately loaded components without server rendering
+- The folder diff (`DiffViewer`) and the branch diff (`DiffSurface` itself) as separately loaded components without server rendering
 
 Invariants:
-- It must stay a module of its own: a static import of either view in code the start page loads pulls the diff and review code into its bundle; the factory task view, itself loaded on demand, imports the branch diff statically
+- It must stay a module of its own: a static import of either view in code the start page loads pulls the diff and review code into its bundle; the factory task view, itself loaded on demand, imports `DiffSurface` statically
 
 ## Directory
 
@@ -16,7 +16,7 @@ Invariants:
 
 ## Imports
 
-- [`src/frontend/features/editor/diff/BranchDiff.tsx`](BranchDiff.tsx.md)
+- [`src/frontend/features/editor/diff/DiffSurface.tsx`](DiffSurface.tsx.md)
 - [`src/frontend/features/editor/diff/DiffViewer.tsx`](DiffViewer.tsx.md)
 
 ## Imported by

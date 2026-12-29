@@ -33,7 +33,7 @@ API keys of the owner's Claude accounts: their credits pay for calls once every 
 | [`SpendableKey`](#interface-SpendableKey) | class | ×0 | ×0 |  | `src/lib/machine_sync/claude_api_keys.py:48-51` |
 | [`StoredKey`](#interface-StoredKey) | class | ×0 | ×0 | A key on its way to another host; `api_key` is None once removed. | `src/lib/machine_sync/claude_api_keys.py:54-68` |
 | [`all_used_up_until`](#interface-all_used_up_until) | function | ×0 | ×0 | Until when all accounts are used up, as the host that may switch them last found; None while one may have room. | `src/lib/machine_sync/claude_api_keys.py:240-246` |
-| [`ask_other_hosts`](#interface-ask_other_hosts) | function | ×0 | ×0 | Have the host that may switch accounts look now and take over its finding; whether it answered. | `src/lib/machine_sync/claude_api_keys.py:332-360` |
+| [`ask_other_hosts`](#interface-ask_other_hosts) | function | ×0 | ×0 | Have the host that may switch accounts look now and take over its finding; whether it answered. | `src/lib/machine_sync/claude_api_keys.py:336-364` |
 | [`credit_cycle`](#interface-credit_cycle) | function | ×0 | ×0 | Start and end of the credit month *now* lies in. A day the month lacks is its last one. | `src/lib/machine_sync/claude_api_keys.py:113-120` |
 | [`credits_of`](#interface-credits_of) | function | ×0 | ×0 |  | `src/lib/machine_sync/claude_api_keys.py:123-126` |
 | [`finding`](#interface-finding) | function | ×0 | ×0 |  | `src/lib/machine_sync/claude_api_keys.py:235-237` |
@@ -46,7 +46,7 @@ API keys of the owner's Claude accounts: their credits pay for calls once every 
 | [`record_spend`](#interface-record_spend) | function | ×0 | ×0 |  | `src/lib/machine_sync/claude_api_keys.py:200-207` |
 | [`remove_key`](#interface-remove_key) | function | ×0 | ×0 | Forget the account's key, on every host. | `src/lib/machine_sync/claude_api_keys.py:173-182` |
 | [`save_key`](#interface-save_key) | function | ×0 | ×0 | Give *account* this key, replacing the one it had. | `src/lib/machine_sync/claude_api_keys.py:160-170` |
-| [`sync_forever`](#interface-sync_forever) | function | ×0 | ×0 | Keep the keys and what they paid for the same on every host. | `src/lib/machine_sync/claude_api_keys.py:363-373` |
+| [`sync_forever`](#interface-sync_forever) | function | ×0 | ×0 | Keep the keys and what they paid for the same on every host. | `src/lib/machine_sync/claude_api_keys.py:367-377` |
 | [`take_over`](#interface-take_over) | function | ×0 | ×0 | Keep what is newer in *incoming*. | `src/lib/machine_sync/claude_api_keys.py:278-306` |
 
 <a id="interface-ApiCredit"></a>
@@ -143,7 +143,7 @@ Until when all accounts are used up, as the host that may switch them last found
 
 <a id="interface-ask_other_hosts"></a>
 
-**`ask_other_hosts`** · `src/lib/machine_sync/claude_api_keys.py:332-360` · function · ×0 files · ×0 uses
+**`ask_other_hosts`** · `src/lib/machine_sync/claude_api_keys.py:336-364` · function · ×0 files · ×0 uses
 
 ```python
 async def ask_other_hosts(pool: ConnectionPool) -> bool
@@ -265,7 +265,7 @@ Give *account* this key, replacing the one it had.
 
 <a id="interface-sync_forever"></a>
 
-**`sync_forever`** · `src/lib/machine_sync/claude_api_keys.py:363-373` · function · ×0 files · ×0 uses
+**`sync_forever`** · `src/lib/machine_sync/claude_api_keys.py:367-377` · function · ×0 files · ×0 uses
 
 ```python
 async def sync_forever(pool: ConnectionPool) -> None

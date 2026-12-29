@@ -31,7 +31,6 @@ const handle = createRef<TabManagerHandle>()
 const manager = () => handle.current!
 
 beforeEach(() => {
-  sessionStorage.clear()
   openViews.set([])
   render(<TabManager ref={handle} onActiveTabChange={(tab) => { front = tab }}><Content /></TabManager>)
 })
@@ -88,8 +87,8 @@ it("takes the document out only once its unsaved text is stored", async () => {
 })
 
 it("moves once for two clicks, and not at all when the tab shows something else once the text is stored", async () => {
-  let store = () => {}
-  const save = vi.fn(() => new Promise<boolean>((resolve) => { store = () => resolve(true) }))
+  const stored = Promise.withResolvers<boolean>()
+  const save = vi.fn(() => stored.promise)
   function Editor() {
     useSavesOnMove(item.path, save)
     return null
@@ -100,7 +99,7 @@ it("moves once for two clicks, and not at all when the tab shows something else 
   await float()
   expect(save).toHaveBeenCalledOnce()
   fireEvent.click(screen.getByText("hide"))
-  await act(async () => store())
+  await act(async () => stored.resolve(true))
   expect(openViews.get()).toEqual([])
   expect(front.workspaceItem).toMatchObject({ path: item.path })
 })

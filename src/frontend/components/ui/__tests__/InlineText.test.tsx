@@ -1,8 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+// Editing a text in place: when it is saved, discarded or kept open.
+import { describe, expect, it, vi } from "vitest"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { InlineText } from "../InlineText"
-
-afterEach(cleanup)
 
 const editor = () => screen.getByRole("textbox", { name: "Title" }) as HTMLInputElement
 

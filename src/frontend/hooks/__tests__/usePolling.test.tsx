@@ -1,3 +1,4 @@
+// When a polled load runs: never twice at once, on activation and page visibility, and not after unmount.
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { usePolling } from "@/hooks/usePolling"
@@ -21,14 +22,14 @@ afterEach(() => {
 
 describe("usePolling", () => {
   it("starts no load while one is running, and polls on once it settled", async () => {
-    let finishLoad = () => {}
-    const load = vi.fn(() => new Promise<void>((resolve) => { finishLoad = resolve }))
+    const running = Promise.withResolvers<void>()
+    const load = vi.fn(() => running.promise)
     renderHook(() => usePolling(load, { intervalMs: INTERVAL_MS, refreshOnFocus: true }))
     await advance(3 * INTERVAL_MS)
     act(() => { window.dispatchEvent(new Event("focus")) })
     expect(load).toHaveBeenCalledTimes(1)
 
-    finishLoad()
+    running.resolve()
     await advance(INTERVAL_MS)
     expect(load).toHaveBeenCalledTimes(2)
   })

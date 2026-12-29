@@ -1,21 +1,11 @@
-import { beforeEach, expect, it, vi } from "vitest"
+// The store of passage comments waiting to be sent: kept over a reload, taken for a send, moved with renamed files.
+import { expect, it, vi } from "vitest"
 import type { PassageComment } from "../passage"
 
 const COMMENT: Omit<PassageComment, "id"> = {
   document: { key: "d", name: "d", isReadable: false }, anchor: { quote: "q", before: "", after: "", at: 0, hash: "h" }, text: "q", lines: null, note: "n",
 }
 const freshStore = async () => { vi.resetModules(); return import("../commentStore") }
-
-const stored = new Map<string, string>()
-
-beforeEach(() => {
-  stored.clear()
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => { stored.set(key, value) },
-    removeItem: (key: string) => { stored.delete(key) },
-  })
-})
 
 it("keeps comments over a reload, per recipient", async () => {
   const store = await freshStore()
@@ -42,7 +32,6 @@ it("lets waiting comments follow a renamed file, also those kept with a LaTeX pr
   before.addComment("document:/a.md", about("/a.md"))
   before.addComment("document:/tex", about("/tex/main.tex"))
   // Read by no surface since the reload
-  vi.stubGlobal("localStorage", { ...localStorage, get length() { return stored.size }, key: (index: number) => [...stored.keys()][index] ?? null })
   const store = await freshStore()
   store.relocateComments((path) => ({ "/a.md": "/b.md", "/tex/main.tex": "/tex/talk.tex" })[path] ?? path)
   expect(store.commentsFor("document:/a.md")).toEqual([])

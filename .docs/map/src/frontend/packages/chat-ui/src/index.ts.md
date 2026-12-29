@@ -46,6 +46,7 @@ Facts:
 - [`src/frontend/features/editor/ConsoleEditor.tsx`](../../../features/editor/ConsoleEditor.tsx.md)
 - [`src/frontend/features/editor/RootFileView.tsx`](../../../features/editor/RootFileView.tsx.md)
 - [`src/frontend/features/editor/clipboardPaste.ts`](../../../features/editor/clipboardPaste.ts.md)
+- [`src/frontend/features/editor/diff/review.ts`](../../../features/editor/diff/review.ts.md)
 - [`src/frontend/features/factory/NewTaskDialog.tsx`](../../../features/factory/NewTaskDialog.tsx.md)
 - [`src/frontend/features/pi/ThreadTranscript.tsx`](../../../features/pi/ThreadTranscript.tsx.md)
 - [`src/frontend/features/workbench/quote.ts`](../../../features/workbench/quote.ts.md)
@@ -55,7 +56,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fenceCode`](fenceCode.ts.md#interface-fenceCode) | re-export | ×5 | ×5 | from src/frontend/packages/chat-ui/src/fenceCode.ts | `src/frontend/packages/chat-ui/src/index.ts:9` |
+| [`fenceCode`](fenceCode.ts.md#interface-fenceCode) | re-export | ×6 | ×7 | from src/frontend/packages/chat-ui/src/fenceCode.ts | `src/frontend/packages/chat-ui/src/index.ts:9` |
 | [`CodeBlock`](CodeBlock.tsx.md#interface-CodeBlock) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:2` |
 | [`handleListKey`](listEditing.ts.md#interface-handleListKey) | re-export | ×3 | ×3 | from src/frontend/packages/chat-ui/src/listEditing.ts | `src/frontend/packages/chat-ui/src/index.ts:3` |
 | [`CodeBlockProps`](CodeBlock.tsx.md#interface-CodeBlockProps) | re-export | ×2 | ×2 | from src/frontend/packages/chat-ui/src/CodeBlock.tsx | `src/frontend/packages/chat-ui/src/index.ts:2` |
@@ -84,7 +85,7 @@ Facts:
 
 <a id="interface-fenceCode"></a>
 
-**`fenceCode`** · `src/frontend/packages/chat-ui/src/index.ts:9` · re-export · ×5 files · ×5 uses
+**`fenceCode`** · `src/frontend/packages/chat-ui/src/index.ts:9` · re-export · ×6 files · ×7 uses
 
 Defined in [`src/frontend/packages/chat-ui/src/fenceCode.ts`](fenceCode.ts.md#interface-fenceCode)
 

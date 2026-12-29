@@ -1,6 +1,6 @@
 // The usage window: hosts beside the providers, the breakdown's views, and a failed reload.
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, waitFor, within } from "@testing-library/react"
+import { beforeEach, expect, it, vi } from "vitest"
+import { fireEvent, render, waitFor, within } from "@testing-library/react"
 import { UsageDashboard } from "@/features/navigation/UsageDashboard"
 import type { UsageReport } from "@/lib/domain/usageReport"
 
@@ -27,7 +27,6 @@ const report = (hostBreakdown: UsageReport["hostBreakdown"]): UsageReport => ({
 })
 
 beforeEach(() => { api.fetchUsageReport.mockReset().mockResolvedValue(report([desk, laptop])) })
-afterEach(cleanup)
 
 it("shows each host's part and marks the current one", async () => {
   const view = render(<UsageDashboard />)

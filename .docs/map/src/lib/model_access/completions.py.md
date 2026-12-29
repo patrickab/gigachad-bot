@@ -1,14 +1,14 @@
 # `src/lib/model_access/completions.py`
 
-Runs the backend's model calls through genai-host's OpenAI-compatible gateway and builds their messages and images.
+Streams the backend's model calls through genai-host's OpenAI-compatible gateway and builds their messages and images.
 
 Consumes:
 - genai-host's gateway URL and token, and the translation of a stored model selector into the gateway's model id
 - The `openai` Python SDK
 
 Provides:
-- A stream of raw chunks, a text stream with reasoning in `<thought>` tags, and a blocking call returning the answer text
-- Message building and image downscaling for callers
+- A stream of raw chunks and a text stream with reasoning in `<thought>` tags
+- Message building, image downscaling and image thumbnails for callers
 - `ModelNotServed` naming the stored selector, and a gateway-unavailable error
 
 Facts:
@@ -39,18 +39,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`THUMBNAIL_MIME`](#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:192` |
-| [`downscale_img`](#interface-downscale_img) | function | ×1 | ×1 | Shrink an image (bytes or data URI) until it costs at most *max_tokens*, as a JPEG data URI. | `src/lib/model_access/completions.py:170-189` |
-| [`image_thumbnail`](#interface-image_thumbnail) | function | ×1 | ×1 | *content* as a small WebP, None when it is no image Pillow reads or is smaller as it is. | `src/lib/model_access/completions.py:197-206` |
+| [`THUMBNAIL_MIME`](#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:172` |
+| [`downscale_img`](#interface-downscale_img) | function | ×1 | ×1 | Shrink an image (bytes or data URI) until it costs at most *max_tokens*, as a JPEG data URI. | `src/lib/model_access/completions.py:150-169` |
+| [`image_thumbnail`](#interface-image_thumbnail) | function | ×1 | ×1 | *content* as a small WebP, None when it is no image Pillow reads or is smaller as it is. | `src/lib/model_access/completions.py:177-186` |
 | [`ModelNotServed`](#interface-ModelNotServed) | class | ×0 | ×0 | The gateway serves no model under the selector's gateway id. | `src/lib/model_access/completions.py:39-40` |
-| [`build_messages`](#interface-build_messages) | function | ×0 | ×0 | The system prompt, *history*, then the user turn carrying *img* as image parts. | `src/lib/model_access/completions.py:145-162` |
-| [`stream`](#interface-stream) | function | ×0 | ×0 | Stream a completion's raw chunks, usage last. | `src/lib/model_access/completions.py:76-91` |
-| [`stream_text`](#interface-stream_text) | function | ×0 | ×0 | Stream answer text with reasoning wrapped in `&lt;thought>` tags, then one usage dict. | `src/lib/model_access/completions.py:94-121` |
-| [`text`](#interface-text) | function | ×0 | ×0 | The answer to one completion. Blocks until the model is done. | `src/lib/model_access/completions.py:124-134` |
+| [`build_messages`](#interface-build_messages) | function | ×0 | ×0 | The system prompt, *history*, then the user turn carrying *img* as image parts. | `src/lib/model_access/completions.py:125-142` |
+| [`stream`](#interface-stream) | function | ×0 | ×0 | Stream a completion's raw chunks, usage last. | `src/lib/model_access/completions.py:69-84` |
+| [`stream_text`](#interface-stream_text) | function | ×0 | ×0 | Stream answer text with reasoning wrapped in `&lt;thought>` tags, then one usage dict. | `src/lib/model_access/completions.py:87-114` |
 
 <a id="interface-THUMBNAIL_MIME"></a>
 
-**`THUMBNAIL_MIME`** · `src/lib/model_access/completions.py:192` · constant · ×1 files · ×1 uses
+**`THUMBNAIL_MIME`** · `src/lib/model_access/completions.py:172` · constant · ×1 files · ×1 uses
 
 ```python
 THUMBNAIL_MIME
@@ -58,7 +57,7 @@ THUMBNAIL_MIME
 
 <a id="interface-downscale_img"></a>
 
-**`downscale_img`** · `src/lib/model_access/completions.py:170-189` · function · ×1 files · ×1 uses
+**`downscale_img`** · `src/lib/model_access/completions.py:150-169` · function · ×1 files · ×1 uses
 
 ```python
 def downscale_img(img: bytes | str, max_tokens: int) -> str
@@ -68,7 +67,7 @@ Shrink an image (bytes or data URI) until it costs at most *max_tokens*, as a JP
 
 <a id="interface-image_thumbnail"></a>
 
-**`image_thumbnail`** · `src/lib/model_access/completions.py:197-206` · function · ×1 files · ×1 uses
+**`image_thumbnail`** · `src/lib/model_access/completions.py:177-186` · function · ×1 files · ×1 uses
 
 ```python
 def image_thumbnail(content: bytes) -> bytes | None
@@ -88,7 +87,7 @@ The gateway serves no model under the selector's gateway id.
 
 <a id="interface-build_messages"></a>
 
-**`build_messages`** · `src/lib/model_access/completions.py:145-162` · function · ×0 files · ×0 uses
+**`build_messages`** · `src/lib/model_access/completions.py:125-142` · function · ×0 files · ×0 uses
 
 ```python
 def build_messages(
@@ -103,7 +102,7 @@ The system prompt, *history*, then the user turn carrying *img* as image parts.
 
 <a id="interface-stream"></a>
 
-**`stream`** · `src/lib/model_access/completions.py:76-91` · function · ×0 files · ×0 uses
+**`stream`** · `src/lib/model_access/completions.py:69-84` · function · ×0 files · ×0 uses
 
 ```python
 async def stream(
@@ -115,20 +114,10 @@ Stream a completion's raw chunks, usage last.
 
 <a id="interface-stream_text"></a>
 
-**`stream_text`** · `src/lib/model_access/completions.py:94-121` · function · ×0 files · ×0 uses
+**`stream_text`** · `src/lib/model_access/completions.py:87-114` · function · ×0 files · ×0 uses
 
 ```python
 async def stream_text(model: str, messages: list[dict[str, Any]], **kwargs: object) -> AsyncGenerator[str | Usage, None]
 ```
 
 Stream answer text with reasoning wrapped in `<thought>` tags, then one usage dict.
-
-<a id="interface-text"></a>
-
-**`text`** · `src/lib/model_access/completions.py:124-134` · function · ×0 files · ×0 uses
-
-```python
-def text(model: str, messages: list[dict[str, Any]], **kwargs: object) -> str
-```
-
-The answer to one completion. Blocks until the model is done.

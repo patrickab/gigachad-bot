@@ -25,6 +25,7 @@ Invariants:
 - [`src/frontend/features/pi/PiTab.tsx`](../pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/PiTopBar.tsx`](../pi/PiTopBar.tsx.md)
 - [`src/frontend/features/workbench/DocumentChat.tsx`](DocumentChat.tsx.md)
+- [`src/frontend/features/workbench/WorkbenchFrame.tsx`](WorkbenchFrame.tsx.md)
 - [`src/frontend/hooks/useDocumentChat.ts`](../../hooks/useDocumentChat.ts.md)
 - [`src/frontend/hooks/useOutgoing.ts`](../../hooks/useOutgoing.ts.md)
 - [`src/frontend/lib/workbenchLead.ts`](../../lib/workbenchLead.ts.md)
@@ -38,15 +39,15 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkbenchChat`](#interface-WorkbenchChat) | function | ×2 | ×2 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:74-87` |
-| [`WorkbenchChatProps`](#interface-WorkbenchChatProps) | interface | ×2 | ×2 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:16-25` |
-| [`useWorkbenchChat`](#interface-useWorkbenchChat) | function | ×2 | ×2 | The chat linked to `key`, a new thread gets `lead(cwd)`. It opens only once the drawer is open, so browsing starts no… | `src/frontend/features/workbench/WorkbenchChat.tsx:43-72` |
-| [`WorkbenchChatState`](#interface-WorkbenchChatState) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:27-38` |
-| [`WorkbenchMainChat`](#interface-WorkbenchMainChat) | function | ×1 | ×1 | The chat as the tab's main view while its document shows in a window or panel. | `src/frontend/features/workbench/WorkbenchChat.tsx:90-116` |
+| [`WorkbenchChat`](#interface-WorkbenchChat) | function | ×2 | ×2 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:75-88` |
+| [`WorkbenchChatProps`](#interface-WorkbenchChatProps) | interface | ×2 | ×2 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:17-26` |
+| [`useWorkbenchChat`](#interface-useWorkbenchChat) | function | ×2 | ×2 | The chat linked to `key`, a new thread gets `lead(cwd)`. It opens only once the drawer is open, so browsing starts no… | `src/frontend/features/workbench/WorkbenchChat.tsx:44-73` |
+| [`WorkbenchChatState`](#interface-WorkbenchChatState) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/WorkbenchChat.tsx:28-39` |
+| [`WorkbenchMainChat`](#interface-WorkbenchMainChat) | function | ×1 | ×1 | The chat as the tab's main view while its document shows in a window or panel. | `src/frontend/features/workbench/WorkbenchChat.tsx:91-117` |
 
 <a id="interface-WorkbenchChat"></a>
 
-**`WorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:74-87` · function · ×2 files · ×2 uses
+**`WorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:75-88` · function · ×2 files · ×2 uses
 
 ```tsx
 export function WorkbenchChat({ state, drawerOpen, onDrawerOpenChange, modelProps }: Pick<WorkbenchChatProps, "drawerOpen" | "onDrawerOpenChange" | "modelProps"> & { state: WorkbenchChatState })
@@ -54,7 +55,7 @@ export function WorkbenchChat({ state, drawerOpen, onDrawerOpenChange, modelProp
 
 <a id="interface-WorkbenchChatProps"></a>
 
-**`WorkbenchChatProps`** · `src/frontend/features/workbench/WorkbenchChat.tsx:16-25` · interface · ×2 files · ×2 uses
+**`WorkbenchChatProps`** · `src/frontend/features/workbench/WorkbenchChat.tsx:17-26` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface WorkbenchChatProps
@@ -62,7 +63,7 @@ export interface WorkbenchChatProps
 
 <a id="interface-useWorkbenchChat"></a>
 
-**`useWorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:43-72` · function · ×2 files · ×2 uses
+**`useWorkbenchChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:44-73` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { chatSessionId, onChatSessionChange, drawerOpen, onDrawerOpenChange }: WorkbenchChatProps): WorkbenchChatState
@@ -72,7 +73,7 @@ The chat linked to `key`, a new thread gets `lead(cwd)`. It opens only once the 
 
 <a id="interface-WorkbenchChatState"></a>
 
-**`WorkbenchChatState`** · `src/frontend/features/workbench/WorkbenchChat.tsx:27-38` · interface · ×1 files · ×1 uses
+**`WorkbenchChatState`** · `src/frontend/features/workbench/WorkbenchChat.tsx:28-39` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface WorkbenchChatState
@@ -80,7 +81,7 @@ export interface WorkbenchChatState
 
 <a id="interface-WorkbenchMainChat"></a>
 
-**`WorkbenchMainChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:90-116` · function · ×1 files · ×1 uses
+**`WorkbenchMainChat`** · `src/frontend/features/workbench/WorkbenchChat.tsx:91-117` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorkbenchMainChat({ state, modelProps }: { state: WorkbenchChatState; modelProps: PiCatalogProps })

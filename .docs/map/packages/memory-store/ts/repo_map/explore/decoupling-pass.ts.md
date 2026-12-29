@@ -38,7 +38,6 @@ Facts:
 
 ## Imports
 
-- [`packages/memory-store/ts/plugin-kit.ts`](../../plugin-kit.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/coupling.ts`](coupling.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/findings.ts`](findings.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/recorded-jobs.ts`](recorded-jobs.ts.md)
@@ -61,11 +60,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`decouplingPass`](#interface-decouplingPass) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:45-52` |
+| [`decouplingPass`](#interface-decouplingPass) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:43-50` |
 
 <a id="interface-decouplingPass"></a>
 
-**`decouplingPass`** · `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:45-52` · constant · ×1 files · ×1 uses
+**`decouplingPass`** · `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:43-50` · constant · ×1 files · ×1 uses
 
 ```ts
 export const decouplingPass: ExploringPass<DecouplingPlan, DecouplingOutcome>

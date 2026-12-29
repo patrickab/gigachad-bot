@@ -30,7 +30,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/features/factory/panel/InsightCharts.tsx`](InsightCharts.tsx.md)
-- [`src/frontend/features/factory/panel/sortedByValue.ts`](sortedByValue.ts.md)
+- [`src/frontend/features/factory/panel/sortableTable.tsx`](sortableTable.tsx.md)
 - [`src/frontend/lib/domain/factory.ts`](../../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
 
@@ -42,11 +42,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SpecificationsTable`](#interface-SpecificationsTable) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightSpecifications.tsx:53-95` |
+| [`SpecificationsTable`](#interface-SpecificationsTable) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightSpecifications.tsx:37-61` |
 
 <a id="interface-SpecificationsTable"></a>
 
-**`SpecificationsTable`** · `src/frontend/features/factory/panel/InsightSpecifications.tsx:53-95` · function · ×1 files · ×1 uses
+**`SpecificationsTable`** · `src/frontend/features/factory/panel/InsightSpecifications.tsx:37-61` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SpecificationsTable({ specifications }: { specifications: SpecificationOutcome[] | null }): ReactNode

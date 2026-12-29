@@ -57,7 +57,7 @@ Facts:
 | [`statusTone`](#interface-statusTone) | function | ×3 | ×3 |  | `src/frontend/features/factory/states.ts:46-53` |
 | [`taskTone`](#interface-taskTone) | function | ×3 | ×3 | Tone of a task's dot: its state's, pulsing only while a runner holds the task. | `src/frontend/features/factory/states.ts:56-60` |
 | [`WAITING_STATES`](#interface-WAITING_STATES) | constant | ×2 | ×2 | States that wait on the supervisor or the user. | `src/frontend/features/factory/states.ts:26` |
-| [`knownState`](#interface-knownState) | function | ×2 | ×3 | `unknown` for a state only an older factory stored. | `src/frontend/features/factory/states.ts:13-15` |
+| [`knownState`](#interface-knownState) | function | ×2 | ×3 | `unknown` for a state this frontend does not know. | `src/frontend/features/factory/states.ts:13-15` |
 | [`taskRevision`](#interface-taskRevision) | function | ×2 | ×3 | Differs once the task's state, runner or usage moved, so that its details are read again. | `src/frontend/features/factory/states.ts:63-66` |
 | [`BOARD_COLUMNS`](#interface-BOARD_COLUMNS) | constant | ×1 | ×1 | Board columns in display order; every shown state belongs to exactly one. | `src/frontend/features/factory/states.ts:29-33` |
 | [`waveRevision`](#interface-waveRevision) | function | ×1 | ×2 | Differs once the wave's stage, tasks or usage moved, so that its details are read again. | `src/frontend/features/factory/states.ts:69-72` |
@@ -126,7 +126,7 @@ States that wait on the supervisor or the user.
 export function knownState(state: FactoryTaskState): FactoryShownState
 ```
 
-`unknown` for a state only an older factory stored.
+`unknown` for a state this frontend does not know.
 
 <a id="interface-taskRevision"></a>
 
@@ -153,7 +153,7 @@ Board columns in display order; every shown state belongs to exactly one.
 **`waveRevision`** · `src/frontend/features/factory/states.ts:69-72` · function · ×1 files · ×2 uses
 
 ```ts
-export function waveRevision(wave: FactoryBoardWave): string
+export function waveRevision(wave: FactoryWaveRow): string
 ```
 
 Differs once the wave's stage, tasks or usage moved, so that its details are read again.

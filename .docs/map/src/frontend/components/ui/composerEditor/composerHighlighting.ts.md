@@ -24,6 +24,10 @@ Facts:
 
 - [`src/frontend/components/ui/composerEditor/`](../composerEditor.md)
 
+## Imports
+
+- [`src/frontend/components/ui/composerEditor/markdownLanguage.ts`](markdownLanguage.ts.md)
+
 ## Imported by
 
 - [`src/frontend/components/ui/ComposerEditor.tsx`](../ComposerEditor.tsx.md)
@@ -33,12 +37,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`composerCommandNames`](#interface-composerCommandNames) | constant | ×1 | ×1 | The names shown as commands (`/compact`) and, with the prefix `skill:`, as skills (`$review` opening the draft). | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:8-11` |
-| [`composerHighlighting`](#interface-composerHighlighting) | function | ×1 | ×1 | Needs a markdown language in the editor. | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:179-181` |
+| [`composerCommandNames`](#interface-composerCommandNames) | constant | ×1 | ×1 | The names shown as commands (`/compact`) and, with the prefix `skill:`, as skills (`$review` opening the draft). | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:9-12` |
+| [`composerHighlighting`](#interface-composerHighlighting) | function | ×1 | ×1 | Needs a markdown language in the editor. | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:167-169` |
 
 <a id="interface-composerCommandNames"></a>
 
-**`composerCommandNames`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:8-11` · constant · ×1 files · ×1 uses
+**`composerCommandNames`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:9-12` · constant · ×1 files · ×1 uses
 
 ```ts
 export const composerCommandNames
@@ -48,7 +52,7 @@ The names shown as commands (`/compact`) and, with the prefix `skill:`, as skill
 
 <a id="interface-composerHighlighting"></a>
 
-**`composerHighlighting`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:179-181` · function · ×1 files · ×1 uses
+**`composerHighlighting`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:167-169` · function · ×1 files · ×1 uses
 
 ```ts
 export function composerHighlighting(): Extension

@@ -1,6 +1,6 @@
 // The composer's host dropdown: which hosts it lists, and what goes along to the one picked.
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { appendComposerDraft } from "@/features/conversation/composer/useComposerDraft"
 import { handoffUrl, takeHostHandoff } from "@/lib/hostHandoff"
 
@@ -15,7 +15,7 @@ const LAB = { name: "desk", address: "desk-1.ts.net", is_current: false, origin:
 const assign = vi.fn()
 
 beforeEach(() => vi.stubGlobal("location", { ...window.location, assign }))
-afterEach(() => { cleanup(); vi.unstubAllGlobals(); vi.clearAllMocks() })
+afterEach(() => { vi.unstubAllGlobals(); vi.clearAllMocks() })
 
 it("tells hosts of one name apart and opens the picked one with the project and the draft", async () => {
   fetchHosts.mockResolvedValue([HERE, LAB])

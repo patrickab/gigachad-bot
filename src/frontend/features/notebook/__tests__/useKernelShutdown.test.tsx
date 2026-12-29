@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, renderHook } from "@testing-library/react"
+// Closing a notebook shuts its kernel down.
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { renderHook } from "@testing-library/react"
 import { announceFileClosed } from "@/lib/client"
 import { useKernelShutdown } from "../useKernelShutdown"
 
@@ -7,10 +8,7 @@ const api = vi.hoisted(() => ({ shutdownKernel: vi.fn<(path: string) => Promise<
 vi.mock("@/lib/client/api", () => api)
 vi.mock("@/lib/client/streams/changes", () => ({ subscribeToChanges: () => () => {} }))
 
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
+beforeEach(() => { vi.clearAllMocks() })
 
 describe("useKernelShutdown", () => {
   it("shuts the kernel of a closed notebook down", () => {

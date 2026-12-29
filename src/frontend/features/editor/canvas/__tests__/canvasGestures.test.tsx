@@ -2,15 +2,11 @@
  * Pointer and typing gestures of the real CanvasEditor: where dragged ink lands, when an erase ends,
  * and what one undo step holds.
  *
- * jsdom has neither PointerEvent nor pointer capture nor layout: the first two are stubbed below, and
+ * jsdom has neither PointerEvent nor pointer capture nor layout: `setUpPointerInput` stubs the first two, and
  * every element sits at 0, 0.
  */
-import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, fireEvent, render } from "@testing-library/react"
-import { TabContext, type TabContextValue } from "@/contexts/TabContext"
-import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
-import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
+import { act, fireEvent } from "@testing-library/react"
 import { emptyCanvasDoc, type CanvasDocument } from "@/lib/domain/canvasDocument"
 import type { StrokeData } from "@/lib/drawing"
 
@@ -26,9 +22,9 @@ vi.mock("@/components/content/LaTeXMarkdown", () => ({
   LaTeXMarkdown: ({ content }: { content: string }) => <div data-testid="note-markdown">{content}</div>,
 }))
 
-import { CanvasEditor } from "@/features/editor/canvas/CanvasEditor"
 import { INK_MARGIN } from "@/features/editor/canvas/camera/useCanvasCamera"
 import { CAMERA_REVEAL_EVENT } from "@/lib/findInPage"
+import { inkLayer, pasteImage, renderCanvas, setUpPointerInput } from "./canvasHarness"
 
 /** Pan and zoom the ink is laid out for; its layer starts `INK_MARGIN` before the view. */
 function laidOutCamera(container: Element): { panX: number; panY: number; scale: number } {
@@ -37,59 +33,13 @@ function laidOutCamera(container: Element): { panX: number; panY: number; scale:
   return { panX: x! - INK_MARGIN, panY: y! - INK_MARGIN, scale: scale! }
 }
 
-const noop = () => {}
-const activeTab: TabContextValue = {
-  tab: { id: "t1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false },
-  isActive: true,
-  updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,
-}
-
-const capturedBy = new Map<number, Element>()
-
-beforeEach(() => {
-  capturedBy.clear()
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
-  vi.stubGlobal("PointerEvent", class extends MouseEvent {
-    pointerType: string
-    pointerId: number
-    constructor(type: string, init: PointerEventInit = {}) {
-      super(type, init)
-      this.pointerType = init.pointerType ?? "mouse"
-      this.pointerId = init.pointerId ?? 1
-    }
-  })
-  Element.prototype.setPointerCapture = function (pointerId) { capturedBy.set(pointerId, this) }
-})
-afterEach(() => {
-  vi.unstubAllGlobals()
-  Reflect.deleteProperty(Element.prototype, "setPointerCapture")
-  Reflect.deleteProperty(document, "elementFromPoint")
-})
-
-/** The editor on `initialDoc`. `changeRemotely` edits the document as another client's change arrives: past the editor. */
-function renderCanvas(initialDoc: Partial<CanvasDocument>, slug?: string) {
-  let current: CanvasDocument
-  let setCurrent: (update: (doc: CanvasDocument) => CanvasDocument) => void
-  function Harness() {
-    const [doc, setDoc] = useState<CanvasDocument>({ ...emptyCanvasDoc(), ...initialDoc })
-    current = doc
-    setCurrent = setDoc
-    return (
-      <UndoDeleteProvider>
-        <TabContext.Provider value={activeTab}><CanvasEditor doc={doc} onChange={setDoc} slug={slug} /></TabContext.Provider>
-      </UndoDeleteProvider>
-    )
-  }
-  const { container } = render(<Harness />)
-  return { container, doc: () => current, changeRemotely: (update: (doc: CanvasDocument) => CanvasDocument) => act(() => setCurrent(update)) }
-}
+const capturedBy = setUpPointerInput()
+afterEach(() => { Reflect.deleteProperty(document, "elementFromPoint") })
 
 const stroke = (id: string, x: number, y: number): StrokeData => ({ id, points: [[x, y, 0.5], [x + 40, y, 0.5]], color: "#000000", width: 2 })
 const note = { id: "note", x: 0, y: 0, width: 200, height: 40, text: "abc", color: "#000000", size: 16 }
 
 const clickButton = (root: Element, label: string) => fireEvent.click(root.querySelector(`button[aria-label="${label}"]`)!)
-/** The drawing layer: the SVG in a box of its own, the dot grid lies directly on the canvas. */
-const inkLayer = (root: Element) => root.querySelector<SVGSVGElement>('[tabindex="0"] > div > svg')!
 const at = (clientX: number, clientY: number, init: PointerEventInit = {}) => ({ clientX, clientY, button: 0, buttons: 1, ...init })
 
 /** Releases the pointer over `target`, which only hears of it when no element holds the capture. */
@@ -340,8 +290,7 @@ describe("undo of one gesture", () => {
     fireEvent.click(container.querySelector('[data-testid="note-markdown"]')!)
     const textarea = container.querySelector("textarea")!
     fireEvent.change(textarea, { target: { value: "abc one" } })
-    const image = { type: "image/png", getAsFile: () => new Blob() }
-    await act(async () => { fireEvent.paste(textarea, { clipboardData: { items: [image] } }) })
+    await pasteImage(textarea)
     fireEvent.change(textarea, { target: { value: "abc one two" } })
     fireEvent.blur(textarea)
 

@@ -13,7 +13,7 @@ Backend routes and other modules of the app reach models through this package, s
 | Name                                                                 | Description |
 | -------------------------------------------------------------------- | --- |
 | [`__init__.py`](model_access/__init__.py.md)                         | ? |
-| [`completions.py`](model_access/completions.py.md)                   | Runs the backend's model calls through genai-host's OpenAI-compatible gateway and builds their messages and images. |
+| [`completions.py`](model_access/completions.py.md)                   | Streams the backend's model calls through genai-host's OpenAI-compatible gateway and builds their messages and images. |
 | [`genai_host.py`](model_access/genai_host.py.md)                     | The backend's HTTP client of genai-host: its address and token and its typed calls of genai-host's routes. |
 | [`generated_models.py`](model_access/generated_models.py.md)         | What genai-host answers. |
 | [`model_provider_store.py`](model_access/model_provider_store.py.md) | Stores a user's model providers, default helper models and the order of the model tabs. |
@@ -45,7 +45,7 @@ Backend routes and other modules of the app reach models through this package, s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelProviderStore`](model_access/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 |  | `src/lib/model_access/model_provider_store.py:181-251` |
+| [`ModelProviderStore`](model_access/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 |  | `src/lib/model_access/model_provider_store.py:135-191` |
 | [`PromptStore`](model_access/prompt_store.py.md#interface-PromptStore) | class | ×2 | ×3 |  | `src/lib/model_access/prompt_store.py:69-174` |
 | [`DEFAULT_MODEL_DEFAULTS`](model_access/model_provider_store.py.md#interface-DEFAULT_MODEL_DEFAULTS) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:29` |
 | [`DEFAULT_PROVIDERS`](model_access/model_provider_store.py.md#interface-DEFAULT_PROVIDERS) | constant | ×1 | ×1 |  | `src/lib/model_access/model_provider_store.py:23-27` |
@@ -58,22 +58,23 @@ Backend routes and other modules of the app reach models through this package, s
 | [`SessionFacts`](model_access/pi_session_files.py.md#interface-SessionFacts) | class | ×1 | ×1 | What a session file last says about the session; None where it says nothing. | `src/lib/model_access/pi_session_files.py:57-64` |
 | [`SessionHeader`](model_access/pi_session_files.py.md#interface-SessionHeader) | class | ×1 | ×1 | A session file's header; `title` only where OMP stores one. | `src/lib/model_access/pi_session_files.py:44-53` |
 | [`SessionSource`](model_access/pi_session_files.py.md#interface-SessionSource) | constant | ×1 | ×1 |  | `src/lib/model_access/pi_session_files.py:40` |
-| [`SessionTranscript`](model_access/pi_session_files.py.md#interface-SessionTranscript) | class | ×1 | ×3 |  | `src/lib/model_access/pi_session_files.py:79-82` |
+| [`SessionTranscript`](model_access/pi_session_files.py.md#interface-SessionTranscript) | class | ×1 | ×3 |  | `src/lib/model_access/pi_session_files.py:75-78` |
 | [`SignInFlow`](model_access/generated_models.py.md#interface-SignInFlow) | class | ×1 | ×3 |  | `src/lib/model_access/generated_models.py:118-126` |
 | [`StoreItemDetail`](model_access/generated_models.py.md#interface-StoreItemDetail) | class | ×1 | ×3 |  | `src/lib/model_access/generated_models.py:155-169` |
 | [`StoreItemPage`](model_access/generated_models.py.md#interface-StoreItemPage) | class | ×1 | ×1 |  | `src/lib/model_access/generated_models.py:172-175` |
-| [`THUMBNAIL_MIME`](model_access/completions.py.md#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:192` |
-| [`UsageUnavailable`](model_access/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×2 | The quota could not be read. | `src/lib/model_access/provider_usage.py:57-58` |
-| [`downscale_img`](model_access/completions.py.md#interface-downscale_img) | function | ×1 | ×1 | Shrink an image (bytes or data URI) until it costs at most *max_tokens*, as a JPEG data URI. | `src/lib/model_access/completions.py:170-189` |
-| [`forget_report`](model_access/provider_usage.py.md#interface-forget_report) | function | ×1 | ×1 | Stop answering the last good report of *provider*, whose quota has changed since. | `src/lib/model_access/provider_usage.py:223-226` |
-| [`image_thumbnail`](model_access/completions.py.md#interface-image_thumbnail) | function | ×1 | ×1 | *content* as a small WebP, None when it is no image Pillow reads or is smaller as it is. | `src/lib/model_access/completions.py:197-206` |
-| [`is_valid_document`](model_access/model_provider_store.py.md#interface-is_valid_document) | function | ×1 | ×1 | Whether *text* is exactly what this version would save as *filename*, with nothing missing or outdated. | `src/lib/model_access/model_provider_store.py:164-178` |
-| [`provider_usage`](model_access/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider with a login; *refresh* reads it anew instead of up to a minute old. | `src/lib/model_access/provider_usage.py:229-269` |
-| [`providers_for_ui`](model_access/model_provider_store.py.md#interface-providers_for_ui) | function | ×1 | ×1 | *providers* plus OpenAI when `OPENAI_API_KEY` is set, and in a preview the factory's models. | `src/lib/model_access/model_provider_store.py:41-46` |
-| [`redeem_reset`](model_access/provider_usage.py.md#interface-redeem_reset) | function | ×1 | ×1 | Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...). | `src/lib/model_access/provider_usage.py:144-164` |
+| [`THUMBNAIL_MIME`](model_access/completions.py.md#interface-THUMBNAIL_MIME) | constant | ×1 | ×1 |  | `src/lib/model_access/completions.py:172` |
+| [`UsageReset`](model_access/provider_usage.py.md#interface-UsageReset) | class | ×1 | ×1 |  | `src/lib/model_access/provider_usage.py:39-43` |
+| [`UsageUnavailable`](model_access/provider_usage.py.md#interface-UsageUnavailable) | class | ×1 | ×2 | The quota could not be read. | `src/lib/model_access/provider_usage.py:86-87` |
+| [`downscale_img`](model_access/completions.py.md#interface-downscale_img) | function | ×1 | ×1 | Shrink an image (bytes or data URI) until it costs at most *max_tokens*, as a JPEG data URI. | `src/lib/model_access/completions.py:150-169` |
+| [`forget_report`](model_access/provider_usage.py.md#interface-forget_report) | function | ×1 | ×1 | Stop answering the last good report of *provider*, whose quota has changed since. | `src/lib/model_access/provider_usage.py:225-228` |
+| [`image_thumbnail`](model_access/completions.py.md#interface-image_thumbnail) | function | ×1 | ×1 | *content* as a small WebP, None when it is no image Pillow reads or is smaller as it is. | `src/lib/model_access/completions.py:177-186` |
+| [`is_valid_document`](model_access/model_provider_store.py.md#interface-is_valid_document) | function | ×1 | ×1 | Whether *text* is exactly what this version would save as *filename*, with nothing missing or outdated. | `src/lib/model_access/model_provider_store.py:118-132` |
+| [`provider_usage`](model_access/provider_usage.py.md#interface-provider_usage) | function | ×1 | ×1 | Usage per provider with a login; *refresh* reads it anew instead of up to a minute old. | `src/lib/model_access/provider_usage.py:231-271` |
+| [`providers_for_ui`](model_access/model_provider_store.py.md#interface-providers_for_ui) | function | ×1 | ×1 | *providers* plus OpenAI when `OPENAI_API_KEY` is set, and in a preview the factory's models. | `src/lib/model_access/model_provider_store.py:32-37` |
+| [`redeem_reset`](model_access/provider_usage.py.md#interface-redeem_reset) | function | ×1 | ×1 | Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...). | `src/lib/model_access/provider_usage.py:170-190` |
 | [`seed_prompts`](model_access/prompt_store.py.md#interface-seed_prompts) | function | ×1 | ×1 | Store the shipped prompts unless there is a collection already, even an emptied one. | `src/lib/model_access/prompt_store.py:50-62` |
 
-**`ModelProviderStore`** · `src/lib/model_access/model_provider_store.py:181-251` · class · ×4 files · ×7 uses
+**`ModelProviderStore`** · `src/lib/model_access/model_provider_store.py:135-191` · class · ×4 files · ×7 uses
 
 ```python
 class ModelProviderStore
@@ -157,7 +158,7 @@ A session file's header; `title` only where OMP stores one.
 SessionSource
 ```
 
-**`SessionTranscript`** · `src/lib/model_access/pi_session_files.py:79-82` · class · ×1 files · ×3 uses
+**`SessionTranscript`** · `src/lib/model_access/pi_session_files.py:75-78` · class · ×1 files · ×3 uses
 
 ```python
 class SessionTranscript
@@ -181,13 +182,19 @@ class StoreItemDetail(ContractModel)
 class StoreItemPage(ContractModel)
 ```
 
-**`THUMBNAIL_MIME`** · `src/lib/model_access/completions.py:192` · constant · ×1 files · ×1 uses
+**`THUMBNAIL_MIME`** · `src/lib/model_access/completions.py:172` · constant · ×1 files · ×1 uses
 
 ```python
 THUMBNAIL_MIME
 ```
 
-**`UsageUnavailable`** · `src/lib/model_access/provider_usage.py:57-58` · class · ×1 files · ×2 uses
+**`UsageReset`** · `src/lib/model_access/provider_usage.py:39-43` · class · ×1 files · ×1 uses
+
+```python
+class UsageReset(AnswerModel)
+```
+
+**`UsageUnavailable`** · `src/lib/model_access/provider_usage.py:86-87` · class · ×1 files · ×2 uses
 
 ```python
 class UsageUnavailable(RuntimeError)
@@ -195,7 +202,7 @@ class UsageUnavailable(RuntimeError)
 
 The quota could not be read.
 
-**`downscale_img`** · `src/lib/model_access/completions.py:170-189` · function · ×1 files · ×1 uses
+**`downscale_img`** · `src/lib/model_access/completions.py:150-169` · function · ×1 files · ×1 uses
 
 ```python
 def downscale_img(img: bytes | str, max_tokens: int) -> str
@@ -203,7 +210,7 @@ def downscale_img(img: bytes | str, max_tokens: int) -> str
 
 Shrink an image (bytes or data URI) until it costs at most *max_tokens*, as a JPEG data URI.
 
-**`forget_report`** · `src/lib/model_access/provider_usage.py:223-226` · function · ×1 files · ×1 uses
+**`forget_report`** · `src/lib/model_access/provider_usage.py:225-228` · function · ×1 files · ×1 uses
 
 ```python
 def forget_report(provider: str) -> None
@@ -211,7 +218,7 @@ def forget_report(provider: str) -> None
 
 Stop answering the last good report of *provider*, whose quota has changed since.
 
-**`image_thumbnail`** · `src/lib/model_access/completions.py:197-206` · function · ×1 files · ×1 uses
+**`image_thumbnail`** · `src/lib/model_access/completions.py:177-186` · function · ×1 files · ×1 uses
 
 ```python
 def image_thumbnail(content: bytes) -> bytes | None
@@ -219,7 +226,7 @@ def image_thumbnail(content: bytes) -> bytes | None
 
 *content* as a small WebP, None when it is no image Pillow reads or is smaller as it is.
 
-**`is_valid_document`** · `src/lib/model_access/model_provider_store.py:164-178` · function · ×1 files · ×1 uses
+**`is_valid_document`** · `src/lib/model_access/model_provider_store.py:118-132` · function · ×1 files · ×1 uses
 
 ```python
 def is_valid_document(filename: str, text: str) -> bool
@@ -227,7 +234,7 @@ def is_valid_document(filename: str, text: str) -> bool
 
 Whether *text* is exactly what this version would save as *filename*, with nothing missing or outdated.
 
-**`provider_usage`** · `src/lib/model_access/provider_usage.py:229-269` · function · ×1 files · ×1 uses
+**`provider_usage`** · `src/lib/model_access/provider_usage.py:231-271` · function · ×1 files · ×1 uses
 
 ```python
 def provider_usage(refresh: bool = False) -> dict[str, Any]
@@ -238,7 +245,7 @@ Usage per provider with a login; *refresh* reads it anew instead of up to a minu
 While a quota cannot be read, the last good report of the same login stands in for an hour, then the provider is
 `unavailable`. A renewed token counts as a new login.
 
-**`providers_for_ui`** · `src/lib/model_access/model_provider_store.py:41-46` · function · ×1 files · ×1 uses
+**`providers_for_ui`** · `src/lib/model_access/model_provider_store.py:32-37` · function · ×1 files · ×1 uses
 
 ```python
 def providers_for_ui(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]
@@ -246,7 +253,7 @@ def providers_for_ui(providers: dict[str, dict[str, Any]]) -> dict[str, dict[str
 
 *providers* plus OpenAI when `OPENAI_API_KEY` is set, and in a preview the factory's models.
 
-**`redeem_reset`** · `src/lib/model_access/provider_usage.py:144-164` · function · ×1 files · ×1 uses
+**`redeem_reset`** · `src/lib/model_access/provider_usage.py:170-190` · function · ×1 files · ×1 uses
 
 ```python
 def redeem_reset(grant_id: str, request_id: str) -> str

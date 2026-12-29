@@ -49,10 +49,10 @@ Facts:
 - [`src/frontend/features/notebook/webpackGlobals.ts`](webpackGlobals.ts.md)
 - [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../hooks/useEventListener.ts.md)
+- [`src/frontend/hooks/useFileOpening.ts`](../../hooks/useFileOpening.ts.md)
 - [`src/frontend/hooks/usePaletteKey.ts`](../../hooks/usePaletteKey.ts.md)
 - [`src/frontend/hooks/useThemeName.ts`](../../hooks/useThemeName.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
-- [`src/frontend/lib/perf/index.ts`](../../lib/perf/index.ts.md)
 
 ## Imported by
 
@@ -62,11 +62,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NotebookEditor`](#interface-NotebookEditor) | function | ×0 | ×0 | The editor of the notebook at `path`, bound into `textStore` while it is loaded. | `src/frontend/features/notebook/NotebookEditor.tsx:85-189` |
+| [`NotebookEditor`](#interface-NotebookEditor) | function | ×0 | ×0 | The editor of the notebook at `path`, bound into `textStore` while it is loaded. | `src/frontend/features/notebook/NotebookEditor.tsx:85-186` |
 
 <a id="interface-NotebookEditor"></a>
 
-**`NotebookEditor`** · `src/frontend/features/notebook/NotebookEditor.tsx:85-189` · function · ×0 files · ×0 uses
+**`NotebookEditor`** · `src/frontend/features/notebook/NotebookEditor.tsx:85-186` · function · ×0 files · ×0 uses
 
 ```tsx
 export function NotebookEditor({ path, textStore }: { path: string; textStore: NotebookTextStore })

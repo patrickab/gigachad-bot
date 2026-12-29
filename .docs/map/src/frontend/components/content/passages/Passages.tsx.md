@@ -38,7 +38,6 @@ Facts:
 - [`src/frontend/components/content/pdf/pdfPassages.ts`](../pdf/pdfPassages.ts.md)
 - [`src/frontend/features/chat/ChatContainer.tsx`](../../../features/chat/ChatContainer.tsx.md)
 - [`src/frontend/features/conversation/answerPassage.ts`](../../../features/conversation/answerPassage.ts.md)
-- [`src/frontend/features/editor/diff/BranchDiff.tsx`](../../../features/editor/diff/BranchDiff.tsx.md)
 - [`src/frontend/features/editor/diff/DiffSurface.tsx`](../../../features/editor/diff/DiffSurface.tsx.md)
 - [`src/frontend/features/editor/pdf/PdfAssistant.tsx`](../../../features/editor/pdf/PdfAssistant.tsx.md)
 - [`src/frontend/features/factory/TaskView.tsx`](../../../features/factory/TaskView.tsx.md)
@@ -53,19 +52,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AskProps`](#interface-AskProps) | interface | ×6 | ×7 |  | `src/frontend/components/content/passages/Passages.tsx:30` |
 | [`Passages`](#interface-Passages) | function | ×6 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:62-178` |
+| [`AskProps`](#interface-AskProps) | interface | ×5 | ×6 |  | `src/frontend/components/content/passages/Passages.tsx:30` |
 | [`ReadPassage`](#interface-ReadPassage) | interface | ×3 | ×3 | What a surface knows about a selected range. | `src/frontend/components/content/passages/Passages.tsx:20-26` |
 | [`SelectedPassage`](#interface-SelectedPassage) | interface | ×2 | ×3 |  | `src/frontend/components/content/passages/Passages.tsx:28` |
 | [`PassageScopes`](usePassageMarks.ts.md#interface-PassageScopes) | re-export | ×1 | ×1 | from src/frontend/components/content/passages/usePassageMarks.ts | `src/frontend/components/content/passages/Passages.tsx:17` |
-
-<a id="interface-AskProps"></a>
-
-**`AskProps`** · `src/frontend/components/content/passages/Passages.tsx:30` · interface · ×6 files · ×7 uses
-
-```tsx
-export interface AskProps
-```
 
 <a id="interface-Passages"></a>
 
@@ -73,6 +64,14 @@ export interface AskProps
 
 ```tsx
 export function Passages({ root, recipient, read, documentKey, isPartial = false, scopes, onAdded, linesAt, canComment = true, isShown = true, renderAsk, onPoint }: PassagesProps)
+```
+
+<a id="interface-AskProps"></a>
+
+**`AskProps`** · `src/frontend/components/content/passages/Passages.tsx:30` · interface · ×5 files · ×6 uses
+
+```tsx
+export interface AskProps
 ```
 
 <a id="interface-ReadPassage"></a>

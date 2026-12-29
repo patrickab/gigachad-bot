@@ -36,18 +36,18 @@ Invariants:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Evidence`](#interface-Evidence) | type | ×6 | ×13 |  | `packages/memory-store/ts/exploration/report-tool.ts:18` |
-| [`IMPACTS`](#interface-IMPACTS) | unknown | ×6 | ×15 |  | `packages/memory-store/ts/exploration/report-tool.ts:14` |
+| [`IMPACTS`](#interface-IMPACTS) | unknown | ×6 | ×14 |  | `packages/memory-store/ts/exploration/report-tool.ts:14` |
 | [`FindingReport`](#interface-FindingReport) | type | ×3 | ×10 |  | `packages/memory-store/ts/exploration/report-tool.ts:20` |
-| [`checkedEvidence`](#interface-checkedEvidence) | function | ×2 | ×2 | Leaves out a blank input or output and unknown keys; throws `invalid` for an entry in neither form. | `packages/memory-store/ts/exploration/report-tool.ts:124-131` |
-| [`EVIDENCE_FORMS`](#interface-EVIDENCE_FORMS) | constant | ×1 | ×4 |  | `packages/memory-store/ts/exploration/report-tool.ts:43` |
+| [`checkedEvidence`](#interface-checkedEvidence) | function | ×2 | ×2 | Leaves out a blank input or output and unknown keys; throws `invalid` for an entry in neither form. | `packages/memory-store/ts/exploration/report-tool.ts:123-130` |
+| [`EVIDENCE_FORMS`](#interface-EVIDENCE_FORMS) | constant | ×1 | ×3 |  | `packages/memory-store/ts/exploration/report-tool.ts:43` |
 | [`DEFAULT_CATEGORIES`](#interface-DEFAULT_CATEGORIES) | constant | ×0 | ×0 |  | `packages/memory-store/ts/exploration/report-tool.ts:22-26` |
 | [`FACTORY_CATEGORIES`](#interface-FACTORY_CATEGORIES) | constant | ×0 | ×0 |  | `packages/memory-store/ts/exploration/report-tool.ts:28-31` |
 | [`FindingCategories`](#interface-FindingCategories) | type | ×0 | ×0 | Category name -> the one sentence that says what belongs to it. | `packages/memory-store/ts/exploration/report-tool.ts:11` |
 | [`REPORT_FINDING_TOOL`](#interface-REPORT_FINDING_TOOL) | constant | ×0 | ×0 |  | `packages/memory-store/ts/exploration/report-tool.ts:33` |
-| [`checkedCategories`](#interface-checkedCategories) | function | ×0 | ×0 | `declared`, a repository's `categories_findings`, as categories; the error starts with `place`. | `packages/memory-store/ts/exploration/report-tool.ts:46-53` |
-| [`checkedReport`](#interface-checkedReport) | function | ×0 | ×0 | The report of a call, which must be checked with the categories the agent was shown; the error says what is missing or… | `packages/memory-store/ts/exploration/report-tool.ts:109-121` |
-| [`findingCategories`](#interface-findingCategories) | function | ×0 | ×0 | The categories one agent gets: `repository` replaces all defaults, `additional` adds to either and must not repeat a… | `packages/memory-store/ts/exploration/report-tool.ts:56-72` |
-| [`reportFindingSpec`](#interface-reportFindingSpec) | function | ×0 | ×0 |  | `packages/memory-store/ts/exploration/report-tool.ts:74-106` |
+| [`checkedCategories`](#interface-checkedCategories) | function | ×0 | ×0 | `declared`, a repository's `categories_findings`, as categories; the error starts with `place`. | `packages/memory-store/ts/exploration/report-tool.ts:46-52` |
+| [`checkedReport`](#interface-checkedReport) | function | ×0 | ×0 | The report of a call, which must be checked with the categories the agent was shown; the error says what is missing or… | `packages/memory-store/ts/exploration/report-tool.ts:108-120` |
+| [`findingCategories`](#interface-findingCategories) | function | ×0 | ×0 | The categories one agent gets: `repository` replaces all defaults, `additional` adds to either and must not repeat a… | `packages/memory-store/ts/exploration/report-tool.ts:55-71` |
+| [`reportFindingSpec`](#interface-reportFindingSpec) | function | ×0 | ×0 |  | `packages/memory-store/ts/exploration/report-tool.ts:73-105` |
 
 <a id="interface-Evidence"></a>
 
@@ -59,7 +59,7 @@ export type Evidence
 
 <a id="interface-IMPACTS"></a>
 
-**`IMPACTS`** · `packages/memory-store/ts/exploration/report-tool.ts:14` · unknown · ×6 files · ×15 uses
+**`IMPACTS`** · `packages/memory-store/ts/exploration/report-tool.ts:14` · unknown · ×6 files · ×14 uses
 
 <a id="interface-FindingReport"></a>
 
@@ -71,7 +71,7 @@ export type FindingReport
 
 <a id="interface-checkedEvidence"></a>
 
-**`checkedEvidence`** · `packages/memory-store/ts/exploration/report-tool.ts:124-131` · function · ×2 files · ×2 uses
+**`checkedEvidence`** · `packages/memory-store/ts/exploration/report-tool.ts:123-130` · function · ×2 files · ×2 uses
 
 ```ts
 export function checkedEvidence(entry: unknown): Evidence
@@ -81,7 +81,7 @@ Leaves out a blank input or output and unknown keys; throws `invalid` for an ent
 
 <a id="interface-EVIDENCE_FORMS"></a>
 
-**`EVIDENCE_FORMS`** · `packages/memory-store/ts/exploration/report-tool.ts:43` · constant · ×1 files · ×4 uses
+**`EVIDENCE_FORMS`** · `packages/memory-store/ts/exploration/report-tool.ts:43` · constant · ×1 files · ×3 uses
 
 ```ts
 export const EVIDENCE_FORMS
@@ -123,7 +123,7 @@ export const REPORT_FINDING_TOOL
 
 <a id="interface-checkedCategories"></a>
 
-**`checkedCategories`** · `packages/memory-store/ts/exploration/report-tool.ts:46-53` · function · ×0 files · ×0 uses
+**`checkedCategories`** · `packages/memory-store/ts/exploration/report-tool.ts:46-52` · function · ×0 files · ×0 uses
 
 ```ts
 export function checkedCategories(declared: unknown, place: string): FindingCategories
@@ -133,7 +133,7 @@ export function checkedCategories(declared: unknown, place: string): FindingCate
 
 <a id="interface-checkedReport"></a>
 
-**`checkedReport`** · `packages/memory-store/ts/exploration/report-tool.ts:109-121` · function · ×0 files · ×0 uses
+**`checkedReport`** · `packages/memory-store/ts/exploration/report-tool.ts:108-120` · function · ×0 files · ×0 uses
 
 ```ts
 export function checkedReport(input: Record<string, unknown>, categories: FindingCategories): FindingReport
@@ -143,7 +143,7 @@ The report of a call, which must be checked with the categories the agent was sh
 
 <a id="interface-findingCategories"></a>
 
-**`findingCategories`** · `packages/memory-store/ts/exploration/report-tool.ts:56-72` · function · ×0 files · ×0 uses
+**`findingCategories`** · `packages/memory-store/ts/exploration/report-tool.ts:55-71` · function · ×0 files · ×0 uses
 
 ```ts
 export function findingCategories(input: {
@@ -157,7 +157,7 @@ The categories one agent gets: `repository` replaces all defaults, `additional` 
 
 <a id="interface-reportFindingSpec"></a>
 
-**`reportFindingSpec`** · `packages/memory-store/ts/exploration/report-tool.ts:74-106` · function · ×0 files · ×0 uses
+**`reportFindingSpec`** · `packages/memory-store/ts/exploration/report-tool.ts:73-105` · function · ×0 files · ×0 uses
 
 ```ts
 export function reportFindingSpec(categories: FindingCategories): { name: string; description: string; parameters: object }

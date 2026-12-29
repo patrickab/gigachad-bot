@@ -48,6 +48,7 @@ The app's terminal, editor, notebooks and plugins are real processes on the user
 | [`JupyterHost`](host_programs/jupyter.py.md#interface-JupyterHost) | class | ×1 | ×1 | The Jupyter Server and the kernels of the notebooks, safe to call from any thread. | `src/lib/host_programs/jupyter.py:261-616` |
 | [`NeovimSession`](host_programs/neovim_session.py.md#interface-NeovimSession) | class | ×1 | ×6 | One `nvim` process editing temporary copies of documents, each identified by its app path. | `src/lib/host_programs/neovim_session.py:149-508` |
 | [`PluginHost`](host_programs/plugins.py.md#interface-PluginHost) | class | ×1 | ×1 | Runs the servers of the plugins in use. Lives on the event loop. | `src/lib/host_programs/plugins.py:312-446` |
+| [`PluginPage`](host_programs/plugins.py.md#interface-PluginPage) | class | ×1 | ×2 |  | `src/lib/host_programs/plugins.py:68-71` |
 | [`PtyProcess`](host_programs/pty_process.py.md#interface-PtyProcess) | class | ×1 | ×3 | One process in its own session on a PTY; a program whose output is not read gets blocked. | `src/lib/host_programs/pty_process.py:50-197` |
 | [`RemoteJupyterHost`](host_programs/jupyter_service.py.md#interface-RemoteJupyterHost) | class | ×1 | ×1 | `JupyterHost` in the Jupyter service, safe to call from any thread. | `src/lib/host_programs/jupyter_service.py:56-157` |
 | [`RemotePluginHost`](host_programs/plugin_service.py.md#interface-RemotePluginHost) | class | ×1 | ×1 | `PluginHost` in the plugin service; `UpstreamUnavailable` when it does not answer. Lives on the event loop. | `src/lib/host_programs/plugin_service.py:29-85` |
@@ -127,6 +128,12 @@ class PluginHost
 Runs the servers of the plugins in use. Lives on the event loop.
 
 A server starts on demand, restarts once a `.py` of its plugin changed and stops `IDLE_SECONDS` after its last use.
+
+**`PluginPage`** · `src/lib/host_programs/plugins.py:68-71` · class · ×1 files · ×2 uses
+
+```python
+class PluginPage
+```
 
 **`PtyProcess`** · `src/lib/host_programs/pty_process.py:50-197` · class · ×1 files · ×3 uses
 

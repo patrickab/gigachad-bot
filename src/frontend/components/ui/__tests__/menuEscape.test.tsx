@@ -1,3 +1,4 @@
+// Escape with a popover or select open in a dialog closes that one and leaves the dialog.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { Package } from "lucide-react"
 import type { ReactNode } from "react"
@@ -5,6 +6,7 @@ import { expect, it, vi } from "vitest"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { MenuPopover } from "@/components/ui/MenuPopover"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
+import { StyledSelect } from "@/components/ui/StyledSelect"
 
 const entry = <button type="button">Entry</button>
 
@@ -29,9 +31,10 @@ function openInDialog(popover: ReactNode) {
   return onClose
 }
 
-const popovers: [string, ReactNode][] = [["menu", <Menu key="menu" />], ["pill popover", <Pill key="pill" />]]
+const select = <StyledSelect key="select" ariaLabel="Open" value="other" onChange={() => {}} options={[{ value: "entry", label: "Entry" }, { value: "other", label: "Other" }]} />
+const popovers: [string, ReactNode][] = [["menu", <Menu key="menu" />], ["pill popover", <Pill key="pill" />], ["select", select]]
 const targets: [string, () => HTMLElement][] = [
-  ["an entry", () => screen.getByRole("button", { name: "Entry" })],
+  ["an entry", () => screen.getByText("Entry")],
   ["the page", () => document.body],
 ]
 
@@ -43,7 +46,7 @@ it.each(popovers.flatMap(([name, popover]) => targets.map(([where, target]) => [
     fireEvent.keyDown(target(), { key: "Escape" })
 
     expect(onClose).not.toHaveBeenCalled()
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Entry" })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText("Entry")).not.toBeInTheDocument())
   },
 )
 

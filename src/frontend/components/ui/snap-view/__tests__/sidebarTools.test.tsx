@@ -1,3 +1,4 @@
+// The sidebar's tool buttons and shortcuts: how a tool opens, floats, gives way and closes, and what the sidebar does.
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react"
 import { Blocks } from "lucide-react"
 import { beforeEach, expect, it, vi } from "vitest"
@@ -22,10 +23,6 @@ const isPressed = (name: string) => tool(name).getAttribute("aria-pressed") === 
 const shown = () => openViews.get().map(({ kind, dockedIn }) => [kind, dockedIn])
 
 beforeEach(() => {
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => void stored.set(key, value), removeItem: (key: string) => void stored.delete(key),
-  })
   act(() => openViews.set([]))
   render(<SidebarHead hasTools onCollapse={vi.fn()} />)
 })

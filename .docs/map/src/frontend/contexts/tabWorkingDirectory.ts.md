@@ -27,6 +27,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/contexts/TabContext.tsx`](TabContext.tsx.md)
+- [`src/frontend/lib/store.ts`](../lib/store.ts.md)
 
 ## Imported by
 
@@ -42,13 +43,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabWorkingDirectory`](#interface-useTabWorkingDirectory) | function | ×5 | ×5 | Makes `directory` the enclosing tab's working directory while the caller is mounted; nothing outside a tab. | `src/frontend/contexts/tabWorkingDirectory.ts:30-39` |
-| [`tabWorkingDirectory`](#interface-tabWorkingDirectory) | function | ×1 | ×1 |  | `src/frontend/contexts/tabWorkingDirectory.ts:19-21` |
-| [`useWorkingDirectory`](#interface-useWorkingDirectory) | function | ×1 | ×1 | `tabWorkingDirectory` that re-renders when it changes. | `src/frontend/contexts/tabWorkingDirectory.ts:24-27` |
+| [`useTabWorkingDirectory`](#interface-useTabWorkingDirectory) | function | ×5 | ×5 | Makes `directory` the enclosing tab's working directory while the caller is mounted; nothing outside a tab. | `src/frontend/contexts/tabWorkingDirectory.ts:26-35` |
+| [`tabWorkingDirectory`](#interface-tabWorkingDirectory) | function | ×1 | ×1 |  | `src/frontend/contexts/tabWorkingDirectory.ts:15-17` |
+| [`useWorkingDirectory`](#interface-useWorkingDirectory) | function | ×1 | ×1 | `tabWorkingDirectory` that re-renders when it changes. | `src/frontend/contexts/tabWorkingDirectory.ts:20-23` |
 
 <a id="interface-useTabWorkingDirectory"></a>
 
-**`useTabWorkingDirectory`** · `src/frontend/contexts/tabWorkingDirectory.ts:30-39` · function · ×5 files · ×5 uses
+**`useTabWorkingDirectory`** · `src/frontend/contexts/tabWorkingDirectory.ts:26-35` · function · ×5 files · ×5 uses
 
 ```ts
 export function useTabWorkingDirectory(directory: string | null | undefined): void
@@ -58,7 +59,7 @@ Makes `directory` the enclosing tab's working directory while the caller is moun
 
 <a id="interface-tabWorkingDirectory"></a>
 
-**`tabWorkingDirectory`** · `src/frontend/contexts/tabWorkingDirectory.ts:19-21` · function · ×1 files · ×1 uses
+**`tabWorkingDirectory`** · `src/frontend/contexts/tabWorkingDirectory.ts:15-17` · function · ×1 files · ×1 uses
 
 ```ts
 export function tabWorkingDirectory(tabId: string): string | undefined
@@ -66,7 +67,7 @@ export function tabWorkingDirectory(tabId: string): string | undefined
 
 <a id="interface-useWorkingDirectory"></a>
 
-**`useWorkingDirectory`** · `src/frontend/contexts/tabWorkingDirectory.ts:24-27` · function · ×1 files · ×1 uses
+**`useWorkingDirectory`** · `src/frontend/contexts/tabWorkingDirectory.ts:20-23` · function · ×1 files · ×1 uses
 
 ```ts
 export function useWorkingDirectory(tabId: string | null): string | undefined

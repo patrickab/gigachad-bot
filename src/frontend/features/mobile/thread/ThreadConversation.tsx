@@ -18,7 +18,7 @@ import type { ConnectionState, LiveThreadState, ModelRef, TakenBackMessage, Thre
 import { isTurnInProgress, sessionSkillText, SKILL_CALL } from "@/lib/domain/threads"
 import { cancelInteraction, interactionPainted, setStreaming } from "@/lib/perf"
 import { filesOfMessage, isImageFile, outgoingImages } from "../composerFiles"
-import type { DraftMessage } from "../drafts"
+import { threadDraftKey, type DraftMessage } from "../drafts"
 import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
 import { EmptyNote } from "../ui"
 import { ThreadModelPicker } from "./ThreadModelPicker"
@@ -203,7 +203,7 @@ export function ThreadConversation({ threadId, beforeSend }: ThreadConversationP
         disabled={!isLoaded}
         canSendWhileRunning
         accept="image/*"
-        draftKey={`thread:${threadId}`}
+        draftKey={threadDraftKey(threadId)}
         sendRecord={{ key: `thread:${threadId}` }}
         above={(addToDraft) => (
           <PendingMessages threadId={threadId} held={followUps.texts} onEdit={(message) => addToDraft(draftOf([message]))} touch />

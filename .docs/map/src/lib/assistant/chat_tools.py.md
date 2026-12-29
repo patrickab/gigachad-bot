@@ -32,21 +32,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatTools`](#interface-ChatTools) | class | ×1 | ×1 | Runs the tool calls of one turn. | `src/lib/assistant/chat_tools.py:117-222` |
+| [`ChatTools`](#interface-ChatTools) | class | ×1 | ×1 | Runs the tool calls of one turn. | `src/lib/assistant/chat_tools.py:120-224` |
 | [`ToolOptions`](#interface-ToolOptions) | class | ×1 | ×2 |  | `src/lib/assistant/chat_tools.py:67-69` |
-| [`offered_tools`](#interface-offered_tools) | function | ×1 | ×1 | Every tool a chat may call, fewer without host access. | `src/lib/assistant/chat_tools.py:95-98` |
-| [`stream_chat_with_tools`](#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream the events of a turn that may call the *enabled* tools. | `src/lib/assistant/chat_tools.py:225-239` |
+| [`offered_tools`](#interface-offered_tools) | function | ×1 | ×1 | Every tool a chat may call, fewer without host access. | `src/lib/assistant/chat_tools.py:95-101` |
+| [`stream_chat_with_tools`](#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream the events of a turn that may call the *enabled* tools. | `src/lib/assistant/chat_tools.py:227-241` |
 | [`CITATION_GUIDANCE`](#interface-CITATION_GUIDANCE) | constant | ×0 | ×0 |  | `src/lib/assistant/chat_tools.py:30-35` |
 | [`ChatToolError`](#interface-ChatToolError) | class | ×0 | ×0 | The tool server refused the message itself, not a tool that failed. | `src/lib/assistant/chat_tools.py:72-73` |
-| [`PlotFiles`](#interface-PlotFiles) | class | ×0 | ×0 | Stores what a chat shows of a plot and returns the stored file's key. | `src/lib/assistant/chat_tools.py:108-113` |
+| [`PlotFiles`](#interface-PlotFiles) | class | ×0 | ×0 | Stores what a chat shows of a plot and returns the stored file's key. | `src/lib/assistant/chat_tools.py:111-116` |
 | [`TOOL_GUIDANCE`](#interface-TOOL_GUIDANCE) | constant | ×0 | ×0 |  | `src/lib/assistant/chat_tools.py:25-29` |
 | [`UNSEEN_DRAFT`](#interface-UNSEEN_DRAFT) | constant | ×0 | ×0 |  | `src/lib/assistant/chat_tools.py:36-40` |
-| [`list_tools`](#interface-list_tools) | function | ×0 | ×0 | The offered tools among *enabled*, whose unknown names are ignored. | `src/lib/assistant/chat_tools.py:101-105` |
+| [`list_tools`](#interface-list_tools) | function | ×0 | ×0 | The offered tools among *enabled*, whose unknown names are ignored. | `src/lib/assistant/chat_tools.py:104-108` |
 | [`logger`](#interface-logger) | constant | ×0 | ×0 |  | `src/lib/assistant/chat_tools.py:23` |
 
 <a id="interface-ChatTools"></a>
 
-**`ChatTools`** · `src/lib/assistant/chat_tools.py:117-222` · class · ×1 files · ×1 uses
+**`ChatTools`** · `src/lib/assistant/chat_tools.py:120-224` · class · ×1 files · ×1 uses
 
 ```python
 class ChatTools
@@ -64,7 +64,7 @@ class ToolOptions(BaseModel)
 
 <a id="interface-offered_tools"></a>
 
-**`offered_tools`** · `src/lib/assistant/chat_tools.py:95-98` · function · ×1 files · ×1 uses
+**`offered_tools`** · `src/lib/assistant/chat_tools.py:95-101` · function · ×1 files · ×1 uses
 
 ```python
 async def offered_tools(chat_id: str = "", *, has_host_access: bool) -> list[Tool]
@@ -74,7 +74,7 @@ Every tool a chat may call, fewer without host access.
 
 <a id="interface-stream_chat_with_tools"></a>
 
-**`stream_chat_with_tools`** · `src/lib/assistant/chat_tools.py:225-239` · function · ×1 files · ×1 uses
+**`stream_chat_with_tools`** · `src/lib/assistant/chat_tools.py:227-241` · function · ×1 files · ×1 uses
 
 ```python
 async def stream_chat_with_tools(
@@ -107,7 +107,7 @@ The tool server refused the message itself, not a tool that failed.
 
 <a id="interface-PlotFiles"></a>
 
-**`PlotFiles`** · `src/lib/assistant/chat_tools.py:108-113` · class · ×0 files · ×0 uses
+**`PlotFiles`** · `src/lib/assistant/chat_tools.py:111-116` · class · ×0 files · ×0 uses
 
 ```python
 class PlotFiles(Protocol)
@@ -133,7 +133,7 @@ UNSEEN_DRAFT
 
 <a id="interface-list_tools"></a>
 
-**`list_tools`** · `src/lib/assistant/chat_tools.py:101-105` · function · ×0 files · ×0 uses
+**`list_tools`** · `src/lib/assistant/chat_tools.py:104-108` · function · ×0 files · ×0 uses
 
 ```python
 async def list_tools(chat_id: str, enabled: list[str], *, has_host_access: bool) -> list[Tool]

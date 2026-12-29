@@ -40,12 +40,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`installClickHints`](#interface-installClickHints) | function | ×1 | ×1 | Listen for `f` on this window until the returned cleanup runs. | `src/frontend/packages/chat-ui/src/hints.ts:185-202` |
-| [`hintLabels`](#interface-hintLabels) | function | ×0 | ×0 | Labels for `count` targets, as short as the alphabet allows. None is the start of another. | `src/frontend/packages/chat-ui/src/hints.ts:44-52` |
+| [`installClickHints`](#interface-installClickHints) | function | ×1 | ×1 | Listen for `f` on this window until the returned cleanup runs. | `src/frontend/packages/chat-ui/src/hints.ts:180-197` |
+| [`hintLabels`](#interface-hintLabels) | function | ×0 | ×0 | Labels for `count` targets, as short as the alphabet allows. None is the start of another. | `src/frontend/packages/chat-ui/src/hints.ts:39-47` |
 
 <a id="interface-installClickHints"></a>
 
-**`installClickHints`** · `src/frontend/packages/chat-ui/src/hints.ts:185-202` · function · ×1 files · ×1 uses
+**`installClickHints`** · `src/frontend/packages/chat-ui/src/hints.ts:180-197` · function · ×1 files · ×1 uses
 
 ```ts
 export function installClickHints(): () => void
@@ -55,13 +55,10 @@ Listen for `f` on this window until the returned cleanup runs.
 
 <a id="interface-hintLabels"></a>
 
-**`hintLabels`** · `src/frontend/packages/chat-ui/src/hints.ts:44-52` · function · ×0 files · ×0 uses
+**`hintLabels`** · `src/frontend/packages/chat-ui/src/hints.ts:39-47` · function · ×0 files · ×0 uses
 
 ```ts
-export function hintLabels(count: number, alphabet = HINT_ALPHABET): string[]
+export function hintLabels(count: number): string[]
 ```
 
 Labels for `count` targets, as short as the alphabet allows. None is the start of another.
-
->>> hintLabels(3, "ab")
-["b", "aa", "ab"]

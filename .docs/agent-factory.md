@@ -509,8 +509,6 @@ group without a plan, has ended, or brings a pool message. No session has to pol
 - **The switch** (`factoryView.tsx`): readable is the default. Alt+V flips the whole tab to the agent's text (what the
   agent has in context), remembered per tab in `sessionStorage` (`gc.pi.factoryView:<tab id>`); a button on each card's
   row flips that card alone.
-- **Decisions**: a `decision` card names the notice it answers (`answers`); while that notice is in the transcript its
-  row offers "Show what this answers", which reveals and scrolls to the notice's card, mounting or opening its turn.
 - **Orchestrator question**: its card (row next `waves.message`) has an "Answer the orchestrator" button that opens an
   input sending `waves.message` to the wave, which answers the question as the owner's ([Messages](../packages/agent-factory/.docs/planning.md#messages)). The answer is not remembered across reloads: a message the app sends is
   logged as no decision.

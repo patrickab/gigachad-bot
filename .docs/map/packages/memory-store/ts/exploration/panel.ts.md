@@ -41,20 +41,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FindingDetails`](#interface-FindingDetails) | interface | ×1 | ×0 |  | `packages/memory-store/ts/exploration/panel.ts:40-63` |
+| [`FindingDetails`](#interface-FindingDetails) | interface | ×1 | ×0 |  | `packages/memory-store/ts/exploration/panel.ts:40-60` |
 | [`FindingHead`](#interface-FindingHead) | interface | ×1 | ×0 |  | `packages/memory-store/ts/exploration/panel.ts:20-38` |
 | [`FindingRef`](#interface-FindingRef) | interface | ×1 | ×0 | Ids are unique only within one exploration. | `packages/memory-store/ts/exploration/panel.ts:14-18` |
-| [`FindingSection`](#interface-FindingSection) | interface | ×1 | ×0 |  | `packages/memory-store/ts/exploration/panel.ts:65-70` |
-| [`FindingsPanel`](#interface-FindingsPanel) | interface | ×1 | ×0 |  | `packages/memory-store/ts/exploration/panel.ts:74-89` |
-| [`PanelRequest`](#interface-PanelRequest) | interface | ×1 | ×0 |  | `packages/memory-store/ts/exploration/panel.ts:91-100` |
-| [`PanelSection`](#interface-PanelSection) | type | ×1 | ×0 |  | `packages/memory-store/ts/exploration/panel.ts:72` |
-| [`dismissFindings`](#interface-dismissFindings) | function | ×1 | ×0 | Resolves the open ones of `refs` as dropped; a blank `reason` is replaced by a standard one. | `packages/memory-store/ts/exploration/panel.ts:170-176` |
-| [`readFindingDetails`](#interface-readFindingDetails) | function | ×1 | ×0 | The details of `refs` in the order asked; throws `not_found` for an unknown one. | `packages/memory-store/ts/exploration/panel.ts:157-167` |
-| [`readFindingsPanel`](#interface-readFindingsPanel) | function | ×1 | ×0 | Leaves out an exploration whose stored data is damaged, but throws when that of the reported findings is. | `packages/memory-store/ts/exploration/panel.ts:115-154` |
+| [`FindingSection`](#interface-FindingSection) | interface | ×1 | ×0 |  | `packages/memory-store/ts/exploration/panel.ts:62-67` |
+| [`FindingsPanel`](#interface-FindingsPanel) | interface | ×1 | ×0 |  | `packages/memory-store/ts/exploration/panel.ts:71-86` |
+| [`PanelRequest`](#interface-PanelRequest) | interface | ×1 | ×0 |  | `packages/memory-store/ts/exploration/panel.ts:88-97` |
+| [`PanelSection`](#interface-PanelSection) | type | ×1 | ×0 |  | `packages/memory-store/ts/exploration/panel.ts:69` |
+| [`dismissFindings`](#interface-dismissFindings) | function | ×1 | ×0 | Resolves the open ones of `refs` as dropped; a blank `reason` is replaced by a standard one. | `packages/memory-store/ts/exploration/panel.ts:167-173` |
+| [`readFindingDetails`](#interface-readFindingDetails) | function | ×1 | ×0 | The details of `refs` in the order asked; throws `not_found` for an unknown one. | `packages/memory-store/ts/exploration/panel.ts:154-164` |
+| [`readFindingsPanel`](#interface-readFindingsPanel) | function | ×1 | ×0 | Leaves out an exploration whose stored data is damaged, but throws when that of the reported findings is. | `packages/memory-store/ts/exploration/panel.ts:112-151` |
 
 <a id="interface-FindingDetails"></a>
 
-**`FindingDetails`** · `packages/memory-store/ts/exploration/panel.ts:40-63` · interface · ×1 files · ×0 uses
+**`FindingDetails`** · `packages/memory-store/ts/exploration/panel.ts:40-60` · interface · ×1 files · ×0 uses
 
 ```ts
 export interface FindingDetails extends FindingRef
@@ -80,7 +80,7 @@ Ids are unique only within one exploration.
 
 <a id="interface-FindingSection"></a>
 
-**`FindingSection`** · `packages/memory-store/ts/exploration/panel.ts:65-70` · interface · ×1 files · ×0 uses
+**`FindingSection`** · `packages/memory-store/ts/exploration/panel.ts:62-67` · interface · ×1 files · ×0 uses
 
 ```ts
 export interface FindingSection
@@ -88,7 +88,7 @@ export interface FindingSection
 
 <a id="interface-FindingsPanel"></a>
 
-**`FindingsPanel`** · `packages/memory-store/ts/exploration/panel.ts:74-89` · interface · ×1 files · ×0 uses
+**`FindingsPanel`** · `packages/memory-store/ts/exploration/panel.ts:71-86` · interface · ×1 files · ×0 uses
 
 ```ts
 export interface FindingsPanel
@@ -96,7 +96,7 @@ export interface FindingsPanel
 
 <a id="interface-PanelRequest"></a>
 
-**`PanelRequest`** · `packages/memory-store/ts/exploration/panel.ts:91-100` · interface · ×1 files · ×0 uses
+**`PanelRequest`** · `packages/memory-store/ts/exploration/panel.ts:88-97` · interface · ×1 files · ×0 uses
 
 ```ts
 export interface PanelRequest
@@ -104,7 +104,7 @@ export interface PanelRequest
 
 <a id="interface-PanelSection"></a>
 
-**`PanelSection`** · `packages/memory-store/ts/exploration/panel.ts:72` · type · ×1 files · ×0 uses
+**`PanelSection`** · `packages/memory-store/ts/exploration/panel.ts:69` · type · ×1 files · ×0 uses
 
 ```ts
 export type PanelSection
@@ -112,7 +112,7 @@ export type PanelSection
 
 <a id="interface-dismissFindings"></a>
 
-**`dismissFindings`** · `packages/memory-store/ts/exploration/panel.ts:170-176` · function · ×1 files · ×0 uses
+**`dismissFindings`** · `packages/memory-store/ts/exploration/panel.ts:167-173` · function · ×1 files · ×0 uses
 
 ```ts
 export async function dismissFindings(refs: readonly FindingRef[], reason: string, by: string, options: StoreOptions = {}): Promise<void>
@@ -122,7 +122,7 @@ Resolves the open ones of `refs` as dropped; a blank `reason` is replaced by a s
 
 <a id="interface-readFindingDetails"></a>
 
-**`readFindingDetails`** · `packages/memory-store/ts/exploration/panel.ts:157-167` · function · ×1 files · ×0 uses
+**`readFindingDetails`** · `packages/memory-store/ts/exploration/panel.ts:154-164` · function · ×1 files · ×0 uses
 
 ```ts
 export async function readFindingDetails(refs: readonly FindingRef[], directory: string, options: StoreOptions = {}): Promise<FindingDetails[]>
@@ -132,7 +132,7 @@ The details of `refs` in the order asked; throws `not_found` for an unknown one.
 
 <a id="interface-readFindingsPanel"></a>
 
-**`readFindingsPanel`** · `packages/memory-store/ts/exploration/panel.ts:115-154` · function · ×1 files · ×0 uses
+**`readFindingsPanel`** · `packages/memory-store/ts/exploration/panel.ts:112-151` · function · ×1 files · ×0 uses
 
 ```ts
 export async function readFindingsPanel(repository: string, request: PanelRequest, options: StoreOptions = {}): Promise<FindingsPanel>

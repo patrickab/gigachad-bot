@@ -46,5 +46,5 @@ Facts:
 **`useProjectActions`** · `src/frontend/features/navigation/useProjectActions.ts:10-32` · function · ×2 files · ×2 uses
 
 ```ts
-export function useProjectActions(onProjectRenamed?: (oldSlug: string, newSlug: string) => void)
+export function useProjectActions(onProjectRenamed: (oldSlug: string, newSlug: string) => void)
 ```

@@ -48,7 +48,7 @@ Facts:
 | [`useTaskTimeline`](#interface-useTaskTimeline) | function | ×3 | ×3 | The timeline of task `taskId`, in append order; key the owner by the task. | `src/frontend/features/factory/useTaskTimeline.ts:79-101` |
 | [`TimelineMessage`](#interface-TimelineMessage) | type | ×1 | ×1 | A message of a round's conversation; a `question` is the coder's to the user. | `src/frontend/features/factory/useTaskTimeline.ts:12` |
 | [`TimelineRound`](#interface-TimelineRound) | interface | ×1 | ×1 |  | `src/frontend/features/factory/useTaskTimeline.ts:14-22` |
-| [`TimelineStep`](#interface-TimelineStep) | type | ×1 | ×1 | What ran in a round: a hook or gate, the review, the merge. | `src/frontend/features/factory/useTaskTimeline.ts:9` |
+| [`TimelineStep`](#interface-TimelineStep) | type | ×1 | ×1 | What ran in a round: a gate, the review, the merge. | `src/frontend/features/factory/useTaskTimeline.ts:9` |
 | [`groupTimeline`](#interface-groupTimeline) | function | ×1 | ×1 | Groups timeline entries in append order by round; an entry that names no round joins the newest one. | `src/frontend/features/factory/useTaskTimeline.ts:31-70` |
 | [`Timeline`](#interface-Timeline) | interface | ×0 | ×0 |  | `src/frontend/features/factory/useTaskTimeline.ts:24-28` |
 
@@ -92,7 +92,7 @@ export interface TimelineRound
 export type TimelineStep
 ```
 
-What ran in a round: a hook or gate, the review, the merge.
+What ran in a round: a gate, the review, the merge.
 
 <a id="interface-groupTimeline"></a>
 

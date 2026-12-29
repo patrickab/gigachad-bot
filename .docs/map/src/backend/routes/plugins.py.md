@@ -47,22 +47,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ActionCall`](#interface-ActionCall) | class | ×0 | ×0 |  | `src/backend/routes/plugins.py:49-50` |
-| [`ActionResult`](#interface-ActionResult) | class | ×0 | ×0 |  | `src/backend/routes/plugins.py:53-54` |
+| [`ActionCall`](#interface-ActionCall) | class | ×0 | ×0 |  | `src/backend/routes/plugins.py:44-45` |
+| [`ActionResult`](#interface-ActionResult) | class | ×0 | ×0 |  | `src/backend/routes/plugins.py:48-49` |
 | [`PluginEntry`](#interface-PluginEntry) | class | ×0 | ×0 |  | `src/backend/routes/plugins.py:31-36` |
 | [`PluginList`](#interface-PluginList) | class | ×0 | ×0 |  | `src/backend/routes/plugins.py:39-41` |
-| [`PluginPage`](#interface-PluginPage) | class | ×0 | ×0 |  | `src/backend/routes/plugins.py:44-46` |
-| [`ProjectDirectory`](#interface-ProjectDirectory) | constant | ×0 | ×0 |  | `src/backend/routes/plugins.py:66` |
-| [`call_action`](#interface-call_action) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:87-90` |
-| [`get_page`](#interface-get_page) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:80-83` |
-| [`list_plugins`](#interface-list_plugins) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:70-76` |
-| [`live`](#interface-live) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:94-113` |
-| [`project_directory`](#interface-project_directory) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:57-63` |
+| [`ProjectDirectory`](#interface-ProjectDirectory) | constant | ×0 | ×0 |  | `src/backend/routes/plugins.py:61` |
+| [`call_action`](#interface-call_action) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:81-84` |
+| [`get_page`](#interface-get_page) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:75-77` |
+| [`list_plugins`](#interface-list_plugins) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:65-71` |
+| [`live`](#interface-live) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:88-107` |
+| [`project_directory`](#interface-project_directory) | function | ×0 | ×0 |  | `src/backend/routes/plugins.py:52-58` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/plugins.py:27` |
 
 <a id="interface-ActionCall"></a>
 
-**`ActionCall`** · `src/backend/routes/plugins.py:49-50` · class · ×0 files · ×0 uses
+**`ActionCall`** · `src/backend/routes/plugins.py:44-45` · class · ×0 files · ×0 uses
 
 ```python
 class ActionCall(BaseModel)
@@ -70,7 +69,7 @@ class ActionCall(BaseModel)
 
 <a id="interface-ActionResult"></a>
 
-**`ActionResult`** · `src/backend/routes/plugins.py:53-54` · class · ×0 files · ×0 uses
+**`ActionResult`** · `src/backend/routes/plugins.py:48-49` · class · ×0 files · ×0 uses
 
 ```python
 class ActionResult(BaseModel)
@@ -92,17 +91,9 @@ class PluginEntry(BaseModel)
 class PluginList(BaseModel)
 ```
 
-<a id="interface-PluginPage"></a>
-
-**`PluginPage`** · `src/backend/routes/plugins.py:44-46` · class · ×0 files · ×0 uses
-
-```python
-class PluginPage(BaseModel)
-```
-
 <a id="interface-ProjectDirectory"></a>
 
-**`ProjectDirectory`** · `src/backend/routes/plugins.py:66` · constant · ×0 files · ×0 uses
+**`ProjectDirectory`** · `src/backend/routes/plugins.py:61` · constant · ×0 files · ×0 uses
 
 ```python
 ProjectDirectory
@@ -110,7 +101,7 @@ ProjectDirectory
 
 <a id="interface-call_action"></a>
 
-**`call_action`** · `src/backend/routes/plugins.py:87-90` · function · ×0 files · ×0 uses
+**`call_action`** · `src/backend/routes/plugins.py:81-84` · function · ×0 files · ×0 uses
 
 ```python
 async def call_action(slug: str, name: str, action: str, body: ActionCall, directory: ProjectDirectory) -> ActionResult
@@ -118,7 +109,7 @@ async def call_action(slug: str, name: str, action: str, body: ActionCall, direc
 
 <a id="interface-get_page"></a>
 
-**`get_page`** · `src/backend/routes/plugins.py:80-83` · function · ×0 files · ×0 uses
+**`get_page`** · `src/backend/routes/plugins.py:75-77` · function · ×0 files · ×0 uses
 
 ```python
 def get_page(slug: str, name: str) -> PluginPage
@@ -126,7 +117,7 @@ def get_page(slug: str, name: str) -> PluginPage
 
 <a id="interface-list_plugins"></a>
 
-**`list_plugins`** · `src/backend/routes/plugins.py:70-76` · function · ×0 files · ×0 uses
+**`list_plugins`** · `src/backend/routes/plugins.py:65-71` · function · ×0 files · ×0 uses
 
 ```python
 def list_plugins() -> PluginList
@@ -134,7 +125,7 @@ def list_plugins() -> PluginList
 
 <a id="interface-live"></a>
 
-**`live`** · `src/backend/routes/plugins.py:94-113` · function · ×0 files · ×0 uses
+**`live`** · `src/backend/routes/plugins.py:88-107` · function · ×0 files · ×0 uses
 
 ```python
 async def live(
@@ -148,7 +139,7 @@ async def live(
 
 <a id="interface-project_directory"></a>
 
-**`project_directory`** · `src/backend/routes/plugins.py:57-63` · function · ×0 files · ×0 uses
+**`project_directory`** · `src/backend/routes/plugins.py:52-58` · function · ×0 files · ×0 uses
 
 ```python
 def project_directory(

@@ -1,8 +1,8 @@
 # `src/frontend/features/pi/usePiSidebar.tsx`
 
-Builds the sidebar's Sessions folders: the rows of a directory's agent sessions, with status, pins and deletes.
+Builds the sidebar's Sessions folders with status, pins and deletes, and says what deleting a session does
 
-Turns the shared session list into the tree rows of the workspace sidebar, under the checkout each session belongs to. It also provides the status dots that the session picker, inbox and tab picker show.
+Turns the shared session list into the tree rows of the workspace sidebar, under the checkout each session belongs to. It also provides the status dots that the session picker, inbox and tab picker show, and the delete step the sidebar and the session picker share.
 
 Consumes:
 - The shared list of session rows and their live statuses
@@ -12,13 +12,16 @@ Provides:
 - A Sessions folder per directory, without archived sessions, with forks nested under their parent and an action to start a session
 - The checkouts that hold unarchived sessions but lie outside every mounted folder
 - The status and unread marks of a session or a group of them
+- A delete that removes the session and its composer draft and sends the front tab to the start page if it shows that session once the delete is done
 
 State:
 - Deleted rows are hidden in the component while their delete runs and shown again when it is refused or fails; pins change the shared list itself
 
 Facts:
 - Each session's checkout is resolved once per list refresh, not once per directory
-- A delete first asks before unmerged work goes, then also removes the composer draft, which would otherwise stay in `localStorage`
+- A delete in the sidebar first asks before unmerged work goes; the shared delete step does not ask
+- The composer draft is removed with the session, else it would stay in `localStorage` for good
+- The front tab is read after the delete, since the user may have opened another session in it meanwhile
 - Sessions outside every known checkout are left out of the unmounted groups
 
 ## Directory
@@ -52,16 +55,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiStatusDot`](#interface-PiStatusDot) | function | ×2 | ×2 | Turns cold on screen when the session's cache does; `progress` of its merge shows as an arc around it. | `src/frontend/features/pi/usePiSidebar.tsx:51-54` |
-| [`usePiSidebar`](#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for agent sessions: worktree sessions under their main checkout, forks under their parent. The caller… | `src/frontend/features/pi/usePiSidebar.tsx:77-158` |
-| [`usePiThreadUnread`](#interface-usePiThreadUnread) | function | ×1 | ×1 |  | `src/frontend/features/pi/usePiSidebar.tsx:56-58` |
-| [`PiSessionsDot`](#interface-PiSessionsDot) | function | ×0 | ×0 | The most pressing dot of `statuses`. | `src/frontend/features/pi/usePiSidebar.tsx:61-63` |
-| [`PiWorkspaceGroup`](#interface-PiWorkspaceGroup) | interface | ×0 | ×0 |  | `src/frontend/features/pi/usePiSidebar.tsx:27-31` |
-| [`unmountedPiWorkspaces`](#interface-unmountedPiWorkspaces) | function | ×0 | ×0 | Checkouts holding sessions outside every mount, by name. Sessions outside every checkout cannot reopen and are left out. | `src/frontend/features/pi/usePiSidebar.tsx:34-44` |
+| [`PiStatusDot`](#interface-PiStatusDot) | function | ×2 | ×2 | Turns cold on screen when the session's cache does; `progress` of its merge shows as an arc around it. | `src/frontend/features/pi/usePiSidebar.tsx:52-55` |
+| [`usePiSidebar`](#interface-usePiSidebar) | function | ×1 | ×1 | Sidebar rows for agent sessions: worktree sessions under their main checkout, forks under their parent. The caller… | `src/frontend/features/pi/usePiSidebar.tsx:93-173` |
+| [`usePiThreadUnread`](#interface-usePiThreadUnread) | function | ×1 | ×1 |  | `src/frontend/features/pi/usePiSidebar.tsx:57-59` |
+| [`useSessionDelete`](#interface-useSessionDelete) | function | ×1 | ×1 | Deletes a session and its composer draft; the front tab falls back to the start page if it shows the session by then. | `src/frontend/features/pi/usePiSidebar.tsx:67-79` |
+| [`PiSessionsDot`](#interface-PiSessionsDot) | function | ×0 | ×0 | The most pressing dot of `statuses`. | `src/frontend/features/pi/usePiSidebar.tsx:62-64` |
+| [`PiWorkspaceGroup`](#interface-PiWorkspaceGroup) | interface | ×0 | ×0 |  | `src/frontend/features/pi/usePiSidebar.tsx:28-32` |
+| [`unmountedPiWorkspaces`](#interface-unmountedPiWorkspaces) | function | ×0 | ×0 | Checkouts holding sessions outside every mount, by name. Sessions outside every checkout cannot reopen and are left out. | `src/frontend/features/pi/usePiSidebar.tsx:35-45` |
 
 <a id="interface-PiStatusDot"></a>
 
-**`PiStatusDot`** · `src/frontend/features/pi/usePiSidebar.tsx:51-54` · function · ×2 files · ×2 uses
+**`PiStatusDot`** · `src/frontend/features/pi/usePiSidebar.tsx:52-55` · function · ×2 files · ×2 uses
 
 ```tsx
 export function PiStatusDot({ status, isSupervisor, progress = null }: { status: SessionStatus; isSupervisor?: boolean; progress?: GateProgress | null })
@@ -71,7 +75,7 @@ Turns cold on screen when the session's cache does; `progress` of its merge show
 
 <a id="interface-usePiSidebar"></a>
 
-**`usePiSidebar`** · `src/frontend/features/pi/usePiSidebar.tsx:77-158` · function · ×1 files · ×1 uses
+**`usePiSidebar`** · `src/frontend/features/pi/usePiSidebar.tsx:93-173` · function · ×1 files · ×1 uses
 
 ```tsx
 export function usePiSidebar({ onOpen, workspaceActions }: {
@@ -86,15 +90,25 @@ The caller renders `dialog`, which asks before unmerged work is deleted.
 
 <a id="interface-usePiThreadUnread"></a>
 
-**`usePiThreadUnread`** · `src/frontend/features/pi/usePiSidebar.tsx:56-58` · function · ×1 files · ×1 uses
+**`usePiThreadUnread`** · `src/frontend/features/pi/usePiSidebar.tsx:57-59` · function · ×1 files · ×1 uses
 
 ```tsx
 export function usePiThreadUnread(threadId: string | null): boolean
 ```
 
+<a id="interface-useSessionDelete"></a>
+
+**`useSessionDelete`** · `src/frontend/features/pi/usePiSidebar.tsx:67-79` · function · ×1 files · ×1 uses
+
+```tsx
+export function useSessionDelete(): (row: SessionRow) => Promise<void>
+```
+
+Deletes a session and its composer draft; the front tab falls back to the start page if it shows the session by then.
+
 <a id="interface-PiSessionsDot"></a>
 
-**`PiSessionsDot`** · `src/frontend/features/pi/usePiSidebar.tsx:61-63` · function · ×0 files · ×0 uses
+**`PiSessionsDot`** · `src/frontend/features/pi/usePiSidebar.tsx:62-64` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PiSessionsDot({ statuses }: { statuses: readonly SessionStatus[] })
@@ -104,7 +118,7 @@ The most pressing dot of `statuses`.
 
 <a id="interface-PiWorkspaceGroup"></a>
 
-**`PiWorkspaceGroup`** · `src/frontend/features/pi/usePiSidebar.tsx:27-31` · interface · ×0 files · ×0 uses
+**`PiWorkspaceGroup`** · `src/frontend/features/pi/usePiSidebar.tsx:28-32` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PiWorkspaceGroup
@@ -112,7 +126,7 @@ export interface PiWorkspaceGroup
 
 <a id="interface-unmountedPiWorkspaces"></a>
 
-**`unmountedPiWorkspaces`** · `src/frontend/features/pi/usePiSidebar.tsx:34-44` · function · ×0 files · ×0 uses
+**`unmountedPiWorkspaces`** · `src/frontend/features/pi/usePiSidebar.tsx:35-45` · function · ×0 files · ×0 uses
 
 ```tsx
 export function unmountedPiWorkspaces(rows: readonly SessionRow[], repositoryOf: (row: SessionRow) => PiRepository | undefined, mounts: readonly string[]): PiWorkspaceGroup[]

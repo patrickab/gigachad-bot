@@ -21,14 +21,6 @@ const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
 beforeEach(() => {
   vi.useFakeTimers()
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => { stored.set(key, value) },
-    removeItem: (key: string) => { stored.delete(key) },
-    key: (index: number) => [...stored.keys()][index] ?? null,
-    get length() { return stored.size },
-  })
   resetUserSettings()
   document.documentElement.className = ""
   document.documentElement.removeAttribute("style")
@@ -37,7 +29,6 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.useRealTimers()
-  vi.unstubAllGlobals()
 })
 
 describe("ThemeSection", () => {

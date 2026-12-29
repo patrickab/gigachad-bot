@@ -35,6 +35,7 @@ Facts:
 - [`packages/memory-store/ts/repo_map/notes/render.ts`](../notes/render.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/types.ts`](../notes/types.ts.md)
 - [`packages/memory-store/ts/repo_map/pages/page.ts`](../pages/page.ts.md)
+- [`packages/memory-store/ts/repo_map/paths.ts`](../paths.ts.md)
 - [`packages/memory-store/ts/repo_map/types.ts`](../types.ts.md)
 - [`packages/memory-store/ts/repo_map/views/render.ts`](../views/render.ts.md)
 - [`packages/memory-store/ts/repo_map/views/types.ts`](../views/types.ts.md)

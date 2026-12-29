@@ -3,7 +3,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { deleteDocument, moveDocument, moveDocumentToFolder, renameDocument } from "../documentChanges"
 import { onFileChange, onFileMove, onFileRemoval } from "../fileEvents"
-import { resetResources } from "../resource"
 import { notesResource, projectDocumentsResource, projectsResource } from "../resources"
 
 const requests = vi.hoisted(() => ({
@@ -36,10 +35,7 @@ beforeEach(async () => {
   vi.clearAllMocks()
 })
 
-afterEach(() => {
-  stops.forEach((stop) => stop())
-  resetResources()
-})
+afterEach(() => stops.forEach((stop) => stop()))
 
 /** The lists read since the change: "notes", "projects" and the slug of each project's documents. */
 const readLists = () => [

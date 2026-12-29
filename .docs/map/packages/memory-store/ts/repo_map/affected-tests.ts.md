@@ -37,31 +37,31 @@ Facts:
 
 ## Imports
 
+- [`packages/memory-store/ts/plugin-kit.ts`](../plugin-kit.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/index.ts`](analysis/index.ts.md)
-- [`packages/memory-store/ts/repo_map/analysis/languages/unit.ts`](analysis/languages/unit.ts.md)
 - [`packages/memory-store/ts/repo_map/git.ts`](git.ts.md)
 - [`packages/memory-store/ts/repo_map/module-map/tree.ts`](module-map/tree.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](notes/read.ts.md)
+- [`packages/memory-store/ts/repo_map/paths.ts`](paths.ts.md)
 - [`packages/memory-store/ts/repo_map/test-setups.ts`](test-setups.ts.md)
 - [`packages/memory-store/ts/repo_map/types.ts`](types.ts.md)
 
 ## Imported by
 
 - [`packages/memory-store/ts/repo_map/cli/affected-tests.ts`](cli/affected-tests.ts.md)
-- [`packages/memory-store/ts/repo_map/index.ts`](index.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AffectedTests`](#interface-AffectedTests) | type | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/affected-tests.ts:23-26` |
-| [`affectedTests`](#interface-affectedTests) | function | ×2 | ×1 |  | `packages/memory-store/ts/repo_map/affected-tests.ts:53-62` |
-| [`AffectedTestsRequest`](#interface-AffectedTestsRequest) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/affected-tests.ts:16-21` |
-| [`selectAffectedTests`](#interface-selectAffectedTests) | function | ×0 | ×0 | The test files `changedPaths` can affect in `graph`, or `all` with the reason of the first path in sorted order that… | `packages/memory-store/ts/repo_map/affected-tests.ts:125-137` |
+| [`AffectedTests`](#interface-AffectedTests) | type | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/affected-tests.ts:24-27` |
+| [`affectedTests`](#interface-affectedTests) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/affected-tests.ts:54-63` |
+| [`AffectedTestsRequest`](#interface-AffectedTestsRequest) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/affected-tests.ts:17-22` |
+| [`selectAffectedTests`](#interface-selectAffectedTests) | function | ×0 | ×0 | The test files `changedPaths` can affect in `graph`, or `all` with the reason of the first path in sorted order that… | `packages/memory-store/ts/repo_map/affected-tests.ts:126-138` |
 
 <a id="interface-AffectedTests"></a>
 
-**`AffectedTests`** · `packages/memory-store/ts/repo_map/affected-tests.ts:23-26` · type · ×2 files · ×1 uses
+**`AffectedTests`** · `packages/memory-store/ts/repo_map/affected-tests.ts:24-27` · type · ×1 files · ×1 uses
 
 ```ts
 export type AffectedTests
@@ -69,7 +69,7 @@ export type AffectedTests
 
 <a id="interface-affectedTests"></a>
 
-**`affectedTests`** · `packages/memory-store/ts/repo_map/affected-tests.ts:53-62` · function · ×2 files · ×1 uses
+**`affectedTests`** · `packages/memory-store/ts/repo_map/affected-tests.ts:54-63` · function · ×1 files · ×1 uses
 
 ```ts
 export async function affectedTests(
@@ -81,7 +81,7 @@ export async function affectedTests(
 
 <a id="interface-AffectedTestsRequest"></a>
 
-**`AffectedTestsRequest`** · `packages/memory-store/ts/repo_map/affected-tests.ts:16-21` · interface · ×1 files · ×0 uses
+**`AffectedTestsRequest`** · `packages/memory-store/ts/repo_map/affected-tests.ts:17-22` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface AffectedTestsRequest
@@ -89,7 +89,7 @@ export interface AffectedTestsRequest
 
 <a id="interface-selectAffectedTests"></a>
 
-**`selectAffectedTests`** · `packages/memory-store/ts/repo_map/affected-tests.ts:125-137` · function · ×0 files · ×0 uses
+**`selectAffectedTests`** · `packages/memory-store/ts/repo_map/affected-tests.ts:126-138` · function · ×0 files · ×0 uses
 
 ```ts
 export function selectAffectedTests(graph: ReadonlyMap<string, GraphFile>, changedPaths: Iterable<string>): AffectedTests

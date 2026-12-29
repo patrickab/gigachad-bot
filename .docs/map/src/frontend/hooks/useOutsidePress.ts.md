@@ -38,7 +38,7 @@ Facts:
 export function useOutsidePress(
   ref: RefObject<HTMLElement | null>,
   onOutside: () => void,
-  { active = true, event = "mousedown", capture = false }: { active?: boolean; event?: "mousedown" | "pointerdown"; capture?: boolean } = {},
+  { active = true }: { active?: boolean } = {},
 )
 ```
 

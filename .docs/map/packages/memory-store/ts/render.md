@@ -28,11 +28,11 @@ The tree helper gives the repository map's text trees and the user memory's topi
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`TreeNode`](render/tree.ts.md#interface-TreeNode) | interface | ×3 | ×3 |  | `packages/memory-store/ts/render/tree.ts:7-13` |
-| [`renderTree`](render/tree.ts.md#interface-renderTree) | function | ×3 | ×2 |  | `packages/memory-store/ts/render/tree.ts:81-89` |
+| [`renderTree`](render/tree.ts.md#interface-renderTree) | function | ×3 | ×2 |  | `packages/memory-store/ts/render/tree.ts:75-83` |
 | [`SyncResult`](render/sync.ts.md#interface-SyncResult) | interface | ×2 | ×1 |  | `packages/memory-store/ts/render/sync.ts:9-15` |
-| [`syncPages`](render/sync.ts.md#interface-syncPages) | function | ×2 | ×1 | `pages` maps a path relative to the absolute `dir` (POSIX) to the file's whole text. An invalid path is refused before… | `packages/memory-store/ts/render/sync.ts:34-50` |
+| [`syncPages`](render/sync.ts.md#interface-syncPages) | function | ×2 | ×1 | `pages` maps a path relative to the absolute `dir` (POSIX) to the file's whole text. An invalid path is refused before… | `packages/memory-store/ts/render/sync.ts:32-48` |
 | [`SyncOptions`](render/sync.ts.md#interface-SyncOptions) | interface | ×1 | ×0 |  | `packages/memory-store/ts/render/sync.ts:17-20` |
-| [`TreeRenderOptions`](render/tree.ts.md#interface-TreeRenderOptions) | interface | ×1 | ×0 |  | `packages/memory-store/ts/render/tree.ts:15-20` |
+| [`TreeRenderOptions`](render/tree.ts.md#interface-TreeRenderOptions) | interface | ×1 | ×0 |  | `packages/memory-store/ts/render/tree.ts:15-18` |
 
 **`TreeNode`** · `packages/memory-store/ts/render/tree.ts:7-13` · interface · ×3 files · ×3 uses
 
@@ -40,10 +40,10 @@ The tree helper gives the repository map's text trees and the user memory's topi
 export interface TreeNode
 ```
 
-**`renderTree`** · `packages/memory-store/ts/render/tree.ts:81-89` · function · ×3 files · ×2 uses
+**`renderTree`** · `packages/memory-store/ts/render/tree.ts:75-83` · function · ×3 files · ×2 uses
 
 ```ts
-export function renderTree(nodes: readonly TreeNode[], options: TreeRenderOptions = {}): string
+export function renderTree(nodes: readonly TreeNode[], { under }: TreeRenderOptions = {}): string
 ```
 
 **`SyncResult`** · `packages/memory-store/ts/render/sync.ts:9-15` · interface · ×2 files · ×1 uses
@@ -52,10 +52,10 @@ export function renderTree(nodes: readonly TreeNode[], options: TreeRenderOption
 export interface SyncResult
 ```
 
-**`syncPages`** · `packages/memory-store/ts/render/sync.ts:34-50` · function · ×2 files · ×1 uses
+**`syncPages`** · `packages/memory-store/ts/render/sync.ts:32-48` · function · ×2 files · ×1 uses
 
 ```ts
-export async function syncPages(dir: string, pages: ReadonlyMap<string, string>, options: SyncOptions = {}): Promise<SyncResult>
+export async function syncPages(dir: string, pages: ReadonlyMap<string, string>, { owned }: SyncOptions): Promise<SyncResult>
 ```
 
 `pages` maps a path relative to the absolute `dir` (POSIX) to the file's whole text. An invalid path is refused
@@ -67,7 +67,7 @@ before anything changes; after another failure a rerun completes the sync.
 export interface SyncOptions
 ```
 
-**`TreeRenderOptions`** · `packages/memory-store/ts/render/tree.ts:15-20` · interface · ×1 files · ×0 uses
+**`TreeRenderOptions`** · `packages/memory-store/ts/render/tree.ts:15-18` · interface · ×1 files · ×0 uses
 
 ```ts
 export interface TreeRenderOptions

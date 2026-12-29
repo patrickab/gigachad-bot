@@ -4,7 +4,7 @@ Works out an agent thread's full setup by merging global, role, project, agent a
 
 A place is one source of an agent's settings, such as its prompt, tools, skills and default model. Keeping the merge rules in one directory makes running a role (a reusable agent description in a file) and resolving a thread's folder follow the same rules, and lets a caller see which source set a value.
 
-Resolution starts from a working folder plus the thread's own deviations and, if the caller gives one, the agent the thread is (a name, a prompt and optional settings, answered by a registry the caller passes). The global file and most role files are read from disk, while the project's file, and a role it picks from the same repository, are read as committed on the default branch, so uncommitted edits of those files do not affect a thread. Every source is brought into one common shape and then merged from global over role, project and agent up to the thread: the highest single value wins, lists add up, and a source can hide items of those below it. The result carries a version that changes when a source is added, dropped or edited, but not when a file it refers to changes, except the prompt files of the agent. Before the Pi engine gets the result, `piExtras.ts` makes its extension paths absolute and reads the files to copy from the user's Pi agent folder: a role run with places does this by itself, a caller that resolves a thread's folder asks for it. An invalid file or agent, or a merge that leaves no harness or model, fails instead of giving a partial setup.
+Resolution starts from a working folder plus the thread's own deviations and, if the caller gives one, the agent the thread is (a name, a prompt and optional settings, answered by a registry the caller passes). The global file and most role files are read from disk, while the project's file, and a role it picks from the same repository, are read as committed on the default branch, so uncommitted edits of those files do not affect a thread. Every source is brought into one common shape and then merged from global over role, project and agent up to the thread: the highest single value wins, lists add up, and a source can hide items of those below it. The result carries a version that changes when a source is added, dropped or edited, but not when a file it refers to changes, except the prompt files of the agent. Before the Pi engine gets the result, its caller has `piExtras.ts` make the extension paths absolute and read the files to copy from the user's Pi agent folder. A role run merges the role and the run's model settings here without the other sources. An invalid file or agent, or a merge that leaves no harness or model, fails instead of giving a partial setup.
 
 ## Boundaries
 
@@ -59,10 +59,10 @@ Resolution starts from a working folder plus the thread's own deviations and, if
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlaceError`](places/types.ts.md#interface-PlaceError) | class | ×5 | ×10 | A place file, role file or agent that is missing, invalid or unreadable; `issues` lists every problem, each naming its… | `packages/harness-bridge/src/places/types.ts:115-124` |
-| [`ThreadDeviations`](places/types.ts.md#interface-ThreadDeviations) | type | ×3 | ×4 | What one thread sets itself, above every file. Paths are absolute. | `packages/harness-bridge/src/places/types.ts:34-52` |
-| [`PlaceLayer`](places/layer.ts.md#interface-PlaceLayer) | type | ×2 | ×2 |  | `packages/harness-bridge/src/places/layer.ts:8-30` |
-| [`isThinkingLevel`](places/layerFile.ts.md#interface-isThinkingLevel) | function | ×2 | ×2 |  | `packages/harness-bridge/src/places/layerFile.ts:586-588` |
+| [`PlaceError`](places/types.ts.md#interface-PlaceError) | class | ×5 | ×10 | A place file, role file or agent that is missing, invalid or unreadable; `issues` lists every problem, each naming its… | `packages/harness-bridge/src/places/types.ts:112-121` |
+| [`PlaceLayer`](places/layer.ts.md#interface-PlaceLayer) | type | ×2 | ×2 |  | `packages/harness-bridge/src/places/layer.ts:21-43` |
+| [`ThreadDeviations`](places/types.ts.md#interface-ThreadDeviations) | type | ×2 | ×3 | What one thread sets itself, above every file. Paths are absolute. | `packages/harness-bridge/src/places/types.ts:34-49` |
+| [`isThinkingLevel`](places/layerFile.ts.md#interface-isThinkingLevel) | function | ×2 | ×2 |  | `packages/harness-bridge/src/places/layerFile.ts:558-560` |
 | [`parseFrontmatter`](places/frontmatter.ts.md#interface-parseFrontmatter) | function | ×2 | ×3 | The fields of `yaml`, none when it is empty. Throws an `Error` naming what is wrong with it. | `packages/harness-bridge/src/places/frontmatter.ts:21-30` |
 | [`splitFrontmatter`](places/frontmatter.ts.md#interface-splitFrontmatter) | function | ×2 | ×2 | null: the text has no frontmatter. The body comes without leading and trailing blank lines. | `packages/harness-bridge/src/places/frontmatter.ts:7-18` |
 | [`OWNER_AGENTS_FOLDER`](places/ownerFolders.ts.md#interface-OWNER_AGENTS_FOLDER) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/places/ownerFolders.ts:8` |
@@ -70,27 +70,24 @@ Resolution starts from a working folder plus the thread's own deviations and, if
 | [`OWNER_PROMPTS_FOLDER`](places/ownerFolders.ts.md#interface-OWNER_PROMPTS_FOLDER) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/places/ownerFolders.ts:9` |
 | [`OWNER_SKILLS_FOLDER`](places/ownerFolders.ts.md#interface-OWNER_SKILLS_FOLDER) | constant | ×1 | ×3 |  | `packages/harness-bridge/src/places/ownerFolders.ts:10` |
 | [`PlaceHide`](places/types.ts.md#interface-PlaceHide) | type | ×1 | ×1 | Items of lower layers to leave out; what the hiding layer lists itself stays. | `packages/harness-bridge/src/places/types.ts:24-31` |
-| [`ResolveOptions`](places/types.ts.md#interface-ResolveOptions) | type | ×1 | ×1 |  | `packages/harness-bridge/src/places/types.ts:103-110` |
-| [`ResolvedPlace`](places/types.ts.md#interface-ResolvedPlace) | type | ×1 | ×1 |  | `packages/harness-bridge/src/places/types.ts:82-101` |
-| [`RoleChain`](places/layerFile.ts.md#interface-RoleChain) | type | ×1 | ×1 |  | `packages/harness-bridge/src/places/layerFile.ts:76-88` |
+| [`RoleChain`](places/layerFile.ts.md#interface-RoleChain) | type | ×1 | ×1 |  | `packages/harness-bridge/src/places/layerFile.ts:75-85` |
 | [`THINKING_LEVELS`](places/layerFile.ts.md#interface-THINKING_LEVELS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/places/layerFile.ts:37-45` |
-| [`completedDefinition`](places/piExtras.ts.md#interface-completedDefinition) | function | ×1 | ×0 | `place`'s definition with its `extensions` absolute and its `agentDirCopies` read into `agentDirFiles`. | `packages/harness-bridge/src/places/piExtras.ts:16-28` |
-| [`copiedAgentDirFiles`](places/piExtras.ts.md#interface-copiedAgentDirFiles) | function | ×1 | ×0 | The content of every file the `agentDirCopies` of `extras` list, keyed by its path relative to the user's Pi agent dir.… | `packages/harness-bridge/src/places/piExtras.ts:34-49` |
+| [`completedDefinition`](places/piExtras.ts.md#interface-completedDefinition) | function | ×1 | ×0 | `place`'s definition with its `extensions` absolute and its `agentDirCopies` read into `agentDirFiles`. | `packages/harness-bridge/src/places/piExtras.ts:17-29` |
+| [`copiedAgentDirFiles`](places/piExtras.ts.md#interface-copiedAgentDirFiles) | function | ×1 | ×0 | The content of every file the `agentDirCopies` of `extras` list, keyed by its path relative to the user's Pi agent dir.… | `packages/harness-bridge/src/places/piExtras.ts:35-50` |
 | [`defaultBranch`](places/projectFile.ts.md#interface-defaultBranch) | function | ×1 | ×0 | The branch `origin/HEAD` names, else `main`, else `master`; its commit is the local one, else that of `origin`. | `packages/harness-bridge/src/places/projectFile.ts:80-89` |
-| [`emptyLayer`](places/merge.ts.md#interface-emptyLayer) | function | ×1 | ×1 |  | `packages/harness-bridge/src/places/merge.ts:156-168` |
+| [`emptyLayer`](places/merge.ts.md#interface-emptyLayer) | function | ×1 | ×1 |  | `packages/harness-bridge/src/places/merge.ts:155-167` |
 | [`expandHome`](places/expandHome.ts.md#interface-expandHome) | function | ×1 | ×1 | Any path but `~` and `~/...` stays as written, also `~name`. The result is not normalized. | `packages/harness-bridge/src/places/expandHome.ts:5-8` |
-| [`flattenLayers`](places/merge.ts.md#interface-flattenLayers) | function | ×1 | ×1 | The layers of one place as one layer with the last one's `source`; its `hide` is all they hide of lower places. | `packages/harness-bridge/src/places/merge.ts:97-132` |
+| [`flattenLayers`](places/merge.ts.md#interface-flattenLayers) | function | ×1 | ×1 | The layers of one place as one layer with the last one's `source`; its `hide` is all they hide of lower places. | `packages/harness-bridge/src/places/merge.ts:96-131` |
 | [`piAgentDir`](places/piAgentDir.ts.md#interface-piAgentDir) | function | ×1 | ×2 | `PI_CODING_AGENT_DIR` when set, else `~/.pi/agent`. | `packages/harness-bridge/src/places/piAgentDir.ts:8-11` |
 | [`readCommittedFile`](places/projectFile.ts.md#interface-readCommittedFile) | function | ×1 | ×0 | null when the file is not in `commit`. | `packages/harness-bridge/src/places/projectFile.ts:54-63` |
 | [`readFrontmatter`](places/frontmatter.ts.md#interface-readFrontmatter) | function | ×1 | ×1 | Fields and body of a file that must have frontmatter. Throws the error `invalid` makes of what is wrong. | `packages/harness-bridge/src/places/frontmatter.ts:33-46` |
-| [`readRoleChain`](places/layerFile.ts.md#interface-readRoleChain) | function | ×1 | ×1 | A role file and the base roles it includes. Rejects `RoleError`, also for an include cycle. `readText` replaces reading… | `packages/harness-bridge/src/places/layerFile.ts:114-148` |
-| [`readTools`](places/layerFile.ts.md#interface-readTools) | function | ×1 | ×1 |  | `packages/harness-bridge/src/places/layerFile.ts:285-296` |
-| [`resolveLayers`](places/merge.ts.md#interface-resolveLayers) | function | ×1 | ×1 | The definition for the harness the layers set. Rejects `PlaceError` `invalid` when none sets a harness or a model. | `packages/harness-bridge/src/places/merge.ts:48-94` |
-| [`resolvePlace`](places/resolvePlace.ts.md#interface-resolvePlace) | function | ×1 | ×0 | The setup of a thread in `cwd`. The role is the one the highest of thread, project and global file names; the project… | `packages/harness-bridge/src/places/resolvePlace.ts:38-62` |
-| [`resolveRoleInPlaces`](places/resolvePlace.ts.md#interface-resolveRoleInPlaces) | function | ×1 | ×1 | As `resolvePlace` with `role` instead of the one the files name. The definition is ready for the engine but for tool… | `packages/harness-bridge/src/places/resolvePlace.ts:65-79` |
-| [`roleLayer`](places/merge.ts.md#interface-roleLayer) | function | ×1 | ×1 |  | `packages/harness-bridge/src/places/merge.ts:134-154` |
+| [`readRoleChain`](places/layerFile.ts.md#interface-readRoleChain) | function | ×1 | ×1 | A role file and the base roles it includes. Rejects `RoleError`, also for an include cycle. `readText` replaces reading… | `packages/harness-bridge/src/places/layerFile.ts:111-143` |
+| [`readTools`](places/layerFile.ts.md#interface-readTools) | function | ×1 | ×1 |  | `packages/harness-bridge/src/places/layerFile.ts:282-293` |
+| [`resolveLayers`](places/merge.ts.md#interface-resolveLayers) | function | ×1 | ×1 | The definition for the harness the layers set. Rejects `PlaceError` `invalid` when none sets a harness or a model. | `packages/harness-bridge/src/places/merge.ts:47-93` |
+| [`resolvePlace`](places/resolvePlace.ts.md#interface-resolvePlace) | function | ×1 | ×0 | The setup of a thread in `cwd`. The role is the one the highest of thread, project and global file names; the project… | `packages/harness-bridge/src/places/resolvePlace.ts:34-58` |
+| [`roleLayer`](places/merge.ts.md#interface-roleLayer) | function | ×1 | ×1 |  | `packages/harness-bridge/src/places/merge.ts:133-153` |
 
-**`PlaceError`** · `packages/harness-bridge/src/places/types.ts:115-124` · class · ×5 files · ×10 uses
+**`PlaceError`** · `packages/harness-bridge/src/places/types.ts:112-121` · class · ×5 files · ×10 uses
 
 ```ts
 export class PlaceError extends Error
@@ -98,7 +95,13 @@ export class PlaceError extends Error
 
 A place file, role file or agent that is missing, invalid or unreadable; `issues` lists every problem, each naming its field.
 
-**`ThreadDeviations`** · `packages/harness-bridge/src/places/types.ts:34-52` · type · ×3 files · ×4 uses
+**`PlaceLayer`** · `packages/harness-bridge/src/places/layer.ts:21-43` · type · ×2 files · ×2 uses
+
+```ts
+export type PlaceLayer
+```
+
+**`ThreadDeviations`** · `packages/harness-bridge/src/places/types.ts:34-49` · type · ×2 files · ×3 uses
 
 ```ts
 export type ThreadDeviations
@@ -106,13 +109,7 @@ export type ThreadDeviations
 
 What one thread sets itself, above every file. Paths are absolute.
 
-**`PlaceLayer`** · `packages/harness-bridge/src/places/layer.ts:8-30` · type · ×2 files · ×2 uses
-
-```ts
-export type PlaceLayer
-```
-
-**`isThinkingLevel`** · `packages/harness-bridge/src/places/layerFile.ts:586-588` · function · ×2 files · ×2 uses
+**`isThinkingLevel`** · `packages/harness-bridge/src/places/layerFile.ts:558-560` · function · ×2 files · ×2 uses
 
 ```ts
 export function isThinkingLevel(value: unknown): value is ThinkingLevel
@@ -170,19 +167,7 @@ Items of lower layers to leave out; what the hiding layer lists itself stays.
 - `contextFiles`: absolute paths (the `item` of a provenance entry), or `workspace:<path>`; a place or role file cannot
   write `"*"` here
 
-**`ResolveOptions`** · `packages/harness-bridge/src/places/types.ts:103-110` · type · ×1 files · ×1 uses
-
-```ts
-export type ResolveOptions
-```
-
-**`ResolvedPlace`** · `packages/harness-bridge/src/places/types.ts:82-101` · type · ×1 files · ×1 uses
-
-```ts
-export type ResolvedPlace
-```
-
-**`RoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:76-88` · type · ×1 files · ×1 uses
+**`RoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:75-85` · type · ×1 files · ×1 uses
 
 ```ts
 export type RoleChain
@@ -194,7 +179,7 @@ export type RoleChain
 export const THINKING_LEVELS: Record<ThinkingLevel, true>
 ```
 
-**`completedDefinition`** · `packages/harness-bridge/src/places/piExtras.ts:16-28` · function · ×1 files · ×0 uses
+**`completedDefinition`** · `packages/harness-bridge/src/places/piExtras.ts:17-29` · function · ×1 files · ×0 uses
 
 ```ts
 export async function completedDefinition(
@@ -204,7 +189,7 @@ export async function completedDefinition(
 
 `place`'s definition with its `extensions` absolute and its `agentDirCopies` read into `agentDirFiles`.
 
-**`copiedAgentDirFiles`** · `packages/harness-bridge/src/places/piExtras.ts:34-49` · function · ×1 files · ×0 uses
+**`copiedAgentDirFiles`** · `packages/harness-bridge/src/places/piExtras.ts:35-50` · function · ×1 files · ×0 uses
 
 ```ts
 export async function copiedAgentDirFiles(extras: Json | undefined): Promise<Record<string, string>>
@@ -221,7 +206,7 @@ export async function defaultBranch(repoRoot: string): Promise<{ branch: string;
 
 The branch `origin/HEAD` names, else `main`, else `master`; its commit is the local one, else that of `origin`.
 
-**`emptyLayer`** · `packages/harness-bridge/src/places/merge.ts:156-168` · function · ×1 files · ×1 uses
+**`emptyLayer`** · `packages/harness-bridge/src/places/merge.ts:155-167` · function · ×1 files · ×1 uses
 
 ```ts
 export function emptyLayer(source: PlaceSource): PlaceLayer
@@ -235,7 +220,7 @@ export function expandHome(path: string): string
 
 Any path but `~` and `~/...` stays as written, also `~name`. The result is not normalized.
 
-**`flattenLayers`** · `packages/harness-bridge/src/places/merge.ts:97-132` · function · ×1 files · ×1 uses
+**`flattenLayers`** · `packages/harness-bridge/src/places/merge.ts:96-131` · function · ×1 files · ×1 uses
 
 ```ts
 export function flattenLayers(layers: PlaceLayer[]): PlaceLayer
@@ -270,12 +255,12 @@ export function readFrontmatter(
 
 Fields and body of a file that must have frontmatter. Throws the error `invalid` makes of what is wrong.
 
-**`readRoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:114-148` · function · ×1 files · ×1 uses
+**`readRoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:111-143` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readRoleChain(
   path: string,
-  readText: (absolutePath: string) => Promise<string | null> = readTextFromDisk,
+  readText: (absolutePath: string) => Promise<string | null> = readRoleTextFromDisk,
 ): Promise<RoleChain>
 ```
 
@@ -283,13 +268,13 @@ A role file and the base roles it includes. Rejects `RoleError`, also for an inc
 `readText` replaces reading role files from disk and answers null for a missing one; files they refer to are always
 read from disk.
 
-**`readTools`** · `packages/harness-bridge/src/places/layerFile.ts:285-296` · function · ×1 files · ×1 uses
+**`readTools`** · `packages/harness-bridge/src/places/layerFile.ts:282-293` · function · ×1 files · ×1 uses
 
 ```ts
 export function readTools(value: unknown, issues: string[]): BuiltinTool[]
 ```
 
-**`resolveLayers`** · `packages/harness-bridge/src/places/merge.ts:48-94` · function · ×1 files · ×1 uses
+**`resolveLayers`** · `packages/harness-bridge/src/places/merge.ts:47-93` · function · ×1 files · ×1 uses
 
 ```ts
 export async function resolveLayers(
@@ -300,7 +285,7 @@ export async function resolveLayers(
 
 The definition for the harness the layers set. Rejects `PlaceError` `invalid` when none sets a harness or a model.
 
-**`resolvePlace`** · `packages/harness-bridge/src/places/resolvePlace.ts:38-62` · function · ×1 files · ×0 uses
+**`resolvePlace`** · `packages/harness-bridge/src/places/resolvePlace.ts:34-58` · function · ×1 files · ×0 uses
 
 ```ts
 export async function resolvePlace(
@@ -314,20 +299,7 @@ The setup of a thread in `cwd`. The role is the one the highest of thread, proje
 file and a role it names in its own repository are read as committed on the default branch.
 The definition's extras stay as the files write them: `completedDefinition` makes them ready for the engine.
 
-**`resolveRoleInPlaces`** · `packages/harness-bridge/src/places/resolvePlace.ts:65-79` · function · ×1 files · ×1 uses
-
-```ts
-export async function resolveRoleInPlaces(
-  role: Role,
-  cwd: string,
-  deviations: ThreadDeviations,
-  options: ResolveOptions,
-): Promise<Omit<ResolvedPlace, "layers" | "version">>
-```
-
-As `resolvePlace` with `role` instead of the one the files name. The definition is ready for the engine but for tool server grants.
-
-**`roleLayer`** · `packages/harness-bridge/src/places/merge.ts:134-154` · function · ×1 files · ×1 uses
+**`roleLayer`** · `packages/harness-bridge/src/places/merge.ts:133-153` · function · ×1 files · ×1 uses
 
 ```ts
 export function roleLayer(role: Role): PlaceLayer

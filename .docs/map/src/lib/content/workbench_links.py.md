@@ -1,6 +1,6 @@
 # `src/lib/content/workbench_links.py`
 
-Remembers which agent threads belong to each workbench file or LaTeX project folder of a user.
+Remembers which agent threads belong to each workbench file, canvas or LaTeX project folder of a user.
 
 Consumes:
 - The user's data store (`workbench/chats.json`) and the file roots, to find a LaTeX project's root file
@@ -14,7 +14,7 @@ Invariants:
 
 Facts:
 - The stored field of a file's thread ids is named `sessions` while the code calls them threads; renaming it would lose stored links
-- A stored value may be a bare id instead of an object, and linked ids are not checked here
+- A stored value that is no object reads as an empty link, and linked ids are not checked here
 - Missing links read as empty; a malformed file or one that is no mapping raises `ValueError` and stays as it is
 
 ## Directory
@@ -40,13 +40,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadLinks`](#interface-ThreadLinks) | class | ×2 | ×3 | One user's thread links. Changes of other writers are kept. | `src/lib/content/workbench_links.py:52-150` |
-| [`Link`](#interface-Link) | class | ×1 | ×2 | The threads of one file: the active one (None: a new one starts), all in the order they were linked, and in `moved`… | `src/lib/content/workbench_links.py:27-49` |
-| [`owe_new_paths`](#interface-owe_new_paths) | function | ×1 | ×1 | The stored links *after* a relocation, with every thread of a file whose path changed still to be told the new one. | `src/lib/content/workbench_links.py:181-185` |
+| [`ThreadLinks`](#interface-ThreadLinks) | class | ×2 | ×3 | One user's thread links. Changes of other writers are kept. | `src/lib/content/workbench_links.py:50-138` |
+| [`Link`](#interface-Link) | class | ×1 | ×1 | The threads of one file: the active one (None: a new one starts), all in the order they were linked, and in `moved`… | `src/lib/content/workbench_links.py:27-47` |
+| [`owe_new_paths`](#interface-owe_new_paths) | function | ×1 | ×1 | The stored links *after* a relocation, with every thread of a file whose path changed still to be told the new one. | `src/lib/content/workbench_links.py:169-173` |
 
 <a id="interface-ThreadLinks"></a>
 
-**`ThreadLinks`** · `src/lib/content/workbench_links.py:52-150` · class · ×2 files · ×3 uses
+**`ThreadLinks`** · `src/lib/content/workbench_links.py:50-138` · class · ×2 files · ×3 uses
 
 ```python
 class ThreadLinks
@@ -59,7 +59,7 @@ One user's thread links. Changes of other writers are kept.
 
 <a id="interface-Link"></a>
 
-**`Link`** · `src/lib/content/workbench_links.py:27-49` · class · ×1 files · ×2 uses
+**`Link`** · `src/lib/content/workbench_links.py:27-47` · class · ×1 files · ×1 uses
 
 ```python
 class Link
@@ -70,7 +70,7 @@ those still to be told the file's new path.
 
 <a id="interface-owe_new_paths"></a>
 
-**`owe_new_paths`** · `src/lib/content/workbench_links.py:181-185` · function · ×1 files · ×1 uses
+**`owe_new_paths`** · `src/lib/content/workbench_links.py:169-173` · function · ×1 files · ×1 uses
 
 ```python
 def owe_new_paths(before: object, after: object) -> object

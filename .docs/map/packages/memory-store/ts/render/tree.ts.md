@@ -8,7 +8,7 @@ Consumes:
 - Nodes with unique paths, already in the order to show
 
 Provides:
-- One line per node, indented by its depth, optionally narrowed to a subtree or a number of levels
+- One line per node, indented by its depth, optionally narrowed to one subtree with its ancestors
 
 Invariants:
 - The order of the nodes is kept; nothing is sorted and a missing parent gets no line
@@ -36,8 +36,8 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`TreeNode`](#interface-TreeNode) | interface | ×3 | ×3 |  | `packages/memory-store/ts/render/tree.ts:7-13` |
-| [`renderTree`](#interface-renderTree) | function | ×3 | ×2 |  | `packages/memory-store/ts/render/tree.ts:81-89` |
-| [`TreeRenderOptions`](#interface-TreeRenderOptions) | interface | ×1 | ×0 |  | `packages/memory-store/ts/render/tree.ts:15-20` |
+| [`renderTree`](#interface-renderTree) | function | ×3 | ×2 |  | `packages/memory-store/ts/render/tree.ts:75-83` |
+| [`TreeRenderOptions`](#interface-TreeRenderOptions) | interface | ×1 | ×0 |  | `packages/memory-store/ts/render/tree.ts:15-18` |
 
 <a id="interface-TreeNode"></a>
 
@@ -49,15 +49,15 @@ export interface TreeNode
 
 <a id="interface-renderTree"></a>
 
-**`renderTree`** · `packages/memory-store/ts/render/tree.ts:81-89` · function · ×3 files · ×2 uses
+**`renderTree`** · `packages/memory-store/ts/render/tree.ts:75-83` · function · ×3 files · ×2 uses
 
 ```ts
-export function renderTree(nodes: readonly TreeNode[], options: TreeRenderOptions = {}): string
+export function renderTree(nodes: readonly TreeNode[], { under }: TreeRenderOptions = {}): string
 ```
 
 <a id="interface-TreeRenderOptions"></a>
 
-**`TreeRenderOptions`** · `packages/memory-store/ts/render/tree.ts:15-20` · interface · ×1 files · ×0 uses
+**`TreeRenderOptions`** · `packages/memory-store/ts/render/tree.ts:15-18` · interface · ×1 files · ×0 uses
 
 ```ts
 export interface TreeRenderOptions

@@ -1,6 +1,6 @@
 import { renderHook } from "@testing-library/react"
 import { useState, type ReactNode } from "react"
-import { beforeEach, expect, it, vi } from "vitest"
+import { expect, it, vi } from "vitest"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
 import { TabContext, useTab, type TabContextValue } from "@/contexts/TabContext"
 import type { ModelsResponse } from "@/lib/domain/types"
@@ -30,11 +30,6 @@ function renderSeed(lastModel: string, selectedModel: string) {
     return useTab().tab.config.selectedModel
   }, { wrapper: Tab, initialProps: { models: null as ModelsResponse | null } })
 }
-
-beforeEach(() => {
-  const stored = new Map<string, string>()
-  vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) } })
-})
 
 it.each([
   { lastModel: "openai/gpt", selected: "", loading: "openai/gpt", loaded: "openai/gpt" },

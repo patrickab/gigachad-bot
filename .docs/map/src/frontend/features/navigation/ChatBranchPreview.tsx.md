@@ -30,6 +30,7 @@ Facts:
 - [`src/frontend/components/ui/ErrorText.tsx`](../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/features/navigation/BranchContext.tsx`](BranchContext.tsx.md)
 - [`src/frontend/features/navigation/useDeleteChat.ts`](useDeleteChat.ts.md)
+- [`src/frontend/hooks/useAsyncAction.ts`](../../hooks/useAsyncAction.ts.md)
 - [`src/frontend/lib/domain/histories.ts`](../../lib/domain/histories.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -42,11 +43,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatBranchPreview`](#interface-ChatBranchPreview) | function | ×1 | ×1 | The branches of the chat `file`, while it or one of them is the active chat. | `src/frontend/features/navigation/ChatBranchPreview.tsx:145-153` |
+| [`ChatBranchPreview`](#interface-ChatBranchPreview) | function | ×1 | ×1 | The branches of the chat `file`, while it or one of them is the active chat. | `src/frontend/features/navigation/ChatBranchPreview.tsx:137-145` |
 
 <a id="interface-ChatBranchPreview"></a>
 
-**`ChatBranchPreview`** · `src/frontend/features/navigation/ChatBranchPreview.tsx:145-153` · function · ×1 files · ×1 uses
+**`ChatBranchPreview`** · `src/frontend/features/navigation/ChatBranchPreview.tsx:137-145` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatBranchPreview({ file, activeFile, activeQaIndex }: Active & { file: string })

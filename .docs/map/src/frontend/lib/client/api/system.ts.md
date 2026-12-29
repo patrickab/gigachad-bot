@@ -36,21 +36,21 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`ApiCredit`](#interface-ApiCredit) | type | ×3 | ×4 |  | `src/frontend/lib/client/api/system.ts:37` |
 | [`UserSettingsData`](#interface-UserSettingsData) | type | ×3 | ×24 |  | `src/frontend/lib/client/api/system.ts:83` |
-| [`HostChoice`](#interface-HostChoice) | type | ×2 | ×3 |  | `src/frontend/lib/client/api/system.ts:119` |
-| [`MachineStatus`](#interface-MachineStatus) | type | ×2 | ×4 |  | `src/frontend/lib/client/api/system.ts:118` |
-| [`fetchHosts`](#interface-fetchHosts) | function | ×2 | ×2 | The hosts of the network, each asked now whether its gigachad answers. | `src/frontend/lib/client/api/system.ts:125-127` |
-| [`hostKey`](#interface-hostKey) | constant | ×2 | ×5 | Tells hosts of one name apart. | `src/frontend/lib/client/api/system.ts:122` |
+| [`HostChoice`](#interface-HostChoice) | type | ×2 | ×3 |  | `src/frontend/lib/client/api/system.ts:115` |
+| [`MachineStatus`](#interface-MachineStatus) | type | ×2 | ×4 |  | `src/frontend/lib/client/api/system.ts:114` |
+| [`fetchHosts`](#interface-fetchHosts) | function | ×2 | ×2 | The hosts of the network, each asked now whether its gigachad answers. | `src/frontend/lib/client/api/system.ts:121-123` |
+| [`hostKey`](#interface-hostKey) | constant | ×2 | ×5 | Tells hosts of one name apart. | `src/frontend/lib/client/api/system.ts:118` |
 | [`ClaudeAccounts`](#interface-ClaudeAccounts) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:12` |
-| [`Machine`](#interface-Machine) | type | ×1 | ×12 |  | `src/frontend/lib/client/api/system.ts:117` |
+| [`Machine`](#interface-Machine) | type | ×1 | ×12 |  | `src/frontend/lib/client/api/system.ts:113` |
 | [`UsageReset`](#interface-UsageReset) | type | ×1 | ×3 |  | `src/frontend/lib/client/api/system.ts:19` |
 | [`createOCRStream`](#interface-createOCRStream) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:95-100` |
 | [`fetchBackendConfig`](#interface-fetchBackendConfig) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:65-67` |
 | [`fetchClaudeAccounts`](#interface-fetchClaudeAccounts) | function | ×1 | ×1 | The Claude subscriptions Pi can use: the one it uses now and the others. Host-access logins only. | `src/frontend/lib/client/api/system.ts:15-17` |
 | [`fetchClaudeApiKeys`](#interface-fetchClaudeApiKeys) | function | ×1 | ×1 | The Claude accounts with an API key and an estimate of what is left of their credits, never the keys. | `src/frontend/lib/client/api/system.ts:40-42` |
-| [`fetchMachineStatuses`](#interface-fetchMachineStatuses) | function | ×1 | ×1 | Asks every machine now; takes seconds when one does not answer. | `src/frontend/lib/client/api/system.ts:140-142` |
-| [`fetchMachines`](#interface-fetchMachines) | function | ×1 | ×1 | The machines whose compute agents may use. | `src/frontend/lib/client/api/system.ts:130-132` |
+| [`fetchMachineStatuses`](#interface-fetchMachineStatuses) | function | ×1 | ×1 | Asks every machine now; takes seconds when one does not answer. | `src/frontend/lib/client/api/system.ts:136-138` |
+| [`fetchMachines`](#interface-fetchMachines) | function | ×1 | ×1 | The machines whose compute agents may use. | `src/frontend/lib/client/api/system.ts:126-128` |
 | [`fetchPreviewModels`](#interface-fetchPreviewModels) | function | ×1 | ×1 | What this preview's model calls run on, as gateway ids; null outside a preview. | `src/frontend/lib/client/api/system.ts:56-58` |
-| [`fetchProviderUsage`](#interface-fetchProviderUsage) | function | ×1 | ×1 | Subscription usage per Pi login; `refresh` asks the providers instead of answering a value up to 5 minutes old. | `src/frontend/lib/client/api/system.ts:8-10` |
+| [`fetchProviderUsage`](#interface-fetchProviderUsage) | function | ×1 | ×1 | Subscription usage per Pi login; `refresh` asks the providers instead of answering a value up to a minute old. | `src/frontend/lib/client/api/system.ts:8-10` |
 | [`fetchUserSettings`](#interface-fetchUserSettings) | function | ×1 | ×1 | The signed-in user's settings; unset ones are absent. | `src/frontend/lib/client/api/system.ts:86-88` |
 | [`isBackendReachable`](#interface-isBackendReachable) | function | ×1 | ×1 | Whether the backend and its database answer requests right now; never rejects. | `src/frontend/lib/client/api/system.ts:72-81` |
 | [`pickPreviewModel`](#interface-pickPreviewModel) | function | ×1 | ×1 | Let this preview run `model`, a stored selector. Only for a pick in a model menu. | `src/frontend/lib/client/api/system.ts:61-63` |
@@ -58,10 +58,10 @@ Facts:
 | [`removeClaudeApiKey`](#interface-removeClaudeApiKey) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/system.ts:49-51` |
 | [`resetProviderUsage`](#interface-resetProviderUsage) | function | ×1 | ×1 | Spend a banked rate-limit reset of `account`, which Pi must still use; a repeated `requestId` spends it once. | `src/frontend/lib/client/api/system.ts:22-25` |
 | [`saveClaudeApiKey`](#interface-saveClaudeApiKey) | function | ×1 | ×1 | Store or replace the API key of `account`; its credit of `monthlyUsd` renews on `renewalDay` of each month. | `src/frontend/lib/client/api/system.ts:45-47` |
-| [`saveMachines`](#interface-saveMachines) | function | ×1 | ×1 | Replace the whole list. | `src/frontend/lib/client/api/system.ts:135-137` |
-| [`startRedeploy`](#interface-startRedeploy) | function | ×1 | ×1 | Start the production redeploy, the backend restarts shortly after. Host-access logins only. | `src/frontend/lib/client/api/system.ts:113-115` |
+| [`saveMachines`](#interface-saveMachines) | function | ×1 | ×1 | Replace the whole list. | `src/frontend/lib/client/api/system.ts:131-133` |
+| [`startRedeploy`](#interface-startRedeploy) | function | ×1 | ×1 | Start the production redeploy, the backend restarts shortly after. Host-access logins only. | `src/frontend/lib/client/api/system.ts:109-111` |
 | [`switchClaudeAccount`](#interface-switchClaudeAccount) | function | ×1 | ×1 | Have Pi use another subscription, on every host and in running threads too. | `src/frontend/lib/client/api/system.ts:28-30` |
-| [`transcribeDictation`](#interface-transcribeDictation) | function | ×1 | ×2 | Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. | `src/frontend/lib/client/api/system.ts:106-110` |
+| [`transcribeDictation`](#interface-transcribeDictation) | function | ×1 | ×2 | Transcribe a 16 kHz mono WAV recording with the backend host's voxtype; empty for silence. | `src/frontend/lib/client/api/system.ts:103-106` |
 | [`updateUserSettings`](#interface-updateUserSettings) | function | ×1 | ×2 | Change the named settings, `null` resets one to its default, and answer the stored ones. The request outlives the page. | `src/frontend/lib/client/api/system.ts:91-93` |
 | [`PreviewModels`](#interface-PreviewModels) | type | ×0 | ×0 |  | `src/frontend/lib/client/api/system.ts:53` |
 
@@ -83,7 +83,7 @@ export type UserSettingsData
 
 <a id="interface-HostChoice"></a>
 
-**`HostChoice`** · `src/frontend/lib/client/api/system.ts:119` · type · ×2 files · ×3 uses
+**`HostChoice`** · `src/frontend/lib/client/api/system.ts:115` · type · ×2 files · ×3 uses
 
 ```ts
 export type HostChoice
@@ -91,7 +91,7 @@ export type HostChoice
 
 <a id="interface-MachineStatus"></a>
 
-**`MachineStatus`** · `src/frontend/lib/client/api/system.ts:118` · type · ×2 files · ×4 uses
+**`MachineStatus`** · `src/frontend/lib/client/api/system.ts:114` · type · ×2 files · ×4 uses
 
 ```ts
 export type MachineStatus
@@ -99,7 +99,7 @@ export type MachineStatus
 
 <a id="interface-fetchHosts"></a>
 
-**`fetchHosts`** · `src/frontend/lib/client/api/system.ts:125-127` · function · ×2 files · ×2 uses
+**`fetchHosts`** · `src/frontend/lib/client/api/system.ts:121-123` · function · ×2 files · ×2 uses
 
 ```ts
 export async function fetchHosts(signal?: AbortSignal): Promise<HostChoice[]>
@@ -109,7 +109,7 @@ The hosts of the network, each asked now whether its gigachad answers.
 
 <a id="interface-hostKey"></a>
 
-**`hostKey`** · `src/frontend/lib/client/api/system.ts:122` · constant · ×2 files · ×5 uses
+**`hostKey`** · `src/frontend/lib/client/api/system.ts:118` · constant · ×2 files · ×5 uses
 
 ```ts
 export const hostKey
@@ -127,7 +127,7 @@ export type ClaudeAccounts
 
 <a id="interface-Machine"></a>
 
-**`Machine`** · `src/frontend/lib/client/api/system.ts:117` · type · ×1 files · ×12 uses
+**`Machine`** · `src/frontend/lib/client/api/system.ts:113` · type · ×1 files · ×12 uses
 
 ```ts
 export type Machine
@@ -182,20 +182,20 @@ The Claude accounts with an API key and an estimate of what is left of their cre
 
 <a id="interface-fetchMachineStatuses"></a>
 
-**`fetchMachineStatuses`** · `src/frontend/lib/client/api/system.ts:140-142` · function · ×1 files · ×1 uses
+**`fetchMachineStatuses`** · `src/frontend/lib/client/api/system.ts:136-138` · function · ×1 files · ×1 uses
 
 ```ts
-export async function fetchMachineStatuses(signal?: AbortSignal): Promise<MachineStatus[]>
+export async function fetchMachineStatuses(): Promise<MachineStatus[]>
 ```
 
 Asks every machine now; takes seconds when one does not answer.
 
 <a id="interface-fetchMachines"></a>
 
-**`fetchMachines`** · `src/frontend/lib/client/api/system.ts:130-132` · function · ×1 files · ×1 uses
+**`fetchMachines`** · `src/frontend/lib/client/api/system.ts:126-128` · function · ×1 files · ×1 uses
 
 ```ts
-export async function fetchMachines(signal?: AbortSignal): Promise<Machine[]>
+export async function fetchMachines(): Promise<Machine[]>
 ```
 
 The machines whose compute agents may use.
@@ -218,14 +218,14 @@ What this preview's model calls run on, as gateway ids; null outside a preview.
 export async function fetchProviderUsage(refresh = false): Promise<{ reports: ProviderUsageReport[] }>
 ```
 
-Subscription usage per Pi login; `refresh` asks the providers instead of answering a value up to 5 minutes old.
+Subscription usage per Pi login; `refresh` asks the providers instead of answering a value up to a minute old.
 
 <a id="interface-fetchUserSettings"></a>
 
 **`fetchUserSettings`** · `src/frontend/lib/client/api/system.ts:86-88` · function · ×1 files · ×1 uses
 
 ```ts
-export async function fetchUserSettings(signal?: AbortSignal): Promise<UserSettingsData>
+export async function fetchUserSettings(): Promise<UserSettingsData>
 ```
 
 The signed-in user's settings; unset ones are absent.
@@ -290,7 +290,7 @@ Store or replace the API key of `account`; its credit of `monthlyUsd` renews on 
 
 <a id="interface-saveMachines"></a>
 
-**`saveMachines`** · `src/frontend/lib/client/api/system.ts:135-137` · function · ×1 files · ×1 uses
+**`saveMachines`** · `src/frontend/lib/client/api/system.ts:131-133` · function · ×1 files · ×1 uses
 
 ```ts
 export async function saveMachines(machines: Machine[]): Promise<Machine[]>
@@ -300,7 +300,7 @@ Replace the whole list.
 
 <a id="interface-startRedeploy"></a>
 
-**`startRedeploy`** · `src/frontend/lib/client/api/system.ts:113-115` · function · ×1 files · ×1 uses
+**`startRedeploy`** · `src/frontend/lib/client/api/system.ts:109-111` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startRedeploy(): Promise<void>
@@ -320,7 +320,7 @@ Have Pi use another subscription, on every host and in running threads too.
 
 <a id="interface-transcribeDictation"></a>
 
-**`transcribeDictation`** · `src/frontend/lib/client/api/system.ts:106-110` · function · ×1 files · ×2 uses
+**`transcribeDictation`** · `src/frontend/lib/client/api/system.ts:103-106` · function · ×1 files · ×2 uses
 
 ```ts
 export async function transcribeDictation(wav: Blob): Promise<string>

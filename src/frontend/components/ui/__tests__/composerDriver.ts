@@ -12,24 +12,11 @@ function viewOf(editor: HTMLElement): EditorView {
   return view
 }
 
-/** Replaces the whole draft as one user edit, without the typing aids of `typeKeys`. */
+/** Replaces the whole draft as one user edit, without typing aids such as pairing. */
 export function typeInto(editor: HTMLElement, text: string, caret = text.length): void {
   const view = viewOf(editor)
   act(() => {
     view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: text }, selection: { anchor: caret }, userEvent: "input.type" })
-  })
-}
-
-/** Types `text` key by key at the selection, typing aids such as pairing included. */
-export function typeKeys(editor: HTMLElement, text: string): void {
-  const view = viewOf(editor)
-  act(() => {
-    for (const character of text) {
-      const { from, to } = view.state.selection.main
-      const insertPlainly = () => view.state.update({ changes: { from, to, insert: character }, selection: { anchor: from + 1 }, userEvent: "input.type" })
-      const isHandled = view.state.facet(EditorView.inputHandler).some((handler) => handler(view, from, to, character, insertPlainly))
-      if (!isHandled) view.dispatch(insertPlainly())
-    }
   })
 }
 

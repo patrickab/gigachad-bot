@@ -1,6 +1,6 @@
 // The mounted-file picker's failures: a listing or an attach that fails is told with its cause, and the next success clears it.
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { act, cleanup, renderHook } from "@testing-library/react"
+import { act, renderHook } from "@testing-library/react"
 import { useState } from "react"
 import type { ChatInputHandle } from "@/features/conversation/composer/ChatInput"
 
@@ -34,10 +34,7 @@ beforeEach(() => {
   listRootFiles.mockResolvedValue(LISTING)
   attachReference.mockResolvedValue({ name: "notes.md" })
 })
-afterEach(() => {
-  cleanup()
-  vi.resetAllMocks()
-})
+afterEach(() => { vi.resetAllMocks() })
 
 it("tells why the files could not be listed, in place of an empty picker, until a listing succeeds", async () => {
   listRootFiles.mockRejectedValueOnce(new Error("mount is gone"))

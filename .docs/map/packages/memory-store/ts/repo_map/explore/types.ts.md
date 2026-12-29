@@ -37,6 +37,7 @@ Facts:
 
 - [`packages/memory-store/ts/repo_map/explore/decoupling-pass.ts`](decoupling-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/explain-pass.ts`](explain-pass.ts.md)
+- [`packages/memory-store/ts/repo_map/explore/findings.ts`](findings.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/index.ts`](index.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/recorded-jobs.ts`](recorded-jobs.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/records.ts`](records.ts.md)
@@ -50,13 +51,13 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ExploringPass`](#interface-ExploringPass) | interface | ×6 | ×7 | One exploring pass. `planLines` and `outcomeLines` take what its own `plan` and `run` answered. | `packages/memory-store/ts/repo_map/explore/types.ts:149-160` |
+| [`RecordedPass`](#interface-RecordedPass) | interface | ×5 | ×9 | What a pass supplies to run its scouts as recorded jobs. A job's `paths` name its work: a workflow, folders, finding… | `packages/memory-store/ts/repo_map/explore/types.ts:44-54` |
 | [`ExplorationJob`](#interface-ExplorationJob) | type | ×4 | ×13 | What one scout works on. | `packages/memory-store/ts/repo_map/explore/types.ts:20-28` |
 | [`ExplorePassOptions`](#interface-ExplorePassOptions) | interface | ×4 | ×9 |  | `packages/memory-store/ts/repo_map/explore/types.ts:133-140` |
 | [`ExplorePlanOptions`](#interface-ExplorePlanOptions) | type | ×4 | ×4 | Planning starts no scout and writes nothing. | `packages/memory-store/ts/repo_map/explore/types.ts:143` |
-| [`RecordedPass`](#interface-RecordedPass) | interface | ×4 | ×8 | What a pass supplies to run its scouts as recorded jobs. A job's `paths` name its work: a workflow, folders, finding… | `packages/memory-store/ts/repo_map/explore/types.ts:44-54` |
 | [`RecordedOutcome`](#interface-RecordedOutcome) | interface | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/explore/types.ts:70-77` |
+| [`ReportVerdict`](#interface-ReportVerdict) | type | ×3 | ×4 |  | `packages/memory-store/ts/repo_map/explore/types.ts:68` |
 | [`AcceptedReport`](#interface-AcceptedReport) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/explore/types.ts:56-61` |
-| [`ReportVerdict`](#interface-ReportVerdict) | type | ×2 | ×3 |  | `packages/memory-store/ts/repo_map/explore/types.ts:68` |
 | [`DecouplingOutcome`](#interface-DecouplingOutcome) | interface | ×1 | ×3 | The lists hold folders. | `packages/memory-store/ts/repo_map/explore/types.ts:102-109` |
 | [`DecouplingPlan`](#interface-DecouplingPlan) | interface | ×1 | ×3 |  | `packages/memory-store/ts/repo_map/explore/types.ts:111-115` |
 | [`ExplainOutcome`](#interface-ExplainOutcome) | interface | ×1 | ×3 | The lists hold finding ids. | `packages/memory-store/ts/repo_map/explore/types.ts:118-126` |
@@ -79,6 +80,16 @@ export interface ExploringPass<Plan = unknown, Outcome = unknown>
 ```
 
 One exploring pass. `planLines` and `outcomeLines` take what its own `plan` and `run` answered.
+
+<a id="interface-RecordedPass"></a>
+
+**`RecordedPass`** · `packages/memory-store/ts/repo_map/explore/types.ts:44-54` · interface · ×5 files · ×9 uses
+
+```ts
+export interface RecordedPass
+```
+
+What a pass supplies to run its scouts as recorded jobs. A job's `paths` name its work: a workflow, folders, finding ids or the list label.
 
 <a id="interface-ExplorationJob"></a>
 
@@ -108,16 +119,6 @@ export type ExplorePlanOptions
 
 Planning starts no scout and writes nothing.
 
-<a id="interface-RecordedPass"></a>
-
-**`RecordedPass`** · `packages/memory-store/ts/repo_map/explore/types.ts:44-54` · interface · ×4 files · ×8 uses
-
-```ts
-export interface RecordedPass
-```
-
-What a pass supplies to run its scouts as recorded jobs. A job's `paths` name its work: a workflow, folders, finding ids or the list label.
-
 <a id="interface-RecordedOutcome"></a>
 
 **`RecordedOutcome`** · `packages/memory-store/ts/repo_map/explore/types.ts:70-77` · interface · ×3 files · ×5 uses
@@ -126,20 +127,20 @@ What a pass supplies to run its scouts as recorded jobs. A job's `paths` name it
 export interface RecordedOutcome
 ```
 
+<a id="interface-ReportVerdict"></a>
+
+**`ReportVerdict`** · `packages/memory-store/ts/repo_map/explore/types.ts:68` · type · ×3 files · ×4 uses
+
+```ts
+export type ReportVerdict
+```
+
 <a id="interface-AcceptedReport"></a>
 
 **`AcceptedReport`** · `packages/memory-store/ts/repo_map/explore/types.ts:56-61` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface AcceptedReport
-```
-
-<a id="interface-ReportVerdict"></a>
-
-**`ReportVerdict`** · `packages/memory-store/ts/repo_map/explore/types.ts:68` · type · ×2 files · ×3 uses
-
-```ts
-export type ReportVerdict
 ```
 
 <a id="interface-DecouplingOutcome"></a>

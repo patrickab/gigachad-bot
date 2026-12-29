@@ -43,18 +43,15 @@ Facts:
 - [`src/frontend/components/ui/DocumentLoadState.tsx`](../../../components/ui/DocumentLoadState.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
 - [`src/frontend/contexts/KeyScope.tsx`](../../../contexts/KeyScope.tsx.md)
-- [`src/frontend/contexts/ProjectContext.tsx`](../../../contexts/ProjectContext.tsx.md)
 - [`src/frontend/contexts/TabContext.tsx`](../../../contexts/TabContext.tsx.md)
 - [`src/frontend/features/editor/EditorShell.tsx`](../EditorShell.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](CanvasEditor.tsx.md)
 - [`src/frontend/hooks/useDebouncedSave.ts`](../../../hooks/useDebouncedSave.ts.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../../hooks/useEscapeLayer.ts.md)
 - [`src/frontend/hooks/useEventListener.ts`](../../../hooks/useEventListener.ts.md)
-- [`src/frontend/hooks/useModeLabel.ts`](../../../hooks/useModeLabel.ts.md)
 - [`src/frontend/hooks/useRootFileDocument.ts`](../../../hooks/useRootFileDocument.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](../../../lib/domain/canvasDocument.ts.md)
-- [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 - [`src/frontend/lib/perf/index.ts`](../../../lib/perf/index.ts.md)
 - [`src/frontend/lib/storage.ts`](../../../lib/storage.ts.md)
 - [`src/frontend/lib/utils.ts`](../../../lib/utils.ts.md)
@@ -67,12 +64,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileCanvasEditor`](#interface-FileCanvasEditor) | function | ×0 | ×0 |  | `src/frontend/features/editor/canvas/FileCanvasEditor.tsx:40-122` |
+| [`FileCanvasEditor`](#interface-FileCanvasEditor) | function | ×0 | ×0 |  | `src/frontend/features/editor/canvas/FileCanvasEditor.tsx:36-116` |
 
 <a id="interface-FileCanvasEditor"></a>
 
-**`FileCanvasEditor`** · `src/frontend/features/editor/canvas/FileCanvasEditor.tsx:40-122` · function · ×0 files · ×0 uses
+**`FileCanvasEditor`** · `src/frontend/features/editor/canvas/FileCanvasEditor.tsx:36-116` · function · ×0 files · ×0 uses
 
 ```tsx
-export function FileCanvasEditor({ path, slug, onClose, onModeLabel }: FileCanvasEditorProps)
+export function FileCanvasEditor({ path, slug, onClose }: FileCanvasEditorProps)
 ```

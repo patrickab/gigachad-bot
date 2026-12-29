@@ -2,31 +2,29 @@
 
 Types of the architecture diagram API: the LikeC4 workspace the frontend reads and the edit operations it may send
 
-Architecture diagrams are written in `.c4` source files, which stay the truth; the diagram editor only proposes changes to them. This file fixes both sides of that exchange: the parsed workspace (elements, views, source file tree) that comes back, and the operations that edit the model, a view or the saved positions.
+Architecture diagrams are written in `.c4` source files, which stay the truth; the diagram editor only proposes changes to them. This file gives the frontend's names to both sides of that exchange, taken from the diagram service's own types in `src/c4/wire.ts`.
 
 Consumes:
-- The generated API schema types the workspace envelope and its parse errors only; the backend passes the rest of the C4 service's model through untyped
+- The diagram service's wire types (`c4/wire`, types only) for the model's content and the edit operations
+- The generated API schema types for the workspace envelope; the backend passes the model on untyped apart from its parse errors
 
 Provides:
-- The closed set of edit operations the diagram editor can request from `/api/architecture`
-- The role of each source file (system, module, view or plain file) and the view a window opens for it
+- The edit operations the diagram editor can request from `/api/architecture`: all of the service's except `pruneDangling`, which the backend sends itself
+- The workspace as the frontend reads it: the backend's envelope with the service's model, `created` always present
 
 Invariants:
-- Elements, views, edges, tree entries and unreadable layouts are hand-written and must mirror the C4 service: no schema check catches a drift
-- A view edge's id is `source->target`, the key its layout is saved under; one edge may merge several relations
+- The shapes of the model and the operations are changed in src/c4/wire.ts, not here; no runtime check compares an answer with them
 
 Facts:
-- A parse error's `line` is zero-based, as LikeC4 reports it
-- A view whose saved layout file cannot be read is listed with the reason; it is laid out automatically and takes no positions
-- That list is optional, because an older C4 service's answer lacks it
-- In a `layout` operation a null entry is a reset: the node returns to LikeC4's placement, the connection becomes straight
-- Removing from a view keeps the elements in the model; of these operations only `delete` removes them
-- Only a view with `editable` (built from element includes and excludes alone) can take gestures; without `manual` LikeC4 lays it out afresh on every change
 - `created` holds one entry per operation: the id of an added element or file view, the path of the file a create operation wrote, null for any other
 
 ## Directory
 
 - [`src/frontend/lib/domain/`](../domain.md)
+
+## Imports
+
+- [`src/c4/wire.ts`](../../../c4/wire.ts.md)
 
 ## Imported by
 
@@ -45,17 +43,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureOperation`](#interface-ArchitectureOperation) | type | ×5 | ×7 |  | `src/frontend/lib/domain/architecture.ts:100-121` |
-| [`ArchitectureWorkspace`](#interface-ArchitectureWorkspace) | type | ×5 | ×13 | `created`: per operation, the element id or new file path it created. | `src/frontend/lib/domain/architecture.ts:95-98` |
-| [`ArchitectureView`](#interface-ArchitectureView) | interface | ×3 | ×5 |  | `src/frontend/lib/domain/architecture.ts:41-54` |
-| [`ArchitectureViewNode`](#interface-ArchitectureViewNode) | interface | ×3 | ×3 |  | `src/frontend/lib/domain/architecture.ts:17-28` |
-| [`ArchitectureElement`](#interface-ArchitectureElement) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/architecture.ts:6-15` |
-| [`ArchitectureTreeEntry`](#interface-ArchitectureTreeEntry) | interface | ×2 | ×4 | A listed source file. Its role follows from what it declares: a system one top-level element, a module one element… | `src/frontend/lib/domain/architecture.ts:79-85` |
-| [`NodePin`](#interface-NodePin) | interface | ×0 | ×0 |  | `src/frontend/lib/domain/architecture.ts:87-92` |
+| [`ArchitectureOperation`](#interface-ArchitectureOperation) | type | ×5 | ×7 |  | `src/frontend/lib/domain/architecture.ts:21` |
+| [`ArchitectureWorkspace`](#interface-ArchitectureWorkspace) | type | ×5 | ×13 | `created`: per operation, the element id or new file path it created. | `src/frontend/lib/domain/architecture.ts:16-19` |
+| [`ArchitectureView`](../../../c4/wire.ts.md#interface-ViewPayload) | re-export | ×3 | ×5 | from src/c4/wire.ts | `src/frontend/lib/domain/architecture.ts:9` |
+| [`ArchitectureViewNode`](../../../c4/wire.ts.md#interface-NodePayload) | re-export | ×3 | ×3 | from src/c4/wire.ts | `src/frontend/lib/domain/architecture.ts:7` |
+| [`ArchitectureElement`](../../../c4/wire.ts.md#interface-ElementPayload) | re-export | ×2 | ×3 | from src/c4/wire.ts | `src/frontend/lib/domain/architecture.ts:6` |
+| [`ArchitectureTreeEntry`](../../../c4/wire.ts.md#interface-TreeEntry) | re-export | ×2 | ×4 | from src/c4/wire.ts | `src/frontend/lib/domain/architecture.ts:8` |
 
 <a id="interface-ArchitectureOperation"></a>
 
-**`ArchitectureOperation`** · `src/frontend/lib/domain/architecture.ts:100-121` · type · ×5 files · ×7 uses
+**`ArchitectureOperation`** · `src/frontend/lib/domain/architecture.ts:21` · type · ×5 files · ×7 uses
 
 ```ts
 export type ArchitectureOperation
@@ -63,7 +60,7 @@ export type ArchitectureOperation
 
 <a id="interface-ArchitectureWorkspace"></a>
 
-**`ArchitectureWorkspace`** · `src/frontend/lib/domain/architecture.ts:95-98` · type · ×5 files · ×13 uses
+**`ArchitectureWorkspace`** · `src/frontend/lib/domain/architecture.ts:16-19` · type · ×5 files · ×13 uses
 
 ```ts
 export type ArchitectureWorkspace
@@ -73,43 +70,24 @@ export type ArchitectureWorkspace
 
 <a id="interface-ArchitectureView"></a>
 
-**`ArchitectureView`** · `src/frontend/lib/domain/architecture.ts:41-54` · interface · ×3 files · ×5 uses
+**`ArchitectureView`** · `src/frontend/lib/domain/architecture.ts:9` · re-export · ×3 files · ×5 uses
 
-```ts
-export interface ArchitectureView
-```
+Defined in [`src/c4/wire.ts`](../../../c4/wire.ts.md#interface-ViewPayload)
 
 <a id="interface-ArchitectureViewNode"></a>
 
-**`ArchitectureViewNode`** · `src/frontend/lib/domain/architecture.ts:17-28` · interface · ×3 files · ×3 uses
+**`ArchitectureViewNode`** · `src/frontend/lib/domain/architecture.ts:7` · re-export · ×3 files · ×3 uses
 
-```ts
-export interface ArchitectureViewNode
-```
+Defined in [`src/c4/wire.ts`](../../../c4/wire.ts.md#interface-NodePayload)
 
 <a id="interface-ArchitectureElement"></a>
 
-**`ArchitectureElement`** · `src/frontend/lib/domain/architecture.ts:6-15` · interface · ×2 files · ×3 uses
+**`ArchitectureElement`** · `src/frontend/lib/domain/architecture.ts:6` · re-export · ×2 files · ×3 uses
 
-```ts
-export interface ArchitectureElement
-```
+Defined in [`src/c4/wire.ts`](../../../c4/wire.ts.md#interface-ElementPayload)
 
 <a id="interface-ArchitectureTreeEntry"></a>
 
-**`ArchitectureTreeEntry`** · `src/frontend/lib/domain/architecture.ts:79-85` · interface · ×2 files · ×4 uses
+**`ArchitectureTreeEntry`** · `src/frontend/lib/domain/architecture.ts:8` · re-export · ×2 files · ×4 uses
 
-```ts
-export interface ArchitectureTreeEntry
-```
-
-A listed source file. Its role follows from what it declares: a system one top-level element, a module one element
-extending another file's, a view file only views.
-
-<a id="interface-NodePin"></a>
-
-**`NodePin`** · `src/frontend/lib/domain/architecture.ts:87-92` · interface · ×0 files · ×0 uses
-
-```ts
-export interface NodePin
-```
+Defined in [`src/c4/wire.ts`](../../../c4/wire.ts.md#interface-TreeEntry)

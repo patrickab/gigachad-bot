@@ -1,70 +1,40 @@
+// Tests of every edit made in the factory overview: what is sent, and what a refusal or a re-read leaves on screen.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { SAMPLE_BRAINSTORM as SAMPLE } from "@/lib/domain/__tests__/brainstormSample"
-import { type Brainstorm, type BrainstormGraphNode, type BrainstormRef } from "@/lib/domain/brainstorm"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { ApiError } from "@/lib/client"
+import type { Brainstorm } from "@/lib/domain/brainstorm"
 
-const api = vi.hoisted(() => {
-  class ApiError extends Error {
-    constructor(message: string, readonly status: number, readonly code?: string) { super(message) }
-  }
-  return { callFactory: vi.fn(), ApiError }
-})
+const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 
-vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/api", async () => ({
+  ...api,
+  ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
+}))
 vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
 
+import { brainstormOf, graphNode, idea, plan, question, REF, specification } from "./brainstormBuilders"
 import { BrainstormWithPage } from "./brainstormWithPage"
 
-const storedEntries = new Map<string, string>()
-vi.stubGlobal("localStorage", {
-  getItem: (key: string) => storedEntries.get(key) ?? null,
-  setItem: (key: string, value: string) => { storedEntries.set(key, value) },
-  removeItem: (key: string) => { storedEntries.delete(key) },
+const BRAINSTORM = brainstormOf({
+  idea: [idea("i1", { seq: 5, title: "Old", text: "first" })],
+  plan: [plan("p1", { seq: 6, approved: "no" })],
+  specification: [specification("s1", "p1", { seq: 8, title: "Spec", today: [], requirements: ["old"], constraints: [], from: ["p1"] })],
 })
-
-const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
-const [SAMPLE_IDEA] = SAMPLE.logs.idea.items
-const [SAMPLE_PLAN] = SAMPLE.logs.plan.items
-const [SAMPLE_SPECIFICATION] = SAMPLE.logs.specification.items
-const node = (kind: BrainstormGraphNode["kind"], id: string, title: string, from: string[] = []): BrainstormGraphNode =>
-  ({ ...SAMPLE.graph.nodes[0], kind, id, title, state: null, status: "decided", needsOwner: false, from, missing: [] })
-const BRAINSTORM: Brainstorm = {
-  ...SAMPLE, ...REF,
-  logs: {
-    ...SAMPLE.logs,
-    idea: { seq: 5, items: [{ ...SAMPLE_IDEA, id: "i1", seq: 5, title: "Old", text: "first", parked: "no", from: [] }] },
-    question: { seq: 0, items: [] },
-    decision: { seq: 0, items: [] },
-    plan: { seq: 6, items: [{ ...SAMPLE_PLAN, id: "p1", seq: 6, plan_name: "p1", approved: "no", architect: "no", factory_plans: [], from: [] }] },
-    specification: {
-      seq: 8,
-      items: [{ ...SAMPLE_SPECIFICATION, id: "s1", seq: 8, plan_name: "p1", title: "Spec", repo: "", today: [], requirements: ["old"], constraints: [], from: ["p1"] }],
-    },
-  },
-  graph: {
-    nodes: [node("idea", "i1", "Old"), node("plan", "p1", "p1"), node("specification", "s1", "Spec", ["p1"])],
-    roots: ["i1", "p1"],
-  },
-}
 const REFUSAL = "stale edit\n- title: Old\n+ title: Other"
 
 let refuseEdits = false
 
 beforeEach(() => {
   refuseEdits = false
-  storedEntries.clear()
   api.callFactory.mockImplementation(async (action: string, params: { op?: string }) => {
     if (action === "brainstorm.get") return BRAINSTORM
-    if (action === "brainstorm.call" && refuseEdits && params.op === "edit") throw new api.ApiError(REFUSAL, 409, "refused")
+    if (action === "brainstorm.call" && refuseEdits && params.op === "edit") throw new ApiError(REFUSAL, 409, "refused")
     if (action === "brainstorm.call") return {}
-    throw new api.ApiError("unknown", 404, "not_found")
+    throw new ApiError("unknown", 404, "not_found")
   })
 })
 
-afterEach(() => {
-  cleanup()
-  api.callFactory.mockReset()
-})
+afterEach(() => { api.callFactory.mockReset() })
 
 const sentCalls = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.call").map(([, params]) => params)
 const card = (title: string) => within(screen.getByRole("group", { name: title }))
@@ -141,7 +111,7 @@ async function typeUnderReread({ open, label, reread }: (typeof EDITORS)[number]
   fireEvent.change(screen.getByRole("textbox", { name: label }), { target: { value: "mine" } })
   api.callFactory.mockImplementation(async (action: string, params: { op?: string }) => {
     if (action === "brainstorm.get") return newer
-    if (refuseEdits && params.op === "edit") throw new api.ApiError(REFUSAL, 409, "refused")
+    if (refuseEdits && params.op === "edit") throw new ApiError(REFUSAL, 409, "refused")
     return {}
   })
   fireEvent.click(screen.getAllByRole("button", { name: reread.click })[0])
@@ -226,17 +196,17 @@ describe("FactoryBrainstorm edits", () => {
   })
 
   it("removes a deleted card on click, before the factory answers, and brings it back with the message when refused", async () => {
-    let refuse = (_cause: Error) => {}
+    const purge = Promise.withResolvers<never>()
     api.callFactory.mockImplementation((action: string) => action === "brainstorm.get"
       ? Promise.resolve(BRAINSTORM)
-      : new Promise((_resolve, reject) => { refuse = reject }))
+      : purge.promise)
     render(<BrainstormWithPage brainstormRef={REF} origin="session-1" />)
     await screen.findByText("Old")
 
     fireEvent.click(card("Old").getAllByRole("button", { name: "Delete" })[0])
     expect(screen.queryByRole("group", { name: "Old" })).toBeNull()
 
-    refuse(new Error("not allowed"))
+    purge.reject(new Error("not allowed"))
     await screen.findByRole("group", { name: "Old" })
     expect((await card("Old").findByRole("alert")).textContent).toBe("not allowed")
   })
@@ -295,11 +265,11 @@ describe("FactoryBrainstorm edits", () => {
     const brainstorm: Brainstorm = {
       ...BRAINSTORM,
       logs: { ...BRAINSTORM.logs, specification: { seq: 9, items: [specification, other] } },
-      graph: { ...BRAINSTORM.graph, nodes: [...BRAINSTORM.graph.nodes, node("specification", "s2", "Other spec", ["p1"])] },
+      graph: { ...BRAINSTORM.graph, nodes: [...BRAINSTORM.graph.nodes, graphNode("specification", "s2", ["p1"])] },
     }
     api.callFactory.mockImplementation(async (action: string) => {
       if (action === "brainstorm.get") return brainstorm
-      throw new api.ApiError(REFUSAL, 409, "refused")
+      throw new ApiError(REFUSAL, 409, "refused")
     })
     render(<BrainstormWithPage brainstormRef={REF} origin="session-1" />)
     await screen.findByText("Old")
@@ -369,16 +339,16 @@ describe("FactoryBrainstorm edits", () => {
   })
 
   describe("answering an open question", () => {
-    const QUESTION = { ...SAMPLE.logs.question.items[0], id: "q1", seq: 3, title: "Which?", text: "", from: ["i1"] }
+    const QUESTION = question("q1", ["i1"], { seq: 3, title: "Which?", text: "" })
     const withQuestion: Brainstorm = {
       ...BRAINSTORM,
       logs: { ...BRAINSTORM.logs, question: { seq: 3, items: [QUESTION] } },
-      graph: { ...BRAINSTORM.graph, nodes: [...BRAINSTORM.graph.nodes, node("question", "q1", "Which?", ["i1"])] },
+      graph: { ...BRAINSTORM.graph, nodes: [...BRAINSTORM.graph.nodes, graphNode("question", "q1", ["i1"])] },
     }
     const renderQuestion = async (refusal: string | null = null) => {
       api.callFactory.mockImplementation(async (action: string, params: { op?: string }) => {
         if (action === "brainstorm.get") return withQuestion
-        if (refusal !== null && params.op === "add") throw new api.ApiError(refusal, 409, "refused")
+        if (refusal !== null && params.op === "add") throw new ApiError(refusal, 409, "refused")
         return {}
       })
       render(<BrainstormWithPage brainstormRef={REF} origin="session-1" />)

@@ -1,7 +1,7 @@
 // A thread's widgets (`ThreadWidgets.tsx`): the transcript row, the panel tab and which versions open by themselves.
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import type { ReactNode } from "react"
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
+import { expect, it, vi } from "vitest"
 import type { LiveThreadState } from "@/lib/client"
 import type { UiPart } from "@/lib/domain/threads"
 
@@ -53,9 +53,6 @@ function renderThread(rows: UiPart[], isActive = true, cover: ReactNode = null) 
 }
 
 const frame = () => screen.queryByTitle("Costs") as HTMLIFrameElement | null
-
-beforeEach(() => vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} }))
-afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 it("opens a loaded widget only on a click, sandboxed, and closes it again", () => {
   const part = version("v1", EARLIER, "<p>12</p>")

@@ -2,23 +2,21 @@
 
 Shows factory events in a chat transcript as cards or as the agent's raw text, with a switch per tab and per card
 
-Factory events reach an agent as text and a person as a card. This file draws an event in either form, lets Alt+V flip a whole tab, and adds the actions of an event: jump to what a decision answers, and answer an orchestrator's question in place.
+Factory events reach an agent as text and a person as a card. This file draws an event in either form, lets Alt+V flip a whole tab, and lets the user answer an orchestrator's question in place.
 
 Consumes:
 - The checked factory card and the event's text
-- The transcript's context: how to open a file, how to scroll to a notice, and which notices it holds
+- The transcript's context: the tab's switch and how to open a file
 - The factory call `waves.message`, which delivers an answer to a wave's orchestrator
 - The shared factory reads, to read the shown wave lists again after an answer
 
 Provides:
 - The rendering of one factory event for notices and tool results
 - The per-tab switch between cards and agent text
-- A subscribable set of notice keys, so an event re-renders only when its own answered notice comes or goes
 - A sent answer updates the shown wave lists at once, without the rest after a factory notice
 
 Invariants:
 - The context value provided by the transcript must stay stable: every factory event of the tab reads it
-- The link to an answered notice is offered only while that notice is in the transcript
 
 State:
 - The tab's switch is kept in sessionStorage per tab id; without storage it holds for the page only
@@ -55,25 +53,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryEvent`](#interface-FactoryEvent) | function | ×2 | ×2 |  | `src/frontend/features/pi/factoryView.tsx:100-128` |
-| [`FactoryView`](#interface-FactoryView) | interface | ×1 | ×1 |  | `src/frontend/features/pi/factoryView.tsx:20-26` |
-| [`FactoryViewProvider`](#interface-FactoryViewProvider) | constant | ×1 | ×2 | Keep its value stable: every factory event of the tab reads it. | `src/frontend/features/pi/factoryView.tsx:56` |
-| [`createNoticeKeys`](#interface-createNoticeKeys) | function | ×1 | ×1 |  | `src/frontend/features/pi/factoryView.tsx:35-49` |
-| [`useIsAgentTextShown`](#interface-useIsAgentTextShown) | function | ×1 | ×1 | Whether the tab shows the agent's text. While `active`, Alt+V toggles it from anywhere but a terminal. | `src/frontend/features/pi/factoryView.tsx:78-90` |
+| [`FactoryEvent`](#interface-FactoryEvent) | function | ×2 | ×2 |  | `src/frontend/features/pi/factoryView.tsx:70-95` |
+| [`FactoryView`](#interface-FactoryView) | interface | ×1 | ×1 |  | `src/frontend/features/pi/factoryView.tsx:20-23` |
+| [`FactoryViewProvider`](#interface-FactoryViewProvider) | constant | ×1 | ×2 | Keep its value stable: every factory event of the tab reads it. | `src/frontend/features/pi/factoryView.tsx:28` |
+| [`useIsAgentTextShown`](#interface-useIsAgentTextShown) | function | ×1 | ×1 | Whether the tab shows the agent's text. While `active`, Alt+V toggles it from anywhere but a terminal. | `src/frontend/features/pi/factoryView.tsx:50-62` |
 | [`FACTORY_VIEW_STORAGE_KEY`](#interface-FACTORY_VIEW_STORAGE_KEY) | constant | ×0 | ×0 | Followed by the tab's id. | `src/frontend/features/pi/factoryView.tsx:18` |
-| [`NoticeKeys`](#interface-NoticeKeys) | interface | ×0 | ×0 | The keys of a transcript's notices. One lasting object, so that a new notice re-renders only the events it concerns. | `src/frontend/features/pi/factoryView.tsx:29-33` |
 
 <a id="interface-FactoryEvent"></a>
 
-**`FactoryEvent`** · `src/frontend/features/pi/factoryView.tsx:100-128` · function · ×2 files · ×2 uses
+**`FactoryEvent`** · `src/frontend/features/pi/factoryView.tsx:70-95` · function · ×2 files · ×2 uses
 
 ```tsx
-export function FactoryEvent({ card, text, noticeKey }: FactoryEventProps)
+export function FactoryEvent({ card, text }: FactoryEventProps)
 ```
 
 <a id="interface-FactoryView"></a>
 
-**`FactoryView`** · `src/frontend/features/pi/factoryView.tsx:20-26` · interface · ×1 files · ×1 uses
+**`FactoryView`** · `src/frontend/features/pi/factoryView.tsx:20-23` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface FactoryView
@@ -81,7 +77,7 @@ export interface FactoryView
 
 <a id="interface-FactoryViewProvider"></a>
 
-**`FactoryViewProvider`** · `src/frontend/features/pi/factoryView.tsx:56` · constant · ×1 files · ×2 uses
+**`FactoryViewProvider`** · `src/frontend/features/pi/factoryView.tsx:28` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const FactoryViewProvider
@@ -89,17 +85,9 @@ export const FactoryViewProvider
 
 Keep its value stable: every factory event of the tab reads it.
 
-<a id="interface-createNoticeKeys"></a>
-
-**`createNoticeKeys`** · `src/frontend/features/pi/factoryView.tsx:35-49` · function · ×1 files · ×1 uses
-
-```tsx
-export function createNoticeKeys(): NoticeKeys
-```
-
 <a id="interface-useIsAgentTextShown"></a>
 
-**`useIsAgentTextShown`** · `src/frontend/features/pi/factoryView.tsx:78-90` · function · ×1 files · ×1 uses
+**`useIsAgentTextShown`** · `src/frontend/features/pi/factoryView.tsx:50-62` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useIsAgentTextShown(tabId: string | null, active: boolean): boolean
@@ -116,13 +104,3 @@ export const FACTORY_VIEW_STORAGE_KEY
 ```
 
 Followed by the tab's id.
-
-<a id="interface-NoticeKeys"></a>
-
-**`NoticeKeys`** · `src/frontend/features/pi/factoryView.tsx:29-33` · interface · ×0 files · ×0 uses
-
-```tsx
-export interface NoticeKeys
-```
-
-The keys of a transcript's notices. One lasting object, so that a new notice re-renders only the events it concerns.

@@ -2,6 +2,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
+import { useUnchangedValue } from "@/components/diagram/useUnchangedItems"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { cn, describeError } from "@/lib/utils"
 import type { BrainstormSettledPlan } from "agent-factory/answers"
@@ -27,11 +28,11 @@ export function usePlanLoads(planIds: readonly string[], loadPlan: LoadPlan) {
     }
   }, [loadPlan])
 
-  const planIdsAsText = JSON.stringify(planIds)
+  const unchangedPlanIds = useUnchangedValue(planIds)
   useEffect(() => {
-    for (const planId of JSON.parse(planIdsAsText) as string[]) void load(planId)
+    for (const planId of unchangedPlanIds) void load(planId)
     return () => setFailures(NO_FAILURES)
-  }, [planIdsAsText, load])
+  }, [unchangedPlanIds, load])
 
   const retry = useCallback((planId: string) => {
     setFailures((known) => new Map([...known].filter(([id]) => id !== planId)))

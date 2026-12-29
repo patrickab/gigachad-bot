@@ -30,6 +30,7 @@ Facts:
 - [`src/frontend/features/plugins/HtmlPage.tsx`](HtmlPage.tsx.md)
 - [`src/frontend/features/plugins/hostApi.ts`](hostApi.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -39,11 +40,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PluginTab`](#interface-PluginTab) | function | ×0 | ×0 |  | `src/frontend/features/plugins/PluginTab.tsx:14-58` |
+| [`PluginTab`](#interface-PluginTab) | function | ×0 | ×0 |  | `src/frontend/features/plugins/PluginTab.tsx:15-59` |
 
 <a id="interface-PluginTab"></a>
 
-**`PluginTab`** · `src/frontend/features/plugins/PluginTab.tsx:14-58` · function · ×0 files · ×0 uses
+**`PluginTab`** · `src/frontend/features/plugins/PluginTab.tsx:15-59` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PluginTab({ slug, name, title }: { slug: string; name: string; title: string })

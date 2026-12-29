@@ -43,12 +43,6 @@ const watchedFolders = () => watchFiles.mock.calls.flatMap(([targets]) => target
 /** Another device edited one of the project's architecture files. */
 const remoteChange = () => act(() => feed.forEach((listener) => listener({ seq: 1, resource_kind: "document", resource_key: "graph/proj/backend/backend.c4", version: 2, operation: "write", device_id: "other-device" })))
 
-function deferred<T>() {
-  let resolve!: (value: T) => void
-  const promise = new Promise<T>((settle) => { resolve = settle })
-  return { promise, resolve }
-}
-
 const workspace: ArchitectureWorkspace = {
   created: [],
   folder: null,
@@ -252,7 +246,7 @@ describe("ArchitectureWindow", () => {
     const window = <ArchitectureWindow path="graph/proj/" maximized={false} hostScale={1} onEdgeStyleChange={() => {}} onNavigate={() => {}} />
     const { findAllByText, getAllByLabelText } = render(<UndoDeleteProvider>{window}{window}</UndoDeleteProvider>)
     await act(async () => {})
-    const first = deferred<ArchitectureWorkspace>()
+    const first = Promise.withResolvers<ArchitectureWorkspace>()
     api.applyArchitectureOperations.mockReturnValueOnce(first.promise).mockResolvedValueOnce(retitled("Second"))
     for (const index of [0, 1]) {
       act(() => { getAllByLabelText("New system")[index].click() })
@@ -273,8 +267,8 @@ describe("ArchitectureWindow", () => {
 
   it("never lets an earlier read replace a later write's answer", async () => {
     const { createSystem, queryByText } = await open()
-    const read = deferred<ArchitectureWorkspace>()
-    const write = deferred<ArchitectureWorkspace>()
+    const read = Promise.withResolvers<ArchitectureWorkspace>()
+    const write = Promise.withResolvers<ArchitectureWorkspace>()
     api.readArchitecture.mockReturnValueOnce(read.promise)
     api.applyArchitectureOperations.mockReturnValueOnce(write.promise)
 
@@ -293,7 +287,7 @@ describe("ArchitectureWindow", () => {
 
   it("rereads once after a write when another device changed the model meanwhile", async () => {
     const { createSystem, findByText, getByText } = await open()
-    const write = deferred<ArchitectureWorkspace>()
+    const write = Promise.withResolvers<ArchitectureWorkspace>()
     api.applyArchitectureOperations.mockReturnValueOnce(write.promise)
     api.readArchitecture.mockResolvedValue(retitled("Changed elsewhere"))
 
@@ -311,13 +305,13 @@ describe("ArchitectureWindow", () => {
 
   it("forgets another device's change when the write it overlapped fails", async () => {
     const { createSystem, findByRole } = await open()
-    let fail: (reason: Error) => void = () => {}
-    api.applyArchitectureOperations.mockReturnValueOnce(new Promise((_, reject) => { fail = reject }))
+    const write = Promise.withResolvers<ArchitectureWorkspace>()
+    api.applyArchitectureOperations.mockReturnValueOnce(write.promise)
     api.readArchitecture.mockResolvedValue(workspace)
     await createSystem("Frontend")
     remoteChange()
     await waitFor(() => expect(api.readArchitecture).toHaveBeenCalledTimes(2))
-    await act(async () => { fail(new Error("Refused")) })
+    await act(async () => { write.reject(new Error("Refused")) })
     await findByRole("alert")
 
     api.applyArchitectureOperations.mockResolvedValueOnce(retitled("Saved"))
@@ -340,7 +334,7 @@ describe("ArchitectureWindow", () => {
 
   it("shows another view's own cards while an edit's write is under way", async () => {
     const { button, getByTestId } = await open(withCards)
-    const write = deferred<ArchitectureWorkspace>()
+    const write = Promise.withResolvers<ArchitectureWorkspace>()
     api.applyArchitectureOperations.mockReturnValueOnce(write.promise)
     await act(async () => { button("name-nodes").click() })
 
@@ -354,7 +348,7 @@ describe("ArchitectureWindow", () => {
   it("keeps a node drawn while the write of an earlier one is under way, and creates each once", async () => {
     const { button, getByTestId } = await open()
     const nodes = () => getByTestId("architecture-surface").dataset.nodes
-    const creation = deferred<ArchitectureWorkspace>()
+    const creation = Promise.withResolvers<ArchitectureWorkspace>()
     api.applyArchitectureOperations.mockReturnValueOnce(creation.promise)
     act(() => { button("add-node").click() })
     await act(async () => { button("name-nodes").click() })

@@ -2,7 +2,7 @@
 
 A project's kanban board in a floating window, with cards in Backlog, Doing and Done.
 
-The app shell opens the board on demand, and the backend stores its cards. A move shows at once; when the backend refuses it, the card goes back and the reason shows on the board until a move started after the refusal succeeds. A deleted card is only hidden until the app-wide undo period ends.
+The app shell opens the board on demand, and the backend stores its cards. A project that cannot be loaded shows the reason with a retry in the board's window. A move shows at once; when the backend refuses it, the card goes back and the reason shows on the board until a move started after the refusal succeeds. A deleted card is only hidden until the app-wide undo period ends.
 
 ## Boundaries
 

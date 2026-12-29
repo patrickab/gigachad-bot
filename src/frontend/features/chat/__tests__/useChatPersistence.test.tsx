@@ -10,12 +10,7 @@ import { useChatPersistence } from "../useChatPersistence"
 vi.mock("@/lib/client", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client")>(), saveChat: vi.fn(async () => {}) }))
 
 it("moves the draft and comments of a new chat to its file when it is named", async () => {
-  const stored = new Map<string, string>([["gigachad:draft:tab:t1", "unsent"]])
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => { stored.set(key, value) },
-    removeItem: (key: string) => { stored.delete(key) },
-  })
+  localStorage.setItem("gigachad:draft:tab:t1", "unsent")
   stageChip(tabDraftKey("t1", null, null), { label: "cite this", text: "cite this" })
   const setHistoryFile = vi.fn()
   const { result } = renderHook(() => useChatPersistence({
@@ -27,8 +22,8 @@ it("moves the draft and comments of a new chat to its file when it is named", as
   await act(() => result.current.handleSaveSubmit("Frogs"))
 
   const key = tabDraftKey("t1", null, setHistoryFile.mock.calls[0][0] as string)
-  expect(stored.get(`gigachad:draft:${key}`)).toBe("unsent")
-  expect(stored.get(`gigachad:chips:${key}`)).toContain("cite this")
-  expect([...stored.keys()].filter((name) => name.includes("tab:t1"))).toEqual([])
-  vi.unstubAllGlobals()
+  expect(localStorage.getItem(`gigachad:draft:${key}`)).toBe("unsent")
+  expect(localStorage.getItem(`gigachad:chips:${key}`)).toContain("cite this")
+  const storedKeys = Array.from({ length: localStorage.length }, (_, index) => localStorage.key(index))
+  expect(storedKeys.filter((name) => name?.includes("tab:t1"))).toEqual([])
 })

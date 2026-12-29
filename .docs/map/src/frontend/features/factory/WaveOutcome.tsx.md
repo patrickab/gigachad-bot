@@ -35,7 +35,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SessionButton`](#interface-SessionButton) | function | ×1 | ×1 | Shows once its row, a `group`, is hovered or it has focus. | `src/frontend/features/factory/WaveOutcome.tsx:11-22` |
-| [`WaveOutcome`](#interface-WaveOutcome) | function | ×1 | ×1 | The wave's reviews, newest first, its failed gate runs and the merged commit range; nothing while there is none of them. | `src/frontend/features/factory/WaveOutcome.tsx:33-71` |
+| [`WaveOutcome`](#interface-WaveOutcome) | function | ×1 | ×1 | The wave's reviews, newest first, its failed gate runs and the merged commit range; nothing while there is none of them. | `src/frontend/features/factory/WaveOutcome.tsx:33-66` |
 
 <a id="interface-SessionButton"></a>
 
@@ -49,7 +49,7 @@ Shows once its row, a `group`, is hovered or it has focus.
 
 <a id="interface-WaveOutcome"></a>
 
-**`WaveOutcome`** · `src/frontend/features/factory/WaveOutcome.tsx:33-71` · function · ×1 files · ×1 uses
+**`WaveOutcome`** · `src/frontend/features/factory/WaveOutcome.tsx:33-66` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WaveOutcome({ wave, onOpenSession }: { wave: Pick<FactoryWave, "reviews" | "gates" | "merge">; onOpenSession: (sessionId: string) => void })

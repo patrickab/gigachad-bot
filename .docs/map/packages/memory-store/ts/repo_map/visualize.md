@@ -8,7 +8,7 @@ Both forms load the same page, stylesheet and browser code, which is bundled on 
 
 ## Boundaries
 
-- Browser code takes only types and pure helpers from here, so nothing of Node or Bun reaches the bundle
+- Browser code imports only types and pure helpers, so nothing of Node or Bun reaches the bundle; from outside this directory it takes values only from `../paths.ts` and `../notes/render.ts`
 - The page loads nothing from a remote origin and uses only classic scripts, so the copy works from `file://`
 - The server has no authentication: it checks the Host header and binds to loopback by default
 
@@ -30,7 +30,7 @@ Both forms load the same page, stylesheet and browser code, which is bundled on 
 | --------------------------------------------- | --- |
 | [`client/`](visualize/client.md)              | Browser code of the map explorer, the web page for browsing a repository's map as a picture, a file tree and pages. |
 | [`assets.ts`](visualize/assets.ts.md)         | Loads the map viewer's page, bundled browser script, stylesheet, fonts and vendored libraries into memory. |
-| [`client-lib.ts`](visualize/client-lib.ts.md) | Shared pure helpers of the map viewer: URL fragments, state colours, escaping, start page summaries and entries. |
+| [`client-lib.ts`](visualize/client-lib.ts.md) | Shared pure helpers of the map viewer: node ids, URL fragments, state colours, escaping and start page entries. |
 | [`client.ts`](visualize/client.ts.md)         | Starts the map viewer in the browser: mounts its panels and runs the start page, top bar status and messages. |
 | [`export.ts`](visualize/export.ts.md)         | Writes a static copy of the map viewer to a directory, so a map can be opened from disk without a server. |
 | [`graph.ts`](visualize/graph.ts.md)           | Builds the map viewer's data: a repository's graph and summary, each file's or directory's page, and the search index. |
@@ -58,10 +58,10 @@ Both forms load the same page, stylesheet and browser code, which is bundled on 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`exportViewer`](visualize/export.ts.md#interface-exportViewer) | function | ×1 | ×1 | An unknown repository or a failing read rejects before anything is written. | `packages/memory-store/ts/repo_map/visualize/export.ts:57-65` |
-| [`findAvailableRepository`](visualize/graph.ts.md#interface-findAvailableRepository) | function | ×1 | ×1 | Throws RepositoryNotFoundError when no repository has the name or it is not available. | `packages/memory-store/ts/repo_map/visualize/graph.ts:172-180` |
-| [`isValidAllowedHost`](visualize/server.ts.md#interface-isValidAllowedHost) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/server.ts:225-227` |
+| [`findAvailableRepository`](visualize/graph.ts.md#interface-findAvailableRepository) | function | ×1 | ×1 | Throws RepositoryNotFoundError when no repository has the name or it is not available. | `packages/memory-store/ts/repo_map/visualize/graph.ts:144-152` |
+| [`isValidAllowedHost`](visualize/server.ts.md#interface-isValidAllowedHost) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/server.ts:222-224` |
 | [`loadViewerAssets`](visualize/assets.ts.md#interface-loadViewerAssets) | function | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/assets.ts:52-67` |
-| [`startViewer`](visualize/server.ts.md#interface-startViewer) | function | ×1 | ×1 | Serves until `stop()`; rejects for an invalid host or allowed host, an address that cannot be bound or no free port. | `packages/memory-store/ts/repo_map/visualize/server.ts:256-283` |
+| [`startViewer`](visualize/server.ts.md#interface-startViewer) | function | ×1 | ×1 | Serves until `stop()`; rejects for an invalid host or allowed host, an address that cannot be bound or no free port. | `packages/memory-store/ts/repo_map/visualize/server.ts:253-280` |
 
 **`exportViewer`** · `packages/memory-store/ts/repo_map/visualize/export.ts:57-65` · function · ×1 files · ×1 uses
 
@@ -71,7 +71,7 @@ export async function exportViewer(viewerExport: ViewerExport): Promise<void>
 
 An unknown repository or a failing read rejects before anything is written.
 
-**`findAvailableRepository`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:172-180` · function · ×1 files · ×1 uses
+**`findAvailableRepository`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:144-152` · function · ×1 files · ×1 uses
 
 ```ts
 export function findAvailableRepository(repositories: readonly KnownRepository[], name: string): KnownRepository
@@ -79,7 +79,7 @@ export function findAvailableRepository(repositories: readonly KnownRepository[]
 
 Throws RepositoryNotFoundError when no repository has the name or it is not available.
 
-**`isValidAllowedHost`** · `packages/memory-store/ts/repo_map/visualize/server.ts:225-227` · function · ×1 files · ×1 uses
+**`isValidAllowedHost`** · `packages/memory-store/ts/repo_map/visualize/server.ts:222-224` · function · ×1 files · ×1 uses
 
 ```ts
 export function isValidAllowedHost(entry: string): boolean
@@ -91,7 +91,7 @@ export function isValidAllowedHost(entry: string): boolean
 export async function loadViewerAssets(): Promise<ViewerAssets>
 ```
 
-**`startViewer`** · `packages/memory-store/ts/repo_map/visualize/server.ts:256-283` · function · ×1 files · ×1 uses
+**`startViewer`** · `packages/memory-store/ts/repo_map/visualize/server.ts:253-280` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startViewer(options: ViewerOptions): Promise<Viewer>

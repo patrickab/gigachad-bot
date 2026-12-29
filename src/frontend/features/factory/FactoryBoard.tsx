@@ -18,7 +18,7 @@ import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { useNowMs } from "@/hooks/useNowMs"
 import { ApiError, callFactory } from "@/lib/client"
-import { TASK_STATE_LABELS, type FactoryConfig, type FactoryTask, type FactoryTaskRemoval, type FactoryWaveRow } from "@/lib/domain/factory"
+import { formatAge, TASK_STATE_LABELS, type FactoryConfig, type FactoryTask, type FactoryTaskRemoval, type FactoryWaveRow } from "@/lib/domain/factory"
 import { baseName } from "@/lib/paths"
 import { cn, errorMessage } from "@/lib/utils"
 import { FactorySetupDialog } from "./panel/setup/FactorySetupDialog"
@@ -108,16 +108,6 @@ function ColumnGap({ gap, onDrag, onChange }: { gap: number; onDrag: (gap: numbe
 
 function newestFirst(left: FactoryTask, right: FactoryTask): number {
   return right.createdAt.localeCompare(left.createdAt)
-}
-
-/** `5min`, `3h`, `2d` or `4w`, in the largest unit that fits. */
-export function formatAge(createdAt: string, now = Date.now()): string {
-  const minutes = Math.max(0, Math.floor((now - Date.parse(createdAt)) / 60_000))
-  if (minutes < 60) return `${minutes}min`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h`
-  const days = Math.floor(hours / 24)
-  return days < 7 ? `${days}d` : `${Math.floor(days / 7)}w`
 }
 
 function parseArchivedIds(raw: unknown): string[] {

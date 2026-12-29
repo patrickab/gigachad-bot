@@ -11,13 +11,14 @@ Consumes:
 Provides:
 - Proof that a role sees and can run only the tools it names; a withheld tool is refused without running
 - Proof that a tool learns the calling session and role
+- Proof that a wake through the server becomes injected context, not a user item, on a harness with `injectContext`
 
 State:
 - One tool server for the suite, with every received call recorded in memory
 
 Facts:
 - Without both scenarios no test is registered at all, so the suite is missing from the output instead of shown as passed
-- A wake from a tool becomes injected context where the harness supports it, else a steered user message
+- A wake on a harness without `injectContext` is not checked
 - Tool-call names are never asserted: they differ per harness
 - This is the one suite that loads the MCP SDK
 
@@ -37,11 +38,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerToolServerSuite`](#interface-registerToolServerSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/toolServer.ts:41-152` |
+| [`registerToolServerSuite`](#interface-registerToolServerSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/toolServer.ts:41-143` |
 
 <a id="interface-registerToolServerSuite"></a>
 
-**`registerToolServerSuite`** · `packages/harness-bridge/src/conformance/toolServer.ts:41-152` · function · ×1 files · ×1 uses
+**`registerToolServerSuite`** · `packages/harness-bridge/src/conformance/toolServer.ts:41-143` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerToolServerSuite(subject: ConformanceSubject): void

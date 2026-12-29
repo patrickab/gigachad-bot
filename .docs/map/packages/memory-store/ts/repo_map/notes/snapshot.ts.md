@@ -35,6 +35,7 @@ Facts:
 - [`packages/memory-store/ts/repo_map/notes/types.ts`](types.ts.md)
 - [`packages/memory-store/ts/repo_map/pages/overviews.ts`](../pages/overviews.ts.md)
 - [`packages/memory-store/ts/repo_map/pages/page.ts`](../pages/page.ts.md)
+- [`packages/memory-store/ts/repo_map/paths.ts`](../paths.ts.md)
 - [`packages/memory-store/ts/repo_map/store.ts`](../store.ts.md)
 - [`packages/memory-store/ts/repo_map/types.ts`](../types.ts.md)
 
@@ -45,6 +46,7 @@ Facts:
 - [`packages/memory-store/ts/repo_map/explore/coupling.ts`](../explore/coupling.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/decoupling-pass.ts`](../explore/decoupling-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
+- [`packages/memory-store/ts/repo_map/module-map/test-support.ts`](../module-map/test-support.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/kept-snapshot.ts`](kept-snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/render/render.ts`](../render/render.ts.md)
 - [`packages/memory-store/ts/repo_map/views/views.ts`](../views/views.ts.md)
@@ -53,13 +55,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readRepository`](#interface-readRepository) | function | ×9 | ×12 | The whole map of the working tree or of `options.commit`. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:20-30` |
-| [`readDirectories`](#interface-readDirectories) | function | ×6 | ×10 | The directories of `readRepository` and every file's header comment; reads no note and analyses no source. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:33-42` |
-| [`DirectoriesRead`](#interface-DirectoriesRead) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/snapshot.ts:12-17` |
+| [`readRepository`](#interface-readRepository) | function | ×9 | ×10 | The whole map of the working tree or of `options.commit`. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:19-29` |
+| [`readDirectories`](#interface-readDirectories) | function | ×7 | ×11 | The directories of `readRepository` and every file's header comment; reads no note and analyses no source. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:32-41` |
+| [`DirectoriesRead`](#interface-DirectoriesRead) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/snapshot.ts:11-16` |
 
 <a id="interface-readRepository"></a>
 
-**`readRepository`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:20-30` · function · ×9 files · ×12 uses
+**`readRepository`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:19-29` · function · ×9 files · ×10 uses
 
 ```ts
 export async function readRepository(repositoryDir: string, options: NotesReadOptions = {}): Promise<RepositorySnapshot>
@@ -69,7 +71,7 @@ The whole map of the working tree or of `options.commit`.
 
 <a id="interface-readDirectories"></a>
 
-**`readDirectories`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:33-42` · function · ×6 files · ×10 uses
+**`readDirectories`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:32-41` · function · ×7 files · ×11 uses
 
 ```ts
 export async function readDirectories(repositoryDir: string, options: NotesReadOptions = {}): Promise<DirectoriesRead>
@@ -79,7 +81,7 @@ The directories of `readRepository` and every file's header comment; reads no no
 
 <a id="interface-DirectoriesRead"></a>
 
-**`DirectoriesRead`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:12-17` · interface · ×1 files · ×0 uses
+**`DirectoriesRead`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:11-16` · interface · ×1 files · ×0 uses
 
 ```ts
 export interface DirectoriesRead

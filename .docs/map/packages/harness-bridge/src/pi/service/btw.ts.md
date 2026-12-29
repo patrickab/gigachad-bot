@@ -38,6 +38,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/structuredOutput.ts`](../structuredOutput.ts.md)
 - [`packages/harness-bridge/src/pi/transcriptItems.ts`](../transcriptItems.ts.md)
 - [`packages/harness-bridge/src/pi/wire/operations.ts`](../wire/operations.ts.md)
+- [`packages/harness-bridge/src/values.ts`](../../values.ts.md)
 
 ## Imported by
 
@@ -47,8 +48,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/btw.ts:31` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/btw.ts:32` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/btw.ts:31` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/btw.ts:32` · unknown · ×1 files · ×1 uses

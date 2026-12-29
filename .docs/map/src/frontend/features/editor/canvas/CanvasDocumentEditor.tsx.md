@@ -2,7 +2,7 @@
 
 Full-screen editor for a canvas stored in the database, synced live with other clients.
 
-It places the collaboration-bound canvas editor over the whole tab and adds what only a full-screen document has: its mode label, closing with Escape and its own load failure message.
+It places the collaboration-bound canvas editor over the whole tab and adds what only a full-screen document has: closing with Escape and its own load failure message.
 
 Consumes:
 - The collaboration-bound editor of `CanvasEditor.tsx`, which owns loading, saving, retrying and the notice for edits that are not stored
@@ -16,13 +16,10 @@ Provides:
 
 ## Imports
 
-- [`src/frontend/contexts/ProjectContext.tsx`](../../../contexts/ProjectContext.tsx.md)
 - [`src/frontend/features/editor/TextDocumentEditor.tsx`](../TextDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](CanvasEditor.tsx.md)
 - [`src/frontend/hooks/useEscapeLayer.ts`](../../../hooks/useEscapeLayer.ts.md)
-- [`src/frontend/hooks/useModeLabel.ts`](../../../hooks/useModeLabel.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
-- [`src/frontend/lib/paths.ts`](../../../lib/paths.ts.md)
 
 ## Imported by
 
@@ -32,12 +29,12 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasDocumentEditor`](#interface-CanvasDocumentEditor) | function | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx:12-29` |
+| [`CanvasDocumentEditor`](#interface-CanvasDocumentEditor) | function | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx:9-22` |
 
 <a id="interface-CanvasDocumentEditor"></a>
 
-**`CanvasDocumentEditor`** · `src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx:12-29` · function · ×0 files · ×0 uses
+**`CanvasDocumentEditor`** · `src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx:9-22` · function · ×0 files · ×0 uses
 
 ```tsx
-export function CanvasDocumentEditor({ path, slug, onClose, onModeLabel }: DocumentEditorProps)
+export function CanvasDocumentEditor({ path, slug, onClose }: DocumentEditorProps)
 ```

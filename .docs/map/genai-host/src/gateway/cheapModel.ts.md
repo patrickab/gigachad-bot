@@ -30,6 +30,7 @@ Facts:
 ## Imports
 
 - [`genai-host/src/answer-schemas.ts`](../answer-schemas.ts.md)
+- [`genai-host/src/auth.ts`](../auth.ts.md)
 - [`genai-host/src/gateway/completionBridge.ts`](completionBridge.ts.md)
 - [`genai-host/src/gateway/previewModel.ts`](previewModel.ts.md)
 - [`genai-host/src/json.ts`](../json.ts.md)
@@ -43,13 +44,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`askCheapModel`](#interface-askCheapModel) | function | ×1 | ×1 |  | `genai-host/src/gateway/cheapModel.ts:23-28` |
-| [`handleCheapAnswer`](#interface-handleCheapAnswer) | function | ×1 | ×1 | `POST /cheap/answers {request, contract}` -> `CheapAnswer`; `undefined` for any other path. | `genai-host/src/gateway/cheapModel.ts:31-53` |
-| [`cheapModel`](#interface-cheapModel) | function | ×0 | ×0 |  | `genai-host/src/gateway/cheapModel.ts:15-21` |
+| [`askCheapModel`](#interface-askCheapModel) | function | ×1 | ×1 |  | `genai-host/src/gateway/cheapModel.ts:24-29` |
+| [`handleCheapAnswer`](#interface-handleCheapAnswer) | function | ×1 | ×1 | `POST /cheap/answers {request, contract}` -> `CheapAnswer`; `undefined` for any other path. | `genai-host/src/gateway/cheapModel.ts:32-54` |
+| [`cheapModel`](#interface-cheapModel) | function | ×0 | ×0 |  | `genai-host/src/gateway/cheapModel.ts:16-22` |
 
 <a id="interface-askCheapModel"></a>
 
-**`askCheapModel`** · `genai-host/src/gateway/cheapModel.ts:23-28` · function · ×1 files · ×1 uses
+**`askCheapModel`** · `genai-host/src/gateway/cheapModel.ts:24-29` · function · ×1 files · ×1 uses
 
 ```ts
 export async function askCheapModel(request: string): Promise<string>
@@ -57,7 +58,7 @@ export async function askCheapModel(request: string): Promise<string>
 
 <a id="interface-handleCheapAnswer"></a>
 
-**`handleCheapAnswer`** · `genai-host/src/gateway/cheapModel.ts:31-53` · function · ×1 files · ×1 uses
+**`handleCheapAnswer`** · `genai-host/src/gateway/cheapModel.ts:32-54` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handleCheapAnswer(
@@ -71,7 +72,7 @@ export async function handleCheapAnswer(
 
 <a id="interface-cheapModel"></a>
 
-**`cheapModel`** · `genai-host/src/gateway/cheapModel.ts:15-21` · function · ×0 files · ×0 uses
+**`cheapModel`** · `genai-host/src/gateway/cheapModel.ts:16-22` · function · ×0 files · ×0 uses
 
 ```ts
 export async function cheapModel(root = REPOSITORY): Promise<string>

@@ -26,7 +26,7 @@ Token usage of the user's other hosts: each host copies the others' records, so 
 | [`UsageFile`](#interface-UsageFile) | class | ×0 | ×0 | One session file's records, as rows of `usage_report.RECORD_COLUMNS`; none for a file that is gone. | `src/lib/machine_sync/usage_sync.py:30-34` |
 | [`changes_after`](#interface-changes_after) | function | ×0 | ×0 | The next batch of this host's own files for a host whose copy reaches change *after* of *feed*. | `src/lib/machine_sync/usage_sync.py:50-75` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/machine_sync/usage_sync.py:23` |
-| [`pull_forever`](#interface-pull_forever) | function | ×0 | ×0 | Follow the other hosts' usage. Only reads from them, so the development backend may too. | `src/lib/machine_sync/usage_sync.py:135-140` |
+| [`pull_forever`](#interface-pull_forever) | function | ×0 | ×0 | Follow the other hosts' usage. Only reads from them, so the development backend may too. | `src/lib/machine_sync/usage_sync.py:131-136` |
 | [`store_changes`](#interface-store_changes) | function | ×0 | ×0 | Store a batch asked for at *position*; False when another worker moved the copy on meanwhile. | `src/lib/machine_sync/usage_sync.py:85-100` |
 
 <a id="interface-PULL_SECONDS"></a>
@@ -79,7 +79,7 @@ log
 
 <a id="interface-pull_forever"></a>
 
-**`pull_forever`** · `src/lib/machine_sync/usage_sync.py:135-140` · function · ×0 files · ×0 uses
+**`pull_forever`** · `src/lib/machine_sync/usage_sync.py:131-136` · function · ×0 files · ×0 uses
 
 ```python
 async def pull_forever(pool: ConnectionPool) -> None

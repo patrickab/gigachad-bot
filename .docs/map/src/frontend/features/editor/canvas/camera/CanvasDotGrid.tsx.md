@@ -19,6 +19,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/features/editor/canvas/camera/liveCamera.ts`](liveCamera.ts.md)
+- [`src/frontend/hooks/useStore.ts`](../../../../hooks/useStore.ts.md)
 
 ## Imported by
 
@@ -28,11 +29,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasDotGrid`](#interface-CanvasDotGrid) | function | ×1 | ×1 | Faint at rest, stronger while the canvas moves or is `active`, i.e. drawn on. | `src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx:12-38` |
+| [`CanvasDotGrid`](#interface-CanvasDotGrid) | function | ×1 | ×1 | Faint at rest, stronger while the canvas moves or is `active`, i.e. drawn on. | `src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx:13-39` |
 
 <a id="interface-CanvasDotGrid"></a>
 
-**`CanvasDotGrid`** · `src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx:12-38` · function · ×1 files · ×1 uses
+**`CanvasDotGrid`** · `src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx:13-39` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasDotGrid({ camera, active }: { camera: LiveCamera; active: boolean })

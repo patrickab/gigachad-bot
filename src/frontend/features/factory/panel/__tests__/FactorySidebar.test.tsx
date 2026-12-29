@@ -1,19 +1,18 @@
+// Tests of the factory overview's cards, the documents opened from them, and when the overview reads.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import type { BrainstormRecordName, GraphStatus } from "agent-factory/answers"
-import { SAMPLE_BRAINSTORM as SAMPLE } from "@/lib/domain/__tests__/brainstormSample"
-import { type Brainstorm, type BrainstormGraphNode, type BrainstormItem, type BrainstormRef } from "@/lib/domain/brainstorm"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { stubFakeSocket } from "@/__tests__/fakeSocket"
+import { ApiError } from "@/lib/client"
+import type { Brainstorm } from "@/lib/domain/brainstorm"
 
-const api = vi.hoisted(() => {
-  class ApiError extends Error {
-    constructor(message: string, readonly status: number, readonly code?: string) { super(message) }
-  }
-  return { callFactory: vi.fn(), loadFileViewerText: vi.fn(), writeRootFile: vi.fn(), listDecided: vi.fn(async () => []), listOpenAsks: vi.fn(async () => []), updateUserSettings: vi.fn(async () => ({})), ApiError }
-})
+const api = vi.hoisted(() => ({ callFactory: vi.fn(), loadFileViewerText: vi.fn(), writeRootFile: vi.fn(), listDecided: vi.fn(async () => []), listOpenAsks: vi.fn(async () => []), updateUserSettings: vi.fn(async () => ({})) }))
 
 const notices = vi.hoisted(() => ({ listeners: new Set<() => unknown>() }))
 
-vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/api", async () => ({
+  ...api,
+  ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
+}))
 vi.mock("@/lib/client/streams/factoryChanges", () => ({
   observeFactoryChanges: (listener: () => unknown) => {
     notices.listeners.add(listener)
@@ -23,87 +22,52 @@ vi.mock("@/lib/client/streams/factoryChanges", () => ({
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
 import { CAPTURED_RELEASE_STATUS } from "@/lib/domain/__tests__/releaseStatusCaptured"
-import { CAPTURED_TASKS_LIST } from "@/lib/domain/__tests__/tasksListCaptured"
+import { taskRow } from "@/lib/domain/__tests__/taskRowSample"
 import { AgentWindowContext } from "../agentWindow"
 import { FactorySidebar } from "../FactorySidebar"
+import { brainstormOf, decision, graphNode, idea, plan, question, REF, specification } from "./brainstormBuilders"
 import { BrainstormWithPage } from "./brainstormWithPage"
-
-const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
-
-const sampleItem = <R extends BrainstormRecordName>(record: R): BrainstormItem<R> => SAMPLE.logs[record].items[0]
-const idea = (id: string, title: string, parked: "yes" | "no" = "no") =>
-  ({ ...sampleItem("idea"), id, title, text: `${title}, in detail`, priority: 0, parked, from: [] })
-const question = (id: string, title: string, text: string, from: string[]) => ({ ...sampleItem("question"), id, title, text, from })
-const decision = (id: string, title: string, from: string[]) => ({ ...sampleItem("decision"), id, title, text: "Because", from })
-const plan = (id: string, name: string, approved: "yes" | "no", factoryPlans: string[]) => ({
-  ...sampleItem("plan"), id, plan_name: name, approved, architect: "no" as const, factory_plans: factoryPlans, priority: 0, from: [],
-})
-const specification = (id: string, planName: string, title: string, repo: string, from: string[]) => ({
-  ...sampleItem("specification"), id, plan_name: planName, title, repo, today: [], requirements: ["Must"], constraints: [], priority: 0, from,
-})
-const graphNode = (kind: BrainstormGraphNode["kind"], id: string, title: string, status: GraphStatus, from: string[] = [], extra: Partial<BrainstormGraphNode> = {}): BrainstormGraphNode =>
-  ({ ...SAMPLE.graph.nodes[0], kind, id, title, state: null, cost: 0, tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 }, status, needsOwner: false, from, ...extra })
 
 /**
  * - Map idea: an open question (Needs you), one of two ideas the landed plan lean-3 comes from
  * - Root idea: landed; its question answered by a decision, and an owner decision, both in lean-3's chain
  * - overview: not approved (Needs you); building-plan: started, one reviewing wave and a dangling link
  */
-const BRAINSTORM: Brainstorm = {
-  ...SAMPLE, ...REF,
-  work: { nodes: [] },
-  logs: {
-    idea: { seq: 1, items: [idea("iA", "Map idea"), idea("iB", "Root idea"), idea("iP", "Parked idea", "yes")] },
-    question: {
-      seq: 1,
-      items: [
-        question("qA", "Where does it go?", "Filed at the lowest common directory", ["iA"]),
-        question("qB", "Which store?", "", ["iB"]),
-      ],
-    },
-    decision: { seq: 1, items: [decision("dB", "One store", ["qB"]), decision("dD", "Use typed fields", ["iB"])] },
-    plan: {
-      seq: 1,
-      items: [
-        plan("pL", "lean-3", "yes", ["repo/lean-3"]), plan("pN", "overview", "no", []), plan("pB", "building-plan", "yes", ["repo/building-plan"]),
-      ],
-    },
-    specification: {
-      seq: 1,
-      items: [
-        specification("sL1", "lean-3", "Typed store", "", ["dB", "dD"]),
-        specification("sL2", "lean-3", "Map pages", "", ["iA"]),
-        specification("sN", "overview", "feat(pi): flat overview", "/git/gigachad-bot", []),
-        specification("sB", "building-plan", "Build it", "", ["missing-id"]),
-      ],
-    },
-    point: { seq: 0, items: [] }, feedback: { seq: 0, items: [] },
-  },
-  graph: {
-    nodes: [
-      graphNode("idea", "iA", "Map idea", "open"),
-      graphNode("idea", "iB", "Root idea", "landed", [], { cost: 5, tokens: { input: 1200, output: 34, cacheRead: 0, cacheWrite: 0 } }),
-      graphNode("idea", "iP", "Parked idea", "parked"),
-      graphNode("question", "qA", "Where does it go?", "open", ["iA"]),
-      graphNode("question", "qB", "Which store?", "answered", ["iB"]),
-      graphNode("decision", "dB", "One store", "landed", ["qB"]),
-      graphNode("decision", "dD", "Use typed fields", "landed", ["iB"]),
-      graphNode("specification", "sL1", "Typed store", "landed", ["dB", "dD"]),
-      graphNode("specification", "sL2", "Map pages", "landed", ["iA"]),
-      graphNode("specification", "sN", "feat(pi): flat overview", "planned"),
-      graphNode("specification", "sB", "Build it", "building", ["missing-id"], { missing: ["missing-id"] }),
-      graphNode("plan", "pL", "lean-3", "landed", [], { cost: 70.67, tokens: { input: 5000, output: 900, cacheRead: 0, cacheWrite: 0 } }),
-      graphNode("plan", "pN", "overview", "planned"),
-      graphNode("plan", "pB", "building-plan", "building"),
-      { ...graphNode("wave", "wB", "m1/w1: Build", "building", ["sB"]), state: "reviewing" },
-      graphNode("agent", "architect:repo/building-plan", "Planner", "building", ["pB"], {
-        agent: { role: "architect", tier: "huge", model: null, thinking: null, cacheShare: null, handle: "architect:repo/building-plan", sessionIds: [] },
-      }),
-      graphNode("future" as BrainstormGraphNode["kind"], "x1", "From a newer factory", "open"),
+const BRAINSTORM = brainstormOf(
+  {
+    idea: [idea("iA", { title: "Map idea" }), idea("iB", { title: "Root idea" }), idea("iP", { title: "Parked idea", parked: "yes" })],
+    question: [
+      question("qA", ["iA"], { title: "Where does it go?", text: "Filed at the lowest common directory" }),
+      question("qB", ["iB"], { title: "Which store?", text: "" }),
     ],
-    roots: ["iA", "iB", "iP", "pL", "pN", "pB", "x1"],
+    decision: [decision("dB", ["qB"], { title: "One store" }), decision("dD", ["iB"], { title: "Use typed fields" })],
+    plan: [
+      plan("pL", { plan_name: "lean-3", factory_plans: ["repo/lean-3"] }),
+      plan("pN", { plan_name: "overview", approved: "no" }),
+      plan("pB", { plan_name: "building-plan", factory_plans: ["repo/building-plan"] }),
+    ],
+    specification: [
+      specification("sL1", "lean-3", { title: "Typed store", from: ["dB", "dD"] }),
+      specification("sL2", "lean-3", { title: "Map pages", from: ["iA"] }),
+      specification("sN", "overview", {
+        title: "feat(pi): flat overview", repo: "/git/gigachad-bot", today: [], requirements: ["Must"], constraints: [],
+      }),
+      specification("sB", "building-plan", { title: "Build it", from: ["missing-id"] }),
+    ],
   },
-}
+  [
+    graphNode("wave", "wB", ["sB"], { title: "m1/w1: Build", status: "building", state: "reviewing" }),
+    graphNode("agent", "architect:repo/building-plan", ["pB"], {
+      title: "Planner", status: "building",
+      agent: { role: "architect", tier: "huge", model: null, thinking: null, cacheShare: null, handle: "architect:repo/building-plan", sessionIds: [] },
+    }),
+    graphNode("future", "x1", [], { title: "From a newer factory" }),
+  ],
+  {
+    iB: "landed", iP: "parked", qB: "answered", dB: "landed", dD: "landed", pL: "landed", pN: "planned", pB: "building",
+    sL1: "landed", sL2: "landed", sN: "planned", sB: "building",
+  },
+)
 
 const scrolledCards: Element[] = []
 
@@ -111,29 +75,17 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = function (this: Element) { scrolledCards.push(this) }
 })
 
-const storedEntries = new Map<string, string>()
-const storage = {
-  getItem: (key: string) => storedEntries.get(key) ?? null,
-  setItem: (key: string, value: string) => { storedEntries.set(key, value) },
-  removeItem: (key: string) => { storedEntries.delete(key) },
-}
-
 beforeEach(() => {
   scrolledCards.length = 0
-  storedEntries.clear()
-  vi.stubGlobal("localStorage", storage)
   // A thread socket that never opens: each opening would read the asks and decisions again, at its own moment
-  vi.stubGlobal("WebSocket", class { send() {} close() {} })
+  stubFakeSocket()
   api.callFactory.mockImplementation(async (action: string) => {
     if (action === "brainstorm.get") return BRAINSTORM
-    throw new api.ApiError("unknown", 404, "not_found")
+    throw new ApiError("unknown", 404, "not_found")
   })
 })
 
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-})
+afterEach(() => vi.unstubAllGlobals())
 
 const renderBrainstorm = async (brainstormRef = REF) => {
   render(<BrainstormWithPage brainstormRef={brainstormRef} origin="session-1" />)
@@ -302,21 +254,21 @@ describe("FactoryBrainstorm overview", () => {
 
   it("says it is loading, then why the brainstorm could not be read, instead of showing an empty tab", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {})
-    let failRead: (cause: Error) => void = () => {}
+    const read = Promise.withResolvers<never>()
     api.callFactory.mockImplementation((action: string) => action === "tasks.list"
       ? Promise.resolve({ tasks: [] })
-      : new Promise((_, reject) => { failRead = reject }))
+      : read.promise)
     render(<BrainstormWithPage brainstormRef={REF} origin="session-1" />)
     expect(screen.getByText("Loading the brainstorm…")).toBeInTheDocument()
 
-    await act(async () => failRead(new api.ApiError("undefined is not an object", 500, "failed")))
+    await act(async () => read.reject(new ApiError("undefined is not an object", 500, "failed")))
     expect(screen.getByRole("alert")).toHaveTextContent("The brainstorm could not be read: undefined is not an object")
     expect(screen.queryByText("Loading the brainstorm…")).not.toBeInTheDocument()
   })
 })
 
 describe("FactorySidebar reads", () => {
-  const [RUNNING_TASK] = CAPTURED_TASKS_LIST.tasks
+  const RUNNING_TASK = taskRow()
   const READS = ["brainstorm.get", "tasks.list", "release.status"]
 
   it("rest while the overview is out of sight; shown again, the last cards stay until the current ones arrive", async () => {
@@ -324,9 +276,9 @@ describe("FactorySidebar reads", () => {
       if (action === "brainstorm.get") return BRAINSTORM
       if (action === "tasks.list") return { tasks: [RUNNING_TASK] }
       if (action === "release.status") return CAPTURED_RELEASE_STATUS
-      throw new api.ApiError("unknown", 404, "not_found")
+      throw new ApiError("unknown", 404, "not_found")
     })
-    const overview = (isShown: boolean) => <FactorySidebar brainstormRef={REF} hasBrainstorm={false} origin={null} isShown={isShown} onOpenItem={vi.fn()} />
+    const overview = (isShown: boolean) => <FactorySidebar brainstormRef={REF} hasBrainstorm={false} origin={null} isShown={isShown} onOpenItem={vi.fn()} selectedId={null} revealDecisionId={null} onRevealed={vi.fn()} />
     const { rerender } = render(overview(true))
     const readCounts = () => [
       ...READS.map((read) => api.callFactory.mock.calls.filter(([action]) => action === read).length),

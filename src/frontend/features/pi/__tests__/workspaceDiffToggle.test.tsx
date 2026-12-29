@@ -1,9 +1,9 @@
 // The key `d` of a thread's workspace in the real file panel: it opens the diff, and pressed again it leaves the panel as it was.
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { FileText } from "lucide-react"
+import { openWorkspace } from "@/__tests__/threadFixtures"
 import { FilePanelProvider, FilePanelSlot, FilePanelToggle, PinnedPanel, usePanelTabShown } from "@/features/editor/FilePanel"
-import type { ThreadWorkspace } from "@/lib/domain/threads"
 
 const api = vi.hoisted(() => ({ readThreadWorkspace: vi.fn(), readThreadWorkspaceDiff: vi.fn() }))
 
@@ -13,10 +13,7 @@ vi.mock("@/features/threads/useThread", () => ({ useThreadSelector: () => false 
 
 import { useThreadWorkspace } from "../useThreadWorkspace"
 
-const OPEN: ThreadWorkspace = {
-  id: "w1", title: "Session", repo: "/w/repo", branch: "ws/session", target: "master", path: "/w/worktrees/repo/1",
-  state: "open", behind: 0, conflict: null, last_land: null, review: null, review_rounds: [], follow_up: null, has_uncommitted_changes: false, has_unmerged_work: true,
-}
+const OPEN = openWorkspace({ has_unmerged_work: true })
 
 function Session({ threadId, tabs }: { threadId: string; tabs: string[] }) {
   const { controls, panel } = useThreadWorkspace(threadId)
@@ -29,8 +26,6 @@ function Session({ threadId, tabs }: { threadId: string; tabs: string[] }) {
 }
 
 async function openSession(threadId: string, tabs: string[]) {
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} unobserve() {} })
-  vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {} })
   api.readThreadWorkspace.mockResolvedValue({ workspace: OPEN, preview: null })
   api.readThreadWorkspaceDiff.mockResolvedValue({ base: "abc", diff: "", files: [] })
   render(<FilePanelProvider><main><Session threadId={threadId} tabs={tabs} /></main><FilePanelSlot /></FilePanelProvider>)
@@ -40,11 +35,7 @@ async function openSession(threadId: string, tabs: string[]) {
 const shownTab = () => screen.getByRole("status").textContent
 const pressDiffKey = () => fireEvent.keyDown(document.body, { key: "d" })
 
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-  vi.clearAllMocks()
-})
+afterEach(() => { vi.clearAllMocks() })
 
 describe("the diff's key", () => {
   it("leaves an empty panel closed again", async () => {

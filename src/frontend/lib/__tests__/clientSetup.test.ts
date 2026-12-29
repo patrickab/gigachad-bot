@@ -1,3 +1,4 @@
+// Which backend address the browser and the desktop app resolve, and where the page's theme stylesheet comes from.
 import { afterEach, describe, expect, it, vi } from "vitest"
 
 type TauriTestWindow = Window & { __TAURI_INTERNALS__?: unknown; __GIGACHAD_DESKTOP__?: { mode: string; serverOrigin: string | null } }
@@ -27,7 +28,6 @@ function stubPage(url: string, globals: object) {
   const { origin, hostname } = new URL(url)
   const page = { location: { origin, hostname }, document, open: () => null, ...globals }
   vi.stubGlobal("window", page)
-  vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {} })
   return page
 }
 
@@ -41,7 +41,6 @@ afterEach(() => {
 
 describe("getApiBase in the desktop app", () => {
   it("answers the injected server origin plus /api, and refuses before one is chosen", async () => {
-    vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {}, removeItem: () => {} })
     const desktopWindow = window as TauriTestWindow
     // eslint-disable-next-line no-restricted-properties -- the test fakes the globals Tauri injects
     desktopWindow.__TAURI_INTERNALS__ = { invoke: vi.fn(async () => undefined) }

@@ -24,7 +24,7 @@ State:
 
 Facts:
 - Registering a run-end or usage hook counts as done once a call sent after the subscription on the same connection is answered: the service then holds the subscription
-- Event following resumes from the last cursor, so a run end during the loss is still reported; before its first event, or after an expired cursor, it goes on from now and misses those in between
+- Event following resumes from the last cursor, at first the one taken when it subscribed, so a run end during the loss is still reported; after an expired cursor it goes on from now and misses those in between
 - A failed usage poll is logged and not retried: `onUsage` stays silent until the next turn starts or hooks are registered again, so a usage limit is not enforced for the rest of that run
 - Registering again on the same connection replaces the hooks and keeps the running follower, unless the new hooks have neither a run-end nor a usage hook
 - The first usage answer is only a baseline; updates from before the registration are not reported
@@ -35,7 +35,6 @@ Facts:
 - Event following and the deciders' polling resume after a lost connection and give up when more than 5 attempts in a row fail; reaching a service again ends the row, since services can be replaced several times without any event
 - Only the event follower calls `onFollowLost`; a decider that gives up alone only logs it
 - The polling goes on while a hook decides: the service reads it as the sign that a step's client is there
-- Attaching reads `outdated` from a hook's check as "not hooked", so hooks an older, still busy service does have can be attached to it
 - Failures are logged as `Pi session <id>: <what> failed:`; a hook's own error is always logged, while `not_found` from a service call and failed calls of a connection closed on purpose are not
 
 ## Directory
@@ -56,12 +55,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConnectionRunHooks`](#interface-ConnectionRunHooks) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/runHooks.ts:71-180` |
+| [`ConnectionRunHooks`](#interface-ConnectionRunHooks) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/runHooks.ts:71-170` |
 | [`HookSetup`](#interface-HookSetup) | type | ×0 | ×0 | What a session's creation fixes for the hooks it can have. | `packages/harness-bridge/src/pi/runHooks.ts:46` |
 
 <a id="interface-ConnectionRunHooks"></a>
 
-**`ConnectionRunHooks`** · `packages/harness-bridge/src/pi/runHooks.ts:71-180` · class · ×1 files · ×2 uses
+**`ConnectionRunHooks`** · `packages/harness-bridge/src/pi/runHooks.ts:71-170` · class · ×1 files · ×2 uses
 
 ```ts
 export class ConnectionRunHooks
