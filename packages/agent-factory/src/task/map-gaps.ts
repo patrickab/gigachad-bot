@@ -2,7 +2,8 @@
  * The map gaps of a change: changed code files without a header comment, overviews the change made stale and stale
  * notes, at a commit (a snapshot of the coder's worktree).
  * - A coder's round asks `headerlessFiles` (`pipeline.ts`), which opens no map store
- * - The wave's map update asks `staleMapPages`; stale overviews and notes return no task and refuse no task's merge
+ * - The wave's map update asks `staleMapPages` and `pagesWrittenForOtherCode`; stale overviews and notes return no task
+ *   and refuse no task's merge
  * - `confirmCarriedNotes` runs after each coder turn (`ops.ts`)
  * - A path that is no file of the module tree (deleted, a test file, ignored) is never headerless
  * - A stale overview counts only for reasons on a path of the change or a directory holding one
@@ -19,6 +20,7 @@ const CODE_EXTENSIONS = new Set(["ts", "tsx", "js", "jsx", "mjs", "cjs", "py", "
 
 export type StaleOverview = { directory: DirectoryPath; reasons: StaleReason[] };
 export type StaleMapPages = { staleOverviews: StaleOverview[]; staleNotes: string[] };
+export type StalePaths = { notes: Set<string>; overviews: Set<DirectoryPath> };
 
 const isCodeFile = (path: string): boolean => CODE_EXTENSIONS.has(path.split(".").at(-1) ?? "");
 
@@ -56,6 +58,31 @@ export async function confirmCarriedNotes(repositoryDir: string, paths: readonly
   if (carried.length === 0) return [];
   const confirmed = await confirmNotes({ repositoryDir, paths: carried, author, ...storeOptions });
   return confirmed.map((entry) => entry.path);
+}
+
+/**
+ * The pages of `stale` whose text shown at `commit` did not fit the code at `base`: it is not the version shown there, or
+ * was stale there. A diff from `base` does not settle whether such a text holds.
+ */
+export async function pagesWrittenForOtherCode(repositoryDir: string, stale: StaleMapPages, options: StoreOptions & { base: string; commit: string }): Promise<StalePaths> {
+  const { base, commit, ...storeOptions } = options;
+  const atBase = { ...storeOptions, commit: base };
+  const atCommit = { ...storeOptions, commit };
+
+  const notesAtBase = await noteStates(repositoryDir, stale.staleNotes, atBase);
+  const fittingVersions = new Map(notesAtBase.filter((entry) => entry.status.state !== "stale").map((entry) => [entry.path, entry.note?.version]));
+  const notesAtCommit = await noteStates(repositoryDir, stale.staleNotes, atCommit);
+  const notes = notesAtCommit.filter((entry) => entry.note?.version !== fittingVersions.get(entry.path)).map((entry) => entry.path);
+
+  const { directories: directoriesAtBase } = await readDirectories(repositoryDir, atBase);
+  const fittingOverviews = new Map(directoriesAtBase.filter(({ overview }) => overview?.stale.length === 0).map(({ path, overview }) => [path, overview!.version]));
+  const staleDirectories = new Set(stale.staleOverviews.map(({ directory }) => directory));
+  const { directories } = await readDirectories(repositoryDir, atCommit);
+  const overviews = directories
+    .filter(({ path, overview }) => staleDirectories.has(path) && overview?.version !== fittingOverviews.get(path))
+    .map(({ path }) => path);
+
+  return { notes: new Set(notes), overviews: new Set(overviews) };
 }
 
 /** `directories` and those above them that have an overview: what rewriting the overviews of `directories` can make stale. */
