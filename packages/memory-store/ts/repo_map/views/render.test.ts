@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 import { renderNote } from "../notes/render.ts";
 import type { FileInterface, NoteRead } from "../notes/types.ts";
 import type { Overview } from "../types.ts";
-import { renderMapViews, renderRepositoryIndex } from "./render.ts";
+import type { FileUsage } from "../usage.ts";
+import { renderFileUsages, renderMapViews, renderRepositoryIndex } from "./render.ts";
 import type { DirectoryMapView, FileMapView, MapViewEntry, RepositoryIndex } from "./types.ts";
 
 const index: RepositoryIndex = {
@@ -195,6 +196,42 @@ test("a row's location is <path>:<start>-<end> for a multi-line definition, <pat
   expect(locationOf(12, 15)).toBe("lib/a.ts:12-15");
   expect(locationOf(12, 12)).toBe("lib/a.ts:12");
   expect(locationOf(null, null)).toBe("lib/a.ts");
+});
+
+/** The lines of the block of the single export `add` of `lib/a.ts`, without the lines about the whole answer. */
+function exportBlock(usedBy: string[], handedOnBy: string[] = [], wholeFileImportedBy: string[] = []): string[] {
+  const usage: FileUsage = {
+    path: "lib/a.ts",
+    importedBy: [],
+    exports: [{ row: interfaceRows[0]!, usedBy, handedOnBy }],
+    wholeFileImportedBy,
+    tests: [],
+    indirectTestCount: 0,
+  };
+  const lines = renderFileUsages([usage.path], new Map([[usage.path, usage]])).trimEnd().split("\n");
+  return lines.slice(lines.indexOf("# lib/a.ts") + 1, lines.findIndex((line) => line.startsWith("Tests that load")));
+}
+
+test("a usage names an export's users, production and tests apart", () => {
+  expect(exportBlock(["app/x.ts", "app/x.test.ts"])).toEqual(["add:12", "  production: app/x.ts", "  tests: app/x.test.ts"]);
+});
+
+test("a usage says of an export with test users only that no production user was found", () => {
+  expect(exportBlock(["app/x.test.ts"])).toEqual(["add:12", "  production: none found", "  tests: app/x.test.ts"]);
+});
+
+test("a usage names the files that hand on an export or import its file whole beside 'none found'", () => {
+  const block = exportBlock(["app/x.test.ts"], ["lib/index.ts"], ["app/all.ts"]);
+  expect(block[0]).toStartWith("Imported whole by app/all.ts");
+  expect(block.slice(1)).toEqual(["add:12", "  production: none found", "  tests: app/x.test.ts", "  handed on by: lib/index.ts"]);
+});
+
+test("a usage of an export without any user claims no more than that none was found", () => {
+  expect(exportBlock([])).toEqual(["add:12", "  production: none found", "  tests: none found"]);
+});
+
+test("a path without a usage is said to be no source file of the tree", () => {
+  expect(renderFileUsages(["nowhere/x.ts"], new Map())).toContain("# nowhere/x.ts\nNot a source file of the tree.");
 });
 
 test("a view with absent or empty interfaces renders exactly its former text", () => {

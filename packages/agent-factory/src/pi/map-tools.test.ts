@@ -61,6 +61,27 @@ test("map_read answers the index, with files on request", async () => {
   expect((await readMapUse(PLAN)).filter((use) => use.kind === "read")).toEqual([]);
 });
 
+test("map_read with detail usage answers users and tests of the files at the context's commit, and only for files", async () => {
+  const repo = repoWithSource();
+  writeFileSync(join(repo, "src/use.ts"), 'import { a } from "./a.ts";\nvoid a;\n');
+  writeFileSync(join(repo, "src/a.test.ts"), 'import { a } from "./a.ts";\nvoid a;\n');
+  git(repo, "add", "-A");
+  git(repo, "commit", "--quiet", "-m", "users");
+  const tools = mapTools(await mapToolContext(repo, await headCommit(repo), CODER));
+  writeFileSync(join(repo, "src/later.ts"), 'import { a } from "./a.ts";\nvoid a;\n');
+
+  const usage = (await tools.read({ files: ["src/a.ts"], detail: "usage" })).content[0].text;
+  for (const user of ["src/use.ts", "src/a.test.ts"]) expect(usage).toContain(user);
+  expect(usage).not.toContain("src/later.ts");
+  // The full view keeps its own `Imported by` of mapped files; users per export and tests are the usage's alone
+  const full = (await tools.read({ files: ["src/a.ts"] })).content[0].text;
+  for (const usageOnly of ["src/a.test.ts", "production:"]) expect(full).not.toContain(usageOnly);
+
+  for (const params of [{ directories: ["src"] }, { directories: ["src"], files: true }, { files: true }, {}]) {
+    expect((await tools.read({ ...params, detail: "usage" })).isError).toBe(true);
+  }
+});
+
 test("map_read of one directory with `files` answers the index of everything below it", async () => {
   const repo = repoWithSource();
   mkdirSync(join(repo, "src/pi"));

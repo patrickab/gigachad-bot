@@ -1,14 +1,16 @@
 /**
- * Renders the repository index, map views and overviews as compact markdown for agents and people. Imports and use
- * counts are left out.
+ * Renders the repository index, map views, overviews and file usages as compact markdown for agents and people.
+ * Imports and use counts are left out.
  */
 
 import { type TreeNode, renderTree } from "../../plugin-kit.ts";
 import { renderNote, stateMarker } from "../notes/render.ts";
 import type { FileInterface } from "../notes/types.ts";
+import { isTestFile } from "../module-map/tree.ts";
 import { changeRowLine } from "../pages/page.ts";
 import { ROOT_DIRECTORY } from "../paths.ts";
 import type { DirectoryPath, Overview, StaleReason } from "../types.ts";
+import type { ExportUsage, FileUsage } from "../usage.ts";
 import type {
   DirectoryFull,
   DirectoryMapView,
@@ -222,4 +224,47 @@ function renderEntry(entry: MapViewEntry): string {
 
 export function renderMapViews(entries: MapViewEntry[]): string {
   return `${entries.map(renderEntry).join("\n\n")}\n`;
+}
+
+const USAGE_LIMITS = "Read from imports: a use by a dynamic path, a mocked module path or a name sent across a wire or process does not show.";
+
+function pathList(paths: readonly string[]): string {
+  return paths.length === 0 ? "none found" : paths.join(", ");
+}
+
+/** One block for the exports that share their users and the files handing them on. */
+function exportUsageLines(exports: readonly ExportUsage[]): string[] {
+  const names = exports.map(({ row }) => (row.line === null ? row.name : `${row.name}:${row.line}`));
+  const { usedBy, handedOnBy } = exports[0]!;
+  const lines = [
+    names.join(", "),
+    `  production: ${pathList(usedBy.filter((user) => !isTestFile(user)))}`,
+    `  tests: ${pathList(usedBy.filter(isTestFile))}`,
+  ];
+  if (handedOnBy.length > 0) lines.push(`  handed on by: ${pathList(handedOnBy)}`);
+  return lines;
+}
+
+function renderFileUsage(usage: FileUsage): string {
+  const { path, exports, wholeFileImportedBy, tests, indirectTestCount } = usage;
+  const lines = [`# ${path}`];
+  if (wholeFileImportedBy.length > 0) {
+    lines.push(`Imported whole by ${pathList(wholeFileImportedBy)}: any export may be used there.`);
+  }
+  const exportsByUsers = Map.groupBy(exports, ({ usedBy, handedOnBy }) => JSON.stringify([usedBy, handedOnBy]));
+  lines.push(...(exports.length === 0 ? ["No export found."] : [...exportsByUsers.values()].flatMap(exportUsageLines)));
+  lines.push(`Tests that load it: ${pathList(tests)}`);
+  if (indirectTestCount > 0) {
+    lines.push(`Further tests that load it only through other files: ${indirectTestCount} (\`repo-map affected-tests . ${path}\` lists them all)`);
+  }
+  return lines.join("\n");
+}
+
+/** The usage of `paths` as text, in their order; a path without an entry is said to be no source file of the tree. */
+export function renderFileUsages(paths: readonly string[], usages: ReadonlyMap<string, FileUsage>): string {
+  const blocks = paths.map((path) => {
+    const usage = usages.get(path);
+    return usage === undefined ? `# ${path}\nNot a source file of the tree.` : renderFileUsage(usage);
+  });
+  return `${[USAGE_LIMITS, ...blocks].join("\n\n")}\n`;
 }

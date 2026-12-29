@@ -411,7 +411,9 @@ const header = read.headers.get("ts/git.ts");                        // null wit
 | `readDirectories`, `readRepositoryIndex` without files, `readMapViews` of directories at `summary` and `description` | none | every directory's | none |
 | `readNote`, `readMapViews` of files at `full` | the asked files' | none | every file (for `importedBy`) |
 | `noteStates`, `readMapViews` of files at `summary` and `description` | the asked files' | none | the asked files |
-| `affectedTests` | none | none | every file, tests included |
+| `affectedTests`, `readFileUsages` | none | none | every file, tests included |
+
+- A test path or a full directory read in `readMapViews` also reads the module tree; a test view reads the header comments of the test files it names, no log
 
 - Every file, every directory: of the read's tree; the overview log of a directory outside it is never opened
 - A read that opens note logs also opens every note log stored under a path outside the tree when one of its files has no note of its own
@@ -437,7 +439,11 @@ The contract `repo-map-map-views` (memory-store `run/contract/repo-map-map-views
 - `interfaces` (see Interfaces): a key of the view itself, present exactly at `full` (`[]` without rows); most importing files first, then by name (a directory's then by path); a file's are every row of the file, a directory's cover its subtree with importers outside it
 - The views show the stored description of a note or overview as it is, also where it repeats the one line: a writer reads back what it rewrites
 - `importsFrom` / `importedBy`: directories outside the directory's subtree holding a file imported by (resp. importing) a file of the subtree; a file's directory is the one directly holding it
-- Unknown entry: a requested path that is no directory (resp. no file) of the map at the read (absent, excluded, a test file, a rendered file, malformed) is answered `{ kind: "unknown", path }` and fails nothing else
+- Test paths, which the map leaves out, have views of their own without notes or overviews: a test file its header comment's first paragraph; a test directory its shared helpers, its number of test files and, at `full`, the test files directly in it
+  - A full view of a mapped directory names its test directories (`testDirectories`)
+- Unknown entry: a requested path that is neither a directory (resp. file) of the map nor a test one (absent, excluded, a rendered file, malformed) is answered `{ kind: "unknown", path }` and fails nothing else
+- File usage (`readFileUsages`, `ts/usage.ts`, no view of this contract): per export its users and the files that hand it on, and the tests that load the file; computed from imports, stored nowhere, test files and helpers included
+  - `renderFileUsages` writes it with production users and tests apart; `none found` is not `unused`: dynamic paths, mocked module paths and names sent across a wire do not show
 - Only `store_malformed` (and `grammar_unavailable`) rejects the whole call; reads create nothing but the checkout record and the parse cache
 - Text renderers, pure, compact markdown to embed and never parse:
   - `renderRepositoryIndex`: nested bullets like the module map, each line a name, its state marker (`?` unexplored, `!` stale; a file's note markers) and its summary; a file's entry line in parentheses
@@ -885,7 +891,7 @@ Other failures (git, an unknown commit, memory-store I/O) propagate as plain `Er
 
 ## Affected tests
 
-`affectedTests(repositoryDir, { changedPaths?, base? }, options?)` of `ts/affected-tests.ts` and `repo-map affected-tests` answer which test files a set of changed paths can affect, or `all` with one reason. Selection only: repo-map runs no test.
+`affectedTests(repositoryDir, { changedPaths?, base? }, options?)` of `ts/affected-tests.ts` and `repo-map affected-tests` answer which test files a set of changed paths can affect, or `all` with one reason. Selection only: repo-map runs no test. `readFileUsages` (see Views of the map) is computed on the same import graph.
 
 - The changed set: `changedPaths` plus, with `base`, every path that differs between that commit and the working tree (added, changed, deleted, both paths of a rename) and the untracked files git does not ignore
 - The import graph: every tracked file minus submodules, rendered paths and the repository's own `.repomapignore` (the defaults do not apply: a test may reach code through a fixture or generated file), test files included (a test file is any file the module tree leaves out as one, helpers and data in a test folder too); its edges are the resolved imports of Source analysis, so a test may reach code through a test helper. Built for this answer only: test files stay out of the map
