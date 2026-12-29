@@ -1,52 +1,19 @@
 // The live view of an agent's browser over a fake socket.
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { FakeSocket, latestSocket, stubFakeSocket } from "@/__tests__/fakeSocket"
 import { clientPlatform, configureClient, type ClientPlatform } from "../../setup"
 import { openThreadBrowser, type BrowserConnection, type BrowserInput, type BrowserPage, type ThreadBrowserSession } from "../threadBrowser"
 
 vi.mock("../../urls", () => ({ threadBrowserUrl: (threadId: string) => `ws://backend/threads/${threadId}/browser` }))
 
-class FakeSocket {
-  static instances: FakeSocket[] = []
-  sent: string[] = []
-  isOpen = false
-  onopen: (() => void) | null = null
-  onmessage: ((event: { data: unknown }) => void) | null = null
-  onclose: ((event: { code: number; reason: string }) => void) | null = null
-
-  constructor(readonly url: string) {
-    FakeSocket.instances.push(this)
-  }
-
-  send(data: string) {
-    if (!this.isOpen) throw new Error("send on a socket that is not open")
-    this.sent.push(data)
-  }
-
-  close() {
-    this.isOpen = false
-    this.onclose?.({ code: 1000, reason: "" })
-  }
-
-  open() {
-    this.isOpen = true
-    this.onopen?.()
-  }
-
-  /** The server closes the socket. */
-  drop(code: number, reason = "") {
-    this.isOpen = false
-    this.onclose?.({ code, reason })
-  }
-
-  receive(message: object) { this.onmessage?.({ data: JSON.stringify(message) }) }
-
+class BrowserSocket extends FakeSocket {
   /** What was sent, without the frame rate limits. */
   get messages(): Record<string, unknown>[] { return this.parsed.filter((message) => message.type !== "config") }
 
   get frameRates(): unknown[] { return this.parsed.filter((message) => message.type === "config").map((message) => message.maxFps) }
 
-  private get parsed(): Record<string, unknown>[] { return this.sent.map((message) => JSON.parse(message)) }
+  private get parsed(): Record<string, unknown>[] { return this.frames as Record<string, unknown>[] }
 }
 
 const CLICK: BrowserInput = { type: "input_mouse", eventType: "mousePressed", x: 10, y: 20, button: "left", clickCount: 1 }
@@ -72,17 +39,21 @@ const sessions: ThreadBrowserSession[] = []
 const connections: BrowserConnection[] = []
 const pages: BrowserPage[][] = []
 
-function open(onFrame: () => void | Promise<void> = () => {}): { session: ThreadBrowserSession; socket: FakeSocket } {
+const latestBrowserSocket = () => latestSocket() as BrowserSocket
+const socketAt = (index: number) => FakeSocket.instances[index] as BrowserSocket
+
+function open(onFrame: () => void | Promise<void> = () => {}): { session: ThreadBrowserSession; socket: BrowserSocket } {
   const session = openThreadBrowser("thread-1", { onFrame, onStatus: () => {}, onPages: (open) => pages.push(open), onConnection: (connection) => connections.push(connection) })
   sessions.push(session)
-  const socket = FakeSocket.instances.at(-1)!
+  const socket = latestBrowserSocket()
   socket.open()
   return { session, socket }
 }
 
 beforeEach(() => {
   vi.useFakeTimers()
-  vi.stubGlobal("WebSocket", FakeSocket)
+  stubFakeSocket()
+  vi.stubGlobal("WebSocket", BrowserSocket)
   isAppHidden = false
   configuredPlatform = clientPlatform()
   configureClient({
@@ -98,7 +69,6 @@ beforeEach(() => {
 afterEach(() => {
   for (const session of sessions.splice(0)) session.close()
   configureClient(configuredPlatform)
-  FakeSocket.instances = []
   connections.length = 0
   pages.length = 0
   vi.useRealTimers()
@@ -107,8 +77,7 @@ afterEach(() => {
 
 describe("openThreadBrowser", () => {
   it("acks every frame once the listener has drawn it", async () => {
-    let finishDrawing = () => {}
-    const drawn = new Promise<void>((resolve) => { finishDrawing = resolve })
+    const { promise: drawn, resolve: finishDrawing } = Promise.withResolvers<void>()
     const { socket } = open(vi.fn().mockReturnValueOnce(undefined).mockReturnValueOnce(drawn))
 
     socket.receive(frame(1))
@@ -126,9 +95,9 @@ describe("openThreadBrowser", () => {
     socket.receive(status(true))
     socket.drop(1012)
     vi.advanceTimersByTime(1000)
-    FakeSocket.instances[1]!.open()
+    socketAt(1).open()
 
-    expect(FakeSocket.instances[1]!.frameRates).toEqual([15])
+    expect(socketAt(1).frameRates).toEqual([15])
   })
 
   it("lifts the frame rate limit while this socket holds control", () => {
@@ -162,10 +131,10 @@ describe("openThreadBrowser", () => {
 
     socket.drop(1012)
     vi.advanceTimersByTime(1000)
-    FakeSocket.instances[1]!.open()
+    socketAt(1).open()
     setAppHidden(false)
 
-    expect(FakeSocket.instances[1]!.messages).toEqual([{ type: "gigachad.resume" }])
+    expect(socketAt(1).messages).toEqual([{ type: "gigachad.resume" }])
   })
 
   it("sends input only while the status says this socket holds control", () => {
@@ -193,14 +162,14 @@ describe("openThreadBrowser", () => {
     const session = openThreadBrowser("thread-1", { onFrame: () => {}, onStatus: () => {}, onPages: () => {}, onConnection: () => {} })
     sessions.push(session)
     session.start()
-    const socket = FakeSocket.instances.at(-1)!
+    const socket = latestBrowserSocket()
     socket.open()
     expect(socket.messages).toEqual([{ type: "gigachad.start" }])
 
     socket.drop(1012)
     vi.advanceTimersByTime(1000)
-    FakeSocket.instances[1].open()
-    expect(FakeSocket.instances[1].messages).toEqual([])
+    socketAt(1).open()
+    expect(socketAt(1).messages).toEqual([])
   })
 
   it("reads the shown page, and gives up when no answer comes or the socket closes", async () => {
@@ -229,8 +198,8 @@ describe("openThreadBrowser", () => {
 
     socket.drop(1012, "")
     vi.advanceTimersByTime(1000)
-    FakeSocket.instances[1].open()
-    expect(FakeSocket.instances[1].messages).toEqual([{ type: "gigachad.viewport", width: 960, height: 1700 }])
+    socketAt(1).open()
+    expect(socketAt(1).messages).toEqual([{ type: "gigachad.viewport", width: 960, height: 1700 }])
   })
 
   it("reconnects after a close with backoff, reporting the reason, and forgets the control it held", () => {
@@ -244,7 +213,7 @@ describe("openThreadBrowser", () => {
     vi.advanceTimersByTime(1)
     expect(FakeSocket.instances).toHaveLength(2)
 
-    const second = FakeSocket.instances[1]!
+    const second = socketAt(1)
     second.open()
     session.sendInput(CLICK)
     expect(second.messages).toEqual([])

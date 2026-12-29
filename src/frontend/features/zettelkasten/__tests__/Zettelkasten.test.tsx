@@ -209,8 +209,8 @@ it.each([
 })
 
 it("saves and inserts more only once a plot is inserted, and a plot that arrives after Cancel does not bring the dropped text back", async () => {
-  let arrive = (_reference: string) => {}
-  api.storeZettelkastenPlot.mockImplementationOnce(() => new Promise<string>((resolve) => { arrive = resolve }))
+  const reference = Promise.withResolvers<string>()
+  api.storeZettelkastenPlot.mockImplementationOnce(() => reference.promise)
   render(note())
   fireEvent.click(await screen.findByRole("button", { name: "Edit note" }))
   fireEvent.change(await screen.findByRole("textbox", { name: "Note text" }), { target: { value: "mine" } })
@@ -219,7 +219,7 @@ it("saves and inserts more only once a plot is inserted, and a plot that arrives
   await waitFor(() => expect(screen.getByRole<HTMLButtonElement>("button", { name: "Save" }).disabled).toBe(true))
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Insert plot or diagram" }).disabled).toBe(true)
   fireEvent.click(screen.getByRole("button", { name: "Cancel" }))
-  await act(async () => arrive("![](imgs/late.png)"))
+  await act(async () => reference.resolve("![](imgs/late.png)"))
 
   fireEvent.click(await screen.findByRole("button", { name: "Edit note" }))
   const text = await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Note text" })

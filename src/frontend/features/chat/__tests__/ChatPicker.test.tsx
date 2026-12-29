@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { ReactNode } from "react"
+import { fakeTab, fakeTabContext } from "@/__tests__/tabFixtures"
 import { TabContext, type Tab } from "@/contexts/TabContext"
 import type { ChatListing, ChatSearchHit } from "@/lib/client"
 import { ChatPicker } from "../ChatPicker"
@@ -27,12 +28,10 @@ function chat(historyFile: string, title: string, ageHours: number, projectSlug:
   return { historyFile, projectSlug, title, updatedAt: new Date(Date.now() - ageHours * HOUR).toISOString() }
 }
 
-const TAB: Tab = { id: "tab", chatId: "chat", historyFile: null, title: null, config: {} as Tab["config"], projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false }
+const TAB = fakeTab()
 
 function inTab(tab: Tab, isActive: boolean, children: ReactNode) {
-  return <TabContext.Provider value={{ tab, isActive, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
-    {children}
-  </TabContext.Provider>
+  return <TabContext.Provider value={fakeTabContext(tab, { isActive })}>{children}</TabContext.Provider>
 }
 
 function renderPicker({ isActive = true, open = true } = {}) {
@@ -46,7 +45,6 @@ const search = () => screen.getByRole("combobox", { name: "Search chats…" })
 const titles = (group: HTMLElement) => within(group).getAllByRole("option").map((option) => option.firstElementChild?.firstElementChild?.textContent)
 
 afterEach(() => {
-  cleanup()
   api.chats = []
   api.search.mockReset()
 })

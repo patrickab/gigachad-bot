@@ -1,6 +1,6 @@
 // A question whose attachments cannot be read: it goes back into the composer, and the chat keeps no trace of it.
-import { afterEach, beforeAll, expect, it, vi } from "vitest"
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react"
+import { expect, it, vi } from "vitest"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import { createRef } from "react"
 import { composerEditor, draftText, pressKey, sendText } from "@/components/ui/__tests__/composerDriver"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
@@ -26,10 +26,6 @@ vi.mock("@/features/chat/ToolsMenu", () => ({ ToolsMenu: () => null }))
 vi.mock("@/features/conversation/composer/DrawingAttach", () => ({ DrawingAttach: () => null }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => ({ schedule: () => {}, pending: () => false }) }))
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null }))
-vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-// jsdom has no layout or scrolling
-beforeAll(() => { Element.prototype.scrollIntoView = () => {} })
-afterEach(cleanup)
 
 const PAPER: Attachment = { name: "paper.pdf", mime: "application/pdf", url: "/paper.pdf", active: true }
 const config = { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }

@@ -1,3 +1,4 @@
+// Tests the agent tab's top bar: choosing the harness, the model and which models are offered.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import type { ModelsResponse } from "@/lib/domain/types"
@@ -54,7 +55,6 @@ function topBarSlots(): PiTopBarSlots & { bar: HTMLElement } {
 describe("PiTopBar", () => {
   afterEach(() => {
     cleanup()
-    vi.unstubAllGlobals()
     document.body.innerHTML = ""
   })
 
@@ -107,8 +107,6 @@ describe("PiTopBar", () => {
   })
 
   it("lets Manage models keep a proprietary harness's models, and offers only those", () => {
-    const stored = new Map<string, string>()
-    vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) } })
     const opus55: PiModel = { provider: "claudeAgent", id: "claude-opus-5-5" }
     const sonnet55: PiModel = { provider: "claudeAgent", id: "claude-sonnet-5-5" }
     const props = controls({ model: opus55, models: [opus55, sonnet55] })

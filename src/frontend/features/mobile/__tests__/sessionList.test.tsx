@@ -1,6 +1,8 @@
 // The phone's sessions page against a fake backend at a phone viewport.
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { stubFakeSocket } from "@/__tests__/fakeSocket"
+import { threadSummary } from "@/__tests__/threadFixtures"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import type { ChatListing } from "@/lib/client"
 import { forgetDraft, readDraft, threadDraftKey, updateDraft } from "@/features/mobile/drafts"
@@ -17,22 +19,8 @@ vi.mock("next/navigation", () => ({
 const PHONE_WIDTH_PX = 390
 const PHONE_HEIGHT_PX = 844
 
-// Never opens: the lists are read over HTTP only
-class SilentSocket {
-  static OPEN = 1
-  readyState = 0
-  onopen = null
-  onmessage = null
-  onclose = null
-  send() {}
-  close() {}
-}
-
 function thread(threadId: string, updatedAt: string, extra: Partial<ThreadSummary> = {}): ThreadSummary {
-  return {
-    threadId, title: `Thread ${threadId}`, cwd: "/work/repo", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: updatedAt, updatedAt, status: "idle", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null, ...extra,
-  }
+  return threadSummary(threadId, { title: `Thread ${threadId}`, cwd: "/work/repo", createdAt: updatedAt, updatedAt, ...extra })
 }
 
 function chat(historyFile: string, updatedAt: string, projectSlug: string | null = null): ChatListing {
@@ -84,7 +72,8 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
 }
 
 beforeAll(() => {
-  vi.stubGlobal("WebSocket", SilentSocket)
+  // Its sockets never open: the lists are read over HTTP only
+  stubFakeSocket()
   vi.stubGlobal("fetch", vi.fn(fakeFetch))
   Object.assign(window, { innerWidth: PHONE_WIDTH_PX, innerHeight: PHONE_HEIGHT_PX })
   window.dispatchEvent(new Event("resize"))

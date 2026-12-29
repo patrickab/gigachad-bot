@@ -1,3 +1,4 @@
+// The unsaved canvas older builds kept in browser storage: stored as a canvas once, and kept whenever that is not possible.
 import { beforeEach, expect, it, vi } from "vitest"
 import { emptyCanvasDoc, serializeCanvasDoc } from "@/lib/domain/canvasDocument"
 import { storeOldScratch } from "../oldScratch"
@@ -5,17 +6,10 @@ import { storeOldScratch } from "../oldScratch"
 const createDocument = vi.hoisted(() => vi.fn())
 vi.mock("@/lib/client", () => ({ createDocument }))
 
-const stored = new Map<string, string>()
-vi.stubGlobal("localStorage", {
-  getItem: (key: string) => stored.get(key) ?? null,
-  setItem: (key: string, value: string) => { stored.set(key, value) },
-  removeItem: (key: string) => { stored.delete(key) },
-})
-
 const KEY = "scratch-canvas-doc"
 const drawn = serializeCanvasDoc({ ...emptyCanvasDoc(), texts: [{ id: "n1", x: 0, y: 0, w: 100, text: "keep me" }] } as never)
 
-beforeEach(() => { stored.clear(); createDocument.mockReset().mockResolvedValue({ path: "note/x.canvas" }) })
+beforeEach(() => { createDocument.mockReset().mockResolvedValue({ path: "note/x.canvas" }) })
 
 it("stores the drawing as a canvas and then clears it", async () => {
   localStorage.setItem(KEY, drawn)

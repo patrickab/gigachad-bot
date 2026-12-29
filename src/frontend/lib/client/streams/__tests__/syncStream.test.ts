@@ -131,8 +131,6 @@ describe("sync stream cursor", () => {
   })
 
   it("delivers this device's changes only to a subscriber that asked for them", async () => {
-    const stored = new Map<string, string>()
-    vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) } })
     const { subscribeToChanges } = await load()
     const plain: number[] = []
     const own: number[] = []

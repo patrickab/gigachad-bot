@@ -1,10 +1,21 @@
-// Factory tasks, waves and scouts as the factory answers them, for the tests.
+// Factory tasks, waves, scouts and settings as the factory answers them, for the tests.
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import type { ListedTask } from "agent-factory/answers"
-import type { FactoryScout, FactoryWave, FactoryWaveRow, FactoryWaveTask } from "@/lib/domain/factory"
+import type { FactoryResolvedSettings, FactoryScout, FactoryWave, FactoryWaveRow, FactoryWaveTask } from "@/lib/domain/factory"
 
 const [SAMPLE_WAVE] = ANSWER_SAMPLES["waves.list"].waves
 const [SAMPLE_WAVE_TASK] = SAMPLE_WAVE.tasks
+
+/** A repository's settings with every value resolved. */
+export const RESOLVED_SETTINGS: FactoryResolvedSettings = {
+  maxRounds: 3,
+  preview: false,
+  fixMinors: false,
+  outputReportTokens: 0,
+  outputStopTokens: 0,
+  models: { cheap: "mistral/deepseek-v4-1-flash-1017", mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" },
+  roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small", explainer: "big" },
+}
 
 /** A running task in `/git/repo`, whole and its row in one. */
 export function factoryTask(id: string, fields: Partial<ListedTask> = {}): ListedTask {

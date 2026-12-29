@@ -1,6 +1,6 @@
 // What the OCR panel shows and hands on: a confirmed text, a failed recognition and a pasted image that cannot be read.
 import { createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { afterEach, beforeAll, expect, it, vi } from "vitest"
+import { afterEach, expect, it, vi } from "vitest"
 import type { SSEEvent } from "@/lib/client"
 import { OCRPanel } from "../OCRPanel"
 
@@ -25,8 +25,6 @@ async function renderFailedPanel(text: string) {
 const confirmButton = () => screen.getByRole("button", { name: "Confirm" })
 const consoleField = () => screen.getByRole<HTMLTextAreaElement>("textbox")
 
-// jsdom has no layout, the assistant sidebar scrolls to its end
-beforeAll(() => { Element.prototype.scrollTo = () => {} })
 afterEach(() => { vi.restoreAllMocks() })
 
 it("shows a failure beside the recognised text and confirms only the text", async () => {

@@ -1,13 +1,12 @@
+// Ctrl+F of the app: which hits the find bar counts, reveals and paints.
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useLayoutEffect, useRef } from "react"
 import { flushSync } from "react-dom"
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 import { FindBar } from "@/components/ui/FindBar"
 import { useEventListener } from "@/hooks/useEventListener"
 import { MAIN_OPENED_EVENT, CAMERA_REVEAL_EVENT, findInPage as findHits, firstHitInView, MAX_HITS, registerFoldingColumn, revealHit } from "@/lib/findInPage"
 
-// jsdom lays nothing out
-beforeAll(() => { Range.prototype.getBoundingClientRect ??= () => new DOMRect() })
 afterEach(() => { vi.restoreAllMocks() })
 
 /** The hits of a page without conversations. */

@@ -1,6 +1,6 @@
+// The phone's model picker in a preview: it shows the preview's cheap model until the user picks another.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { resetResources } from "@/lib/client"
 import type { ModelsResponse } from "@/lib/domain/types"
 import { ChatModelPicker } from "../chat/ChatModelPicker"
 
@@ -18,12 +18,11 @@ const catalog: ModelsResponse = {
 }
 
 beforeEach(() => {
-  resetResources()
   vi.stubEnv("NEXT_PUBLIC_BASE_PATH", "/preview/8135")
   previewApi.fetchPreviewModels.mockReset().mockResolvedValue({ model: CHEAP, picked: [] })
   previewApi.pickPreviewModel.mockReset().mockResolvedValue({ model: CHEAP, picked: [LOCAL] })
 })
-afterEach(() => { vi.unstubAllEnvs(); resetResources() })
+afterEach(() => { vi.unstubAllEnvs() })
 
 it("shows the preview's cheap model until a model, also one of Ollama, is picked", async () => {
   const onChange = vi.fn()

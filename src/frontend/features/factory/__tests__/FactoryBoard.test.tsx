@@ -6,14 +6,8 @@ import { formatAge, type FactoryRepoSettings, type FactoryTask, type FactoryTask
 type Handler = (params: Record<string, unknown>) => Promise<unknown>
 
 const api = vi.hoisted(() => {
-  class ApiError extends Error {
-    constructor(message: string, readonly status: number, readonly code?: string, readonly detail?: Record<string, unknown>) {
-      super(message)
-    }
-  }
   const handlers: Record<string, Handler> = {}
   return {
-    ApiError,
     handlers,
     callFactory: vi.fn(async (action: string, params: Record<string, unknown> = {}) => {
       const handler = handlers[action]
@@ -24,20 +18,19 @@ const api = vi.hoisted(() => {
   }
 })
 
-vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/api", async () => ({
+  ...api,
+  ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
+}))
 
+import { ApiError } from "@/lib/client"
 import { FactoryBoard } from "@/features/factory/FactoryBoard"
 import { TopBarSlot, TopBarSlotProvider } from "@/components/ui/top-bar/TopBarSlots"
-import { factoryTask, factoryWave, waveTask } from "./factoryTask"
+import { factoryTask, factoryWave, RESOLVED_SETTINGS, waveTask } from "./factoryTask"
 
 const REPO = "/home/me/git/gigachad-bot"
 
-const SETTINGS: FactoryRepoSettings = {
-  stored: {},
-  resolved: { maxRounds: 3, preview: false, fixMinors: false, outputReportTokens: 0, outputStopTokens: 0, models: { cheap: "mistral/deepseek-v4-1-flash-1017", mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small", explainer: "big" } },
-  defaults: { maxRounds: 2, preview: false, fixMinors: false, outputReportTokens: 0, outputStopTokens: 0, models: { cheap: "mistral/deepseek-v4-1-flash-1017", mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small", explainer: "big" } },
-  source: null,
-}
+const SETTINGS: FactoryRepoSettings = { stored: {}, resolved: RESOLVED_SETTINGS, defaults: RESOLVED_SETTINGS, source: null }
 
 let minute = 0
 
@@ -154,16 +147,7 @@ describe("FactoryBoard", () => {
   })
 
   describe("column gap", () => {
-    const stored = new Map<string, string>()
-    beforeEach(() => {
-      stored.clear()
-      vi.stubGlobal("localStorage", {
-        getItem: (key: string) => stored.get(key) ?? null,
-        setItem: (key: string, value: string) => { stored.set(key, value) },
-        removeItem: (key: string) => { stored.delete(key) },
-      })
-      return () => vi.unstubAllGlobals()
-    })
+    afterEach(() => vi.unstubAllGlobals())
 
     it("is a separator between every two columns, the arrow keys changing the one gap of all of them", async () => {
       const { view } = renderBoard([])
@@ -175,7 +159,7 @@ describe("FactoryBoard", () => {
       await waitFor(() => expect(gaps[0]).toHaveAttribute("aria-valuenow", "56"))
       expect(gaps[1]).toHaveAttribute("aria-valuenow", "56")
       expect(gaps[0].parentElement).toHaveStyle({ width: "56px" })
-      expect(stored.get("gigachad:factory-column-gap")).toBe("56")
+      expect(localStorage.getItem("gigachad:factory-column-gap")).toBe("56")
 
       fireEvent.keyDown(gaps[0], { key: "Home" })
       await waitFor(() => expect(gaps[0]).toHaveAttribute("aria-valuenow", "0"))
@@ -187,11 +171,11 @@ describe("FactoryBoard", () => {
     })
 
     it("restores the gap from storage, clamped to the default", () => {
-      stored.set("gigachad:factory-column-gap", "24")
+      localStorage.setItem("gigachad:factory-column-gap", "24")
       const { view } = renderBoard([])
       expect(view.getAllByRole("separator")[0]).toHaveAttribute("aria-valuenow", "24")
       view.unmount()
-      stored.set("gigachad:factory-column-gap", "500")
+      localStorage.setItem("gigachad:factory-column-gap", "500")
       expect(renderBoard([]).view.getAllByRole("separator")[0]).toHaveAttribute("aria-valuenow", "64")
     })
 
@@ -224,11 +208,11 @@ describe("FactoryBoard", () => {
         await waitFor(() => expect(gaps[1]).toHaveAttribute("aria-valuenow", "40"))
         fireEvent.pointerMove(gaps[0], { pointerId: 1, clientX: 400 })
         await waitFor(() => expect(gaps[0]).toHaveAttribute("aria-valuenow", "0"))
-        expect(stored.has("gigachad:factory-column-gap")).toBe(false)
+        expect(localStorage.getItem("gigachad:factory-column-gap")).toBeNull()
 
         fireEvent.pointerMove(gaps[0], { pointerId: 1, clientX: 492 })
         fireEvent(gaps[0], new Event("lostpointercapture"))
-        await waitFor(() => expect(stored.get("gigachad:factory-column-gap")).toBe("56"))
+        await waitFor(() => expect(localStorage.getItem("gigachad:factory-column-gap")).toBe("56"))
         expect(gaps[0]).toHaveAttribute("aria-valuenow", "56")
         expect(document.body.style.cursor).toBe("")
         expect(document.body.style.userSelect).toBe("")
@@ -252,7 +236,7 @@ describe("FactoryBoard", () => {
         view.unmount()
         expect(document.body.style.cursor).toBe("")
         expect(document.body.style.userSelect).toBe("")
-        expect(stored.has("gigachad:factory-column-gap")).toBe(false)
+        expect(localStorage.getItem("gigachad:factory-column-gap")).toBeNull()
       } finally {
         restore()
       }
@@ -446,7 +430,7 @@ describe("FactoryBoard", () => {
   it("shows the core's refusal of a task with unmerged work and deletes it with force once confirmed again", async () => {
     const refusal = "task idtaskbl has 1 unmerged commit (not on main), give force: true to remove it anyway"
     api.handlers["tasks.remove"] = async (params) => {
-      if (params.force !== true) throw new api.ApiError(refusal, 409, "refused", { force: true })
+      if (params.force !== true) throw new ApiError(refusal, 409, "refused", { force: true })
       return { removed: params.id, dropped: "1 unmerged commit (not on main)" }
     }
     const tasks = [task("Task blocked", "blocked")]
@@ -466,7 +450,7 @@ describe("FactoryBoard", () => {
   })
 
   it("keeps a task whose forced delete is declined", async () => {
-    api.handlers["tasks.remove"] = async () => { throw new api.ApiError("task x has uncommitted changes", 409, "refused", { force: true }) }
+    api.handlers["tasks.remove"] = async () => { throw new ApiError("task x has uncommitted changes", 409, "refused", { force: true }) }
     const { view, refresh } = renderBoard([task("Task blocked", "blocked")])
 
     fireEvent.click(view.getByRole("button", { name: "Delete Task blocked" }))
@@ -482,7 +466,7 @@ describe("FactoryBoard", () => {
     { failure: "a refusal that force would not lift", code: "refused", message: "task x is running, cancel it first" },
     { failure: "any other failure", code: "busy", message: "the runner of task x is still ending, try again in a few seconds" },
   ])("shows $failure to delete as an error and keeps the card, without asking to delete anyway", async ({ code, message }) => {
-    api.handlers["tasks.remove"] = async () => { throw new api.ApiError(message, 409, code) }
+    api.handlers["tasks.remove"] = async () => { throw new ApiError(message, 409, code) }
     const { view, refresh } = renderBoard([task("Task blocked", "blocked")])
 
     fireEvent.click(view.getByRole("button", { name: "Delete Task blocked" }))
@@ -526,12 +510,6 @@ describe("FactoryBoard", () => {
   })
 
   it("archives a finished task out of the finished count into a separate counter, and brings it back", async () => {
-    const stored = new Map<string, string>()
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => stored.get(key) ?? null,
-      setItem: (key: string, value: string) => { stored.set(key, value) },
-      removeItem: (key: string) => { stored.delete(key) },
-    })
     const { view, titles } = renderBoard([task("Task a", "done"), task("Task b", "cancelled"), task("Task c", "running")])
     expect(view.queryByRole("button", { name: /^Archive Task c/ })).toBeNull()
 
@@ -545,12 +523,11 @@ describe("FactoryBoard", () => {
     fireEvent.click(view.getByRole("button", { name: "Unarchive Task a" }))
     await waitFor(() => expect(titles("Finished")).toHaveLength(2))
     expect(view.queryByRole("button", { name: "Archived" })).toBeNull()
-    vi.unstubAllGlobals()
   })
 
   it("closes the dialog at once and shows the start as launching until its task is listed", async () => {
-    let answer: (task: unknown) => void = () => {}
-    api.handlers["tasks.start"] = () => new Promise((resolve) => { answer = resolve })
+    const start = Promise.withResolvers<unknown>()
+    api.handlers["tasks.start"] = () => start.promise
     const { view } = renderBoard([])
     fireEvent.click(view.getByRole("button", { name: "New task" }))
     await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())
@@ -563,7 +540,7 @@ describe("FactoryBoard", () => {
     const launch = within(view.getByRole("region", { name: "Working" })).getByRole("group", { name: "fix: launch" })
     expect(launch).toHaveTextContent("Launching session")
 
-    answer({})
+    start.resolve({})
     await waitFor(() => expect(view.queryByRole("group", { name: "fix: launch" })).toBeNull())
     expect(called("tasks.list")).toContainEqual({ repo: REPO, rows: true })
   })

@@ -383,9 +383,9 @@ describe("LaTeXMarkdown links to headings", () => {
 
   beforeEach(() => {
     jumped.length = 0
-    Element.prototype.scrollIntoView = vi.fn(function (this: Element) { jumped.push(this) })
+    vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) { jumped.push(this) })
   })
-  afterEach(() => { Reflect.deleteProperty(Element.prototype, "scrollIntoView") })
+  afterEach(() => { vi.restoreAllMocks() })
 
   async function clickLink(content: string) {
     render(<><LaTeXMarkdown content="# Setup" /><LaTeXMarkdown content={content} /></>)
@@ -432,7 +432,7 @@ describe("LaTeXMarkdown links to headings", () => {
 })
 
 describe("LaTeXMarkdown fenced code", () => {
-  it.each([["python", "python"], ["yaml", "yaml"], ["{python}", "text"]])("shows a %s fence starting with a diagram keyword as code", async (language, label) => {
+  it.each([["python", "python"], ["yaml", "yaml"], ["c++", "c++"], ["dot", "dot"], ["{python}", "text"]])("shows a %s fence starting with a diagram keyword as code", async (language, label) => {
     const container = await renderMarkdown(`\`\`\`${language}\ngraph = {"a": 1}\n\`\`\``)
     await waitFor(() => expect(container.textContent).toBe(`${label}graph = {"a": 1}`))
   })
@@ -494,11 +494,11 @@ describe("LaTeXMarkdown addresses", () => {
 
   it.each(["id", "name"])("keeps an anchor with %s and no address as jump target, a stripped link without one is blocked", (attribute) => {
     const jumped: Element[] = []
-    Element.prototype.scrollIntoView = function (this: Element) { jumped.push(this) }
+    const scrolling = vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) { jumped.push(this) })
     const content = `<a ${attribute}="x">Install</a>\n\nTarget\n\n[go](#x) <a ${attribute}="y" href="javascript:alert(1)">run</a> <a href="javascript:alert(1)">stripped</a> <a ${attribute}="z" href="a.md">relative</a>`
     const { container } = render(<LaTeXMarkdown content={content} />)
     fireEvent.click(screen.getByText("go"))
-    Reflect.deleteProperty(Element.prototype, "scrollIntoView")
+    scrolling.mockRestore()
 
     expect(jumped).toEqual([container.querySelector(`a[${attribute}="user-content-x"]`)])
     expect(jumped[0]?.textContent).toBe("Install")

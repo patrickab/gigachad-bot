@@ -38,21 +38,19 @@ function event(name: string, data: unknown): SSEEvent {
 
 /** A stream that yields `events`, then waits for `release()`, then ends with `done`; `abort` fails the wait. */
 function heldStream(events: SSEEvent[]) {
-  let release!: () => void
-  let fail!: (error: Error) => void
-  let reached!: () => void
-  const held = new Promise<void>((resolve) => { reached = resolve })
+  const reached = Promise.withResolvers<void>()
+  const resumed = Promise.withResolvers<void>()
   const stream: SSEStreamResult = {
-    abort: vi.fn(() => fail(Object.assign(new Error("aborted"), { name: "AbortError" }))),
+    abort: vi.fn(() => resumed.reject(Object.assign(new Error("aborted"), { name: "AbortError" }))),
     async *[Symbol.asyncIterator]() {
       yield* events
-      reached()
-      await new Promise<void>((resolve, reject) => { release = resolve; fail = reject })
+      reached.resolve()
+      await resumed.promise
       yield { event: "token", data: " late" }
       yield { event: "done", data: "" }
     },
   }
-  return { stream, held, release: () => release() }
+  return { stream, held: reached.promise, release: () => resumed.resolve() }
 }
 
 beforeEach(() => createChatStream.mockReset())

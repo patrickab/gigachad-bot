@@ -1,11 +1,10 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+// Tests how a card of the agent factory is read from its data and drawn.
+import { describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { FactoryCard } from "../FactoryCard"
 import { CARD_KINDS, cardPoints, factoryCard, rowsWithoutPoints, splitConventionalTitle } from "../factoryCard"
 import { CARD_FIXTURES, CONTRACT_CHANGES_CARD, MERGED_POINTS_CARD, MILESTONE_POINTS_CARD, WAVE_TASKS_CARD } from "./factoryCardFixtures"
 import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
-
-afterEach(cleanup)
 
 const cardOf = (raw: unknown) => {
   const card = factoryCard({ card: raw })

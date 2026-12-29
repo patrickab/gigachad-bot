@@ -25,13 +25,13 @@ const insertInto = (path: string) => <InsertIntoDocument path={path} projectSlug
 beforeEach(() => { vi.clearAllMocks() })
 
 async function pickPlot() {
-  let arrive = (_image: typeof stored) => {}
-  storePlotImage.mockImplementationOnce(() => new Promise((resolve) => { arrive = resolve }))
+  const image = Promise.withResolvers<typeof stored>()
+  storePlotImage.mockImplementationOnce(() => image.promise)
   const view = render(insertInto("/p/a.tex"))
   fireEvent.click(screen.getByRole("button", { name: "Insert plot or diagram" }))
   fireEvent.click(await screen.findByText("Sine"))
   await waitFor(() => expect(storePlotImage).toHaveBeenCalledWith("/p/a.tex", "project/p/document/Sine.plot.json"))
-  return { view, arrive: () => act(async () => arrive(stored)) }
+  return { view, arrive: () => act(async () => image.resolve(stored)) }
 }
 
 it("inserts the plot's reference", async () => {

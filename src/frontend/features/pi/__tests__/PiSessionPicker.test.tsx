@@ -1,9 +1,12 @@
 // Tests the picker of agent sessions.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { stubFakeSocket } from "@/__tests__/fakeSocket"
+import { fakeTab, fakeTabContext } from "@/__tests__/tabFixtures"
+import { threadSummary } from "@/__tests__/threadFixtures"
 import { TabContext, type Tab } from "@/contexts/TabContext"
 import { appendComposerDraft, composerDraftText, forgetComposerDraft } from "@/features/conversation/composer/useComposerDraft"
-import { ApiError, liveThread, type PiRepository, resetResources } from "@/lib/client"
+import { ApiError, liveThread, type PiRepository } from "@/lib/client"
 import type { ThreadSearchResult, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
 import { piDraftKey } from "../composerInput"
 import { PiSessionPicker } from "../PiSessionPicker"
@@ -64,20 +67,17 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchThreadUiParts: async () => [],
   fetchThreadToolStatus: async () => [],
 }))
-/** A socket that never opens: the lists are read over HTTP only. */
-vi.stubGlobal("WebSocket", class { static OPEN = 1; readyState = 0; send() {} close() {} })
+// The socket never opens: the lists are read over HTTP only
+stubFakeSocket()
 
 function thread(threadId: string, ageMs: number, extra: Partial<ThreadSummary> = {}): ThreadSummary {
   const at = new Date(Date.now() - ageMs).toISOString()
-  return {
-    threadId, title: threadId, cwd: "/git/proj", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null, ...extra,
-  }
+  return threadSummary(threadId, { title: threadId, cwd: "/git/proj", createdAt: at, updatedAt: at, ...extra })
 }
 
-const TAB: Tab = { id: "tab", chatId: "chat", historyFile: null, title: null, config: {} as Tab["config"], projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false }
+const TAB = fakeTab()
 
-const tabShowing = (threadId: string): Tab => ({ ...TAB, workspaceItem: { kind: "pi", path: "proj", projectSlug: null, pi: { threadId, repo: "/git/proj" } } })
+const tabShowing = (threadId: string) => fakeTab({ workspaceItem: { kind: "pi", path: "proj", projectSlug: null, pi: { threadId, repo: "/git/proj" } } })
 
 const threadItemOf = (threadId: string, cwd = "/git/proj") => ({ kind: "pi", path: cwd.split("/").at(-1), projectSlug: null, pi: { threadId, repo: cwd } })
 
@@ -99,7 +99,7 @@ async function openPicker() {
 
 /** The picker opened by Alt+A in `tab`, once its list is read. */
 async function renderPicker(onOpenItem = vi.fn(), tab: Tab = TAB, dropItem = vi.fn(), shown = pi.threads.length) {
-  render(<TabContext.Provider value={{ tab, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem, setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+  render(<TabContext.Provider value={fakeTabContext(tab, { dropItem })}>
     <PiSessionPicker onOpenItem={onOpenItem} />
   </TabContext.Provider>)
   fireEvent.keyDown(window, { key: "a", altKey: true })
@@ -112,8 +112,6 @@ const requestedIds = () => pi.items.mock.calls.map(([threadId]) => threadId)
 const searchBox = () => screen.getByRole("combobox", { name: "Search sessions…" })
 
 afterEach(() => {
-  cleanup()
-  resetResources()
   pi.threads = []
   pi.repositories = []
   pi.search.mockReset()
@@ -248,17 +246,6 @@ describe("PiSessionPicker", () => {
     await waitFor(() => expect(onOpenItem).toHaveBeenCalledWith(threadItemOf("unrelated")))
   })
 
-  it("archives the highlighted thread on Delete at the search's end", async () => {
-    pi.threads = [thread("first", HOUR), thread("second", 2 * HOUR)]
-    pi.archive.mockResolvedValue()
-    await renderPicker()
-
-    await archiveHighlighted()
-    expect(pi.archive).toHaveBeenCalledWith("first", true)
-    expect(screen.queryByRole("option", { name: /first/ })).not.toBeInTheDocument()
-    expect(screen.getByRole("option", { name: /second/ })).toBeInTheDocument()
-  })
-
   it("asks before it archives a thread with unmerged work, over the open picker", async () => {
     pi.threads = [thread("first", HOUR), thread("second", 2 * HOUR)]
     pi.unmerged = ["first"]
@@ -368,6 +355,7 @@ describe("PiSessionPicker", () => {
 
     await archiveHighlighted()
     expect(screen.queryByRole("option", { name: /moved/ })).not.toBeInTheDocument()
+    expect(screen.getByRole("option", { name: /other/ })).toBeInTheDocument()
     await restoreFromArchive(/moved/)
 
     await openPicker()

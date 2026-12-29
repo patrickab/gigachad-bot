@@ -1,6 +1,7 @@
+// Tests an agent thread's view over a faked thread: its transcript, what is sent, held or taken back, and its timings.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useState } from "react"
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { composerEditor, draftText, pressKey, sendText as sendComposerText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import {
   ApiError, fetchThreadCommands, fetchThreadSecrets, keepLocalFile, sendPageRecords, uploadFile,
@@ -93,15 +94,8 @@ describe("ThreadView", () => {
     fake.pending = []
     fake.notices = []
     fake.status = "idle"
-    const stored = new Map<string, string>()
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => stored.get(key) ?? null,
-      setItem: (key: string, value: string) => { stored.set(key, value) },
-      removeItem: (key: string) => { stored.delete(key) },
-    })
   })
   afterEach(() => {
-    cleanup()
     vi.clearAllMocks()
     vi.unstubAllGlobals()
   })
@@ -389,15 +383,15 @@ describe("ThreadView", () => {
 
     it("holds a message the outdated engine refused, and takes it back into the draft", async () => {
       const outdated = new ApiError("The engine must be updated first", 503, "engine_outdated")
-      let refuseRepeat = () => {}
+      const { promise: repeatAnswer, reject: refuseRepeat } = Promise.withResolvers<void>()
       fake.send
         .mockRejectedValueOnce(outdated)
-        .mockImplementationOnce(() => new Promise((_, reject) => { refuseRepeat = () => reject(outdated) }))
+        .mockReturnValueOnce(repeatAnswer)
       render(<ThreadView threadId="held-text" cwd="/work/pdf" />)
 
       sendText("go on")
       await waitFor(() => expect(fake.send).toHaveBeenCalledTimes(2))
-      act(refuseRepeat)
+      act(() => refuseRepeat(outdated))
       fireEvent.click(await screen.findByRole("button", { name: "Take back" }))
       await waitFor(() => expect(draftText(composerEditor())).toBe("go on"))
     })

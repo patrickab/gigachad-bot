@@ -1,5 +1,6 @@
+// Which performance records a searchable picker writes as its rows, preview and search results arrive.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { StrictMode, useEffect, useState } from "react"
+import { StrictMode, useEffect, useState, type ComponentProps } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { CommandPicker, useReportPreview } from "@/components/ui/CommandPicker"
 import { turnRecordingOn } from "@/lib/perf/recording"
@@ -43,24 +44,31 @@ function Preview({ item, loadMs }: { item: string; loadMs: number }) {
   return <p>{hasContent ? `content of ${item}` : "…"}</p>
 }
 
+type RowPickerProps = Partial<ComponentProps<typeof CommandPicker<string>>> & { rows?: string[] }
+
+/** A picker of `rows`, opened by the "Open" button. */
+function RowPicker({ rows = ["alpha"], ...props }: RowPickerProps) {
+  return <CommandPicker<string>
+    kind="chats"
+    triggerLabel="Open"
+    triggerContent="Open"
+    label="Rows"
+    searchPlaceholder="Search"
+    groups={[{ key: "rows", items: rows }]}
+    itemKey={(row) => row}
+    renderItem={(row) => row}
+    onPick={() => true}
+    {...props}
+  />
+}
+
 function Picker({ previewLoadMs = LOAD_MS }: { previewLoadMs?: number }) {
   const [rows, setRows] = useState<string[]>([])
   useEffect(() => {
     const timer = setTimeout(() => setRows(["alpha", "beta"]), LOAD_MS)
     return () => clearTimeout(timer)
   }, [])
-  return <CommandPicker<string>
-    kind="chats"
-    triggerLabel="Open"
-    triggerContent="Open"
-    label="Chats"
-    searchPlaceholder="Search"
-    groups={[{ key: "rows", items: rows }]}
-    itemKey={(row) => row}
-    renderItem={(row) => row}
-    renderPreview={(row) => <Preview item={row} loadMs={previewLoadMs} />}
-    onPick={() => true}
-  />
+  return <RowPicker rows={rows} renderPreview={(row) => <Preview item={row} loadMs={previewLoadMs} />} />
 }
 
 const toggle = () => fireEvent.click(screen.getByRole("button", { name: "Open" }))
@@ -90,17 +98,7 @@ it("records the rows before a preview that has its content at once", async () =>
 })
 
 it("records rows without a preview that are there at once, also when React repeats the effects", async () => {
-  render(<StrictMode><CommandPicker<string>
-    kind="tabs"
-    triggerLabel="Open"
-    triggerContent="Open"
-    label="Tabs"
-    searchPlaceholder="Search"
-    groups={[{ key: "rows", items: ["alpha"] }]}
-    itemKey={(row) => row}
-    renderItem={(row) => row}
-    onPick={() => true}
-  /></StrictMode>)
+  render(<StrictMode><RowPicker kind="tabs" /></StrictMode>)
   toggle()
   await wait(LOAD_MS)
   expect(newRecords()).toEqual(["picker_tabs.shown"])
@@ -115,16 +113,7 @@ function FailingSearchPicker() {
     return () => clearTimeout(timer)
   }, [query])
   const hasFailed = query !== "" && failedQuery === query
-  return <CommandPicker<string>
-    kind="chats"
-    triggerLabel="Open"
-    triggerContent="Open"
-    label="Chats"
-    searchPlaceholder="Search"
-    groups={[{ key: "rows", items: ["alpha"] }]}
-    itemKey={(row) => row}
-    renderItem={(row) => row}
-    onPick={() => true}
+  return <RowPicker
     query={query}
     onQueryChange={setQuery}
     rowState={hasFailed ? "failed" : query !== "" ? "loading" : "complete"}
@@ -145,18 +134,7 @@ it.each([
   { rowState: "complete", recorded: [] },
   { rowState: "unknown", recorded: ["picker_tabs.shown"] },
 ] as const)("records an opening whose first rows come after a $rowState empty list as $recorded", async ({ rowState, recorded }) => {
-  const picker = (rows: string[]) => <CommandPicker<string>
-    kind="tabs"
-    triggerLabel="Open"
-    triggerContent="Open"
-    label="Tabs"
-    searchPlaceholder="Search"
-    groups={[{ key: "rows", items: rows }]}
-    itemKey={(row) => row}
-    renderItem={(row) => row}
-    onPick={() => true}
-    rowState={rowState}
-  />
+  const picker = (rows: string[]) => <RowPicker kind="tabs" rows={rows} rowState={rowState} />
   const { rerender } = render(picker([]))
   toggle()
   await wait(LOAD_MS)
@@ -166,20 +144,8 @@ it.each([
 })
 
 it("records the results of a search once they are complete", async () => {
-  const picker = (query: string, rowState: "loading" | "complete") => <CommandPicker<string>
-    kind="chats"
-    triggerLabel="Open"
-    triggerContent="Open"
-    label="Chats"
-    searchPlaceholder="Search"
-    groups={[{ key: "rows", items: ["alpha"] }]}
-    itemKey={(row) => row}
-    renderItem={(row) => row}
-    onPick={() => true}
-    query={query}
-    onQueryChange={() => {}}
-    rowState={rowState}
-  />
+  const picker = (query: string, rowState: "loading" | "complete") =>
+    <RowPicker query={query} onQueryChange={() => {}} rowState={rowState} />
   const { rerender } = render(picker("", "complete"))
   toggle()
   await wait(LOAD_MS)

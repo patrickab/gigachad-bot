@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+// Tests how an agent thread's items are drawn as a conversation and where a jump scrolls.
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { registerToolRenderer } from "@/features/conversation/tools/renderers"
 import type { ToolRun } from "@/features/conversation/tools/types"
@@ -23,13 +24,9 @@ const transcriptOf = (items: ThreadItem[]): Transcript => ({ items, streaming: n
 let scrolled: Element[] = []
 beforeEach(() => {
   scrolled = []
-  Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this) }
+  vi.spyOn(Element.prototype, "scrollIntoView").mockImplementation(function (this: Element) { scrolled.push(this) })
 })
-afterEach(() => {
-  cleanup()
-  vi.restoreAllMocks()
-  Reflect.deleteProperty(Element.prototype, "scrollIntoView")
-})
+afterEach(() => { vi.restoreAllMocks() })
 
 describe("ThreadTranscript factory call", () => {
   it("shows the card the call's result carries in place of the plain row", () => {

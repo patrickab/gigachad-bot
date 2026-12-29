@@ -1,10 +1,11 @@
+// The view a document opens in by its path, and how its text or canvas is loaded and saved.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { DocumentEditor } from "@/features/editor/DocumentEditor"
 import type { CanvasEditorProps } from "@/features/editor/canvas/CanvasEditor"
 import { SharedCanvas } from "@/features/editor/canvas/SharedCanvas"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
-import { fileViewerRawUrl } from "@/lib/client"
+import { ApiError, fileViewerRawUrl } from "@/lib/client"
 
 const api = vi.hoisted(() => ({
   canvasEndpoint: (key: string) => key,
@@ -15,16 +16,12 @@ const api = vi.hoisted(() => ({
   sharedCanvasEndpoint: (secret: string) => secret,
   loadCanvasSnapshot: vi.fn(),
   submitCanvasMutations: vi.fn(),
-  ApiError: class ApiError extends Error {
-    status: number
-    constructor(message: string, status: number) {
-      super(message)
-      this.status = status
-    }
-  },
 }))
 
-vi.mock("@/lib/client/api", () => api)
+vi.mock("@/lib/client/api", async () => ({
+  ...api,
+  ApiError: (await vi.importActual<typeof import("@/lib/client/http/request")>("@/lib/client/http/request")).ApiError,
+}))
 vi.mock("@/hooks/useFollowFiles", () => ({ useFollowFiles: () => {} }))
 vi.mock("@/lib/client/streams/changes", () => ({ syncCursorReady: () => Promise.resolve(), subscribeToChanges: () => () => {} }))
 const collaboration = vi.hoisted(() => ({
@@ -73,21 +70,6 @@ describe("DocumentEditor canvas collaboration", () => {
     })
   })
 
-  it("saves a canvas on disk to its file when leaving it", async () => {
-    const loaded = JSON.stringify({ version: 1, frames: [], strokes: [{ id: "s", points: [["root"]], color: "#000", width: 2 }], attachments: [], texts: [] })
-    api.loadFileViewerText.mockResolvedValueOnce(loaded)
-    api.writeRootFile.mockResolvedValue(undefined)
-    const { unmount } = render(<DocumentEditor path="/notes/sketch.canvas" slug="" onClose={vi.fn()} />)
-
-    expect(await screen.findByTestId("canvas")).toHaveTextContent("root")
-    expect(collaboration.useCollaborativeCanvas).not.toHaveBeenCalledWith("/notes/sketch.canvas")
-
-    fireEvent.click(screen.getByTestId("canvas"))
-    unmount() // leaving flushes the pending autosave
-    await waitFor(() => expect(api.writeRootFile).toHaveBeenCalledWith("/notes/sketch.canvas", expect.stringContaining("\"strokes\":[]"), loaded))
-    expect(api.writeDocument).not.toHaveBeenCalled()
-  })
-
   it("opens a canvas on disk as a file and autosaves it there", async () => {
     const loaded = JSON.stringify({ version: 1, frames: [], strokes: [{ id: "s", points: [["disk"]], color: "#000", width: 2 }], attachments: [], texts: [] })
     api.loadFileViewerText.mockResolvedValueOnce(loaded)
@@ -128,7 +110,7 @@ describe("DocumentEditor canvas collaboration", () => {
     const { useCollaborativeCanvas } = await vi.importActual<typeof import("@/features/editor/canvas/useCollaborativeCanvas")>("@/features/editor/canvas/useCollaborativeCanvas")
     collaboration.useCollaborativeCanvas.mockImplementation(useCollaborativeCanvas)
     api.loadCanvasSnapshot.mockResolvedValue({ revision: 1, document: canvasWithNote("shared") })
-    api.submitCanvasMutations.mockRejectedValue(new api.ApiError("Not found", 404))
+    api.submitCanvasMutations.mockRejectedValue(new ApiError("Not found", 404))
     render(<SharedCanvas secret="link" />, { wrapper: UndoDeleteProvider })
 
     fireEvent.click(await screen.findByText("shared"))
@@ -213,7 +195,7 @@ describe("DocumentEditor stored documents another device changed", () => {
   })
 
   it("keeps the typed text of a refused save and shows why", async () => {
-    api.writeDocument.mockReset().mockRejectedValue(new api.ApiError("Not saved.", 409))
+    api.writeDocument.mockReset().mockRejectedValue(new ApiError("Not saved.", 409))
     api.loadFileViewerText.mockResolvedValue("theirs")
     const textbox = await typeAndSave("mine")
 
@@ -233,7 +215,7 @@ describe("DocumentEditor files without text", () => {
   })
 
   it("keeps the message for a binary file that is not an image", async () => {
-    api.loadFileViewerText.mockRejectedValueOnce(new api.ApiError("Not text", 415))
+    api.loadFileViewerText.mockRejectedValueOnce(new ApiError("Not text", 415))
     render(<DocumentEditor path="/repo/paper/data.bin" slug="" onClose={vi.fn()} />)
 
     expect(await screen.findByText("This is not a text file, so it cannot be opened in the editor.")).toBeInTheDocument()

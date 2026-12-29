@@ -1,3 +1,4 @@
+// Tests how Pi's own messages, such as subagent and brainstorm notices, are drawn as items of a thread.
 import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { renderHarnessItem, type HarnessItem } from "@/features/threads/renderers"
@@ -25,12 +26,6 @@ const SUBAGENT_NOTIFY: HarnessItem = {
 }
 
 describe("Pi custom message renderers as thread item renderers", () => {
-  it("renders a pi custom/subagent-notify item with its Pi renderer", () => {
-    const { container } = render(<>{renderHarnessItem(SUBAGENT_NOTIFY, () => <p>{FALLBACK_TEXT}</p>)}</>)
-    expect(screen.queryByText(FALLBACK_TEXT)).toBeNull()
-    expect(container).not.toBeEmptyDOMElement()
-  })
-
   it("shows which agents a settled background run had, how they ended and what it reported", () => {
     const details = { runs: [{ agent: "scout", status: "completed" }, { agent: "reviewer", status: "failed" }] }
     render(<>{renderHarnessItem({ ...SUBAGENT_NOTIFY, payload: { content: "Found **two** callers", details } }, () => <p>{FALLBACK_TEXT}</p>)}</>)

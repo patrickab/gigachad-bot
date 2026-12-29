@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, render, renderHook, screen } from "@testing-library/react"
+// The worktree chosen per mount: remembered over a reload, and why a mount's worktrees could not be read.
+import { describe, expect, it, vi } from "vitest"
+import { render, renderHook, screen } from "@testing-library/react"
 import { FileTree } from "@/components/ui/file-tree/FileTree"
 import { useWorktrees } from "@/features/navigation/useWorktrees"
 
@@ -7,9 +8,9 @@ const api = vi.hoisted(() => ({ fetchWorktrees: vi.fn() }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client/api")>(), ...api }))
 vi.mock("@/lib/client/streams/changes", () => ({ subscribeToChanges: () => () => {}, syncCursorReady: async () => {} }))
 
-/** The active worktrees of the first render with `stored` as `localStorage`'s selection, as on load: no mount known yet. */
+/** The active worktrees of the first render with `stored` as the stored selection, as on load: no mount known yet. */
 function firstActiveWorktrees(stored: Record<string, string>): string[] {
-  vi.stubGlobal("localStorage", { getItem: () => JSON.stringify(stored) })
+  localStorage.setItem("active_worktrees", JSON.stringify(stored))
   const renders: string[][] = []
   renderHook(() => renders.push(useWorktrees([]).activeWorktrees))
   return renders[0]
@@ -21,11 +22,6 @@ function MountRow({ mount }: { mount: string }) {
   return <FileTree label="Mounts" controller={controller}
     items={[{ id: mount, label: "repo", type: "folder", sections: folder ? [folder] : [], children: [] }]} />
 }
-
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-})
 
 describe("useWorktrees", () => {
   it.each<[string, Record<string, string>, string[]]>([

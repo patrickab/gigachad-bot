@@ -1,54 +1,12 @@
+// Messages held until the agent's turn ends: when each goes out, is sent again or is taken back, and compaction after a turn.
 import { act, renderHook } from "@testing-library/react"
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import {
+  addThread, backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, socket, type FakeRequest,
+} from "@/__tests__/threadBackend"
+import { threadSummary } from "@/__tests__/threadFixtures"
 import { sendToThread, type OutgoingImage, type TakenBackMessage } from "@/lib/client"
-import type { EngineEvent, ThreadSummary } from "@/lib/domain/threads"
 import { compactAfterTurn, useFailedCompaction, useThreadFollowUps } from "../useThreadFollowUps"
-
-/** An engine event without the fields the fake socket fills in. */
-type EventBody = EngineEvent extends infer Event ? (Event extends unknown ? Omit<Event, "cursor" | "session" | "at"> : never) : never
-
-const at = "2026-01-01T00:00:00Z"
-let cursor = 0
-
-/** The backend's end of the page's socket. */
-class FakeSocket {
-  static OPEN = 1
-  static instances: FakeSocket[] = []
-  readyState = 0
-  onopen: (() => void) | null = null
-  onmessage: ((message: { data: string }) => void) | null = null
-  onclose: ((event: { reason: string }) => void) | null = null
-
-  constructor() {
-    FakeSocket.instances.push(this)
-  }
-
-  send(data: string) {
-    const { type, threadId, cursor } = JSON.parse(data)
-    const answer = { type: "subscribed", threadId, resumed: cursor !== undefined }
-    if (type === "subscribe") act(() => this.onmessage?.({ data: JSON.stringify(answer) }))
-  }
-
-  close() {}
-
-  open() {
-    this.readyState = FakeSocket.OPEN
-    act(() => this.onopen?.())
-  }
-
-  emit(threadId: string, event: EventBody) {
-    cursor += 1
-    const frame = { type: "event", threadId, event: { ...event, cursor: `c${cursor}`, session: threadId, at } }
-    act(() => this.onmessage?.({ data: JSON.stringify(frame) }))
-  }
-}
-
-function runningSummary(threadId: string): ThreadSummary {
-  return {
-    threadId, title: null, cwd: "/w", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: at, updatedAt: at, status: "running", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null,
-  }
-}
 
 /** `answer lost`: the message arrived, but nothing says so; `refused`: for good. */
 type SendFailure = "outdated" | "unreachable" | "answer lost" | "refused"
@@ -57,80 +15,47 @@ let sendFailure: SendFailure | null = null
 /** Holds the answers to `/send` back until it resolves. */
 let sendGate: Promise<void> | null = null
 
-const runningThreads = new Set<string>()
-
 const arrivedKeys = new Set<string>()
 
+type SendBody = { text: string; images: OutgoingImage[]; mode: string; message_key?: string }
+
 /** Every body posted to `/send`, failed attempts included. */
-const attempts: { text: string; images: OutgoingImage[]; message_key?: string }[] = []
+const attempts: SendBody[] = []
 
 /** The messages that arrived. */
 const sent: { threadId: string; text: string; mode: string }[] = []
-
-const commands: { threadId: string; name: string; args: string }[] = []
-let isCommandRefused = false
-
-function jsonResponse(body: unknown): Response {
-  return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })
-}
 
 function refusal(status: number, detail: unknown): Response {
   return new Response(JSON.stringify({ detail }), { status, headers: { "Content-Type": "application/json" } })
 }
 
-async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const { pathname: path } = new URL(input instanceof Request ? input.url : String(input))
-  const [, threadId, rest = ""] = path.match(/\/threads\/([^/]+)(\/[a-z-]+)?$/) ?? []
-  switch (rest) {
-    case "":
-      return jsonResponse(runningSummary(threadId))
-    case "/items":
-      return jsonResponse({ items: [], earlier: null })
-    case "/checkpoints":
-      return jsonResponse([])
-    case "/ui-parts":
-      return jsonResponse({ parts: [] })
-    case "/pending":
-      return jsonResponse([])
-    case "/tool-status":
-      return jsonResponse({ lines: [] })
-    case "/command": {
-      if (isCommandRefused) return refusal(409, "The workspace ended")
-      commands.push({ threadId, ...JSON.parse(String(init?.body)) })
-      return new Response(null, { status: 204 })
-    }
-    case "/send": {
-      const body = JSON.parse(String(init?.body))
-      const { text, mode, message_key: key } = body
-      attempts.push(body)
-      if (sendGate) await sendGate
-      if (sendFailure === "outdated") return refusal(503, { code: "engine_outdated", message: "The engine must be updated first" })
-      if (sendFailure === "refused") return refusal(409, "The workspace ended")
-      if (sendFailure === "unreachable") return refusal(503, "genai-host is not reachable")
-      if (arrivedKeys.has(key)) return new Response(null, { status: 204 })
-      if (key && runningThreads.has(threadId)) return refusal(409, "The thread is running")
-      if (key) arrivedKeys.add(key)
-      sent.push({ threadId, text, mode })
-      if (sendFailure === "answer lost") return refusal(503, "genai-host is not reachable")
-      return new Response(null, { status: 204 })
-    }
-  }
-  throw new Error(`Unexpected request ${path}`)
-}
+const summaryOf = (threadId: string) => backend.threads.get(threadId)!.summary
 
-function socket(): FakeSocket {
-  const current = FakeSocket.instances.at(-1)!
-  if (current.readyState !== FakeSocket.OPEN) current.open()
-  return current
+/** Answers `POST /send`, as the backend does unless `sendFailure` is set. */
+async function answerSend(arrived: Response, { path, body }: FakeRequest): Promise<Response> {
+  const threadId = path.split("/")[2]
+  const attempt = body as SendBody
+  const { text, mode, message_key: key } = attempt
+  attempts.push(attempt)
+  if (sendGate) await sendGate
+  if (sendFailure === "outdated") return refusal(503, { code: "engine_outdated", message: "The engine must be updated first" })
+  if (sendFailure === "refused") return refusal(409, "The workspace ended")
+  if (sendFailure === "unreachable") return refusal(503, "genai-host is not reachable")
+  if (key && arrivedKeys.has(key)) return arrived
+  if (key && summaryOf(threadId).status === "running") return refusal(409, "The thread is running")
+  if (key) arrivedKeys.add(key)
+  sent.push({ threadId, text, mode })
+  if (sendFailure === "answer lost") return refusal(503, "genai-host is not reachable")
+  return arrived
 }
 
 function endTurn(threadId: string, turn: string) {
-  runningThreads.delete(threadId)
+  summaryOf(threadId).status = "idle"
   socket().emit(threadId, { type: "turn.ended", turn, result: { status: "completed", usage: null } })
 }
 
 function startTurn(threadId: string, turn: string) {
-  runningThreads.add(threadId)
+  summaryOf(threadId).status = "running"
   socket().emit(threadId, { type: "turn.started", turn })
 }
 
@@ -146,9 +71,18 @@ function textsSentTo(threadId: string): string[] {
 const unmounts: (() => void)[] = []
 
 function mountFollowUps(threadId: string) {
+  addThread(threadId, { summary: threadSummary(threadId, { status: "running" }) })
   const { result, unmount } = renderHook(() => useThreadFollowUps(threadId))
   unmounts.push(unmount)
   return result
+}
+
+function takeBackFrom(followUps: ReturnType<typeof mountFollowUps>): TakenBackMessage[] {
+  let takenBack: TakenBackMessage[] = []
+  act(() => {
+    takenBack = followUps.current.takeBack()
+  })
+  return takenBack
 }
 
 async function sendFromElsewhere(threadId: string, text: string) {
@@ -162,21 +96,18 @@ async function sendRefused(followUps: ReturnType<typeof mountFollowUps>, text: s
   sendFailure = null
 }
 
-beforeAll(() => {
-  vi.stubGlobal("WebSocket", FakeSocket)
-  vi.stubGlobal("fetch", vi.fn(fakeFetch))
-})
+beforeAll(() => installFakeThreadBackend())
+
+beforeEach(() => { backend.answers.set("POST /send", answerSend) })
 
 afterEach(() => {
   unmounts.splice(0).forEach((unmount) => unmount())
+  resetFakeThreadBackend()
   sent.length = 0
-  commands.length = 0
-  isCommandRefused = false
   sendFailure = null
   sendGate = null
   attempts.length = 0
   arrivedKeys.clear()
-  runningThreads.clear()
   vi.useRealTimers()
 })
 
@@ -337,7 +268,7 @@ describe("useThreadFollowUps", () => {
 
   it("sends a message taken back and held again under a new key", async () => {
     const followUps = await mountFailed("resent", "unreachable")
-    act(() => void followUps.current.takeBack())
+    takeBackFrom(followUps)
     await sendRefused(followUps, "go on")
     await pass(10_000)
     expect(textsSentTo("resent")).toEqual(["go on"])
@@ -368,11 +299,7 @@ describe("useThreadFollowUps", () => {
     endTurn(threadId, "t1")
     await pass(20)
     expect(followUps.current.isSending).toBe(true)
-    let takenBack: TakenBackMessage[] = []
-    act(() => {
-      takenBack = followUps.current.takeBack()
-    })
-    expect(takenBack).toEqual([])
+    expect(takeBackFrom(followUps)).toEqual([])
     const answer = async (failure: SendFailure | null) => {
       sendFailure = failure
       gate.resolve()
@@ -400,11 +327,7 @@ describe("useThreadFollowUps", () => {
     expect(textsSentTo("stopped")).toEqual(["something else", "held later"])
     expect(followUps.current).toMatchObject(listed)
 
-    let takenBack: TakenBackMessage[] = []
-    act(() => {
-      takenBack = followUps.current.takeBack()
-    })
-    expect(takenBack).toEqual([{ text: "go on", images: [] }])
+    expect(takeBackFrom(followUps)).toEqual([{ text: "go on", images: [] }])
     expect(followUps.current).toMatchObject({ texts: [], waiting: null })
   })
 
@@ -420,7 +343,7 @@ describe("useThreadFollowUps", () => {
     const gate = Promise.withResolvers<void>()
     sendGate = gate.promise
     await pass(10_000)
-    act(() => void followUps.current.takeBack())
+    takeBackFrom(followUps)
     await act(() => followUps.current.send("next", [], "prompt"))
     gate.resolve()
     await pass(20)
@@ -438,11 +361,7 @@ describe("useThreadFollowUps", () => {
     endTurn("interrupted", "t2")
     await pass(20)
     expect(attempts).toHaveLength(1)
-    let takenBack: TakenBackMessage[] = []
-    act(() => {
-      takenBack = followUps.current.takeBack()
-    })
-    expect(takenBack).toEqual([{ text: "go on", images: [] }])
+    expect(takeBackFrom(followUps)).toEqual([{ text: "go on", images: [] }])
     await pass(30_000)
     expect(textsSentTo("interrupted")).toEqual([])
   })
@@ -454,11 +373,7 @@ describe("useThreadFollowUps", () => {
     expect(textsSentTo("refused")).toEqual([])
     expect(followUps.current).toMatchObject({ texts: ["go on"], waiting: "The workspace ended. Your message was not sent." })
 
-    let takenBack: TakenBackMessage[] = []
-    act(() => {
-      takenBack = followUps.current.takeBack()
-    })
-    expect(takenBack).toEqual([{ text: "go on", images: [] }])
+    expect(takeBackFrom(followUps)).toEqual([{ text: "go on", images: [] }])
     expect(followUps.current).toMatchObject({ texts: [], waiting: null })
   })
 
@@ -470,11 +385,7 @@ describe("useThreadFollowUps", () => {
     socket()
     await settle()
 
-    let takenBack: TakenBackMessage[] = []
-    act(() => {
-      takenBack = followUps.current.takeBack()
-    })
-    expect(takenBack).toEqual([{ text: "one", images: [screenshot] }, { text: "two", images: [] }])
+    expect(takeBackFrom(followUps)).toEqual([{ text: "one", images: [screenshot] }, { text: "two", images: [] }])
     expect(followUps.current.texts).toEqual([])
 
     endTurn("back", "t1")
@@ -484,6 +395,8 @@ describe("useThreadFollowUps", () => {
 })
 
 describe("compactAfterTurn", () => {
+  const commandsSentTo = (threadId: string) => bodiesOf("POST", `/threads/${threadId}/command`)
+
   it("compacts once when the turn ends, although the view that asked is gone, and not again for the next view", async () => {
     mountFollowUps("compact")
     socket()
@@ -493,17 +406,17 @@ describe("compactAfterTurn", () => {
     act(() => compactAfterTurn("compact", "keep code"))
     unmounts.splice(0).forEach((unmount) => unmount())
     await settle()
-    expect(commands).toEqual([])
+    expect(commandsSentTo("compact")).toEqual([])
 
     endTurn("compact", "t1")
     await settle()
-    expect(commands).toEqual([{ threadId: "compact", name: "compact", args: "keep code" }])
+    expect(commandsSentTo("compact")).toEqual([{ name: "compact", args: "keep code" }])
 
     mountFollowUps("compact")
     startTurn("compact", "t2")
     endTurn("compact", "t2")
     await settle()
-    expect(commands).toHaveLength(1)
+    expect(commandsSentTo("compact")).toHaveLength(1)
   })
 
   it("keeps a failure for the thread's next view until it is forgotten", async () => {
@@ -513,7 +426,7 @@ describe("compactAfterTurn", () => {
     await settle()
     act(() => compactAfterTurn("compact-fails", ""))
     unmounts.splice(0).forEach((unmount) => unmount())
-    isCommandRefused = true
+    backend.answers.set("POST /command", () => refusal(409, "The workspace ended"))
     endTurn("compact-fails", "t1")
     await settle()
 

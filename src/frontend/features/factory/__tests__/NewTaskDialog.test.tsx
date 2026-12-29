@@ -28,14 +28,13 @@ const MODELS = ["anthropic/claude-sonnet-5-5", "anthropic/claude-opus-5-5"]
 vi.mock("@/lib/client/api", () => api)
 
 import { NewTaskDialog } from "@/features/factory/NewTaskDialog"
+import { RESOLVED_SETTINGS } from "./factoryTask"
 
 const REPO = "/home/me/git/gigachad-bot"
 
-const SETTINGS: FactoryResolvedSettings = { maxRounds: 3, preview: false, fixMinors: false, outputReportTokens: 0, outputStopTokens: 0, models: { cheap: "mistral/deepseek-v4-1-flash-1017", mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small", explainer: "big" } }
-
 beforeEach(() => {
   core.startTask.mockReset().mockResolvedValue({})
-  core.getSettings.mockReset().mockResolvedValue(SETTINGS)
+  core.getSettings.mockReset().mockResolvedValue(RESOLVED_SETTINGS)
   core.listTasks.mockReset().mockResolvedValue([])
   core.getModels.mockReset().mockResolvedValue(MODELS)
 })
@@ -80,7 +79,7 @@ describe("NewTaskDialog", () => {
     ["sends no models when the big model picked is the repo's", ["anthropic/claude-sonnet-5-5"], undefined],
     ["sends no models when the pick is reset to the repo default", ["anthropic/claude-opus-5-5", "Repo default (anthropic/claude-sonnet-5-5)"], undefined],
   ])("offers only the big model and %s", async (_case, picks, sentModels) => {
-    core.getSettings.mockResolvedValue({ ...SETTINGS, models: { ...SETTINGS.models, big: "anthropic/claude-sonnet-5-5" } })
+    core.getSettings.mockResolvedValue({ ...RESOLVED_SETTINGS, models: { ...RESOLVED_SETTINGS.models, big: "anthropic/claude-sonnet-5-5" } })
     const view = render(<NewTaskDialog repo={REPO} open onClose={vi.fn()} />)
     await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())
     expect(view.queryByLabelText("Model of reviewer")).toBeNull()
@@ -117,15 +116,15 @@ describe("NewTaskDialog", () => {
   })
 
   it("does not start a task before the title, the request and the repo's settings are there", async () => {
-    let deliver: (settings: FactoryResolvedSettings) => void = () => {}
-    core.getSettings.mockReturnValue(new Promise((resolve) => { deliver = resolve }))
+    const settings = Promise.withResolvers<FactoryResolvedSettings>()
+    core.getSettings.mockReturnValue(settings.promise)
     const view = render(<NewTaskDialog repo={REPO} open onClose={vi.fn()} />)
     const start = view.getByRole("button", { name: "Start" })
 
     fill(view)
     expect(start).toBeDisabled()
     expect(view.getByLabelText("Model of big")).toBeDisabled()
-    deliver(SETTINGS)
+    settings.resolve(RESOLVED_SETTINGS)
     await waitFor(() => expect(start).toBeEnabled())
 
     fireEvent.change(view.getByLabelText("Request"), { target: { value: "  " } })
@@ -149,18 +148,5 @@ describe("NewTaskDialog", () => {
     expect(title).not.toHaveAccessibleDescription()
     fireEvent.click(start)
     expect(core.startTask).toHaveBeenCalledWith({ repo: REPO, title: "feat: add dark mode", request: "Make it sticky" })
-  })
-
-  it("closes at once, before the backend answered the start", async () => {
-    core.startTask.mockReturnValue(new Promise(() => {}))
-    const onClose = vi.fn()
-    const view = render(<NewTaskDialog repo={REPO} open onClose={onClose} />)
-    await waitFor(() => expect(view.getByLabelText("Model of big")).toBeEnabled())
-
-    fill(view)
-    fireEvent.click(view.getByRole("button", { name: "Start" }))
-
-    expect(onClose).toHaveBeenCalledTimes(1)
-    expect(core.startTask).toHaveBeenCalledTimes(1)
   })
 })

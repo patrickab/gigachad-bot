@@ -1,5 +1,6 @@
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
-import { afterEach, beforeEach, expect, it, vi } from "vitest"
+// How the small assistant chat and its one-shot variant show a streamed reply, its failures and its actions.
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
+import { afterEach, expect, it, vi } from "vitest"
 import type { SSEEvent } from "@/lib/client"
 import { AssistantChat, useAssistantChat, useOneShotStream } from "../AssistantChat"
 
@@ -37,13 +38,7 @@ function Chat() {
 
 const ask = () => fireEvent.click(screen.getByRole("button", { name: "Ask" }))
 
-// jsdom has no element scrolling
-beforeEach(() => { Element.prototype.scrollTo = () => {} })
-afterEach(() => {
-  cleanup()
-  Reflect.deleteProperty(Element.prototype, "scrollTo")
-  apply.mockReset()
-})
+afterEach(() => { apply.mockReset() })
 
 it("formats only the reply still arriving as unfinished text, and offers its actions once it ended", async () => {
   const { container } = render(<Chat />)
