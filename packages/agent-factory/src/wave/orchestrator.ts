@@ -600,7 +600,7 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     const handOver = turnHandOver(turn.kind, turn.disputed ?? [], { wave: fold.id, plan: fold.plan }, (closing) => void (recorded = closing));
     const takeMessages = async () => (isForDisputeAlone ? null : takeNewMessages(fold.id, poolMessages, deps.log));
     const run = await withRoleSlot(slotRequest, async (slot, folder) => {
-      const map = await goalMap(folder, fold.goal ?? "", fold.base);
+      const map = await goalMap(folder, fold.goal ?? "", fold.base, { includesInterfaces: false });
       const turnPrompt = await turn.prompt(folder, map);
       const closingLines = canClose(turn.kind) ? ["", await decisionKeysLine(fold)] : [];
       const prompt = [...sinceLastTurn({ ...untold, handoffs: toldReports }, poolMessages), turnPrompt.text, ...closingLines].join("\n");

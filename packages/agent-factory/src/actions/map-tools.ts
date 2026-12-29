@@ -3,7 +3,9 @@
  * - `map_read`: without a path the repository index (`files: true` adds each directory's files); a list of `directories`
  *   or of `files` answers their views at the context's commit (default detail: full for one path, description for several);
  *   one directory with `files` true or false answers the index of its subtree, with or without files;
- *   an unknown path is answered as unknown in its entry and fails nothing else; a long answer comes in parts (`diff-pages.ts`)
+ *   a test file or test directory has a view of its own, also for one directory with `files`; an unknown path is
+ *   answered as unknown in its entry and fails nothing else; a long answer comes in parts (`diff-pages.ts`)
+ * - `detail: "usage"`, for a list of `files` only: who uses each export and which tests load the file, at the commit
  * - A supervisor session gets `map_read` only (`SUPERVISOR_MAP_READ`): its cwd's checkout at HEAD, nothing logged
  * - `map_write`: a structured overview (or its confirm), a file note, a batch of notes or a confirm of notes; notes are
  *   checked against the working tree of `cwd`
@@ -27,7 +29,9 @@ import {
   NOTE_WRITER_GUIDANCE,
   OVERVIEW_WRITER_GUIDANCE,
   readMapViews,
+  readFileUsages,
   readRepositoryIndex,
+  renderFileUsages,
   renderMapViews,
   renderOverview,
   renderRepositoryIndex,
@@ -90,6 +94,8 @@ const lines = (description: string) => arr(str(), { description: `${description}
 const MAX_BATCH_NOTES = 150;
 
 const MAP_DETAILS = ["summary", "description", "full"] as const satisfies readonly MapDetail[];
+/** `usage` is a detail of the tool alone, never a default. */
+const READ_DETAILS = [...MAP_DETAILS, "usage"] as const;
 const READ_PARAMS = obj({
   directories: opt(arr(str(), { description: `Directories (${DIRECTORY_HINT}): their views`, minItems: 1 })),
   files: opt(
@@ -97,7 +103,7 @@ const READ_PARAMS = obj({
       description: `A list of files (${FILE_HINT}): their views, a file's full view holds the content hash a note write passes back; \`true\` without \`directories\`: the index with each directory's files; \`true\` or \`false\` with one directory: the index of everything below it, with or without files`,
     }),
   ),
-  detail: opt(oneOf(MAP_DETAILS, { description: "Views: summary, description or full; default full for one path, description for several" })),
+  detail: opt(oneOf(READ_DETAILS, { description: "Views: summary, description or full; default full for one path, description for several" })),
   part: opt(int({ minimum: 1, description: "Which part of a long answer; default 1" })),
 });
 type ReadParams = Static<typeof READ_PARAMS>;
@@ -165,14 +171,23 @@ async function readMap(params: ReadParams, location: MapLocation, reader: MapAge
   const { directories, files, detail, part = 1 } = params;
   const fileList = Array.isArray(files) ? files : undefined;
   if (directories !== undefined && fileList !== undefined) return toolError("map_read: give `directories` or `files`, not both");
+  if (detail === "usage") {
+    if (fileList === undefined) return toolError("map_read: `detail` usage needs a list of `files`, only a file has exports with users");
+    const usages = await readFileUsages(cwd, fileList, { store, commit });
+    return toolText(textPage(renderFileUsages(fileList, usages), part));
+  }
   const isIndexRead = fileList === undefined && (directories === undefined || files !== undefined);
   if (isIndexRead) {
     if (detail !== undefined) return toolError("map_read: `detail` needs `directories` or a list of `files`, the index has none");
     if (directories !== undefined && directories.length > 1) return toolError("map_read: `files` true or false takes one directory");
     const index = await readRepositoryIndex(cwd, { store, commit, files: files === true });
-    const subtree = subtreeIndexOf(index, directoryPath(directories?.[0] ?? ""));
-    const text = "kind" in subtree ? renderMapViews([subtree]) : renderRepositoryIndex(subtree);
-    return toolText(textPage(text, part));
+    const directory = directoryPath(directories?.[0] ?? "");
+    const subtree = subtreeIndexOf(index, directory);
+    if (!("kind" in subtree)) return toolText(textPage(renderRepositoryIndex(subtree), part));
+    // A directory the index lacks may hold tests, which have a view of their own
+    const request: MapViewRequest = { directories: [directory], detail: files ? "full" : "description" };
+    const entries = await readMapViews(cwd, request, { store, commit });
+    return toolText(textPage(renderMapViews(entries), part));
   }
   const paths = directories?.map(directoryPath) ?? fileList!;
   const viewDetail = detail ?? (paths.length === 1 ? "full" : "description");
@@ -223,7 +238,7 @@ async function writeDirectoryOverview(params: OverviewParams, context: MapToolCo
   }
   if (!written.ok) {
     await recordWrite("refused");
-    return toolError(`map_write: an overview of ${directoryName(directory)} for your code was written since version ${params.base ?? "(none)"}; nothing was written. That overview:\n\n${renderOverview(directory, written.current)}`);
+    return toolError(`map_write: version ${params.base ?? "(none)"} is not the overview of ${directoryName(directory)} to base on: another one for your code was written since, or no such version exists; nothing was written. The one your code shows:\n\n${renderOverview(directory, written.current)}`);
   }
   await recordWrite(isReplace ? "replace" : "confirm");
   if (scoutDir !== undefined) await writtenLog(scoutDir).add({ path: directory }, author.id);
@@ -312,6 +327,7 @@ const MAP_READ: MapToolDefinition<ReadParams> = {
   - A directory's full view: its overview with version and stale reasons, its own files with their states, direct subdirectories, entry points and imports
   - A file's full view: its note with the content hash a note write passes back
   - An unknown path is answered as unknown in its entry
+- \`detail: "usage"\` with a list of \`files\`: who uses each export, production and tests apart, and which tests load the file; test files and test folders can be read too
 - A long answer comes in parts and its last line names those left: overviews and file lists come before interfaces, so read on only for what you still need
 
 ${NOTE_READER_GUIDANCE}`,
@@ -327,7 +343,7 @@ export const MAP_TOOL_SPECS = {
     description: `Write the repository's map, in exactly one mode; a refused call writes nothing.
 - Overview {directory, base?, summary, description?, boundaries?, whereToChange?}: the directory's overview, written whole
   - \`base\`: the overview's version you read (a directory's full view, a refused write or a scout's first message shows it); omit when the directory had no overview
-  - {directory, base?} alone: confirms the current overview as still true
+  - {directory, base} alone: confirms that the overview \`base\` names still holds
   - Refused when another overview for your code was written since \`base\`, or \`base\` names none of the directory's overviews: the answer holds the one your code shows
   - A caller limited to its own directories (a scout's \`writes\`) is refused any other
 - Note {file, contentHash, summary, description, consumes, provides, invariants?, state?, facts?, entry?}: one file's note

@@ -1,7 +1,8 @@
 /**
  * The map parts of a launch context, from the `repo-map` package's index and views, with the directories whose views
  * they deliver for the map-use log (`deliveredUses`, `map-use.ts`; the index counts as no delivery):
- * - `goalMap` (orchestrator, architect, planner): the index of directories only, and views chosen by the goal:
+ * - `goalMap` (orchestrator, architect, planner): the index of directories only, and views chosen by the goal; its
+ *   `full` views hold the interface lists unless the caller leaves them out, as the orchestrator does:
  *   - findings named by number with file evidence: `description` views, within a token budget, of the directories named
  *     outside the Constraints sections, then of the evidence
  *   - else `full` views of the directories named outside Constraints, `description` views of those only named there
@@ -89,6 +90,8 @@ function descriptionViewsOf(read: Pick<DirectoriesRead, "directories">, director
 function fullViewsOf(snapshot: RepositorySnapshot, directories: readonly DirectoryPath[]): DirectoryMapView[] {
   return directories.map((directory) => directoryMapViewOf(snapshot, directory, "full") as DirectoryMapView);
 }
+
+const withoutInterfaceLists = (views: readonly DirectoryMapView[]): DirectoryMapView[] => views.map((view) => ({ ...view, interfaces: undefined }));
 
 /** The index and the views rendered, with the overviews the views deliver. */
 function mapContext(index: RepositoryIndex, views: DirectoryMapView[], mapViews = renderMapViews(views)): MapContext {
@@ -179,7 +182,7 @@ export async function agentMapView(dir: string, role: MapViewRole): Promise<MapA
     if (isGoalRole) {
       const snapshot = await readRepository(dir, options);
       index = repositoryIndexOf(snapshot, { files: false });
-      views = fullViewsOf(snapshot, directoryPathsOf(snapshot));
+      views = withoutInterfaceLists(fullViewsOf(snapshot, directoryPathsOf(snapshot)));
     } else {
       const read = await readDirectories(dir, options);
       index = repositoryIndexOf(read, { files: false });
@@ -270,13 +273,17 @@ function goalViews(snapshot: RepositorySnapshot, goal: string, findings: readonl
   return [...fullViewsOf(snapshot, namedOutsideConstraints), ...descriptionViewsOf(snapshot, namedOnlyInConstraints)];
 }
 
-/** The map of a goal: the index of directories and the views the goal starts from (`goalViews`). */
-export async function goalMap(dir: string, goal: string, commit?: string): Promise<MapContext> {
+/**
+ * The map of a goal: the index of directories and the views the goal starts from (`goalViews`).
+ * - `includesInterfaces: false` leaves the interface lists out of the views, for an agent that does not work on the code
+ */
+export async function goalMap(dir: string, goal: string, commit?: string, { includesInterfaces = true } = {}): Promise<MapContext> {
   try {
     const options = await mapReadOptions(dir, commit);
     const snapshot = await readRepository(dir, options);
     const findings = await namedFindings(goal, options.store);
-    return mapContext(repositoryIndexOf(snapshot, { files: false }), goalViews(snapshot, goal, findings));
+    const views = goalViews(snapshot, goal, findings);
+    return mapContext(repositoryIndexOf(snapshot, { files: false }), includesInterfaces ? views : withoutInterfaceLists(views));
   } catch (error) {
     return unreadableMap(error);
   }

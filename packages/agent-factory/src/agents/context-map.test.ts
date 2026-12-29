@@ -245,3 +245,20 @@ test("agentMapView of a directory without a map answers no parts and a note", as
   expect(view).toMatchObject({ parts: [], alwaysTokens: 0, onDemandTokens: 0, totalTokens: 0 });
   expect(view.note).toBeDefined();
 });
+
+test("goalMap's directory views list the interfaces of a named directory for the architect, not for the orchestrator", async () => {
+  const repo = await mapRepo();
+  const signature = "sharedHelper(count: number): string";
+  commitFiles(repo, {
+    "src/pi/b.ts": `/** B-HEADER */\nexport function ${signature} {\n  return String(count);\n}\n`,
+    "lib/c.ts": '/** C-HEADER */\nimport { sharedHelper } from "../src/pi/b.ts";\nsharedHelper(1);\n',
+  });
+
+  const architectViews = (await goalMap(repo, "Change src/pi/")).inputs.mapViews;
+  const orchestratorViews = (await goalMap(repo, "Change src/pi/", undefined, { includesInterfaces: false })).inputs.mapViews;
+
+  expect(architectViews).toContain(signature);
+  expect(orchestratorViews).toContain("PI-OVERVIEW");
+  expect(orchestratorViews).toContain("b.ts");
+  expect(orchestratorViews).not.toContain(signature);
+});
