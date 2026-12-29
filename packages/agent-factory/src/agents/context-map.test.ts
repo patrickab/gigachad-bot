@@ -118,6 +118,9 @@ test("goalMap of a goal that names findings: the directories named outside Const
     expect([reference, await deliveredDirectories(repo, goal)]).toEqual([reference, ["src/pi", "lib"]]);
   }
   expect(await deliveredDirectories(repo, `Start in src/a.ts with findings 1 2 3 of ${log}.`)).toEqual(["src", "src/pi", "lib"]);
+  for (const logPath of [`~/.pi/memory_store/${log}/findings.jsonl`, `${log}/findings.jsonl`]) {
+    expect([logPath, await deliveredDirectories(repo, `Findings 1 2 3 of ${logPath}`)]).toEqual([logPath, ["src/pi", "lib"]]);
+  }
   const map = await goalMap(repo, `finding-2 of ${log}`);
   expect(map.inputs.mapViews).toContain("PI-OVERVIEW");
   expect(map.inputs.mapViews).not.toContain("b.ts");

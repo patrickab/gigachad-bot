@@ -54,6 +54,8 @@ const FINDING_VIEWS_MAX_TOKENS = 6000;
 /** `finding-7`, or `findings` before a list of numbers such as `for this goal: 1 2 and 3`. */
 const FINDING_REFERENCE = /\bfinding-(\d+)|\bfindings?(?=[\s:])(?:[^\d\n.;]*:)?\s*(\d+(?:[\s,]+(?:and\s+)?\d+)*)/gi;
 const CONSTRAINTS_HEADING = /^#{1,6}[ \t]+Constraints[ \t]*$/im;
+/** `<repository>/explorations/<name>`, also inside a longer path such as the log's file. */
+const FINDING_LOG = /[\w.-]+\/explorations\/[\w.-]*[\w-]/;
 
 /** The `delivered` lines of a launch context's map, for `recordMapUse`. */
 export function deliveredUses(delivered: readonly DeliveredOverview[], role: AgentRole, session: string): MapUse[] {
@@ -229,7 +231,7 @@ async function namedFindings(goal: string, repository: string): Promise<Finding[
   const numberLists = Array.from(goal.matchAll(FINDING_REFERENCE), ([, single, list]) => single ?? list!);
   const ids = new Set(numberLists.flatMap((list) => list.match(/\d+/g)!).map((number) => `finding-${number}`));
   if (ids.size === 0) return [];
-  const log = goalPathTokens(goal).find((token) => /^[\w.-]+\/explorations\/[\w.-]+$/.test(token));
+  const log = goal.match(FINDING_LOG)?.[0];
   try {
     const findings = log === undefined ? await readReportedFindings(repository) : await readFindings(log);
     return findings.filter((finding) => ids.has(finding.id));
