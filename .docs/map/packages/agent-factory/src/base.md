@@ -97,9 +97,9 @@ Long work runs in a runner, a background process that outlives its caller: the s
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×109 | ×382 | One sentence with a code, one of `FACTORY_ERROR_CODES`. | `packages/agent-factory/src/base/util.ts:41-50` |
+| [`FactoryError`](base/util.ts.md#interface-FactoryError) | class | ×109 | ×383 | One sentence with a code, one of `FACTORY_ERROR_CODES`. | `packages/agent-factory/src/base/util.ts:41-50` |
 | [`errorText`](base/util.ts.md#interface-errorText) | function | ×93 | ×226 |  | `packages/agent-factory/src/base/util.ts:78-80` |
-| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×58 | ×298 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:196` |
+| [`runCommand`](base/run.ts.md#interface-runCommand) | constant | ×58 | ×300 | Runs one command in its own process group, nothing can cancel it. For callers that need no `CommandRunner`. | `packages/agent-factory/src/base/run.ts:196` |
 | [`git`](base/git.ts.md#interface-git) | function | ×48 | ×199 | Stdout of `git &lt;args>` in `cwd`, trimmed. Throws with the end of the output when git fails. | `packages/agent-factory/src/base/git.ts:34-41` |
 | [`short`](base/util.ts.md#interface-short) | function | ×48 | ×206 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:175-177` |
 | [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | type | ×37 | ×107 | The environment of the runners a caller starts (`process.env` when it gives none). | `packages/agent-factory/src/base/spawn.ts:23` |
@@ -245,7 +245,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`commitsBehindRelease`](base/release-roots.ts.md#interface-commitsBehindRelease) | function | ×2 | ×2 | The commits of `head` that the release `current` lacks and that touch what the factory in `packageDir` runs on, newest… | `packages/agent-factory/src/base/release-roots.ts:43-52` |
 | [`coresUsed`](base/machine-usage.ts.md#interface-coresUsed) | function | ×2 | ×2 | The cores a recorded command used on average, its CPU time over its run time; null when it was not measured. | `packages/agent-factory/src/base/machine-usage.ts:151-155` |
 | [`create`](base/store.ts.md#interface-create) | function | ×2 | ×2 | Creates `store` when missing and declares `dirs` in it; idempotent. | `packages/agent-factory/src/base/store.ts:41-43` |
-| [`factoryPackageDir`](base/git.ts.md#interface-factoryPackageDir) | function | ×2 | ×4 | The folder of the factory's package in `commit` of `repo`: the nearest package.json up to two folders deep named… | `packages/agent-factory/src/base/git.ts:71-86` |
+| [`factoryPackageDir`](base/git.ts.md#interface-factoryPackageDir) | function | ×2 | ×5 | The folder of the factory's package in `commit` of `repo`: the nearest package.json up to two folders deep named… | `packages/agent-factory/src/base/git.ts:71-86` |
 | [`facts`](base/store.ts.md#interface-facts) | function | ×2 | ×4 | The facts of the memory `path`, newest first; none when it does not exist. | `packages/agent-factory/src/base/store.ts:46-54` |
 | [`handLockFile`](base/lock.ts.md#interface-handLockFile) | re-export | ×2 | ×2 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`jobsOf`](base/job.ts.md#interface-jobsOf) | function | ×2 | ×2 | The jobs Pi session `origin` started; a job whose record is gone or cannot be read is skipped, the latter logged. | `packages/agent-factory/src/base/job.ts:106-114` |
@@ -356,6 +356,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`modelsCommand`](base/models.ts.md#interface-modelsCommand) | function | ×1 | ×1 | `/factory models [add &lt;id> \| remove &lt;id> \| set &lt;id> ...]`; no args lists them. Reports through `ctx.ui.notify`. | `packages/agent-factory/src/base/models.ts:92-125` |
 | [`noted`](base/base-test-kit.ts.md#interface-noted) | function | ×1 | ×4 | What the played agents and stand-in runners of this test noted of `kind` (`$FAKE_PI_LOG`), oldest first. | `packages/agent-factory/src/base/base-test-kit.ts:181-188` |
 | [`rangedReadInput`](base/util.ts.md#interface-rangedReadInput) | function | ×1 | ×1 | The input of a `read` without a range, ranged from the file start; null for any other call. A range is the only read… | `packages/agent-factory/src/base/util.ts:115-118` |
+| [`releasedDirs`](base/git.ts.md#interface-releasedDirs) | function | ×1 | ×1 | The folders the factory in `packageDir` runs on, as `commit` declares them: its own and those of its `workspace:*`… | `packages/agent-factory/src/base/git.ts:113-128` |
 | [`removePlanCheckouts`](base/dependency-checkouts.ts.md#interface-removePlanCheckouts) | function | ×1 | ×1 | Removes every shared checkout of `plan` (git worktree remove in its repository, then the folder). | `packages/agent-factory/src/base/dependency-checkouts.ts:53-64` |
 | [`removeReleaseMarks`](base/release-users.ts.md#interface-removeReleaseMarks) | function | ×1 | ×1 | Removes the marks folder of a release that is being deleted. | `packages/agent-factory/src/base/release-users.ts:54-56` |
 | [`removeUntracked`](base/git.ts.md#interface-removeUntracked) | function | ×1 | ×1 | Deletes the untracked files of `root` that are not ignored. Never `-x`: ignored files (caches, deps) stay. | `packages/agent-factory/src/base/git.ts:417-419` |
@@ -372,7 +373,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`usageBetween`](base/control-group.ts.md#interface-usageBetween) | function | ×1 | ×1 | What one group used between two readings of it. | `packages/agent-factory/src/base/control-group.ts:104-112` |
 | [`writeStore`](base/store-test-kit.ts.md#interface-writeStore) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/store-test-kit.ts:52-64` |
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:41-50` · class · ×109 files · ×382 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:41-50` · class · ×109 files · ×383 uses
 
 ```ts
 export class FactoryError extends Error
@@ -386,7 +387,7 @@ One sentence with a code, one of `FACTORY_ERROR_CODES`.
 export function errorText(error: unknown): string
 ```
 
-**`runCommand`** · `packages/agent-factory/src/base/run.ts:196` · constant · ×58 files · ×298 uses
+**`runCommand`** · `packages/agent-factory/src/base/run.ts:196` · constant · ×58 files · ×300 uses
 
 ```ts
 export const runCommand: Exec
@@ -1474,7 +1475,7 @@ export async function create(store: string, dirs: readonly string[]): Promise<vo
 
 Creates `store` when missing and declares `dirs` in it; idempotent.
 
-**`factoryPackageDir`** · `packages/agent-factory/src/base/git.ts:71-86` · function · ×2 files · ×4 uses
+**`factoryPackageDir`** · `packages/agent-factory/src/base/git.ts:71-86` · function · ×2 files · ×5 uses
 
 ```ts
 export async function factoryPackageDir(exec: Exec, repo: string, commit: string): Promise<string>
@@ -2335,6 +2336,15 @@ export function rangedReadInput(tool: string, input: unknown): Record<string, un
 
 The input of a `read` without a range, ranged from the file start; null for any other call. A range is the only read
 pi-rtk-optimizer's compaction leaves whole.
+
+**`releasedDirs`** · `packages/agent-factory/src/base/git.ts:113-128` · function · ×1 files · ×1 uses
+
+```ts
+export async function releasedDirs(exec: Exec, repo: string, commit: string, packageDir: string): Promise<string[]>
+```
+
+The folders the factory in `packageDir` runs on, as `commit` declares them: its own and those of its `workspace:*`
+dependencies, and theirs in turn. Only `.` when the factory is the repository's root.
 
 **`removePlanCheckouts`** · `packages/agent-factory/src/base/dependency-checkouts.ts:53-64` · function · ×1 files · ×1 uses
 

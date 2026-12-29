@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 
-import { decodeFrameOrNull, encodeFrame, LineSplitter, type ServiceFrame } from "../../src/pi/wire/protocol";
+import { servedMethods } from "../../src/pi/wire/operations";
+import { decodeFrameOrNull, encodeFrame, LineSplitter, PROTOCOL_VERSION, type ServiceFrame } from "../../src/pi/wire/protocol";
 
 test.each<{ name: string; chunks: string[]; linesPerChunk: string[][] }>([
   { name: "a line across several chunks", chunks: ["al", "ph", "a\n"], linesPerChunk: [[], [], ["alpha"]] },
@@ -36,4 +37,29 @@ test.each<{ name: string; output: unknown }>([
   const frame: ServiceFrame = { kind: "result", id: 1, output };
 
   expect(decodeFrameOrNull<ServiceFrame>(encodeFrame(frame))).toEqual(frame);
+});
+
+/**
+ * The methods of protocol version `RECORDED_VERSION`, by the part of the name before the dot. Add a new method here. When
+ * one goes, raise `PROTOCOL_VERSION` and `RECORDED_VERSION`: else a running older client waits forever for a newer service.
+ */
+const RECORDED_VERSION = 9;
+const RECORDED_METHODS = {
+  checkpoints: "list removeTurn rewind",
+  commands: "list run",
+  context: "breakdown inject injectOnce usage",
+  dialogs: "answer pending",
+  pi: "harnesses",
+  runUsage: "next",
+  sessions: "archive btw create currentCursor delete fork get image list modelRequests moveSession moveSessionReadOnly pin rename requireDeletable resourceUsage search setAgent setModel setVisibility transcript",
+  stepHooks: "decide isHooked next",
+  toolHooks: "decide isGated next",
+  turns: "await interrupt pending send sendOnce sentTurn sessionUsage steerPending takeBackPending",
+};
+
+test("a method is only removed with a new protocol version", () => {
+  const recorded = Object.entries(RECORDED_METHODS).flatMap(([group, names]) => names.split(" ").map((name) => `${group}.${name}`));
+
+  expect(PROTOCOL_VERSION).toBe(RECORDED_VERSION);
+  expect(servedMethods().toSorted()).toEqual(recorded.toSorted());
 });

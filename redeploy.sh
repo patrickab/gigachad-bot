@@ -260,6 +260,14 @@ request_genai_host_restart() {
     report deferred genai-host "restart requested"
 }
 
+# Prints the deploy areas that the files changed between production's <old> and <new> need, one per line.
+changed_areas() {
+    local old=$1 new=$2 listed_dirs factory_dirs
+    listed_dirs="$(cd "$main_dir" && bun packages/agent-factory/src/release.ts dirs "$prod" "$new")" || return
+    mapfile -t factory_dirs <<<"$listed_dirs"
+    git -C "$prod" diff --name-only "$old" "$new" | deploy_areas "${factory_dirs[@]}"
+}
+
 # Sets `areas` to <needed areas> (one per line) and what earlier runs left undone. Each is owed until `settle`.
 begin_areas() {
     local needed_areas=$1
@@ -585,14 +593,15 @@ promote_factory() {
 }
 
 deploy_full() {
-    local old new
+    local old new needed_areas
     old="$(git -C "$prod" rev-parse HEAD)"
     git -C "$prod" fetch origin master
     new="$(git -C "$prod" rev-parse origin/master)"
     rm -f "$catch_up_tries"
     start_report full "$(short "$prod" "$old")..$(short "$prod" "$new")"
     # A factory change stays owed: the next catch-up promotes it.
-    begin_areas $'backend\nfrontend\nheavy-jobs\n'"$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas)"
+    needed_areas="$(changed_areas "$old" "$new")"
+    begin_areas $'backend\nfrontend\nheavy-jobs\n'"$needed_areas"
     deploy_gigachad "$old" "$new"
     start_pi_engine
     # Told only of something new: two hosts would else restart each other forever.
@@ -637,11 +646,12 @@ deploy_landed() {
 
 # Deploys the areas that the files changed between production and origin/master need.
 deploy_master() {
-    local old new
+    local old new needed_areas
     old="$(git -C "$prod" rev-parse HEAD)"
     git -C "$prod" fetch origin master
     new="$(git -C "$prod" rev-parse origin/master)"
-    begin_areas "$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas)"
+    needed_areas="$(changed_areas "$old" "$new")"
+    begin_areas "$needed_areas"
     deploy_gigachad "$old" "$new"
     start_pi_engine
 }

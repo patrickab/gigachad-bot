@@ -33,7 +33,7 @@ The hand-over an agent's turn expects and what the agent handed over, kept with 
 | --- | --- | --- | --- | --- | --- |
 | [`checkOf`](#interface-checkOf) | function | ×8 | ×9 | `check` for any stored value: it gets the value of an older thread as the contract reads it now. | `packages/agent-factory/src/agents/hand-over.ts:38-40` |
 | [`HandOverId`](#interface-HandOverId) | type | ×4 | ×4 |  | `packages/agent-factory/src/agents/hand-over.ts:17` |
-| [`missingHandOverPrompt`](#interface-missingHandOverPrompt) | constant | ×3 | ×3 | Asks an agent that has the tool `name` for the hand-over its turn ended without. | `packages/agent-factory/src/agents/hand-over.ts:114` |
+| [`missingHandOverPrompt`](#interface-missingHandOverPrompt) | constant | ×3 | ×4 | Asks an agent that has the tool `name` for the hand-over its turn ended without. | `packages/agent-factory/src/agents/hand-over.ts:114` |
 | [`readHandOver`](#interface-readHandOver) | function | ×3 | ×3 | What the opened turn handed over. Repeatable, also by another process after a crash; marks nothing. | `packages/agent-factory/src/agents/hand-over.ts:100-107` |
 | [`canHandOverAgain`](#interface-canHandOverAgain) | function | ×2 | ×2 | Whether the opened turn may still take a hand-over: its refusals have not reached the limit. | `packages/agent-factory/src/agents/hand-over.ts:89-92` |
 | [`handOverRefusals`](#interface-handOverRefusals) | function | ×2 | ×2 | How often the opened turn's calls were refused: `malformed` by the schema, `refused` by the check or the effect. | `packages/agent-factory/src/agents/hand-over.ts:124-128` |
@@ -66,7 +66,7 @@ export type HandOverId
 
 <a id="interface-missingHandOverPrompt"></a>
 
-**`missingHandOverPrompt`** · `packages/agent-factory/src/agents/hand-over.ts:114` · constant · ×3 files · ×3 uses
+**`missingHandOverPrompt`** · `packages/agent-factory/src/agents/hand-over.ts:114` · constant · ×3 files · ×4 uses
 
 ```ts
 export const missingHandOverPrompt

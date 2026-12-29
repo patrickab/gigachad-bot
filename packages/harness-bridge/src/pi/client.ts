@@ -92,11 +92,23 @@ export class ServiceClient {
     return this.connection.service;
   }
 
-  /** Reconnects first if needed; rejects `outdated` for a method that an older busy service lacks. */
+  /**
+   * Reconnects first if needed. Rejects a method the service lacks: `outdated` when the service is older and busy,
+   * `client_outdated` when it is newer than this client.
+   */
   async call<Input, Output>(method: ServiceMethod<Input, Output>, input: NoInfer<Input>): Promise<Output> {
-    const isMethodMissing = !this.connection.service.methods.includes(method);
-    if (!this.connection.isOpen || isMethodMissing) await this.refreshConnection();
+    if (!this.connection.isOpen || this.isMissing(method)) await this.refreshConnection();
+    const { protocolVersion } = this.connection.service;
+    const ownVersion = clientVersion(this.target);
+    if (this.isMissing(method) && protocolVersion > ownVersion) {
+      const reason = `The running Pi service (protocol ${protocolVersion}) no longer has method ${method}`;
+      throw new EngineError("client_outdated", `${reason}, which this program (protocol ${ownVersion}) calls; restart it on the current version`);
+    }
     return this.connection.call(method, input);
+  }
+
+  private isMissing(method: string): boolean {
+    return !this.connection.service.methods.includes(method);
   }
 
   /** The scope's events after `from`, without it from this call on. Reconnects first if needed. */
@@ -194,10 +206,15 @@ function isOlderService(connection: ServiceConnection, target: ServiceTarget): b
     // Once the sources on disk changed, a service started from them would never match this process either
     return runsOtherSources && target.ownSourceFingerprint === sourceFingerprintOnDisk(target.launch);
   }
-  const isOlderVersion = connection.service.protocolVersion < (target.launch.protocolVersion ?? PROTOCOL_VERSION);
-  const lacksServedMethod = target.servedMethods.some((method) => !connection.service.methods.includes(method));
-  return isOlderVersion || lacksServedMethod;
+  const { protocolVersion, methods } = connection.service;
+  const ownVersion = clientVersion(target);
+  // A newer service lacks what it removed
+  if (protocolVersion !== ownVersion) return protocolVersion < ownVersion;
+  return target.servedMethods.some((method) => !methods.includes(method));
 }
+
+/** The protocol version this client speaks, and a service it starts. */
+const clientVersion = (target: ServiceTarget): number => target.launch.protocolVersion ?? PROTOCOL_VERSION;
 
 /** Per list of extra modules, kept since the sources may change on disk while this process runs. */
 const ownSourceFingerprints = new Map<string, string>();

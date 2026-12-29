@@ -190,6 +190,17 @@ describe("role children in reading folders", () => {
     expect(log).toHaveLength(1);
   });
 
+  test("a start on an engine service newer than this release fails at once and says that a retry helps", async () => {
+    const createSession = spyOn(await agentEngine(() => {}), "createSession").mockRejectedValue(new EngineError("client_outdated", "no such method"));
+    try {
+      const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("reviewer", roleLaunch(slot, {})));
+      expect(run?.end).toMatchObject({ kind: "failed", error: expect.stringContaining("a retry starts on the current release") });
+      expect(createSession).toHaveBeenCalledTimes(1);
+    } finally {
+      createSession.mockRestore();
+    }
+  });
+
   test("a cancel while a start waits for a newer engine ends the run as cancelled, without a session", async () => {
     let isCancelled = false;
     const { run, threads } = await runOnOutdatedEngine(1, { log: () => (isCancelled = true), cancelled: () => isCancelled });

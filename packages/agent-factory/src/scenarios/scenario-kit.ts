@@ -13,8 +13,9 @@
  * - The model: a request that ends on a tool result asks `Setup.afterTool`, else is answered "done" (the turn ends); the
  *   result of `submit_verdict` is always answered "done", without asking. Any other request asks the script, with the role (`reviewer` when `submit_verdict` is offered, `orchestrator` when
  *   `contract_write` is, else `coder`), the text of the last message and the request. A script that returns nothing ends the turn
- * - A coder whose script handed over nothing is asked for it: the kit answers that ask with a `coder_done` that leaves a point
- *   open and keeps both requests from the script and from `calls`
+ * - A coder or orchestrator whose script handed over nothing is asked for it: the kit answers that ask with a `coder_done`
+ *   that leaves a point open or with `CLOSING`, and keeps both requests from the script and from `calls`. An orchestrator's
+ *   script needs that when a pool message reaches its running turn and the script only takes note of it
  * - A scripted verdict settles every earlier finding its review was given
  * - A script names tools as Pi does. A thread is offered the factory's tools as `mcp__factory__<name>`
  * - `orchestratedWaveTitle` reads which wave an orchestrating prompt is about, `addsOneTask` answers it; `addGoal` and
@@ -177,8 +178,17 @@ function asOffered(reply: Reply, offered: Set<string>): Reply {
   });
 }
 
-const HAND_OVER_ASK = missingHandOverPrompt(CODER_DONE.name);
-const CODER_HAND_OVER: ToolCall = { name: CODER_DONE.name, args: { done: "what the script says", open_points: ["the script handed over nothing"] } };
+/** What an agent hands over when it is asked for a hand-over its script left out, by that ask. */
+const ASKED_HAND_OVERS: Record<string, Reply> = {
+  [missingHandOverPrompt(CODER_DONE.name)]: [{ name: CODER_DONE.name, args: { done: "what the script says", open_points: ["the script handed over nothing"] } }],
+  [missingHandOverPrompt(ORCHESTRATION_DONE.name)]: CLOSING,
+};
+
+/** The hand-over that the last user message asks for; undefined when it asks for none. */
+function askedHandOver(messages: Message[]): Reply | undefined {
+  const lastPrompt = lastText(messages.filter(({ role }) => role === "user"));
+  return Object.entries(ASKED_HAND_OVERS).find(([ask]) => lastPrompt.includes(ask))?.[1];
+}
 
 function serveModel(script: Script, calls: ModelCall[], afterTool?: Script) {
   let n = 0;
@@ -193,8 +203,8 @@ function serveModel(script: Script, calls: ModelCall[], afterTool?: Script) {
       const call = { role: roleOffered(offered), prompt: lastText(body.messages), request: text };
       let reply: Reply | undefined;
       const isToolResult = body.messages.at(-1)?.role === "tool";
-      const isAskedForHandOver = lastText(body.messages.filter(({ role }) => role === "user")).includes(HAND_OVER_ASK);
-      if (isAskedForHandOver) reply = isToolResult ? undefined : [CODER_HAND_OVER];
+      const handOver = askedHandOver(body.messages);
+      if (handOver !== undefined) reply = isToolResult ? undefined : handOver;
       else if (isToolResult) reply = isVerdictHandedOver(body.messages) ? undefined : await afterTool?.(call);
       else {
         calls.push(call);

@@ -6,6 +6,7 @@
  *   scripts, checks that it reads this machine's state, then points `current` at it and `previous` at the one it left
  * - `bun src/release.ts rollback <repo>`: swaps `current` and `previous`
  * - `bun src/release.ts status <repo>`: the current and previous release and the commits waiting for a promotion
+ * - `bun src/release.ts dirs <repo> [commit]`: the folders the factory runs on, one per line; a deploy promotes when one changed
  * - The factory's package is the repository's root or, in a monorepo, a bun workspace member (`factoryPackageDir`): a
  *   release then holds the whole workspace (root manifest, lockfile, members) under `<commit>/`, and `current` and
  *   `previous` point at `<commit>/<package dir>`, so `releases/current/src/...` names the same files either way. Only
@@ -24,7 +25,7 @@
 import { appendFile, mkdir, mkdtemp, readdir, readFile, readlink, rename, rm, stat, symlink } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
-import { factoryPackageDir, git, isAncestor, nulList } from "./base/git.ts";
+import { factoryPackageDir, git, isAncestor, nulList, releasedDirs } from "./base/git.ts";
 import { withLock } from "./base/lock.ts";
 import { removeReleaseMarks, sweepReleaseUsers } from "./base/release-users.ts";
 import { runCommand } from "./base/run.ts";
@@ -259,16 +260,23 @@ export async function status(repo: string): Promise<string> {
   ].join("\n");
 }
 
+/** The folders the factory runs on in `commit`, one per line. */
+export async function dirs(repo: string, commit: string): Promise<string> {
+  const packageDir = await factoryPackageDir(runCommand, repo, commit);
+  return (await releasedDirs(runCommand, repo, commit, packageDir)).join("\n");
+}
+
 if (import.meta.main) {
   const [command, repo, commit] = process.argv.slice(2);
   const commands: Record<string, (repo: string) => Promise<string>> = {
     promote: (path) => promote(path, commit ?? "HEAD"),
     rollback,
     status,
+    dirs: (path) => dirs(path, commit ?? "HEAD"),
   };
   const act = command === undefined ? undefined : commands[command];
   if (act === undefined || repo === undefined) {
-    console.error("usage: bun src/release.ts promote <repo> [commit] | rollback <repo> | status <repo>");
+    console.error("usage: bun src/release.ts promote <repo> [commit] | rollback <repo> | status <repo> | dirs <repo> [commit]");
     process.exit(1);
   }
   try {

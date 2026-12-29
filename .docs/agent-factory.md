@@ -63,7 +63,7 @@ The factory's own rules are in its `AGENTS.md` (`packages/agent-factory`). What 
 | this repo | The client | Board and task view · factory settings per project · task code and previews · revert of a merged task · `factory.yaml` and `factory/gates.sh` for this repo |
 
 - **Installed as releases.** The running factory is the promoted release (`~/.pi/agent/factory/releases/<sha>`, `current`),
-  moved by `bun run promote` in `packages/agent-factory`; a landing that changes the package promotes it;
+  moved by `bun run promote` in `packages/agent-factory`; a landing that changes a folder the factory runs on promotes it;
   `~/.local/bin/factory` follows `current` and the backend finds `factory` on its PATH
   (`AGENT_FACTORY_CLI` is optional; production: `.docs/deployment.md`, "Provision the agent factory"). Pi loads
   the extension from the same release (`factory/releases/current` in Pi's packages).

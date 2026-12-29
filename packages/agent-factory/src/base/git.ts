@@ -107,11 +107,11 @@ async function workspaceMemberDirs(exec: Exec, repo: string, commit: string): Pr
 }
 
 /**
- * The pathspec that narrows a log to what the factory in `packageDir` runs on, as `commit` declares it: its folder and
- * those of its `workspace:*` dependencies, and theirs in turn. None when the factory is the repository's root.
+ * The folders the factory in `packageDir` runs on, as `commit` declares them: its own and those of its `workspace:*`
+ * dependencies, and theirs in turn. Only `.` when the factory is the repository's root.
  */
-export async function releasedPathspec(exec: Exec, repo: string, commit: string, packageDir: string): Promise<string[]> {
-  if (packageDir === "") return [];
+export async function releasedDirs(exec: Exec, repo: string, commit: string, packageDir: string): Promise<string[]> {
+  if (packageDir === "") return ["."];
   const memberDirs = await workspaceMemberDirs(exec, repo, commit);
   const dirs = new Set([packageDir]);
   // A set's iteration also visits what is added during it
@@ -124,7 +124,7 @@ export async function releasedPathspec(exec: Exec, repo: string, commit: string,
       dirs.add(dependencyDir);
     }
   }
-  return ["--", ...dirs];
+  return [...dirs];
 }
 
 /**

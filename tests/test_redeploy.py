@@ -101,6 +101,11 @@ def clone_beside(origin: Path, name: str) -> None:
     git(target, "remote", "set-url", "origin", f"../{origin.name}")
 
 
+# What the fake `bun` answers when a deploy asks which folders the factory runs on
+PRINT_FACTORY_DIRS = """[[ "$*" != *"release.ts dirs"* ]] || printf 'packages/agent-factory\\npackages/harness-bridge\\n'
+"""
+
+
 def install_fake_services(binaries: Path, log: Path) -> None:
     binaries.mkdir()
     log.mkdir()
@@ -158,7 +163,7 @@ mkdir -p out && cat app/page.tsx >out/index.html
 ''',
     )
     fake_command(binaries, "journalctl", "exit 0\n")
-    fake_command(binaries, "bun", f'echo "$PWD $*" >>{log}/bun\n')
+    fake_command(binaries, "bun", f'echo "$PWD $*" >>{log}/bun\n' + PRINT_FACTORY_DIRS)
 
 
 def install_python_environment(checkout: Path) -> None:
@@ -312,7 +317,7 @@ def fake_main_checkout_update(deployment: Deployment) -> None:
         "bun",
         f'''echo "$PWD $*" >>{deployment.root}/log/bun
 [[ $1 != *upstream-runner.ts ]] || git pull -q --ff-only origin master
-''',
+''' + PRINT_FACTORY_DIRS,
     )
 
 
@@ -353,7 +358,7 @@ def test_catch_up_repeats_only_what_failed(deployment: Deployment):
 
 def test_catch_up_repeats_a_failed_factory_release(deployment: Deployment):
     pull = "[[ $1 != *upstream-runner.ts ]] || git pull -q --ff-only origin master\n"
-    fake_command(deployment.root / "bin", "bun", pull + "[[ $1 != *release.ts ]]\n")
+    fake_command(deployment.root / "bin", "bun", pull + PRINT_FACTORY_DIRS + '[[ "$*" != *"release.ts promote"* ]]\n')
     push_from_another_host(deployment, "packages/agent-factory/src/a.ts", "a\n")
     failed = deployment.run("catch-up")
     fake_main_checkout_update(deployment)
@@ -875,6 +880,26 @@ def test_landed_agent_factory_change_promotes_the_factory_release(deployment: De
     assert done.returncode == 0, done.stderr
     assert f"{deployment.landed} packages/agent-factory/src/release.ts promote . {landed_commit}" in deployment.calls("bun")
     assert has_line(report_lines(done), "ran factory release")
+
+
+def test_landed_change_of_a_package_the_factory_runs_on_promotes_its_release(deployment: Deployment):
+    landed_commit = commit(deployment.landed, "packages/harness-bridge/src/a.ts", "a\n")
+
+    done = deployment.land(landed_commit)
+
+    assert done.returncode == 0, done.stderr
+    assert has_line(report_lines(done), "ran factory release")
+
+
+def test_a_deploy_that_cannot_ask_what_the_factory_runs_on_stops_before_it_changes_production(deployment: Deployment):
+    fake_command(deployment.root / "bin", "bun", "exit 1\n")
+    production = git(deployment.prod, "rev-parse", "HEAD")
+
+    done = deployment.land_change("src/backend/server.py", "app = 3\n")
+
+    assert done.returncode == 1
+    assert git(deployment.prod, "rev-parse", "HEAD") == production
+    assert deployment.calls("systemctl") == []
 
 
 def test_upstream_landing_on_another_branch_deploys_nothing(deployment: Deployment):

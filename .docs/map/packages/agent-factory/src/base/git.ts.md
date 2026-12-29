@@ -150,9 +150,10 @@ Facts:
 | [`CHANGELOG_FILE`](#interface-CHANGELOG_FILE) | constant | ×2 | ×5 | The changelog a landing writes into its commit. | `packages/agent-factory/src/base/git.ts:25` |
 | [`changedTree`](#interface-changedTree) | function | ×2 | ×3 | The tree of `source` (a commit or tree) with `change` made to it in a scratch index: no worktree, index or branch is… | `packages/agent-factory/src/base/git.ts:158-168` |
 | [`commitSubjects`](#interface-commitSubjects) | function | ×2 | ×2 | The subjects of `base..tip`'s commits on `files` as bullets, at most `SUBJECTS_SHOWN`. | `packages/agent-factory/src/base/git.ts:297-302` |
-| [`factoryPackageDir`](#interface-factoryPackageDir) | function | ×2 | ×4 | The folder of the factory's package in `commit` of `repo`: the nearest package.json up to two folders deep named… | `packages/agent-factory/src/base/git.ts:71-86` |
+| [`factoryPackageDir`](#interface-factoryPackageDir) | function | ×2 | ×5 | The folder of the factory's package in `commit` of `repo`: the nearest package.json up to two folders deep named… | `packages/agent-factory/src/base/git.ts:71-86` |
 | [`mergePreferringOurs`](#interface-mergePreferringOurs) | function | ×2 | ×2 | The tree of `theirs` merged into the commit `ours` from `mergeBase`, without a conflict: `ours`' lines where both… | `packages/agent-factory/src/base/git.ts:209-212` |
 | [`rebaseInProgress`](#interface-rebaseInProgress) | function | ×2 | ×4 | The conflicting (unmerged) files of a rebase in progress in `root`, or null when no rebase is in progress. | `packages/agent-factory/src/base/git.ts:402-406` |
+| [`releasedDirs`](#interface-releasedDirs) | function | ×2 | ×2 | The folders the factory in `packageDir` runs on, as `commit` declares them: its own and those of its `workspace:*`… | `packages/agent-factory/src/base/git.ts:113-128` |
 | [`stackBase`](#interface-stackBase) | function | ×2 | ×2 | The stack commit the task's own change sits on (`stackInHistory`): it holds predecessors' changes that are not the… | `packages/agent-factory/src/base/git.ts:344-349` |
 | [`stackInHistory`](#interface-stackInHistory) | function | ×2 | ×3 | The stack commit the task started on (`baseSha`) while it is in HEAD's history and not on the target, also after the… | `packages/agent-factory/src/base/git.ts:328-338` |
 | [`targetMoved`](#interface-targetMoved) | function | ×2 | ×3 | Whether the target branch holds commits the task branch does not build on yet. | `packages/agent-factory/src/base/git.ts:380-382` |
@@ -169,7 +170,6 @@ Facts:
 | [`localBranches`](#interface-localBranches) | function | ×1 | ×1 | The names of the repository's local branches. | `packages/agent-factory/src/base/git.ts:44-47` |
 | [`mergeWithMarkers`](#interface-mergeWithMarkers) | function | ×1 | ×3 | A commit on `ours`, its only parent, of `theirs` merged in with the conflict markers left, and the conflicting files. A… | `packages/agent-factory/src/base/git.ts:193-198` |
 | [`mergedTreeWithConfigOf`](#interface-mergedTreeWithConfigOf) | function | ×1 | ×2 | The tree to commit of a merge with conflicts (`mergeTrees`): `factory.yaml`, when it conflicts, whole as `side` (a… | `packages/agent-factory/src/base/git.ts:184-187` |
-| [`releasedPathspec`](#interface-releasedPathspec) | function | ×1 | ×1 | The pathspec that narrows a log to what the factory in `packageDir` runs on, as `commit` declares it: its folder and… | `packages/agent-factory/src/base/git.ts:113-128` |
 | [`removeUntracked`](#interface-removeUntracked) | function | ×1 | ×1 | Deletes the untracked files of `root` that are not ignored. Never `-x`: ignored files (caches, deps) stay. | `packages/agent-factory/src/base/git.ts:417-419` |
 | [`targetMergeBase`](#interface-targetMergeBase) | function | ×1 | ×1 | What `head` and its target are merged from, a commit or a tree: their merge base, with the changes of a stack commit in… | `packages/agent-factory/src/base/git.ts:356-362` |
 | [`taskGit`](#interface-taskGit) | function | ×1 | ×1 | The task's git identity. Throws when `cwd` is not the root of a linked git worktree on a branch with at least one… | `packages/agent-factory/src/base/git.ts:283-294` |
@@ -428,7 +428,7 @@ The subjects of `base..tip`'s commits on `files` as bullets, at most `SUBJECTS_S
 
 <a id="interface-factoryPackageDir"></a>
 
-**`factoryPackageDir`** · `packages/agent-factory/src/base/git.ts:71-86` · function · ×2 files · ×4 uses
+**`factoryPackageDir`** · `packages/agent-factory/src/base/git.ts:71-86` · function · ×2 files · ×5 uses
 
 ```ts
 export async function factoryPackageDir(exec: Exec, repo: string, commit: string): Promise<string>
@@ -457,6 +457,17 @@ export async function rebaseInProgress(exec: Exec, root: string): Promise<string
 ```
 
 The conflicting (unmerged) files of a rebase in progress in `root`, or null when no rebase is in progress.
+
+<a id="interface-releasedDirs"></a>
+
+**`releasedDirs`** · `packages/agent-factory/src/base/git.ts:113-128` · function · ×2 files · ×2 uses
+
+```ts
+export async function releasedDirs(exec: Exec, repo: string, commit: string, packageDir: string): Promise<string[]>
+```
+
+The folders the factory in `packageDir` runs on, as `commit` declares them: its own and those of its `workspace:*`
+dependencies, and theirs in turn. Only `.` when the factory is the repository's root.
 
 <a id="interface-stackBase"></a>
 
@@ -621,17 +632,6 @@ export async function mergedTreeWithConfigOf(exec: Exec, repo: string, merged: {
 
 The tree to commit of a merge with conflicts (`mergeTrees`): `factory.yaml`, when it conflicts, whole as `side` (a commit)
 holds it, absent when `side` has none; every other file keeps its markers.
-
-<a id="interface-releasedPathspec"></a>
-
-**`releasedPathspec`** · `packages/agent-factory/src/base/git.ts:113-128` · function · ×1 files · ×1 uses
-
-```ts
-export async function releasedPathspec(exec: Exec, repo: string, commit: string, packageDir: string): Promise<string[]>
-```
-
-The pathspec that narrows a log to what the factory in `packageDir` runs on, as `commit` declares it: its folder and
-those of its `workspace:*` dependencies, and theirs in turn. None when the factory is the repository's root.
 
 <a id="interface-removeUntracked"></a>
 

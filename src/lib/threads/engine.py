@@ -48,6 +48,7 @@ ERROR_STATUS = {
     "cursor_expired": 410,
     "unavailable": 503,
     "outdated": 503,
+    "client_outdated": 503,
     "unauthorized": 502,
 }
 UNKNOWN_ERROR_STATUS = 502

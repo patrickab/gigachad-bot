@@ -71,15 +71,15 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CALL_PATH`](#interface-CALL_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:53` |
-| [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:71` |
-| [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:102-113` |
-| [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×5 |  | `genai-host/src/engine/index.ts:76-86` |
-| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:186-533` |
-| [`listenAddress`](#interface-listenAddress) | function | ×1 | ×1 | Where this genai-host listens. | `genai-host/src/engine/index.ts:131-137` |
-| [`warnWhenSlow`](#interface-warnWhenSlow) | function | ×1 | ×1 | Logs `label` when it took long; `started` is a `performance.now()` time. | `genai-host/src/engine/index.ts:536-539` |
-| [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 |  | `genai-host/src/engine/index.ts:155-184` |
-| [`EngineConnection`](#interface-EngineConnection) | type | ×0 | ×0 | The engine as genai-host's own code reaches it: each call connects when needed, and a deletion also cleans up after the… | `genai-host/src/engine/index.ts:91` |
-| [`ServedTools`](#interface-ServedTools) | type | ×0 | ×0 | The tool server threads get their tools from, and what its host wants to hear of. | `genai-host/src/engine/index.ts:94-100` |
+| [`EVENTS_PATH`](#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:72` |
+| [`EngineBridge`](#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:103-114` |
+| [`EngineSocketData`](#interface-EngineSocketData) | type | ×1 | ×5 |  | `genai-host/src/engine/index.ts:77-87` |
+| [`createEngineBridge`](#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:187-534` |
+| [`listenAddress`](#interface-listenAddress) | function | ×1 | ×1 | Where this genai-host listens. | `genai-host/src/engine/index.ts:132-138` |
+| [`warnWhenSlow`](#interface-warnWhenSlow) | function | ×1 | ×1 | Logs `label` when it took long; `started` is a `performance.now()` time. | `genai-host/src/engine/index.ts:537-540` |
+| [`EngineBridgeOptions`](#interface-EngineBridgeOptions) | interface | ×0 | ×0 |  | `genai-host/src/engine/index.ts:156-185` |
+| [`EngineConnection`](#interface-EngineConnection) | type | ×0 | ×0 | The engine as genai-host's own code reaches it: each call connects when needed, and a deletion also cleans up after the… | `genai-host/src/engine/index.ts:92` |
+| [`ServedTools`](#interface-ServedTools) | type | ×0 | ×0 | The tool server threads get their tools from, and what its host wants to hear of. | `genai-host/src/engine/index.ts:95-101` |
 
 <a id="interface-CALL_PATH"></a>
 
@@ -91,7 +91,7 @@ export const CALL_PATH
 
 <a id="interface-EVENTS_PATH"></a>
 
-**`EVENTS_PATH`** · `genai-host/src/engine/index.ts:71` · constant · ×1 files · ×1 uses
+**`EVENTS_PATH`** · `genai-host/src/engine/index.ts:72` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EVENTS_PATH
@@ -99,7 +99,7 @@ export const EVENTS_PATH
 
 <a id="interface-EngineBridge"></a>
 
-**`EngineBridge`** · `genai-host/src/engine/index.ts:102-113` · type · ×1 files · ×1 uses
+**`EngineBridge`** · `genai-host/src/engine/index.ts:103-114` · type · ×1 files · ×1 uses
 
 ```ts
 export type EngineBridge
@@ -107,7 +107,7 @@ export type EngineBridge
 
 <a id="interface-EngineSocketData"></a>
 
-**`EngineSocketData`** · `genai-host/src/engine/index.ts:76-86` · type · ×1 files · ×5 uses
+**`EngineSocketData`** · `genai-host/src/engine/index.ts:77-87` · type · ×1 files · ×5 uses
 
 ```ts
 export type EngineSocketData
@@ -115,7 +115,7 @@ export type EngineSocketData
 
 <a id="interface-createEngineBridge"></a>
 
-**`createEngineBridge`** · `genai-host/src/engine/index.ts:186-533` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `genai-host/src/engine/index.ts:187-534` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge({
@@ -138,7 +138,7 @@ export function createEngineBridge({
 
 <a id="interface-listenAddress"></a>
 
-**`listenAddress`** · `genai-host/src/engine/index.ts:131-137` · function · ×1 files · ×1 uses
+**`listenAddress`** · `genai-host/src/engine/index.ts:132-138` · function · ×1 files · ×1 uses
 
 ```ts
 export function listenAddress(): { hostname: string; port: number }
@@ -148,7 +148,7 @@ Where this genai-host listens.
 
 <a id="interface-warnWhenSlow"></a>
 
-**`warnWhenSlow`** · `genai-host/src/engine/index.ts:536-539` · function · ×1 files · ×1 uses
+**`warnWhenSlow`** · `genai-host/src/engine/index.ts:537-540` · function · ×1 files · ×1 uses
 
 ```ts
 export function warnWhenSlow(label: string, started: number, outcome: string | number): void
@@ -158,7 +158,7 @@ Logs `label` when it took long; `started` is a `performance.now()` time.
 
 <a id="interface-EngineBridgeOptions"></a>
 
-**`EngineBridgeOptions`** · `genai-host/src/engine/index.ts:155-184` · interface · ×0 files · ×0 uses
+**`EngineBridgeOptions`** · `genai-host/src/engine/index.ts:156-185` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface EngineBridgeOptions
@@ -166,7 +166,7 @@ export interface EngineBridgeOptions
 
 <a id="interface-EngineConnection"></a>
 
-**`EngineConnection`** · `genai-host/src/engine/index.ts:91` · type · ×0 files · ×0 uses
+**`EngineConnection`** · `genai-host/src/engine/index.ts:92` · type · ×0 files · ×0 uses
 
 ```ts
 export type EngineConnection
@@ -176,7 +176,7 @@ The engine as genai-host's own code reaches it: each call connects when needed, 
 
 <a id="interface-ServedTools"></a>
 
-**`ServedTools`** · `genai-host/src/engine/index.ts:94-100` · type · ×0 files · ×0 uses
+**`ServedTools`** · `genai-host/src/engine/index.ts:95-101` · type · ×0 files · ×0 uses
 
 ```ts
 export type ServedTools

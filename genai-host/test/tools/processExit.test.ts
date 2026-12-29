@@ -92,7 +92,7 @@ describe("a process that ends by itself", () => {
 
 describe("an exit the engine cannot take now", () => {
   /** A terminal with one failed run whose injections are refused as `code` until `engine.isBack`. */
-  async function terminalWithoutEngine(code: "unavailable" | "outdated", options: { minRefusalSpanMs?: number } = {}) {
+  async function terminalWithoutEngine(code: "unavailable" | "outdated" | "client_outdated", options: { minRefusalSpanMs?: number } = {}) {
     const engine = { isBack: false, refusedCount: 0, injectedKeys: [] as (string | undefined)[] };
     const injectContext = async (_session: SessionId, context: InjectedContext) => {
       if (engine.isBack) {
@@ -106,7 +106,7 @@ describe("an exit the engine cannot take now", () => {
     return { engine, harness };
   }
 
-  test.each(["unavailable", "outdated"] as const)("refused as %s: arrives once on a later pass, and the user is told once", async (code) => {
+  test.each(["unavailable", "outdated", "client_outdated"] as const)("refused as %s: arrives once on a later pass, and the user is told once", async (code) => {
     const { engine, harness } = await terminalWithoutEngine(code);
     await waitFor("a repeated refusal", () => engine.refusedCount >= 2 || undefined);
     engine.isBack = true;

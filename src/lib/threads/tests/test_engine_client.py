@@ -348,6 +348,7 @@ async def test_items_reads_the_whole_transcript_in_one_call(monkeypatch):
         ("conflict", engine.EngineRejected),
         ("invalid_input", engine.EngineRejected),
         ("cursor_expired", engine.EngineRejected),
+        ("client_outdated", engine.EngineRejected),
         ("unauthorized", engine.EngineRejected),
     ],
 )

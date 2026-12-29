@@ -35,6 +35,8 @@ export type ErrorCode =
   | "unavailable"
   /** The running service is an older version without the operation. It is replaced once it runs no turn: repeat the call. */
   | "outdated"
+  /** The running service is a newer version that no longer has the operation. Only a restart of this program on the current version helps. */
+  | "client_outdated"
   | "conflict"
   | "cursor_expired";
 

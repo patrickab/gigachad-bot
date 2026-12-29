@@ -59,6 +59,7 @@ def test_the_launchers_workspace_install_holds_the_lock_copies_of_the_packages_w
     assert installed.splitlines()[-1] == "held"
 
 
+FACTORY_DIRS = ["packages/agent-factory", "agents", "packages/harness-bridge", "packages/merge-queue", "perf"]
 AREA_CASES = [
     (["src/frontend/app/page.tsx"], ["frontend"]),
     (["scripts/compress_ui.py"], ["frontend"]),
@@ -72,7 +73,8 @@ AREA_CASES = [
     (["agents/scout.md"], ["factory"]),
     (["agents/contracts/shapes.ts"], ["genai-host", "factory"]),
     (["agents/package.json"], ["genai-host", "factory"]),
-    (["perf/recorder.ts"], ["backend", "genai-host"]),
+    (["perf/recorder.ts"], ["backend", "genai-host", "factory"]),
+    (["packages/harness-bridge/src/pi/client.ts"], ["genai-host", "factory"]),
     (["src/backend/server.py"], ["backend"]),
     (["uv.lock"], ["backend"]),
     (["deploy/addresses.json"], ["backend", "genai-host", "frontend"]),
@@ -85,7 +87,7 @@ AREA_CASES = [
 @pytest.mark.parametrize(("paths", "areas"), AREA_CASES)
 def test_deploy_areas_maps_changed_paths_to_areas(paths: list[str], areas: list[str]):
     done = subprocess.run(
-        ["bash", "-c", f'source {REPOSITORY / "deploy/lib.sh"}; deploy_areas'],
+        ["bash", "-c", f'source {REPOSITORY / "deploy/lib.sh"}; deploy_areas "$@"', "deploy_areas", *FACTORY_DIRS],
         input="".join(f"{path}\n" for path in paths),
         text=True,
         capture_output=True,

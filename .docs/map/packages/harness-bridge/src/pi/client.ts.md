@@ -80,17 +80,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stopService`](#interface-stopService) | function | ×3 | ×3 | Stops the service and waits until its process is gone; returns at once when none runs or it is stopping already. | `packages/harness-bridge/src/pi/client.ts:222-233` |
-| [`ServiceClient`](#interface-ServiceClient) | class | ×2 | ×4 | A client's connection to the service of its state dir, moved to a newer service once the older one is idle. | `packages/harness-bridge/src/pi/client.ts:82-139` |
+| [`stopService`](#interface-stopService) | function | ×3 | ×3 | Stops the service and waits until its process is gone; returns at once when none runs or it is stopping already. | `packages/harness-bridge/src/pi/client.ts:239-250` |
+| [`ServiceClient`](#interface-ServiceClient) | class | ×2 | ×4 | A client's connection to the service of its state dir, moved to a newer service once the older one is idle. | `packages/harness-bridge/src/pi/client.ts:82-151` |
 | [`ServiceOptions`](#interface-ServiceOptions) | type | ×1 | ×1 | By default a client starts a service that outlives it when none runs, and replaces an older idle one. | `packages/harness-bridge/src/pi/client.ts:44-54` |
 | [`connectService`](#interface-connectService) | function | ×1 | ×1 | Connects to the service of `launch.stateDir`. | `packages/harness-bridge/src/pi/client.ts:57-69` |
 | [`OwnService`](#interface-OwnService) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/client.ts:41` |
 | [`RunningServiceOnly`](#interface-RunningServiceOnly) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/client.ts:39` |
-| [`ServiceConnection`](#interface-ServiceConnection) | class | ×0 | ×0 |  | `packages/harness-bridge/src/pi/client.ts:255-391` |
+| [`ServiceConnection`](#interface-ServiceConnection) | class | ×0 | ×0 |  | `packages/harness-bridge/src/pi/client.ts:272-408` |
 
 <a id="interface-stopService"></a>
 
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:222-233` · function · ×3 files · ×3 uses
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:239-250` · function · ×3 files · ×3 uses
 
 ```ts
 export async function stopService(stateDir: string): Promise<void>
@@ -100,7 +100,7 @@ Stops the service and waits until its process is gone; returns at once when none
 
 <a id="interface-ServiceClient"></a>
 
-**`ServiceClient`** · `packages/harness-bridge/src/pi/client.ts:82-139` · class · ×2 files · ×4 uses
+**`ServiceClient`** · `packages/harness-bridge/src/pi/client.ts:82-151` · class · ×2 files · ×4 uses
 
 ```ts
 export class ServiceClient
@@ -146,7 +146,7 @@ export type RunningServiceOnly
 
 <a id="interface-ServiceConnection"></a>
 
-**`ServiceConnection`** · `packages/harness-bridge/src/pi/client.ts:255-391` · class · ×0 files · ×0 uses
+**`ServiceConnection`** · `packages/harness-bridge/src/pi/client.ts:272-408` · class · ×0 files · ×0 uses
 
 ```ts
 export class ServiceConnection

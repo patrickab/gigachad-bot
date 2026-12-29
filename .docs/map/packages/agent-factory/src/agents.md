@@ -155,12 +155,12 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`callPoolTool`](agents/message-client.ts.md#interface-callPoolTool) | function | ×2 | ×2 | A call of the pool tool by an agent whose process has no tool server grant; `signal` ends the wait for the answer. | `packages/agent-factory/src/agents/message-client.ts:76-78` |
 | [`describeSubagentsOrFault`](agents/subagents.ts.md#interface-describeSubagentsOrFault) | function | ×2 | ×2 | `describeSubagents`, or which definition is faulty: for a text whose failure would take the other actions or tools with… | `packages/agent-factory/src/agents/subagents.ts:105-112` |
 | [`dropDeliveryRecord`](agents/tool-server.ts.md#interface-dropDeliveryRecord) | function | ×2 | ×5 | Ends the delivery to the session outside its own process. | `packages/agent-factory/src/agents/tool-server.ts:201-203` |
-| [`endLeftRun`](agents/thread-launch.ts.md#interface-endLeftRun) | function | ×2 | ×3 | Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:217-221` |
+| [`endLeftRun`](agents/thread-launch.ts.md#interface-endLeftRun) | function | ×2 | ×3 | Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:218-222` |
 | [`handedOver`](agents/role-child.ts.md#interface-handedOver) | function | ×2 | ×2 | What a plan agent's run handed over; throws why there is nothing. | `packages/agent-factory/src/agents/role-child.ts:153-161` |
 | [`isMessageAsk`](agents/session-figures.ts.md#interface-isMessageAsk) | function | ×2 | ×2 | Whether a call is an `ask` of the message tool; false when its arguments are not known. | `packages/agent-factory/src/agents/session-figures.ts:99-101` |
 | [`isMessageTool`](agents/session-figures.ts.md#interface-isMessageTool) | constant | ×2 | ×4 | Whether `name`, without a server's prefix, is the message tool under either name. | `packages/agent-factory/src/agents/session-figures.ts:32` |
 | [`isWaking`](agents/messages.ts.md#interface-isWaking) | function | ×2 | ×2 | Whether a message to an orchestrator wakes it: question, answer, the return of a question, or `author: "owner"`. | `packages/agent-factory/src/agents/messages.ts:176-180` |
-| [`missingHandOverPrompt`](agents/hand-over.ts.md#interface-missingHandOverPrompt) | constant | ×2 | ×2 | Asks an agent that has the tool `name` for the hand-over its turn ended without. | `packages/agent-factory/src/agents/hand-over.ts:114` |
+| [`missingHandOverPrompt`](agents/hand-over.ts.md#interface-missingHandOverPrompt) | constant | ×2 | ×3 | Asks an agent that has the tool `name` for the hand-over its turn ended without. | `packages/agent-factory/src/agents/hand-over.ts:114` |
 | [`openMessageHost`](agents/message-host.ts.md#interface-openMessageHost) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/message-host.ts:48-112` |
 | [`pendingPosts`](agents/message-client.ts.md#interface-pendingPosts) | function | ×2 | ×2 | Every post with undelivered messages. One whose messages all go back when fetched is listed too. Every look asks this,… | `packages/agent-factory/src/agents/message-client.ts:55-58` |
 | [`pointClientAt`](agents/message-client.ts.md#interface-pointClientAt) | function | ×2 | ×5 | The client of this process talks to `host` instead of the tool server; null: the tool server again. For tests. | `packages/agent-factory/src/agents/message-client.ts:27-29` |
@@ -222,7 +222,7 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`ThreadFollower`](agents/thread-transcript.ts.md#interface-ThreadFollower) | class | ×1 | ×3 | Follows a thread's runs, delivering their Pi events while they go on. | `packages/agent-factory/src/agents/thread-transcript.ts:534-694` |
 | [`addDoneTasks`](agents/metrics.ts.md#interface-addDoneTasks) | function | ×1 | ×1 | Several waves' done tasks as one. | `packages/agent-factory/src/agents/metrics.ts:122-124` |
 | [`agentMapView`](agents/context-map.ts.md#interface-agentMapView) | function | ×1 | ×1 | What a launch of `role` sees of the map at HEAD: the parts every launch holds (`always`: the index of directories) and… | `packages/agent-factory/src/agents/context-map.ts:156-180` |
-| [`attachAsCreated`](agents/thread-launch.ts.md#interface-attachAsCreated) | function | ×1 | ×1 | Attaches `hooks` without `afterStep` to a thread created without it: whether a session has it is fixed for good. | `packages/agent-factory/src/agents/thread-launch.ts:240-248` |
+| [`attachAsCreated`](agents/thread-launch.ts.md#interface-attachAsCreated) | function | ×1 | ×1 | Attaches `hooks` without `afterStep` to a thread created without it: whether a session has it is fixed for good. | `packages/agent-factory/src/agents/thread-launch.ts:241-249` |
 | [`bindGrant`](agents/tool-server.ts.md#interface-bindGrant) | function | ×1 | ×1 | Binds the issued grant to the session, once; a supervisor grant also writes the session's binding. `engineSession`: the… | `packages/agent-factory/src/agents/tool-server.ts:240-242` |
 | [`byType`](agents/metrics.ts.md#interface-byType) | function | ×1 | ×1 | The runs by type, in the order of each type's first run. | `packages/agent-factory/src/agents/metrics.ts:88-96` |
 | [`callerKey`](agents/agent-runs.ts.md#interface-callerKey) | function | ×1 | ×1 | The caller's file and directory name: `&lt;kind>-&lt;id URI-encoded>` (`none` for a caller without id). | `packages/agent-factory/src/agents/agent-runs.ts:31-33` |
@@ -246,7 +246,7 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`isHandOverAskDue`](agents/hand-over.ts.md#interface-isHandOverAskDue) | constant | ×1 | ×1 | Whether a turn that ended by itself is asked for its hand-over: a required one that is missing, once. | `packages/agent-factory/src/agents/hand-over.ts:110-111` |
 | [`issueGrant`](agents/tool-server.ts.md#interface-issueGrant) | function | ×1 | ×1 | A new, unbound grant: its id for `bindGrant` and the thread's MCP entry; `invalid` for a tool its server lacks. | `packages/agent-factory/src/agents/tool-server.ts:231-234` |
 | [`lastSessionEntry`](agents/agent-runs.ts.md#interface-lastSessionEntry) | function | ×1 | ×1 | The last of `sessionEntries(path, customType)`, found by reading backwards from the file's end in growing steps, so an… | `packages/agent-factory/src/agents/agent-runs.ts:110-138` |
-| [`launchFindingCategories`](agents/thread-launch.ts.md#interface-launchFindingCategories) | function | ×1 | ×1 | The finding categories of a factory agent of `role` working in the checkout `workspace`. | `packages/agent-factory/src/agents/thread-launch.ts:199-207` |
+| [`launchFindingCategories`](agents/thread-launch.ts.md#interface-launchFindingCategories) | function | ×1 | ×1 | The finding categories of a factory agent of `role` working in the checkout `workspace`. | `packages/agent-factory/src/agents/thread-launch.ts:200-208` |
 | [`liveScouts`](agents/scouts.ts.md#interface-liveScouts) | function | ×1 | ×1 | The scouts (of `caller`, default all) with a live runner that have not ended; only a held lock's record is read. | `packages/agent-factory/src/agents/scouts.ts:366-374` |
 | [`loadThreadRole`](agents/thread-agent.ts.md#interface-loadThreadRole) | function | ×1 | ×1 | The role a thread of `role` starts from: its definition with the role's server tools; throws `PlaceError` for a faulty… | `packages/agent-factory/src/agents/thread-agent.ts:77-83` |
 | [`messageHistory`](agents/message-client.ts.md#interface-messageHistory) | function | ×1 | ×1 | Every message still stored, oldest first; like `pendingPosts` it starts no tool server without a store. | `packages/agent-factory/src/agents/message-client.ts:61-64` |
@@ -278,11 +278,11 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`sessionFigures`](agents/session-figures.ts.md#interface-sessionFigures) | function | ×1 | ×1 | The figures of one or several sessions' entries, concatenated. | `packages/agent-factory/src/agents/session-figures.ts:82-96` |
 | [`sessionRounds`](agents/session-figures.ts.md#interface-sessionRounds) | function | ×1 | ×1 | The rounds of a task's session with their times and the cost of their model calls. | `packages/agent-factory/src/agents/session-figures.ts:176-197` |
 | [`sessionTime`](agents/session-figures.ts.md#interface-sessionTime) | function | ×1 | ×1 | The ms the session's agent spent in model calls and in tool calls, parallel calls counted once; both null without a… | `packages/agent-factory/src/agents/session-figures.ts:143-167` |
-| [`startThread`](agents/thread-launch.ts.md#interface-startThread) | function | ×1 | ×1 | Starts a new thread with its first turn and adds it to its session's, waiting while the engine service is too old for… | `packages/agent-factory/src/agents/thread-launch.ts:117-139` |
+| [`startThread`](agents/thread-launch.ts.md#interface-startThread) | function | ×1 | ×1 | Starts a new thread with its first turn and adds it to its session's, waiting while the engine service is too old for… | `packages/agent-factory/src/agents/thread-launch.ts:117-140` |
 | [`subagentParams`](agents/scouts.ts.md#interface-subagentParams) | function | ×1 | ×1 | The given parameters of a `scouts.start` call, null ones left out: refused where `type` does not take one or its value… | `packages/agent-factory/src/agents/scouts.ts:450-461` |
 | [`supervisorBindingPath`](agents/tool-server.ts.md#interface-supervisorBindingPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:136-138` |
 | [`supervisorBindingsDir`](agents/tool-server.ts.md#interface-supervisorBindingsDir) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:132-134` |
-| [`takeBackPending`](agents/thread-launch.ts.md#interface-takeBackPending) | function | ×1 | ×1 | Takes the thread's pending messages back, so none of them starts a turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:224-237` |
+| [`takeBackPending`](agents/thread-launch.ts.md#interface-takeBackPending) | function | ×1 | ×1 | Takes the thread's pending messages back, so none of them starts a turn; answers their texts. | `packages/agent-factory/src/agents/thread-launch.ts:225-238` |
 | [`taskUsage`](agents/metrics.ts.md#interface-taskUsage) | function | ×1 | ×1 | A task's whole usage: its own run and its scouts' (the runs of its id) and its review records (contract review-records). | `packages/agent-factory/src/agents/metrics.ts:104-106` |
 | [`threadActivityPath`](agents/thread-transcript.ts.md#interface-threadActivityPath) | constant | ×1 | ×1 | The session's activity marker: an empty file whose mtime tells when its threads last had news. | `packages/agent-factory/src/agents/thread-transcript.ts:325` |
 | [`threadRecordPath`](agents/tool-server.ts.md#interface-threadRecordPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/tool-server.ts:128-130` |
@@ -293,7 +293,7 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`waveTime`](agents/metrics.ts.md#interface-waveTime) | function | ×1 | ×1 | Where the wave's wall time went. `tasks`: each started task's time by state (`spentUntil`). The wave's `reviewing` and… | `packages/agent-factory/src/agents/metrics.ts:166-181` |
 | [`writeMapReport`](agents/map-use.ts.md#interface-writeMapReport) | function | ×1 | ×1 |  | `packages/agent-factory/src/agents/map-use.ts:94-96` |
 | [`writeScoutDeclaration`](agents/scouts.ts.md#interface-writeScoutDeclaration) | function | ×1 | ×1 | Stores the scout as queued in `dir`; refused where one is stored already. | `packages/agent-factory/src/agents/scouts.ts:212-220` |
-| [`writeThreadRecord`](agents/thread-launch.ts.md#interface-writeThreadRecord) | function | ×1 | ×1 | Writes the thread's record; what its start alone knows (finding categories, session, contracts) stays when `record`… | `packages/agent-factory/src/agents/thread-launch.ts:210-214` |
+| [`writeThreadRecord`](agents/thread-launch.ts.md#interface-writeThreadRecord) | function | ×1 | ×1 | Writes the thread's record; what its start alone knows (finding categories, session, contracts) stays when `record`… | `packages/agent-factory/src/agents/thread-launch.ts:211-215` |
 | [`writtenLog`](agents/scouts.ts.md#interface-writtenLog) | function | ×1 | ×2 | The log of the scout's map writes, one item per accepted overview or note and per confirmed note path. | `packages/agent-factory/src/agents/scouts.ts:304-306` |
 
 **`postAddress`** · `packages/agent-factory/src/agents/messages.ts:67-78` · function · ×12 files · ×27 uses
@@ -879,7 +879,7 @@ export async function dropDeliveryRecord(session: string): Promise<void>
 
 Ends the delivery to the session outside its own process.
 
-**`endLeftRun`** · `packages/agent-factory/src/agents/thread-launch.ts:217-221` · function · ×2 files · ×3 uses
+**`endLeftRun`** · `packages/agent-factory/src/agents/thread-launch.ts:218-222` · function · ×2 files · ×3 uses
 
 ```ts
 export async function endLeftRun(engine: Engine, thread: SessionId): Promise<string[]>
@@ -919,7 +919,7 @@ export function isWaking(message: PoolMessage, isOwnQuestion: (original: Message
 
 Whether a message to an orchestrator wakes it: question, answer, the return of a question, or `author: "owner"`.
 
-**`missingHandOverPrompt`** · `packages/agent-factory/src/agents/hand-over.ts:114` · constant · ×2 files · ×2 uses
+**`missingHandOverPrompt`** · `packages/agent-factory/src/agents/hand-over.ts:114` · constant · ×2 files · ×3 uses
 
 ```ts
 export const missingHandOverPrompt
@@ -1417,7 +1417,7 @@ directories) and one part per directory a goal or task may name
 (`on-demand`: its view at the role's detail), each rendered exactly as `goalMap` and `taskMap` render it.
 - A map that cannot be read answers no parts and a `note` naming the error
 
-**`attachAsCreated`** · `packages/agent-factory/src/agents/thread-launch.ts:240-248` · function · ×1 files · ×1 uses
+**`attachAsCreated`** · `packages/agent-factory/src/agents/thread-launch.ts:241-249` · function · ×1 files · ×1 uses
 
 ```ts
 export async function attachAsCreated(engine: Engine, thread: SessionId, hooks: RunHooks): Promise<void>
@@ -1607,7 +1607,7 @@ export async function lastSessionEntry(path: string | null, customType: string):
 The last of `sessionEntries(path, customType)`, found by reading backwards from the file's end in growing steps, so an
 entry near the end costs one small read however large the file is.
 
-**`launchFindingCategories`** · `packages/agent-factory/src/agents/thread-launch.ts:199-207` · function · ×1 files · ×1 uses
+**`launchFindingCategories`** · `packages/agent-factory/src/agents/thread-launch.ts:200-208` · function · ×1 files · ×1 uses
 
 ```ts
 export async function launchFindingCategories(workspace: string, role: AgentRole): Promise<FindingCategories>
@@ -1864,14 +1864,14 @@ export function sessionTime(entries: readonly Entry[]): Pick<CoderTime, "modelMs
 
 The ms the session's agent spent in model calls and in tool calls, parallel calls counted once; both null without a model call.
 
-**`startThread`** · `packages/agent-factory/src/agents/thread-launch.ts:117-139` · function · ×1 files · ×1 uses
+**`startThread`** · `packages/agent-factory/src/agents/thread-launch.ts:117-140` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startThread(engine: Engine, start: ThreadStart): Promise<RoleRun<unknown> | null>
 ```
 
 Starts a new thread with its first turn and adds it to its session's, waiting while the engine service is too old for
-it; null: cancelled during that wait.
+it; null: cancelled during that wait. Throws at once when this release is too old for the engine service.
 
 **`subagentParams`** · `packages/agent-factory/src/agents/scouts.ts:450-461` · function · ×1 files · ×1 uses
 
@@ -1893,7 +1893,7 @@ export function supervisorBindingPath(session: string): string
 export function supervisorBindingsDir(): string
 ```
 
-**`takeBackPending`** · `packages/agent-factory/src/agents/thread-launch.ts:224-237` · function · ×1 files · ×1 uses
+**`takeBackPending`** · `packages/agent-factory/src/agents/thread-launch.ts:225-238` · function · ×1 files · ×1 uses
 
 ```ts
 export async function takeBackPending(engine: Engine, thread: SessionId): Promise<string[]>
@@ -1976,7 +1976,7 @@ export async function writeScoutDeclaration(dir: string, declaration: NewScout):
 
 Stores the scout as queued in `dir`; refused where one is stored already.
 
-**`writeThreadRecord`** · `packages/agent-factory/src/agents/thread-launch.ts:210-214` · function · ×1 files · ×1 uses
+**`writeThreadRecord`** · `packages/agent-factory/src/agents/thread-launch.ts:211-215` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeThreadRecord(thread: SessionId, record: ThreadRecord): Promise<void>
