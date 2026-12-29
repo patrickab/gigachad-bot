@@ -18,7 +18,7 @@ import { runCommand } from "../base/run.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText } from "../base/util.ts";
 import { ownChangeBase } from "../central-worktree/central.ts";
-import { overviewsUpFrom, staleMapPages } from "../task/map-gaps.ts";
+import { overviewsUpFrom, pagesWrittenForOtherCode, staleMapPages } from "../task/map-gaps.ts";
 import type { WaveUpstream } from "./wave-links.ts";
 import { centralWithSources } from "./wave-queue.ts";
 import type { WaveFold } from "./wave-record.ts";
@@ -33,7 +33,7 @@ const MAX_UPDATE_SCOUTS = SCOUT_LIMIT - 1;
 const PAGES_PER_SCOUT = 25;
 
 /** A stale page of the map: the note of a file or the overview of a directory ("" the root). */
-type StalePage = { kind: "note" | "overview"; path: string };
+type StalePage = { kind: "note" | "overview"; path: string; isWrittenForOtherCode: boolean };
 
 /** The tip of a wave's central branch and the commit from which the diff to it is the wave's own change. */
 type OwnChange = { tip: string; base: string };
@@ -78,9 +78,13 @@ async function ownChange(fold: WaveFold, upstreams: readonly WaveUpstream[]): Pr
 async function stalePages(repo: string, { tip, base }: OwnChange): Promise<StalePage[]> {
   const changedPaths = await diffPaths(runCommand, repo, base, tip);
   if (changedPaths.length === 0) return [];
-  const stale = await staleMapPages(repo, changedPaths, { store: await repoStoreName(repo), commit: tip });
-  const notes = stale.staleNotes.map((path): StalePage => ({ kind: "note", path }));
-  const overviews = stale.staleOverviews.map(({ directory }): StalePage => ({ kind: "overview", path: directory }));
+  const store = await repoStoreName(repo);
+  const stale = await staleMapPages(repo, changedPaths, { store, commit: tip });
+  const otherCode = await pagesWrittenForOtherCode(repo, stale, { store, base, commit: tip });
+  const notes = stale.staleNotes.map((path): StalePage => ({ kind: "note", path, isWrittenForOtherCode: otherCode.notes.has(path) }));
+  const overviews = stale.staleOverviews.map(
+    ({ directory }): StalePage => ({ kind: "overview", path: directory, isWrittenForOtherCode: otherCode.overviews.has(directory) }),
+  );
   const byPath = (first: StalePage, second: StalePage) => first.path.localeCompare(second.path);
   return [...notes.sort(byPath), ...overviews.sort(byPath)];
 }
@@ -102,13 +106,13 @@ function sharesOf(pages: readonly StalePage[]): StalePage[][] {
 }
 
 async function sendUpdateScout(fold: WaveFold, change: OwnChange, pages: readonly StalePage[], env: RunnerEnv | undefined): Promise<void> {
-  const pathsOf = (kind: StalePage["kind"]) => pages.filter((page) => page.kind === kind).map((page) => page.path);
-  const notes = pathsOf("note");
-  const overviews = pathsOf("overview");
+  const pagesOf = (kind: StalePage["kind"]) => pages.filter((page) => page.kind === kind);
+  const notes = pagesOf("note");
+  const overviews = pagesOf("overview").map((page) => page.path);
   const writes = await overviewsUpFrom(fold.repo, overviews, { store: await repoStoreName(fold.repo), commit: change.tip });
   const request = {
     type: "scout" as const,
-    task: updateConcern(fold, change, notes, overviews),
+    task: updateConcern(fold, change, notes, pagesOf("overview")),
     params: { writes, length: "brief" as const },
     caller: { kind: "wave" as const, id: fold.id },
     plan: fold.plan,
@@ -120,24 +124,26 @@ async function sendUpdateScout(fold: WaveFold, change: OwnChange, pages: readonl
   await sendScout(request, env);
 }
 
-function updateConcern(fold: WaveFold, { tip, base }: OwnChange, notes: readonly string[], overviews: readonly string[]): string {
-  const list = (paths: readonly string[]) => paths.map((path) => `- ${path === "" ? "(the root)" : path}`).join("\n") || "(none)";
+function updateConcern(fold: WaveFold, { tip, base }: OwnChange, notes: readonly StalePage[], overviews: readonly StalePage[]): string {
+  const line = ({ path, isWrittenForOtherCode }: StalePage) => `- ${path === "" ? "(the root)" : path}${isWrittenForOtherCode ? " (other code)" : ""}`;
+  const list = (pages: readonly StalePage[]) => pages.map(line).join("\n") || "(none)";
   return `${CONCERN_START}: wave ${fold.tag} at commit ${tip}
 
 Bring the pages of the repository's map listed below up to date with the change of this wave. Your folder holds commit ${tip}; the change is the diff from ${base} to it.
 
-Stale notes, yours alone:
+Stale notes, given to no other scout of this wave:
 ${list(notes)}
 
-Stale overviews, yours alone:
+Stale overviews, given to no other scout of this wave:
 ${list(overviews)}
 
 - Work page by page, the notes first, then the overviews, the deepest directory first
 - See what changed with your git tool, one file or directory at a time: \`git diff ${base} ${tip} -- <path>\`; read the source only where the diff does not settle whether the page still holds
+- A page marked (other code) was written for other code than this change started from, so the diff does not settle it: check its whole text against the source at ${tip} before confirming or rewriting it
 - A note: read it with map_read, whose content hash a write needs
 - An overview: it stands whole in this message, with its version (the \`base\` of a write) and the stale reasons that name the diffs to look at; do not read it with map_read
 - Confirm a page with map_write when it still holds, else rewrite it
-- A write refused because the overview changed answers the newer one: go on from that
+- A write of an overview is refused only when one for the same code was written meanwhile: go on from the one the refusal answers
 - A rewritten overview makes the one above it stale: confirm or rewrite that one too, up to the root
 - Explore nothing else and write no other page, also not of a file you read: other scouts own the other pages of this change
 - Your report is RESULT alone: how many pages you confirmed and rewrote, and each page you did not reach`;

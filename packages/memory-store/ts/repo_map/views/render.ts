@@ -150,7 +150,7 @@ function overviewLines(overview: Overview | null): string[] {
   if (overview === null) return ["No overview."];
   const { version, author, time, stale, parts } = overview;
   const versionLine = `Version \`${version}\` by ${author.role} ${author.id} at ${time}`;
-  const staleLines = stale.length === 0 ? [] : ["Stale:", ...stale.map((reason) => `- ${staleItem(reason)}`)];
+  const staleLines = stale.length === 0 ? [] : ["Stale, written for other code (an earlier state or another branch). This tree differs from it in:", ...stale.map((reason) => `- ${staleItem(reason)}`)];
   return [
     versionLine,
     ...staleLines,

@@ -55,7 +55,7 @@
  * - Every turn kind runs at the wave's thinking level: a level changed within a session loses its prompt cache
  * - Every turn kind runs on the same tier (`orchestratorAgent`), so a session keeps its model while its goal stays: the
  *   `orchestrator` role tier when the goal names a file or directory of the map at the wave's base
- *   (`goalNamesMapDirectory`), else `GOAL_WITHOUT_PATHS_TIER`: such a goal gives nothing to start from.
+ *   (`goalNamesMapDirectory`), else `GOAL_WITHOUT_PATHS_TIER`: such a goal names no place itself, though its findings may bring views.
  *   Role tier and models are those of the settings stored with the wave, never the repository's later ones
  */
 import { mkdir, writeFile } from "node:fs/promises";

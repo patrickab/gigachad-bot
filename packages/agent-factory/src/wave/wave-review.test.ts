@@ -308,6 +308,31 @@ describe("the wave runner", () => {
     expect(git(repo, "log", "--format=%s", "main")).toBe("init");
   });
 
+  test("after a fix task the next final review does not wait for the map update of the first, and gets its own afterwards", async () => {
+    let updateCount = 0;
+    let isNextReviewDone = false;
+    let wasFirstUpdateRunning = false;
+    let isFirstUpdateRunning = false;
+    const update = async () => {
+      if (++updateCount > 1) return;
+      isFirstUpdateRunning = true;
+      await until(() => isNextReviewDone);
+      isFirstUpdateRunning = false;
+    };
+    standIns.push(spyOn(mapUpdates, "updateWaveMap").mockImplementation(update));
+    const approveNext = () =>
+      standInFinalReview({}, () => {
+        wasFirstUpdateRunning = isFirstUpdateRunning;
+        isNextReviewDone = true;
+      });
+    standInFinalReview(REJECTED, approveNext);
+    standInLanding();
+    process.env.FAKE_PI_START_END = "done";
+    await waveRepo();
+    await runWave(WAVE());
+    expect([(await getWave()).stage, wasFirstUpdateRunning, updateCount]).toEqual(["merged", true, 2]);
+  }, 30_000);
+
   test("a final review that still rejects once the fix tasks are used up blocks it with reason rejected; its target does not move", async () => {
     standInFinalReview(REJECTED);
     process.env.FAKE_PI_START_END = "done";

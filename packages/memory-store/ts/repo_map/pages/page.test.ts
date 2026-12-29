@@ -288,6 +288,28 @@ describe("the overview version of a tree", () => {
     expect(overview).toEqual({ ...branchOverview, stale: [{ kind: "header_changed", path: "ts/sub/c.ts" }] });
   });
 
+  test("a tree no version fits shows the version with the fewest reasons against it, though another tree's is newer", async () => {
+    const { world, masterOverview } = await createTwoBranchWorld();
+    const grownCommit = commitWrite(world, "ts/sub/new.ts", "// New.\n");
+
+    const overview = await shownOverview(world, "ts/sub", grownCommit);
+
+    expect(overview).toEqual({ ...masterOverview, stale: [{ kind: "file_added", path: "ts/sub/new.ts" }] });
+  });
+
+  test.each([
+    { name: "write", summary: "Neither text.", store: (world: World, base: string) => write(world, { directory: "ts/sub", base, parts: { summary: "Neither text." } }) },
+    { name: "confirm", summary: "Master text.", store: (world: World, base: string) => confirm(world, { directory: "ts/sub", base }) },
+  ])("a $name on a base from before another tree's write is stored while no version fits", async ({ summary, store }) => {
+    const { world, masterOverview } = await createTwoBranchWorld();
+    commitWrite(world, "ts/sub/c.ts", "/** Neither. */\n");
+
+    const stored = writtenOf(await store(world, masterOverview.version));
+
+    expect(stored).toMatchObject({ text: summary, stale: [] });
+    expect(await shownOverview(world, "ts/sub")).toEqual(stored);
+  });
+
   test("ancestors follow the version chosen for the tree at every level, in one directory and in the whole map", async () => {
     const { world, masterCommit, branchCommit } = await createTwoBranchWorld();
     const masterParent = writtenOf(await write(world, { directory: "ts", base: null, parts: { summary: "Master parent." }, commit: masterCommit }));

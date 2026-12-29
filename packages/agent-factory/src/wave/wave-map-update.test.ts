@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, mock, spyOn, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { readNote, writeNote, writeOverview, type Author } from "memory-store/repo-map";
+import { readDirectories, readNote, writeNote, writeOverview, type Author } from "memory-store/repo-map";
 import { startIdleScouts } from "../agents/scout-test-kit.ts";
 import { cancelScout, planScouts, readScout, recordScoutState, SCOUT_LIMIT, scoutDirs, scoutJob, sendScout } from "../agents/scouts.ts";
 import { git, until } from "../base/base-test-kit.ts";
@@ -105,6 +105,28 @@ test("all overviews go to one scout, which may also write those above them", asy
   const writes = (await scouts()).map(({ declaration }) => declaration.params.writes);
   expect(writes.filter((directories) => directories.length > 0).map((directories) => directories.toSorted())).toEqual([["", "src"]]);
   expect(writes).toHaveLength(2);
+});
+
+/** Another branch gives `path` other content and writes its note and `src`'s overview for it. */
+async function writePagesForOtherCode(repo: string, path: string): Promise<void> {
+  git(repo, "checkout", "--quiet", "-b", "other");
+  commit(repo, path, "/** Source of another branch. */\n", "feat: other");
+  const { contentHash, note } = await readNote(repo, path, { store: STORE });
+  await writeNote({ store: STORE, repositoryDir: repo, path, contentHash: contentHash!, author: AUTHOR, summary: "Note for other code.", description: "", consumes: [], provides: [] });
+  const { directories } = await readDirectories(repo, { store: STORE, commit: git(repo, "rev-parse", "HEAD") });
+  const base = directories.find((directory) => directory.path === "src")!.overview!.version;
+  await writeOverview({ store: STORE, repositoryDir: repo, directory: "src", base, author: AUTHOR, parts: { summary: "The sources of other code." } });
+  git(repo, "checkout", "--quiet", "main");
+}
+
+test("a stale page whose text was written for other code than the wave started from is marked for its scout", async () => {
+  const repo = await mappedRepo(2);
+  await writePagesForOtherCode(repo, sourcePath(1));
+  const id = await reviewingWave(repo, [sourcePath(0), sourcePath(1)]);
+  await update(id);
+  const [{ declaration }] = await scouts();
+  const listedPages = [...declaration.concern.matchAll(/^- (src.*)$/gm)].map(([, page]) => page);
+  expect(listedPages).toEqual([sourcePath(0), `${sourcePath(1)} (other code)`, "src (other code)"]);
 });
 
 test("a wave whose change leaves no page stale sends no scout", async () => {

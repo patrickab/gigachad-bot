@@ -51,8 +51,8 @@ const ROOT_DIRECTORY: DirectoryPath = "";
 /** The most the views of a goal with findings take together. */
 const FINDING_VIEWS_MAX_TOKENS = 6000;
 
-/** `finding-7`, or `findings` before a list of numbers such as `for this goal: 1 2 and 3`. */
-const FINDING_REFERENCE = /\bfinding-(\d+)|\bfindings?(?=[\s:])(?:[^\d\n.;]*:)?\s*(\d+(?:[\s,]+(?:and\s+)?\d+)*)/gi;
+/** `finding-7`, or `findings` before a list of numbers on its line, such as `for this goal: 1 2 and 3`; no ranges. */
+const FINDING_REFERENCE = /\bfinding-(\d+)|\bfindings?(?=[\s:])(?:[^\d\n.;]*:)?[ \t]*(\d+(?:[ \t,]+(?:and[ \t]+)?\d+)*)(?!\d|-\d)/gi;
 const CONSTRAINTS_HEADING = /^#{1,6}[ \t]+Constraints[ \t]*$/im;
 /** `<repository>/explorations/<name>`, also inside a longer path such as the log's file. */
 const FINDING_LOG = /[\w.-]+\/explorations\/[\w.-]*[\w-]/;

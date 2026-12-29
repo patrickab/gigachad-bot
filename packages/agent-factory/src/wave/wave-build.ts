@@ -20,8 +20,8 @@
  * - Before a task or the first orchestrator turn starts, each look brings in what the branch lacks of the waves this one
  *   comes after and the merged code its carried minors tasks wait for (`syncSources`). A conflict there is the wave's first work: until its task ended no other task starts and
  *   the orchestrator plans nothing. One in a protected file blocks the building wave at once, `conflict`
- * - The wave is built once every task is final, no background job runs or ended during the look, and no turn is due: its
- *   orchestrator may still add tasks. A handoff that wakes nobody stays untold and does not hold it back. That is recorded before it waits for the merges of the waves it comes after, so a chain of waves starts early
+ * - The wave is built once every task is final, no orchestrator turn or task review runs or ended during the look, and no
+ *   turn is due: its orchestrator may still add tasks. A running map update does not hold it back. A handoff that wakes nobody stays untold and does not hold it back. That is recorded before it waits for the merges of the waves it comes after, so a chain of waves starts early
  *   (the runner's next look pokes them)
  * - A coder's question (contract coder-build, "The orchestrator") is a pool message that wakes the orchestrator, which
  *   answers it with `reply`; the factory sends no answer. A look without a turn due notes each one a turn was given and
@@ -51,7 +51,7 @@ import type { TaskView } from "../answers.ts";
 import { findingText } from "../task/findings.ts";
 import { tasksWithIds } from "../task/tasks.ts";
 import { allCancelled, openConflict, readyForReview, stackOf, type StandstillJudgement, standstillOf, strandedKeys, type TaskStates, waveTaskState } from "./wave-tasks.ts";
-import { targetConfig, type Next, runner, stopping, stopped, log, type Chooser, choice, moveStage, reviewEachDeps, isJobRunning, reviewJob, runInBackground } from "./wave-process.ts";
+import { targetConfig, type Next, runner, stopping, stopped, log, type Chooser, choice, moveStage, reviewEachDeps, isJobRunning, isWaveHeldByJob, reviewJob, runInBackground } from "./wave-process.ts";
 import { OUTPUT_LIMIT_REASON } from "../task/output-limits.ts";
 import { ENGINE_REASON_PREFIX, isEngineBlock } from "../task/state.ts";
 
@@ -105,7 +105,7 @@ export async function build(fold: WaveFold, upstreams: readonly WaveUpstream[], 
   }
   if (handedOver || started || isStrandedCancelled) return "again";
   if (arePoolsUnreachable && stage === "building" && readyForReview(fold, states)) await notePoolWait(id);
-  if (isJobRunning() || !isNoTurnDue) return "wait";
+  if (isWaveHeldByJob() || !isNoTurnDue) return "wait";
   // The orchestrator's turn waits for the conflict's task.
   if (stage === "orchestrating") return openConflict(fold, states) === null ? "rest" : "wait";
   if (readyForReview(fold, states)) return reviewWhenUpstreamsMerged(fold, upstreams, states, move);

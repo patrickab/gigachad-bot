@@ -1,6 +1,6 @@
 /**
- * The stored versions of directory overviews: reads them, chooses the one that fits a tree and appends new ones.
- * A damaged log is refused with `store_malformed` and left as it is.
+ * The stored versions of directory overviews: reads them, chooses the one closest to a tree and appends new ones, unless
+ * the writer's base is unknown or another version fits its tree. A damaged log is refused with `store_malformed` and kept.
  */
 import { join } from "node:path";
 import { Log, json, line, record, text, type Action, type Item } from "../../plugin-kit.ts";
@@ -32,7 +32,7 @@ export interface StoredOverview {
 /** A version to append, without what it says. */
 export interface VersionAppend {
   directory: DirectoryPath;
-  /** The version the writer read in the tree `baseline` is of; null = none existed. */
+  /** The version the writer read; null = none existed. */
   base: OverviewVersion | null;
   author: Author;
   baseline: Baseline;
@@ -44,7 +44,7 @@ export interface OverviewAppend extends VersionAppend {
   parts: OverviewParts;
 }
 
-/** `current`: the version chosen for the writer's baseline, which is not the base; nothing was stored. */
+/** `current`: the version chosen for the writer's baseline; nothing was stored. */
 export type AppendResult = { ok: true; stored: StoredOverview } | { ok: false; current: StoredOverview };
 
 const OVERVIEWS_DIRECTORY = "overviews";
@@ -92,10 +92,26 @@ export async function overviewVersions(
   return versionsByDirectory;
 }
 
-/** Of a directory's `versions` (oldest first) the newest that is current for `baseline`, else the newest. */
+interface ClosestVersion {
+  version: StoredOverview;
+  staleReasonCount: number;
+}
+
+/** Of `versions` (oldest first) the one with the fewest stale reasons against `baseline`, the newest of those on a tie. */
+function closestVersion(versions: readonly StoredOverview[], baseline: Baseline): ClosestVersion | undefined {
+  let closest: ClosestVersion | undefined;
+  // Newest first, so a tie keeps the newer version and a version that fits ends the search
+  for (let index = versions.length - 1; index >= 0 && closest?.staleReasonCount !== 0; index--) {
+    const version = versions[index] as StoredOverview;
+    const staleReasonCount = staleReasons(version.baseline, baseline).length;
+    if (closest === undefined || staleReasonCount < closest.staleReasonCount) closest = { version, staleReasonCount };
+  }
+  return closest;
+}
+
+/** The version of a directory's `versions` (oldest first) that a tree with `baseline` shows. */
 export function versionForBaseline(versions: readonly StoredOverview[], baseline: Baseline): StoredOverview | undefined {
-  const newestCurrent = versions.findLast((version) => staleReasons(version.baseline, baseline).length === 0);
-  return newestCurrent ?? versions.at(-1);
+  return closestVersion(versions, baseline)?.version;
 }
 
 /** The item a single appended `add` stands for. */
@@ -104,8 +120,8 @@ const itemOf = (action: Action): OverviewItem =>
 
 /** Append a version with new parts; throws `no_overview` for a base in a directory without any version. */
 export function appendOverview(store: ResolvedStore, { text, parts, ...next }: OverviewAppend): Promise<AppendResult> {
-  return appendVersion(store, next, (current) => {
-    if (current === undefined && next.base !== null) {
+  return appendVersion(store, next, (versions) => {
+    if (versions.length === 0 && next.base !== null) {
       throw new RepoMapError("no_overview", `directory "${next.directory}" has no overview to base on (base ${next.base})`);
     }
     return { text, parts };
@@ -114,30 +130,39 @@ export function appendOverview(store: ResolvedStore, { text, parts, ...next }: O
 
 /** Append a version that says what its base says; throws `no_overview` in a directory without any version. */
 export function appendConfirm(store: ResolvedStore, next: VersionAppend): Promise<AppendResult> {
-  return appendVersion(store, next, (current) => {
-    if (current === undefined) {
+  return appendVersion(store, next, (versions, baseVersion) => {
+    if (versions.length === 0) {
       throw new RepoMapError("no_overview", `directory "${next.directory}" has no overview to confirm`);
     }
-    return current;
+    return baseVersion;
   });
 }
 
-/** Append `next` with the content `contentOn` answers for the version now chosen for its baseline, if that is its base. */
+type Content = Pick<StoredOverview, "text" | "parts">;
+
+/**
+ * Append `next` with the content `contentOf` answers, unless its base names none of the directory's versions or another
+ * version than the base fits its baseline.
+ */
 async function appendVersion(
   store: ResolvedStore,
   next: VersionAppend,
-  contentOn: (current: StoredOverview | undefined) => Pick<StoredOverview, "text" | "parts">,
+  contentOf: (versions: readonly StoredOverview[], baseVersion: StoredOverview | undefined) => Content | undefined,
 ): Promise<AppendResult> {
   const log = directoryLog(store, next.directory);
   let current: StoredOverview | undefined;
   const appended = await appendToStoreLog(store, log, async () => {
     const versions = (await overviewVersions(store, [next.directory])).get(next.directory) ?? [];
-    current = versionForBaseline(versions, next.baseline);
-    const { text, parts } = contentOn(current);
-    if (current !== undefined && current.version !== next.base) return null;
+    const closest = closestVersion(versions, next.baseline);
+    current = closest?.version;
+    const baseVersion = versions.find((version) => version.version === next.base);
+    const content = contentOf(versions, baseVersion);
+    const isBaseUnknown = versions.length > 0 && baseVersion === undefined;
+    const isAnotherVersionFitting = closest?.staleReasonCount === 0 && closest.version.version !== next.base;
+    if (content === undefined || isBaseUnknown || isAnotherVersionFitting) return null;
     const data = {
-      text,
-      parts,
+      text: content.text,
+      parts: content.parts,
       author_role: next.author.role,
       author_id: next.author.id,
       baseline: JSON.stringify(next.baseline),
