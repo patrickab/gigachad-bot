@@ -189,7 +189,7 @@ export type TimelineKind = keyof TimelineData;
 /** One entry of `tasks.timeline`, discriminated on `kind`. */
 export type TimelineEntry = { [Kind in TimelineKind]: { at: string; kind: Kind; data: TimelineData[Kind] } }[TimelineKind];
 
-/** A coder's note (`factory_note`); `task`: the wave task a handover goes to. */
+/** A coder's note, only in records from before the message pools; `task`: the wave task a handover went to. */
 export interface NoteData {
   kind: "handover" | "contract_change" | "risk" | "left";
   text: string;
@@ -371,7 +371,7 @@ export interface TaskView {
   review: { round: number; status: string; approved: boolean; findings: AnsweredFinding[] } | null;
   /** The medium findings of every review (`factory-review`), oldest first: stored, they never start a round. */
   minors: MinorFinding[];
-  /** The coder's contract change requests and risks (`factory_note`), oldest first: open points. */
+  /** The coder's contract change requests and risks, oldest first: open points, only in records from before the message pools. */
   notes: NoteData[];
   /** The commit the last successful merge landed, null before one. */
   merged: string | null;
@@ -583,7 +583,7 @@ export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | 
    * they never reject.
    */
   minors: MinorFinding[];
-  /** Its tasks' contract change requests and risks (`factory_note`, `task`: the author's key), oldest first per task: open points. */
+  /** Its tasks' contract change requests and risks (`task`: the author's key), oldest first per task: open points, only in records from before the message pools. */
   notes: (NoteData & { task: string })[];
   gates: WaveGate[];
   merge: WaveMerge | null;

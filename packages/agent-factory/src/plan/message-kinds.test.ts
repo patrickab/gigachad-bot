@@ -21,7 +21,7 @@ import { appendWaveEvent, createWave, lockWave, readWave, removeWave, waveLockPa
 import { addGoal, caseDir, declaration, editGoal, makeUnreadable, setState, taskRecord, useWaveFixture } from "../wave/wave-test-kit.ts";
 import { markBrainstormSession, openBrainstorm } from "./brainstorm.ts";
 import { MESSAGE_KINDS, supervisorIn } from "./message-kinds.ts";
-import { appendPlanEvent } from "./plan-state.ts";
+import { startPlanByHand } from "./plan-test-kit.ts";
 import { appendPlannerEvent } from "./planner.ts";
 import { architectKindWith, waveKindWith } from "./run-kinds.ts";
 
@@ -54,10 +54,9 @@ class World {
 
   async plan(planName: string, session = `session-of-${planName}`): Promise<string> {
     const { logs } = await openBrainstorm(this.repo);
-    const store = `${basename(this.repo)}/${planName}`;
-    await appendPlanEvent(store, { kind: "declared", repo: this.repo, planName, branch: planName, worktree: this.repo, target: "main", brainstormRepo: this.repo, origin: null });
     const { id } = await logs.plan.add({ plan_name: planName, approved: "yes" }, "user");
-    await logs.plan.edit(id, { factory_plans: [store], sessions: [session] }, "factory", (await logs.plan.get(id))!.seq);
+    await startPlanByHand(this.repo, id);
+    await this.supervise(id, [session]);
     await markBrainstormSession(session, this.repo);
     return id;
   }

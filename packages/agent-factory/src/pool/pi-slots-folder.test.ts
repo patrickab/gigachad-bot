@@ -1,7 +1,8 @@
+/** Preparing and refreshing slot folders on real temp repositories: checkouts, cloned packages, installs and hooks. */
 import { describe, expect, test } from "bun:test";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { expectError, git, until } from "../base/base-test-kit.ts";
+import { expectError, git, putCommandOnPath, until } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, testPath, useCoreFixture } from "../task/core-test-kit.ts";
 import { prepareSlotFolder, refreshSlotPackages, type SlotCheckout } from "./pi-slots-folder.ts";
 
@@ -20,11 +21,7 @@ function withFakeAgentVenv(repo: string): void {
   mkdirSync(join(repo, ".venv", "bin"), { recursive: true });
   writeFileSync(join(repo, ".venv", "bin", "python"), "");
   chmodSync(join(repo, ".venv", "bin", "python"), 0o755);
-  const bin = join(caseDir, "venv-bin");
-  mkdirSync(bin);
-  writeFileSync(join(bin, "agent-venv"), `#!/bin/sh\nmkdir -p .venv && touch .venv/pyvenv.cfg\n`);
-  chmodSync(join(bin, "agent-venv"), 0o755);
-  process.env.PATH = `${bin}:${testPath}`;
+  putCommandOnPath("agent-venv", `#!/bin/sh\nmkdir -p .venv && touch .venv/pyvenv.cfg\n`);
 }
 
 const slotDir = (): string => join(caseDir, "slot-1");
@@ -101,12 +98,7 @@ describe("prepareSlotFolder", () => {
 
 /** A `git` first on PATH that runs `resetScript` for `git reset`, with the real git as `$REAL_GIT`, and the real git for the rest. */
 function withFakeGitReset(resetScript: string): void {
-  const bin = join(caseDir, "git-bin");
-  mkdirSync(bin);
-  const script = `#!/bin/sh\nREAL_GIT='${Bun.which("git", { PATH: testPath })}'\nif [ "$1" = reset ]; then\n${resetScript}\nfi\nexec "$REAL_GIT" "$@"\n`;
-  writeFileSync(join(bin, "git"), script);
-  chmodSync(join(bin, "git"), 0o755);
-  process.env.PATH = `${bin}:${testPath}`;
+  putCommandOnPath("git", `#!/bin/sh\nREAL_GIT='${Bun.which("git", { PATH: testPath })}'\nif [ "$1" = reset ]; then\n${resetScript}\nfi\nexec "$REAL_GIT" "$@"\n`);
 }
 
 describe("prepareSlotFolder on a reused folder whose git reset fails", () => {
@@ -152,11 +144,7 @@ describe("prepareSlotFolder on a reused folder whose git reset fails", () => {
 
 /** Stand-in `agent-subvol` first on PATH: clone copies, ensure and drop do nothing (drop leaves a plain directory). */
 function withFakeAgentSubvol(): void {
-  const bin = join(caseDir, "subvol-bin");
-  mkdirSync(bin);
-  writeFileSync(join(bin, "agent-subvol"), `#!/bin/sh\n[ "$1" = clone ] && exec cp -a "$2" "$3"\nexit 0\n`);
-  chmodSync(join(bin, "agent-subvol"), 0o755);
-  process.env.PATH = `${bin}:${testPath}`;
+  putCommandOnPath("agent-subvol", `#!/bin/sh\n[ "$1" = clone ] && exec cp -a "$2" "$3"\nexit 0\n`);
 }
 
 /** A repository whose after_create hook touches `HOOK_MARKER` and whose root lockfile and primary node_modules are at v1. */
@@ -282,24 +270,16 @@ function lockedNpmRepo(): { repo: string; commit: string } {
 
 /** A `flock` first on PATH that creates the answered file and then runs the real one. */
 function withAnnouncedFlock(): string {
-  const bin = join(caseDir, "flock-bin");
   const announced = join(caseDir, "flock-called");
-  mkdirSync(bin);
-  writeFileSync(join(bin, "flock"), `#!/bin/sh\ntouch '${announced}'\nexec '${Bun.which("flock", { PATH: testPath })}' "$@"\n`);
-  chmodSync(join(bin, "flock"), 0o755);
-  process.env.PATH = `${bin}:${process.env.PATH}`;
+  putCommandOnPath("flock", `#!/bin/sh\ntouch '${announced}'\nexec '${Bun.which("flock", { PATH: testPath })}' "$@"\n`);
   return announced;
 }
 
 /** An `npm` first on PATH that notes each run and then runs the real one: how many runs there were. */
 function withCountedNpm(): () => number {
-  const bin = join(caseDir, "npm-bin");
   const runs = join(caseDir, "npm-runs");
-  mkdirSync(bin);
   writeFileSync(runs, "");
-  writeFileSync(join(bin, "npm"), `#!/bin/sh\necho run >> '${runs}'\nexec '${Bun.which("npm", { PATH: testPath })}' "$@"\n`);
-  chmodSync(join(bin, "npm"), 0o755);
-  process.env.PATH = `${bin}:${process.env.PATH}`;
+  putCommandOnPath("npm", `#!/bin/sh\necho run >> '${runs}'\nexec '${Bun.which("npm", { PATH: testPath })}' "$@"\n`);
   return () => readFileSync(runs, "utf8").split("\n").filter(Boolean).length;
 }
 
@@ -435,13 +415,7 @@ describe("prepareSlotFolder with stand-ins of the agent-subvol CLI", () => {
 
   test("node_modules follow the lockfile, after_create runs after each clone and not on a reused folder", async () => {
     withFakeAgentSubvol();
-    const repo = makeRepo(false);
-    writeFileSync(join(repo, "factory.yaml"), `gates: []\nhooks:\n  after_create:\n    - [sh, -c, "touch ${HOOK_MARKER}"]\n`);
-    writeFileSync(join(repo, ".gitignore"), `node_modules\n${HOOK_MARKER}\n`);
-    writeFileSync(join(repo, "bun.lock"), "v1\n");
-    const first = commitAll(repo, "lock v1");
-    mkdirSync(join(repo, "node_modules"));
-    writeFileSync(join(repo, "node_modules", "version"), "v1\n");
+    const { repo, commit: first } = packagesRepo();
     const dir = slotDir();
     const hookRan = (): boolean => existsSync(join(dir, HOOK_MARKER));
     const folderVersion = (): string => readFileSync(join(dir, "node_modules", "version"), "utf8");

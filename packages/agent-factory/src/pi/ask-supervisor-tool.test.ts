@@ -1,10 +1,9 @@
 /**
- * A coder in a Pi of its own and its message pool: `index.ts` against a fake `pi`/`ctx` that keeps what Pi would store,
+ * A coder in a Pi of its own and its message pool: `index.ts` in the stand-in for Pi, keeping what Pi would store,
  * on a throwaway repo, the pools with the factory's own kinds in this process.
  */
 import { afterEach, expect, setSystemTime, spyOn, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { openQuestions, pendingMessages, postMessage, say } from "../agents/message-client.ts";
 import { git, until } from "../base/base-test-kit.ts";
 import * as lock from "../base/lock.ts";
@@ -16,7 +15,7 @@ import { NEWS_POLL_MS } from "../task/thread-task.ts";
 import { coderSeat, type CoderSeat } from "../wave/coder-seat.ts";
 import { useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
 import { useKeptCliSpecs } from "./cli-test-kit.ts";
-import factory from "./index.ts";
+import { loadExtension } from "./extension-test-kit.ts";
 
 useInProcessPools();
 useCoreFixture();
@@ -28,7 +27,6 @@ afterEach(async () => {
 });
 
 type Entry = { type: string; customType?: string; data?: any; content?: string; message?: unknown };
-type ToolResult = { isError?: boolean; content: { text: string }[]; terminate?: boolean };
 type Boundary = { entries: Entry[]; continue?: boolean } | undefined;
 
 /** A Pi session on the worktree of a task that rests `blocked` after its first round; `isRecorded`: the factory knows the task. */
@@ -44,31 +42,20 @@ async function coderInPi(isRecorded = true) {
     { type: "custom", customType: "factory-round", data: { round: 1, trigger: "start" } },
     { type: "custom", customType: "factory-state", data: { state: "blocked", round: 1, reason: "max_rounds: gates" } },
   ];
-  const handlers = new Map<string, (event: unknown, ctx: unknown) => unknown>();
-  const tools = new Map<string, { execute: (...args: unknown[]) => Promise<ToolResult> }>();
   const runs: string[] = [];
-  const pi = {
-    registerCommand: () => undefined,
-    registerMessageRenderer: () => undefined,
-    registerEntryRenderer: () => undefined,
-    registerShortcut: () => undefined,
-    registerTool: (tool: { name: string; execute: (...args: unknown[]) => Promise<ToolResult> }) => tools.set(tool.name, tool),
-    on: (name: string, handler: (event: unknown, ctx: unknown) => unknown) => handlers.set(name, handler),
-    appendEntry: (customType: string, data: unknown) => entries.push({ type: "custom", customType, data }),
-    sendMessage: ({ customType, content }: { customType: string; content: string }) => {
-      entries.push({ type: "custom_message", customType, content });
-      runs.push(content);
-    },
-  };
-  const ctx = {
+  const { emit, callTool } = loadExtension({
     cwd: worktree,
-    isIdle: () => true,
-    hasPendingMessages: () => false,
-    ui: { setStatus: () => undefined, notify: () => undefined },
-    sessionManager: { getSessionId: () => record.sessionId, getSessionFile: () => `${caseDir}/session.jsonl`, getBranch: () => entries, getEntries: () => entries },
-  };
-  factory(pi as unknown as ExtensionAPI);
-  const emit = (name: string, event: unknown = {}) => handlers.get(name)?.(event, ctx);
+    sessionId: record.sessionId,
+    sessionFile: `${caseDir}/session.jsonl`,
+    entries: () => entries,
+    api: {
+      appendEntry: (customType, data) => entries.push({ type: "custom", customType, data }),
+      sendMessage: ({ customType, content }) => {
+        entries.push({ type: "custom_message", customType, content });
+        runs.push(content);
+      },
+    },
+  });
   const boundary = async (name: string, event: object) => {
     const result = (await emit(name, { outcome: "completed", entries: [], ...event })) as Boundary;
     entries.push(...(result?.entries ?? []));
@@ -91,8 +78,8 @@ async function coderInPi(isRecorded = true) {
       await emit("before_agent_start", { messageType: "user", systemPromptOptions: { sections: {} } });
       return input;
     },
-    handOver: () => tools.get("coder_done")!.execute("call", { done: "done", open_points: [] }, undefined, undefined, ctx),
-    message: (params: object) => tools.get("factory_message")!.execute("call", params, undefined, undefined, ctx),
+    handOver: () => callTool("coder_done", { done: "done", open_points: [] }),
+    message: (params: object) => callTool("factory_message", params),
     callTool: () => emit("tool_call", { toolName: "read", input: { path: "a.txt" } }) as Promise<{ block: boolean; terminate: boolean } | undefined>,
     stepEnd: () => boundary("turn_end", { toolResults: [{}] }),
     runEnd: async () => {

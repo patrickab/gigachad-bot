@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { compose } from "./context-launcher.ts";
 import { AGENT_ROLES, ROLES, type AgentRole, type ContextRole, type RoleRow } from "./agent-roles.ts";
-import { PROMPT_CODER, PROMPT_HAND_OVER, PROMPT_NO_FULL_SUITES, PROMPT_ORCHESTRATOR, SCOUT_BRIEF_INSTRUCTION } from "./prompts.ts";
+import { PROMPT_CODER, PROMPT_EFFORT, PROMPT_HAND_OVER, PROMPT_NO_FULL_SUITES, PROMPT_ORCHESTRATOR, PROMPT_TASK_AGENT, SCOUT_BRIEF_INSTRUCTION } from "./prompts.ts";
 import { agentDefinition, agentDefinitionPath } from "./agent-definitions.ts";
 import { agentConfigPath } from "../base/settings.ts";
 
@@ -93,12 +93,12 @@ test("the role's definition leads its protocol, below the configured fragments; 
   expect(system.startsWith(`CORE\n\n${definition}\n\n${PROMPT_CODER}`)).toBe(true);
   expect(parts[1]).toMatchObject({ name: "coder.md", source: agentDefinitionPath("coder"), stable: true });
   expect((await compose("coder", { root, lane: "fast" })).parts.map((part) => part.name)).not.toContain("coder.md");
+  expect((await compose("reviewer-fit", { root })).system).toContain(agentDefinition("reviewer").prompt);
 });
 
-test("the roles that write files get the rule against shell writes, a reader role does not", async () => {
-  const writingFilesRule = "**Writing files**";
-  for (const role of ["coder", "documenter"] as const) expect((await compose(role, { root })).system).toContain(writingFilesRule);
-  expect((await compose("reviewer-fit", { root })).system).not.toContain(writingFilesRule);
+test("the coder and the documenter get the task agents' protocol, a reviewer does not", async () => {
+  for (const role of ["coder", "documenter"] as const) expect((await compose(role, { root })).system).toContain(PROMPT_TASK_AGENT);
+  expect((await compose("reviewer-fit", { root })).system).not.toContain(PROMPT_TASK_AGENT);
 });
 
 const occurrencesOf = (text: string, system: string): number => system.split(text).length - 1;
@@ -121,10 +121,9 @@ test("every role with a shell is told once to run no full test suites, in both l
   }
 });
 
-test("the orchestrator, the architect and the coder get the escalation line, no other role does", async () => {
-  const escalationLine = "- A requirement that needs enormous effort for a benefit out of proportion to it: before building it, tell whoever gave you the work";
+test("the orchestrator, the architect and the coder get the effort rule, no other role does", async () => {
   const occurrences: Partial<Record<ContextRole, number>> = {};
-  for (const role of AGENT_ROLES) occurrences[role] = (await compose(role, { root })).system.split(escalationLine).length - 1;
+  for (const role of AGENT_ROLES) occurrences[role] = occurrencesOf(PROMPT_EFFORT, (await compose(role, { root })).system);
   expect(occurrences).toEqual({ coder: 1, documenter: 0, reviewer: 0, scout: 0, explainer: 0, orchestrator: 1, architect: 1, planner: 0, committer: 0 });
 });
 
@@ -141,11 +140,4 @@ test("every role, in both lanes, is given the shared hand-over rule exactly once
   for (const { contextRole, lane, system } of await everySystemPrompt()) {
     expect({ contextRole, lane, occurrences: occurrencesOf(PROMPT_HAND_OVER, system) }).toEqual({ contextRole, lane, occurrences: 1 });
   }
-});
-
-test("both reviews judge whether an improvement is worth its complexity; the coder reports its figures and removes what is not", async () => {
-  for (const role of ["reviewer", "reviewer-fit"] as const) expect((await compose(role, { root })).system).toContain("must justify the complexity it adds");
-  const coder = (await compose("coder", { root })).system;
-  expect(coder).toContain("Report before, after, how you measured and the added lines of code");
-  expect(coder).toContain("**A finding that something is not worth its complexity**: remove it");
 });

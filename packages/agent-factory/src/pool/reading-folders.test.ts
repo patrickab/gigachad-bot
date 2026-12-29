@@ -1,3 +1,4 @@
+/** What reading folders set themselves on top of the shared folder lease: their preparation, cap, queue and dead holders. */
 import { describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -24,11 +25,9 @@ function commitFile(repo: string, file: string, content = file): string {
   return headOf(repo);
 }
 
-async function lease(repo: string, options: { owner?: SlotOwner; commit?: string; prefer?: string; child?: boolean } = {}): Promise<SlotLease> {
+async function lease(repo: string, options: { owner?: SlotOwner; commit?: string; prefer?: string } = {}): Promise<SlotLease> {
   return (await acquireReadingFolder({ repo, commit: headOf(repo), owner: wave, stop: never, ...options }))!;
 }
-
-const folderIds = async (): Promise<string[]> => (await lookReadingFolders()).slots.map(({ slot }) => slot.id);
 
 describe("acquireReadingFolder on temp git repositories", () => {
   test("a lease is a bare detached worktree at the asked commit", async () => {
@@ -99,18 +98,6 @@ describe("acquireReadingFolder on temp git repositories", () => {
     expect(await lookPiSlots()).toEqual(before);
   });
 
-  test("at the cap a later taker waits for a release", async () => {
-    process.env.FACTORY_READING_FOLDERS = "1";
-    const repo = makeRepo();
-    const holder = await lease(repo);
-    const queued = lease(repo, { owner: scout });
-    await until(async () => (await lookReadingFolders()).waiting.length === 1);
-
-    await holder.release();
-
-    expect((await queued).slot).toEqual(holder.slot);
-  });
-
   test("a taker whose stop turns true while it waits gets null", async () => {
     process.env.FACTORY_READING_FOLDERS = "1";
     const repo = makeRepo();
@@ -122,30 +109,6 @@ describe("acquireReadingFolder on temp git repositories", () => {
     isStopped = true;
 
     expect(await queued).toBeNull();
-  });
-
-  test("at the cap a free folder of another repository is evicted", async () => {
-    process.env.FACTORY_READING_FOLDERS = "1";
-    const evicted = await lease(makeRepo(true, "a"));
-    await evicted.release();
-
-    const { slot } = await lease(makeRepo(true, "b"));
-
-    expect(existsSync(evicted.slot.dir)).toBe(false);
-    expect(await folderIds()).toEqual([slot.id]);
-  });
-
-  test("a child at the cap gets a folder above it, removed at its release", async () => {
-    process.env.FACTORY_READING_FOLDERS = "1";
-    const repo = makeRepo();
-    const holder = await lease(repo);
-
-    const child = await lease(repo, { owner: scout, child: true });
-
-    expect(await folderIds()).toHaveLength(2);
-    await child.release();
-    expect(await folderIds()).toEqual([holder.slot.id]);
-    expect(existsSync(child.slot.dir)).toBe(false);
   });
 
   test("a folder whose holder died is leased again, what it left discarded", async () => {

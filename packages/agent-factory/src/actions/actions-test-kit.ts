@@ -11,7 +11,6 @@
  */
 import { spyOn, type Mock } from "bun:test";
 import { appendFileSync, mkdirSync } from "node:fs";
-import { basename } from "node:path";
 import type { Engine } from "harness-bridge";
 import type { NewPoolMessage, PoolMessage } from "harness-bridge/message-pools";
 import * as cliCalls from "./factory-call.ts";
@@ -27,7 +26,7 @@ import { callAction } from "../core.ts";
 import { fakeRecord, makeRepo, recordOf, stateEntry, TAG, TASK_ENTRY, writeSession } from "../task/core-test-kit.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { MESSAGE_KINDS } from "../plan/message-kinds.ts";
-import { appendPlanEvent } from "../plan/plan-state.ts";
+import { startPlanByHand } from "../plan/plan-test-kit.ts";
 import type { TaskRecord } from "../task/tasks.ts";
 import { createWave } from "../wave/wave-store.ts";
 import { declaration } from "../wave/wave-test-kit.ts";
@@ -92,10 +91,9 @@ export async function orchestratedWave(repo: string, session: string) {
   mkdirSync(repo, { recursive: true });
   const { plan } = (await openBrainstorm(repo)).logs;
   const planName = `plan-${crypto.randomUUID()}`;
-  const store = `${basename(repo)}/${planName}`;
-  await appendPlanEvent(store, { kind: "declared", repo, planName, branch: planName, worktree: repo, target: "main", brainstormRepo: repo, origin: null });
   const { id } = await plan.add({ plan_name: planName, approved: "yes" }, "user");
-  const supervise = async (sessions: string[]) => void (await plan.edit(id, { factory_plans: [store], sessions }, "factory", (await plan.get(id))!.seq));
+  const store = await startPlanByHand(repo, id);
+  const supervise = async (sessions: string[]) => void (await plan.edit(id, { sessions }, "factory", (await plan.get(id))!.seq));
   await supervise([session]);
 
   const wave = crypto.randomUUID();

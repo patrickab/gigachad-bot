@@ -1,12 +1,14 @@
 /**
  * Makes a central branch of any kind in a test's temporary repository, for rule cases that run against all three
  * (`kinds.test.ts`) and those of one rule value, and what forking, syncing, landing and a recorded gate proof need.
+ * `makeTaskCheckout` and `commitOnMain` give the cases of a worktree's sync a repo with a coder's worktree.
  * - Each comes with its kind's real record and is read from it by the kind's own builder (`planCentral`, `waveCentral`,
  *   `workspaceCentral`), so a wrong builder fails the cases
  * - The wave is written into the wave store, not started: `waves.start` would run its runner beside the test
  * - Call it inside the tests of a file that set up `useCoreFixture()`, whose hooks remove everything made here
  */
 import { expect } from "bun:test";
+import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { json, line, Log, record } from "memory-store";
 import { loadTaskFiles } from "../base/config.ts";
@@ -14,8 +16,8 @@ import { runCommand } from "../base/run.ts";
 import { registerRepo } from "../base/home.ts";
 import { planCentral } from "../plan/plan-store.ts";
 import { lookPiSlots } from "../pool/pi-slots.ts";
-import { git } from "../base/base-test-kit.ts";
-import { startPlanStore } from "../task/core-test-kit.ts";
+import { copyRepoTemplate, git } from "../base/base-test-kit.ts";
+import { caseDir, startPlanStore } from "../task/core-test-kit.ts";
 import { waveCentralBranchName } from "../wave/wave-declare.ts";
 import { waveCentral } from "../wave/wave-record.ts";
 import { appendWaveEvents, createWave, readWave } from "../wave/wave-store.ts";
@@ -138,6 +140,24 @@ export async function recordAsWaveMerge(repo: string, commitId: string): Promise
     { at: new Date().toISOString(), kind: "stage", stage: "merged", reason: null },
   ]);
 }
+
+// ---- a checkout someone works in ----
+
+export const CHECKOUT_TASK = { branch: "task", mainBranch: "main" };
+
+/** A repo on `main` holding `README.md` and `other.txt`, and a worktree on `CHECKOUT_TASK`'s branch off it. */
+export function makeTaskCheckout(): { repo: string; worktree: string } {
+  const [repo, worktree] = [join(caseDir, "repo"), join(caseDir, "worktree")];
+  copyRepoTemplate(repo, "task checkout", (template) => {
+    writeFileSync(join(template, "README.md"), "readme\n");
+    commit(template, "other.txt", "other\n", "base");
+  });
+  git(repo, "worktree", "add", "--quiet", "-b", CHECKOUT_TASK.branch, worktree, CHECKOUT_TASK.mainBranch);
+  return { repo, worktree };
+}
+
+/** Commits `file` onto the `main` checked out in `repo` and answers the commit. */
+export const commitOnMain = (repo: string, file: string, text: string): string => commit(repo, file, text, `main edit of ${file}`);
 
 // ---- landing ----
 

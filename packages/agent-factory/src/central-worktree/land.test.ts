@@ -7,6 +7,7 @@ import { writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { git } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { commit } from "../wave/wave-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { COMMITS_REF, landingOf, makeCentral, makeCentralWithWork } from "./central-test-kit.ts";
 import type { CentralKind } from "./central.ts";
@@ -14,13 +15,6 @@ import { followLanding, landCentral } from "./land.ts";
 
 useInProcessRunners();
 useCoreFixture();
-
-function commit(cwd: string, file: string, text: string): string {
-  writeFileSync(join(cwd, file), text);
-  git(cwd, "add", file);
-  git(cwd, "commit", "-qm", `feat: ${file}`);
-  return git(cwd, "rev-parse", "HEAD");
-}
 
 const parentsOf = (repo: string, revision: string): string[] => git(repo, "show", "-s", "--format=%P", revision).split(" ");
 
@@ -48,7 +42,7 @@ describe("landCentral", () => {
     const central = await makeCentralWithWork(kind, repo);
     const landing = await landingOf(central);
     const tip = git(repo, "rev-parse", central.branch);
-    const targetTip = commit(repo, "main.txt", "main\n");
+    const targetTip = commit(repo, "main.txt", "main\n", "feat: main.txt");
 
     await landCentral(central, landing);
 
@@ -62,8 +56,8 @@ describe("landCentral", () => {
     const central = await makeCentralWithWork(kind, repo);
     const landing = await landingOf(central);
     // The target has the branch's change by another way.
-    commit(repo, "c.txt", "c\n");
-    const targetTip = commit(repo, "b.txt", "b\n");
+    commit(repo, "c.txt", "c\n", "feat: c.txt");
+    const targetTip = commit(repo, "b.txt", "b\n", "feat: b.txt");
 
     const { result } = await landCentral(central, { ...landing, config: { ...landing.config, render_map: false } });
 
@@ -96,7 +90,7 @@ describe("landCentral", () => {
 
   test("the merge gates do not run again on the proven commit", async () => {
     const repo = makeRepo();
-    commit(repo, "factory.yaml", 'gates: []\nmerge_gates: [["false"]]\n');
+    commit(repo, "factory.yaml", 'gates: []\nmerge_gates: [["false"]]\n', "chore: a gate that fails");
     const central = await makeCentralWithWork("plan", repo);
     const provenCommit = git(repo, "rev-parse", central.branch);
 
@@ -126,7 +120,7 @@ describe("followLanding of a landing another host's landing beat", () => {
     git(repo, "branch", "--quiet", "--set-upstream-to=origin/main", "main");
     const landElsewhere = () => {
       git(repo, "clone", "--quiet", "--branch", "main", remote, other);
-      const theirs = commit(other, "theirs.txt", "theirs\n");
+      const theirs = commit(other, "theirs.txt", "theirs\n", "feat: theirs.txt");
       git(other, "push", "--quiet", "origin", "main");
       return theirs;
     };
@@ -158,7 +152,8 @@ describe("followLanding of a landing another host's landing beat", () => {
   ];
   test.each(pushCases)("with gates_at_task_merge: false %s", async (_name, { kind, gates, task_gates, merge_gates, skipsGates, isPushed }) => {
     const repo = makeRepo();
-    commit(repo, "factory.yaml", `render_map: false\ngates_at_task_merge: false\ngates: ${gates}\ntask_gates: ${task_gates}\nmerge_gates: ${merge_gates}\n`);
+    const config = `render_map: false\ngates_at_task_merge: false\ngates: ${gates}\ntask_gates: ${task_gates}\nmerge_gates: ${merge_gates}\n`;
+    commit(repo, "factory.yaml", config, "chore: gates");
     const { remote, landElsewhere } = trackRemote(repo);
     const central = await makeCentralWithWork(kind, repo);
     const landing = await landingOf(central);

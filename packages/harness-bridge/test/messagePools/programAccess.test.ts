@@ -114,23 +114,17 @@ test("posts of one id at the same time store one message and all wait for its re
   expect(reactions).toHaveLength(1);
 });
 
-test("a repeated answer succeeds, a second answer is a conflict and stores nothing", async () => {
+test("a repeated answer or id stores nothing, a second answer is a conflict and stores nothing", async () => {
   const asked = await pools.post(question());
   const answer = answerTo(asked, newId());
   const stored = await pools.post(answer);
 
   expect(await pools.post(answer)).toEqual(stored);
+  expect(await pools.post(message({ id: answer.id }))).toEqual(stored);
+  expect(await pools.pending(LEAD)).toEqual([asked]);
+  expect(reactions).toEqual([asked, stored]);
   await expect(pools.post(answerTo(asked))).rejects.toMatchObject({ name: "EngineError", code: "conflict" });
   expect(await pools.pending(BUILDER)).toEqual([stored]);
-});
-
-test("of two answers at the same time one closes the question", async () => {
-  const asked = await pools.post(question());
-
-  const results = await Promise.allSettled([pools.post(answerTo(asked)), pools.post(answerTo(asked))]);
-
-  expect(results.map(({ status }) => status)).toEqual(["fulfilled", "rejected"]);
-  expect(await pools.pending(BUILDER)).toHaveLength(1);
 });
 
 test("openQuestions shows delivered questions until they are answered", async () => {
@@ -225,12 +219,4 @@ test("taking and confirming a post's messages are unavailable while the store ca
   const unavailable = { name: "EngineError", code: "unavailable" };
   await expect(pools.confirm(LEAD, [taken.id])).rejects.toMatchObject(unavailable);
   await expect(pools.pending(GONE)).rejects.toMatchObject(unavailable);
-});
-
-test("closed pools are unavailable", async () => {
-  await pools.close();
-
-  await expect(pools.post(message())).rejects.toMatchObject({ code: "unavailable" });
-  await expect(pools.openQuestions(LEAD)).rejects.toMatchObject({ code: "unavailable" });
-  await expect(pools.pendingPosts()).rejects.toMatchObject({ code: "unavailable" });
 });

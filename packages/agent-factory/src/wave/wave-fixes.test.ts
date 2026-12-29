@@ -17,6 +17,7 @@ import { waveCentral } from "./wave-record.ts";
 import { appendWaveEvent, createWave, listWaves, lockWave, pokeWave, readWave, waveLockPath } from "./wave-store.ts";
 import { syncedWaves } from "./wave-sync.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
+import { commit, declaration } from "./wave-test-kit.ts";
 
 const runners = useInProcessRunners();
 useCoreFixture();
@@ -28,19 +29,19 @@ describe("waves", () => {
   async function conflictingWave(base: Record<string, string>, onWave: Record<string, string>, onTarget: Record<string, string>) {
     const repo = makeRepo();
     const branch = "main-factory-w9";
-    const commit = (files: Record<string, string>, subject: string) => {
+    const commitFiles = (files: Record<string, string>, subject: string) => {
       for (const [file, content] of Object.entries(files)) writeFileSync(join(repo, file), content);
       git(repo, "add", "-A");
       git(repo, "commit", "--quiet", "-m", subject);
       return git(repo, "rev-parse", "HEAD");
     };
-    const start = commit(base, "base");
+    const start = commitFiles(base, "base");
     git(repo, "checkout", "--quiet", "-b", branch);
-    const head = commit(onWave, "feat: the wave's change");
+    const head = commitFiles(onWave, "feat: the wave's change");
     git(repo, "checkout", "--quiet", "main");
-    const target = commit(onTarget, "feat: main's change");
+    const target = commitFiles(onTarget, "feat: main's change");
     const id = waveId(2, 9);
-    await createWave({ id, repo, tag: "factory/w9", plan: null, title: "feat: w", request: "r", branch, target: "main", base: start, origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await createWave(declaration(id, { repo, tag: "factory/w9", plan: null, branch, base: start, origin: null }));
     await appendWaveEvent(id, { kind: "tasks", tasks: [] });
     return { id, repo, branch, start, head, target };
   }
@@ -146,9 +147,7 @@ describe("waves", () => {
       expect(outcome.result.kind).toBe("merged");
       expect(git(repo, "show", "-s", "--format=%P", branch)).toBe(`${head} ${target}`);
 
-      writeFileSync(join(repo, "h.txt"), "main\n");
-      git(repo, "add", "-A");
-      git(repo, "commit", "--quiet", "-m", "feat: main's h");
+      commit(repo, "h.txt", "main\n", "feat: main's h");
       await syncWaves(repo);
       expect(git(repo, "merge-base", branch, "main")).toBe(git(repo, "rev-parse", "main"));
       expect([git(repo, "show", `${branch}:g.txt`), (await readWave(id)).fold.conflicts.length]).toEqual(["both", 1]);
@@ -171,9 +170,7 @@ describe("waves", () => {
   test("a conflict with a source gives a task that names it by its label, also when the target changed a protected file", async () => {
     const { id, repo, branch, start, head } = await conflictingWave({ "g.txt": "base\n" }, { "g.txt": "wave\n" }, { "factory.yaml": "gates: []\nprotected: [factory.yaml]\n" });
     git(repo, "checkout", "--quiet", "-b", "upstream", start);
-    writeFileSync(join(repo, "g.txt"), "upstream\n");
-    git(repo, "commit", "--quiet", "-am", "feat: the upstream's g");
-    const source = git(repo, "rev-parse", "HEAD");
+    const source = commit(repo, "g.txt", "upstream\n", "feat: the upstream's g");
     const from = { kind: "source" as const, id: "upstream-id" };
     const conflict = await conflictTask((await readWave(id)).fold, "sync", ["g.txt"], { from, commit: source, files: ["g.txt"] }, "wave plan/upstream");
     expect(conflict?.events[0]).toMatchObject({ kind: "conflict", phase: "sync", head, onto: source, files: ["g.txt"], from });
@@ -188,9 +185,7 @@ describe("waves", () => {
       { "factory.yaml": "gates: []\nprotected: [locked.txt]\n", "g.txt": "main\n" },
     );
     git(repo, "checkout", "--quiet", "-b", "upstream", start);
-    writeFileSync(join(repo, "locked.txt"), "upstream\n");
-    git(repo, "commit", "--quiet", "-am", "feat: the upstream's locked");
-    const source = git(repo, "rev-parse", "HEAD");
+    const source = commit(repo, "locked.txt", "upstream\n", "feat: the upstream's locked");
     const central: CentralBranch = { ...waveCentral((await readWave(id)).fold), sources: [{ id: "upstream-id", label: "upstream", ref: "refs/heads/upstream" }] };
     const conflicts: SyncConflict[] = [
       { from: { kind: "source", id: "upstream-id" }, commit: source, files: ["locked.txt"] },

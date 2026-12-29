@@ -5,19 +5,18 @@
  */
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, realpath, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Engine, HarnessId, ModelId } from "harness-bridge";
 import { FAKE_PI_MODEL } from "../../../harness-bridge/test/support/fakePi.ts";
 import { callMcpTool, initializeMcp, listMcpTools, type McpHttpEntry } from "../../../harness-bridge/test/support/mcpClient.ts";
-import { supervisorBindingPath, toolServerPaths } from "../agents/tool-server.ts";
-import { lockHeld } from "../base/lock.ts";
+import { supervisorBindingPath } from "../agents/tool-server.ts";
 import { agentConfigPath } from "../base/settings.ts";
-import { stopProcesses } from "../base/spawn.ts";
 import { connectEngine } from "../base/engine.ts";
 import { fakePiEngine, type FakePiEngine } from "../base/base-test-kit.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
+import { stopToolServer } from "../task/core-test-kit.ts";
 
 const ENGINE_START_TIMEOUT_MS = 60_000;
 const CALL_TIMEOUT_MS = 60_000;
@@ -51,12 +50,6 @@ async function supervisorHelpText(): Promise<string> {
   child.stdin.write("{}");
   await child.stdin.end();
   return ((await new Response(child.stdout).json()) as { text: string }).text;
-}
-
-async function stopToolServer(): Promise<void> {
-  const { lock } = toolServerPaths();
-  const pid = Number((await readFile(lock, "utf8").catch(() => "")).split(" ")[0]);
-  await stopProcesses(async () => ((await lockHeld(lock)) ? [pid] : []), "the tool server");
 }
 
 beforeAll(async () => {

@@ -17,7 +17,7 @@ import { writeThreadRecord } from "../agents/thread-launch.ts";
 import { readThreadRecord, toolServerPaths } from "../agents/tool-server.ts";
 import { caseTests, noted } from "../base/base-test-kit.ts";
 import { callAction } from "../core.ts";
-import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 import { addGoal } from "../wave/wave-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
@@ -41,7 +41,6 @@ afterEach(async () => {
 
 /** A repository with the draft plans alpha and beta of one goal each and the plan gamma of none. */
 async function plannableRepo() {
-  process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
   const { dir } = toolServerPaths();
   mkdirSync(dir, { recursive: true });
   host = await openMessageHost({ kinds: MESSAGE_KINDS, engine: {} as Engine, stateDir: dir });

@@ -8,6 +8,7 @@ import { recordRunFact } from "../src/base/run-facts.ts";
 import { caseDir, useCoreFixture } from "../src/task/core-test-kit.ts";
 import { EMPTY_TABLE, review } from "../src/views/view-fixtures.ts";
 import { appendWaveEvent, createWave } from "../src/wave/wave-store.ts";
+import { declaration } from "../src/wave/wave-test-kit.ts";
 import { qualityBaseline } from "./quality-baseline.ts";
 
 useCoreFixture();
@@ -55,7 +56,7 @@ async function storeAgent(role: AgentRole, turns: PlayedTurn[] | null, launchedA
 
 async function storeWave(): Promise<string> {
   const id = crypto.randomUUID();
-  await createWave({ id, repo: caseDir, tag: "quality/w1", plan: null, title: "wave", request: "r", branch: "main-w1", target: "main", base: "abc", origin: null, createdAt: BEFORE_WINDOW, overrides: {} });
+  await createWave(declaration(id, { repo: caseDir, plan: null, origin: null, createdAt: BEFORE_WINDOW }));
   return id;
 }
 

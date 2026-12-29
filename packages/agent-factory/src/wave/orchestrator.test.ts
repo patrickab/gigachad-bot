@@ -36,7 +36,7 @@ import { runWave } from "./wave-runner.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { surroundingsText } from "../views/plan-answer.ts";
-import { addGoal, goalWave, REVIEWER, setBuilt } from "./wave-test-kit.ts";
+import { addGoal, declaration, goalWave, REVIEWER, setBuilt } from "./wave-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { facts } from "../base/store.ts";
 import { CONTRACT_DIR, decisionsFactText, waveContractName, writeWaveContract } from "./contracts.ts";
@@ -49,7 +49,7 @@ const agents = useInProcessAgents();
 useInProcessRunners();
 useCoreFixture();
 beforeEach(() => {
-  Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores"), FAKE_ORCHESTRATION: "orchestrated" });
+  process.env.FAKE_ORCHESTRATION = "orchestrated";
 });
 
 const test = caseTests();
@@ -59,7 +59,7 @@ const deps = { cancelled: () => false, signal: new AbortController().signal, log
  * A wave of the plan `plan` (default: its own) with goal `goal`, `events` in its log, declared `after` those waves; its
  * worktree a fresh repo whose base holds a file in each of `directories`; `overrides`: the settings stored with it.
  */
-async function orchestrateableWave(goal: string, events: NewWaveEvent[], plan?: string, after?: string[], thinking?: ThinkingLevel, tag = "plan/w1", directories: string[] = [], overrides: WaveOverrides = {}, declared: object = {}) {
+async function orchestrateableWave(goal: string, events: NewWaveEvent[], plan?: string, after?: string[], thinking?: ThinkingLevel, tag = "plan/w1", directories: string[] = [], overrides: WaveOverrides = {}) {
   const id = crypto.randomUUID();
   const repo = makeRepo(true, `repo-${id}`);
   for (const directory of directories) {
@@ -73,21 +73,25 @@ async function orchestrateableWave(goal: string, events: NewWaveEvent[], plan?: 
   const store = plan ?? `plan-${id}`;
   // The orchestrator's closing writes its decisions under `run/`.
   writeStore(join(caseDir, "stores"), store, { memories: {}, docs: {}, dirs: ["run"] });
-  await createWave({ id, repo, tag, plan: store, title: "feat: w", request: "r", goal, branch: "main-plan-w1", target: "main", base, origin: null, createdAt: new Date().toISOString(), overrides, ...(after === undefined ? {} : { after }), ...(thinking === undefined ? {} : { thinking }), ...declared });
+  await createWave(declaration(id, { repo, tag, plan: store, goal, branch: "main-plan-w1", base, origin: null, createdAt: new Date().toISOString(), overrides, ...(after === undefined ? {} : { after }), ...(thinking === undefined ? {} : { thinking }) }));
   for (const event of events) await appendWaveEvent(id, event);
   return { id, repo };
 }
 
-async function orchestrate(id: string, repo: string, situation: Partial<OrchestratingSituation> = {}) {
+/** The wave `id` as it is now, as a turn takes it: with its plan. */
+async function plannedWave(id: string) {
   const { fold } = await readWave(id);
-  const planned = { ...fold, plan: fold.plan as string };
+  return { ...fold, plan: fold.plan as string };
+}
+
+async function orchestrate(id: string, repo: string, situation: Partial<OrchestratingSituation> = {}) {
+  const planned = await plannedWave(id);
   return runOrchestrator(planned, await surroundingsText(planned), deps, { reason: "started", before: null, tasks: [], running: [], ...situation });
 }
 
 /** A relay turn on the wave `id` as it is now. */
 async function relay(id: string, because = "REASON") {
-  const { fold } = await readWave(id);
-  return relayChanges({ ...fold, plan: fold.plan as string }, [], { reason: "pool_message", because }, deps);
+  return relayChanges(await plannedWave(id), [], { reason: "pool_message", because }, deps);
 }
 
 /** The supervisor's message `text` to the orchestrator of the wave `id`. */
@@ -148,8 +152,7 @@ const relayUntold = async () => {
   await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
   await tell(id, "RELAY-MESSAGE");
   await reportedTask(id, repo, "api-task", handOverEntry({ done: "HANDOFF-TEXT" }), "reviewing");
-  const { fold } = await readWave(id);
-  const relayed = await relayChanges({ ...fold, plan: fold.plan as string }, [{ key: "api-task", title: "t", state: "reviewing" }], { reason: "pool_message", because: "REASON" }, deps);
+  const relayed = await relayChanges(await plannedWave(id), [{ key: "api-task", title: "t", state: "reviewing" }], { reason: "pool_message", because: "REASON" }, deps);
   return { id, relayed };
 };
 
@@ -241,9 +244,9 @@ test("relayChanges: a failed turn answers false and tells nothing: the next turn
 
 test("relayChanges: only a turn that settles is told of the wave's standstill, whatever woke it", async () => {
   const { id } = await orchestrateableWave("goal", [{ kind: "stage", stage: "building", reason: null }]);
-  const { fold } = await readWave(id);
+  const planned = await plannedWave(id);
   const standstill: Standstill = { cause: "task_blocked", tasks: ["api-task"], since: "SINCE", reason: "THE-REASON", next: "WHAT-HELPS", waiting: [{ id: crypto.randomUUID(), tag: "plan/w2" }] };
-  const relayStanding = () => relayChanges({ ...fold, plan: fold.plan as string }, [], { reason: "pool_message", because: "REASON" }, deps, standstill);
+  const relayStanding = () => relayChanges(planned, [], { reason: "pool_message", because: "REASON" }, deps, standstill);
   process.env.FAKE_PI_EXIT = "1";
   await relayStanding();
   delete process.env.FAKE_PI_EXIT;
@@ -265,9 +268,7 @@ test("a sync with a message makes a relay due and reaches one turn's prompt exac
   expect(await isRelayDue()).toBe(false);
   await sync("SYNC-MESSAGE");
   expect(await isRelayDue()).toBe(true);
-  const { fold } = await readWave(id);
-  const planned = { ...fold, plan: fold.plan as string };
-  expect(await relayChanges(planned, [{ key: "api-task", title: "t", state: "pending" }], { reason: "handoff_overdue", because: "REASON" }, deps)).toBe(true);
+  expect(await relayChanges(await plannedWave(id), [{ key: "api-task", title: "t", state: "pending" }], { reason: "handoff_overdue", because: "REASON" }, deps)).toBe(true);
   expect(lastPrompt()).toContain("SYNC-MESSAGE");
   expect(await isRelayDue()).toBe(false);
   await relay(id);
@@ -304,9 +305,9 @@ async function orchestratorThreads(id: string) {
 const systemPromptFile = (id: string): string => join(orchestratorHome(id).dir, "system-prompt.md");
 test("two waves of one repository from the same base run in its reading folder with byte-identical system prompt files", async () => {
   const first = await orchestrateableWave("GOAL", []);
-  const { fold } = await readWave(first.id);
+  const planned = await plannedWave(first.id);
   const secondId = crypto.randomUUID();
-  await createWave({ ...fold, id: secondId, tag: "plan/w2", plan: fold.plan as string, origin: null, createdAt: new Date().toISOString(), overrides: {} });
+  await createWave({ ...planned, id: secondId, tag: "plan/w2", origin: null, createdAt: new Date().toISOString(), overrides: {} });
   const files: string[] = [];
   for (const id of [first.id, secondId]) {
     await orchestrate(id, first.repo);
@@ -433,10 +434,9 @@ test("the brief's free pi-slots count no slot for the orchestrator's own turn", 
 test("the changelog turn answers the entry of wave_changelog", async () => {
   const { id, repo } = await orchestrateableWave("GOAL", []);
   await orchestrate(id, repo);
-  const { fold } = await readWave(id);
   process.env.FAKE_ORCHESTRATION = JSON.stringify({ entry: "CHANGELOG-ENTRY" });
 
-  const texts = await writeChangelog({ ...fold, plan: fold.plan as string }, deps);
+  const texts = await writeChangelog(await plannedWave(id), deps);
 
   expect(lastPrompt()).toContain("Write its changelog entry");
   expect(await lastLaunchedTurn(id)).toBe("changelog");
@@ -445,8 +445,7 @@ test("the changelog turn answers the entry of wave_changelog", async () => {
 
 /** The planned wave `id` as it is now, and an `askThreadFor` that answers `answer`. */
 async function askedWave(id: string, answer: WaveChangelog | null) {
-  const { fold } = await readWave(id);
-  return { planned: { ...fold, plan: fold.plan as string }, asked: spyOn(threadTranscript, "askThreadFor").mockResolvedValue(answer) };
+  return { planned: await plannedWave(id), asked: spyOn(threadTranscript, "askThreadFor").mockResolvedValue(answer) };
 }
 
 test("the changelog question holds the reviews' reports beside the untold handoffs; its answer yields entry and summary", async () => {
@@ -503,8 +502,7 @@ test("no missing summary starts a turn", async () => {
 test("the changelog question holds an untold handoff and leaves it untold; the turn that replaces it holds the handoff once", async () => {
   const { id, repo } = await orchestrateableWave("GOAL", []);
   await reportedTask(id, repo, "api-task", handOverEntry({ done: "HANDOFF-TEXT" }), "done");
-  const { fold } = await readWave(id);
-  const planned = { ...fold, plan: fold.plan as string };
+  const planned = await plannedWave(id);
   const asked = spyOn(threadTranscript, "askThreadFor").mockResolvedValue({ entry: "- ENTRY" });
   try {
     expect(await writeChangelog(planned, deps)).toEqual({ entry: "- ENTRY" });
@@ -528,8 +526,7 @@ const launchesOf = async (id: string) => (await readWave(id)).events.filter((eve
 test("every kind of turn runs at its wave's level, medium without one, and on huge when the goal names no path", async () => {
   const lastThinking = () => noted<{ type: string; level: string }>("rpc").findLast((command) => command.type === "set_thinking_level")?.level;
   const { id, repo } = await orchestrateableWave("GOAL", [], undefined, undefined, "high");
-  const { fold } = await readWave(id);
-  const planned = { ...fold, plan: fold.plan as string };
+  const planned = await plannedWave(id);
   const turns = [
     () => orchestrate(id, repo),
     () => relay(id),
@@ -560,8 +557,7 @@ test("a turn runs on the orchestrator role tier when the goal names a path of th
   const lastModel = () => noted<{ type: string; provider: string; modelId: string }>("rpc").findLast((command) => command.type === "set_model");
   for (const [goal, roles, tier] of cases) {
     const { id, repo } = await orchestrateableWave(goal, [], undefined, undefined, undefined, "plan/w1", ["src/app"], { roles });
-    const { fold } = await readWave(id);
-    const planned = { ...fold, plan: fold.plan as string };
+    const planned = await plannedWave(id);
     await orchestrate(id, repo);
     const runsEveryKind = tier === "small";
     if (runsEveryKind) {
@@ -613,8 +609,8 @@ const closingsOf = async (id: string) => (await readWave(id)).events.filter((eve
 
 test("a later closing adds, changes and withdraws decisions by key and keeps every one it does not mention", async () => {
   const { id } = await orchestrateableWave("GOAL", []);
-  const { plan, tag } = (await readWave(id)).fold;
-  const ids = { wave: id, plan: plan as string };
+  const { plan, tag } = await plannedWave(id);
+  const ids = { wave: id, plan };
   const name = waveContractName(tag);
   const stored = async () => (await facts(ids.plan, `${CONTRACT_DIR}/${name}/decisions`)).map((fact) => fact.text);
   const contractChangeCount = async () => (await readWave(id)).events.filter((event) => event.kind === "contract").length;
@@ -651,11 +647,11 @@ test("a later closing adds, changes and withdraws decisions by key and keeps eve
 
 test("a first closing without decisions is refused", async () => {
   const { id } = await orchestrateableWave("GOAL", []);
-  const { plan, tag } = (await readWave(id)).fold;
+  const { plan, tag } = await plannedWave(id);
 
-  await expect(recordOrchestration({ summary: "s", plan_complete: false, decisions: [] }, { wave: id, plan: plan as string })).rejects.toThrow("no decision");
+  await expect(recordOrchestration({ summary: "s", plan_complete: false, decisions: [] }, { wave: id, plan })).rejects.toThrow("no decision");
 
-  expect(await facts(plan as string, `${CONTRACT_DIR}/${waveContractName(tag)}/decisions`)).toEqual([]);
+  expect(await facts(plan, `${CONTRACT_DIR}/${waveContractName(tag)}/decisions`)).toEqual([]);
 }, 30_000);
 
 test("an orchestrating wave without a reachable engine ends blocked with that reason", async () => {
@@ -723,15 +719,14 @@ test("an orchestrating turn as a thread closes by orchestration_done, its decisi
     // "GOAL" names no path of the map, so the turn runs on huge.
     const { id, repo } = await orchestrateableWave("GOAL", [], undefined, undefined, undefined, undefined, undefined, { models: { huge: FAKE_PI_MODEL_ID } });
     await tell(id, script);
-    const { fold } = await readWave(id);
+    const { plan, tag } = await plannedWave(id);
     const run = await orchestrate(id, repo);
 
     expect(run?.closing).toEqual({ summary: "THREAD-SUMMARY", plan_complete: true, deviations: ["INTERNAL-DEVIATION"], owner_changes: [], breaking: [], follow_ups: [], limits: ["OWNER-LIMIT"], owner_notes: [{ section: "limits", text: "OWNER-LIMIT" }] });
-    const decisions = await facts(fold.plan as string, `${CONTRACT_DIR}/${waveContractName(fold.tag)}/decisions`);
+    const decisions = await facts(plan, `${CONTRACT_DIR}/${waveContractName(tag)}/decisions`);
     expect(decisions.map((fact) => fact.text).join("\n")).toContain("THREAD-DECISION");
 
-    const { fold: orchestrated } = await readWave(id);
-    const planned = { ...orchestrated, plan: orchestrated.plan as string };
+    const planned = await plannedWave(id);
     const stop = new AbortController();
     const cutShort = writeChangelog(planned, { ...deps, signal: stop.signal });
     while (!existsSync(`${heldBy}.asked`)) await Bun.sleep(20);
@@ -782,8 +777,7 @@ test("an orchestrating turn on a changed goal and each ruling record what woke t
   const closing = { summary: "s", plan_complete: false, deviations: [], owner_changes: [], breaking: [], follow_ups: [], limits: [], owner_notes: [] };
   const { id } = await orchestrateableWave("GOAL", [{ kind: "orchestrated", ...closing, goal: "GOAL-BEFORE" }]);
   await runWave(id);
-  const { fold } = await readWave(id);
-  const planned = { ...fold, plan: fold.plan as string };
+  const planned = await plannedWave(id);
   await ruleOn(planned, { id: "task-1", key: "a" }, "blocked", deps);
   await ruleOn({ ...planned, reason: "rejected" }, null, "rejected", deps);
   await ruleOn({ ...planned, reason: "gates" }, null, "failed", deps);

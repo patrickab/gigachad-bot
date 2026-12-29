@@ -1,9 +1,9 @@
 /** The git facts of `git.ts` on a real temporary repository: removed worktrees, reads of missing commits, a merge that prefers one side, a task's stack. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { git } from "./base-test-kit.ts";
 import { commitTitlesIfPresent, diffFileCountsIfPresent, mergePreferringOurs, removeWorktree, stackInHistory } from "./git.ts";
 import { runCommand } from "./run.ts";
 
@@ -11,12 +11,6 @@ const IDENTITY = ["-c", "user.name=t", "-c", "user.email=t@t"];
 
 let root: string;
 let repo: string;
-
-function git(cwd: string, ...args: string[]): string {
-  const result = spawnSync("git", args, { cwd, encoding: "utf8" });
-  if (result.status !== 0) throw new Error(`git ${args.join(" ")}: ${result.stderr}`);
-  return result.stdout.trim();
-}
 
 const listedWorktrees = (): string[] =>
   git(repo, "worktree", "list", "--porcelain")

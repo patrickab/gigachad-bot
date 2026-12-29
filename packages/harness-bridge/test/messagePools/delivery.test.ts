@@ -1,3 +1,5 @@
+// How the message pools move stored messages on a real store: to sessions, back to their senders, to the owner's
+// reaction, and what their calls answer once closed.
 import { afterEach, beforeEach, expect, setSystemTime, spyOn, test } from "bun:test";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -425,7 +427,7 @@ test("after stop nothing reaches a session, while posts still work", async () =>
   expect(isInboxEmpty(WORKER)).toBe(false);
 });
 
-test("after close every call that would write rejects and the inbox stays", async () => {
+test("after close every call on the store rejects and the inbox stays", async () => {
   const delivery = openStarted();
   const { id } = await delivery.post(message("one", LEAD));
   await delivery.close();
@@ -434,6 +436,8 @@ test("after close every call that would write rejects and the inbox stays", asyn
 
   await expect(delivery.post(message("two"))).rejects.toMatchObject({ code: "unavailable" });
   await expect(delivery.pending(LEAD)).rejects.toMatchObject({ code: "unavailable" });
+  await expect(delivery.openQuestions(LEAD)).rejects.toMatchObject({ code: "unavailable" });
+  await expect(delivery.pendingPosts()).rejects.toMatchObject({ code: "unavailable" });
   await expect(delivery.confirmPost(LEAD, [id as MessageId])).rejects.toMatchObject({ code: "unavailable" });
   expect(() => delivery.confirm(WORKER, id)).toThrow("closed");
   expect(store.undelivered(LEAD).map((left) => left.id)).toEqual([id]);

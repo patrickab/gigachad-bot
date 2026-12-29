@@ -1,11 +1,11 @@
 /** The plan's owner notes (`owner-notes.ts`) over two landings, each covering its waves first (`newlyCoveredWaves`). */
 import { expect } from "bun:test";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, writeFileSync } from "node:fs";
 import { callAction } from "../core.ts";
 import { caseTests } from "../base/base-test-kit.ts";
-import { approvedPlanStore, caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { approvedPlanStore, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { appendWaveEvent, createWave, listWaves } from "../wave/wave-store.ts";
+import { declaration } from "../wave/wave-test-kit.ts";
 import { appendOwnerNotes, ownerNotesPath } from "./owner-notes.ts";
 import { newlyCoveredWaves } from "./plan-store.ts";
 import { appendPlanEvent, readPlanState } from "./plan-state.ts";
@@ -15,14 +15,12 @@ useCoreFixture();
 const test = caseTests();
 
 test("two landings append each wave's owner entries once under their sections and keep the supervisor's edits", async () => {
-  mkdirSync(join(caseDir, "stores"));
-  Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
   const repo = makeRepo();
   await callAction("repos.add", {}, { cwd: repo });
   const { plan: store } = (await approvedPlanStore(repo)).plan;
   const closedWave = async (tag: string, createdAt: string, ownerNotes: { section: string; text: string }[]) => {
     const id = crypto.randomUUID();
-    await createWave({ id, repo, tag, plan: store, title: "feat: w", request: "r", branch: `main-${tag.replace("/", "-")}`, target: "main", base: "abc", origin: null, createdAt, overrides: {} });
+    await createWave(declaration(id, { repo, tag, plan: store, createdAt }));
     const texts = ownerNotes.map((note) => note.text);
     const closing = { kind: "orchestrated", summary: "s", goal: "g", deviations: ["INTERNAL-DEVIATION", ...texts], owner_notes: ownerNotes };
     await appendWaveEvent(id, closing as Parameters<typeof appendWaveEvent>[1]);

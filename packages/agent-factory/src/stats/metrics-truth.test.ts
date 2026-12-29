@@ -26,10 +26,9 @@ import { sessionTree } from "../views/view-fixtures.ts";
 import type { FactoryTree, TreeRow } from "../views/view-rows.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
 import { WAVES_LIST_FULL_PARTS, type Insights, type State, type TaskRole, type Unknown, type WaveView } from "../answers.ts";
-import { orchestratorHome } from "../wave/orchestrator.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { writeTask } from "../task/tasks.ts";
-import { caseDir, commit, endedScout, seedAgentRecord, seedOrchestratorRecord, sessionCall, useWaveFixture, writeJsonl } from "../wave/wave-test-kit.ts";
+import { caseDir, commit, declaration, endedScout, seedAgentRecord, sessionCall, useWaveFixture, writeJsonl, writeOrchestratorSession } from "../wave/wave-test-kit.ts";
 import { recordWaveKept } from "../wave/wave-kept.ts";
 import { appendWaveEvent, createWave, readWave, RECENT_WAVES_MS, wavePath, waveReviewsDir } from "../wave/wave-store.ts";
 
@@ -129,7 +128,7 @@ async function truthHome(): Promise<Home> {
 
   const declare = async (tag: string, plan: string | null, createdAt: string, goal?: string) => {
     const id = crypto.randomUUID();
-    await createWave({ id, repo, tag, plan, ...(goal === undefined ? {} : { goal }), title: `feat: ${tag}`, request: "r", branch: `main-${tag.replace("/", "-")}`, target: "main", base: "abc", origin, createdAt, overrides: {} });
+    await createWave(declaration(id, { repo, tag, plan, goal, origin, createdAt }));
     return id;
   };
   const stateAt = (timestamp: string, state: State) => ({ type: "custom", customType: "factory-state", timestamp, data: { state, round: 1, reason: "" } });
@@ -166,10 +165,8 @@ async function truthHome(): Promise<Home> {
 
   // The building wave of the open plan.
   const building = await declare("truth/building", open, ago(60), "GOAL");
-  const orchestrator = orchestratorHome(building);
   const orchestratorPrompt = { type: "message", timestamp: ago(59), message: { role: "user", content: [{ type: "text", text: "A wave needs orchestrating" }] } };
-  own(building, writeJsonl(join(orchestrator.dir, `0_${orchestrator.sessionId}.jsonl`), [orchestratorPrompt, sessionCall(ago(59), 0.31), sessionCall(ago(58), 0.17)]));
-  await seedOrchestratorRecord(building);
+  own(building, await writeOrchestratorSession(building, [orchestratorPrompt, sessionCall(ago(59), 0.31), sessionCall(ago(58), 0.17)]));
   await stage(building, ago(57), "building");
   const buildingTasks = await addTasks(building, open, [
     { key: "a", entries: [taskEntry(ago(56)), stateAt(ago(56), "running"), sessionCall(ago(55), 0.23), sessionCall(ago(54), 0.05, "cache_warm"), stateAt(ago(50), "reviewing"), handedReview(ago(48), 0.13), stateAt(ago(47), "done")] },
@@ -407,7 +404,7 @@ async function timedWave(): Promise<{ wave: string; path: string }> {
     custom(70, "factory-state", { state: "reviewing", round: 2, reason: "" }), custom(100, "factory-state", { state: "done", round: 2, reason: "" }),
   ];
   const wave = crypto.randomUUID();
-  await createWave({ id: wave, repo, tag: "truth/timed", plan: null, title: "feat: timed", request: "r", branch: "main-timed", target: "main", base: "abc", origin: "s", createdAt: at(0), overrides: {} });
+  await createWave(declaration(wave, { repo, tag: "truth/timed", plan: null, origin: "s", createdAt: at(0) }));
   await appendWaveEvent(wave, { at: at(0), kind: "stage", stage: "building", reason: null });
   const record = { id: crypto.randomUUID(), repo, branch: "task-t", title: "feat: t", sessionId: `session-${crypto.randomUUID()}`, sessionDir: join(caseDir, "sessions"), createdAt: at(0), tag: "truth/t", plan: null, wave, origin: "s" };
   await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "t", title: record.title, request: "do t", after: [], id: record.id }] });

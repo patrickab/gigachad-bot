@@ -14,7 +14,7 @@ import { git, until } from "../base/base-test-kit.ts";
 import { approvedPlanStore, useCoreFixture } from "../task/core-test-kit.ts";
 import { registeredRepo } from "../actions/actions-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
-import { addGoal, goalWave, setBuilt } from "./wave-test-kit.ts";
+import { addGoal, declaration, goalWave, setBuilt } from "./wave-test-kit.ts";
 import * as waveStore from "./wave-store.ts";
 import { appendWaveEvent, createWave, planNameOf, pokeWave, readWave } from "./wave-store.ts";
 
@@ -77,7 +77,7 @@ describe("waves.cancel of a plan's last open wave", () => {
     const id = crypto.randomUUID();
     const base = git(plan.repo, "rev-parse", plan.branch);
     const tag = `${planNameOf(plan.plan)}/${name}`;
-    await createWave({ id, repo: plan.repo, tag, plan: plan.plan, specifications, title: "feat: w", request: "r", branch: `${plan.branch}-${name}`, target: plan.branch, base, origin: null, createdAt: new Date().toISOString(), overrides: {} });
+    await createWave(declaration(id, { repo: plan.repo, tag, plan: plan.plan, specifications, branch: `${plan.branch}-${name}`, target: plan.branch, base, origin: null, createdAt: new Date().toISOString() }));
     await appendWaveEvent(id, { kind: "stage", stage, reason: stage === "blocked" ? "gates" : null });
     return id;
   }

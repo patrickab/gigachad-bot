@@ -5,12 +5,10 @@
  * - The dependent's landing is woken by the sweep of due plans: the wake after the other landing skips a live runner
  */
 import { expect } from "bun:test";
-import { readFileSync } from "node:fs";
-import type { WaveFile } from "../wave/wave-record.ts";
 import { listWaves } from "../wave/wave-store.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { isPlanLanded } from "../plan/plan-store.ts";
-import { CLOSING, isAskedForWaveTexts, isClosingAnswer, scenario, verdict, WAVE_TEXTS, write, type Case, type Script } from "./scenario-kit.ts";
+import { addGoal, addRecord, addsOneTask, CLOSING, isAskedForWaveTexts, isClosingAnswer, orchestratedWaveTitle, scenario, verdict, WAVE_TEXTS, waveTitled, write, type Script } from "./scenario-kit.ts";
 
 const UPSTREAM = "feat: add shared";
 const SLOW = "feat: add slow";
@@ -28,10 +26,8 @@ const dependentMerged = Promise.withResolvers<void>();
 
 const orchestrate: Script = ({ prompt }) => {
   if (isAskedForWaveTexts(prompt)) return WAVE_TEXTS;
-  const briefPath = prompt.match(/its brief is in (\S+),/)?.[1];
-  if (briefPath === undefined) return undefined;
-  const title = readFileSync(briefPath, "utf8").match(/^# Wave \S+: (.+)$/m)![1];
-  return [{ name: "factory", args: { action: "waves.add", tasks: [{ key: "x", title, request: `BUILD ${title}` }] } }];
+  const title = orchestratedWaveTitle(prompt);
+  return title === undefined ? undefined : [addsOneTask(title)];
 };
 
 const script: Script = async (call) => {
@@ -49,18 +45,6 @@ const script: Script = async (call) => {
   return [write(path, content)];
 };
 
-const addRecord = async (c: Case, record: "plan" | "specification", data: Record<string, unknown>): Promise<string> =>
-  (await c.act("brainstorm.call", { record, op: "add", data })).item.id;
-
-const addGoal = (c: Case, planName: string, title: string, after: string[] = []): Promise<string> =>
-  addRecord(c, "specification", { plan_name: planName, title, today: [], requirements: [title], constraints: [], after });
-
-async function waveOf(c: Case, title: string): Promise<WaveFile> {
-  const wave = (await listWaves({ repo: c.repo })).find(({ declaration }) => declaration.title === title);
-  if (wave === undefined) throw new Error(`no wave "${title}"`);
-  return wave;
-}
-
 scenario(
   "S22 a plan linked to a goal of a running plan starts on its built code, merges after it and lands after that plan, each change once",
   script,
@@ -72,7 +56,7 @@ scenario(
     await addRecord(c, "plan", { plan_name: "first", approved: "yes" });
     await addGoal(c, "second", DEPENDENT, [upstreamGoal]);
     await addRecord(c, "plan", { plan_name: "second", approved: "yes" });
-    const foldOf = async (title: string) => (await waveOf(c, title)).fold;
+    const foldOf = async (title: string) => (await waveTitled(c, title)).fold;
     expect((await foldOf(DEPENDENT)).stage).toBe("queued");
     dependentQueued.resolve();
 

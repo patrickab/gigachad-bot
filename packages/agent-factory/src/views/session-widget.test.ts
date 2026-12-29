@@ -1,95 +1,79 @@
-/** The session widget (`session-widget.ts`): its lines, clicks, scrolling and header over trees of the view fixtures. */
+/** The session widget (`session-widget.ts`): its lines, clicks, scrolling and header over small hand-written trees. */
 import { describe, expect, test } from "bun:test";
 import { clicked, dragged, initialWidgetState, MIN_WIDGET_LINES, scrolled, windowed, widgetLines, type WidgetClick, type WidgetState, type WidgetView } from "./session-widget.ts";
-import { NOW, PLAN, planView, wave, waveLook, waveTask } from "./view-fixtures.ts";
+import { NOW } from "./view-fixtures.ts";
 import { factoryTree, LISTED_WINDOW, type FactoryTree, type TreeInput, type TreeRow } from "./view-rows.ts";
 
 const identity = (_tone: string, text: string) => text;
 const canvas = (width: number) => ({ width, frame: 0, paint: identity });
 const NO_AGENTS = { rows: [], window: LISTED_WINDOW, foot: [], totals: [] };
-const ALL: WidgetState = { ...initialWidgetState(), depth: "all" };
-/** The fixture's plan store, claimed by the brainstorm plan `metrics`. */
-const PLAN_IDENTITIES = { [PLAN]: { key: "agent-factory/metrics", name: "metrics" } };
-const EMPTY_INPUT: TreeInput = { waves: [], plans: [], maps: {}, planIdentities: PLAN_IDENTITIES, others: [], ended: [], unknown: [], brainstorm: null, workspaces: [], window: LISTED_WINDOW, at: NOW };
-/** The groups in the order drawn, with their section ids and default open state. */
-const GROUPS = [
-  { group: "now", title: "Now", id: "#now", open: true },
-  { group: "plans", title: "Plans", id: "#plans", open: true },
-  { group: "history", title: "History", id: "#history", open: false },
-] as const;
+const EMPTY_INPUT: TreeInput = { waves: [], plans: [], maps: {}, planIdentities: {}, others: [], ended: [], unknown: [], brainstorm: null, workspaces: [], window: LISTED_WINDOW, at: NOW };
 
 function view(tree: FactoryTree, rulings = 0): WidgetView {
   return { tree, agents: NO_AGENTS, rulings };
 }
 
-function sampleTree(): FactoryTree {
-  const open = wave({
-    attention: true,
-    detail: "a ruling is needed",
-    title: "feat(waves): the wave mechanism",
-    tasks: [waveTask("record", "done"), waveTask("cleanup", "done"), waveTask("actions", "running", ["record"]), waveTask("docs", "pending", ["actions"])],
-    counts: { total: 4, done: 2 },
-  });
-  const merged = wave({ id: "77b0c2e1-0000-4000-8000-000000000000", tag: "factory/w0", title: "fix!: a merged wave", stage: "merged", running: false });
-  return factoryTree({ ...EMPTY_INPUT, waves: [waveLook({ view: open }), waveLook({ view: merged, agents: [], ended: "2025-01-02T10:30:00.000Z" })], plans: [planView()] }, NOW);
+/** A row named by its id, a single word; `over` sets what a case is about. */
+function row(name: string, over: Partial<TreeRow> = {}): TreeRow {
+  const empty = { mark: null, time: null, context: null, tier: null, count: null, type: null, prefix: "", description: "", step: "", facts: [], cost: null, status: "", open: true, detail: null, map: null, rows: [] };
+  return { ...empty, id: name, kind: "task", name, ...over };
 }
 
-function isOpen(state: WidgetState, id: string, open: boolean): boolean {
-  const byDepth = state.depth === "all" ? true : state.depth === "none" ? false : open;
-  return byDepth !== state.toggled.has(id);
+/** A row with rows and a detail, a row with a detail only, a row with neither, a row closed by default. */
+const TREE: FactoryTree = {
+  ...factoryTree(EMPTY_INPUT, NOW),
+  now: [row("wave-a", { detail: { kind: "orchestrator", id: "a" }, rows: [row("coder-a", { detail: { kind: "task", id: "coder-a" } }), row("why-a")] })],
+  plans: [row("plan-b", { open: false, rows: [row("wave-b")] })],
+  history: [row("wave-c", { detail: { kind: "orchestrator", id: "c" } })],
+};
+
+/** Each line below the header: its group's or row's name and what a click on it does. */
+function shownLines(state: WidgetState): [string, ...WidgetClick[]][] {
+  const lines = widgetLines(view(TREE), state, canvas(200)).slice(1);
+  return lines.map((line) => [line.text.match(/[A-Za-z][\w-]*/)![0], ...line.clicks.map((range) => range.click)]);
 }
 
-/** What each line after the header draws: a group's section line (its title) or a row. */
-function drawnLines(tree: FactoryTree, state: WidgetState): (TreeRow | string)[] {
-  const drawn: (TreeRow | string)[] = [];
-  const walk = (rows: readonly TreeRow[]) => {
-    for (const row of rows) {
-      drawn.push(row);
-      if (row.rows.length > 0 && isOpen(state, row.id, row.open)) walk(row.rows);
-    }
-  };
-  for (const group of GROUPS) {
-    const rows = tree[group.group];
-    if (rows.length === 0 && group.group !== "now") continue;
-    drawn.push(group.title);
-    if (rows.length > 0 && isOpen(state, group.id, group.open)) walk(rows);
-  }
-  return drawn;
-}
+const toggle = (id: string): WidgetClick => ({ kind: "toggle", id });
+const stateOf = (depth: WidgetState["depth"], ...toggled: string[]): WidgetState => ({ ...initialWidgetState(), depth, toggled: new Set(toggled) });
 
 describe("widgetLines", () => {
-  test("open state and clicks", () => {
-    const queued = wave({ id: "99b0c2e1-0000-4000-8000-000000000000", tag: "factory/w3", stage: "queued", running: false, createdAt: "2025-01-02T10:50:00.000Z" });
-    const tree = sampleTree();
-    const withQueued = factoryTree(
-      { ...EMPTY_INPUT, waves: [waveLook(), waveLook({ view: queued, began: null }), waveLook({ view: wave({ id: "77b0c2e1-0000-4000-8000-000000000000", tag: "factory/w0", stage: "merged" }), agents: [], ended: "2025-01-02T10:30:00.000Z" })], plans: [planView()] },
-      NOW,
-    );
-    const states: WidgetState[] = [initialWidgetState(), { ...initialWidgetState(), toggled: new Set(["#history", "#now"]) }, ALL, { ...initialWidgetState(), depth: "none" }];
-    for (const candidate of [tree, withQueued]) {
-      for (const state of states) {
-        const expected = drawnLines(candidate, state);
-        const lines = widgetLines(view(candidate), state, canvas(200));
-        expect(lines).toHaveLength(expected.length + 1);
-        expect(lines[0]!.clicks.map((range) => range.click)).toEqual([{ kind: "depth" }]);
-        for (const [index, item] of expected.entries()) {
-          const clicks = lines[index + 1]!.clicks.map((range) => range.click);
-          if (typeof item === "string") expect(clicks).toEqual([{ kind: "toggle", id: GROUPS.find((group) => group.title === item)!.id }]);
-          else if (item.rows.length > 0) expect(clicks).toEqual([{ kind: "toggle", id: item.id }]);
-          else if (item.detail !== null) expect(clicks).toEqual([{ kind: "detail", detail: item.detail, name: item.name }]);
-          else expect(clicks).toEqual([]);
-        }
-      }
-    }
-    const toggle: WidgetClick = { kind: "toggle", id: "#history" };
-    const toggledIn = clicked(initialWidgetState(), toggle);
+  test.each<[string, WidgetState, string[]]>([
+    ["default depth", stateOf("default"), ["Now", "wave-a", "coder-a", "why-a", "Plans", "plan-b", "History"]],
+    ["default depth, toggled", stateOf("default", "#now", "plan-b", "#history"), ["Now", "Plans", "plan-b", "wave-b", "History", "wave-c"]],
+    ["depth all", stateOf("all"), ["Now", "wave-a", "coder-a", "why-a", "Plans", "plan-b", "wave-b", "History", "wave-c"]],
+    ["depth all, toggled", stateOf("all", "wave-a"), ["Now", "wave-a", "Plans", "plan-b", "wave-b", "History", "wave-c"]],
+    ["depth none", stateOf("none"), ["Now", "Plans", "History"]],
+    ["depth none, toggled", stateOf("none", "#plans"), ["Now", "Plans", "plan-b", "History"]],
+  ])("shows the open rows at %s", (_name, state, names) => {
+    expect(shownLines(state).map(([name]) => name)).toEqual(names);
+  });
+
+  test("a click on a line toggles a group or a row with rows, opens a leaf's detail and turns the depth on the header", () => {
+    expect(shownLines(stateOf("all"))).toEqual([
+      ["Now", toggle("#now")],
+      ["wave-a", toggle("wave-a")],
+      ["coder-a", { kind: "detail", detail: { kind: "task", id: "coder-a" }, name: "coder-a" }],
+      ["why-a"],
+      ["Plans", toggle("#plans")],
+      ["plan-b", toggle("plan-b")],
+      ["wave-b"],
+      ["History", toggle("#history")],
+      ["wave-c", { kind: "detail", detail: { kind: "orchestrator", id: "c" }, name: "wave-c" }],
+    ]);
+    const header = widgetLines(view(TREE), initialWidgetState(), canvas(200))[0]!;
+    expect(header.clicks.map((range) => range.click)).toEqual([{ kind: "depth" }]);
+  });
+
+  test("a click flips a toggle back and forth; the depth cycles and drops the toggles", () => {
+    const toggledIn = clicked(initialWidgetState(), toggle("#history"));
     expect([...toggledIn.toggled]).toEqual(["#history"]);
-    expect([...clicked(toggledIn, toggle).toggled]).toEqual([]);
+    expect([...clicked(toggledIn, toggle("#history")).toggled]).toEqual([]);
     const depths = [clicked(toggledIn, { kind: "depth" })];
     depths.push(clicked(depths[0]!, { kind: "depth" }), clicked(clicked(depths[0]!, { kind: "depth" }), { kind: "depth" }));
     expect(depths.map((state) => state.depth)).toEqual(["all", "none", "default"]);
     expect(depths[0]!.toggled.size).toBe(0);
   });
+
   test("an empty view draws nothing, or the header and an idle Now while cards wait", () => {
     const empty = factoryTree(EMPTY_INPUT, NOW);
     expect(widgetLines(view(empty, 0), initialWidgetState(), canvas(120))).toEqual([]);

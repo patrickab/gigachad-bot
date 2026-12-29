@@ -14,6 +14,7 @@ import { landHooksDir } from "../task/land-hook.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 import { taskLockPath, tasksDir, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { appendWaveEvent, createWave, waveLockPath, wavesDir } from "../wave/wave-store.ts";
+import { declaration } from "../wave/wave-test-kit.ts";
 import { namespaceNotices } from "../actions/namespaces.ts";
 import { lookNotices } from "./notice-look.ts";
 import { releaseSendings } from "./notified.ts";
@@ -184,7 +185,7 @@ test("a scout whose answer cannot be read stays open work while its runner lives
 
 /** An open wave held by this process, as by a live runner: no look retries it. */
 async function waveOf(origin: string | null, plan: string | null, n = 1): Promise<void> {
-  await createWave({ id: taskId(n), repo: caseDir, tag: "team/w", plan, title: "a wave", request: "", branch: "wave-1", target: "main", base: "0".repeat(40), contracts: [], origin, createdAt: CREATED_AT, overrides: {} });
+  await createWave(declaration(taskId(n), { repo: caseDir, plan, origin }));
   await lockFile(waveLockPath(taskId(n)), "held by the test");
 }
 

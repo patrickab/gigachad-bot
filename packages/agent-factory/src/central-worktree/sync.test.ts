@@ -4,10 +4,9 @@
  * a branch takes in its sources, with hooks made here since no kind's records are needed for it. The rules
  * all kinds share are in `kinds.test.ts`. Green tips have no `merge_gates`, or a merged wave's `merge.to` marks them.
  */
-import { afterAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { WaveDeclaration } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
@@ -17,7 +16,7 @@ import { memoryStoreRoot } from "../base/store.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { syncRecords } from "../plan/sync-facts.ts";
 import * as slotFolder from "../pool/pi-slots-folder.ts";
-import { git, restoreEnv, until } from "../base/base-test-kit.ts";
+import { git, until } from "../base/base-test-kit.ts";
 import { approvedPlanStore, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import { appendWaveEvent, createWave, listWaves, readWaveSyncs, wavePokePath } from "../wave/wave-store.ts";
 import { syncedWaves } from "../wave/wave-sync.ts";
@@ -26,7 +25,7 @@ import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { syncMovedTarget } from "../workspace/target-moved-runner.ts";
 import { syncAtStep } from "../workspace/workspace-sync.ts";
 import { announceSession, beginTurn, endTurn, workspaceOfRoot } from "../workspace/workspace-turns.ts";
-import { commitOnCentral, makeCentral, recordAsWaveMerge } from "./central-test-kit.ts";
+import { CHECKOUT_TASK, commitOnCentral, commitOnMain, makeCentral, makeTaskCheckout, recordAsWaveMerge } from "./central-test-kit.ts";
 import { RULES, type CentralBranch, type SyncConflict } from "./central.ts";
 import { proofsOfCommit } from "./proof.ts";
 import * as centralSync from "./sync.ts";
@@ -359,12 +358,7 @@ describe("workspaces, sources and what a sync tells", () => {
     return repo;
   }
 
-  function commitTo(cwd: string, file: string, text: string): string {
-    writeFileSync(join(cwd, file), text);
-    git(cwd, "add", "-A");
-    git(cwd, "commit", "--quiet", "-m", `edit ${file}`);
-    return git(cwd, "rev-parse", "HEAD");
-  }
+  const commitTo = (cwd: string, file: string, text: string): string => waveKit.commit(cwd, file, text, `edit ${file}`);
 
   const holds = (path: string, file: string): boolean => existsSync(join(path, file));
 
@@ -423,10 +417,10 @@ describe("workspaces, sources and what a sync tells", () => {
     expect(await callAction("workspaces.get", { id })).toMatchObject({ state: "open", conflict: null, behind: 0 });
   });
 
+  /** Commits `text` to each of `files` at once. */
   function commitFiles(cwd: string, files: string[], text: string): void {
     for (const file of files) writeFileSync(join(cwd, file), text);
-    git(cwd, "add", "-A");
-    git(cwd, "commit", "--quiet", "-m", `edit ${files.join(" ")}`);
+    waveKit.commit(cwd, files[0], text, `edit ${files.join(" ")}`);
   }
 
   test("conflicting open work is told once while its files are resolved one step at a time", async () => {
@@ -622,13 +616,6 @@ describe("workspaces, sources and what a sync tells", () => {
   describe("sync messages", () => {
   let waveSerial = 0;
 
-    function commitFiles(repo: string, files: Record<string, string>, message: string): string {
-      for (const [path, text] of Object.entries(files)) writeFileSync(join(repo, path), text);
-      git(repo, "add", "-A");
-      git(repo, "commit", "--quiet", "-m", message);
-      return git(repo, "rev-parse", "HEAD");
-    }
-
     /** A wave of `repo` whose merge produced `to`. */
     async function mergedWave(repo: string, to: string, overrides: Partial<WaveDeclaration>): Promise<void> {
       const id = `50000000-0000-4000-8000-${String(++waveSerial).padStart(12, "0")}`;
@@ -638,11 +625,10 @@ describe("workspaces, sources and what a sync tells", () => {
 
     test("affectedFiles: changed files the work touches or imports, empty when unaffected", async () => {
       const repo = makeRepo();
-      const commit = commitFiles(
-        repo,
-        { "lib.ts": "export const lib = 1;\n", "util.ts": "export const util = 1;\n", "app.ts": 'import { lib } from "./lib.ts";\nexport const app = lib;\n', "other.ts": "export const other = 1;\n" },
-        "sources",
-      );
+      writeFileSync(join(repo, "lib.ts"), "export const lib = 1;\n");
+      writeFileSync(join(repo, "util.ts"), "export const util = 1;\n");
+      writeFileSync(join(repo, "app.ts"), 'import { lib } from "./lib.ts";\nexport const app = lib;\n');
+      const commit = waveKit.commit(repo, "other.ts", "export const other = 1;\n", "sources");
       const cases: { changed: string[]; touched: string[]; affected: string[] }[] = [
         { changed: ["lib.ts", "other.ts"], touched: ["other.ts"], affected: ["other.ts"] },
         { changed: ["lib.ts"], touched: ["app.ts"], affected: ["lib.ts"] },
@@ -660,7 +646,8 @@ describe("workspaces, sources and what a sync tells", () => {
       const repo = makeRepo();
       const from = git(repo, "rev-parse", "HEAD");
       const bigText = Array.from({ length: SYNC_DIFF_LINES + 50 }, (_, index) => `line ${index}`).join("\n");
-      const to = commitFiles(repo, { "big.txt": `${bigText}\n`, "small.txt": "small\n" }, "feat: the target moves");
+      writeFileSync(join(repo, "big.txt"), `${bigText}\n`);
+      const to = waveKit.commit(repo, "small.txt", "small\n", "feat: the target moves");
       const { plan, specificationIds } = await approvedPlanStore(repo, [{ title: "Sync the target" }]);
       await mergedWave(repo, to, { plan: plan.plan, specifications: specificationIds });
 
@@ -676,131 +663,93 @@ describe("workspaces, sources and what a sync tells", () => {
       expect(message).toContain("feat: the target moves");
     });
   });
-});
 
-/** `syncWorktree`: what an agent has in its working tree after its target's tip was merged in, and its base that follows. */
-describe("a checkout someone works in", () => {
-  const savedEnv = { ...process.env };
-  process.env.GIT_CONFIG_GLOBAL = "/dev/null";
-  process.env.GIT_CONFIG_SYSTEM = "/dev/null";
-  afterAll(() => restoreEnv(savedEnv));
+  /** `syncWorktree`: what an agent has in its working tree after its target's tip was merged in, and its base that follows. */
+  describe("a checkout someone works in", () => {
+    let repo: string;
+    let worktree: string;
+    beforeEach(() => ({ repo, worktree } = makeTaskCheckout()));
 
-  const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-worktree-sync-test-")));
-  afterAll(() => rmSync(scratch, { recursive: true, force: true }));
+    test("the merge keeps uncommitted work the synced commit does not touch, and brings in what it changes", async () => {
+      writeFileSync(join(worktree, "README.md"), "task readme\n");
+      writeFileSync(join(worktree, "new.txt"), "new\n");
+      const tip = commitOnMain(repo, "other.txt", "main other\n");
 
-  const TASK = { branch: "task", mainBranch: "main" };
+      const sync = await syncWorktree(runCommand, worktree, CHECKOUT_TASK, tip);
 
-  function gitIn(root: string, ...args: string[]): string {
-    return execFileSync("git", ["-C", root, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-  }
+      expect(sync?.conflicts).toEqual([]);
+      expect(readFileSync(join(worktree, "other.txt"), "utf8")).toBe("main other\n");
+      expect(readFileSync(join(worktree, "README.md"), "utf8")).toBe("task readme\n");
+      expect(git(worktree, "diff", "--name-only", "HEAD")).toBe("README.md");
+      expect(git(worktree, "ls-files", "--others")).toBe("new.txt");
+    });
 
-  let repo: string;
-  let worktree: string;
-  let counter = 0;
+    test("a file both sides changed holds conflict markers and is listed", async () => {
+      writeFileSync(join(worktree, "README.md"), "task readme\n");
+      const tip = commitOnMain(repo, "README.md", "main readme\n");
 
-  /** A repo on `main` holding `README.md` and `other.txt`, and a task worktree on `task` off it. */
-  beforeEach(() => {
-    counter += 1;
-    repo = join(scratch, `repo-${counter}`);
-    worktree = join(scratch, `wt-${counter}`);
-    mkdirSync(repo);
-    gitIn(repo, "init", "--quiet", "--initial-branch", "main");
-    gitIn(repo, "config", "user.name", "Factory Test");
-    gitIn(repo, "config", "user.email", "factory@test.invalid");
-    writeFileSync(join(repo, "README.md"), "readme\n");
-    writeFileSync(join(repo, "other.txt"), "other\n");
-    gitIn(repo, "add", "-A");
-    gitIn(repo, "commit", "--quiet", "-m", "base");
-    gitIn(repo, "worktree", "add", "--quiet", "-b", "task", worktree, "main");
-  });
+      const sync = await syncWorktree(runCommand, worktree, CHECKOUT_TASK, tip);
 
-  /** Commits `content` to `file` on main; the new tip. */
-  function commitOnMain(file: string, content: string): string {
-    writeFileSync(join(repo, file), content);
-    gitIn(repo, "commit", "--quiet", "-am", `main edit of ${file}`);
-    return gitIn(repo, "rev-parse", "main");
-  }
+      expect(sync?.conflicts).toEqual(["README.md"]);
+      const readme = readFileSync(join(worktree, "README.md"), "utf8");
+      expect(readme).toContain("<<<<<<<");
+      expect(readme).toContain("task readme");
+      expect(readme).toContain("main readme");
+    });
 
-  test("the merge keeps uncommitted work the synced commit does not touch, and brings in what it changes", async () => {
-    writeFileSync(join(worktree, "README.md"), "task readme\n");
-    writeFileSync(join(worktree, "new.txt"), "new\n");
-    const tip = commitOnMain("other.txt", "main other\n");
+    test("the task's base becomes the synced commit", async () => {
+      const before = git(repo, "rev-parse", "main");
+      const tip = commitOnMain(repo, "other.txt", "main other\n");
 
-    const sync = await syncWorktree(runCommand, worktree, TASK, tip);
+      const sync = await syncWorktree(runCommand, worktree, CHECKOUT_TASK, tip);
 
-    expect(sync?.conflicts).toEqual([]);
-    expect(readFileSync(join(worktree, "other.txt"), "utf8")).toBe("main other\n");
-    expect(readFileSync(join(worktree, "README.md"), "utf8")).toBe("task readme\n");
-    expect(gitIn(worktree, "diff", "--name-only", "HEAD")).toBe("README.md");
-    expect(gitIn(worktree, "ls-files", "--others")).toBe("new.txt");
-  });
+      expect(sync).toMatchObject({ from: before, to: tip });
+      expect(git(worktree, "merge-base", "HEAD", "main")).toBe(tip);
+      expect(git(worktree, "symbolic-ref", "--short", "HEAD")).toBe("task");
+    });
 
-  test("a file both sides changed holds conflict markers and is listed", async () => {
-    writeFileSync(join(worktree, "README.md"), "task readme\n");
-    const tip = commitOnMain("README.md", "main readme\n");
+    test("a HEAD that conflicts with the synced commit is left as it is and the conflict answered: no commit holds markers", async () => {
+      writeFileSync(join(worktree, "README.md"), "task readme\n");
+      git(worktree, "commit", "--quiet", "-am", "task's round");
+      const head = git(worktree, "rev-parse", "HEAD");
+      const tip = commitOnMain(repo, "README.md", "main readme\n");
 
-    const sync = await syncWorktree(runCommand, worktree, TASK, tip);
+      const sync = await syncWorktree(runCommand, worktree, CHECKOUT_TASK, tip);
 
-    expect(sync?.conflicts).toEqual(["README.md"]);
-    const readme = readFileSync(join(worktree, "README.md"), "utf8");
-    expect(readme).toContain("<<<<<<<");
-    expect(readme).toContain("task readme");
-    expect(readme).toContain("main readme");
-  });
+      expect(sync).toMatchObject({ to: tip, isSynced: false, conflicts: ["README.md"] });
+      expect(git(worktree, "rev-parse", "HEAD")).toBe(head);
+      expect(readFileSync(join(worktree, "README.md"), "utf8")).toBe("task readme\n");
+    });
 
-  test("the task's base becomes the synced commit", async () => {
-    const before = gitIn(repo, "rev-parse", "main");
-    const tip = commitOnMain("other.txt", "main other\n");
+    /** Runs commands for real but fails the first `git <subcommand>`. */
+    function failingOnce(subcommand: string): Exec {
+      let hasFailed = false;
+      return async (argv, options) => {
+        if (hasFailed || argv[1] !== subcommand) return runCommand(argv, options);
+        hasFailed = true;
+        return runCommand(["git", "rev-parse", "--verify", "refs/heads/absent"], options);
+      };
+    }
 
-    const sync = await syncWorktree(runCommand, worktree, TASK, tip);
+    test.each([
+      ["before HEAD moved", "update-ref"],
+      ["after HEAD moved", "reset"],
+    ])("a sync that fails once the files are placed, %s, leaves files and HEAD as they were", async (_name, failingSubcommand) => {
+      writeFileSync(join(worktree, "README.md"), "task readme\n");
+      writeFileSync(join(worktree, "new.txt"), "new\n");
+      const head = git(worktree, "rev-parse", "HEAD");
+      writeFileSync(join(repo, "added.txt"), "added on main\n");
+      const tip = commitOnMain(repo, "other.txt", "main other\n");
 
-    expect(sync).toMatchObject({ from: before, to: tip });
-    expect(gitIn(worktree, "merge-base", "HEAD", "main")).toBe(tip);
-    expect(gitIn(worktree, "symbolic-ref", "--short", "HEAD")).toBe("task");
-  });
+      await expect(syncWorktree(failingOnce(failingSubcommand), worktree, CHECKOUT_TASK, tip)).rejects.toThrow(`git ${failingSubcommand}`);
 
-  test("a HEAD that conflicts with the synced commit is left as it is and the conflict answered: no commit holds markers", async () => {
-    writeFileSync(join(worktree, "README.md"), "task readme\n");
-    gitIn(worktree, "commit", "--quiet", "-am", "task's round");
-    const head = gitIn(worktree, "rev-parse", "HEAD");
-    const tip = commitOnMain("README.md", "main readme\n");
-
-    const sync = await syncWorktree(runCommand, worktree, TASK, tip);
-
-    expect(sync).toMatchObject({ to: tip, isSynced: false, conflicts: ["README.md"] });
-    expect(gitIn(worktree, "rev-parse", "HEAD")).toBe(head);
-    expect(readFileSync(join(worktree, "README.md"), "utf8")).toBe("task readme\n");
-  });
-
-  /** Runs commands for real but fails the first `git <subcommand>`. */
-  function failingOnce(subcommand: string): Exec {
-    let hasFailed = false;
-    return async (argv, options) => {
-      if (hasFailed || argv[1] !== subcommand) return runCommand(argv, options);
-      hasFailed = true;
-      return runCommand(["git", "rev-parse", "--verify", "refs/heads/absent"], options);
-    };
-  }
-
-  test.each([
-    ["before HEAD moved", "update-ref"],
-    ["after HEAD moved", "reset"],
-  ])("a sync that fails once the files are placed, %s, leaves files and HEAD as they were", async (_name, failingSubcommand) => {
-    writeFileSync(join(worktree, "README.md"), "task readme\n");
-    writeFileSync(join(worktree, "new.txt"), "new\n");
-    const head = gitIn(worktree, "rev-parse", "HEAD");
-    writeFileSync(join(repo, "added.txt"), "added on main\n");
-    gitIn(repo, "add", "added.txt");
-    const tip = commitOnMain("other.txt", "main other\n");
-
-    await expect(syncWorktree(failingOnce(failingSubcommand), worktree, TASK, tip)).rejects.toThrow(`git ${failingSubcommand}`);
-
-    expect(gitIn(worktree, "rev-parse", "HEAD")).toBe(head);
-    expect(gitIn(worktree, "symbolic-ref", "--short", "HEAD")).toBe("task");
-    expect(readFileSync(join(worktree, "README.md"), "utf8")).toBe("task readme\n");
-    expect(readFileSync(join(worktree, "new.txt"), "utf8")).toBe("new\n");
-    expect(readFileSync(join(worktree, "other.txt"), "utf8")).toBe("other\n");
-    // Neither the synced commit's files nor a changed index are left behind.
-    expect(gitIn(worktree, "status", "--porcelain").split("\n")).toEqual(["M README.md", "?? new.txt"]);
+      expect(git(worktree, "rev-parse", "HEAD")).toBe(head);
+      expect(git(worktree, "symbolic-ref", "--short", "HEAD")).toBe("task");
+      expect(readFileSync(join(worktree, "README.md"), "utf8")).toBe("task readme\n");
+      expect(readFileSync(join(worktree, "new.txt"), "utf8")).toBe("new\n");
+      expect(readFileSync(join(worktree, "other.txt"), "utf8")).toBe("other\n");
+      // Neither the synced commit's files nor a changed index are left behind.
+      expect(git(worktree, "status", "--porcelain").split("\n")).toEqual(["M README.md", "?? new.txt"]);
+    });
   });
 });

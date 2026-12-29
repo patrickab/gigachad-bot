@@ -4,7 +4,6 @@
  * the task session of a Pi process (`pi/task-session.ts`) with a fake `pi` that writes the session file as Pi does.
  */
 import { afterAll, beforeEach, describe, expect, test } from "bun:test";
-import { execFileSync } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -16,7 +15,7 @@ import { runRound } from "./pipeline.ts";
 import { readAgentContexts, recordContext } from "../agents/agent-contexts.ts";
 import { createTaskSession } from "../pi/task-session.ts";
 import { taskChangedPath, writeTask, type TaskRecord } from "./tasks.ts";
-import { assignAgentValues, until, restoreEnv } from "../base/base-test-kit.ts";
+import { assignAgentValues, copyRepoTemplate, git, GIT_ENV, restoreEnv, until } from "../base/base-test-kit.ts";
 import { TASK_AGENTS } from "./core-test-kit.ts";
 import { readScout, scoutDir, writeScoutDeclaration } from "../agents/scouts.ts";
 import type { Settings, State } from "../answers.ts";
@@ -27,41 +26,39 @@ import { useInProcessPools } from "../wave/in-process-agents-test-kit.ts";
 
 const savedEnv = { ...process.env };
 afterAll(() => restoreEnv(savedEnv));
-process.env.GIT_CONFIG_GLOBAL = "/dev/null";
-process.env.GIT_CONFIG_SYSTEM = "/dev/null";
+Object.assign(process.env, GIT_ENV);
 
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-ops-test-")));
 afterAll(() => rmSync(scratch, { recursive: true, force: true }));
-
-function gitIn(repo: string, ...args: string[]): string {
-  return execFileSync("git", ["-C", repo, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }).trim();
-}
 
 const settings: Settings = { branch: "main", maxRounds: 3 };
 const payload = (overrides: Partial<Settings> = {}, agents: TaskAgents = TASK_AGENTS) => JSON.stringify({ request: "Add task.txt", title: "Add task file", settings: { ...settings, ...overrides }, agents });
 
 let counter = 0;
+/** The running case's plain folder. */
 let dir: string;
+/** The running case's repo, in the cases that make one (`createRepo`). */
 let repo: string;
 
-/** `dir`: a plain directory. `repo`: a fresh repo on `main` with a `factory.yaml`. */
 beforeEach(() => {
   counter += 1;
   dir = join(scratch, `dir-${counter}`);
   mkdirSync(dir);
-  repo = join(scratch, `repo-${counter}`);
-  mkdirSync(repo);
-  gitIn(repo, "init", "--quiet", "--initial-branch", "main");
-  gitIn(repo, "config", "user.name", "Factory Test");
-  gitIn(repo, "config", "user.email", "factory@test.invalid");
-  writeFileSync(join(repo, "factory.yaml"), "gates: []\n");
-  gitIn(repo, "add", "-A");
-  gitIn(repo, "commit", "--quiet", "-m", "base");
 });
+
+/** Makes `repo`: on `main`, with one commit holding `factory.yaml`. */
+function createRepo(): void {
+  repo = join(scratch, `repo-${counter}`);
+  copyRepoTemplate(repo, "ops.test.ts", (template) => {
+    writeFileSync(join(template, "factory.yaml"), "gates: []\n");
+    git(template, "add", "-A");
+    git(template, "commit", "--quiet", "-m", "base");
+  });
+}
 
 function addTaskWorktree(): string {
   const worktree = join(scratch, `wt-${counter}`);
-  gitIn(repo, "worktree", "add", "--quiet", "-b", "task", worktree, "main");
+  git(repo, "worktree", "add", "--quiet", "-b", "task", worktree, "main");
   return worktree;
 }
 
@@ -101,6 +98,8 @@ function fake(cwd: string) {
 }
 
 describe("startTask", () => {
+  beforeEach(createRepo);
+
   test("expected failures are results and write nothing", async () => {
     const held = fake(dir);
     held.holdTask("running");
@@ -122,8 +121,8 @@ describe("startTask", () => {
   test("records the repo's coder role prompt and the first message as parts of the session's launch", async () => {
     mkdirSync(join(repo, ".factory", "agents"), { recursive: true });
     writeFileSync(join(repo, ".factory", "agents", "coder.md"), "ROLE PROMPT\n");
-    gitIn(repo, "add", "-A");
-    gitIn(repo, "commit", "--quiet", "-m", "coder role");
+    git(repo, "add", "-A");
+    git(repo, "commit", "--quiet", "-m", "coder role");
     const pi = fake(addTaskWorktree());
     const session = pi.deps.contextSession();
     await recordContext(session, { type: "launch", at: new Date().toISOString(), role: "coder", parts: [] });
@@ -141,10 +140,12 @@ describe("startTask", () => {
 });
 
 describe("the main checkout check", () => {
+  beforeEach(createRepo);
+
   test("reports the paths that changed since the task's start, not those dirty before it nor the worktree's own", async () => {
     writeFileSync(join(repo, "tracked.txt"), "base\n");
-    gitIn(repo, "add", "-A");
-    gitIn(repo, "commit", "--quiet", "-m", "tracked file");
+    git(repo, "add", "-A");
+    git(repo, "commit", "--quiet", "-m", "tracked file");
     const worktree = addTaskWorktree();
     writeFileSync(join(repo, "factory.yaml"), "gates: []\n# edited by the user\n");
     writeFileSync(join(repo, "user-notes.txt"), "untracked before\n");
@@ -162,9 +163,11 @@ describe("the main checkout check", () => {
 });
 
 describe("an invalid factory.yaml", () => {
+  beforeEach(createRepo);
+
   test("a run does not open on defaults: the task blocks as infra", async () => {
     writeFileSync(join(repo, "factory.yaml"), "task_gate: []\n");
-    gitIn(repo, "commit", "--quiet", "-am", "typo");
+    git(repo, "commit", "--quiet", "-am", "typo");
     const worktree = addTaskWorktree();
     const pi = fake(worktree);
     pi.holdTask("blocked");
@@ -174,6 +177,8 @@ describe("an invalid factory.yaml", () => {
 });
 
 describe("the merge step", () => {
+  beforeEach(createRepo);
+
   test("a merge refusal (the task's wave is under review) fails the merge before anything: no commit, the target unmoved", async () => {
     const worktree = addTaskWorktree();
     const pi = fake(worktree);
@@ -184,11 +189,11 @@ describe("the merge step", () => {
       asked += 1;
       return { id: "w", mergeRefusal: "its wave is reviewing", testFiles: [], key: null, plan: null, pointIds: [], rejectedFindingIds: [] };
     };
-    const main = gitIn(repo, "rev-parse", "main");
+    const main = git(repo, "rev-parse", "main");
     const files = await loadTaskFiles(new CommandRunner().run, worktree, main);
     const outcome = await pipelineSteps(pi.deps, pi.deps.session.snapshot!.task, files, false).merge(files.config);
     expect([asked, outcome]).toEqual([1, { gates: [], result: { kind: "failed", merge: { ok: false, commit: null, error: "its wave is reviewing", depsSynced: false } } }]);
-    expect([gitIn(repo, "rev-parse", "main"), gitIn(worktree, "rev-parse", "HEAD"), gitIn(worktree, "status", "--porcelain")]).toEqual([main, main, "?? task.txt"]);
+    expect([git(repo, "rev-parse", "main"), git(worktree, "rev-parse", "HEAD"), git(worktree, "status", "--porcelain")]).toEqual([main, main, "?? task.txt"]);
   });
 
   /**
@@ -201,13 +206,13 @@ describe("the merge step", () => {
     const changed = `\$(tr "\\n" , < \${FACTORY_CHANGED:-/dev/null})`;
     const line = (name: string) => `  - [sh, -c, 'echo "${name} \${FACTORY_BASE:-unset} ${changed}\${FACTORY_OWN_TESTS:+ own}" >> ${log}']\n`;
     writeFileSync(join(repo, "factory.yaml"), `gates:\n${line("gates")}task_gates:\n${line("task_gates")}merge_gates:\n${line("merge_gates")}${factoryYamlExtra}`);
-    gitIn(repo, "commit", "--quiet", "-am", "logging gates");
-    const branchPoint = gitIn(repo, "rev-parse", "main");
+    git(repo, "commit", "--quiet", "-am", "logging gates");
+    const branchPoint = git(repo, "rev-parse", "main");
     const worktree = addTaskWorktree();
     writeFileSync(join(repo, "other.txt"), "other\n");
-    gitIn(repo, "add", "-A");
-    gitIn(repo, "commit", "--quiet", "-m", "main moved");
-    const main = gitIn(repo, "rev-parse", "main");
+    git(repo, "add", "-A");
+    git(repo, "commit", "--quiet", "-m", "main moved");
+    const main = git(repo, "rev-parse", "main");
     const pi = fake(worktree);
     pi.holdTask("running");
     pi.deps.wave = async () => (wave === null ? null : { id: wave, mergeRefusal: null, testFiles: [], key: null, plan: null, pointIds: [], rejectedFindingIds: [] });
@@ -244,16 +249,18 @@ describe("the merge step", () => {
 });
 
 describe("hooks.after_land at a task's merge", () => {
+  beforeEach(createRepo);
+
   /** A task with work in a repo whose `factory.yaml` has an after_land hook, merged in or outside `wave`; the declarations of its repo's hooks. */
   async function mergeWithLandHook(wave: string | null, taskRecord?: OpsDeps["taskRecord"]) {
     writeFileSync(join(repo, "factory.yaml"), 'hooks:\n  after_land:\n    - ["true"]\n');
-    gitIn(repo, "commit", "--quiet", "-am", "land hook");
+    git(repo, "commit", "--quiet", "-am", "land hook");
     const worktree = addTaskWorktree();
     const pi = fake(worktree);
     pi.holdTask("merging");
     if (taskRecord) pi.deps.taskRecord = taskRecord;
     pi.deps.wave = async () => (wave === null ? null : { id: wave, mergeRefusal: null, testFiles: [], key: null, plan: null, pointIds: [], rejectedFindingIds: [] });
-    pi.deps.session.files = loadTaskFiles(new CommandRunner().run, worktree, gitIn(repo, "rev-parse", "main"));
+    pi.deps.session.files = loadTaskFiles(new CommandRunner().run, worktree, git(repo, "rev-parse", "main"));
     writeFileSync(join(worktree, "task.txt"), "work\n");
     await finishMerge(pi.deps, pi.deps.session.snapshot!);
     const names = existsSync(landHooksDir()) ? readdirSync(landHooksDir()) : [];
@@ -271,13 +278,13 @@ describe("hooks.after_land at a task's merge", () => {
     const { state, hooks } = await mergeWithLandHook(null);
     expect(state).toBe("done");
     expect(hooks).toHaveLength(1);
-    expect(hooks[0]).toMatchObject({ branch: "main", commit: gitIn(repo, "rev-parse", "main"), plan: null });
+    expect(hooks[0]).toMatchObject({ branch: "main", commit: git(repo, "rev-parse", "main"), plan: null });
   });
 
   test("a lone task whose record cannot be read is still published, naming no session, and says why", async () => {
     // Read for the merge's run facts too: only the read after the landing fails.
     const { state, reason, hooks } = await mergeWithLandHook(null, async () => {
-      if (gitIn(repo, "ls-tree", "main", "task.txt") === "") return undefined;
+      if (git(repo, "ls-tree", "main", "task.txt") === "") return undefined;
       throw new Error("damaged record");
     });
     expect(state).toBe("done");
@@ -293,38 +300,38 @@ describe("hooks.after_land at a task's merge", () => {
 
   test("with gates_at_task_merge: false a lone task's push merged with another host's landing still passes `gates`", async () => {
     writeFileSync(join(repo, "factory.yaml"), "gates_at_task_merge: false\ngates:\n  - [sh, -c, 'test ! -e theirs.txt']\ntask_gates: [['true']]\n");
-    gitIn(repo, "commit", "--quiet", "-am", "gates");
+    git(repo, "commit", "--quiet", "-am", "gates");
     const remote = join(scratch, `remote-${counter}.git`);
     const other = join(scratch, `other-host-${counter}`);
-    gitIn(repo, "clone", "--quiet", "--bare", repo, remote);
-    gitIn(repo, "remote", "add", "origin", remote);
-    gitIn(repo, "fetch", "--quiet", "origin");
-    gitIn(repo, "branch", "--quiet", "--set-upstream-to=origin/main", "main");
-    gitIn(repo, "clone", "--quiet", remote, other);
+    git(repo, "clone", "--quiet", "--bare", repo, remote);
+    git(repo, "remote", "add", "origin", remote);
+    git(repo, "fetch", "--quiet", "origin");
+    git(repo, "branch", "--quiet", "--set-upstream-to=origin/main", "main");
+    git(repo, "clone", "--quiet", remote, other);
     writeFileSync(join(other, "theirs.txt"), "theirs\n");
-    gitIn(other, "add", "-A");
-    gitIn(other, "-c", "user.name=Other Host", "-c", "user.email=other@test.invalid", "commit", "--quiet", "-m", "landed elsewhere");
-    gitIn(other, "push", "--quiet", "origin", "main");
+    git(other, "add", "-A");
+    git(other, "commit", "--quiet", "-m", "landed elsewhere");
+    git(other, "push", "--quiet", "origin", "main");
     // A commit the upstream lacks: the merge leaves the other landing to the push.
-    gitIn(repo, "commit", "--quiet", "--allow-empty", "-m", "made offline");
+    git(repo, "commit", "--quiet", "--allow-empty", "-m", "made offline");
     const worktree = addTaskWorktree();
     const pi = fake(worktree);
     pi.holdTask("merging");
-    pi.deps.session.files = loadTaskFiles(new CommandRunner().run, worktree, gitIn(repo, "rev-parse", "main"));
+    pi.deps.session.files = loadTaskFiles(new CommandRunner().run, worktree, git(repo, "rev-parse", "main"));
     writeFileSync(join(worktree, "task.txt"), "work\n");
 
     await finishMerge(pi.deps, pi.deps.session.snapshot!);
 
     expect(pi.deps.session.snapshot?.state).toBe("done");
     expect(pi.entries.find((entry) => entry.customType === "factory-push")?.data.line).toContain("fails on both landings together");
-    expect(gitIn(remote, "rev-parse", "main")).toBe(gitIn(other, "rev-parse", "main"));
+    expect(git(remote, "rev-parse", "main")).toBe(git(other, "rev-parse", "main"));
   });
 
   test("a lone task that was pushed but whose hook cannot start ends done, saying why, its push recorded", async () => {
     const remote = join(scratch, `remote-${counter}.git`);
-    gitIn(repo, "init", "--quiet", "--bare", "--initial-branch", "main", remote);
-    gitIn(repo, "remote", "add", "origin", remote);
-    gitIn(repo, "push", "--quiet", "--set-upstream", "origin", "main");
+    git(repo, "init", "--quiet", "--bare", "--initial-branch", "main", remote);
+    git(repo, "remote", "add", "origin", remote);
+    git(repo, "push", "--quiet", "--set-upstream", "origin", "main");
     // A file where the hooks' directory belongs, in an agent dir of this test's own.
     const agentDir = process.env.PI_CODING_AGENT_DIR;
     process.env.PI_CODING_AGENT_DIR = join(dir, "agent");
@@ -332,11 +339,11 @@ describe("hooks.after_land at a task's merge", () => {
       mkdirSync(join(dir, "agent", "factory"), { recursive: true });
       writeFileSync(landHooksDir(), "");
       writeFileSync(join(repo, "factory.yaml"), 'hooks:\n  after_land:\n    - ["true"]\n');
-      gitIn(repo, "commit", "--quiet", "-am", "land hook");
+      git(repo, "commit", "--quiet", "-am", "land hook");
       const worktree = addTaskWorktree();
       const pi = fake(worktree);
       pi.holdTask("merging");
-      pi.deps.session.files = loadTaskFiles(new CommandRunner().run, worktree, gitIn(repo, "rev-parse", "main"));
+      pi.deps.session.files = loadTaskFiles(new CommandRunner().run, worktree, git(repo, "rev-parse", "main"));
       writeFileSync(join(worktree, "task.txt"), "work\n");
 
       await finishMerge(pi.deps, pi.deps.session.snapshot!);
@@ -344,7 +351,7 @@ describe("hooks.after_land at a task's merge", () => {
       expect(pi.deps.session.snapshot?.state).toBe("done");
       expect(pi.deps.session.snapshot?.reason).toContain("hooks.after_land did not start");
       expect(pi.entries.filter((entry) => entry.customType === "factory-push")).toHaveLength(1);
-      expect(gitIn(remote, "rev-parse", "main")).toBe(gitIn(repo, "rev-parse", "main"));
+      expect(git(remote, "rev-parse", "main")).toBe(git(repo, "rev-parse", "main"));
     } finally {
       process.env.PI_CODING_AGENT_DIR = agentDir;
     }
@@ -352,12 +359,14 @@ describe("hooks.after_land at a task's merge", () => {
 });
 
 describe("resumeTask of a task the session went down under while merging", () => {
+  beforeEach(createRepo);
+
   /** The final state of a `merging` task resumed with a merge intent for the commit `intentCommit` picks in its worktree. */
   async function resumedMerge(intentCommit: (worktree: string) => string): Promise<string | undefined> {
     const worktree = addTaskWorktree();
     const pi = fake(worktree);
     pi.holdTask("merging");
-    record(pi.deps, "factory-merge-intent", { commit: intentCommit(worktree), before: gitIn(repo, "rev-parse", "main") });
+    record(pi.deps, "factory-merge-intent", { commit: intentCommit(worktree), before: git(repo, "rev-parse", "main") });
     await resumeTask(pi.deps, pi.deps.session.snapshot!);
     return pi.states().at(-1);
   }
@@ -371,9 +380,9 @@ describe("resumeTask of a task the session went down under while merging", () =>
   /** Commits work in `worktree` as the merge does before it moves the target. */
   const taskCommit = (worktree: string) => {
     writeFileSync(join(worktree, "task.txt"), "work\n");
-    gitIn(worktree, "add", "-A");
-    gitIn(worktree, "commit", "--quiet", "-m", "task work");
-    return gitIn(worktree, "rev-parse", "HEAD");
+    git(worktree, "add", "-A");
+    git(worktree, "commit", "--quiet", "-m", "task work");
+    return git(worktree, "rev-parse", "HEAD");
   };
 
   test("an intent commit that is not on the target ends blocked/interrupted", async () => {
@@ -384,11 +393,11 @@ describe("resumeTask of a task the session went down under while merging", () =>
     const worktree = addTaskWorktree();
     taskCommit(worktree);
     writeFileSync(join(repo, "task.txt"), "theirs\n");
-    gitIn(repo, "add", "-A");
-    gitIn(repo, "commit", "--quiet", "-m", "a conflicting landing");
-    expect(() => gitIn(worktree, "rebase", "--quiet", "main")).toThrow();
+    git(repo, "add", "-A");
+    git(repo, "commit", "--quiet", "-m", "a conflicting landing");
+    expect(() => git(worktree, "rebase", "--quiet", "main")).toThrow();
     // A locked index makes `git rebase --abort` fail.
-    writeFileSync(join(gitIn(worktree, "rev-parse", "--absolute-git-dir"), "index.lock"), "");
+    writeFileSync(join(git(worktree, "rev-parse", "--absolute-git-dir"), "index.lock"), "");
     const pi = fake(worktree);
     pi.holdTask("merging");
 
@@ -401,11 +410,11 @@ describe("resumeTask of a task the session went down under while merging", () =>
     const worktree = addTaskWorktree();
     const pi = fake(worktree);
     pi.holdTask("merging");
-    const before = gitIn(repo, "rev-parse", "main");
+    const before = git(repo, "rev-parse", "main");
     const commit = taskCommit(worktree);
     record(pi.deps, "factory-merge-intent", { commit, before });
-    gitIn(repo, "merge", "--quiet", "--ff-only", commit);
-    gitIn(repo, "commit", "--quiet", "--allow-empty", "-m", "a later landing");
+    git(repo, "merge", "--quiet", "--ff-only", commit);
+    git(repo, "commit", "--quiet", "--allow-empty", "-m", "a later landing");
 
     await resumeTask(pi.deps, pi.deps.session.snapshot!);
 
@@ -431,9 +440,10 @@ describe("an unexpected error blocks the task with its text", () => {
   });
 
   test("while a merge finishes: nothing is merged and no coder starts", async () => {
+    createRepo();
     const worktree = addTaskWorktree();
     writeFileSync(join(worktree, "task.txt"), "work\n");
-    const main = gitIn(repo, "rev-parse", "main");
+    const main = git(repo, "rev-parse", "main");
     const pi = fake(worktree);
     pi.holdTask("merging");
     pi.deps.wave = async () => Promise.reject(new Error("the wave's log is unreadable"));
@@ -442,7 +452,7 @@ describe("an unexpected error blocks the task with its text", () => {
 
     expect(pi.states()).toEqual(["merging/test", "blocked/pipeline_error: the wave's log is unreadable"]);
     expect(pi.entries.map((entry) => entry.customType)).not.toContain("factory-merge");
-    expect(gitIn(repo, "rev-parse", "main")).toBe(main);
+    expect(git(repo, "rev-parse", "main")).toBe(main);
     expect([...pi.userMessages, ...pi.coderMessages]).toEqual([]);
   });
 });
@@ -466,6 +476,7 @@ describe("askSupervisor and resumeAnswered", () => {
 
 describe("the task's signal in a Pi process", () => {
   useInProcessPools();
+  beforeEach(createRepo);
 
   const TASK_ID = "abc10000-0000-4000-8000-000000000001";
 
@@ -567,7 +578,7 @@ describe("the task's signal in a Pi process", () => {
       expect(isSignalled()).toBe(true);
 
       await until(() => lastState() === "done");
-      expect([gitIn(repo, "show", "main:task.txt"), isSignalled()]).toEqual(["work", true]);
+      expect([git(repo, "show", "main:task.txt"), isSignalled()]).toEqual(["work", true]);
       await session.shutdown();
     } finally {
       unassign();
@@ -599,7 +610,7 @@ describe("cancelTask", () => {
       const caller = { kind: "task", id: crypto.randomUUID() } as const;
       const id = crypto.randomUUID();
       const scout = scoutDir(caller, id);
-      await writeScoutDeclaration(scout, { id, role: "scout", answerContract: null, caller, repo, cwd: repo, concern: "how a works", params: { questions: [], writes: ["src"], length: "normal" }, mapStore: "map", plan: null, commit: "c", agent: { tier: "small", model: "a/b", thinking: null }, createdAt: new Date().toISOString() });
+      await writeScoutDeclaration(scout, { id, role: "scout", answerContract: null, caller, repo: dir, cwd: dir, concern: "how a works", params: { questions: [], writes: ["src"], length: "normal" }, mapStore: "map", plan: null, commit: "c", agent: { tier: "small", model: "a/b", thinking: null }, createdAt: new Date().toISOString() });
       const pi = fake(dir);
       pi.holdTask("blocked");
       pi.deps.taskRecord = async () => ({ id: caller.id }) as TaskRecord;
@@ -634,16 +645,18 @@ describe("applyReviewed", () => {
 });
 
 describe("routeMessage", () => {
+  beforeEach(createRepo);
+
   const WAVE = "30000000-0000-4000-8000-000000000003";
 
   /** A task in `state` on a worktree based on `main`; `factoryYaml` replaces its committed `factory.yaml`. */
   function taskIn(state: State, factoryYaml?: string) {
     if (factoryYaml !== undefined) {
       writeFileSync(join(repo, "factory.yaml"), factoryYaml);
-      gitIn(repo, "commit", "--quiet", "-am", "factory.yaml");
+      git(repo, "commit", "--quiet", "-am", "factory.yaml");
     }
     const pi = fake(addTaskWorktree());
-    const task: Task = { title: "t", request: "r", settings, agents: TASK_AGENTS, branch: "task", mainBranch: "main", baseSha: gitIn(repo, "rev-parse", "main") };
+    const task: Task = { title: "t", request: "r", settings, agents: TASK_AGENTS, branch: "task", mainBranch: "main", baseSha: git(repo, "rev-parse", "main") };
     record(pi.deps, "factory-task", task);
     record(pi.deps, "factory-state", { state, round: 1, reason: "test" });
     return pi;
@@ -672,12 +685,14 @@ describe("routeMessage", () => {
 });
 
 describe("openRun on a stacked task", () => {
+  beforeEach(createRepo);
+
   test("commits and squashes onto its stack commit and does not rebase it onto the moved target", async () => {
-    const tree = gitIn(repo, "rev-parse", "main^{tree}");
-    const stack = gitIn(repo, "commit-tree", tree, "-p", "main", "-m", "factory: stack");
+    const tree = git(repo, "rev-parse", "main^{tree}");
+    const stack = git(repo, "commit-tree", tree, "-p", "main", "-m", "factory: stack");
     const worktree = join(scratch, `wt-${counter}`);
-    gitIn(repo, "worktree", "add", "--quiet", "-b", "task", worktree, stack);
-    gitIn(repo, "commit", "--quiet", "--allow-empty", "-m", "target moved");
+    git(repo, "worktree", "add", "--quiet", "-b", "task", worktree, stack);
+    git(repo, "commit", "--quiet", "--allow-empty", "-m", "target moved");
     writeFileSync(join(worktree, "work.txt"), "work\n");
     const pi = fake(worktree);
     const task: Task = { title: "t", request: "r", settings, agents: TASK_AGENTS, branch: "task", mainBranch: "main", baseSha: stack };
@@ -687,8 +702,8 @@ describe("openRun on a stacked task", () => {
     const opening = await openRun(pi.deps, pi.deps.session.snapshot!);
 
     expect(opening).toEqual({});
-    expect(gitIn(worktree, "rev-parse", "HEAD^")).toBe(stack);
-    expect(gitIn(worktree, "diff", "--name-only", stack, "HEAD")).toBe("work.txt");
-    expect(gitIn(worktree, "merge-base", "HEAD", "main")).not.toBe(gitIn(repo, "rev-parse", "main"));
+    expect(git(worktree, "rev-parse", "HEAD^")).toBe(stack);
+    expect(git(worktree, "diff", "--name-only", stack, "HEAD")).toBe("work.txt");
+    expect(git(worktree, "merge-base", "HEAD", "main")).not.toBe(git(repo, "rev-parse", "main"));
   });
 });

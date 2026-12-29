@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import type { ProviderEventKind } from "../answers.ts";
 import type { ProviderEvent, RunFacts } from "../base/run-facts.ts";
 import { errorsOf, failuresOf, probesOf } from "./insights-errors.ts";
+import { insightWave, runFacts } from "./insights-test-kit.ts";
 import type { InsightWave } from "./insights.ts";
 import type { ToolFailure } from "../agents/tool-failures.ts";
 
@@ -11,7 +12,7 @@ const INCIDENT_AT = "2025-01-01T10:05:00.000Z";
 const SLOW_AT = "2025-01-01T10:01:00.000Z";
 
 function wave(id: string): InsightWave {
-  return { id, tag: `tag/${id}`, plan: "", began: "2025-01-01T10:00:00.000Z", ended: "2025-01-01T11:00:00.000Z", table: { wave: id, tag: `tag/${id}`, plan: "", at: AT, rows: [], byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "note" }, runs: [], tasks: [], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [], rests: { phases: [], questions: [], isAtRest: true } };
+  return insightWave(id, { ended: "2025-01-01T11:00:00.000Z" });
 }
 
 function event(kind: ProviderEventKind, at: string, provider: string | null): ProviderEvent {
@@ -20,7 +21,7 @@ function event(kind: ProviderEventKind, at: string, provider: string | null): Pr
 
 function facts(coveredWaves: string[]): RunFacts {
   const providerEvents = [event("stop_reason", INCIDENT_AT, "anthropic"), event("rate_limit", INCIDENT_AT, "anthropic"), event("retry", INCIDENT_AT, "anthropic"), event("slow_response", SLOW_AT, null)];
-  return { coveredWaves, launches: [], spans: [], gates: [], providerEvents, specInputs: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [] };
+  return runFacts({ coveredWaves, providerEvents });
 }
 
 function failure(tool: string, role: string, error = "failed"): ToolFailure {

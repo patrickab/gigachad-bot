@@ -1,8 +1,10 @@
+/** Dependency checkouts linked into temporary repositories: shared, read-only, hidden from git and removed with their plan. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { accessSync, constants, existsSync, mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { git } from "./base-test-kit.ts";
 import { linkDependencies, removePlanCheckouts } from "./dependency-checkouts.ts";
 
 let root: string;
@@ -19,12 +21,6 @@ afterEach(() => {
   spawnSync("chmod", ["-R", "u+w", root]);
   rmSync(root, { recursive: true, force: true });
 });
-
-function git(cwd: string, ...args: string[]): string {
-  const result = spawnSync("git", args, { cwd, encoding: "utf8" });
-  if (result.status !== 0) throw new Error(`git ${args.join(" ")}: ${result.stderr}`);
-  return result.stdout.trim();
-}
 
 /** A repository named `name` with one commit per content: the shas, oldest first. */
 function makeRepo(name: string, ...contents: string[]): { repo: string; commits: string[] } {

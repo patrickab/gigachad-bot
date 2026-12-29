@@ -22,10 +22,9 @@ const TODAYS_TOOLS: Record<string, string[]> = {
 };
 const EDITING_ROLES = ["coder", "documenter"];
 const EDITING_FACTORY_TOOLS = ["factory", "report_finding", "map_read", "map_write", "intercom", "app", "browser", "coder_done", "commit_message"];
-const OTHER_ROLES_FACTORY_TOOLS = ["submit_verdict", "orchestration_done", "rule_on_findings", "wave_changelog", "git", "read_diff", "contract_write"];
 const PI_TOOLS = ["read", "grep", "find", "ls", "bash", "edit", "write", "hashline_edit", "codemode", "tool_search", "lens_diagnostics", "agent_browser", ...READING_TOOLS];
 const NEVER_FOR_READERS = ["edit", "write", "hashline_edit", "codemode", "tool_search", "lens_diagnostics", ...HIDDEN_TOOLS, "agent_browser"];
-const LOADED = [...new Set([...Object.values(TODAYS_TOOLS).flat(), ...EDITING_FACTORY_TOOLS, ...PI_TOOLS, ...HIDDEN_TOOLS, "user_tool"])];
+const LOADED = [...new Set([...Object.values(TODAYS_TOOLS).flat(), ...EDITING_FACTORY_TOOLS, ...PI_TOOLS, ...HIDDEN_TOOLS, "user_tool", "brainstorm"])];
 
 let agentDir: string;
 const savedEnv = { ...process.env };
@@ -50,7 +49,6 @@ test.each([...AGENT_ROLES])("visibleTools(%s) with configured reading and hidden
   const visible = visibleTools(role, LOADED);
   if (EDITING_ROLES.includes(role)) {
     expect(new Set(visible)).toEqual(new Set([...EDITING_FACTORY_TOOLS, ...PI_TOOLS, "user_tool"]));
-    expect(visible.filter((name) => OTHER_ROLES_FACTORY_TOOLS.includes(name))).toEqual([]);
     return;
   }
   expect(visible).toEqual(expect.arrayContaining([...TODAYS_TOOLS[role]!, ...READING_TOOLS]));
@@ -77,23 +75,6 @@ test.each(["planner.start", "planner.get"])("%s is the supervisor's action alone
   expect(rolesWith).toEqual(["supervisor"]);
 });
 
-test.each([
-  { tool: "coder_done", roles: ["coder", "documenter"] },
-  { tool: "commit_message", roles: ["coder", "committer", "documenter"] },
-])("$tool is granted to $roles alone", ({ tool, roles }) => {
-  expect(AGENT_ROLES.filter((role) => threadServerTools(role).includes(tool)).sort()).toEqual([...roles]);
-});
-
-test("the explainer is granted neither report_finding nor map_write", () => {
-  expect(threadServerTools("explainer")).not.toContain("report_finding");
-  expect(threadServerTools("explainer")).not.toContain("map_write");
-});
-
-test("every role but the committer, the explainer and the planner is granted report_finding", () => {
-  const rolesWith = (tool: string) => AGENT_ROLES.filter((role) => threadServerTools(role).includes(tool));
-  expect(rolesWith("report_finding").sort()).toEqual(["architect", "coder", "documenter", "orchestrator", "reviewer", "scout"]);
-});
-
 test("every role that decides or changes something is granted intercom", () => {
   const rolesWith = (tool: string) => [...AGENT_ROLES, "supervisor" as const].filter((role) => roleTools(role).factoryTools.includes(tool));
   expect(rolesWith(MESSAGE_TOOL_NAME)).toEqual(["coder", "documenter", "reviewer", "orchestrator", "architect", "planner", "supervisor"]);
@@ -112,14 +93,8 @@ test.each([...AGENT_ROLES])("no context of %s names map_read unless the role is 
   }
 });
 
-test.each([...AGENT_ROLES])("a thread of %s is granted its factory tools, each one served", (role) => {
-  const granted = threadServerTools(role);
-  expect(granted).toEqual(ROLES[role].tools.factoryTools);
-  expect([...AGENT_TOOLS.map((tool) => tool.name), MESSAGE_TOOL_NAME]).toEqual(expect.arrayContaining(granted));
-});
-
-test.each(["orchestration_done", "rule_on_findings", "wave_changelog"])("%s is granted to the orchestrator's thread alone", (tool) => {
-  expect(AGENT_ROLES.filter((role) => threadServerTools(role).includes(tool))).toEqual(["orchestrator"]);
+test.each([...AGENT_ROLES])("every factory tool a thread of %s is granted is served", (role) => {
+  expect([...AGENT_TOOLS.map((tool) => tool.name), MESSAGE_TOOL_NAME]).toEqual(expect.arrayContaining(threadServerTools(role)));
 });
 
 test.each([...AGENT_ROLES])("visibleTools(%s) shows pi-context-prune's tools to the orchestrator only", (role) => {

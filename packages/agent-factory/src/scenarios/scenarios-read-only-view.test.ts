@@ -19,7 +19,7 @@ import { isPlanLanded } from "../plan/plan-store.ts";
 import { runnerEnded } from "../task/core-test-kit.ts";
 import { listTasks } from "../task/tasks.ts";
 import { listWaves } from "../wave/wave-store.ts";
-import { askSupervisor, CLOSING, isAskedForWaveTexts, isClosingAnswer, scenario, verdict, WAVE_TEXTS, write, type Case, type Script } from "./scenario-kit.ts";
+import { addsOneTask, askSupervisor, CLOSING, isAskedForWaveTexts, isClosingAnswer, orchestratedWaveTitle, scenario, verdict, WAVE_TEXTS, waveTask, write, type Case, type Script } from "./scenario-kit.ts";
 
 const GOAL = "feat: add planned";
 /** How long a cancel may take to be recorded; much less than the scenario has, so that a lost one fails as such. */
@@ -32,8 +32,7 @@ const script: Script = ({ role, prompt }) => {
   if (role === "reviewer") return verdict();
   if (role === "orchestrator") {
     if (isAskedForWaveTexts(prompt)) return WAVE_TEXTS;
-    if (!prompt.includes("its brief is in ")) return undefined;
-    return [{ name: "factory", args: { action: "waves.add", tasks: [{ key: "x", title: GOAL, request: "WRITE planned.txt" }] } }];
+    return orchestratedWaveTitle(prompt) === undefined ? undefined : [addsOneTask(GOAL, "WRITE planned.txt")];
   }
   if (prompt.includes("HOLD")) return [askSupervisor("go on?")];
   const path = prompt.match(/WRITE (\S+)/)?.[1];
@@ -117,7 +116,7 @@ scenario(
 
     const { wave } = await c.act("waves.start", { tag: "v1", title: "feat: wave", request: "review", tasks: [{ key: "held", title: "feat: hold", request: "HOLD" }] });
     const waveNow = async () => (await c.act("waves.get", { id: wave.id })).wave;
-    const taskNow = async (key: string) => (await waveNow()).tasks.find((task: { key: string }) => task.key === key);
+    const taskNow = (key: string) => waveTask(c, wave.id, key);
     await c.until(async () => (await taskNow("held")).state === "waiting_answer");
     await actInView(c, "waves.add", { id: wave.id, tasks: [{ key: "added", title: "feat: add added", request: "WRITE added.txt" }] });
     await c.until(async () => (await taskNow("added"))?.state === "done");

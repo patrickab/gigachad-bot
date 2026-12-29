@@ -3,10 +3,10 @@
  * read-only view, with a real view and the real user manager, skipped where there is none.
  */
 import { afterEach, describe, expect, test } from "bun:test";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { inReadOnlyView, isReadOnlyViewTestable, REAL_SYSTEMD_PATH, until } from "./base-test-kit.ts";
+import { inReadOnlyView, isReadOnlyViewTestable, putCommandOnPath, REAL_SYSTEMD_PATH, until } from "./base-test-kit.ts";
 import { BROWSER_SLICE } from "machine-settings/browser-scope";
 import { AGENTS_SLICE, STANDING_SLICE } from "./control-group.ts";
 import { lockFile, startRunner } from "./lock.ts";
@@ -42,11 +42,8 @@ function readOnlyView() {
 
 /** Spawns a command that writes its pid, with a fake `systemd-run` first on PATH; resolves once the pid is written. */
 async function spawnWith(systemdRunBody: string): Promise<{ pid: number | undefined; ran: string }> {
-  const dir = mkdtempSync(join(tmpdir(), "factory-spawn-"));
+  const dir = putCommandOnPath("systemd-run", `#!/bin/sh\n${systemdRunBody}\n`);
   dirs.push(dir);
-  writeFileSync(join(dir, "systemd-run"), `#!/bin/sh\n${systemdRunBody}\n`);
-  chmodSync(join(dir, "systemd-run"), 0o755);
-  process.env.PATH = `${dir}:${savedPath}`;
   const marker = join(dir, "ran");
   const ran = () => (existsSync(marker) ? readFileSync(marker, "utf8") : "");
   const pid = await spawnDetached(["sh", "-c", `echo $$ >> '${marker}'`], { ...process.env, XDG_RUNTIME_DIR: dir }, join(dir, "log"), dir);
@@ -57,12 +54,9 @@ async function spawnWith(systemdRunBody: string): Promise<{ pid: number | undefi
 describe("holdFactoryCpuWeight", () => {
   /** Calls it with a fake `systemctl`, runtime folder and slice group; answers the command line `systemctl` got, null when not called. */
   async function holdWith(world: { weight: string | null; hasUserManager: boolean }): Promise<string | null> {
-    const dir = mkdtempSync(join(tmpdir(), "factory-weight-"));
+    const dir = putCommandOnPath("systemctl", `#!/bin/sh\necho "$*" > "$(dirname "$0")/called"\n`);
     dirs.push(dir);
     const called = join(dir, "called");
-    writeFileSync(join(dir, "systemctl"), `#!/bin/sh\necho "$*" > '${called}'\n`);
-    chmodSync(join(dir, "systemctl"), 0o755);
-    process.env.PATH = `${dir}:${savedPath}`;
     mkdirSync(join(dir, "systemd"));
     if (world.hasUserManager) writeFileSync(join(dir, "systemd", "private"), "");
     if (world.weight !== null) writeFileSync(join(dir, "cpu.weight"), world.weight);
@@ -197,12 +191,9 @@ describe("spawnDetached", () => {
     ["a standing runner", true, STANDING_SLICE],
     ["any other runner", undefined, AGENTS_SLICE],
   ])("%s starts in its slice", async (_name, isStanding, slice) => {
-    const dir = mkdtempSync(join(tmpdir(), "factory-spawn-"));
+    const dir = putCommandOnPath("systemd-run", `#!/bin/sh\necho "$*" > "$(dirname "$0")/placed"\n`);
     dirs.push(dir);
     const placed = join(dir, "placed");
-    writeFileSync(join(dir, "systemd-run"), `#!/bin/sh\necho "$*" > '${placed}'\n`);
-    chmodSync(join(dir, "systemd-run"), 0o755);
-    process.env.PATH = `${dir}:${savedPath}`;
     const lock = join(dir, "lock");
     await lockFile(lock, "held");
     await startRunner({ lock, argv: ["runner.ts"], env: { ...process.env, XDG_RUNTIME_DIR: dir }, log: join(dir, "log"), cwd: dir, isStanding });

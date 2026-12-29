@@ -207,7 +207,7 @@ export type WaveEvent =
   | ({ kind: "conflict" } & WaveConflict)
   /**
    * The wave's reviewer told the supervisor `text` (`notify_supervisor`), while reviewing the task `taskId` (null: none);
-   * with `to`: the coder of `taskId` handed `text` over to the done or cancelled task `to` (`factory_note`); `by` the
+   * with `to`: the coder of `taskId` handed `text` over to the done or cancelled task `to` (only in logs from before the message pools); `by` the
    * orchestrator: its own question, or the question of `taskId`'s coder it left open when not null (`questionsLeftOpen`); `ask` its structured
    * fields (`text` then holds them rendered), set only by the orchestrator; `by` retry: the factory retried the wave
    * blocked by gates on a green target tip; `by` stranded: the factory cancelled the task `taskId`, stacked on a cancelled one;

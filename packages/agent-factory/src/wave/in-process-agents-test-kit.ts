@@ -22,10 +22,11 @@
  * - The message pools are held in the test process, with the factory's real kinds over a store per test (`useInProcessPools`);
  *   nobody pokes a wave for a message there, as the tool server does
  * - `isolated` gives a test a fake Pi engine of its own with its tool server; its turns play what their prompt scripts.
+ *   It answers that engine, for a test that reads its folders.
  *   Its end stops the runners, then the tool server they start
  * - Trap: a process pins its engine connection, so each test's end closes it
  * - `unreachable` gives a test an engine no process can reach: a detached runner cannot start its agent
- * - `useFakePiModels` puts every tier of a repository on the isolated engine's model
+ * - `useFakePiModels` puts every tier of a repository on the isolated engine's model, `FAKE_PI_MODEL_ID`
  */
 import { afterAll, afterEach, beforeEach, spyOn } from "bun:test";
 import { randomUUID } from "node:crypto";
@@ -41,7 +42,7 @@ import { pointClientAt } from "../agents/message-client.ts";
 import { openMessageHost, type MessageHost } from "../agents/message-host.ts";
 import * as toolServer from "../agents/tool-server.ts";
 import { MESSAGE_KINDS } from "../plan/message-kinds.ts";
-import { TIERS } from "../answers.ts";
+import { TIERS, type StoredSettings } from "../answers.ts";
 import { callAction } from "../core.ts";
 import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
 import { writePlanContract } from "./contracts.ts";
@@ -61,15 +62,16 @@ const VERDICT_FINDINGS: Record<string, Json[]> = {
     { file: "x.txt", line: null, severity: "medium", claim: "style", fix: "restyle x" },
   ],
 };
-const FAKE_PI_MODEL_ID = "fake/echo";
+/** The model the engine `isolated` gives offers. */
+export const FAKE_PI_MODEL_ID = "fake/echo";
 const CLOSING_LISTS = ["deviations", "owner_changes", "follow_ups", "limits"];
 const NO_OUTPUT = "the played agent gave no structured output";
 
 type Values = Record<string, string | undefined>;
 
 export interface InProcessAgents {
-  /** Until the test ends, agents run as threads of a fake Pi engine. */
-  isolated(): void;
+  /** Until the test ends, agents run as threads of a fake Pi engine: the answered one. */
+  isolated(): FakePiEngine;
   /** Until the test ends, a detached process finds no engine it can reach. */
   unreachable(): void;
 }
@@ -141,6 +143,7 @@ export function useInProcessAgents(): InProcessAgents {
       isolatedEngine = fakePiEngine(dirname(process.env.FAKE_PI_LOG as string));
       mkdirSync(dirname(settings.agentConfigPath()), { recursive: true });
       writeFileSync(settings.agentConfigPath(), isolatedEngine.agentsYaml());
+      return isolatedEngine;
     },
   };
 }
@@ -334,13 +337,13 @@ function playedVerdict(key: string, values: Values): string {
   return verdict;
 }
 
-/** Commits to `repo` that every tier is the model of the engine `isolated` gives. */
-export function useFakePiModels(repo: string): void {
+/** Commits to `repo` that every tier is the model of the engine `isolated` gives, beside its other settings `extra`. */
+export function useFakePiModels(repo: string, extra: StoredSettings = {}): void {
   const modelsPath = join(dirname(settings.agentConfigPath()), "models.yaml");
   // Only one of the two fixtures writes the file.
   const models = existsSync(modelsPath) ? (Bun.YAML.parse(readFileSync(modelsPath, "utf8")) as string[]) : Object.values(settings.loadDefaults().models);
   writeFileSync(modelsPath, Bun.YAML.stringify([...models, FAKE_PI_MODEL_ID]));
-  commitSettings(repo, { models: Object.fromEntries(TIERS.map((tier) => [tier, FAKE_PI_MODEL_ID])) });
+  commitSettings(repo, { models: Object.fromEntries(TIERS.map((tier) => [tier, FAKE_PI_MODEL_ID])), ...extra });
 }
 
 /** How the orchestrator ends its turn: by its tool. */

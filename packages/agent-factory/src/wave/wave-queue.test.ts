@@ -10,7 +10,7 @@ import { lockHeld } from "../base/lock.ts";
 import { pokeWave, waveLockPath, appendWaveEvent, createWave, readWave } from "./wave-store.ts";
 import { startQueuedWave, waveSources } from "./wave-queue.ts";
 import { waveUpstreams } from "./wave-links.ts";
-import { addGoal, beforePlanRecordsLock, editGoal, goalWave, setBuilt } from "./wave-test-kit.ts";
+import { addGoal, beforePlanRecordsLock, declaration, editGoal, goalWave, setBuilt } from "./wave-test-kit.ts";
 import { declareWave } from "./wave-declare.ts";
 import { syncSources } from "./wave-sync.ts";
 import { proofsOfCommit, proofView } from "../central-worktree/central.ts";
@@ -163,8 +163,16 @@ describe("waves", () => {
       git(repo, "add", "-A");
       git(repo, "commit", "--quiet", "-m", `feat: ${n}`);
       git(repo, "checkout", "--quiet", "main");
-      await createWave({ id, repo, tag, plan: null, title: `feat: wave ${tag}`, request: "r", branch, target: "main", base, origin: null, createdAt: `2026-01-0${n}T00:00:00.000Z`, overrides: {} });
+      await createWave(declaration(id, { repo, tag, plan: null, branch, base, origin: null, createdAt: `2026-01-0${n}T00:00:00.000Z` }));
       await appendWaveEvent(id, { kind: "stage", stage: "blocked", reason });
+      return id;
+    }
+
+    /** A wave `factory/w3` written directly on `repo` after `after`, its branch made off main; answers its id. */
+    async function stackedWave(repo: string, after: string[]): Promise<string> {
+      const id = WAVE_N(9);
+      git(repo, "branch", "main-factory-w3");
+      await createWave(declaration(id, { repo, tag: "factory/w3", plan: null, branch: "main-factory-w3", base: git(repo, "rev-parse", "main"), after, origin: null, createdAt: "2026-01-09T00:00:00.000Z" }));
       return id;
     }
 
@@ -267,10 +275,8 @@ describe("waves", () => {
       const repo = await registeredRepo();
       const [p1, p2] = [await predecessor(repo, "factory/p1", 1), await predecessor(repo, "factory/p2", 2)];
       for (const id of [p1, p2]) await build(id);
-      const id = WAVE_N(9);
+      const id = await stackedWave(repo, [p1, p2]);
       const branch = "main-factory-w3";
-      git(repo, "branch", branch);
-      await createWave({ id, repo, tag: "factory/w3", plan: null, title: "feat: w3", request: "r", branch, target: "main", base: git(repo, "rev-parse", "main"), after: [p1, p2], origin: null, createdAt: "2026-01-09T00:00:00.000Z", overrides: {} });
       expect(await startQueued(id)).toBe(true);
       await takeSources(id);
       // A merge of both, on neither's branch.
@@ -295,9 +301,7 @@ describe("waves", () => {
       const repo = await registeredRepo();
       const p1 = await predecessor(repo, "factory/p1", 1);
       await appendWaveEvent(p1, { kind: "stage", stage: "reviewing", reason: null });
-      const id = WAVE_N(9);
-      git(repo, "branch", "main-factory-w3");
-      await createWave({ id, repo, tag: "factory/w3", plan: null, title: "feat: w3", request: "r", branch: "main-factory-w3", target: "main", base: git(repo, "rev-parse", "main"), after: [p1], origin: null, createdAt: "2026-01-09T00:00:00.000Z", overrides: {} });
+      const id = await stackedWave(repo, [p1]);
       expect(await startQueued(id)).toBe(false);
       await land(repo, p1, "squashed");
       expect(await startQueued(id)).toBe(true);
@@ -309,10 +313,7 @@ describe("waves", () => {
       const repo = await registeredRepo();
       const p1 = await predecessor(repo, "factory/p1", 1);
       await build(p1);
-      const id = WAVE_N(9);
-      const main = git(repo, "rev-parse", "main");
-      git(repo, "branch", "main-factory-w3", main);
-      await createWave({ id, repo, tag: "factory/w3", plan: null, title: "feat: w3", request: "r", branch: "main-factory-w3", target: "main", base: main, after: [p1], origin: null, createdAt: "2026-01-09T00:00:00.000Z", overrides: {} });
+      const id = await stackedWave(repo, [p1]);
       const { fold } = await readWave(id);
       expect(await waveSources(fold)).toHaveLength(1);
       git(repo, "branch", "-D", "main-factory-p1");
@@ -404,9 +405,7 @@ describe("waves", () => {
     test("queued with every named wave merged and no runner (one died before it poked): interrupted, attention in tasks.wait, waves.retry starts it", async () => {
       const repo = await registeredRepo();
       const p1 = await predecessor(repo, "factory/p1", 1);
-      const id = WAVE_N(9);
-      git(repo, "branch", "main-factory-w3");
-      await createWave({ id, repo, tag: "factory/w3", plan: null, title: "feat: w3", request: "r", branch: "main-factory-w3", target: "main", base: git(repo, "rev-parse", "main"), after: [p1], origin: null, createdAt: "2026-01-09T00:00:00.000Z", overrides: {} });
+      const id = await stackedWave(repo, [p1]);
       await appendWaveEvent(id, { kind: "tasks", tasks: [taskEntry("a")] });
       git(repo, "merge", "--quiet", "--no-edit", "main-factory-p1");
       await appendWaveEvent(p1, { kind: "stage", stage: "merged", reason: null });

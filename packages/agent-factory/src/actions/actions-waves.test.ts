@@ -23,7 +23,7 @@ import { resolveSettings, WAVE_TIERS } from "../base/settings.ts";
 import { sessionThreads } from "../agents/agent-runs.ts";
 import { busyUntilAborted, fakePiPrompt } from "../../../harness-bridge/test/support/fakePi.ts";
 import { orchestratorHome } from "../wave/orchestrator.ts";
-import { seedOrchestratorRecord, writeJsonl } from "../wave/wave-test-kit.ts";
+import { commit, declaration, liveWaveRunner, writeOrchestratorSession } from "../wave/wave-test-kit.ts";
 import { sessionWave } from "../pi/task-session.ts";
 import { failingProof, proofsDir, proofView } from "../central-worktree/central.ts";
 import { landHooksDir } from "../task/land-hook.ts";
@@ -32,18 +32,15 @@ import { lastFactoryState } from "../task/session-inbox.ts";
 import { listTasks, taskLockPath, writeTask, type TaskRecord } from "../task/tasks.ts";
 import { DEFAULT_THINKING } from "../wave/wave-record.ts";
 import * as waveStore from "../wave/wave-store.ts";
-import { liveWaveRunners, waveLockPath, appendWaveEvent, appendWaveEvents, createWave, listWaves, planNameOf, readWave } from "../wave/wave-store.ts";
+import { liveWaveRunners, appendWaveEvent, appendWaveEvents, createWave, listWaves, planNameOf, readWave } from "../wave/wave-store.ts";
 import { landFinishedPlan } from "../plan/plan-stage.ts";
 import { actionView } from "./factory-tool.ts";
 import { landPlanStore } from "../views/plan-card.ts";
-import { TIERS, type PlanState, type WavesListAnswer, WaveView, WorkNode, WorkState } from "../answers.ts";
+import { type PlanState, type WavesListAnswer, WaveView, WorkNode, WorkState } from "../answers.ts";
 import { ANSWER_SAMPLES } from "../answer-samples.ts";
 import * as locks from "../base/lock.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
-import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
-
-/** A model the fake Pi harness offers. */
-const FAKE_PI_MODEL_ID = "fake/echo";
+import { useFakePiModels, useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 
 const agents = useInProcessAgents();
 const runners = useInProcessRunners();
@@ -107,7 +104,7 @@ describe("waves", () => {
   test("a wave's row names the session that declared it, so one listing serves every session", async () => {
     const repo = await registeredRepo();
     const id = crypto.randomUUID();
-    await createWave({ id, repo, tag: "factory/w1", plan: null, title: "feat: w", request: "r", branch: "main-factory-w1", target: "main", base: "abc", origin: "session-a", createdAt: new Date().toISOString(), overrides: {} });
+    await createWave(declaration(id, { repo, plan: null, origin: "session-a", createdAt: new Date().toISOString() }));
     expect(await callAction("waves.list", { repo, parts: ["waveRows"] })).toMatchObject({ waveRows: [{ id, origin: "session-a" }] });
   });
 
@@ -117,8 +114,6 @@ describe("waves", () => {
   });
 
   test("createPlanStore makes the store, the central branch and its worktree; a wave of the plan targets that branch", async () => {
-    mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     const repo = await registeredRepo();
     const name = `plan-${crypto.randomUUID()}`;
     const plan = await createPlanStore(repo, name, repo, undefined);
@@ -130,8 +125,6 @@ describe("waves", () => {
   });
 
   test("a wave takes tasks or a goal with a plan; with a goal it orchestrates, and an orchestrator that ends without orchestration_done blocks it", async () => {
-    mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     const repo = await registeredRepo();
     const { plan: store } = await startPlanStore(repo);
     const goal = "deliver a thing";
@@ -156,8 +149,7 @@ describe("waves", () => {
   });
 
   test("an orchestrator turn that ends on a rate limit runs again in its session after a wait and orchestrates", async () => {
-    mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores"), FAKE_ORCHESTRATION: "orchestrated", FAKE_RATE_LIMIT: "1", FACTORY_RATE_LIMIT_WAIT_MS: "50" });
+    Object.assign(process.env, { FAKE_ORCHESTRATION: "orchestrated", FAKE_RATE_LIMIT: "1", FACTORY_RATE_LIMIT_WAIT_MS: "50" });
     const repo = await registeredRepo();
     const { plan: store } = await startPlanStore(repo);
     const wave = await startWave(repo, [spec("a")], { goal: "GOAL-RATE-LIMITED", plan: store });
@@ -170,8 +162,6 @@ describe("waves", () => {
   });
 
   test("waves.retry runs the orchestrator on the tier and model stored with the wave, whatever the repository's settings name now, in the same session; each turn records its launch with the wave's thinking level", async () => {
-    mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     delete process.env.FAKE_ORCHESTRATION;
     const { repo, goal } = await repoWithGoalPath();
     const { plan: store } = await startPlanStore(repo);
@@ -204,12 +194,10 @@ describe("waves", () => {
     const id = waveId(3, 1);
     const branch = `${target}-factory-w1`;
     git(repo, "branch", branch, target);
-    await createWave({ id, repo, tag: TAG, plan, title: "feat: Wave one", request: "review the wave", goal: "GOAL-ONE", branch, target, base: git(repo, "rev-parse", target), origin: "session-0", createdAt: new Date().toISOString(), overrides: {} });
+    await createWave(declaration(id, { repo, plan, title: "feat: Wave one", request: "review the wave", goal: "GOAL-ONE", branch, target, base: git(repo, "rev-parse", target), createdAt: new Date().toISOString() }));
     const a = await writeRestingTask(repo, "running", { id: taskId(1), wave: id, plan });
     await runnerHolding(taskLockPath(a.id), a.sessionId, { ...process.env, FAKE_RUNNER_END: join(caseDir, "task-runner-end") });
-    const { dir, sessionId } = orchestratorHome(id);
-    writeJsonl(join(dir, `2026-01-01T00-00-00-000Z_${sessionId}.jsonl`), [{ type: "session", version: 3, id: sessionId, cwd: repo }]);
-    await seedOrchestratorRecord(id);
+    await writeOrchestratorSession(id, [{ type: "session", version: 3, id: orchestratorHome(id).sessionId, cwd: repo }]);
     await appendWaveEvents(id, [
       { kind: "tasks", tasks: [{ ...spec("a"), id: a.id }] },
       { kind: "launch", key: "a" },
@@ -315,8 +303,6 @@ describe("waves", () => {
 
   test("plans.report adds each wave's orchestrator session to its cost and their sum as the orchestrator's", async () => {
     stubWaveRunners();
-    mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     const repo = await registeredRepo();
     const { plan } = await approvedPlanStore(repo);
     const first = await startWave(repo, [spec("a")], { plan: plan.plan });
@@ -329,11 +315,7 @@ describe("waves", () => {
       [first.id, turn("A wave needs orchestrating: its brief is in /x/brief.md, read it", 1.5)],
       [second.id, turn(`Wave ${second.tag} was rejected after its fix tasks; rule on it:`, 0.25)],
     ];
-    for (const [id, entries] of sessions) {
-      mkdirSync(orchestratorHome(id).dir, { recursive: true });
-      writeFileSync(join(orchestratorHome(id).dir, `0_${orchestratorHome(id).sessionId}.jsonl`), entries.map((entry) => JSON.stringify(entry)).join("\n"));
-      await seedOrchestratorRecord(id);
-    }
+    for (const [id, entries] of sessions) await writeOrchestratorSession(id, entries);
     const report = (await callAction("plans.report", { plan: plan.plan }, { cwd: repo })) as { cost: number; orchestrator: { cost: number }; waves: { tag: string; cost: number }[] };
     const costOf = (tag: string) => report.waves.find((wave) => wave.tag === tag)?.cost;
     expect([costOf(first.tag), costOf(second.tag), report.orchestrator.cost, report.cost]).toEqual([1.5, 0.25, 1.75, 1.75]);
@@ -341,47 +323,32 @@ describe("waves", () => {
   });
 
   test("plans.finish lands the central branch on the repository's branch, rebased onto a moved target", async () => {
-    mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     const repo = await registeredRepo();
     const plan = await landablePlanStore(repo);
-    writeFileSync(join(plan.worktree, "planned.txt"), "planned\n");
-    git(plan.worktree, "add", "planned.txt");
-    git(plan.worktree, "commit", "-qm", "feat: planned");
-    writeFileSync(join(repo, "moved.txt"), "moved\n");
-    git(repo, "add", "moved.txt");
-    git(repo, "commit", "-qm", "feat: moved");
+    commit(plan.worktree, "planned.txt", "planned\n", "feat: planned");
+    commit(repo, "moved.txt", "moved\n", "feat: moved");
     await callAction("plans.finish", { plan: plan.plan }, { cwd: repo });
     expect(git(repo, "ls-tree", "--name-only", "HEAD", "planned.txt", "moved.txt")).toBe("moved.txt\nplanned.txt");
   });
 
   test("a plan started from a linked worktree branches off its branch and plans.finish lands there, not on main", async () => {
-    mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     const repo = await registeredRepo();
     const release = join(caseDir, "release");
     git(repo, "worktree", "add", "--quiet", "-b", "release", release);
     const plan = await landablePlanStore(release);
     expect(plan.target).toBe("release");
-    writeFileSync(join(plan.worktree, "planned.txt"), "planned\n");
-    git(plan.worktree, "add", "planned.txt");
-    git(plan.worktree, "commit", "-qm", "feat: planned");
+    commit(plan.worktree, "planned.txt", "planned\n", "feat: planned");
     await callAction("plans.finish", { plan: plan.plan }, { cwd: repo });
     expect(git(repo, "ls-tree", "--name-only", "release", "planned.txt")).toBe("planned.txt");
     expect(git(repo, "ls-tree", "--name-only", "HEAD", "planned.txt")).toBe("");
   });
 
   test("plans.finish on a tip whose proof failed fails, and lands once a gates.prove of that tip passed", async () => {
-    mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     const repo = await registeredRepo();
     const green = join(caseDir, "green");
-    writeFileSync(join(repo, "factory.yaml"), `render_map: false\nmerge_gates:\n  - [test, -f, ${green}]\n`);
-    git(repo, "commit", "-qam", "feat: gated");
+    commit(repo, "factory.yaml", `render_map: false\nmerge_gates:\n  - [test, -f, ${green}]\n`, "feat: gated");
     const plan = await landablePlanStore(repo);
-    writeFileSync(join(plan.worktree, "planned.txt"), "planned\n");
-    git(plan.worktree, "add", "planned.txt");
-    git(plan.worktree, "commit", "-qm", "feat: planned");
+    commit(plan.worktree, "planned.txt", "planned\n", "feat: planned");
     const finish = () => callAction("plans.finish", { plan: plan.plan }, { cwd: repo }) as Promise<object>;
     expect(await finish()).toHaveProperty("proof");
     await until(async () => (await failingProof(repo, git(repo, "rev-parse", plan.branch))) !== undefined);
@@ -393,16 +360,11 @@ describe("waves", () => {
   });
 
   test("two landings of an ended plan started at once land it once, after one gate proof", async () => {
-    mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     const repo = await registeredRepo();
     const gateRuns = join(caseDir, "gate-runs");
-    writeFileSync(join(repo, "factory.yaml"), `render_map: false\nmerge_gates:\n  - [sh, -c, "echo ran >> ${gateRuns}"]\n`);
-    git(repo, "commit", "-qam", "feat: gated");
+    commit(repo, "factory.yaml", `render_map: false\nmerge_gates:\n  - [sh, -c, "echo ran >> ${gateRuns}"]\n`, "feat: gated");
     const plan = await landablePlanStore(repo);
-    writeFileSync(join(plan.worktree, "planned.txt"), "planned\n");
-    git(plan.worktree, "add", "planned.txt");
-    git(plan.worktree, "commit", "-qm", "feat: planned");
+    commit(plan.worktree, "planned.txt", "planned\n", "feat: planned");
     const finish = () => callAction("plans.finish", { plan: plan.plan }, { cwd: repo }) as Promise<{ alreadyLanded: boolean }>;
     expect(await finish()).toHaveProperty("proof");
     const proofIds = () => readdirSync(proofsDir()).filter((name) => name.endsWith(".jsonl")).map((name) => name.slice(0, -".jsonl".length));
@@ -415,23 +377,18 @@ describe("waves", () => {
   });
 
   test("an ended plan whose central tip needs a proof waits for it, then lands by itself with its card noted on its last wave", async () => {
-    mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     const repo = await registeredRepo();
     const green = join(caseDir, "green");
-    writeFileSync(join(repo, "factory.yaml"), `render_map: false\nmerge_gates:\n  - [sh, -c, "until test -f ${green}; do sleep 0.05; done"]\n`);
-    git(repo, "commit", "-qam", "feat: gated");
+    commit(repo, "factory.yaml", `render_map: false\nmerge_gates:\n  - [sh, -c, "until test -f ${green}; do sleep 0.05; done"]\n`, "feat: gated");
     const { plan, planId, specificationIds } = await approvedPlanStore(repo, [{ title: "feat: w" }]);
     // The store is the plan record's own, so the approval run before the landing accepts it.
     const brainstorm = await openBrainstorm(repo);
     const record = (await brainstorm.logs.plan.state()).find((item) => item.id === planId)!;
     await brainstorm.logs.plan.edit(planId, { factory_plans: [plan.plan] }, "factory", record.seq, "the approval created the store");
-    writeFileSync(join(plan.worktree, "planned.txt"), "planned\n");
-    git(plan.worktree, "add", "planned.txt");
-    git(plan.worktree, "commit", "-qm", "feat: planned");
+    commit(plan.worktree, "planned.txt", "planned\n", "feat: planned");
     const id = crypto.randomUUID();
     const base = git(repo, "rev-parse", plan.branch);
-    await createWave({ id, repo, tag: `${planNameOf(plan.plan)}/w1`, plan: plan.plan, title: "feat: w", request: "r", branch: `${plan.branch}-w1`, target: plan.branch, base, origin: null, createdAt: new Date().toISOString(), overrides: {}, specifications: specificationIds });
+    await createWave(declaration(id, { repo, tag: `${planNameOf(plan.plan)}/w1`, plan: plan.plan, title: "feat: w", branch: `${plan.branch}-w1`, target: plan.branch, base, origin: null, createdAt: new Date().toISOString(), specifications: specificationIds }));
     await appendWaveEvent(id, { kind: "stage", stage: "merged", reason: null });
     const notes = async () => (await readWave(id)).events.filter((event) => event.kind === "note");
 
@@ -448,15 +405,10 @@ describe("waves", () => {
   });
 
   test("plans.finish runs its after_land hook on the landed tip", async () => {
-    mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     const repo = await registeredRepo();
-    writeFileSync(join(repo, "factory.yaml"), "hooks:\n  after_land:\n    - [\"true\"]\n");
-    git(repo, "commit", "-qam", "feat: land hook");
+    commit(repo, "factory.yaml", "hooks:\n  after_land:\n    - [\"true\"]\n", "feat: land hook");
     const plan = await landablePlanStore(repo);
-    writeFileSync(join(plan.worktree, "planned.txt"), "planned\n");
-    git(plan.worktree, "add", "planned.txt");
-    git(plan.worktree, "commit", "-qm", "feat: planned");
+    commit(plan.worktree, "planned.txt", "planned\n", "feat: planned");
     await callAction("plans.finish", { plan: plan.plan }, { cwd: repo });
     const declarations = readdirSync(landHooksDir()).filter((name) => /^[^.]+\.json$/.test(name));
     expect(declarations).toHaveLength(1);
@@ -466,11 +418,8 @@ describe("waves", () => {
 
   /** A plan's wave blocked by its failed gate proof: the merge gate passes once `fixed` exists in the tree. */
   async function planWaveBlockedByProof() {
-    mkdirSync(join(caseDir, "stores"));
-    Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores") });
     const repo = await registeredRepo();
-    writeFileSync(join(repo, "factory.yaml"), "merge_gates:\n  - [test, -f, fixed]\n");
-    git(repo, "commit", "-qam", "feat: gated");
+    commit(repo, "factory.yaml", "merge_gates:\n  - [test, -f, fixed]\n", "feat: gated");
     const plan = await startPlanStore(repo);
     const wave = await startWave(repo, [spec("a")], { plan: plan.plan });
     await until(async () => (await getWave(wave.id)).stage === "blocked", 60_000);
@@ -481,24 +430,20 @@ describe("waves", () => {
   test("waves.retry of a plan's wave blocked by its proof proves its central branch with what landed on the plan's target", async () => {
     const { repo, wave } = await planWaveBlockedByProof();
     const failedProof = (await readWave(wave.id)).fold.proof;
-    writeFileSync(join(repo, "fixed"), "");
-    git(repo, "add", "fixed");
-    git(repo, "commit", "-qm", "fix: the gate");
-    const fix = git(repo, "rev-parse", "HEAD");
+    const fix = commit(repo, "fixed", "", "fix: the gate");
 
-    const { commit } = (await callAction("waves.retry", { id: wave.id })) as { commit: string };
-    expect(git(repo, "merge-base", "--is-ancestor", fix, commit)).toBe("");
+    const retried = (await callAction("waves.retry", { id: wave.id })) as { commit: string };
+    expect(git(repo, "merge-base", "--is-ancestor", fix, retried.commit)).toBe("");
     await until(async () => (await readWave(wave.id)).fold.proof !== failedProof);
     const proof = (await readWave(wave.id)).fold.proof as string;
     await until(async () => (await proofView(proof)).state === "passed", 60_000);
-    expect((await proofView(proof)).commit).toBe(commit);
+    expect((await proofView(proof)).commit).toBe(retried.commit);
   });
 
   test("waves.retry of a plan's wave whose target conflicts with its central branch blocks it on the conflict", async () => {
     const { repo, plan, wave } = await planWaveBlockedByProof();
     for (const [cwd, text] of [[plan.worktree, "planned\n"], [repo, "landed\n"]]) {
-      writeFileSync(join(cwd, "a.txt"), text);
-      git(cwd, "commit", "-qam", "feat: a");
+      commit(cwd, "a.txt", text, "feat: a");
     }
     await callAction("waves.retry", { id: wave.id });
     expect(await getWave(wave.id)).toMatchObject({ stage: "blocked", reason: "conflict" });
@@ -543,7 +488,7 @@ describe("waves", () => {
   async function interruptedWave(repo: string, keys: string[]): Promise<{ id: string; records: TaskRecord[] }> {
     const id = waveId(4, 1);
     git(repo, "branch", "main-factory-w1", "main");
-    await createWave({ id, repo, tag: TAG, plan: null, title: "feat: Wave one", request: "review the wave", branch: "main-factory-w1", target: "main", base: git(repo, "rev-parse", "main"), origin: null, createdAt: new Date().toISOString(), overrides: {} });
+    await createWave(declaration(id, { repo, plan: null, title: "feat: Wave one", request: "review the wave", base: git(repo, "rev-parse", "main"), origin: null, createdAt: new Date().toISOString() }));
     const records: TaskRecord[] = [];
     for (const index of keys.keys()) records.push(await writeRestingTask(repo, "running", { id: taskId(index + 1), wave: id, tag: TAG }));
     await appendWaveEvent(id, { kind: "tasks", tasks: keys.map((key, index) => ({ ...spec(key), id: records[index]!.id })) });
@@ -586,7 +531,7 @@ describe("waves", () => {
     const waveCheckout = join(caseDir, "w9");
     git(repo, "worktree", "add", "--quiet", "-b", "main-factory-w9", waveCheckout);
     const id = waveId(2, 5);
-    await createWave({ id, repo, tag: "factory/w9", plan: null, title: "feat: w", request: "r", branch: "main-factory-w9", target: "main", base: git(repo, "rev-parse", "main"), origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await createWave(declaration(id, { repo, tag: "factory/w9", plan: null, branch: "main-factory-w9", base: git(repo, "rev-parse", "main"), origin: null }));
     const start = () => callAction("tasks.start", { title: "feat: t", request: "r", }, { cwd: waveCheckout });
     for (const stage of [null, "reviewing", "blocked", "merging"] as const) {
       if (stage !== null) await appendWaveEvent(id, { kind: "stage", stage, reason: stage === "blocked" ? "gates" : null });
@@ -595,7 +540,7 @@ describe("waves", () => {
     // A queued wave's central branch (it waits for this one) is the wave's too.
     const queuedCheckout = join(caseDir, "w10");
     git(repo, "worktree", "add", "--quiet", "-b", "main-factory-w10", queuedCheckout);
-    await createWave({ id: waveId(2, 7), repo, tag: "factory/w10", plan: null, title: "feat: q", request: "r", branch: "main-factory-w10", target: "main", base: git(repo, "rev-parse", "main"), origin: null, createdAt: "2026-01-01T00:00:01.000Z", overrides: {}, after: [id] });
+    await createWave(declaration(waveId(2, 7), { repo, tag: "factory/w10", plan: null, branch: "main-factory-w10", base: git(repo, "rev-parse", "main"), origin: null, createdAt: "2026-01-01T00:00:01.000Z", after: [id] }));
     await expectError(callAction("tasks.start", { title: "feat: t", request: "r", }, { cwd: queuedCheckout }), "refused");
     expect(await listTasks()).toEqual([]);
     expect(startRunner).not.toHaveBeenCalled();
@@ -617,7 +562,7 @@ describe("waiting on waves and the wave actions", () => {
 
   /** A wave written directly with two tasks in `states` (a, b), at `stage`. */
   async function writtenWave(repo: string, states: string[], stage?: "reviewing" | "merged" | "blocked", branch = "main-factory-w1"): Promise<TaskRecord[]> {
-    await createWave({ id: WAVE(), repo, tag: "factory/w1", plan: null, title: "feat: w", request: "r", branch, target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await createWave(declaration(WAVE(), { repo, plan: null, branch, origin: null }));
     const ids = [taskId(1), taskId(2), taskId(3)];
     await appendWaveEvent(WAVE(), { kind: "tasks", tasks: states.map((_, index) => ({ ...spec(String.fromCharCode(97 + index)), id: ids[index] })) });
     const records: TaskRecord[] = [];
@@ -636,9 +581,8 @@ describe("waiting on waves and the wave actions", () => {
   test("waves.retry of a blocked started wave stacked on an unmerged wave builds, it does not review", async () => {
     const repo = makeRepo();
     const holder = waveId(5, 2);
-    const declaration = { repo, plan: null, title: "feat: h", request: "r", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} };
-    await createWave({ ...declaration, id: holder, tag: "hold/h1", branch: "main-hold-h1" });
-    await createWave({ ...declaration, id: WAVE(), tag: "factory/w1", branch: "main-factory-w1", after: [holder] });
+    await createWave(declaration(holder, { repo, plan: null, tag: "hold/h1", branch: "main-hold-h1", origin: null }));
+    await createWave(declaration(WAVE(), { repo, plan: null, origin: null, after: [holder] }));
     await appendWaveEvent(WAVE(), { kind: "start", base: "abc" });
     await appendWaveEvent(WAVE(), { kind: "orchestrated", summary: "s", goal: "G" });
     await appendWaveEvent(WAVE(), { kind: "stage", stage: "blocked", reason: "infra" });
@@ -647,20 +591,9 @@ describe("waiting on waves and the wave actions", () => {
     expect(wave.stage).toBe("building");
   });
 
-  /** A live stand-in of the wave's runner; resolves with the function that ends it. */
-  async function fakeRunner(): Promise<() => Promise<void>> {
-    const end = join(caseDir, "runner-end");
-    const child = await runnerHolding(waveLockPath(WAVE()), WAVE(), { ...process.env, FAKE_RUNNER_END: end });
-    await until(async () => (await liveWaveRunners(WAVE())).length === 1);
-    return async () => {
-      writeFileSync(end, "");
-      await child.exited;
-    };
-  }
-
   test("by wave: not while it reviews with every task done; on merged, without attention", async () => {
     await writtenWave("/r", ["done", "done"], "reviewing");
-    const stop = await fakeRunner();
+    const stop = await liveWaveRunner(WAVE());
     const busy = await wait({ wave: WAVE().slice(0, 8), timeoutMs: 1_500 });
     expect([busy.timedOut, busy.attention, busy.tasks.map((view) => view.id), busy.waves.map((wave) => [wave.id, wave.stage, wave.running])]).toEqual([
       true,
@@ -677,7 +610,7 @@ describe("waiting on waves and the wave actions", () => {
 
   test("by wave: a task's question needs attention while the wave builds; a cancelled task of it does not", async () => {
     const [, asking] = await writtenWave("/r", ["cancelled", "starting"]);
-    const stop = await fakeRunner();
+    const stop = await liveWaveRunner(WAVE());
     // The starting task's runner lives: without one it would be interrupted.
     const taskEnd = join(caseDir, "task-runner-end");
     const taskRunner = await runnerHolding(taskLockPath(asking.id), asking.sessionId, { ...process.env, FAKE_RUNNER_END: taskEnd });
@@ -695,12 +628,12 @@ describe("waiting on waves and the wave actions", () => {
   });
 
   test("by wave: a launched task's question counts once the wave names it (until then its view shows it pending)", async () => {
-    await createWave({ id: WAVE(), repo: "/r", tag: "factory/w1", plan: null, title: "feat: w", request: "r", branch: "main-factory-w1", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    await createWave(declaration(WAVE(), { repo: "/r", plan: null, origin: null }));
     await appendWaveEvent(WAVE(), { kind: "tasks", tasks: [{ ...spec("a"), id: taskId(1) }] });
     const asking = { ...fakeRecord(taskId(1), "/r"), tag: "factory/w1", wave: WAVE() };
     await writeTask(asking);
     writeSession(asking, [TASK_ENTRY, stateEntry("waiting_answer")]);
-    const stop = await fakeRunner();
+    const stop = await liveWaveRunner(WAVE());
     const unnamed = await wait({ wave: WAVE(), timeoutMs: 1_000 });
     expect([unnamed.timedOut, unnamed.attention, (await getWave()).tasks[0].state]).toEqual([true, [], "pending"]);
     await appendWaveEvent(WAVE(), { kind: "task", key: "a", taskId: asking.id, sessionId: asking.sessionId });
@@ -712,8 +645,7 @@ describe("waiting on waves and the wave actions", () => {
     const [cancelled, running, blocked] = await writtenWave("/r", ["cancelled", "running", "blocked"]);
     await appendWaveEvent(WAVE(), { kind: "stage", stage: "orchestrating", reason: null });
     // Live, so a poke of the wave starts no runner.
-    const waveRunnerEnd = join(caseDir, "wave-runner-end");
-    const waveRunner = await runnerHolding(waveLockPath(WAVE()), WAVE(), { ...process.env, FAKE_RUNNER_END: waveRunnerEnd });
+    const stopWaveRunner = await liveWaveRunner(WAVE());
     const taskRunnerEnd = join(caseDir, "task-runner-end");
     const taskRunner = await runnerHolding(taskLockPath(running.id), running.sessionId, { ...process.env, FAKE_RUNNER_END: taskRunnerEnd });
     const startRunner = stubTaskRunners();
@@ -727,8 +659,7 @@ describe("waiting on waves and the wave actions", () => {
     await callAction("tasks.retry", { id: blocked.id });
     await callAction("tasks.message", { id: running.id, text: "one more thing" });
     writeFileSync(taskRunnerEnd, "");
-    writeFileSync(waveRunnerEnd, "");
-    await Promise.all([taskRunner.exited, waveRunner.exited]);
+    await Promise.all([taskRunner.exited, stopWaveRunner()]);
     expect(sentCommands(startRunner)).toEqual([
       [cancelled.id, "/factory retry"],
       [blocked.id, "/factory retry"],
@@ -866,9 +797,7 @@ describe("waiting on waves and the wave actions", () => {
     writeSession(b, [TASK_ENTRY, stateEntry("cancelled")]);
     const work = join(caseDir, "work-b");
     git(repo, "worktree", "add", "--quiet", work, b.branch);
-    writeFileSync(join(work, "stray.txt"), "x\n");
-    git(work, "add", "stray.txt");
-    git(work, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "--quiet", "-m", "work of b");
+    commit(work, "stray.txt", "x\n", "work of b");
     git(repo, "worktree", "remove", work);
     const refused = await failure(callAction("waves.remove", { id: WAVE() }));
     expect([refused.code, refused.detail]).toEqual(["refused", { force: true }]);
@@ -912,9 +841,7 @@ describe("waiting on waves and the wave actions", () => {
 async function repoWithGoalPath(): Promise<{ repo: string; goal: string }> {
   const repo = await registeredRepo();
   mkdirSync(join(repo, "src", "app"), { recursive: true });
-  writeFileSync(join(repo, "src", "app", "main.ts"), "");
-  git(repo, "add", "-A");
-  git(repo, "commit", "--quiet", "-m", "src/app");
+  commit(repo, "src/app/main.ts", "", "src/app");
   return { repo, goal: "GOAL-RETRIED in src/app/main.ts" };
 }
 
@@ -927,7 +854,5 @@ async function orchestratorThreads(id: string) {
 /** Until the test ends, the tasks of `repo` run their coders as threads of a fake Pi engine. */
 function runCodersAsThreads(repo: string): void {
   agents.isolated();
-  const modelsPath = join(caseDir, "agent", "factory", "models.yaml");
-  writeFileSync(modelsPath, Bun.YAML.stringify([...(Bun.YAML.parse(readFileSync(modelsPath, "utf8")) as string[]), FAKE_PI_MODEL_ID]));
-  commitSettings(repo, { models: Object.fromEntries(TIERS.map((tier) => [tier, FAKE_PI_MODEL_ID])) });
+  useFakePiModels(repo);
 }

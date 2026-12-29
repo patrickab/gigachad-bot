@@ -1,7 +1,6 @@
 /** `store.ts` against the memory-store library under the case's own root. */
 import { beforeEach, expect, test } from "bun:test";
-import { join } from "node:path";
-import { caseDir, useCoreFixture } from "../task/core-test-kit.ts";
+import { useCoreFixture } from "../task/core-test-kit.ts";
 import { apply, create, facts, ls } from "./store.ts";
 import { FactoryError } from "./util.ts";
 
@@ -10,7 +9,6 @@ useCoreFixture();
 const STORE = "s";
 
 beforeEach(async () => {
-  process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
   await create(STORE, ["a", "empty"]);
   await apply(STORE, [
     { op: "add", path: "a/x", description: "X", text: "old" },

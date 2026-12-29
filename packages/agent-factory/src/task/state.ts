@@ -168,7 +168,7 @@ export interface Snapshot {
   handledMessages: string[];
   /** The wall time spent so far (`Spent`). */
   spent: Spent<State | "gates">;
-  /** The coder's notes (`factory_note`), oldest first; absent before the first. */
+  /** The coder's notes, oldest first: only in records from before the message pools. */
   notes?: NoteData[];
   /** The limits its steps ran into (`factory-timeout`), oldest first; absent before the first. */
   timeouts?: Timeout[];
