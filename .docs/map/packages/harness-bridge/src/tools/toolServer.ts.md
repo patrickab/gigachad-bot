@@ -2,7 +2,7 @@
 
 Runs the local HTTP server through which every agent thread reaches the consumer's own tools.
 
-A consumer gives it a set of tools, and threads of any harness call them over MCP, each with its own access token. It also carries messages the other way: a tool can wake the session that called it or show a status line or notice, and message pools (agents messaging each other) reach clients that connect on their own.
+A consumer gives it a set of tools, and threads of any harness call them over MCP, each with its own access token. It also carries messages the other way: the consumer can wake a session or set its status lines and notices through it, and message pools (agents messaging each other) reach clients that connect on their own.
 
 Consumes:
 - The engine, to wake the sessions it runs
@@ -15,11 +15,12 @@ Provides:
 - A grant per thread: an MCP entry to add to its agent definition, to bind and to revoke
 - The grant last bound to a session (role, tools, MCP entry), so a consumer never reads the token file itself
 - A wake with one line, or with a whole text for the agent, a line for the user and whether a turn has to start
+- Status lines and notices of any session, handed to the consumer's callback
 
 Invariants:
 - It listens on loopback only, and every request needs a valid bearer token before anything else
 - How a session is woken depends on its harness's capabilities, never on the harness's name
-- Sessions without a bound issued token get wakes, status lines and notices through the event stream
+- Sessions without a bound issued token get wakes through the event stream; status lines and notices do not go there
 - A wake line, and the user's line of a wake with a text, is one line of at most 500 characters
 - Revoking a grant or a session ends the calls of its tokens that wait for their turn
 - It decides nothing about pool messages: it starts the delivery once it listens, reports opened streams and confirmations, sends what it is offered and stops the delivery on close
@@ -61,11 +62,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createToolServer`](#interface-createToolServer) | function | ×0 | ×0 |  | `packages/harness-bridge/src/tools/toolServer.ts:18-185` |
+| [`createToolServer`](#interface-createToolServer) | function | ×0 | ×0 |  | `packages/harness-bridge/src/tools/toolServer.ts:18-180` |
 
 <a id="interface-createToolServer"></a>
 
-**`createToolServer`** · `packages/harness-bridge/src/tools/toolServer.ts:18-185` · function · ×0 files · ×0 uses
+**`createToolServer`** · `packages/harness-bridge/src/tools/toolServer.ts:18-180` · function · ×0 files · ×0 uses
 
 ```ts
 export async function createToolServer(options: ToolServerOptions): Promise<RunningToolServer>

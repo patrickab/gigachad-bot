@@ -1,3 +1,4 @@
+// Floating windows: moving, docking and pulling a view out of its host, by pointer.
 import { useEffect } from "react"
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
@@ -167,15 +168,15 @@ it("a docked view pulled out is a window at once and goes on with the same drag,
 it("a view that is stored first follows as an outline and opens where the pointer let go", async () => {
   const { id, rect: { width } } = openViews.get()[0]!
   act(() => dockView(id, "t1"))
-  let save = () => {}
-  render(<Handle onDetach={(rect) => new Promise((resolve) => { save = () => resolve(floatView(id, rect)) })} />)
+  const stored = Promise.withResolvers<void>()
+  render(<Handle onDetach={(rect) => stored.promise.then(() => floatView(id, rect))} />)
   pullTo(screen.getByText("handle"), 700, 300)
   // The browser tells the handle, still on the page, that the root took its capture
   act(() => { fireEvent.lostPointerCapture(screen.getByText("handle"), { pointerId: 1 }) })
   act(() => { fireEvent.pointerMove(root, { pointerId: 1, clientX: 600, clientY: 400 }) })
   expect(outline()).toHaveStyle({ left: `${600 - width / 2}px`, top: "388px" })
   act(() => { fireEvent.pointerUp(root, { pointerId: 1 }) })
-  await act(async () => save())
+  await act(async () => stored.resolve())
   expect(outline()).toBeNull()
   expect(openViews.get()[0]).toMatchObject({ dockedIn: null, rect: { x: 600 - width / 2, y: 388 } })
 })

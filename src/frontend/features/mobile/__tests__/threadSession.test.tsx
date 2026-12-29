@@ -1,140 +1,48 @@
+// One agent session on the phone: its conversation, sending, stopping, the model choice and the reconnect of its live events.
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
-import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
-import { dropRestingThreads } from "@/lib/client"
+import { beforeAll, beforeEach, describe, expect, it } from "vitest"
+import { latestSocket } from "@/__tests__/fakeSocket"
+import {
+  addThread, backend, engineEvent, installFakeThreadBackend, PI_HARNESS, resetFakeThreadBackend, socket,
+} from "@/__tests__/threadBackend"
+import { assistantItem, AT, userItem } from "@/__tests__/threadFixtures"
 import { startPageRecording } from "@/lib/perf"
 import { takeRecords } from "@/lib/perf/records"
-import type { EngineEvent, Harness, ThreadSummary, TranscriptItem } from "@/lib/domain/threads"
+import type { Harness, TranscriptItem } from "@/lib/domain/threads"
 import { useThreadFollowUps } from "@/features/threads/useThreadFollowUps"
 import { ThreadConversation } from "../thread/ThreadConversation"
 import { startSessionOpening } from "../ui"
 
-/** An engine event without the fields the fake socket fills in. */
-type EventBody = EngineEvent extends infer Event ? (Event extends unknown ? Omit<Event, "cursor" | "session" | "at"> : never) : never
-
 const RECONNECT_WAIT_MS = 5_000
 const PHONE_WIDTH_PX = 390
 const PHONE_HEIGHT_PX = 844
-const at = "2026-01-01T00:00:00Z"
-let cursor = 0
 
-class FakeSocket {
-  static OPEN = 1
-  static instances: FakeSocket[] = []
-  readyState = 0
-  subscribes: { threadId: string; cursor?: string }[] = []
-  onopen: (() => void) | null = null
-  onmessage: ((message: { data: string }) => void) | null = null
-  onclose: ((event: { reason: string }) => void) | null = null
-
-  constructor() {
-    FakeSocket.instances.push(this)
-  }
-
-  send(data: string) {
-    const { type, threadId, cursor } = JSON.parse(data) as { type: string; threadId: string; cursor?: string }
-    if (type !== "subscribe") return
-    this.subscribes.push({ threadId, cursor })
-    const answer = { type: "subscribed", threadId, resumed: cursor !== undefined }
-    act(() => this.onmessage?.({ data: JSON.stringify(answer) }))
-  }
-
-  close() {}
-
-  open() {
-    this.readyState = FakeSocket.OPEN
-    act(() => this.onopen?.())
-  }
-
-  emit(threadId: string, event: EventBody) {
-    this.deliver([engineEvent(threadId, event)])
-  }
-
-  deliver(events: EngineEvent[]) {
-    act(() => events.forEach((event) => this.onmessage?.({ data: JSON.stringify({ type: "event", threadId: event.session, event }) })))
-  }
-
-  /** The connection breaks under the client. */
-  drop() {
-    this.readyState = 3
-    act(() => this.onclose?.({ reason: "" }))
-  }
-}
-
-function engineEvent(threadId: string, event: EventBody): EngineEvent {
-  cursor += 1
-  return { ...event, cursor: `c${cursor}`, session: threadId, at }
-}
-
-const harness: Harness = {
-  id: "pi-bare", label: "Pi", available: true, capabilities: [],
-  models: [
-    { id: "anthropic/opus", label: "Opus", thinkingLevels: ["low", "medium", "high"], contextWindow: null },
-    { id: "openai/gpt", label: "GPT", thinkingLevels: [], contextWindow: null },
-  ],
-}
-
-function summary(threadId: string): ThreadSummary {
-  return {
-    threadId, title: "Phone thread", cwd: "/w", harness: "pi-bare", model: { harness: "pi-bare", model: "anthropic/opus", thinking: "high" },
-    role: null, createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null,
-  }
+const HARNESS: Harness = {
+  ...PI_HARNESS,
+  models: [...PI_HARNESS.models, { id: "openai/gpt", label: "GPT", thinkingLevels: [], contextWindow: null }],
 }
 
 const transcript: TranscriptItem[] = [
-  { id: "u1", turn: "t1", at, type: "user", content: [{ type: "text", text: "List the folder" }] },
-  { id: "call-1", turn: "t1", at, type: "tool_call", callId: "call-1", name: "bash", input: { command: "ls -la" } },
-  { id: "result-1", turn: "t1", at, type: "tool_result", callId: "call-1", output: "README.md", isError: false },
-  { id: "a1", turn: "t1", at, type: "assistant", text: "The folder holds a readme." },
+  userItem("u1", "t1", "List the folder"),
+  { id: "call-1", turn: "t1", at: AT, type: "tool_call", callId: "call-1", name: "bash", input: { command: "ls -la" } },
+  { id: "result-1", turn: "t1", at: AT, type: "tool_result", callId: "call-1", output: "README.md", isError: false },
+  assistantItem("a1", "t1", "The folder holds a readme."),
 ]
 
-/** How the fake backend answers a take-back. */
-let answerTakeBack: () => Response
+const TAKE_BACK = "POST /pending/p1/take-back"
 
-/** How the fake backend answers a send. */
-let answerSend: () => Response | Promise<Response>
-
-/** The writes the fake backend received, as `<method> <route> <body>`. */
-const writes: { method: string; route: string; body: unknown }[] = []
-
-function jsonResponse(body: unknown): Response {
-  return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })
+function jsonResponse(body: unknown, status = 200): Response {
+  return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
 }
 
-async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const request = input instanceof Request ? input : new Request(String(input), init)
-  const path = new URL(request.url).pathname
-  if (path.endsWith("/threads/harnesses")) return jsonResponse([harness])
-  const takeBack = path.match(/\/threads\/[^/]+(\/pending\/[^/]+\/take-back)$/)
-  if (takeBack) {
-    writes.push({ method: request.method, route: takeBack[1], body: null })
-    return answerTakeBack()
-  }
-  const [, threadId, route = ""] = path.match(/\/threads\/([^/]+)(\/[a-z-]+)?$/) ?? []
-  if (!threadId) throw new Error(`Unexpected request ${path}`)
-  if (request.method !== "GET") {
-    writes.push({ method: request.method, route, body: JSON.parse((await request.text()) || "null") })
-    if (route === "/send") return answerSend()
-    return new Response(null, { status: 204 })
-  }
-  switch (route) {
-    case "": return jsonResponse(summary(threadId))
-    case "/items": return jsonResponse({ items: transcript })
-    case "/checkpoints": return jsonResponse([])
-    case "/ui-parts": return jsonResponse({ parts: [] })
-    case "/pending": return jsonResponse([])
-    case "/tool-status": return jsonResponse({ lines: [] })
-    case "/secrets": return jsonResponse({ requests: [] })
-  }
-  throw new Error(`Unexpected request ${path}`)
-}
-
-function socket(): FakeSocket {
-  const current = FakeSocket.instances.at(-1)!
-  if (current.readyState !== FakeSocket.OPEN) current.open()
-  return current
+/** The writes the backend received, in order; `route` is the path below the thread. */
+function writes() {
+  const requests = backend.requests.filter((request) => request.method !== "GET")
+  return requests.map(({ method, path, body }) => ({ method, route: path.replace(/^\/threads\/[^/]+/, ""), body }))
 }
 
 async function openThread(threadId: string) {
+  addThread(threadId, { items: transcript })
   render(<ThreadConversation threadId={threadId} />)
   socket()
   await screen.findByText("The folder holds a readme.")
@@ -146,25 +54,20 @@ function typeAndSend(text: string) {
 }
 
 function sends() {
-  return writes.filter((write) => write.route === "/send").map((write) => write.body as { text: string; mode: string })
+  return writes().filter((write) => write.route === "/send").map((write) => write.body as { text: string; mode: string })
 }
 
 beforeAll(() => {
-  vi.stubGlobal("WebSocket", FakeSocket)
-  vi.stubGlobal("fetch", vi.fn(fakeFetch))
+  installFakeThreadBackend()
+  backend.harnesses = [HARNESS]
   Object.defineProperty(window, "innerWidth", { configurable: true, value: PHONE_WIDTH_PX })
   Object.defineProperty(window, "innerHeight", { configurable: true, value: PHONE_HEIGHT_PX })
   window.dispatchEvent(new Event("resize"))
 })
 
 beforeEach(() => {
-  dropRestingThreads()
-  answerTakeBack = () => jsonResponse({ text: "Afterwards, commit", images: [] })
-  answerSend = () => new Response(null, { status: 204 })
-})
-
-afterEach(() => {
-  writes.length = 0
+  resetFakeThreadBackend()
+  backend.answers.set(TAKE_BACK, () => jsonResponse({ text: "Afterwards, commit", images: [] }))
 })
 
 describe("the phone's thread session", () => {
@@ -181,6 +84,14 @@ describe("the phone's thread session", () => {
 
     expect(within(list).getByRole("region", { name: "Input" })).toHaveTextContent('"command": "ls -la"')
     expect(within(list).getByRole("region", { name: "Output" })).toHaveTextContent("README.md")
+  })
+
+  it("shows why the secret requests could not be read, although none is listed", async () => {
+    backend.answers.set("GET /secrets", () => jsonResponse({ detail: "Secret store is down" }, 500))
+
+    await openThread("unreadable-secrets")
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Secret store is down")
   })
 
   it("sends a prompt while idle and steers into a running turn", async () => {
@@ -219,8 +130,8 @@ describe("the phone's thread session", () => {
     { outcome: "succeeds", status: 204, draft: "Second thought" },
     { outcome: "fails", status: 503, draft: "First thought\n\nSecond thought" },
   ])("keeps text typed while a send is pending when the send $outcome", async ({ outcome, status, draft }) => {
-    let answer!: (response: Response) => void
-    answerSend = () => new Promise((resolve) => { answer = resolve })
+    const { promise: sendAnswer, resolve: answer } = Promise.withResolvers<Response>()
+    backend.answers.set("POST /send", () => sendAnswer)
     await openThread(`typing-${outcome}`)
     typeAndSend("First thought")
     await waitFor(() => expect(sends()).toHaveLength(1))
@@ -242,7 +153,7 @@ describe("the phone's thread session", () => {
     typeAndSend("Then summarize")
 
     await waitFor(() => expect(sends()).toEqual([{ text: "Then summarize", images: [], mode: "followUp" }]))
-    socket().emit("following", { type: "pending.updated", pending: [{ id: "p1", delivery: "queue", text: "Then summarize", at }] })
+    socket().emit("following", { type: "pending.updated", pending: [{ id: "p1", delivery: "queue", text: "Then summarize", at: AT }] })
     expect(await screen.findByRole("region", { name: "Follow-ups" })).toHaveTextContent("Then summarize")
 
     socket().emit("following", { type: "pending.updated", pending: [] })
@@ -255,7 +166,7 @@ describe("the phone's thread session", () => {
 
     socket().emit("noticing", {
       type: "item.added",
-      item: { id: "n1", turn: "t2", at, type: "notice", origin: { kind: "harness" }, level: "error", text },
+      item: { id: "n1", turn: "t2", at: AT, type: "notice", origin: { kind: "harness" }, level: "error", text },
     })
 
     expect(await screen.findByRole("alert")).toHaveTextContent(text)
@@ -264,46 +175,46 @@ describe("the phone's thread session", () => {
   it("interrupts the turn and puts waiting messages back into the draft", async () => {
     await openThread("stopping")
     socket().emit("stopping", { type: "turn.started", turn: "t2" })
-    socket().emit("stopping", { type: "pending.updated", pending: [{ id: "p1", delivery: "queue", text: "Afterwards, commit", at }] })
+    socket().emit("stopping", { type: "pending.updated", pending: [{ id: "p1", delivery: "queue", text: "Afterwards, commit", at: AT }] })
 
     fireEvent.click(await screen.findByRole("button", { name: "Stop" }))
 
-    await waitFor(() => expect(writes.map((write) => write.route)).toEqual(["/pending/p1/take-back", "/interrupt"]))
+    await waitFor(() => expect(writes().map((write) => write.route)).toEqual(["/pending/p1/take-back", "/interrupt"]))
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Afterwards, commit"))
   })
 
   async function stopWithWaitingMessage(threadId: string) {
     await openThread(threadId)
     socket().emit(threadId, { type: "turn.started", turn: "t2" })
-    socket().emit(threadId, { type: "pending.updated", pending: [{ id: "p1", delivery: "queue", text: "The waiting text", at }] })
+    socket().emit(threadId, { type: "pending.updated", pending: [{ id: "p1", delivery: "queue", text: "The waiting text", at: AT }] })
     fireEvent.click(await screen.findByRole("button", { name: "Stop" }))
-    await waitFor(() => expect(writes.map((write) => write.route)).toEqual(["/pending/p1/take-back", "/interrupt"]))
+    await waitFor(() => expect(writes().map((write) => write.route)).toEqual(["/pending/p1/take-back", "/interrupt"]))
   }
 
   it("keeps the shown text of a waiting message whose take-back failed before the interrupt", async () => {
-    answerTakeBack = () => new Response("{}", { status: 503 })
+    backend.answers.set(TAKE_BACK, () => new Response("{}", { status: 503 }))
     await stopWithWaitingMessage("stopping-badly")
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("The waiting text"))
   })
 
   it("keeps the text of a message the harness has but its agent did not read", async () => {
-    answerTakeBack = () => new Response("{}", { status: 409 })
+    backend.answers.set(TAKE_BACK, () => new Response("{}", { status: 409 }))
     await stopWithWaitingMessage("stopping-unread")
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("The waiting text"))
   })
 
   it("puts back nothing the agent already read", async () => {
-    answerTakeBack = () => new Response("{}", { status: 404 })
+    backend.answers.set(TAKE_BACK, () => new Response("{}", { status: 404 }))
     await stopWithWaitingMessage("stopping-late")
     expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("")
   })
 
   it("shows a waiting skill message as the call the user typed, also back in the draft", async () => {
     const sent = '<skill name="review" location="/skills/review/SKILL.md">\nReferences are relative to /skills/review.\n\nRead it all.\n</skill>\n\nthe diff'
-    answerTakeBack = () => jsonResponse({ text: sent, images: [] })
+    backend.answers.set(TAKE_BACK, () => jsonResponse({ text: sent, images: [] }))
     await openThread("waiting-skill")
     socket().emit("waiting-skill", { type: "turn.started", turn: "t2" })
-    socket().emit("waiting-skill", { type: "pending.updated", pending: [{ id: "p1", delivery: "queue", text: sent, at }] })
+    socket().emit("waiting-skill", { type: "pending.updated", pending: [{ id: "p1", delivery: "queue", text: sent, at: AT }] })
     expect(await screen.findByText("$review the diff")).toBeInTheDocument()
 
     fireEvent.click(await screen.findByRole("button", { name: "Stop" }))
@@ -311,7 +222,7 @@ describe("the phone's thread session", () => {
   })
 
   it("puts the images of a waiting message back into the draft with its text", async () => {
-    answerTakeBack = () => jsonResponse({ text: "Look at this", images: [{ mimeType: "image/png", data: "AQID" }] })
+    backend.answers.set(TAKE_BACK, () => jsonResponse({ text: "Look at this", images: [{ mimeType: "image/png", data: "AQID" }] }))
     await stopWithWaitingMessage("stopping-images")
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Message" })).toHaveValue("Look at this"))
     expect(within(screen.getByRole("list", { name: "Attached files" })).getAllByRole("listitem")).toHaveLength(1)
@@ -322,7 +233,7 @@ describe("the phone's thread session", () => {
     socket().emit("stopping-held", { type: "turn.started", turn: "t2" })
     const stop = await screen.findByRole("button", { name: "Stop" })
     const { result: followUps } = renderHook(() => useThreadFollowUps("stopping-held"))
-    answerSend = () => new Response(JSON.stringify({ detail: { code: "engine_outdated", message: "The engine must be updated first" } }), { status: 503 })
+    backend.answers.set("POST /send", () => jsonResponse({ detail: { code: "engine_outdated", message: "The engine must be updated first" } }, 503))
     await act(() => followUps.current.send("Look at this", [{ mimeType: "image/png", data: "AQID" }], "followUp"))
 
     fireEvent.click(stop)
@@ -337,7 +248,7 @@ describe("the phone's thread session", () => {
     fireEvent.change(screen.getByRole("searchbox", { name: "Search models" }), { target: { value: "gp" } })
     fireEvent.click(await screen.findByRole("button", { name: "GPT" }))
 
-    await waitFor(() => expect(writes).toEqual([
+    await waitFor(() => expect(writes()).toEqual([
       { method: "PUT", route: "/model", body: { model: { harness: "pi-bare", model: "openai/gpt", thinking: null } } },
     ]))
   })
@@ -357,17 +268,17 @@ describe("the phone's thread session", () => {
     typeAndSend("And now?")
     await waitFor(() => expect(sends()).toHaveLength(1))
     socket().emit("recorded", { type: "turn.started", turn: "t2" })
-    socket().emit("recorded", { type: "item.added", item: { id: "u2", turn: "t2", at, type: "user", content: [{ type: "text", text: "And now?" }] } })
+    socket().emit("recorded", { type: "item.added", item: userItem("u2", "t2", "And now?") })
     await expectRecorded("send.own_message")
     expect(recorded).not.toContain("send.first_output")
 
-    socket().emit("recorded", { type: "item.added", item: { id: "a2", turn: "t2", at, type: "assistant", text: "Now it is done." } })
+    socket().emit("recorded", { type: "item.added", item: assistantItem("a2", "t2", "Now it is done.") })
     await expectRecorded("send.first_output")
   })
 
   it("shows the thread reconnecting after a dropped socket, then every event once after the reopen", async () => {
     const toolCall = (name: string) => engineEvent("resuming", {
-      type: "item.added", item: { id: name, turn: "t2", at, type: "tool_call", callId: name, name, input: {} },
+      type: "item.added", item: { id: name, turn: "t2", at: AT, type: "tool_call", callId: name, name, input: {} },
     })
     await openThread("resuming")
     const droppedSocket = socket()
@@ -380,9 +291,9 @@ describe("the phone's thread session", () => {
     expect(await screen.findByRole("status", { name: "Thread connection" })).toHaveTextContent("Reconnecting")
     const missed = [toolCall("event-3"), toolCall("event-4")]
 
-    await waitFor(() => expect(FakeSocket.instances.at(-1)).not.toBe(droppedSocket), { timeout: RECONNECT_WAIT_MS })
+    await waitFor(() => expect(latestSocket()).not.toBe(droppedSocket), { timeout: RECONNECT_WAIT_MS })
     const reopenedSocket = socket()
-    await waitFor(() => expect(reopenedSocket.subscribes).toEqual([{ threadId: "resuming", cursor: lastSeen.cursor }]))
+    await waitFor(() => expect(reopenedSocket.subscriptionsOf("resuming")).toEqual([{ type: "subscribe", threadId: "resuming", cursor: lastSeen.cursor }]))
     reopenedSocket.deliver([lastSeen, ...missed])
 
     fireEvent.click(await screen.findByRole("button", { name: /4 steps/, expanded: false }))

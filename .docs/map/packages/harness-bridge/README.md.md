@@ -15,6 +15,7 @@ Provides:
 - The file formats and merge rules of role files and place files, with their validation errors, and the frontmatter rule they share with agent files and skills
 - The owner's agent file format, what each layer does when set or left out, and which problems are issues and which are `PlaceError`s
 - How an app reads one agent file and runs its agent as a role with no role file (`loadAgentFile`, `agentRole`), and what that role refuses
+- What `runRole` applies: the role layer alone, with no global or project place file, no completion of the Pi extras and no handoff request
 - What a new agent source, layer kind or harness has to provide to the agent registry
 - What the library keeps across installs, updates and removals, and what an outside agent format must guarantee
 - The duties of a login kind, among them that no shown message holds an answer, key or token
@@ -44,7 +45,7 @@ Facts:
 - Its claim that only the `tools` entry, and `connectorKinds` and `connectorAt` when they first ask a server, load the MCP SDK holds for programs importing `harness-bridge` or `harness-bridge/pi`, not for `harness-bridge/conformance`, which loads it too; the Pi service process loads the SDK's JSON Schema validator
 - A project's place file counts only as committed on the default branch: uncommitted edits and other branches have no effect
 - `worktree` in a role or place is only reported; harness-bridge never creates a worktree
-- `agentDirCopies` of a role file becomes `agentDirFiles` only in a role run with places or through `completedDefinition`; a role run without places does not resolve it
+- `agentDirCopies` of a role file becomes `agentDirFiles` only through `completedDefinition`; `runRole` does not resolve it
 - A fork calls the tool server with its source's token, so its tool calls resolve to the source's session
 - A fork of a session whose tool calls need approval (`beforeTool`) is not gated: its tool calls run without a decision
 - The `connectors` layer kind is made by `connectorKinds` and handed to the registry by its caller; the README's layer table and the login kinds section both say so

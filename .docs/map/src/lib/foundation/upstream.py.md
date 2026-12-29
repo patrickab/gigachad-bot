@@ -69,6 +69,8 @@ Facts:
 - [`src/lib/threads/review_translations.py`](../threads/review_translations.py.md)
 - [`src/lib/threads/scheduled_tasks.py`](../threads/scheduled_tasks.py.md)
 - [`src/lib/threads/spare_threads.py`](../threads/spare_threads.py.md)
+- [`src/lib/threads/thread_secrets.py`](../threads/thread_secrets.py.md)
+- [`src/lib/threads/thread_ui_parts.py`](../threads/thread_ui_parts.py.md)
 - [`src/lib/threads/thread_workspaces.py`](../threads/thread_workspaces.py.md)
 - [`src/lib/threads/workspace_follow_ups.py`](../threads/workspace_follow_ups.py.md)
 - [`src/lib/threads/workspace_reviews.py`](../threads/workspace_reviews.py.md)
@@ -79,16 +81,16 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`UpstreamRequestFailed`](#interface-UpstreamRequestFailed) | class | ×19 | ×33 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:31-36` |
 | [`UpstreamUnavailable`](#interface-UpstreamUnavailable) | class | ×19 | ×31 | The upstream service does not answer. | `src/lib/foundation/upstream.py:23-24` |
-| [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×16 | ×24 | The upstream service answered in an unknown shape. | `src/lib/foundation/upstream.py:27-28` |
-| [`ContractModel`](#interface-ContractModel) | class | ×7 | ×139 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
+| [`UpstreamContractError`](#interface-UpstreamContractError) | class | ×18 | ×26 | The upstream service answered in an unknown shape. | `src/lib/foundation/upstream.py:27-28` |
+| [`ContractModel`](#interface-ContractModel) | class | ×11 | ×140 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
+| [`validate_answer`](#interface-validate_answer) | function | ×5 | ×6 | *content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad fields when it does not fit. | `src/lib/foundation/upstream.py:99-109` |
 | [`tls_context`](#interface-tls_context) | function | ×4 | ×5 | The process's one TLS context. Building another reloads the CA bundle. | `src/lib/foundation/upstream.py:58-60` |
 | [`UpstreamClient`](#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:112-178` |
 | [`error_message`](#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/foundation/upstream.py:68-76` |
 | [`forwardable_headers`](#interface-forwardable_headers) | function | ×3 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:79-82` |
 | [`unreachable`](#interface-unreachable) | function | ×3 | ×5 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/foundation/upstream.py:86-91` |
-| [`validate_answer`](#interface-validate_answer) | function | ×3 | ×4 | *content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad fields when it does not fit. | `src/lib/foundation/upstream.py:99-109` |
+| [`AnswerModel`](#interface-AnswerModel) | class | ×2 | ×36 | An answer in camelCase that is written in snake_case: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:39-48` |
 | [`TIMEOUT_SECONDS`](#interface-TIMEOUT_SECONDS) | constant | ×2 | ×7 |  | `src/lib/foundation/upstream.py:18` |
-| [`AnswerModel`](#interface-AnswerModel) | class | ×1 | ×35 | An answer in camelCase that is written in snake_case: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:39-48` |
 | [`upstream_url`](#interface-upstream_url) | function | ×1 | ×1 | Base URL from environment variable *env*, else *default*, without a trailing slash. | `src/lib/foundation/upstream.py:63-65` |
 | [`HOP_BY_HOP_HEADERS`](#interface-HOP_BY_HOP_HEADERS) | constant | ×0 | ×0 |  | `src/lib/foundation/upstream.py:15-17` |
 | [`MAX_NAMED_FAULTS`](#interface-MAX_NAMED_FAULTS) | constant | ×0 | ×0 |  | `src/lib/foundation/upstream.py:19` |
@@ -116,7 +118,7 @@ The upstream service does not answer.
 
 <a id="interface-UpstreamContractError"></a>
 
-**`UpstreamContractError`** · `src/lib/foundation/upstream.py:27-28` · class · ×16 files · ×24 uses
+**`UpstreamContractError`** · `src/lib/foundation/upstream.py:27-28` · class · ×18 files · ×26 uses
 
 ```python
 class UpstreamContractError(Exception)
@@ -126,13 +128,23 @@ The upstream service answered in an unknown shape.
 
 <a id="interface-ContractModel"></a>
 
-**`ContractModel`** · `src/lib/foundation/upstream.py:51-54` · class · ×7 files · ×139 uses
+**`ContractModel`** · `src/lib/foundation/upstream.py:51-54` · class · ×11 files · ×140 uses
 
 ```python
 class ContractModel(BaseModel)
 ```
 
 A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields.
+
+<a id="interface-validate_answer"></a>
+
+**`validate_answer`** · `src/lib/foundation/upstream.py:99-109` · function · ×5 files · ×6 uses
+
+```python
+def validate_answer[Result](result: type[Result], content: bytes, *, label: str, path: str) -> Result
+```
+
+*content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad fields when it does not fit.
 
 <a id="interface-tls_context"></a>
 
@@ -184,15 +196,15 @@ def unreachable(service: str) -> Iterator[None]
 
 Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*.
 
-<a id="interface-validate_answer"></a>
+<a id="interface-AnswerModel"></a>
 
-**`validate_answer`** · `src/lib/foundation/upstream.py:99-109` · function · ×3 files · ×4 uses
+**`AnswerModel`** · `src/lib/foundation/upstream.py:39-48` · class · ×2 files · ×36 uses
 
 ```python
-def validate_answer[Result](result: type[Result], content: bytes, *, label: str, path: str) -> Result
+class AnswerModel(BaseModel)
 ```
 
-*content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad fields when it does not fit.
+An answer in camelCase that is written in snake_case: it reads both names and ignores unknown fields.
 
 <a id="interface-TIMEOUT_SECONDS"></a>
 
@@ -201,16 +213,6 @@ def validate_answer[Result](result: type[Result], content: bytes, *, label: str,
 ```python
 TIMEOUT_SECONDS
 ```
-
-<a id="interface-AnswerModel"></a>
-
-**`AnswerModel`** · `src/lib/foundation/upstream.py:39-48` · class · ×1 files · ×35 uses
-
-```python
-class AnswerModel(BaseModel)
-```
-
-An answer in camelCase that is written in snake_case: it reads both names and ignores unknown fields.
 
 <a id="interface-upstream_url"></a>
 

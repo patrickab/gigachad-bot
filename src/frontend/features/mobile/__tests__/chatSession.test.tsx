@@ -45,7 +45,6 @@ class FakeChatStream {
   }
 }
 
-const stored = new Map<string, string>()
 const chatStreams: FakeChatStream[] = []
 const chatRequests: Record<string, unknown>[] = []
 let isSaveFailing = false
@@ -306,17 +305,12 @@ describe("the phone's chat session", () => {
   })
 
   it("keeps a new chat's first message through a reload during the upload", async () => {
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => stored.get(key) ?? null,
-      setItem: (key: string, value: string) => { stored.set(key, value) },
-      removeItem: (key: string) => { stored.delete(key) },
-    })
     answerUpload = () => new Promise<Response>(() => {})
     const historyFile = await beginChat({ text: "Read this", files: [new File(["x"], "notes.txt", { type: "text/plain" })] }, "openai/gpt", null)
     const first = render(<PhoneChat historyFile={historyFile} />)
     await screen.findByPlaceholderText("Sending…")
-    expect(stored.get(`mobile-draft:chat:${historyFile}`)).toBe("Read this")
-    expect(stored.get(`mobile-draft-model:chat:${historyFile}`)).toBe("openai/gpt")
+    expect(localStorage.getItem(`mobile-draft:chat:${historyFile}`)).toBe("Read this")
+    expect(localStorage.getItem(`mobile-draft-model:chat:${historyFile}`)).toBe("openai/gpt")
     first.unmount()
   })
 
@@ -472,8 +466,8 @@ describe("the phone's chat session", () => {
   })
 
   it("keeps a reply streaming behind the other device's turns when the save before it answers", async () => {
-    let answerSave = () => {}
-    saveGate = new Promise((resolve) => { answerSave = resolve })
+    const save = Promise.withResolvers<void>()
+    saveGate = save.promise
     const firstStream = await openChatAndSend("And three plus three?")
     const continued = [...savedMessages, ...turn("Asked on the desktop", "Answered there.")]
     storeMessages(continued)
@@ -483,7 +477,7 @@ describe("the phone's chat session", () => {
     const secondStream = await sendMessage("And four plus four?")
     secondStream.emit("token", "Eig")
     await screen.findByText("Eig")
-    answerSave()
+    save.resolve()
     const firstSaved = [...continued, ...turn("And three plus three?", "Six.")]
     await expectShown([...firstSaved, ...turn("And four plus four?", "Eig")])
 
@@ -494,8 +488,8 @@ describe("the phone's chat session", () => {
   })
 
   it("keeps the other device's turns when a save already waits behind the one that brings them", async () => {
-    let answerSave = () => {}
-    saveGate = new Promise((resolve) => { answerSave = resolve })
+    const save = Promise.withResolvers<void>()
+    saveGate = save.promise
     const firstStream = await openChatAndSend("And three plus three?")
     const continued = [...savedMessages, ...turn("Asked on the desktop", "Answered there.")]
     storeMessages(continued)
@@ -507,7 +501,7 @@ describe("the phone's chat session", () => {
     // The reply's end queues its save in the same step that takes Stop away
     await waitFor(() => expect(screen.queryByRole("button", { name: "Stop" })).toBeNull())
     expect(historySaves).toHaveLength(1)
-    answerSave()
+    save.resolve()
 
     const allTurns = [...continued, ...turn("And three plus three?", "Six."), ...turn("And four plus four?", "Eight.")]
     await waitFor(() => expect(storedMessages).toEqual(allTurns))
@@ -516,27 +510,27 @@ describe("the phone's chat session", () => {
 
   it("answers on a turn whose save landed while the chat was read again", async () => {
     // A failed first save leaves its notice, which the answer to the next save takes away
-    let answerFailedSave = () => {}
-    saveGate = new Promise((resolve) => { answerFailedSave = resolve })
+    const failedSave = Promise.withResolvers<void>()
+    saveGate = failedSave.promise
     isSaveFailing = true
     finishReply(await openChatAndSend("And three plus three?"), "Six.")
     await waitFor(() => expect(historySaves).toHaveLength(1))
     finishReply(await sendMessage("And four plus four?"), "Eight.")
     await screen.findByText("Eight.")
-    let answerSave = () => {}
-    saveGate = new Promise((resolve) => { answerSave = resolve })
-    answerFailedSave()
+    const nextSave = Promise.withResolvers<void>()
+    saveGate = nextSave.promise
+    failedSave.resolve()
     await screen.findByText(/could not be saved/)
     await waitFor(() => expect(historySaves).toHaveLength(2))
     isSaveFailing = false
 
-    let answerRead = () => {}
-    nextReadGate = new Promise((resolve) => { answerRead = resolve })
+    const read = Promise.withResolvers<void>()
+    nextReadGate = read.promise
     const thirdStream = sendMessage("And five plus five?")
     await waitFor(() => expect(nextReadGate).toBeNull())
-    answerSave()
+    nextSave.resolve()
     await waitFor(() => expect(screen.queryByText(/could not be saved/)).toBeNull())
-    answerRead()
+    read.resolve()
 
     await endWithSave(await thirdStream)
     expect(chatRequests[2]).toMatchObject({
@@ -549,14 +543,14 @@ describe("the phone's chat session", () => {
     await waitFor(() => expect(result.current.chat).not.toBeNull())
     const sendSecond = () => result.current.send("Two", "openai/gpt")
 
-    let answerRead = () => {}
-    nextReadGate = new Promise((resolve) => { answerRead = resolve })
+    const read = Promise.withResolvers<void>()
+    nextReadGate = read.promise
     let first = Promise.resolve()
     act(() => { first = result.current.send("One", "openai/gpt") })
     await expect(sendSecond()).rejects.toThrow()
 
     await act(async () => {
-      answerRead()
+      read.resolve()
       await first
     })
     await waitFor(() => expect(chatStreams).toHaveLength(1))

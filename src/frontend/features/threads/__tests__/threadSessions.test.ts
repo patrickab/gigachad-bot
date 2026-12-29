@@ -1,31 +1,15 @@
+// The session lists: their order, forks, status marks and changes, and the config read that lets them go live.
 import { act, renderHook, waitFor } from "@testing-library/react"
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
+import { FakeSocket, stubFakeSocket } from "@/__tests__/fakeSocket"
+import { threadSummary } from "@/__tests__/threadFixtures"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import {
-  archiveSessionRow, backendConfigResource, deleteSessionRow, loadBackendConfigAtStart, markThreadRead, resetResources, sessionForest, sessionRows, threadOfSession, type SessionNode,
+  archiveSessionRow, backendConfigResource, deleteSessionRow, loadBackendConfigAtStart, markThreadRead, sessionForest, sessionRows, threadOfSession, type SessionNode,
 } from "@/lib/client"
 import { sessionGroupMark, useSessionRows, useThreadSessionStatus } from "../threadSessions"
 
-class SilentSocket {
-  static OPEN = 1
-  readyState = 0
-  onopen = null
-  onmessage = null
-  onclose = null
-  send() {}
-  close() {}
-  static opened = 0
-  constructor() {
-    SilentSocket.opened += 1
-  }
-}
-
-function thread(threadId: string, updatedAt: string, extra: Partial<ThreadSummary> = {}): ThreadSummary {
-  return {
-    threadId, title: threadId, cwd: "/work/repo", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: updatedAt, updatedAt, status: "idle", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null, ...extra,
-  }
-}
+const thread = (threadId: string, updatedAt: string, extra: Partial<ThreadSummary> = {}) => threadSummary(threadId, { updatedAt, ...extra })
 
 const backend = { threads: [] as ThreadSummary[], queries: [] as string[], isListHanging: false, hasHostAccess: true, isConfigFailing: false, configFailure: 502, isConfigHanging: false }
 
@@ -46,13 +30,11 @@ async function fakeFetch(input: RequestInfo | URL | Request, init?: RequestInit)
   throw new Error(`Unexpected request ${url.pathname}`)
 }
 
-beforeAll(() => {
-  vi.stubGlobal("WebSocket", SilentSocket)
-  vi.stubGlobal("fetch", vi.fn(fakeFetch))
-})
+beforeAll(() => { vi.stubGlobal("fetch", vi.fn(fakeFetch)) })
+
+beforeEach(() => stubFakeSocket())
 
 afterEach(() => {
-  resetResources()
   backend.threads = []
   backend.queries = []
   backend.isListHanging = false
@@ -60,7 +42,6 @@ afterEach(() => {
   backend.isConfigFailing = false
   backend.configFailure = 502
   backend.isConfigHanging = false
-  SilentSocket.opened = 0
 })
 
 const keysOf = (nodes: SessionNode[]): unknown[] => nodes.map((node) => (node.forks.length > 0 ? [node.row.key, keysOf(node.forks)] : node.row.key))
@@ -88,10 +69,10 @@ describe("live lists", () => {
     backend.isConfigFailing = true
     const { unmount } = renderHook(() => useSessionRows())
     await expect(act(() => backendConfigResource.load())).rejects.toThrow()
-    expect(SilentSocket.opened).toBe(0)
+    expect(FakeSocket.instances).toHaveLength(0)
     backend.isConfigFailing = false
     await act(() => backendConfigResource.load())
-    expect(SilentSocket.opened).toBe(sockets)
+    expect(FakeSocket.instances).toHaveLength(sockets)
     unmount()
     await act(() => new Promise((resolve) => setTimeout(resolve, 2_100))) // the socket's idle close
   })

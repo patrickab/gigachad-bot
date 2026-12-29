@@ -69,7 +69,7 @@ The chat a document is discussed with.
 **`BrainstormDocument`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:213-292` · function · ×1 files · ×1 uses
 
 ```tsx
-export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDismissRefusal, actions, belowHeader, discussion = null, isShown = true }: {
+export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDismissRefusal, actions, belowHeader, discussion, isShown }: {
   document: BrainstormDocumentModel
   tab: DocumentTab
   onSelectTab: (tab: DocumentTab) => void
@@ -77,10 +77,10 @@ export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDism
   onDismissRefusal: () => void
   actions: OverviewActions
   /** What is known of the record beside its texts. */
-  belowHeader?: ReactNode
-  discussion?: PlanDiscussion | null
+  belowHeader: ReactNode
+  discussion: PlanDiscussion | null
   /** Whether the panel is in sight: the cards at its passages hide with it. */
-  isShown?: boolean
+  isShown: boolean
 })
 ```
 

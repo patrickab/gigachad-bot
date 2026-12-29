@@ -45,7 +45,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`createMemoryStore`](#interface-createMemoryStore) | function | ×6 | ×5 | Creates the memory store with its parents and declares `directories` besides those already declared; repeatable. The… | `packages/memory-store/ts/store/write.ts:82-97` |
 | [`MemoryOpResult`](#interface-MemoryOpResult) | type | ×2 | ×1 |  | `packages/memory-store/ts/store/write.ts:38-40` |
-| [`applyMemoryOps`](#interface-applyMemoryOps) | function | ×2 | ×1 | One result per op of the unvalidated `ops`, in their order; a failed op does not stop the others. | `packages/memory-store/ts/store/write.ts:265-273` |
+| [`applyMemoryOps`](#interface-applyMemoryOps) | function | ×2 | ×1 | One result per op of the unvalidated `ops`, in their order; a failed op does not stop the others. | `packages/memory-store/ts/store/write.ts:261-269` |
 | [`CreatedMemoryStore`](#interface-CreatedMemoryStore) | interface | ×1 | ×0 |  | `packages/memory-store/ts/store/write.ts:29` |
 | [`MemoryOp`](#interface-MemoryOp) | type | ×1 | ×0 |  | `packages/memory-store/ts/store/write.ts:31-36` |
 
@@ -74,7 +74,7 @@ export type MemoryOpResult
 
 <a id="interface-applyMemoryOps"></a>
 
-**`applyMemoryOps`** · `packages/memory-store/ts/store/write.ts:265-273` · function · ×2 files · ×1 uses
+**`applyMemoryOps`** · `packages/memory-store/ts/store/write.ts:261-269` · function · ×2 files · ×1 uses
 
 ```ts
 export async function applyMemoryOps(

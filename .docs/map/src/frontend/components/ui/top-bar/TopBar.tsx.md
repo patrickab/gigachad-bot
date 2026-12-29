@@ -32,30 +32,29 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TopBarPill`](#interface-TopBarPill) | function | ×4 | ×41 | A solid pill around selectors and readouts, hidden when empty. | `src/frontend/components/ui/top-bar/TopBar.tsx:157-161` |
-| [`TopBar`](#interface-TopBar) | function | ×1 | ×1 | A toolbar floating over the workspace, whose content scrolls on underneath. Every control lies in a `TopBarPill` or a… | `src/frontend/components/ui/top-bar/TopBar.tsx:127-154` |
-| [`TopBarTransparent`](#interface-TopBarTransparent) | function | ×1 | ×11 | Holds icon buttons without a backing, hidden when empty. With `fitIgnore` an adaptive bar does not count its room, for… | `src/frontend/components/ui/top-bar/TopBar.tsx:164-166` |
+| [`TopBarPill`](#interface-TopBarPill) | function | ×4 | ×41 | A solid pill around selectors and readouts, hidden when empty. | `src/frontend/components/ui/top-bar/TopBar.tsx:153-157` |
+| [`TopBar`](#interface-TopBar) | function | ×1 | ×1 | A toolbar floating over the workspace, whose content scrolls on underneath. Every control lies in a `TopBarPill` or a… | `src/frontend/components/ui/top-bar/TopBar.tsx:124-150` |
+| [`TopBarTransparent`](#interface-TopBarTransparent) | function | ×1 | ×11 | Holds icon buttons without a backing, hidden when empty. With `fitIgnore` an adaptive bar does not count its room, for… | `src/frontend/components/ui/top-bar/TopBar.tsx:160-162` |
 
 <a id="interface-TopBarPill"></a>
 
-**`TopBarPill`** · `src/frontend/components/ui/top-bar/TopBar.tsx:157-161` · function · ×4 files · ×41 uses
+**`TopBarPill`** · `src/frontend/components/ui/top-bar/TopBar.tsx:153-157` · function · ×4 files · ×41 uses
 
 ```tsx
-export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; raised?: boolean })
+export function TopBarPill({ children, ref }: { children?: ReactNode; ref?: Ref<HTMLDivElement> })
 ```
 
 A solid pill around selectors and readouts, hidden when empty.
 
 <a id="interface-TopBar"></a>
 
-**`TopBar`** · `src/frontend/components/ui/top-bar/TopBar.tsx:127-154` · function · ×1 files · ×1 uses
+**`TopBar`** · `src/frontend/components/ui/top-bar/TopBar.tsx:124-150` · function · ×1 files · ×1 uses
 
 ```tsx
-export function TopBar({ left, center, right, raised = false, adaptive = false, isShown = true, onFit }: {
+export function TopBar({ left, center, right, adaptive = false, isShown = true, onFit }: {
   left?: ReactNode
   center?: ReactNode
   right?: ReactNode
-  raised?: boolean
   adaptive?: boolean
   /** Whether its tab is in front: that bar is the CSS anchor `--top-bar`. */
   isShown?: boolean
@@ -70,7 +69,7 @@ A toolbar floating over the workspace, whose content scrolls on underneath. Ever
 
 <a id="interface-TopBarTransparent"></a>
 
-**`TopBarTransparent`** · `src/frontend/components/ui/top-bar/TopBar.tsx:164-166` · function · ×1 files · ×11 uses
+**`TopBarTransparent`** · `src/frontend/components/ui/top-bar/TopBar.tsx:160-162` · function · ×1 files · ×11 uses
 
 ```tsx
 export function TopBarTransparent({ children, ref, fitIgnore = false }: { children?: ReactNode; ref?: Ref<HTMLDivElement>; fitIgnore?: boolean })

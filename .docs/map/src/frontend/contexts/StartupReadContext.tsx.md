@@ -9,8 +9,8 @@ Consumes:
 - The API client's connection pool, which can be abandoned for a fresh one
 
 Provides:
-- A bounded read with loading state, error and retry
-- One banner naming every failed startup read, with a retry for all of them
+- A bounded read that hands its value to the caller and answers why it failed, or null
+- One banner naming every failed startup read, with a retry for all of them: the way to retry a read
 
 Invariants:
 - The `load` function must be stable: a new identity restarts the read
@@ -42,7 +42,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`StartupReadProvider`](#interface-StartupReadProvider) | function | ×1 | ×2 |  | `src/frontend/contexts/StartupReadContext.tsx:16-45` |
-| [`useStartupRead`](#interface-useStartupRead) | function | ×1 | ×2 | Runs a startup read, once more by itself after a first failure. A new `load` starts it again, so keep it stable. | `src/frontend/contexts/StartupReadContext.tsx:48-119` |
+| [`useStartupRead`](#interface-useStartupRead) | function | ×1 | ×2 | Runs a startup read, once more by itself after a first failure, and answers why it failed. A new `load` starts it… | `src/frontend/contexts/StartupReadContext.tsx:51-116` |
 
 <a id="interface-StartupReadProvider"></a>
 
@@ -54,10 +54,11 @@ export function StartupReadProvider({ children }: { children: ReactNode })
 
 <a id="interface-useStartupRead"></a>
 
-**`useStartupRead`** · `src/frontend/contexts/StartupReadContext.tsx:48-119` · function · ×1 files · ×2 uses
+**`useStartupRead`** · `src/frontend/contexts/StartupReadContext.tsx:51-116` · function · ×1 files · ×2 uses
 
 ```tsx
-export function useStartupRead<T>(label: string, load: (signal: AbortSignal) => Promise<T>, apply: (value: T) => void, enabled = true)
+export function useStartupRead<T>(label: string, load: (signal: AbortSignal) => Promise<T>, apply: (value: T) => void, enabled = true): string | null
 ```
 
-Runs a startup read, once more by itself after a first failure. A new `load` starts it again, so keep it stable.
+Runs a startup read, once more by itself after a first failure, and answers why it failed.
+A new `load` starts it again, so keep it stable.

@@ -4,12 +4,6 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { StartupReadProvider, useStartupRead } from "../StartupReadContext"
 
-function deferred<T>() {
-  let resolve!: (value: T) => void
-  const promise = new Promise<T>((done) => { resolve = done })
-  return { promise, resolve }
-}
-
 function Resource({ label, load }: { label: string; load: (signal: AbortSignal) => Promise<string> }) {
   const [value, setValue] = useState("No data")
   const error = useStartupRead(label, load, setValue)
@@ -76,11 +70,11 @@ describe("startup read recovery", () => {
 
   it("times out a stalled read and rejects its late response after recovery", async () => {
     vi.useFakeTimers()
-    const late = deferred<string>()
+    const late = Promise.withResolvers<string>()
     let signal!: AbortSignal
     const load = vi.fn<(signal: AbortSignal) => Promise<string>>()
       .mockImplementationOnce((nextSignal) => { signal = nextSignal; return late.promise })
-      .mockImplementationOnce(() => deferred<string>().promise)
+      .mockImplementationOnce(() => Promise.withResolvers<string>().promise)
       .mockResolvedValueOnce("Recovered")
     render(<StartupReadProvider><Resource label="Models" load={load} /></StartupReadProvider>)
     await passTime(15_000 + QUIET_RETRY_MS + 15_000)
@@ -95,7 +89,7 @@ describe("startup read recovery", () => {
   })
 
   it("ignores obsolete navigation responses and removes unmounted failures", async () => {
-    const stale = deferred<string>()
+    const stale = Promise.withResolvers<string>()
     let oldSignal!: AbortSignal
     const oldLoad = (signal: AbortSignal) => { oldSignal = signal; return stale.promise }
     const newLoad = async () => "Current project"
@@ -116,7 +110,7 @@ describe("startup read recovery", () => {
   })
 
   it("aborts the discarded StrictMode request without surfacing a false error", async () => {
-    const first = deferred<string>()
+    const first = Promise.withResolvers<string>()
     const signals: AbortSignal[] = []
     const load = vi.fn((signal: AbortSignal) => {
       signals.push(signal)

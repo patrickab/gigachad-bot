@@ -34,28 +34,23 @@ Facts:
 - [`src/frontend/app/_components/App.tsx`](../app/_components/App.tsx.md)
 - [`src/frontend/features/chat/ChatPicker.tsx`](../features/chat/ChatPicker.tsx.md)
 - [`src/frontend/features/conversation/useAttachmentLabel.ts`](../features/conversation/useAttachmentLabel.ts.md)
-- [`src/frontend/features/editor/TextDocumentEditor.tsx`](../features/editor/TextDocumentEditor.tsx.md)
-- [`src/frontend/features/editor/canvas/CanvasDocumentEditor.tsx`](../features/editor/canvas/CanvasDocumentEditor.tsx.md)
 - [`src/frontend/features/editor/canvas/CanvasEditor.tsx`](../features/editor/canvas/CanvasEditor.tsx.md)
-- [`src/frontend/features/editor/canvas/FileCanvasEditor.tsx`](../features/editor/canvas/FileCanvasEditor.tsx.md)
 - [`src/frontend/features/editor/snapViews.tsx`](../features/editor/snapViews.tsx.md)
 - [`src/frontend/features/navigation/SidebarBody.tsx`](../features/navigation/SidebarBody.tsx.md)
-- [`src/frontend/features/navigation/TabManager.tsx`](../features/navigation/TabManager.tsx.md)
 - [`src/frontend/features/navigation/TabPicker.tsx`](../features/navigation/TabPicker.tsx.md)
 - [`src/frontend/features/navigation/useProjectActions.ts`](../features/navigation/useProjectActions.ts.md)
-- [`src/frontend/features/workbench/MarkdownWorkbench.tsx`](../features/workbench/MarkdownWorkbench.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDisplayName`](#interface-useDisplayName) | function | ×9 | ×9 | Looks up the name a project gives one of its files; finds none outside a `ProjectProvider`. | `src/frontend/contexts/ProjectContext.tsx:32-35` |
-| [`useProject`](#interface-useProject) | function | ×4 | ×4 |  | `src/frontend/contexts/ProjectContext.tsx:25-27` |
-| [`ProjectProvider`](#interface-ProjectProvider) | function | ×1 | ×2 |  | `src/frontend/contexts/ProjectContext.tsx:37-71` |
+| [`useDisplayName`](#interface-useDisplayName) | function | ×4 | ×4 | Looks up the name a project gives one of its files; finds none outside a `ProjectProvider`. | `src/frontend/contexts/ProjectContext.tsx:56-59` |
+| [`useProject`](#interface-useProject) | function | ×4 | ×4 |  | `src/frontend/contexts/ProjectContext.tsx:24-26` |
+| [`ProjectProvider`](#interface-ProjectProvider) | function | ×1 | ×2 |  | `src/frontend/contexts/ProjectContext.tsx:61-73` |
 
 <a id="interface-useDisplayName"></a>
 
-**`useDisplayName`** · `src/frontend/contexts/ProjectContext.tsx:32-35` · function · ×9 files · ×9 uses
+**`useDisplayName`** · `src/frontend/contexts/ProjectContext.tsx:56-59` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useDisplayName(): (slug: string | null | undefined, path: string) => string | undefined
@@ -65,7 +60,7 @@ Looks up the name a project gives one of its files; finds none outside a `Projec
 
 <a id="interface-useProject"></a>
 
-**`useProject`** · `src/frontend/contexts/ProjectContext.tsx:25-27` · function · ×4 files · ×4 uses
+**`useProject`** · `src/frontend/contexts/ProjectContext.tsx:24-26` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useProject(): ProjectContextState
@@ -73,7 +68,7 @@ export function useProject(): ProjectContextState
 
 <a id="interface-ProjectProvider"></a>
 
-**`ProjectProvider`** · `src/frontend/contexts/ProjectContext.tsx:37-71` · function · ×1 files · ×2 uses
+**`ProjectProvider`** · `src/frontend/contexts/ProjectContext.tsx:61-73` · function · ×1 files · ×2 uses
 
 ```tsx
 export function ProjectProvider({ children }: { children: ReactNode })

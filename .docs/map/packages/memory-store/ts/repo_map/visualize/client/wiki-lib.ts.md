@@ -32,6 +32,8 @@ Facts:
 ## Imports
 
 - [`packages/memory-store/ts/repo_map/index.ts`](../../index.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/render.ts`](../../notes/render.ts.md)
+- [`packages/memory-store/ts/repo_map/paths.ts`](../../paths.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/client-lib.ts`](../client-lib.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/types.ts`](../types.ts.md)
 
@@ -43,16 +45,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EMPTY_PAGE_HTML`](#interface-EMPTY_PAGE_HTML) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:20` |
-| [`PageContext`](#interface-PageContext) | interface | ×1 | ×1 | Exactly the paths `nodeById` knows become links. | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:13-16` |
-| [`pageHtml`](#interface-pageHtml) | function | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:26-28` |
-| [`pendingPageHtml`](#interface-pendingPageHtml) | function | ×1 | ×3 | The stand-in: what the graph node tells, and that the page loads or why it failed. | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:31-41` |
-| [`MarkdownRenderer`](#interface-MarkdownRenderer) | type | ×0 | ×0 | Markdown to HTML that is safe to insert: the page passes marked followed by DOMPurify.sanitize. | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:10` |
-| [`PagePending`](#interface-PagePending) | type | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:18` |
+| [`EMPTY_PAGE_HTML`](#interface-EMPTY_PAGE_HTML) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:22` |
+| [`PageContext`](#interface-PageContext) | interface | ×1 | ×1 | Exactly the paths `nodeById` knows become links. | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:15-18` |
+| [`pageHtml`](#interface-pageHtml) | function | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:24-26` |
+| [`pendingPageHtml`](#interface-pendingPageHtml) | function | ×1 | ×3 | The stand-in: what the graph node tells, and that the page loads or why it failed. | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:29-39` |
+| [`MarkdownRenderer`](#interface-MarkdownRenderer) | type | ×0 | ×0 | Markdown to HTML that is safe to insert: the page passes marked followed by DOMPurify.sanitize. | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:12` |
+| [`PagePending`](#interface-PagePending) | type | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:20` |
 
 <a id="interface-EMPTY_PAGE_HTML"></a>
 
-**`EMPTY_PAGE_HTML`** · `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:20` · constant · ×1 files · ×1 uses
+**`EMPTY_PAGE_HTML`** · `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:22` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EMPTY_PAGE_HTML
@@ -60,7 +62,7 @@ export const EMPTY_PAGE_HTML
 
 <a id="interface-PageContext"></a>
 
-**`PageContext`** · `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:13-16` · interface · ×1 files · ×1 uses
+**`PageContext`** · `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:15-18` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PageContext
@@ -70,7 +72,7 @@ Exactly the paths `nodeById` knows become links.
 
 <a id="interface-pageHtml"></a>
 
-**`pageHtml`** · `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:26-28` · function · ×1 files · ×2 uses
+**`pageHtml`** · `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:24-26` · function · ×1 files · ×2 uses
 
 ```ts
 export function pageHtml(page: NodePage, context: PageContext): string
@@ -78,7 +80,7 @@ export function pageHtml(page: NodePage, context: PageContext): string
 
 <a id="interface-pendingPageHtml"></a>
 
-**`pendingPageHtml`** · `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:31-41` · function · ×1 files · ×3 uses
+**`pendingPageHtml`** · `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:29-39` · function · ×1 files · ×3 uses
 
 ```ts
 export function pendingPageHtml(node: MapNode, pending: PagePending, context: PageContext): string
@@ -88,7 +90,7 @@ The stand-in: what the graph node tells, and that the page loads or why it faile
 
 <a id="interface-MarkdownRenderer"></a>
 
-**`MarkdownRenderer`** · `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:10` · type · ×0 files · ×0 uses
+**`MarkdownRenderer`** · `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:12` · type · ×0 files · ×0 uses
 
 ```ts
 export type MarkdownRenderer
@@ -98,7 +100,7 @@ Markdown to HTML that is safe to insert: the page passes marked followed by DOMP
 
 <a id="interface-PagePending"></a>
 
-**`PagePending`** · `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:18` · type · ×0 files · ×0 uses
+**`PagePending`** · `packages/memory-store/ts/repo_map/visualize/client/wiki-lib.ts:20` · type · ×0 files · ×0 uses
 
 ```ts
 export type PagePending

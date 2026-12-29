@@ -208,7 +208,7 @@ List the files now, so that the first search need not wait for it.
 **`render_theme_css`** · `src/lib/host_files/os_theme.py:12-24` · function · ×1 files · ×1 uses
 
 ```python
-def render_theme_css(path: Path = PALETTE_FILE) -> str | None
+def render_theme_css() -> str | None
 ```
 
 CSS that overrides the app's own color variables, None when there is no usable palette file.

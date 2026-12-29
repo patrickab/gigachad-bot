@@ -31,6 +31,7 @@ Facts:
 - [`src/c4/ops/plan-files.ts`](plan-files.ts.md)
 - [`src/c4/ops/plan-move.ts`](plan-move.ts.md)
 - [`src/c4/ops/plan-views.ts`](plan-views.ts.md)
+- [`src/c4/wire.ts`](../wire.ts.md)
 
 ## Imported by
 
@@ -41,12 +42,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isOperationName`](#interface-isOperationName) | constant | ×1 | ×1 |  | `src/c4/ops/plan.ts:39` |
-| [`plan`](#interface-plan) | function | ×1 | ×1 |  | `src/c4/ops/plan.ts:41-44` |
+| [`isOperationName`](#interface-isOperationName) | constant | ×1 | ×1 |  | `src/c4/ops/plan.ts:40` |
+| [`plan`](#interface-plan) | function | ×1 | ×1 |  | `src/c4/ops/plan.ts:42-45` |
 
 <a id="interface-isOperationName"></a>
 
-**`isOperationName`** · `src/c4/ops/plan.ts:39` · constant · ×1 files · ×1 uses
+**`isOperationName`** · `src/c4/ops/plan.ts:40` · constant · ×1 files · ×1 uses
 
 ```ts
 export const isOperationName
@@ -54,7 +55,7 @@ export const isOperationName
 
 <a id="interface-plan"></a>
 
-**`plan`** · `src/c4/ops/plan.ts:41-44` · function · ×1 files · ×1 uses
+**`plan`** · `src/c4/ops/plan.ts:42-45` · function · ×1 files · ×1 uses
 
 ```ts
 export async function plan(c: PlanContext, op: Operation): Promise<Plan>

@@ -57,12 +57,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProviderUsage`](#interface-ProviderUsage) | function | ×1 | ×1 | Shows what `ProviderUsagePoll` loads. | `src/frontend/features/navigation/ProviderUsage.tsx:128-179` |
+| [`ProviderUsage`](#interface-ProviderUsage) | function | ×1 | ×1 | Shows what `ProviderUsagePoll` loads. | `src/frontend/features/navigation/ProviderUsage.tsx:128-178` |
 | [`ProviderUsagePoll`](#interface-ProviderUsagePoll) | function | ×1 | ×1 | Keeps the usage current while the sidebar is open. Mount it once. | `src/frontend/features/navigation/ProviderUsage.tsx:120-125` |
 
 <a id="interface-ProviderUsage"></a>
 
-**`ProviderUsage`** · `src/frontend/features/navigation/ProviderUsage.tsx:128-179` · function · ×1 files · ×1 uses
+**`ProviderUsage`** · `src/frontend/features/navigation/ProviderUsage.tsx:128-178` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsage()

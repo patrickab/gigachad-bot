@@ -26,7 +26,6 @@ Facts:
 
 - [`packages/agent-factory/scripts/measure-looks.ts`](../../../../agent-factory/scripts/measure-looks.ts.md)
 - [`packages/harness-bridge/src/pi/client.ts`](../client.ts.md)
-- [`packages/harness-bridge/src/pi/engine.ts`](../engine.ts.md)
 - [`packages/harness-bridge/src/pi/piProcess.ts`](../piProcess.ts.md)
 - [`packages/harness-bridge/src/pi/runHooks.ts`](../runHooks.ts.md)
 - [`packages/harness-bridge/src/pi/service/eventLog.ts`](../service/eventLog.ts.md)
@@ -38,8 +37,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ServiceMethod`](#interface-ServiceMethod) | type | ×5 | ×13 | The name of a service method; its type carries the method's input and output, which no value holds. | `packages/harness-bridge/src/pi/wire/protocol.ts:19` |
 | [`LineSplitter`](#interface-LineSplitter) | class | ×4 | ×4 | Splits a stream of text chunks into its lines, holding a partial last one until its end arrives. | `packages/harness-bridge/src/pi/wire/protocol.ts:114-124` |
+| [`ServiceMethod`](#interface-ServiceMethod) | type | ×4 | ×9 | The name of a service method; its type carries the method's input and output, which no value holds. | `packages/harness-bridge/src/pi/wire/protocol.ts:19` |
 | [`CORE_METHODS`](#interface-CORE_METHODS) | constant | ×3 | ×7 | Never change their shape: clients of any version replace an older service through them. | `packages/harness-bridge/src/pi/wire/protocol.ts:30-36` |
 | [`ClientFrame`](#interface-ClientFrame) | type | ×3 | ×5 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:59-62` |
 | [`decodeFrameOrNull`](#interface-decodeFrameOrNull) | function | ×3 | ×3 | The frame a line holds, or `null` for a line that is no JSON. | `packages/harness-bridge/src/pi/wire/protocol.ts:76-83` |
@@ -50,18 +49,8 @@ Facts:
 | [`ServiceInfo`](#interface-ServiceInfo) | type | ×2 | ×4 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:38-48` |
 | [`decodeEngineError`](#interface-decodeEngineError) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:107-111` |
 | [`encodeEngineError`](#interface-encodeEngineError) | function | ×1 | ×2 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:102-105` |
-| [`serviceMethod`](#interface-serviceMethod) | function | ×1 | ×60 | Declares the method `name`; one without an input takes `null`, one without an output answers `void`. | `packages/harness-bridge/src/pi/wire/protocol.ts:22-24` |
+| [`serviceMethod`](#interface-serviceMethod) | function | ×1 | ×49 | Declares the method `name`; one without an input takes `null`, one without an output answers `void`. | `packages/harness-bridge/src/pi/wire/protocol.ts:22-24` |
 | [`EncodedEngineError`](#interface-EncodedEngineError) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/wire/protocol.ts:50-57` |
-
-<a id="interface-ServiceMethod"></a>
-
-**`ServiceMethod`** · `packages/harness-bridge/src/pi/wire/protocol.ts:19` · type · ×5 files · ×13 uses
-
-```ts
-export type ServiceMethod<Input, Output>
-```
-
-The name of a service method; its type carries the method's input and output, which no value holds.
 
 <a id="interface-LineSplitter"></a>
 
@@ -72,6 +61,16 @@ export class LineSplitter
 ```
 
 Splits a stream of text chunks into its lines, holding a partial last one until its end arrives.
+
+<a id="interface-ServiceMethod"></a>
+
+**`ServiceMethod`** · `packages/harness-bridge/src/pi/wire/protocol.ts:19` · type · ×4 files · ×9 uses
+
+```ts
+export type ServiceMethod<Input, Output>
+```
+
+The name of a service method; its type carries the method's input and output, which no value holds.
 
 <a id="interface-CORE_METHODS"></a>
 
@@ -163,7 +162,7 @@ export function encodeEngineError(error: EngineError): EncodedEngineError
 
 <a id="interface-serviceMethod"></a>
 
-**`serviceMethod`** · `packages/harness-bridge/src/pi/wire/protocol.ts:22-24` · function · ×1 files · ×60 uses
+**`serviceMethod`** · `packages/harness-bridge/src/pi/wire/protocol.ts:22-24` · function · ×1 files · ×49 uses
 
 ```ts
 export function serviceMethod<Input, Output>(name: string): ServiceMethod<Input, Output>

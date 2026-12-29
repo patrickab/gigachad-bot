@@ -41,7 +41,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PdfWord`](#interface-PdfWord) | type | ×3 | ×3 | The word at a double-clicked spot: `text` (empty when none), the clicked character's `offset` in it in code points, and… | `src/frontend/components/content/pdf/pdfText.ts:12` |
-| [`clickedWord`](#interface-clickedWord) | function | ×1 | ×1 | The `selected` word, or else the word of `pdfPage` nearest the spot `x`, `y` (PDF points from its top-left corner).… | `src/frontend/components/content/pdf/pdfText.ts:112-141` |
+| [`clickedWord`](#interface-clickedWord) | function | ×1 | ×1 | The `selected` word, or else the word of `pdfPage` nearest the spot `x`, `y` (PDF points from its top-left corner).… | `src/frontend/components/content/pdf/pdfText.ts:111-140` |
 | [`doubleClickedWord`](#interface-doubleClickedWord) | function | ×1 | ×1 | The word a double-click at `clientX` selected in `slot`, empty when the selection is no word or lies elsewhere. | `src/frontend/components/content/pdf/pdfText.ts:48-56` |
 | [`revealedY`](#interface-revealedY) | function | ×1 | ×1 | PDF points from the top of `pdfPage` to the middle of its first text item that holds one of `words`, tried in order.… | `src/frontend/components/content/pdf/pdfText.ts:36-45` |
 | [`SelectedWord`](#interface-SelectedWord) | type | ×0 | ×0 | The word a double-click selected. `offset` is the clicked character's, null when the browser measured none. | `src/frontend/components/content/pdf/pdfText.ts:17` |
@@ -58,7 +58,7 @@ The word at a double-clicked spot: `text` (empty when none), the clicked charact
 
 <a id="interface-clickedWord"></a>
 
-**`clickedWord`** · `src/frontend/components/content/pdf/pdfText.ts:112-141` · function · ×1 files · ×1 uses
+**`clickedWord`** · `src/frontend/components/content/pdf/pdfText.ts:111-140` · function · ×1 files · ×1 uses
 
 ```ts
 export async function clickedWord(pdfPage: PdfPage, x: number, y: number, selected: SelectedWord): Promise<PdfWord>

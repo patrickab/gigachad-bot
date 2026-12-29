@@ -53,11 +53,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelSettingsPanel`](#interface-ModelSettingsPanel) | function | ×0 | ×0 |  | `src/frontend/features/settings/ModelSettingsPanel.tsx:23-38` |
+| [`ModelSettingsPanel`](#interface-ModelSettingsPanel) | function | ×0 | ×0 |  | `src/frontend/features/settings/ModelSettingsPanel.tsx:26-41` |
 
 <a id="interface-ModelSettingsPanel"></a>
 
-**`ModelSettingsPanel`** · `src/frontend/features/settings/ModelSettingsPanel.tsx:23-38` · function · ×0 files · ×0 uses
+**`ModelSettingsPanel`** · `src/frontend/features/settings/ModelSettingsPanel.tsx:26-41` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ModelSettingsPanel({ settings, models, choices }: { settings: ModelSettings; models: ModelsResponse; choices: string[] })

@@ -20,7 +20,7 @@ Moves the one unsaved canvas older builds kept in `localStorage` into a stored c
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`storeOldScratch`](#interface-storeOldScratch) | function | ×1 | ×1 | Stores it as `Scratch &lt;date>`. It leaves `localStorage` only once the server stored it; text that is no canvas stays. | `src/frontend/features/editor/canvas/oldScratch.ts:14-23` |
+| [`storeOldScratch`](#interface-storeOldScratch) | function | ×1 | ×1 | Stores it as `Scratch &lt;date>`. It leaves `localStorage` only once the server stored it; text `parseCanvasDoc` refuses… | `src/frontend/features/editor/canvas/oldScratch.ts:14-23` |
 
 <a id="interface-storeOldScratch"></a>
 
@@ -30,4 +30,4 @@ Moves the one unsaved canvas older builds kept in `localStorage` into a stored c
 export async function storeOldScratch(): Promise<void>
 ```
 
-Stores it as `Scratch <date>`. It leaves `localStorage` only once the server stored it; text that is no canvas stays.
+Stores it as `Scratch <date>`. It leaves `localStorage` only once the server stored it; text `parseCanvasDoc` refuses stays.

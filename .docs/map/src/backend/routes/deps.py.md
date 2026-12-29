@@ -111,7 +111,6 @@ Facts:
 | [`Secrets`](#interface-Secrets) | constant | ×3 | ×8 |  | `src/backend/routes/deps.py:78` |
 | [`get_model_provider_store`](#interface-get_model_provider_store) | function | ×3 | ×3 |  | `src/backend/routes/deps.py:164-165` |
 | [`get_pool`](#interface-get_pool) | function | ×3 | ×5 |  | `src/backend/routes/deps.py:58-59` |
-| [`get_thread_imports`](#interface-get_thread_imports) | function | ×3 | ×3 |  | `src/backend/routes/deps.py:70-71` |
 | [`resolve_allowed`](#interface-resolve_allowed) | function | ×3 | ×11 | The file at *path*, 403 outside the allowed roots and 404 when none lies there. | `src/backend/routes/deps.py:218-221` |
 | [`ExtractionPublisher`](#interface-ExtractionPublisher) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:47` |
 | [`FOREIGN_THREAD`](#interface-FOREIGN_THREAD) | constant | ×2 | ×2 |  | `src/backend/routes/deps.py:53-55` |
@@ -123,6 +122,7 @@ Facts:
 | [`get_extraction_publisher`](#interface-get_extraction_publisher) | function | ×2 | ×2 | Lists a finished extraction `(slug, pdf path, markdown)` in a project's files. | `src/backend/routes/deps.py:202-208` |
 | [`get_references`](#interface-get_references) | function | ×2 | ×3 |  | `src/backend/routes/deps.py:176-180` |
 | [`get_relocate`](#interface-get_relocate) | function | ×2 | ×4 |  | `src/backend/routes/deps.py:198-199` |
+| [`get_thread_imports`](#interface-get_thread_imports) | function | ×2 | ×2 |  | `src/backend/routes/deps.py:70-71` |
 | [`owned_thread`](#interface-owned_thread) | function | ×2 | ×2 | The path's thread id; in a preview, anything but a GET answers 409 for a thread the preview did not create. | `src/backend/routes/deps.py:119-127` |
 | [`saved_plot`](#interface-saved_plot) | function | ×2 | ×2 | Name and figure of the saved plot *key*, a stored document's key or a file's absolute path. | `src/backend/routes/deps.py:224-242` |
 | [`get_canvas_store`](#interface-get_canvas_store) | function | ×1 | ×2 |  | `src/backend/routes/deps.py:146-147` |
@@ -229,14 +229,6 @@ def get_model_provider_store(docs: DataStore = Depends(get_document_store)) -> M
 def get_pool() -> ConnectionPool
 ```
 
-<a id="interface-get_thread_imports"></a>
-
-**`get_thread_imports`** · `src/backend/routes/deps.py:70-71` · function · ×3 files · ×3 uses
-
-```python
-def get_thread_imports() -> ThreadImports
-```
-
 <a id="interface-resolve_allowed"></a>
 
 **`resolve_allowed`** · `src/backend/routes/deps.py:218-221` · function · ×3 files · ×11 uses
@@ -337,6 +329,14 @@ def get_references(
 
 ```python
 def get_relocate(scope: UserScope = Depends(get_user_scope)) -> Relocate
+```
+
+<a id="interface-get_thread_imports"></a>
+
+**`get_thread_imports`** · `src/backend/routes/deps.py:70-71` · function · ×2 files · ×2 uses
+
+```python
+def get_thread_imports() -> ThreadImports
 ```
 
 <a id="interface-owned_thread"></a>

@@ -1,17 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render } from "@testing-library/react"
+import { fireEvent, render } from "@testing-library/react"
 import { ResizeEdges, useColumnWidth } from "../columnResize"
 
 const STORAGE_KEY = "chat-column-width"
 
-const stored = new Map<string, string>()
-
 beforeEach(() => {
-  vi.stubGlobal("localStorage", {
-    getItem: (key: string) => stored.get(key) ?? null,
-    setItem: (key: string, value: string) => { stored.set(key, value) },
-    removeItem: (key: string) => { stored.delete(key) },
-  })
   // jsdom has no pointer capture
   HTMLElement.prototype.setPointerCapture = () => {}
 })
@@ -20,11 +13,8 @@ beforeEach(() => {
 const pointer = (type: string, clientX: number, button = 0) => new MouseEvent(type, { bubbles: true, clientX, button })
 
 afterEach(() => {
-  cleanup()
   vi.restoreAllMocks()
-  vi.unstubAllGlobals()
   Reflect.deleteProperty(HTMLElement.prototype, "setPointerCapture")
-  stored.clear()
 })
 
 function ChatColumn() {
@@ -53,7 +43,7 @@ describe("useColumnWidth", () => {
     ["500", "960px"],
     ["1200", "1200px"],
   ])("given stored %s, the column is %s wide", (value, expected) => {
-    if (value !== null) stored.set(STORAGE_KEY, value)
+    if (value !== null) localStorage.setItem(STORAGE_KEY, value)
     render(<ChatColumn />)
     expect(column().style.maxWidth).toBe(expected)
   })
@@ -68,7 +58,7 @@ describe("useColumnWidth", () => {
     render(<ChatColumn />)
     fireEvent(strip(side), pointer("pointerdown", 500))
     fireEvent(strip(side), pointer("pointermove", clientX))
-    expect(stored.get(STORAGE_KEY)).toBe(expected)
+    expect(localStorage.getItem(STORAGE_KEY)).toBe(expected)
     expect(column().style.maxWidth).toBe(`${expected}px`)
   })
 
@@ -80,7 +70,7 @@ describe("useColumnWidth", () => {
     fireEvent(handle, pointer("pointermove", 550))
     fireEvent(handle, pointer(endEvent, 550))
     fireEvent(handle, pointer("pointermove", 600))
-    expect(stored.get(STORAGE_KEY)).toBe("1100")
+    expect(localStorage.getItem(STORAGE_KEY)).toBe("1100")
   })
 
   it("starts no drag on a right click", () => {
@@ -88,7 +78,7 @@ describe("useColumnWidth", () => {
     render(<ChatColumn />)
     fireEvent(strip("right"), pointer("pointerdown", 500, 2))
     fireEvent(strip("right"), pointer("pointermove", 550))
-    expect(stored.has(STORAGE_KEY)).toBe(false)
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 
   it("ends a running drag on unmount", () => {
@@ -98,6 +88,6 @@ describe("useColumnWidth", () => {
     fireEvent(handle, pointer("pointerdown", 500))
     unmount()
     fireEvent(handle, pointer("pointermove", 550))
-    expect(stored.has(STORAGE_KEY)).toBe(false)
+    expect(localStorage.getItem(STORAGE_KEY)).toBeNull()
   })
 })

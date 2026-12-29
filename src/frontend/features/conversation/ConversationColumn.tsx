@@ -124,8 +124,7 @@ export function scrollToTurn(root: HTMLElement, key: string): boolean {
 const isAtEnd = (element: HTMLElement) => element.scrollHeight - element.scrollTop - element.clientHeight < PINNED_SLACK_PX
 
 function glideTo(element: HTMLElement, top: number) {
-  if (typeof element.scrollTo === "function") element.scrollTo({ top, behavior: "smooth" })
-  else element.scrollTop = top
+  element.scrollTo({ top, behavior: "smooth" })
 }
 
 /** Glides to a turn's start, instantly under reduced motion, and returns the cancel. */
@@ -280,7 +279,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   useEffect(() => {
     const element = scrollRef.current
     const column = columnRef.current
-    if (!element || !column || typeof ResizeObserver === "undefined") return
+    if (!element || !column) return
     // Not gated on `pinnedRef`: scroll anchoring shifts the view when content above grows, which is no reader scroll
     const keepAtEnd = new ResizeObserver(() => {
       if (!settlingRef.current) return
@@ -419,7 +418,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     if (!unfoldedRef.current) setInstantKey(null)
     if (!root) return
     if (index >= 0) scrollToTurn(root, turns[index].key)
-    else if (former && isAtFormer) turnElement(root, former.key)?.scrollIntoView?.({ block: "nearest", behavior: "instant" })
+    else if (former && isAtFormer) turnElement(root, former.key)?.scrollIntoView({ block: "nearest", behavior: "instant" })
   })
   const release = useEffectEvent(() => {
     const root = scrollRef.current

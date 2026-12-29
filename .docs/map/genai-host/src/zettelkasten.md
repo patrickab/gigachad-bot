@@ -39,12 +39,12 @@ A zettelkasten is a box of linked notes; here they are Markdown files in folders
 | --- | --- | --- | --- | --- | --- |
 | [`zettelkastenDir`](zettelkasten/noteFile.ts.md#interface-zettelkastenDir) | constant | ×2 | ×2 | "ZK" is short for zettelkasten, German for a box of linked notes. | `genai-host/src/zettelkasten/noteFile.ts:12` |
 | [`canBeFolder`](zettelkasten/store.ts.md#interface-canBeFolder) | function | ×1 | ×1 | Whether `name` is a folder or can become one. | `genai-host/src/zettelkasten/store.ts:49-52` |
-| [`handleZettelkasten`](zettelkasten/routes.ts.md#interface-handleZettelkasten) | function | ×1 | ×1 | The answer to a `/zettelkasten/*` request, `undefined` for any other path. | `genai-host/src/zettelkasten/routes.ts:47-57` |
+| [`handleZettelkasten`](zettelkasten/routes.ts.md#interface-handleZettelkasten) | function | ×1 | ×1 | The answer to a `/zettelkasten/*` request, `undefined` for any other path. | `genai-host/src/zettelkasten/routes.ts:48-58` |
 | [`listNotes`](zettelkasten/store.ts.md#interface-listNotes) | function | ×1 | ×2 | The last changed first. | `genai-host/src/zettelkasten/store.ts:38-40` |
 | [`noteIn`](zettelkasten/writeRequest.ts.md#interface-noteIn) | function | ×1 | ×1 | The note in the model's answer, undefined when it does not start with a title or holds nothing below its summary. | `genai-host/src/zettelkasten/writeRequest.ts:43-48` |
 | [`saveNote`](zettelkasten/store.ts.md#interface-saveNote) | function | ×1 | ×1 | Store a new note as unread and return its name, made from its title. Its folder is created when it is missing. | `genai-host/src/zettelkasten/store.ts:107-115` |
 | [`searchNotes`](zettelkasten/store.ts.md#interface-searchNotes) | function | ×1 | ×1 | The notes that match every term of `query`; terms are separated by spaces, matches in path, tags or title come first. | `genai-host/src/zettelkasten/store.ts:73-81` |
-| [`sortNote`](zettelkasten/sortNote.ts.md#interface-sortNote) | function | ×1 | ×1 | The tags and folder for `note`: `named` unless it is "", else an existing or a new one. Without a usable answer the… | `genai-host/src/zettelkasten/sortNote.ts:11-22` |
+| [`sortNote`](zettelkasten/sortNote.ts.md#interface-sortNote) | function | ×1 | ×1 | The tags and folder for `note`: `named` unless it is "", else an existing or a new one. Without a usable answer the… | `genai-host/src/zettelkasten/sortNote.ts:12-23` |
 | [`withUnreadMark`](zettelkasten/noteFile.ts.md#interface-withUnreadMark) | function | ×1 | ×1 | `source` marked as unread, the rest of it unchanged; a header that holds no entries is left alone. | `genai-host/src/zettelkasten/noteFile.ts:21-29` |
 | [`writeRequest`](zettelkasten/writeRequest.ts.md#interface-writeRequest) | function | ×1 | ×1 | The answer is asked for as Markdown, not JSON, whose escaping would break formulas and code. | `genai-host/src/zettelkasten/writeRequest.ts:9-40` |
 
@@ -64,7 +64,7 @@ export async function canBeFolder(name: string): Promise<boolean>
 
 Whether `name` is a folder or can become one.
 
-**`handleZettelkasten`** · `genai-host/src/zettelkasten/routes.ts:47-57` · function · ×1 files · ×1 uses
+**`handleZettelkasten`** · `genai-host/src/zettelkasten/routes.ts:48-58` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handleZettelkasten(request: Request, url: URL): Promise<Response | undefined>
@@ -108,7 +108,7 @@ The notes that match every term of `query`; terms are separated by spaces, match
 - It is matched against `/folder/name #tag #tag`, title, summary and text as one, so `/databases` finds a folder and `#raft` a tag
 - A search that takes too long is refused as `invalid`
 
-**`sortNote`** · `genai-host/src/zettelkasten/sortNote.ts:11-22` · function · ×1 files · ×1 uses
+**`sortNote`** · `genai-host/src/zettelkasten/sortNote.ts:12-23` · function · ×1 files · ×1 uses
 
 ```ts
 export async function sortNote(note: NoteText, named: string, ask: (request: string) => Promise<string>): Promise<Sorting>

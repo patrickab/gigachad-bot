@@ -47,13 +47,13 @@ Facts:
 | [`isMemoryStore`](#interface-isMemoryStore) | function | ×5 | ×5 |  | `packages/memory-store/ts/store/paths.ts:73-75` |
 | [`LOCKS_DIR`](#interface-LOCKS_DIR) | constant | ×3 | ×2 |  | `packages/memory-store/ts/store/paths.ts:8` |
 | [`shown`](#interface-shown) | function | ×3 | ×11 | A value as an error message shows it: JSON, `undefined` when absent. | `packages/memory-store/ts/store/paths.ts:46-48` |
-| [`checkDeclared`](#interface-checkDeclared) | function | ×2 | ×2 | Throws undeclared_directory unless the path stays in the store's top level or a declared directory of its own. | `packages/memory-store/ts/store/paths.ts:167-180` |
+| [`checkDeclared`](#interface-checkDeclared) | function | ×2 | ×2 | Throws undeclared_directory unless the path stays in the store's top level or a declared directory of its own. | `packages/memory-store/ts/store/paths.ts:166-179` |
 | [`defaultRoot`](#interface-defaultRoot) | function | ×2 | ×2 |  | `packages/memory-store/ts/store/paths.ts:36-39` |
-| [`isBrainstorm`](#interface-isBrainstorm) | function | ×2 | ×2 | A corrupt or vanished marker reads as unmarked, so a listing still succeeds. | `packages/memory-store/ts/store/paths.ts:145-153` |
-| [`isDocument`](#interface-isDocument) | function | ×2 | ×4 |  | `packages/memory-store/ts/store/paths.ts:155-157` |
-| [`readDirectories`](#interface-readDirectories) | function | ×2 | ×2 |  | `packages/memory-store/ts/store/paths.ts:137-142` |
+| [`isBrainstorm`](#interface-isBrainstorm) | function | ×2 | ×2 | A corrupt or vanished marker reads as unmarked, so a listing still succeeds. | `packages/memory-store/ts/store/paths.ts:144-152` |
+| [`isDocument`](#interface-isDocument) | function | ×2 | ×4 |  | `packages/memory-store/ts/store/paths.ts:154-156` |
+| [`readDirectories`](#interface-readDirectories) | function | ×2 | ×2 |  | `packages/memory-store/ts/store/paths.ts:136-141` |
 | [`storeDir`](#interface-storeDir) | function | ×2 | ×5 |  | `packages/memory-store/ts/store/paths.ts:106-112` |
-| [`targetFile`](#interface-targetFile) | function | ×2 | ×3 | File of a memory (`&lt;path>.json`) or a document (`&lt;path>`, ends `.md`). | `packages/memory-store/ts/store/paths.ts:160-164` |
+| [`targetFile`](#interface-targetFile) | function | ×2 | ×3 | File of a memory (`&lt;path>.json`) or a document (`&lt;path>`, ends `.md`). | `packages/memory-store/ts/store/paths.ts:159-163` |
 | [`MARKER`](#interface-MARKER) | constant | ×1 | ×1 |  | `packages/memory-store/ts/store/paths.ts:7` |
 | [`isDirectory`](#interface-isDirectory) | function | ×1 | ×4 |  | `packages/memory-store/ts/store/paths.ts:69-71` |
 | [`isFile`](#interface-isFile) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/paths.ts:65-67` |
@@ -122,7 +122,7 @@ A value as an error message shows it: JSON, `undefined` when absent.
 
 <a id="interface-checkDeclared"></a>
 
-**`checkDeclared`** · `packages/memory-store/ts/store/paths.ts:167-180` · function · ×2 files · ×2 uses
+**`checkDeclared`** · `packages/memory-store/ts/store/paths.ts:166-179` · function · ×2 files · ×2 uses
 
 ```ts
 export async function checkDeclared(store: string, segments: readonly string[]): Promise<void>
@@ -140,7 +140,7 @@ export function defaultRoot(): string
 
 <a id="interface-isBrainstorm"></a>
 
-**`isBrainstorm`** · `packages/memory-store/ts/store/paths.ts:145-153` · function · ×2 files · ×2 uses
+**`isBrainstorm`** · `packages/memory-store/ts/store/paths.ts:144-152` · function · ×2 files · ×2 uses
 
 ```ts
 export async function isBrainstorm(store: string): Promise<boolean>
@@ -150,7 +150,7 @@ A corrupt or vanished marker reads as unmarked, so a listing still succeeds.
 
 <a id="interface-isDocument"></a>
 
-**`isDocument`** · `packages/memory-store/ts/store/paths.ts:155-157` · function · ×2 files · ×4 uses
+**`isDocument`** · `packages/memory-store/ts/store/paths.ts:154-156` · function · ×2 files · ×4 uses
 
 ```ts
 export function isDocument(path: string): boolean
@@ -158,7 +158,7 @@ export function isDocument(path: string): boolean
 
 <a id="interface-readDirectories"></a>
 
-**`readDirectories`** · `packages/memory-store/ts/store/paths.ts:137-142` · function · ×2 files · ×2 uses
+**`readDirectories`** · `packages/memory-store/ts/store/paths.ts:136-141` · function · ×2 files · ×2 uses
 
 ```ts
 export async function readDirectories(store: string): Promise<string[]>
@@ -174,7 +174,7 @@ export async function storeDir(root: string, memoryStore: string): Promise<strin
 
 <a id="interface-targetFile"></a>
 
-**`targetFile`** · `packages/memory-store/ts/store/paths.ts:160-164` · function · ×2 files · ×3 uses
+**`targetFile`** · `packages/memory-store/ts/store/paths.ts:159-163` · function · ×2 files · ×3 uses
 
 ```ts
 export function targetFile(store: string, segments: readonly string[]): string

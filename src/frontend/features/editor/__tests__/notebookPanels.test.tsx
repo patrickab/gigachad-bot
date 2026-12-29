@@ -1,7 +1,7 @@
 // Two notebooks in one tab, one as its main surface and one in the file panel: each has its own controls, which act on it alone.
 // - The Jupyter library is replaced by a store of the same shape: like the real one it is page-wide and finds a notebook by its id
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
-import { afterEach, expect, it, vi } from "vitest"
+import { fireEvent, render, screen, within } from "@testing-library/react"
+import { expect, it, vi } from "vitest"
 import { FilePanelProvider, FilePanelSlot, useOpenFile } from "../FilePanel"
 import { TopBarSlot, TopBarSlotProvider } from "@/components/ui/top-bar/TopBarSlots"
 import { NotebookDocument } from "@/features/notebook/NotebookDocument"
@@ -44,8 +44,6 @@ vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ availa
 vi.mock("@/contexts/TabContext", () => ({ useTabId: () => "tab-1", useTabActive: () => true }))
 vi.mock("@/contexts/tabWorkingDirectory", () => ({ useWorkingDirectory: () => undefined }))
 
-vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-
 const MAIN_PATH = "/repo/main.ipynb"
 const textStore = createNotebookTextStore()
 
@@ -77,8 +75,6 @@ async function openBesideMain(linkedPath: string) {
   await panel.findByText("cells run: 0")
   return { main, panel, topBar: within(screen.getByRole("banner")) }
 }
-
-afterEach(cleanup)
 
 it.each([["another file", "/repo/other.ipynb"], ["the same file", MAIN_PATH]])("runs only the notebook whose controls were used, the panel showing %s", async (_, linkedPath) => {
   const { main, panel } = await openBesideMain(linkedPath)

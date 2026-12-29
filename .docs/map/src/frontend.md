@@ -62,3 +62,4 @@ A page in `app/` gives an address its screen; before the first request the page 
 
 - [`deploy/`](../deploy.md)
 - [`packages/harness-bridge/src/`](../packages/harness-bridge/src.md)
+- [`src/c4/`](c4.md)

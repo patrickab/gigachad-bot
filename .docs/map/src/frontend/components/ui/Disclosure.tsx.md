@@ -25,6 +25,7 @@ Facts:
 
 - [`src/frontend/components/ui/ContainerCard.tsx`](ContainerCard.tsx.md)
 - [`src/frontend/components/ui/Library.tsx`](Library.tsx.md)
+- [`src/frontend/features/chat/toolRenderers.tsx`](../../features/chat/toolRenderers.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](../../features/factory/panel/FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/setup/FactorySetupForm.tsx`](../../features/factory/panel/setup/FactorySetupForm.tsx.md)
 - [`src/frontend/features/pi/FactoryCard.tsx`](../../features/pi/FactoryCard.tsx.md)
@@ -39,12 +40,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Disclosure`](#interface-Disclosure) | function | ×10 | ×30 | A row that opens and closes the content below it. The content is mounted only while open, so closing loses its state. | `src/frontend/components/ui/Disclosure.tsx:63-90` |
+| [`Disclosure`](#interface-Disclosure) | function | ×11 | ×34 | A row that opens and closes the content below it. The content is mounted only while open, so closing loses its state. | `src/frontend/components/ui/Disclosure.tsx:63-90` |
 | [`StaticRow`](#interface-StaticRow) | function | ×2 | ×3 | A row with nothing to open: a blank where a fold-out row has its chevron. | `src/frontend/components/ui/Disclosure.tsx:47-60` |
 
 <a id="interface-Disclosure"></a>
 
-**`Disclosure`** · `src/frontend/components/ui/Disclosure.tsx:63-90` · function · ×10 files · ×30 uses
+**`Disclosure`** · `src/frontend/components/ui/Disclosure.tsx:63-90` · function · ×11 files · ×34 uses
 
 ```tsx
 export function Disclosure({ summary, icon, actions, defaultOpen = false, open: openByOwner, onOpenChange, summaryClassName, between, children, className, contentClassName }: DisclosureProps)

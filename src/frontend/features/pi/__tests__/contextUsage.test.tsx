@@ -1,6 +1,6 @@
 // Tests of a thread's context usage: the bar's shares, the breakdown popover, and the top bar's usage readout without one.
-import { afterEach, describe, expect, it } from "vitest"
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { describe, expect, it } from "vitest"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { formatCount } from "@/lib/utils"
 import { contextBar, formatShare, type ContextBreakdown } from "../contextUsage"
 import { PiUsage, type PiUsageStats } from "../PiTopBar"
@@ -79,8 +79,6 @@ describe("contextBar", () => {
 })
 
 describe("PiUsage with a breakdown", () => {
-  afterEach(cleanup)
-
   it("lists the system prompt with its skills, context files and the conversation split", () => {
     const panel = openBreakdown(RICH)
     expect(within(panel).getByText("40.0%")).toBeTruthy()
@@ -155,8 +153,6 @@ describe("PiUsage with a breakdown", () => {
 })
 
 describe("the top bar usage element rendered from PiUsageStats", () => {
-  afterEach(cleanup)
-
   const withContext: PiUsageStats = { contextUsage: { tokens: 450000, percent: 45, contextWindow: 1000000 } }
   const activeAgents = [{ id: "coder:a" }, { id: "coder:b" }] as unknown as readonly FactoryAgentRow[]
 

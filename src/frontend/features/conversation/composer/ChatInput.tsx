@@ -153,7 +153,7 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, ChatInputProps>(functi
 
   const completions = useCompletions(complete, editorRef, completionNote)
   const focusDraft = useCallback(() => editorRef.current?.focus(), [])
-  const clearDraft = useCallback(() => setText(""), [setText])
+  const clearDraft = () => setText("")
   const draftPicker = useDraftPicker(picker, text, focusDraft, clearDraft)
 
   const takeFiles = useCallback((files: File[]) => {

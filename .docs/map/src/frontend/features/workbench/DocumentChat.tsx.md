@@ -31,6 +31,7 @@ Facts:
 - [`src/frontend/features/pi/PiTopBar.tsx`](../pi/PiTopBar.tsx.md)
 - [`src/frontend/features/pi/ThreadView.tsx`](../pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/useUnmergedConfirmation.tsx`](../pi/useUnmergedConfirmation.tsx.md)
+- [`src/frontend/features/workbench/WorkbenchFrame.tsx`](WorkbenchFrame.tsx.md)
 - [`src/frontend/hooks/useDocumentChat.ts`](../../hooks/useDocumentChat.ts.md)
 - [`src/frontend/hooks/useOutgoing.ts`](../../hooks/useOutgoing.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)

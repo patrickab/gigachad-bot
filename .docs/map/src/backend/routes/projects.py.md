@@ -151,7 +151,7 @@ class SaveTabRequest(ChatSnapshot)
 **`SavedTab`** · `src/backend/routes/projects.py:41-43` · class · ×0 files · ×0 uses
 
 ```python
-class SavedTab(StatusResponse)
+class SavedTab(BaseModel)
 ```
 
 <a id="interface-UpdateProjectRequest"></a>
@@ -191,7 +191,7 @@ def create_project(req: CreateProjectRequest, store: ProjectStore = Depends(get_
 **`delete_card`** · `src/backend/routes/projects.py:165-167` · function · ×0 files · ×0 uses
 
 ```python
-def delete_card(slug: str, card_id: str, store: ProjectStore = Depends(get_project_store)) -> dict[str, str]
+def delete_card(slug: str, card_id: str, store: ProjectStore = Depends(get_project_store)) -> None
 ```
 
 <a id="interface-delete_project"></a>
@@ -203,7 +203,7 @@ async def delete_project(
     slug: str,
     store: ProjectStore = Depends(get_project_store),
     cleanup: ChatCleanup = Depends(get_chat_cleanup),
-) -> dict[str, str]
+) -> None
 ```
 
 <a id="interface-get_project"></a>

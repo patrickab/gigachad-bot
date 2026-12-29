@@ -45,7 +45,7 @@ Facts:
 - [`src/frontend/components/ui/controlClasses.ts`](../../components/ui/controlClasses.ts.md)
 - [`src/frontend/contexts/tabWorkingDirectory.ts`](../../contexts/tabWorkingDirectory.ts.md)
 - [`src/frontend/features/editor/FilePanel.tsx`](../editor/FilePanel.tsx.md)
-- [`src/frontend/features/editor/diff/BranchDiff.tsx`](../editor/diff/BranchDiff.tsx.md)
+- [`src/frontend/features/editor/diff/DiffSurface.tsx`](../editor/diff/DiffSurface.tsx.md)
 - [`src/frontend/features/factory/AgentPanel.tsx`](AgentPanel.tsx.md)
 - [`src/frontend/features/factory/PreviewPane.tsx`](PreviewPane.tsx.md)
 - [`src/frontend/features/factory/TaskHandoff.tsx`](TaskHandoff.tsx.md)

@@ -131,7 +131,7 @@ class ProjectDocumentList(BaseModel)
 **`RemovedDocuments`** · `src/backend/routes/documents.py:106-109` · class · ×0 files · ×0 uses
 
 ```python
-class RemovedDocuments(StatusResponse)
+class RemovedDocuments(BaseModel)
 ```
 
 The keys and absolute paths a removal deleted.
@@ -272,7 +272,7 @@ def remove_document(
     store: ProjectStore = Depends(get_project_store),
     references: References = Depends(get_references),
     files: DiskFiles = Depends(get_disk_files),
-) -> dict[str, str | list[str]]
+) -> RemovedDocuments
 ```
 
 Remove a document from a project, and delete it with what was derived from it once nothing else references it.

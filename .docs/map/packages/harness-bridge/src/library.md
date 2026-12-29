@@ -4,7 +4,7 @@ Keeps the agents, skills and connectors the owner installed, in every version, a
 
 A connector is an MCP server defined once and named by agents; a bundle is an agent together with skills and connectors it brings. Threads can be fixed to one version of an installed agent, so what an update or a removal replaces stays readable. The caller finds and downloads the content; the library copies it.
 
-An install takes the lock that all processes share, copies the content into a folder of its own and reads it there: an agent through one of the formats the library was opened with, by default Claude's plugin bundle and Claude's agent file (`claudeFormats.ts`). `library.ts` checks it, gives what it brings free names and fixes the agent to them. `storage.ts` then replaces the index file, and only from then on the install exists; when a step before fails, the copied folder is removed. Reading takes no lock.
+An install takes the lock that all processes share, copies the content into a folder of its own and reads it there: an agent through one of the formats of `claudeFormats.ts`, Claude's plugin bundle and Claude's agent file. `library.ts` checks it, gives what it brings free names and fixes the agent to them. `storage.ts` then replaces the index file, and only from then on the install exists; when a step before fails, the copied folder is removed. Reading takes no lock.
 
 ## Boundaries
 
@@ -21,7 +21,7 @@ An install takes the lock that all processes share, copies the content into a fo
 | ------------------------------------------------------- | --- |
 | [`claudeAgentFile.ts`](library/claudeAgentFile.ts.md)   | Reads Claude's agent file as a general agent, as leniently as Claude reads its frontmatter. |
 | [`claudeBundle.ts`](library/claudeBundle.ts.md)         | Reads Claude's plugin bundle as one agent with the skills and connectors it brings. |
-| [`claudeFormats.ts`](library/claudeFormats.ts.md)       | The outside agent formats the library reads by default: Claude's plugin bundle and Claude's agent file. What they read… |
+| [`claudeFormats.ts`](library/claudeFormats.ts.md)       | The outside agent formats the library reads: Claude's plugin bundle and Claude's agent file. What they read names… |
 | [`claudeMcpServers.ts`](library/claudeMcpServers.ts.md) | Reads the MCP servers of a Claude bundle as connectors. |
 | [`library.ts`](library/library.ts.md)                   | Installs, updates, lists and removes the owner's agents, skills and connectors, and is a source of all three. |
 | [`storage.ts`](library/storage.ts.md)                   | The library's files on disk: the index of everything ever installed and the copied content. |
@@ -42,9 +42,9 @@ An install takes the lock that all processes share, copies the content into a fo
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`openLibrary`](library/library.ts.md#interface-openLibrary) | function | ×1 | ×0 |  | `packages/harness-bridge/src/library/library.ts:39-123` |
+| [`openLibrary`](library/library.ts.md#interface-openLibrary) | function | ×1 | ×0 |  | `packages/harness-bridge/src/library/library.ts:40-123` |
 
-**`openLibrary`** · `packages/harness-bridge/src/library/library.ts:39-123` · function · ×1 files · ×0 uses
+**`openLibrary`** · `packages/harness-bridge/src/library/library.ts:40-123` · function · ×1 files · ×0 uses
 
 ```ts
 export function openLibrary(options: LibraryOptions = {}): Library

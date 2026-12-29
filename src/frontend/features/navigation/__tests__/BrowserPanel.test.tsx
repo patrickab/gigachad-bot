@@ -1,8 +1,8 @@
 // Who gets a key pressed on the agent's browser: the page alone while the user holds control, else the app's shortcuts.
 // Lies here, not beside the panel: it needs the real TabManager, and `features/pi` may not import `features/navigation`.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { describe, expect, it, vi } from "vitest"
 import { createRef } from "react"
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { installClickHints } from "@gigachad/chat-ui/hints"
 import { useAltKeyPicker } from "@/components/ui/CommandPicker"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
@@ -18,14 +18,6 @@ vi.mock("@/contexts/ProjectContext", () => ({ useDisplayName: () => () => undefi
 const TAB = { key: "Tab", code: "Tab" }
 const ALT_W = { key: "w", code: "KeyW", altKey: true }
 const ALT_A = { key: "a", code: "KeyA", altKey: true }
-
-beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-})
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-})
 
 function browserView(isHeldByYou: boolean, sendInput: BrowserView["sendInput"]): BrowserView {
   const status: BrowserStatus = {

@@ -28,17 +28,21 @@ Facts:
 
 - [`genai-host/src/engine/`](../engine.md)
 
+## Imports
+
+- [`genai-host/src/json.ts`](../json.ts.md)
+
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`KeeperOptions`](#interface-KeeperOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/piService.ts:11-16` |
-| [`connectToCurrentService`](#interface-connectToCurrentService) | function | ×0 | ×0 | Reaches the service, starting it when none runs. An idle one of other sources is replaced, unless this process's own… | `genai-host/src/engine/piService.ts:33-36` |
-| [`keepServiceUp`](#interface-keepServiceUp) | function | ×0 | ×0 | Connects afresh every round, for as long as `pause` resolves. | `genai-host/src/engine/piService.ts:39-50` |
+| [`KeeperOptions`](#interface-KeeperOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/piService.ts:12-17` |
+| [`connectToCurrentService`](#interface-connectToCurrentService) | function | ×0 | ×0 | Reaches the service, starting it when none runs. An idle one of other sources is replaced, unless this process's own… | `genai-host/src/engine/piService.ts:34-37` |
+| [`keepServiceUp`](#interface-keepServiceUp) | function | ×0 | ×0 | Connects afresh every round, for as long as `pause` resolves. | `genai-host/src/engine/piService.ts:40-51` |
 
 <a id="interface-KeeperOptions"></a>
 
-**`KeeperOptions`** · `genai-host/src/engine/piService.ts:11-16` · type · ×0 files · ×0 uses
+**`KeeperOptions`** · `genai-host/src/engine/piService.ts:12-17` · type · ×0 files · ×0 uses
 
 ```ts
 export type KeeperOptions
@@ -46,7 +50,7 @@ export type KeeperOptions
 
 <a id="interface-connectToCurrentService"></a>
 
-**`connectToCurrentService`** · `genai-host/src/engine/piService.ts:33-36` · function · ×0 files · ×0 uses
+**`connectToCurrentService`** · `genai-host/src/engine/piService.ts:34-37` · function · ×0 files · ×0 uses
 
 ```ts
 export function connectToCurrentService(options: ConnectOptions = {}): Promise<Engine>
@@ -57,7 +61,7 @@ sources changed on disk.
 
 <a id="interface-keepServiceUp"></a>
 
-**`keepServiceUp`** · `genai-host/src/engine/piService.ts:39-50` · function · ×0 files · ×0 uses
+**`keepServiceUp`** · `genai-host/src/engine/piService.ts:40-51` · function · ×0 files · ×0 uses
 
 ```ts
 export async function keepServiceUp({ connect, pause, reportReady }: KeeperOptions): Promise<never>

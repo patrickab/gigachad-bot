@@ -25,7 +25,6 @@ Facts:
 - A card's age follows its own minute timer: a task read that answers the same as before renders nothing
 - Deleting asks first; a refusal that carries `force` leads to a second question that drops unmerged work, any other refusal shows as an error
 - The question promises a revert only for a merged done task without a wave; the backend refuses to delete a wave's merged task, and that refusal shows as the error
-- A task of an older factory has no `wave` field at all, hence the loose null check
 - The waiting block at the top of Working also holds refused starts and blocked or interrupted waves
 - Finished tasks inside a wave container cannot be archived
 - Finished shows ten task cards until the user presses "Show all", which stays offered until then: only that read tells whether older tasks exist, so its number counts the known ones
@@ -72,18 +71,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryBoard`](#interface-FactoryBoard) | function | ×1 | ×1 | The board of the repo at path `repo`. `tasks` lacks the older finished ones: "Show all" reads them. | `src/frontend/features/factory/FactoryBoard.tsx:248-454` |
-| [`formatAge`](#interface-formatAge) | function | ×0 | ×0 | `5min`, `3h`, `2d` or `4w`, in the largest unit that fits. | `src/frontend/features/factory/FactoryBoard.tsx:114-121` |
+| [`FactoryBoard`](#interface-FactoryBoard) | function | ×1 | ×1 | The board of the repo at path `repo`. `tasks` lacks the older finished ones: "Show all" reads them. | `src/frontend/features/factory/FactoryBoard.tsx:238-443` |
 
 <a id="interface-FactoryBoard"></a>
 
-**`FactoryBoard`** · `src/frontend/features/factory/FactoryBoard.tsx:248-454` · function · ×1 files · ×1 uses
+**`FactoryBoard`** · `src/frontend/features/factory/FactoryBoard.tsx:238-443` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh, onOpenTask, onOpenSession }: {
   repo: string
   tasks: FactoryTask[]
-  waves: FactoryBoardWave[]
+  waves: FactoryWaveRow[]
   error: string | null
   refresh: () => Promise<void>
   onOpenTask: (taskId: string) => void
@@ -92,13 +90,3 @@ export function FactoryBoard({ repo, tasks: currentTasks, waves, error, refresh,
 ```
 
 The board of the repo at path `repo`. `tasks` lacks the older finished ones: "Show all" reads them.
-
-<a id="interface-formatAge"></a>
-
-**`formatAge`** · `src/frontend/features/factory/FactoryBoard.tsx:114-121` · function · ×0 files · ×0 uses
-
-```tsx
-export function formatAge(createdAt: string, now = Date.now()): string
-```
-
-`5min`, `3h`, `2d` or `4w`, in the largest unit that fits.

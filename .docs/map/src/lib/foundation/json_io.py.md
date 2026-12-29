@@ -26,7 +26,6 @@ Facts:
 
 ## Imported by
 
-- [`scripts/compact_stored_data.py`](../../../scripts/compact_stored_data.py.md)
 - [`src/lib/content/canvas_store.py`](../content/canvas_store.py.md)
 - [`src/lib/content/project_rename.py`](../content/project_rename.py.md)
 - [`src/lib/storage/json_docs.py`](../storage/json_docs.py.md)
@@ -35,12 +34,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`dump_json`](#interface-dump_json) | function | ×4 | ×8 | *data* as compact UTF-8, ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:18-24` |
-| [`load_json`](#interface-load_json) | function | ×4 | ×8 | Parse *content*, ValueError when it is malformed. | `src/lib/foundation/json_io.py:9-15` |
+| [`dump_json`](#interface-dump_json) | function | ×3 | ×7 | *data* as compact UTF-8, ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:18-24` |
+| [`load_json`](#interface-load_json) | function | ×3 | ×7 | Parse *content*, ValueError when it is malformed. | `src/lib/foundation/json_io.py:9-15` |
 
 <a id="interface-dump_json"></a>
 
-**`dump_json`** · `src/lib/foundation/json_io.py:18-24` · function · ×4 files · ×8 uses
+**`dump_json`** · `src/lib/foundation/json_io.py:18-24` · function · ×3 files · ×7 uses
 
 ```python
 def dump_json(data: dict[str, Any] | list[Any]) -> bytes
@@ -50,7 +49,7 @@ def dump_json(data: dict[str, Any] | list[Any]) -> bytes
 
 <a id="interface-load_json"></a>
 
-**`load_json`** · `src/lib/foundation/json_io.py:9-15` · function · ×4 files · ×8 uses
+**`load_json`** · `src/lib/foundation/json_io.py:9-15` · function · ×3 files · ×7 uses
 
 ```python
 def load_json(content: bytes) -> Any

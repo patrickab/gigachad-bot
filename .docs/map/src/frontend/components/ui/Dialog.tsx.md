@@ -19,6 +19,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/components/ui/FloatingWindow.tsx`](FloatingWindow.tsx.md)
+- [`src/frontend/components/ui/controlClasses.ts`](controlClasses.ts.md)
 
 ## Imported by
 

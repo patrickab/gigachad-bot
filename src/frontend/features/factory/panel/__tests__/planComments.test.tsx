@@ -1,40 +1,26 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest"
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
-import { SAMPLE_BRAINSTORM as SAMPLE } from "@/lib/domain/__tests__/brainstormSample"
+// Tests of commenting on and asking about a passage of a plan's document.
+import { beforeEach, describe, expect, it } from "vitest"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { clearComments, commentsFor } from "@/components/content/passages/commentStore"
 import { commentsMessage } from "@/components/content/passages/passage"
-import { type Brainstorm } from "@/lib/domain/brainstorm"
 import { BrainstormDocument, type PlanDiscussion } from "../BrainstormDocument"
 import type { OverviewActions } from "../BrainstormCards"
 import { documentOf, OVERVIEW_TAB } from "../brainstormDocument"
 import { brainstormOverview } from "../brainstormOverview"
+import { brainstormOf, plan, specification } from "./brainstormBuilders"
 
-const none = { seq: 1, items: [] }
-const BRAINSTORM: Brainstorm = {
-  ...SAMPLE,
-  logs: {
-    ...SAMPLE.logs, idea: none, question: none, decision: none, point: none, feedback: none,
-    plan: { seq: 1, items: [{ ...SAMPLE.logs.plan.items[0], id: "plan-1", plan_name: "faster-start", approved: "no", factory_plans: [], from: [] }] },
-    specification: {
-      seq: 1,
-      items: [{
-        ...SAMPLE.logs.specification.items[0], id: "specification-2", plan_name: "faster-start", title: "Lazy panels",
-        today: ["Every panel loads at once"], requirements: ["Panels load when opened"], constraints: [], from: [],
-      }],
-    },
-  },
-  graph: {
-    ...SAMPLE.graph,
-    nodes: ([["plan", "plan-1", "faster-start", []], ["specification", "specification-2", "Lazy panels", ["plan-1"]]] as const)
-      .map(([kind, id, title, from]) => ({ ...SAMPLE.graph.nodes[0], kind, id, title, state: null, status: "open" as const, needsOwner: false, from: [...from] })),
-  },
-}
+const BRAINSTORM = brainstormOf({
+  plan: [plan("plan-1", { plan_name: "faster-start", approved: "no" })],
+  specification: [specification("specification-2", "faster-start", {
+    title: "Lazy panels", today: ["Every panel loads at once"], requirements: ["Panels load when opened"], constraints: [],
+  })],
+})
 const DISCUSSION: PlanDiscussion = { recipient: "chat-1", renderAsk: ({ passage, isHidden }) => <p hidden={isHidden}>Asking about: {passage.text}</p> }
 
 function show(tab: string, discussion: PlanDiscussion | null = DISCUSSION) {
   const document = documentOf(brainstormOverview(BRAINSTORM), "plan-1")!
   const view = (isShown: boolean) => <BrainstormDocument document={document} tab={tab} onSelectTab={() => {}} refusal={null} onDismissRefusal={() => {}}
-    actions={{ brainstorm: { brainstorm: BRAINSTORM } } as OverviewActions} discussion={discussion} isShown={isShown} />
+    actions={{ brainstorm: { brainstorm: BRAINSTORM } } as OverviewActions} belowHeader={null} discussion={discussion} isShown={isShown} />
   const { rerender } = render(view(true))
   return { setShown: (isShown: boolean) => rerender(view(isShown)) }
 }
@@ -47,15 +33,8 @@ function select(text: string) {
 }
 
 beforeEach(() => {
-  Range.prototype.getBoundingClientRect = () => new DOMRect()
-  Range.prototype.getClientRects = () => [] as unknown as DOMRectList
-})
-afterEach(() => {
   window.getSelection()?.removeAllRanges()
-  cleanup()
   clearComments("chat-1")
-  Reflect.deleteProperty(Range.prototype, "getBoundingClientRect")
-  Reflect.deleteProperty(Range.prototype, "getClientRects")
 })
 
 describe("comments on a plan", () => {

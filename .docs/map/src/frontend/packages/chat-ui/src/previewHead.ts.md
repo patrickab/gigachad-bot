@@ -49,7 +49,7 @@ A few times what the preview shows, so that it can still scroll.
 **`previewHead`** · `src/frontend/packages/chat-ui/src/previewHead.ts:13-26` · function · ×3 files · ×2 uses
 
 ```ts
-export function previewHead(markdown: string, limit: number = PREVIEW_HEAD_CHARS): string
+export function previewHead(markdown: string, limit: number): string
 ```
 
 The start of `markdown`, a little more than `limit` characters: it ends between two blocks, so it parses like the start of the whole.

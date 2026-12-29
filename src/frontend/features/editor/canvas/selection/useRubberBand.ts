@@ -72,7 +72,7 @@ export function useRubberBand(screenToCanvas: (clientX: number, clientY: number)
     clearTimeout(penClickTimer.current)
   }, [])
 
-  const toolButtonDown = useCallback((clientX: number, clientY: number) => {
+  const toolButtonDown = (clientX: number, clientY: number) => {
     penHoldFired.current = false
     clearTimeout(penHoldTimer.current)
     penHoldTimer.current = setTimeout(() => {
@@ -80,7 +80,7 @@ export function useRubberBand(screenToCanvas: (clientX: number, clientY: number)
       setTool("select")
       startBand("select", screenToCanvas(clientX, clientY))
     }, PEN_HOLD_MS)
-  }, [screenToCanvas, startBand])
+  }
 
   const toolButtonUp = useCallback(() => {
     clearTimeout(penHoldTimer.current)

@@ -17,8 +17,8 @@ Invariants:
 - A session's event subscription is opened without waiting for the session check, so the check delays no subscription
 
 Facts:
-- The table `SETUP_FEATURES`, newest first, picks the service method of `createSession` and `setAgent`: a new setup feature goes on top, so a service that knows it is required. Hidden and step hook take no part in `setAgent`
-- A listing with `visibility`, a fork with visibility `hidden`, a read-only move and a keyed injection likewise call methods of their own
+- The setup of `createSession` and `setAgent` (visibility, step hook, MCP sign-in and tool lists, `toolLimit`) goes on the one ordinary method of each, so a service too old to know a field ignores it instead of rejecting
+- A read-only move and a keyed injection call methods of their own, so a service without them rejects instead of ignoring the option
 - A handoff has no service method: it is a side question (`btw`) with a schema and, unless the caller gives one, a default request to hand off the work
 - An operation an older, still busy service lacks rejects `outdated`, raised by the client
 - The deletion end of a session stream is made here because the service has no frame that ends one subscription without an error
@@ -38,7 +38,6 @@ Facts:
 - [`packages/harness-bridge/src/pi/client.ts`](client.ts.md)
 - [`packages/harness-bridge/src/pi/runHooks.ts`](runHooks.ts.md)
 - [`packages/harness-bridge/src/pi/wire/operations.ts`](wire/operations.ts.md)
-- [`packages/harness-bridge/src/pi/wire/protocol.ts`](wire/protocol.ts.md)
 
 ## Imported by
 
@@ -48,11 +47,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:85-286` |
+| [`PiEngine`](#interface-PiEngine) | class | ×1 | ×1 |  | `packages/harness-bridge/src/pi/engine.ts:81-279` |
 
 <a id="interface-PiEngine"></a>
 
-**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:85-286` · class · ×1 files · ×1 uses
+**`PiEngine`** · `packages/harness-bridge/src/pi/engine.ts:81-279` · class · ×1 files · ×1 uses
 
 ```ts
 export class PiEngine implements Engine

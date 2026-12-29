@@ -63,20 +63,19 @@ An interaction starts at the key press or click being handled, in `interactions.
 - [`src/frontend/features/mobile/thread/`](../features/mobile/thread.md)
 - [`src/frontend/features/mobile/workbench/`](../features/mobile/workbench.md)
 - [`src/frontend/features/navigation/`](../features/navigation.md)
-- [`src/frontend/features/notebook/`](../features/notebook.md)
 - [`src/frontend/features/pi/`](../features/pi.md)
 - [`src/frontend/features/pi/factory/`](../features/pi/factory.md)
-- [`src/frontend/features/workbench/`](../features/workbench.md)
+- [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cancelInteraction`](perf/interactions.ts.md#interface-cancelInteraction) | re-export | ×35 | ×60 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
-| [`cancelInteraction`](perf/interactions.ts.md#interface-cancelInteraction) | function | ×35 | ×60 | Drop a running `name` with the steps marked but not painted yet, e.g. of a view closed before its content came. | `src/frontend/lib/perf/interactions.ts:168-170` |
-| [`interactionPainted`](perf/interactions.ts.md#interface-interactionPainted) | re-export | ×26 | ×43 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
-| [`interactionPainted`](perf/interactions.ts.md#interface-interactionPainted) | function | ×26 | ×43 | Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content. | `src/frontend/lib/perf/interactions.ts:118-128` |
+| [`cancelInteraction`](perf/interactions.ts.md#interface-cancelInteraction) | re-export | ×32 | ×56 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
+| [`cancelInteraction`](perf/interactions.ts.md#interface-cancelInteraction) | function | ×32 | ×56 | Drop a running `name` with the steps marked but not painted yet, e.g. of a view closed before its content came. | `src/frontend/lib/perf/interactions.ts:168-170` |
+| [`interactionPainted`](perf/interactions.ts.md#interface-interactionPainted) | re-export | ×23 | ×39 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
+| [`interactionPainted`](perf/interactions.ts.md#interface-interactionPainted) | function | ×23 | ×39 | Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content. | `src/frontend/lib/perf/interactions.ts:118-128` |
 | [`startInteraction`](perf/interactions.ts.md#interface-startInteraction) | re-export | ×20 | ×29 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
 | [`startInteraction`](perf/interactions.ts.md#interface-startInteraction) | function | ×20 | ×29 | Start `name` at the press being handled, else now, in place of a running one; `key` tells two targets apart. | `src/frontend/lib/perf/interactions.ts:95-104` |
 | [`showSurface`](perf/view.ts.md#interface-showSurface) | re-export | ×6 | ×6 | from src/frontend/lib/perf/view.ts | `src/frontend/lib/perf/index.ts:14` |
@@ -99,11 +98,11 @@ An interaction starts at the key press or click being handled, in `interactions.
 | [`endInteraction`](perf/interactions.ts.md#interface-endInteraction) | function | ×1 | ×1 | End a running `name` that waits for no further step: those marked already are still recorded. | `src/frontend/lib/perf/interactions.ts:160-165` |
 | [`requestHeaders`](perf/requestHeaders.ts.md#interface-requestHeaders) | function | ×1 | ×1 | The headers of a request that starts now, with the trace of the newest running interaction or a fresh one; none while… | `src/frontend/lib/perf/requestHeaders.ts:23-37` |
 
-**`cancelInteraction`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×35 files · ×60 uses
+**`cancelInteraction`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×32 files · ×56 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](perf/interactions.ts.md#interface-cancelInteraction)
 
-**`cancelInteraction`** · `src/frontend/lib/perf/interactions.ts:168-170` · function · ×35 files · ×60 uses
+**`cancelInteraction`** · `src/frontend/lib/perf/interactions.ts:168-170` · function · ×32 files · ×56 uses
 
 ```ts
 export function cancelInteraction(name: InteractionName): void
@@ -111,11 +110,11 @@ export function cancelInteraction(name: InteractionName): void
 
 Drop a running `name` with the steps marked but not painted yet, e.g. of a view closed before its content came.
 
-**`interactionPainted`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×26 files · ×43 uses
+**`interactionPainted`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×23 files · ×39 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](perf/interactions.ts.md#interface-interactionPainted)
 
-**`interactionPainted`** · `src/frontend/lib/perf/interactions.ts:118-128` · function · ×26 files · ×43 uses
+**`interactionPainted`** · `src/frontend/lib/perf/interactions.ts:118-128` · function · ×23 files · ×39 uses
 
 ```ts
 export function interactionPainted(name: InteractionName, step: Step, { key, count }: { key?: string; count?: number } = {}): void

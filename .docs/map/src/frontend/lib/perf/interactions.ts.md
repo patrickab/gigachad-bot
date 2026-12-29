@@ -36,8 +36,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cancelInteraction`](#interface-cancelInteraction) | function | ×36 | ×60 | Drop a running `name` with the steps marked but not painted yet, e.g. of a view closed before its content came. | `src/frontend/lib/perf/interactions.ts:168-170` |
-| [`interactionPainted`](#interface-interactionPainted) | function | ×27 | ×43 | Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content. | `src/frontend/lib/perf/interactions.ts:118-128` |
+| [`cancelInteraction`](#interface-cancelInteraction) | function | ×33 | ×56 | Drop a running `name` with the steps marked but not painted yet, e.g. of a view closed before its content came. | `src/frontend/lib/perf/interactions.ts:168-170` |
+| [`interactionPainted`](#interface-interactionPainted) | function | ×24 | ×39 | Record `step` of a running `name` after the next paint, once; call it from an effect that committed the step's content. | `src/frontend/lib/perf/interactions.ts:118-128` |
 | [`startInteraction`](#interface-startInteraction) | function | ×21 | ×29 | Start `name` at the press being handled, else now, in place of a running one; `key` tells two targets apart. | `src/frontend/lib/perf/interactions.ts:95-104` |
 | [`InteractionName`](#interface-InteractionName) | type | ×4 | ×3 |  | `src/frontend/lib/perf/interactions.ts:10-11` |
 | [`handOutTrace`](#interface-handOutTrace) | function | ×3 | ×2 | Let the running `name` mark the requests from now on, in place of one started after it. | `src/frontend/lib/perf/interactions.ts:107-115` |
@@ -52,7 +52,7 @@ Facts:
 
 <a id="interface-cancelInteraction"></a>
 
-**`cancelInteraction`** · `src/frontend/lib/perf/interactions.ts:168-170` · function · ×36 files · ×60 uses
+**`cancelInteraction`** · `src/frontend/lib/perf/interactions.ts:168-170` · function · ×33 files · ×56 uses
 
 ```ts
 export function cancelInteraction(name: InteractionName): void
@@ -62,7 +62,7 @@ Drop a running `name` with the steps marked but not painted yet, e.g. of a view 
 
 <a id="interface-interactionPainted"></a>
 
-**`interactionPainted`** · `src/frontend/lib/perf/interactions.ts:118-128` · function · ×27 files · ×43 uses
+**`interactionPainted`** · `src/frontend/lib/perf/interactions.ts:118-128` · function · ×24 files · ×39 uses
 
 ```ts
 export function interactionPainted(name: InteractionName, step: Step, { key, count }: { key?: string; count?: number } = {}): void

@@ -2,10 +2,10 @@
 
 Draws a factory card, the collapsible event the agent factory posts into a transcript about a task, wave or plan.
 
-The factory computes such a card (contract `cards`) and sends it with its notices and tool results; the card of a brainstorm diff is built in the frontend instead. This component is the shared look for all of them: title with state, progress, cost and time, and when opened the tasks, specifications, changes, findings and text.
+The factory computes such a card (contract `cards`) and sends it with its notices and tool results; the card of a brainstorm diff is built in the frontend instead. This component is the shared look for all of them: title with state, progress, cost and time, and when opened the tasks, specifications, rows, findings and text.
 
 Consumes:
-- A card already parsed and validated by the factory card model, which also splits its body into changes and rows and reads the point counts out of the card's rows
+- A card already parsed and validated by the factory card model, which also reads the point counts out of the card's rows and leaves out the rows it read them from
 - The shared cost, duration and task state wordings of the factory domain
 - The shared look of a merged wave's summary, defined with the factory notice rows
 
@@ -49,12 +49,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryCard`](#interface-FactoryCard) | function | ×2 | ×2 | A factory card as the factory computed it. An attention card starts open; a plan's landing commit, the open points and… | `src/frontend/features/pi/FactoryCard.tsx:220-276` |
-| [`ConventionalTitleCells`](#interface-ConventionalTitleCells) | function | ×1 | ×1 | A title's prefix (`feat(pi)`) and text as two cells of the caller's grid, which aligns the prefixes over its list. | `src/frontend/features/pi/FactoryCard.tsx:88-96` |
+| [`FactoryCard`](#interface-FactoryCard) | function | ×2 | ×2 | A factory card as the factory computed it. An attention card starts open; a plan's landing commit, the open points and… | `src/frontend/features/pi/FactoryCard.tsx:203-254` |
+| [`ConventionalTitleCells`](#interface-ConventionalTitleCells) | function | ×1 | ×1 | A title's prefix (`feat(pi)`) and text as two cells of the caller's grid, which aligns the prefixes over its list. | `src/frontend/features/pi/FactoryCard.tsx:71-79` |
 
 <a id="interface-FactoryCard"></a>
 
-**`FactoryCard`** · `src/frontend/features/pi/FactoryCard.tsx:220-276` · function · ×2 files · ×2 uses
+**`FactoryCard`** · `src/frontend/features/pi/FactoryCard.tsx:203-254` · function · ×2 files · ×2 uses
 
 ```tsx
 export function FactoryCard({ card, onOpenFile, actions, className = "my-1" }: FactoryCardProps)
@@ -65,7 +65,7 @@ wave's summary show even while it is closed.
 
 <a id="interface-ConventionalTitleCells"></a>
 
-**`ConventionalTitleCells`** · `src/frontend/features/pi/FactoryCard.tsx:88-96` · function · ×1 files · ×1 uses
+**`ConventionalTitleCells`** · `src/frontend/features/pi/FactoryCard.tsx:71-79` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ConventionalTitleCells({ title }: { title: string })

@@ -34,6 +34,7 @@ Facts:
 - [`packages/memory-store/ts/repo_map/git.ts`](../git.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/snapshot.ts`](../notes/snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/types.ts`](../notes/types.ts.md)
+- [`packages/memory-store/ts/repo_map/paths.ts`](../paths.ts.md)
 - [`packages/memory-store/ts/repo_map/types.ts`](../types.ts.md)
 
 ## Imported by

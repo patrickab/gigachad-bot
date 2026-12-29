@@ -9,15 +9,21 @@ Consumes:
 - The app-wide undo for deletions, which delays the actual delete
 
 Provides:
-- After a save, create or delete, the resolved prompts every tab uses are refreshed
+- After a save or create, and after a delete is carried out, the resolved prompts every tab uses are refreshed
+- A failed read, save, create or reorder shows its reason at the bottom of the window
+
+Invariants:
+- Opening a prompt or closing the window waits for a running save and is dropped when that save is refused, so the typed text stays
 
 State:
 - The open prompt's text and unsaved flag live only in this component
 
 Facts:
-- Opening another prompt discards unsaved edits without asking
-- A new prompt is stored under a slug of its name; the backend refuses a slug that is taken, and the typed name stays with the reason below it
-- Reordering previews while dragging and is saved once when the drag ends, also when it was cancelled; a failed order save is not reported
+- Opening another prompt discards unsaved edits without asking, unless a save is running
+- While a save runs the title reads `(saving)`, which tells why a close has not happened yet
+- A new prompt is stored under a slug of its name; the backend refuses a slug that is taken, and the typed name stays
+- Reordering previews while dragging and is saved once when the drag ends, also when it was cancelled; a refused order puts the list back to the stored one
+- Reads, saves and reorders share one error text, which the next of them replaces
 - A deleted prompt is only hidden until the undo period ends
 - Inserting a block appends it at the end of the text, not at the cursor
 
@@ -45,12 +51,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PromptEditor`](#interface-PromptEditor) | function | ×0 | ×0 |  | `src/frontend/features/settings/PromptEditor.tsx:30-233` |
+| [`PromptEditor`](#interface-PromptEditor) | function | ×0 | ×0 |  | `src/frontend/features/settings/PromptEditor.tsx:29-264` |
 
 <a id="interface-PromptEditor"></a>
 
-**`PromptEditor`** · `src/frontend/features/settings/PromptEditor.tsx:30-233` · function · ×0 files · ×0 uses
+**`PromptEditor`** · `src/frontend/features/settings/PromptEditor.tsx:29-264` · function · ×0 files · ×0 uses
 
 ```tsx
-export function PromptEditor({ open, onClose }: PromptEditorProps)
+export function PromptEditor({ onClose }: { onClose: () => void })
 ```

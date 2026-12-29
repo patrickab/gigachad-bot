@@ -76,7 +76,6 @@ Facts:
 | [`NewThread`](threads.ts.md#interface-NewThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`ShownFolders`](fileroots.ts.md#interface-ShownFolders) | re-export | ×1 | ×3 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`ThreadItemsRange`](threads.ts.md#interface-ThreadItemsRange) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
-| [`ThreadListFilter`](threads.ts.md#interface-ThreadListFilter) | re-export | ×1 | ×4 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`archiveThread`](threads.ts.md#interface-archiveThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
 | [`attachRootFile`](fileroots.ts.md#interface-attachRootFile) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/api/index.ts:9` |
 | [`deleteThread`](threads.ts.md#interface-deleteThread) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/threads.ts | `src/frontend/lib/client/api/index.ts:26` |
@@ -188,12 +187,6 @@ Defined in [`src/frontend/lib/client/api/fileroots.ts`](fileroots.ts.md#interfac
 **`ThreadItemsRange`** · `src/frontend/lib/client/api/index.ts:26` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-ThreadItemsRange)
-
-<a id="interface-ThreadListFilter"></a>
-
-**`ThreadListFilter`** · `src/frontend/lib/client/api/index.ts:26` · re-export · ×1 files · ×4 uses
-
-Defined in [`src/frontend/lib/client/api/threads.ts`](threads.ts.md#interface-ThreadListFilter)
 
 <a id="interface-archiveThread"></a>
 

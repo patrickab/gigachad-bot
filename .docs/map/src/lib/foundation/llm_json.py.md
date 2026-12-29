@@ -24,11 +24,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`extract_json_from_llm`](#interface-extract_json_from_llm) | function | ×1 | ×1 | The first JSON object in *text*, without the prose or code fence around it. ValueError when none parses. | `src/lib/foundation/llm_json.py:7-22` |
+| [`extract_json_from_llm`](#interface-extract_json_from_llm) | function | ×1 | ×1 | The first JSON object in *text*, without the prose or code fence around it. ValueError when none parses. | `src/lib/foundation/llm_json.py:7-13` |
 
 <a id="interface-extract_json_from_llm"></a>
 
-**`extract_json_from_llm`** · `src/lib/foundation/llm_json.py:7-22` · function · ×1 files · ×1 uses
+**`extract_json_from_llm`** · `src/lib/foundation/llm_json.py:7-13` · function · ×1 files · ×1 uses
 
 ```python
 def extract_json_from_llm(text: str) -> dict[str, Any]

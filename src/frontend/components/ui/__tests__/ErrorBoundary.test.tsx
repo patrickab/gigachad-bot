@@ -1,8 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
+// A crashing subtree shows its error, leaves its siblings and can be reset.
+import { describe, expect, it, vi } from "vitest"
+import { fireEvent, render, screen } from "@testing-library/react"
 import { ErrorBoundary } from "../ErrorBoundary"
-
-afterEach(cleanup)
 
 let broken = true
 function Bomb() {

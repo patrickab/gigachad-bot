@@ -53,12 +53,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NewTaskDialog`](#interface-NewTaskDialog) | function | ×1 | ×1 | Starts a task in the repo at path `repo`. Start closes the dialog at once; the board shows the start on its way or… | `src/frontend/features/factory/NewTaskDialog.tsx:31-132` |
-| [`changedOverrides`](#interface-changedOverrides) | function | ×0 | ×0 | The overrides of a new task: only the chosen models that differ from the repo's `settings`. | `src/frontend/features/factory/NewTaskDialog.tsx:25-28` |
+| [`NewTaskDialog`](#interface-NewTaskDialog) | function | ×1 | ×1 | Starts a task in the repo at path `repo`. Start closes the dialog at once; the board shows the start on its way or… | `src/frontend/features/factory/NewTaskDialog.tsx:25-126` |
 
 <a id="interface-NewTaskDialog"></a>
 
-**`NewTaskDialog`** · `src/frontend/features/factory/NewTaskDialog.tsx:31-132` · function · ×1 files · ×1 uses
+**`NewTaskDialog`** · `src/frontend/features/factory/NewTaskDialog.tsx:25-126` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NewTaskDialog({ repo, open, onClose }: {
@@ -69,13 +68,3 @@ export function NewTaskDialog({ repo, open, onClose }: {
 ```
 
 Starts a task in the repo at path `repo`. Start closes the dialog at once; the board shows the start on its way or refused.
-
-<a id="interface-changedOverrides"></a>
-
-**`changedOverrides`** · `src/frontend/features/factory/NewTaskDialog.tsx:25-28` · function · ×0 files · ×0 uses
-
-```tsx
-export function changedOverrides(settings: FactoryResolvedSettings, choices: { models: Partial<FactoryTierModels> }): FactoryTaskOverrides
-```
-
-The overrides of a new task: only the chosen models that differ from the repo's `settings`.

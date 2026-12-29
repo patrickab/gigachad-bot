@@ -63,8 +63,8 @@
 | [`DraftPicker`](composer/CompletionMenu.tsx.md#interface-DraftPicker) | interface | ×1 | ×1 | A choice the draft filters, shown instead of suggestions. | `src/frontend/features/conversation/composer/CompletionMenu.tsx:100-107` |
 | [`appendComposerDraft`](composer/useComposerDraft.ts.md#interface-appendComposerDraft) | function | ×1 | ×1 |  | `src/frontend/features/conversation/composer/useComposerDraft.ts:38-40` |
 | [`newChatDraftKey`](composer/useComposerDraft.ts.md#interface-newChatDraftKey) | function | ×1 | ×2 | The draft key of a chat that has no history file yet, by its tab. | `src/frontend/features/conversation/composer/useComposerDraft.ts:21-23` |
-| [`stageChip`](composer/composerChips.ts.md#interface-stageChip) | function | ×1 | ×1 | Stage a chip after those already waiting in the composer of `draftKey`, which need not be open. | `src/frontend/features/conversation/composer/composerChips.ts:42-44` |
-| [`stagedChips`](composer/composerChips.ts.md#interface-stagedChips) | function | ×1 | ×1 |  | `src/frontend/features/conversation/composer/composerChips.ts:46-48` |
+| [`stageChip`](composer/composerChips.ts.md#interface-stageChip) | function | ×1 | ×1 | Stage a chip after those already waiting in the composer of `draftKey`, which need not be open. | `src/frontend/features/conversation/composer/composerChips.ts:41-43` |
+| [`stagedChips`](composer/composerChips.ts.md#interface-stagedChips) | function | ×1 | ×1 |  | `src/frontend/features/conversation/composer/composerChips.ts:45-47` |
 | [`useComposerDraft`](composer/useComposerDraft.ts.md#interface-useComposerDraft) | function | ×1 | ×1 | The unsent text of the composer of `draftKey`; null keeps it in memory until the composer unmounts. | `src/frontend/features/conversation/composer/useComposerDraft.ts:59-65` |
 
 **`ChatInputHandle`** · `src/frontend/features/conversation/composer/ChatInput.tsx:103-113` · interface · ×7 files · ×9 uses
@@ -187,7 +187,7 @@ export function newChatDraftKey(tabId: string): string
 
 The draft key of a chat that has no history file yet, by its tab.
 
-**`stageChip`** · `src/frontend/features/conversation/composer/composerChips.ts:42-44` · function · ×1 files · ×1 uses
+**`stageChip`** · `src/frontend/features/conversation/composer/composerChips.ts:41-43` · function · ×1 files · ×1 uses
 
 ```ts
 export function stageChip(draftKey: string, { label, text }: { label: string; text: string }): void
@@ -195,7 +195,7 @@ export function stageChip(draftKey: string, { label, text }: { label: string; te
 
 Stage a chip after those already waiting in the composer of `draftKey`, which need not be open.
 
-**`stagedChips`** · `src/frontend/features/conversation/composer/composerChips.ts:46-48` · function · ×1 files · ×1 uses
+**`stagedChips`** · `src/frontend/features/conversation/composer/composerChips.ts:45-47` · function · ×1 files · ×1 uses
 
 ```ts
 export function stagedChips(draftKey: string): readonly ComposerChip[]

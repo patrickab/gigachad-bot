@@ -1,4 +1,5 @@
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+// What an agent shows in a phone's thread: widgets, files, plots, the app preview and factory notices.
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useSyncExternalStore } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { ThreadWorkspaceState, UiPart } from "@/lib/domain/threads"
@@ -65,11 +66,8 @@ async function goBack(leave: () => void) {
 }
 const frame = () => screen.queryByTitle("Costs") as HTMLIFrameElement | null
 
-beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-  window.history.replaceState(null, "", "/m/thread?id=t1")
-})
-afterEach(() => { cleanup(); vi.clearAllMocks(); vi.unstubAllGlobals() })
+beforeEach(() => window.history.replaceState(null, "", "/m/thread?id=t1"))
+afterEach(() => vi.clearAllMocks())
 
 it("opens a widget sandboxed, follows the agent's edit, and Back leaves the chat with its draft", async () => {
   setParts([widget("v1", "<p>12</p>")])

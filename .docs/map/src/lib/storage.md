@@ -35,7 +35,6 @@ The backend and the other packages of the backend's library reach the database t
 
 - [`factory/`](../../factory.md)
 - [`perf/`](../../perf.md)
-- [`scripts/`](../../scripts.md)
 - [`src/backend/`](../backend.md)
 - [`src/backend/routes/`](../backend/routes.md)
 - [`src/lib/assistant/`](assistant.md)
@@ -50,82 +49,76 @@ The backend and the other packages of the backend's library reach the database t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssetStore`](storage/asset_store.py.md#interface-AssetStore) | class | ×17 | ×64 | One user's binary assets. | `src/lib/storage/asset_store.py:45-177` |
-| [`StorageNotFoundError`](storage/data_store.py.md#interface-StorageNotFoundError) | class | ×17 | ×31 | No file is stored under the key. | `src/lib/storage/data_store.py:29-30` |
-| [`DataStore`](storage/data_store.py.md#interface-DataStore) | class | ×16 | ×53 | One user's files by key. | `src/lib/storage/data_store.py:70-117` |
+| [`AssetStore`](storage/asset_store.py.md#interface-AssetStore) | class | ×16 | ×63 | One user's binary assets. | `src/lib/storage/asset_store.py:45-173` |
+| [`StorageNotFoundError`](storage/data_store.py.md#interface-StorageNotFoundError) | class | ×16 | ×30 | No file is stored under the key. | `src/lib/storage/data_store.py:29-30` |
+| [`DataStore`](storage/data_store.py.md#interface-DataStore) | class | ×15 | ×52 | One user's files by key. | `src/lib/storage/data_store.py:70-117` |
 | [`InvalidStorageKey`](storage/data_store.py.md#interface-InvalidStorageKey) | class | ×15 | ×18 | The key is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:33-34` |
 | [`get_postgres_pool`](storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×15 | ×64 |  | `src/lib/storage/postgres_pool.py:105-118` |
 | [`validate_key`](storage/data_store.py.md#interface-validate_key) | function | ×15 | ×20 | *key* in its normal form, InvalidStorageKey when it is empty, absolute or leaves the storage root. | `src/lib/storage/data_store.py:154-170` |
-| [`UserScope`](storage/changes.py.md#interface-UserScope) | class | ×12 | ×37 | The user, and the device they act from, that database access is limited to. | `src/lib/storage/changes.py:28-69` |
+| [`UserScope`](storage/changes.py.md#interface-UserScope) | class | ×11 | ×35 | The user, and the device they act from, that database access is limited to. | `src/lib/storage/changes.py:28-69` |
 | [`StorageConflictError`](storage/data_store.py.md#interface-StorageConflictError) | class | ×10 | ×17 | A file changed after the caller read the revision it is trying to save. | `src/lib/storage/data_store.py:21-22` |
 | [`ABSENT`](storage/data_store.py.md#interface-ABSENT) | constant | ×7 | ×13 |  | `src/lib/storage/data_store.py:45` |
-| [`library_pdf`](storage/storage_namespace.py.md#interface-library_pdf) | function | ×6 | ×11 |  | `src/lib/storage/storage_namespace.py:65-66` |
+| [`library_pdf`](storage/storage_namespace.py.md#interface-library_pdf) | function | ×6 | ×11 |  | `src/lib/storage/storage_namespace.py:63-64` |
 | [`listen`](storage/postgres_pool.py.md#interface-listen) | function | ×6 | ×7 | The payloads sent to *channel* of the pool's database from now on, over a connection outside the pool. | `src/lib/storage/postgres_pool.py:129-137` |
 | [`Asset`](storage/asset_store.py.md#interface-Asset) | class | ×5 | ×11 |  | `src/lib/storage/asset_store.py:34-42` |
-| [`NOTE`](storage/storage_namespace.py.md#interface-NOTE) | constant | ×5 | ×10 |  | `src/lib/storage/storage_namespace.py:12` |
+| [`NOTE`](storage/storage_namespace.py.md#interface-NOTE) | constant | ×5 | ×10 |  | `src/lib/storage/storage_namespace.py:11` |
 | [`PostgresDataStore`](storage/postgres_data_store.py.md#interface-PostgresDataStore) | class | ×5 | ×8 | One user's files. Every write and delete is logged for the user's devices. | `src/lib/storage/postgres_data_store.py:28-336` |
-| [`database_url`](storage/db_schema.py.md#interface-database_url) | function | ×5 | ×5 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:40-47` |
-| [`GRAPH`](storage/storage_namespace.py.md#interface-GRAPH) | constant | ×4 | ×5 |  | `src/lib/storage/storage_namespace.py:14` |
-| [`JsonDocs`](storage/json_docs.py.md#interface-JsonDocs) | class | ×4 | ×7 |  | `src/lib/storage/json_docs.py:17-101` |
+| [`GRAPH`](storage/storage_namespace.py.md#interface-GRAPH) | constant | ×4 | ×5 |  | `src/lib/storage/storage_namespace.py:13` |
 | [`Revision`](storage/data_store.py.md#interface-Revision) | class | ×4 | ×18 | Names one state of a stored file. Only its store can read the token. | `src/lib/storage/data_store.py:38-41` |
-| [`project_json`](storage/storage_namespace.py.md#interface-project_json) | function | ×4 | ×13 | A project's state: kanban, tabs, files, linked root. | `src/lib/storage/storage_namespace.py:53-55` |
+| [`database_url`](storage/db_schema.py.md#interface-database_url) | function | ×4 | ×4 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:48-55` |
+| [`project_json`](storage/storage_namespace.py.md#interface-project_json) | function | ×4 | ×13 | A project's state: kanban, tabs, files, linked root. | `src/lib/storage/storage_namespace.py:51-53` |
 | [`read_text`](storage/data_store.py.md#interface-read_text) | function | ×4 | ×7 |  | `src/lib/storage/data_store.py:120-122` |
-| [`ATTACHMENT`](storage/storage_namespace.py.md#interface-ATTACHMENT) | constant | ×3 | ×6 |  | `src/lib/storage/storage_namespace.py:13` |
-| [`CHAT`](storage/storage_namespace.py.md#interface-CHAT) | constant | ×3 | ×14 |  | `src/lib/storage/storage_namespace.py:10` |
-| [`Meta`](storage/data_store.py.md#interface-Meta) | constant | ×3 | ×11 |  | `src/lib/storage/data_store.py:14` |
+| [`ATTACHMENT`](storage/storage_namespace.py.md#interface-ATTACHMENT) | constant | ×3 | ×6 |  | `src/lib/storage/storage_namespace.py:12` |
+| [`CHAT`](storage/storage_namespace.py.md#interface-CHAT) | constant | ×3 | ×14 |  | `src/lib/storage/storage_namespace.py:9` |
+| [`JsonDocs`](storage/json_docs.py.md#interface-JsonDocs) | class | ×3 | ×6 |  | `src/lib/storage/json_docs.py:17-101` |
 | [`NameTaken`](storage/data_store.py.md#interface-NameTaken) | class | ×3 | ×6 | Something else already has the name or key an item was to get. | `src/lib/storage/data_store.py:25-26` |
-| [`PDFS`](storage/storage_namespace.py.md#interface-PDFS) | constant | ×3 | ×9 |  | `src/lib/storage/storage_namespace.py:20` |
-| [`PROMPT`](storage/storage_namespace.py.md#interface-PROMPT) | constant | ×3 | ×13 |  | `src/lib/storage/storage_namespace.py:15` |
-| [`SANDBOX`](storage/storage_namespace.py.md#interface-SANDBOX) | constant | ×3 | ×6 |  | `src/lib/storage/storage_namespace.py:22` |
-| [`pdf_stem`](storage/storage_namespace.py.md#interface-pdf_stem) | function | ×3 | ×7 | *name* without its `.pdf` suffix in any case, by which its MinerU output is stored. | `src/lib/storage/storage_namespace.py:69-71` |
+| [`PDFS`](storage/storage_namespace.py.md#interface-PDFS) | constant | ×3 | ×9 |  | `src/lib/storage/storage_namespace.py:19` |
+| [`PROMPT`](storage/storage_namespace.py.md#interface-PROMPT) | constant | ×3 | ×13 |  | `src/lib/storage/storage_namespace.py:14` |
+| [`pdf_stem`](storage/storage_namespace.py.md#interface-pdf_stem) | function | ×3 | ×7 | *name* without its `.pdf` suffix in any case, by which its MinerU output is stored. | `src/lib/storage/storage_namespace.py:67-69` |
 | [`resolve_user`](storage/identity_store.py.md#interface-resolve_user) | function | ×3 | ×3 | The user owning *login*, registered with *device_id* when new. Refreshes the device every `DEVICE_SEEN_INTERVAL`. | `src/lib/storage/identity_store.py:16-47` |
-| [`sandbox_asset`](storage/storage_namespace.py.md#interface-sandbox_asset) | function | ×3 | ×4 | An asset of the sandbox, one for all chats that hold the same content. | `src/lib/storage/storage_namespace.py:160-162` |
-| [`upload_id`](storage/storage_namespace.py.md#interface-upload_id) | function | ×3 | ×7 | `&lt;chat id>/&lt;name>` of the chat upload at *key*, the same after its project was renamed. None for any other key. | `src/lib/storage/storage_namespace.py:106-113` |
-| [`DEFAULT_SANDBOX_SCOPE`](storage/storage_namespace.py.md#interface-DEFAULT_SANDBOX_SCOPE) | constant | ×2 | ×2 |  | `src/lib/storage/storage_namespace.py:31` |
+| [`upload_id`](storage/storage_namespace.py.md#interface-upload_id) | function | ×3 | ×7 | `&lt;chat id>/&lt;name>` of the chat upload at *key*, the same after its project was renamed. None for any other key. | `src/lib/storage/storage_namespace.py:104-111` |
 | [`Entry`](storage/data_store.py.md#interface-Entry) | class | ×2 | ×7 | A stored file or directory. A directory has neither size, revision nor `modified`, the time of a file's last write. | `src/lib/storage/data_store.py:49-56` |
-| [`MODEL`](storage/storage_namespace.py.md#interface-MODEL) | constant | ×2 | ×7 |  | `src/lib/storage/storage_namespace.py:18` |
-| [`PROJECT`](storage/storage_namespace.py.md#interface-PROJECT) | constant | ×2 | ×6 |  | `src/lib/storage/storage_namespace.py:11` |
-| [`PROJECTS_META`](storage/storage_namespace.py.md#interface-PROJECTS_META) | constant | ×2 | ×7 |  | `src/lib/storage/storage_namespace.py:30` |
-| [`PROJECT_JSON`](storage/storage_namespace.py.md#interface-PROJECT_JSON) | constant | ×2 | ×4 |  | `src/lib/storage/storage_namespace.py:27` |
+| [`MODEL`](storage/storage_namespace.py.md#interface-MODEL) | constant | ×2 | ×7 |  | `src/lib/storage/storage_namespace.py:17` |
+| [`Meta`](storage/data_store.py.md#interface-Meta) | constant | ×2 | ×10 |  | `src/lib/storage/data_store.py:14` |
+| [`PROJECT`](storage/storage_namespace.py.md#interface-PROJECT) | constant | ×2 | ×6 |  | `src/lib/storage/storage_namespace.py:10` |
+| [`PROJECTS_META`](storage/storage_namespace.py.md#interface-PROJECTS_META) | constant | ×2 | ×7 |  | `src/lib/storage/storage_namespace.py:29` |
+| [`PROJECT_JSON`](storage/storage_namespace.py.md#interface-PROJECT_JSON) | constant | ×2 | ×4 |  | `src/lib/storage/storage_namespace.py:26` |
 | [`UserSettings`](storage/user_settings.py.md#interface-UserSettings) | class | ×2 | ×8 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:67-84` |
 | [`UserSettingsStore`](storage/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×4 |  | `src/lib/storage/user_settings.py:101-119` |
-| [`WORKBENCH_CHATS`](storage/storage_namespace.py.md#interface-WORKBENCH_CHATS) | constant | ×2 | ×5 |  | `src/lib/storage/storage_namespace.py:26` |
-| [`architecture_prefix`](storage/storage_namespace.py.md#interface-architecture_prefix) | function | ×2 | ×2 | A project's LikeC4 workspace: `.c4` sources and the saved layouts in `.likec4/`. | `src/lib/storage/storage_namespace.py:85-87` |
-| [`chat_upload_prefix`](storage/storage_namespace.py.md#interface-chat_upload_prefix) | function | ×2 | ×2 | Where a chat's attachments lie, *slug* being the project it belongs to. | `src/lib/storage/storage_namespace.py:90-95` |
+| [`WORKBENCH_CHATS`](storage/storage_namespace.py.md#interface-WORKBENCH_CHATS) | constant | ×2 | ×5 |  | `src/lib/storage/storage_namespace.py:25` |
+| [`architecture_prefix`](storage/storage_namespace.py.md#interface-architecture_prefix) | function | ×2 | ×2 | A project's LikeC4 workspace: `.c4` sources and the saved layouts in `.likec4/`. | `src/lib/storage/storage_namespace.py:83-85` |
+| [`chat_upload_prefix`](storage/storage_namespace.py.md#interface-chat_upload_prefix) | function | ×2 | ×2 | Where a chat's attachments lie, *slug* being the project it belongs to. | `src/lib/storage/storage_namespace.py:88-93` |
 | [`create_text`](storage/data_store.py.md#interface-create_text) | function | ×2 | ×2 | Store a new file at *key*, FileExistsError when the key is taken. | `src/lib/storage/data_store.py:129-131` |
-| [`library_markdown`](storage/storage_namespace.py.md#interface-library_markdown) | function | ×2 | ×5 | MinerU markdown extracted from the library PDF with *stem*. | `src/lib/storage/storage_namespace.py:74-76` |
+| [`library_markdown`](storage/storage_namespace.py.md#interface-library_markdown) | function | ×2 | ×5 | MinerU markdown extracted from the library PDF with *stem*. | `src/lib/storage/storage_namespace.py:72-74` |
 | [`overwrite_text`](storage/data_store.py.md#interface-overwrite_text) | function | ×2 | ×3 |  | `src/lib/storage/data_store.py:150-151` |
-| [`parse_sandbox_key`](storage/storage_namespace.py.md#interface-parse_sandbox_key) | function | ×2 | ×3 | The parts of a sandbox manifest or run key, None for any other key. | `src/lib/storage/storage_namespace.py:150-155` |
-| [`project_document_prefix`](storage/storage_namespace.py.md#interface-project_document_prefix) | function | ×2 | ×3 |  | `src/lib/storage/storage_namespace.py:49-50` |
-| [`upgrade`](storage/db_schema.py.md#interface-upgrade) | function | ×2 | ×2 | Apply all pending steps or none, return their names. RuntimeError when an applied one was edited. | `src/lib/storage/db_schema.py:84-103` |
+| [`project_document_prefix`](storage/storage_namespace.py.md#interface-project_document_prefix) | function | ×2 | ×3 |  | `src/lib/storage/storage_namespace.py:47-48` |
+| [`upgrade`](storage/db_schema.py.md#interface-upgrade) | function | ×2 | ×2 | Apply all pending steps or none, return their names. | `src/lib/storage/db_schema.py:101-123` |
 | [`ByteStore`](storage/data_store.py.md#interface-ByteStore) | class | ×1 | ×1 | Files by key, in the database or in a workspace directory. | `src/lib/storage/data_store.py:59-67` |
 | [`CHANNEL`](storage/changes.py.md#interface-CHANNEL) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:17` |
 | [`DatabaseCopyError`](storage/database_copy.py.md#interface-DatabaseCopyError) | class | ×1 | ×1 | A database could not be copied. The message is fit for the user and holds no password. | `src/lib/storage/database_copy.py:53-54` |
 | [`EVENT_KEYS`](storage/changes.py.md#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:18` |
-| [`MEMORY`](storage/storage_namespace.py.md#interface-MEMORY) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:17` |
-| [`META_JSON`](storage/storage_namespace.py.md#interface-META_JSON) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:29` |
-| [`MINERU`](storage/storage_namespace.py.md#interface-MINERU) | constant | ×1 | ×2 |  | `src/lib/storage/storage_namespace.py:21` |
-| [`PDF_ANNOTATION`](storage/storage_namespace.py.md#interface-PDF_ANNOTATION) | constant | ×1 | ×5 |  | `src/lib/storage/storage_namespace.py:23` |
+| [`MEMORY`](storage/storage_namespace.py.md#interface-MEMORY) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:16` |
+| [`META_JSON`](storage/storage_namespace.py.md#interface-META_JSON) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:28` |
+| [`MINERU`](storage/storage_namespace.py.md#interface-MINERU) | constant | ×1 | ×2 |  | `src/lib/storage/storage_namespace.py:20` |
+| [`PDF_ANNOTATION`](storage/storage_namespace.py.md#interface-PDF_ANNOTATION) | constant | ×1 | ×5 |  | `src/lib/storage/storage_namespace.py:22` |
+| [`SANDBOX`](storage/storage_namespace.py.md#interface-SANDBOX) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:21` |
 | [`StorageError`](storage/data_store.py.md#interface-StorageError) | class | ×1 | ×1 | The configured persistent storage could not complete an operation. | `src/lib/storage/data_store.py:17-18` |
-| [`WORKBENCH`](storage/storage_namespace.py.md#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:24` |
-| [`chat_upload`](storage/storage_namespace.py.md#interface-chat_upload) | function | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:102-103` |
+| [`WORKBENCH`](storage/storage_namespace.py.md#interface-WORKBENCH) | constant | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:23` |
+| [`chat_upload`](storage/storage_namespace.py.md#interface-chat_upload) | function | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:100-101` |
 | [`close_postgres_pool`](storage/postgres_pool.py.md#interface-close_postgres_pool) | function | ×1 | ×1 |  | `src/lib/storage/postgres_pool.py:121-125` |
 | [`copy_database`](storage/database_copy.py.md#interface-copy_database) | function | ×1 | ×1 | Make database *name* on the server of *source_url* with the source's schema and rows, replacing one of that name. | `src/lib/storage/database_copy.py:57-78` |
 | [`head_cursor`](storage/changes.py.md#interface-head_cursor) | function | ×1 | ×1 | The user's highest sequence number, 0 before their first change. | `src/lib/storage/changes.py:91-94` |
 | [`latest_changes`](storage/changes.py.md#interface-latest_changes) | function | ×1 | ×1 | The user's latest change per resource after the sequence number *since*, oldest first, keyed by `EVENT_KEYS`. | `src/lib/storage/changes.py:72-88` |
-| [`library_images_prefix`](storage/storage_namespace.py.md#interface-library_images_prefix) | function | ×1 | ×2 | MinerU images extracted from the library PDF with *stem*. | `src/lib/storage/storage_namespace.py:79-81` |
-| [`pdf_annotations`](storage/storage_namespace.py.md#interface-pdf_annotations) | function | ×1 | ×2 | The canvas with the annotations of the PDF whose bytes have this hash. | `src/lib/storage/storage_namespace.py:165-167` |
-| [`project_attachment_prefix`](storage/storage_namespace.py.md#interface-project_attachment_prefix) | function | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:98-99` |
-| [`project_dir`](storage/storage_namespace.py.md#interface-project_dir) | function | ×1 | ×5 | A project's directory of chats. ValueError when *slug* is empty or holds a path separator. | `src/lib/storage/storage_namespace.py:58-62` |
-| [`project_document`](storage/storage_namespace.py.md#interface-project_document) | function | ×1 | ×3 |  | `src/lib/storage/storage_namespace.py:45-46` |
-| [`read_text_or`](storage/data_store.py.md#interface-read_text_or) | function | ×1 | ×2 |  | `src/lib/storage/data_store.py:134-138` |
-| [`sandbox_manifest_prefix`](storage/storage_namespace.py.md#interface-sandbox_manifest_prefix) | function | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:136-137` |
-| [`sandbox_prefix`](storage/storage_namespace.py.md#interface-sandbox_prefix) | function | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:120-121` |
-| [`sandbox_run_prefix`](storage/storage_namespace.py.md#interface-sandbox_run_prefix) | function | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:128-129` |
-| [`sandbox_scope`](storage/storage_namespace.py.md#interface-sandbox_scope) | function | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:116-117` |
+| [`library_images_prefix`](storage/storage_namespace.py.md#interface-library_images_prefix) | function | ×1 | ×2 | MinerU images extracted from the library PDF with *stem*. | `src/lib/storage/storage_namespace.py:77-79` |
+| [`pdf_annotations`](storage/storage_namespace.py.md#interface-pdf_annotations) | function | ×1 | ×2 | The canvas with the annotations of the PDF whose bytes have this hash. | `src/lib/storage/storage_namespace.py:119-121` |
+| [`project_attachment_prefix`](storage/storage_namespace.py.md#interface-project_attachment_prefix) | function | ×1 | ×1 |  | `src/lib/storage/storage_namespace.py:96-97` |
+| [`project_dir`](storage/storage_namespace.py.md#interface-project_dir) | function | ×1 | ×5 | A project's directory of chats. ValueError when *slug* is empty or holds a path separator. | `src/lib/storage/storage_namespace.py:56-60` |
+| [`project_document`](storage/storage_namespace.py.md#interface-project_document) | function | ×1 | ×3 |  | `src/lib/storage/storage_namespace.py:43-44` |
+| [`read_text_or_none`](storage/data_store.py.md#interface-read_text_or_none) | function | ×1 | ×2 |  | `src/lib/storage/data_store.py:134-138` |
+| [`sandbox_asset`](storage/storage_namespace.py.md#interface-sandbox_asset) | function | ×1 | ×2 | An asset of the sandbox, one for all chats that hold the same content. | `src/lib/storage/storage_namespace.py:114-116` |
 | [`write_text`](storage/data_store.py.md#interface-write_text) | function | ×1 | ×3 |  | `src/lib/storage/data_store.py:125-126` |
 
-**`AssetStore`** · `src/lib/storage/asset_store.py:45-177` · class · ×17 files · ×64 uses
+**`AssetStore`** · `src/lib/storage/asset_store.py:45-173` · class · ×16 files · ×63 uses
 
 ```python
 class AssetStore
@@ -133,7 +126,7 @@ class AssetStore
 
 One user's binary assets.
 
-**`StorageNotFoundError`** · `src/lib/storage/data_store.py:29-30` · class · ×17 files · ×31 uses
+**`StorageNotFoundError`** · `src/lib/storage/data_store.py:29-30` · class · ×16 files · ×30 uses
 
 ```python
 class StorageNotFoundError(StorageError, FileNotFoundError)
@@ -141,7 +134,7 @@ class StorageNotFoundError(StorageError, FileNotFoundError)
 
 No file is stored under the key.
 
-**`DataStore`** · `src/lib/storage/data_store.py:70-117` · class · ×16 files · ×53 uses
+**`DataStore`** · `src/lib/storage/data_store.py:70-117` · class · ×15 files · ×52 uses
 
 ```python
 class DataStore(ByteStore, Protocol)
@@ -174,7 +167,7 @@ def validate_key(key: str, *, allow_empty: bool = False) -> str
 
 *key* in its normal form, InvalidStorageKey when it is empty, absolute or leaves the storage root.
 
-**`UserScope`** · `src/lib/storage/changes.py:28-69` · class · ×12 files · ×37 uses
+**`UserScope`** · `src/lib/storage/changes.py:28-69` · class · ×11 files · ×35 uses
 
 ```python
 class UserScope
@@ -196,7 +189,7 @@ A file changed after the caller read the revision it is trying to save.
 ABSENT
 ```
 
-**`library_pdf`** · `src/lib/storage/storage_namespace.py:65-66` · function · ×6 files · ×11 uses
+**`library_pdf`** · `src/lib/storage/storage_namespace.py:63-64` · function · ×6 files · ×11 uses
 
 ```python
 def library_pdf(name: str) -> str
@@ -216,7 +209,7 @@ The payloads sent to *channel* of the pool's database from now on, over a connec
 class Asset
 ```
 
-**`NOTE`** · `src/lib/storage/storage_namespace.py:12` · constant · ×5 files · ×10 uses
+**`NOTE`** · `src/lib/storage/storage_namespace.py:11` · constant · ×5 files · ×10 uses
 
 ```python
 NOTE
@@ -230,24 +223,10 @@ class PostgresDataStore
 
 One user's files. Every write and delete is logged for the user's devices.
 
-**`database_url`** · `src/lib/storage/db_schema.py:40-47` · function · ×5 files · ×5 uses
-
-```python
-def database_url(explicit_url: str | None = None) -> str
-```
-
-*explicit_url*, else that of the environment. RuntimeError without either.
-
-**`GRAPH`** · `src/lib/storage/storage_namespace.py:14` · constant · ×4 files · ×5 uses
+**`GRAPH`** · `src/lib/storage/storage_namespace.py:13` · constant · ×4 files · ×5 uses
 
 ```python
 GRAPH
-```
-
-**`JsonDocs`** · `src/lib/storage/json_docs.py:17-101` · class · ×4 files · ×7 uses
-
-```python
-class JsonDocs
 ```
 
 **`Revision`** · `src/lib/storage/data_store.py:38-41` · class · ×4 files · ×18 uses
@@ -258,7 +237,15 @@ class Revision
 
 Names one state of a stored file. Only its store can read the token.
 
-**`project_json`** · `src/lib/storage/storage_namespace.py:53-55` · function · ×4 files · ×13 uses
+**`database_url`** · `src/lib/storage/db_schema.py:48-55` · function · ×4 files · ×4 uses
+
+```python
+def database_url(explicit_url: str | None = None) -> str
+```
+
+*explicit_url*, else that of the environment. RuntimeError without either.
+
+**`project_json`** · `src/lib/storage/storage_namespace.py:51-53` · function · ×4 files · ×13 uses
 
 ```python
 def project_json(slug: str) -> str
@@ -272,22 +259,22 @@ A project's state: kanban, tabs, files, linked root.
 def read_text(store: DataStore, key: str) -> tuple[str, Revision]
 ```
 
-**`ATTACHMENT`** · `src/lib/storage/storage_namespace.py:13` · constant · ×3 files · ×6 uses
+**`ATTACHMENT`** · `src/lib/storage/storage_namespace.py:12` · constant · ×3 files · ×6 uses
 
 ```python
 ATTACHMENT
 ```
 
-**`CHAT`** · `src/lib/storage/storage_namespace.py:10` · constant · ×3 files · ×14 uses
+**`CHAT`** · `src/lib/storage/storage_namespace.py:9` · constant · ×3 files · ×14 uses
 
 ```python
 CHAT
 ```
 
-**`Meta`** · `src/lib/storage/data_store.py:14` · constant · ×3 files · ×11 uses
+**`JsonDocs`** · `src/lib/storage/json_docs.py:17-101` · class · ×3 files · ×6 uses
 
 ```python
-Meta
+class JsonDocs
 ```
 
 **`NameTaken`** · `src/lib/storage/data_store.py:25-26` · class · ×3 files · ×6 uses
@@ -298,25 +285,19 @@ class NameTaken(StorageError)
 
 Something else already has the name or key an item was to get.
 
-**`PDFS`** · `src/lib/storage/storage_namespace.py:20` · constant · ×3 files · ×9 uses
+**`PDFS`** · `src/lib/storage/storage_namespace.py:19` · constant · ×3 files · ×9 uses
 
 ```python
 PDFS
 ```
 
-**`PROMPT`** · `src/lib/storage/storage_namespace.py:15` · constant · ×3 files · ×13 uses
+**`PROMPT`** · `src/lib/storage/storage_namespace.py:14` · constant · ×3 files · ×13 uses
 
 ```python
 PROMPT
 ```
 
-**`SANDBOX`** · `src/lib/storage/storage_namespace.py:22` · constant · ×3 files · ×6 uses
-
-```python
-SANDBOX
-```
-
-**`pdf_stem`** · `src/lib/storage/storage_namespace.py:69-71` · function · ×3 files · ×7 uses
+**`pdf_stem`** · `src/lib/storage/storage_namespace.py:67-69` · function · ×3 files · ×7 uses
 
 ```python
 def pdf_stem(name: str) -> str
@@ -332,27 +313,13 @@ def resolve_user(pool: ConnectionPool, login: str, device_id: UUID | None) -> UU
 
 The user owning *login*, registered with *device_id* when new. Refreshes the device every `DEVICE_SEEN_INTERVAL`.
 
-**`sandbox_asset`** · `src/lib/storage/storage_namespace.py:160-162` · function · ×3 files · ×4 uses
-
-```python
-def sandbox_asset(sha256: str) -> str
-```
-
-An asset of the sandbox, one for all chats that hold the same content.
-
-**`upload_id`** · `src/lib/storage/storage_namespace.py:106-113` · function · ×3 files · ×7 uses
+**`upload_id`** · `src/lib/storage/storage_namespace.py:104-111` · function · ×3 files · ×7 uses
 
 ```python
 def upload_id(key: str) -> str | None
 ```
 
 `<chat id>/<name>` of the chat upload at *key*, the same after its project was renamed. None for any other key.
-
-**`DEFAULT_SANDBOX_SCOPE`** · `src/lib/storage/storage_namespace.py:31` · constant · ×2 files · ×2 uses
-
-```python
-DEFAULT_SANDBOX_SCOPE
-```
 
 **`Entry`** · `src/lib/storage/data_store.py:49-56` · class · ×2 files · ×7 uses
 
@@ -362,25 +329,31 @@ class Entry
 
 A stored file or directory. A directory has neither size, revision nor `modified`, the time of a file's last write.
 
-**`MODEL`** · `src/lib/storage/storage_namespace.py:18` · constant · ×2 files · ×7 uses
+**`MODEL`** · `src/lib/storage/storage_namespace.py:17` · constant · ×2 files · ×7 uses
 
 ```python
 MODEL
 ```
 
-**`PROJECT`** · `src/lib/storage/storage_namespace.py:11` · constant · ×2 files · ×6 uses
+**`Meta`** · `src/lib/storage/data_store.py:14` · constant · ×2 files · ×10 uses
+
+```python
+Meta
+```
+
+**`PROJECT`** · `src/lib/storage/storage_namespace.py:10` · constant · ×2 files · ×6 uses
 
 ```python
 PROJECT
 ```
 
-**`PROJECTS_META`** · `src/lib/storage/storage_namespace.py:30` · constant · ×2 files · ×7 uses
+**`PROJECTS_META`** · `src/lib/storage/storage_namespace.py:29` · constant · ×2 files · ×7 uses
 
 ```python
 PROJECTS_META
 ```
 
-**`PROJECT_JSON`** · `src/lib/storage/storage_namespace.py:27` · constant · ×2 files · ×4 uses
+**`PROJECT_JSON`** · `src/lib/storage/storage_namespace.py:26` · constant · ×2 files · ×4 uses
 
 ```python
 PROJECT_JSON
@@ -400,13 +373,13 @@ Every per-user setting; None means unset, the frontend's default applies.
 class UserSettingsStore
 ```
 
-**`WORKBENCH_CHATS`** · `src/lib/storage/storage_namespace.py:26` · constant · ×2 files · ×5 uses
+**`WORKBENCH_CHATS`** · `src/lib/storage/storage_namespace.py:25` · constant · ×2 files · ×5 uses
 
 ```python
 WORKBENCH_CHATS
 ```
 
-**`architecture_prefix`** · `src/lib/storage/storage_namespace.py:85-87` · function · ×2 files · ×2 uses
+**`architecture_prefix`** · `src/lib/storage/storage_namespace.py:83-85` · function · ×2 files · ×2 uses
 
 ```python
 def architecture_prefix(slug: str) -> str
@@ -414,7 +387,7 @@ def architecture_prefix(slug: str) -> str
 
 A project's LikeC4 workspace: `.c4` sources and the saved layouts in `.likec4/`.
 
-**`chat_upload_prefix`** · `src/lib/storage/storage_namespace.py:90-95` · function · ×2 files · ×2 uses
+**`chat_upload_prefix`** · `src/lib/storage/storage_namespace.py:88-93` · function · ×2 files · ×2 uses
 
 ```python
 def chat_upload_prefix(chat_id: str, slug: str | None = None) -> str
@@ -430,7 +403,7 @@ def create_text(store: DataStore, key: str, content: str) -> Revision
 
 Store a new file at *key*, FileExistsError when the key is taken.
 
-**`library_markdown`** · `src/lib/storage/storage_namespace.py:74-76` · function · ×2 files · ×5 uses
+**`library_markdown`** · `src/lib/storage/storage_namespace.py:72-74` · function · ×2 files · ×5 uses
 
 ```python
 def library_markdown(stem: str) -> str
@@ -444,27 +417,21 @@ MinerU markdown extracted from the library PDF with *stem*.
 def overwrite_text(store: DataStore, key: str, content: str) -> Revision
 ```
 
-**`parse_sandbox_key`** · `src/lib/storage/storage_namespace.py:150-155` · function · ×2 files · ×3 uses
-
-```python
-def parse_sandbox_key(key: str) -> SandboxKey | None
-```
-
-The parts of a sandbox manifest or run key, None for any other key.
-
-**`project_document_prefix`** · `src/lib/storage/storage_namespace.py:49-50` · function · ×2 files · ×3 uses
+**`project_document_prefix`** · `src/lib/storage/storage_namespace.py:47-48` · function · ×2 files · ×3 uses
 
 ```python
 def project_document_prefix(slug: str) -> str
 ```
 
-**`upgrade`** · `src/lib/storage/db_schema.py:84-103` · function · ×2 files · ×2 uses
+**`upgrade`** · `src/lib/storage/db_schema.py:101-123` · function · ×2 files · ×2 uses
 
 ```python
 def upgrade(url: str) -> list[str]
 ```
 
-Apply all pending steps or none, return their names. RuntimeError when an applied one was edited.
+Apply all pending steps or none, return their names.
+
+RuntimeError when an applied one was edited, or the database misses steps the base replaced.
 
 **`ByteStore`** · `src/lib/storage/data_store.py:59-67` · class · ×1 files · ×1 uses
 
@@ -494,28 +461,34 @@ A database could not be copied. The message is fit for the user and holds no pas
 EVENT_KEYS
 ```
 
-**`MEMORY`** · `src/lib/storage/storage_namespace.py:17` · constant · ×1 files · ×1 uses
+**`MEMORY`** · `src/lib/storage/storage_namespace.py:16` · constant · ×1 files · ×1 uses
 
 ```python
 MEMORY
 ```
 
-**`META_JSON`** · `src/lib/storage/storage_namespace.py:29` · constant · ×1 files · ×1 uses
+**`META_JSON`** · `src/lib/storage/storage_namespace.py:28` · constant · ×1 files · ×1 uses
 
 ```python
 META_JSON
 ```
 
-**`MINERU`** · `src/lib/storage/storage_namespace.py:21` · constant · ×1 files · ×2 uses
+**`MINERU`** · `src/lib/storage/storage_namespace.py:20` · constant · ×1 files · ×2 uses
 
 ```python
 MINERU
 ```
 
-**`PDF_ANNOTATION`** · `src/lib/storage/storage_namespace.py:23` · constant · ×1 files · ×5 uses
+**`PDF_ANNOTATION`** · `src/lib/storage/storage_namespace.py:22` · constant · ×1 files · ×5 uses
 
 ```python
 PDF_ANNOTATION
+```
+
+**`SANDBOX`** · `src/lib/storage/storage_namespace.py:21` · constant · ×1 files · ×1 uses
+
+```python
+SANDBOX
 ```
 
 **`StorageError`** · `src/lib/storage/data_store.py:17-18` · class · ×1 files · ×1 uses
@@ -526,13 +499,13 @@ class StorageError(RuntimeError)
 
 The configured persistent storage could not complete an operation.
 
-**`WORKBENCH`** · `src/lib/storage/storage_namespace.py:24` · constant · ×1 files · ×1 uses
+**`WORKBENCH`** · `src/lib/storage/storage_namespace.py:23` · constant · ×1 files · ×1 uses
 
 ```python
 WORKBENCH
 ```
 
-**`chat_upload`** · `src/lib/storage/storage_namespace.py:102-103` · function · ×1 files · ×1 uses
+**`chat_upload`** · `src/lib/storage/storage_namespace.py:100-101` · function · ×1 files · ×1 uses
 
 ```python
 def chat_upload(chat_id: str, name: str, slug: str | None = None) -> str
@@ -573,7 +546,7 @@ def latest_changes(pool: ConnectionPool, user_id: UUID, since: int) -> list[dict
 
 The user's latest change per resource after the sequence number *since*, oldest first, keyed by `EVENT_KEYS`.
 
-**`library_images_prefix`** · `src/lib/storage/storage_namespace.py:79-81` · function · ×1 files · ×2 uses
+**`library_images_prefix`** · `src/lib/storage/storage_namespace.py:77-79` · function · ×1 files · ×2 uses
 
 ```python
 def library_images_prefix(stem: str) -> str
@@ -581,7 +554,7 @@ def library_images_prefix(stem: str) -> str
 
 MinerU images extracted from the library PDF with *stem*.
 
-**`pdf_annotations`** · `src/lib/storage/storage_namespace.py:165-167` · function · ×1 files · ×2 uses
+**`pdf_annotations`** · `src/lib/storage/storage_namespace.py:119-121` · function · ×1 files · ×2 uses
 
 ```python
 def pdf_annotations(sha256: str) -> str
@@ -589,13 +562,13 @@ def pdf_annotations(sha256: str) -> str
 
 The canvas with the annotations of the PDF whose bytes have this hash.
 
-**`project_attachment_prefix`** · `src/lib/storage/storage_namespace.py:98-99` · function · ×1 files · ×1 uses
+**`project_attachment_prefix`** · `src/lib/storage/storage_namespace.py:96-97` · function · ×1 files · ×1 uses
 
 ```python
 def project_attachment_prefix(slug: str) -> str
 ```
 
-**`project_dir`** · `src/lib/storage/storage_namespace.py:58-62` · function · ×1 files · ×5 uses
+**`project_dir`** · `src/lib/storage/storage_namespace.py:56-60` · function · ×1 files · ×5 uses
 
 ```python
 def project_dir(slug: str) -> str
@@ -603,41 +576,25 @@ def project_dir(slug: str) -> str
 
 A project's directory of chats. ValueError when *slug* is empty or holds a path separator.
 
-**`project_document`** · `src/lib/storage/storage_namespace.py:45-46` · function · ×1 files · ×3 uses
+**`project_document`** · `src/lib/storage/storage_namespace.py:43-44` · function · ×1 files · ×3 uses
 
 ```python
 def project_document(slug: str, name: str) -> str
 ```
 
-**`read_text_or`** · `src/lib/storage/data_store.py:134-138` · function · ×1 files · ×2 uses
+**`read_text_or_none`** · `src/lib/storage/data_store.py:134-138` · function · ×1 files · ×2 uses
 
 ```python
-def read_text_or(store: DataStore, key: str, default: str | None = None) -> str | None
+def read_text_or_none(store: DataStore, key: str) -> str | None
 ```
 
-**`sandbox_manifest_prefix`** · `src/lib/storage/storage_namespace.py:136-137` · function · ×1 files · ×1 uses
+**`sandbox_asset`** · `src/lib/storage/storage_namespace.py:114-116` · function · ×1 files · ×2 uses
 
 ```python
-def sandbox_manifest_prefix(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str
+def sandbox_asset(sha256: str) -> str
 ```
 
-**`sandbox_prefix`** · `src/lib/storage/storage_namespace.py:120-121` · function · ×1 files · ×1 uses
-
-```python
-def sandbox_prefix(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str
-```
-
-**`sandbox_run_prefix`** · `src/lib/storage/storage_namespace.py:128-129` · function · ×1 files · ×1 uses
-
-```python
-def sandbox_run_prefix(chat_id: str, scope: str = DEFAULT_SANDBOX_SCOPE) -> str
-```
-
-**`sandbox_scope`** · `src/lib/storage/storage_namespace.py:116-117` · function · ×1 files · ×1 uses
-
-```python
-def sandbox_scope(scope: str) -> str
-```
+An asset of the sandbox, one for all chats that hold the same content.
 
 **`write_text`** · `src/lib/storage/data_store.py:125-126` · function · ×1 files · ×3 uses
 

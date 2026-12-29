@@ -18,7 +18,6 @@ Facts:
 - Deleting answers only the keys and paths that are really gone: a mounted file that was merely unlinked is not among them
 - Renaming can rewrite other files that refer to the document; their paths come back in `changed` and need re-reading
 - A folder holding a root `.tex` is added as one folder entry, other folders expand to their valid files
-- File bodies are cast because the schema types a file part as a string while a form carries the bytes
 
 ## Directory
 
@@ -38,23 +37,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createDocument`](#interface-createDocument) | function | ×4 | ×3 | Store the new document `name`, rejected with 409 when the name is taken. | `src/frontend/lib/client/api/documents.ts:63-65` |
-| [`writeBinaryDocument`](#interface-writeBinaryDocument) | function | ×4 | ×3 |  | `src/frontend/lib/client/api/documents.ts:78-81` |
-| [`writeDocument`](#interface-writeDocument) | function | ×3 | ×3 | Save the document `name`, over the stored one when it exists. | `src/frontend/lib/client/api/documents.ts:72-76` |
-| [`addDocument`](#interface-addDocument) | function | ×2 | ×1 |  | `src/frontend/lib/client/api/documents.ts:33-35` |
-| [`addRootFilesToProject`](#interface-addRootFilesToProject) | function | ×2 | ×1 | Add file-root files to a project's documents: a folder holding a root `.tex` stays one folder entry, other folders… | `src/frontend/lib/client/api/documents.ts:17-19` |
-| [`listAllDocuments`](#interface-listAllDocuments) | function | ×2 | ×1 |  | `src/frontend/lib/client/api/documents.ts:25-27` |
-| [`listNotes`](#interface-listNotes) | function | ×2 | ×1 |  | `src/frontend/lib/client/api/documents.ts:29-31` |
-| [`listProjectDocuments`](#interface-listProjectDocuments) | function | ×2 | ×1 |  | `src/frontend/lib/client/api/documents.ts:21-23` |
-| [`RenamedDocument`](#interface-RenamedDocument) | type | ×1 | ×0 | The renamed document, and the absolute paths of other files the rename rewrote to follow it (references to it). | `src/frontend/lib/client/api/documents.ts:55` |
-| [`moveDocument`](#interface-moveDocument) | function | ×0 | ×0 |  | `src/frontend/lib/client/api/documents.ts:44-47` |
-| [`moveDocumentToFolder`](#interface-moveDocumentToFolder) | function | ×0 | ×0 | Move the stored project file `path` into the file-root `folder`, every project then references the file on disk. | `src/frontend/lib/client/api/documents.ts:50-52` |
-| [`removeDocument`](#interface-removeDocument) | function | ×0 | ×0 | Delete `path` from project `slug`; resolves with the keys and absolute paths that are gone (a mounted file only… | `src/frontend/lib/client/api/documents.ts:38-42` |
-| [`renameDocument`](#interface-renameDocument) | function | ×0 | ×0 |  | `src/frontend/lib/client/api/documents.ts:57-60` |
+| [`createDocument`](#interface-createDocument) | function | ×4 | ×3 | Store the new document `name`, rejected with 409 when the name is taken. | `src/frontend/lib/client/api/documents.ts:59-61` |
+| [`writeBinaryDocument`](#interface-writeBinaryDocument) | function | ×4 | ×3 |  | `src/frontend/lib/client/api/documents.ts:74-77` |
+| [`writeDocument`](#interface-writeDocument) | function | ×3 | ×3 | Save the document `name`, over the stored one when it exists. | `src/frontend/lib/client/api/documents.ts:68-72` |
+| [`addDocument`](#interface-addDocument) | function | ×2 | ×1 |  | `src/frontend/lib/client/api/documents.ts:30-32` |
+| [`addRootFilesToProject`](#interface-addRootFilesToProject) | function | ×2 | ×1 | Add file-root files to a project's documents: a folder holding a root `.tex` stays one folder entry, other folders… | `src/frontend/lib/client/api/documents.ts:14-16` |
+| [`listAllDocuments`](#interface-listAllDocuments) | function | ×2 | ×1 |  | `src/frontend/lib/client/api/documents.ts:22-24` |
+| [`listNotes`](#interface-listNotes) | function | ×2 | ×1 |  | `src/frontend/lib/client/api/documents.ts:26-28` |
+| [`listProjectDocuments`](#interface-listProjectDocuments) | function | ×2 | ×1 |  | `src/frontend/lib/client/api/documents.ts:18-20` |
+| [`RenamedDocument`](#interface-RenamedDocument) | type | ×1 | ×0 | The renamed document, and the absolute paths of other files the rename rewrote to follow it (references to it). | `src/frontend/lib/client/api/documents.ts:51` |
+| [`moveDocument`](#interface-moveDocument) | function | ×0 | ×0 |  | `src/frontend/lib/client/api/documents.ts:40-43` |
+| [`moveDocumentToFolder`](#interface-moveDocumentToFolder) | function | ×0 | ×0 | Move the stored project file `path` into the file-root `folder`, every project then references the file on disk. | `src/frontend/lib/client/api/documents.ts:46-48` |
+| [`removeDocument`](#interface-removeDocument) | function | ×0 | ×0 | Delete `path` from project `slug`; resolves with the keys and absolute paths that are gone (a mounted file only… | `src/frontend/lib/client/api/documents.ts:35-38` |
+| [`renameDocument`](#interface-renameDocument) | function | ×0 | ×0 |  | `src/frontend/lib/client/api/documents.ts:53-56` |
 
 <a id="interface-createDocument"></a>
 
-**`createDocument`** · `src/frontend/lib/client/api/documents.ts:63-65` · function · ×4 files · ×3 uses
+**`createDocument`** · `src/frontend/lib/client/api/documents.ts:59-61` · function · ×4 files · ×3 uses
 
 ```ts
 export async function createDocument(slug: string, name: string, content: string = ""): Promise<ProjectDocument>
@@ -64,7 +63,7 @@ Store the new document `name`, rejected with 409 when the name is taken.
 
 <a id="interface-writeBinaryDocument"></a>
 
-**`writeBinaryDocument`** · `src/frontend/lib/client/api/documents.ts:78-81` · function · ×4 files · ×3 uses
+**`writeBinaryDocument`** · `src/frontend/lib/client/api/documents.ts:74-77` · function · ×4 files · ×3 uses
 
 ```ts
 export async function writeBinaryDocument(slug: string, filename: string, blob: Blob): Promise<ProjectDocument>
@@ -72,7 +71,7 @@ export async function writeBinaryDocument(slug: string, filename: string, blob: 
 
 <a id="interface-writeDocument"></a>
 
-**`writeDocument`** · `src/frontend/lib/client/api/documents.ts:72-76` · function · ×3 files · ×3 uses
+**`writeDocument`** · `src/frontend/lib/client/api/documents.ts:68-72` · function · ×3 files · ×3 uses
 
 ```ts
 export async function writeDocument(slug: string, name: string, content: string, base: string | undefined): Promise<ProjectDocument & { content?: string }>
@@ -84,7 +83,7 @@ Save the document `name`, over the stored one when it exists.
 
 <a id="interface-addDocument"></a>
 
-**`addDocument`** · `src/frontend/lib/client/api/documents.ts:33-35` · function · ×2 files · ×1 uses
+**`addDocument`** · `src/frontend/lib/client/api/documents.ts:30-32` · function · ×2 files · ×1 uses
 
 ```ts
 export async function addDocument(slug: string, path: string): Promise<ProjectDocument>
@@ -92,7 +91,7 @@ export async function addDocument(slug: string, path: string): Promise<ProjectDo
 
 <a id="interface-addRootFilesToProject"></a>
 
-**`addRootFilesToProject`** · `src/frontend/lib/client/api/documents.ts:17-19` · function · ×2 files · ×1 uses
+**`addRootFilesToProject`** · `src/frontend/lib/client/api/documents.ts:14-16` · function · ×2 files · ×1 uses
 
 ```ts
 export async function addRootFilesToProject(slug: string, paths: string[]): Promise<ProjectDocument[]>
@@ -102,7 +101,7 @@ Add file-root files to a project's documents: a folder holding a root `.tex` sta
 
 <a id="interface-listAllDocuments"></a>
 
-**`listAllDocuments`** · `src/frontend/lib/client/api/documents.ts:25-27` · function · ×2 files · ×1 uses
+**`listAllDocuments`** · `src/frontend/lib/client/api/documents.ts:22-24` · function · ×2 files · ×1 uses
 
 ```ts
 export async function listAllDocuments(): Promise<ProjectDocument[]>
@@ -110,7 +109,7 @@ export async function listAllDocuments(): Promise<ProjectDocument[]>
 
 <a id="interface-listNotes"></a>
 
-**`listNotes`** · `src/frontend/lib/client/api/documents.ts:29-31` · function · ×2 files · ×1 uses
+**`listNotes`** · `src/frontend/lib/client/api/documents.ts:26-28` · function · ×2 files · ×1 uses
 
 ```ts
 export async function listNotes(signal?: AbortSignal): Promise<ProjectDocument[]>
@@ -118,7 +117,7 @@ export async function listNotes(signal?: AbortSignal): Promise<ProjectDocument[]
 
 <a id="interface-listProjectDocuments"></a>
 
-**`listProjectDocuments`** · `src/frontend/lib/client/api/documents.ts:21-23` · function · ×2 files · ×1 uses
+**`listProjectDocuments`** · `src/frontend/lib/client/api/documents.ts:18-20` · function · ×2 files · ×1 uses
 
 ```ts
 export async function listProjectDocuments(slug: string, signal?: AbortSignal): Promise<ProjectDocument[]>
@@ -126,7 +125,7 @@ export async function listProjectDocuments(slug: string, signal?: AbortSignal): 
 
 <a id="interface-RenamedDocument"></a>
 
-**`RenamedDocument`** · `src/frontend/lib/client/api/documents.ts:55` · type · ×1 files · ×0 uses
+**`RenamedDocument`** · `src/frontend/lib/client/api/documents.ts:51` · type · ×1 files · ×0 uses
 
 ```ts
 export type RenamedDocument
@@ -136,7 +135,7 @@ The renamed document, and the absolute paths of other files the rename rewrote t
 
 <a id="interface-moveDocument"></a>
 
-**`moveDocument`** · `src/frontend/lib/client/api/documents.ts:44-47` · function · ×0 files · ×0 uses
+**`moveDocument`** · `src/frontend/lib/client/api/documents.ts:40-43` · function · ×0 files · ×0 uses
 
 ```ts
 export async function moveDocument(path: string, fromSlug: string, toSlug: string): Promise<ProjectDocument>
@@ -144,7 +143,7 @@ export async function moveDocument(path: string, fromSlug: string, toSlug: strin
 
 <a id="interface-moveDocumentToFolder"></a>
 
-**`moveDocumentToFolder`** · `src/frontend/lib/client/api/documents.ts:50-52` · function · ×0 files · ×0 uses
+**`moveDocumentToFolder`** · `src/frontend/lib/client/api/documents.ts:46-48` · function · ×0 files · ×0 uses
 
 ```ts
 export async function moveDocumentToFolder(path: string, folder: string): Promise<ProjectDocument>
@@ -154,7 +153,7 @@ Move the stored project file `path` into the file-root `folder`, every project t
 
 <a id="interface-removeDocument"></a>
 
-**`removeDocument`** · `src/frontend/lib/client/api/documents.ts:38-42` · function · ×0 files · ×0 uses
+**`removeDocument`** · `src/frontend/lib/client/api/documents.ts:35-38` · function · ×0 files · ×0 uses
 
 ```ts
 export async function removeDocument(slug: string, path: string): Promise<string[]>
@@ -164,7 +163,7 @@ Delete `path` from project `slug`; resolves with the keys and absolute paths tha
 
 <a id="interface-renameDocument"></a>
 
-**`renameDocument`** · `src/frontend/lib/client/api/documents.ts:57-60` · function · ×0 files · ×0 uses
+**`renameDocument`** · `src/frontend/lib/client/api/documents.ts:53-56` · function · ×0 files · ×0 uses
 
 ```ts
 export async function renameDocument(slug: string, path: string, name: string): Promise<RenamedDocument>

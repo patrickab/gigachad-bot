@@ -42,6 +42,7 @@ Facts:
 - [`src/frontend/lib/ambientCanvas.ts`](../../lib/ambientCanvas.ts.md)
 - [`src/frontend/lib/palette.ts`](../../lib/palette.ts.md)
 - [`src/frontend/lib/perf/requestHeaders.ts`](../../lib/perf/requestHeaders.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 - [`src/frontend/packages/chat-ui/src/themeColors.ts`](../../packages/chat-ui/src/themeColors.ts.md)
 
 ## Imported by
@@ -52,11 +53,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AmbientBackdrop`](#interface-AmbientBackdrop) | function | ×1 | ×1 | A fixed layer under the whole app, showing wherever the shell paints no surface of its own. | `src/frontend/features/ambient/AmbientBackdrop.tsx:32-40` |
+| [`AmbientBackdrop`](#interface-AmbientBackdrop) | function | ×1 | ×1 | A fixed layer under the whole app, showing wherever the shell paints no surface of its own. | `src/frontend/features/ambient/AmbientBackdrop.tsx:33-41` |
 
 <a id="interface-AmbientBackdrop"></a>
 
-**`AmbientBackdrop`** · `src/frontend/features/ambient/AmbientBackdrop.tsx:32-40` · function · ×1 files · ×1 uses
+**`AmbientBackdrop`** · `src/frontend/features/ambient/AmbientBackdrop.tsx:33-41` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AmbientBackdrop()

@@ -42,12 +42,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`completionBridge`](#interface-completionBridge) | constant | ×4 | ×5 | Bills a completion to the account Pi is switched to, or to an API key once all accounts are used up. | `genai-host/src/gateway/completionBridge.ts:31-33` |
+| [`completionBridge`](#interface-completionBridge) | constant | ×4 | ×4 | Bills a completion to the account Pi is switched to, or to an API key once all accounts are used up. | `genai-host/src/gateway/completionBridge.ts:31-33` |
 | [`backendClaudeCredits`](#interface-backendClaudeCredits) | function | ×0 | ×0 |  | `genai-host/src/gateway/completionBridge.ts:10-28` |
 
 <a id="interface-completionBridge"></a>
 
-**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:31-33` · constant · ×4 files · ×5 uses
+**`completionBridge`** · `genai-host/src/gateway/completionBridge.ts:31-33` · constant · ×4 files · ×4 uses
 
 ```ts
 export const completionBridge: CompletionBridge

@@ -1,3 +1,4 @@
+// What a debounced search asks and shows: blank, superseded and failed queries.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, renderHook } from "@testing-library/react"
 import { useDebouncedSearch } from "../useDebouncedSearch"
@@ -21,17 +22,19 @@ describe("useDebouncedSearch", () => {
 
   it("aborts a superseded request and answers the current query", async () => {
     const signals: AbortSignal[] = []
-    const pending: ((hits: string[]) => void)[] = []
+    const pending: PromiseWithResolvers<string[]>[] = []
     const search = (_query: string, signal: AbortSignal) => {
       signals.push(signal)
-      return new Promise<string[]>((resolve) => { pending.push(resolve) })
+      const request = Promise.withResolvers<string[]>()
+      pending.push(request)
+      return request.promise
     }
     const { result, rerender } = renderHook(({ query }) => useDebouncedSearch(query, search), { initialProps: { query: "a" } })
     await elapse(200)
     rerender({ query: "ab" })
     expect(signals[0].aborted).toBe(true)
     await elapse(200)
-    await act(async () => { pending[0](["stale"]); pending[1](["fresh"]) })
+    await act(async () => { pending[0].resolve(["stale"]); pending[1].resolve(["fresh"]) })
     expect(result.current).toEqual({ hits: ["fresh"], error: "" })
   })
 

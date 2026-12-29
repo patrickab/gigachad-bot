@@ -26,7 +26,7 @@ What a user does with findings, in the overview and on a finding's page: select,
 | --- | --- | --- | --- | --- | --- |
 | [`FindingActionsContext`](#interface-FindingActionsContext) | constant | ×2 | ×4 |  | `src/frontend/features/pi/findings/FindingActions.tsx:46` |
 | [`useFindingActions`](#interface-useFindingActions) | function | ×2 | ×2 |  | `src/frontend/features/pi/findings/FindingActions.tsx:63-132` |
-| [`CleanUpButton`](#interface-CleanUpButton) | function | ×1 | ×1 | Starts the explainer's run over all open findings; `isReady` says it is known whether one runs. | `src/frontend/features/pi/findings/FindingActions.tsx:211-237` |
+| [`CleanUpButton`](#interface-CleanUpButton) | function | ×1 | ×1 | Starts the explainer's run over all open findings. | `src/frontend/features/pi/findings/FindingActions.tsx:211-236` |
 | [`OpenFindingButtons`](#interface-OpenFindingButtons) | function | ×1 | ×1 |  | `src/frontend/features/pi/findings/FindingActions.tsx:162-169` |
 | [`ReopenButton`](#interface-ReopenButton) | function | ×1 | ×1 |  | `src/frontend/features/pi/findings/FindingActions.tsx:171-174` |
 | [`SelectFindings`](#interface-SelectFindings) | function | ×1 | ×2 |  | `src/frontend/features/pi/findings/FindingActions.tsx:176-193` |
@@ -62,18 +62,17 @@ export function useFindingActions({ repo, onFix, onDismissed, onReopened, readAg
 
 <a id="interface-CleanUpButton"></a>
 
-**`CleanUpButton`** · `src/frontend/features/pi/findings/FindingActions.tsx:211-237` · function · ×1 files · ×1 uses
+**`CleanUpButton`** · `src/frontend/features/pi/findings/FindingActions.tsx:211-236` · function · ×1 files · ×1 uses
 
 ```tsx
-export function CleanUpButton({ repo, isReady, isRunning, onAnswered }: {
+export function CleanUpButton({ repo, isRunning, onAnswered }: {
   repo: string
-  isReady: boolean
   isRunning: boolean
   onAnswered: (isStarted: boolean) => void
 })
 ```
 
-Starts the explainer's run over all open findings; `isReady` says it is known whether one runs.
+Starts the explainer's run over all open findings.
 
 <a id="interface-OpenFindingButtons"></a>
 

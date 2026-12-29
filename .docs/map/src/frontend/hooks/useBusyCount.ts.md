@@ -13,16 +13,17 @@ Provides:
 ## Imported by
 
 - [`src/frontend/app/_components/useTabChat.ts`](../app/_components/useTabChat.ts.md)
+- [`src/frontend/features/schedules/ScheduledTasks.tsx`](../features/schedules/ScheduledTasks.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useBusyCount`](#interface-useBusyCount) | function | ×1 | ×1 |  | `src/frontend/hooks/useBusyCount.ts:6-17` |
+| [`useBusyCount`](#interface-useBusyCount) | function | ×2 | ×2 |  | `src/frontend/hooks/useBusyCount.ts:6-17` |
 
 <a id="interface-useBusyCount"></a>
 
-**`useBusyCount`** · `src/frontend/hooks/useBusyCount.ts:6-17` · function · ×1 files · ×1 uses
+**`useBusyCount`** · `src/frontend/hooks/useBusyCount.ts:6-17` · function · ×2 files · ×2 uses
 
 ```ts
 export function useBusyCount(): { busy: boolean; track: <T>(work: () => Promise<T>) => Promise<T> }

@@ -106,19 +106,19 @@ export function useAttachmentHoverCard(attachment: Attachment, text?: string) {
     window.clearTimeout(hideTimer.current)
   }, [])
 
-  const hideNow = useCallback(() => {
+  const hideNow = () => {
     clearTimers()
     setPosition(null)
-  }, [clearTimers])
+  }
 
-  const hideSoon = useCallback(() => {
+  const hideSoon = () => {
     window.clearTimeout(showTimer.current)
     hideTimer.current = window.setTimeout(() => setPosition(null), HIDE_DELAY_MS)
-  }, [])
+  }
 
-  const keepOpen = useCallback(() => window.clearTimeout(hideTimer.current), [])
+  const keepOpen = () => window.clearTimeout(hideTimer.current)
 
-  const scheduleShow = useCallback((event: MouseEvent<HTMLElement> | FocusEvent<HTMLElement>) => {
+  const scheduleShow = (event: MouseEvent<HTMLElement> | FocusEvent<HTMLElement>) => {
     const anchor = event.currentTarget
     clearTimers()
     showTimer.current = window.setTimeout(() => {
@@ -129,7 +129,7 @@ export function useAttachmentHoverCard(attachment: Attachment, text?: string) {
       const left = Math.min(Math.max(centered, CARD_GAP_PX), window.innerWidth - width - CARD_GAP_PX)
       setPosition({ bottom: window.innerHeight - rect.top + CARD_GAP_PX, left, width, reservedHeight: composer?.height ?? 0 })
     }, SHOW_DELAY_MS)
-  }, [clearTimers])
+  }
 
   useEffect(() => clearTimers, [clearTimers])
 

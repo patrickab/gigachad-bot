@@ -15,7 +15,7 @@ Geometry of a connection's bend: the point a bend passes through between two car
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Point`](#interface-Point) | interface | ×25 | ×116 |  | `src/frontend/lib/domain/edgeBend.ts:4` |
+| [`Point`](#interface-Point) | interface | ×25 | ×115 |  | `src/frontend/lib/domain/edgeBend.ts:4` |
 | [`Rect`](#interface-Rect) | interface | ×7 | ×30 |  | `src/frontend/lib/domain/edgeBend.ts:6-9` |
 | [`centre`](#interface-centre) | constant | ×5 | ×10 |  | `src/frontend/lib/domain/edgeBend.ts:11` |
 | [`bendPoint`](#interface-bendPoint) | constant | ×4 | ×3 | Where a connection with this bend passes. | `src/frontend/lib/domain/edgeBend.ts:26` |
@@ -25,7 +25,7 @@ Geometry of a connection's bend: the point a bend passes through between two car
 
 <a id="interface-Point"></a>
 
-**`Point`** · `src/frontend/lib/domain/edgeBend.ts:4` · interface · ×25 files · ×116 uses
+**`Point`** · `src/frontend/lib/domain/edgeBend.ts:4` · interface · ×25 files · ×115 uses
 
 ```ts
 export interface Point

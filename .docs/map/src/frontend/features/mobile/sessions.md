@@ -44,10 +44,10 @@ Agent sessions and chats come from separate sources, and this directory merges t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionActions`](sessions/SessionActions.tsx.md#interface-SessionActions) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionActions.tsx:25-86` |
-| [`SessionsScreen`](sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:131-199` |
+| [`SessionActions`](sessions/SessionActions.tsx.md#interface-SessionActions) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionActions.tsx:25-82` |
+| [`SessionsScreen`](sessions/SessionsScreen.tsx.md#interface-SessionsScreen) | function | ×1 | ×1 |  | `src/frontend/features/mobile/sessions/SessionsScreen.tsx:126-194` |
 
-**`SessionActions`** · `src/frontend/features/mobile/sessions/SessionActions.tsx:25-86` · function · ×1 files · ×1 uses
+**`SessionActions`** · `src/frontend/features/mobile/sessions/SessionActions.tsx:25-82` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionActions({ row, onDone, onGone }: {
@@ -58,7 +58,7 @@ export function SessionActions({ row, onDone, onGone }: {
 })
 ```
 
-**`SessionsScreen`** · `src/frontend/features/mobile/sessions/SessionsScreen.tsx:131-199` · function · ×1 files · ×1 uses
+**`SessionsScreen`** · `src/frontend/features/mobile/sessions/SessionsScreen.tsx:126-194` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionsScreen()

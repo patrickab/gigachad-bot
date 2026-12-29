@@ -28,7 +28,6 @@ Facts:
 - A row that arrives during or after the first detail read and shows the same revision causes no second read
 - A failed detail read keeps the last detail beside the error; the timed retry exists because a finished row never moves and each try starts a factory process
 - A first read that fails before the row is known is repeated at once when the row arrives
-- The wave rows of an older factory lack `createdAt`: the whole waves are then read beside them and turned into rows
 - Both lists stay empty until both were read; afterwards each updates on its own, and one can fail and keep its last value while the other moves on
 - A task that is not running may name an unlisted wave for good: hiding every such task would drop finished work from the board
 - An opened task is found also when it is a running one held back from the list
@@ -43,8 +42,10 @@ Facts:
 
 - [`src/frontend/features/factory/states.ts`](states.ts.md)
 - [`src/frontend/hooks/useFactoryRead.ts`](../../hooks/useFactoryRead.ts.md)
+- [`src/frontend/hooks/useStore.ts`](../../hooks/useStore.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../lib/domain/factory.ts.md)
+- [`src/frontend/lib/store.ts`](../../lib/store.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
@@ -64,25 +65,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFactoryTasks`](#interface-useFactoryTasks) | function | ×6 | ×6 | The unfinished and recently finished tasks of the repo at path `repo`, newest first, and its waves; null reads nothing. | `src/frontend/features/factory/useFactoryTasks.ts:44-57` |
-| [`useOpenedTask`](#interface-useOpenedTask) | function | ×3 | ×4 | The opened task `id`: `task` is its row in a list already read, at once, `detail` the whole task once read. A task no… | `src/frontend/features/factory/useFactoryTasks.ts:147-151` |
-| [`useOlderTasks`](#interface-useOlderTasks) | function | ×2 | ×2 | The finished tasks of `repo` that `current` lacks, read only while `isWanted`: the factory then looks at every task… | `src/frontend/features/factory/useFactoryTasks.ts:60-69` |
-| [`useWaveDetail`](#interface-useWaveDetail) | function | ×2 | ×2 | The whole wave `id`; `wave` is its row, undefined until listed. | `src/frontend/features/factory/useFactoryTasks.ts:154-156` |
-| [`FactoryLaunch`](#interface-FactoryLaunch) | interface | ×1 | ×2 | A start the user sent whose task is not in the list yet: on its way, or refused with `error`. | `src/frontend/features/factory/useFactoryTasks.ts:159-164` |
-| [`dismissLaunch`](#interface-dismissLaunch) | function | ×1 | ×1 |  | `src/frontend/features/factory/useFactoryTasks.ts:216-218` |
-| [`launchTask`](#interface-launchTask) | function | ×1 | ×1 | Starts a task that shows as a launch until it is in its repo's list; a refused one stays until it is retried or… | `src/frontend/features/factory/useFactoryTasks.ts:201-206` |
-| [`retryLaunch`](#interface-retryLaunch) | function | ×1 | ×1 |  | `src/frontend/features/factory/useFactoryTasks.ts:208-214` |
-| [`startTask`](#interface-startTask) | function | ×1 | ×1 | Resolves once the factory accepted the task and its repo's list was read again; rejects with the refusal. | `src/frontend/features/factory/useFactoryTasks.ts:183-186` |
-| [`useFactoryLaunches`](#interface-useFactoryLaunches) | function | ×1 | ×1 | Oldest first. | `src/frontend/features/factory/useFactoryTasks.ts:221-223` |
-| [`useOpenedDetail`](#interface-useOpenedDetail) | function | ×1 | ×1 | What a list's row lacks of the task or wave `id` (null reads nothing), read again whenever the row's `revision` differs… | `src/frontend/features/factory/useFactoryTasks.ts:96-126` |
-| [`RETRY_FAILED_DETAIL_MS`](#interface-RETRY_FAILED_DETAIL_MS) | constant | ×0 | ×0 | Each try starts a factory process on the host. | `src/frontend/features/factory/useFactoryTasks.ts:81` |
+| [`useFactoryTasks`](#interface-useFactoryTasks) | function | ×6 | ×6 | The unfinished and recently finished tasks of the repo at path `repo`, newest first, and its waves; null reads nothing. | `src/frontend/features/factory/useFactoryTasks.ts:32-46` |
+| [`useOpenedTask`](#interface-useOpenedTask) | function | ×3 | ×4 | The opened task `id`: `task` is its row in a list already read, at once, `detail` the whole task once read. A task no… | `src/frontend/features/factory/useFactoryTasks.ts:136-140` |
+| [`useOlderTasks`](#interface-useOlderTasks) | function | ×2 | ×2 | The finished tasks of `repo` that `current` lacks, read only while `isWanted`: the factory then looks at every task… | `src/frontend/features/factory/useFactoryTasks.ts:49-58` |
+| [`useWaveDetail`](#interface-useWaveDetail) | function | ×2 | ×2 | The whole wave `id`; `wave` is its row, undefined until listed. | `src/frontend/features/factory/useFactoryTasks.ts:143-145` |
+| [`FactoryLaunch`](#interface-FactoryLaunch) | interface | ×1 | ×2 | A start the user sent whose task is not in the list yet: on its way, or refused with `error`. | `src/frontend/features/factory/useFactoryTasks.ts:148-153` |
+| [`dismissLaunch`](#interface-dismissLaunch) | function | ×1 | ×1 |  | `src/frontend/features/factory/useFactoryTasks.ts:199-201` |
+| [`launchTask`](#interface-launchTask) | function | ×1 | ×1 | Starts a task that shows as a launch until it is in its repo's list; a refused one stays until it is retried or… | `src/frontend/features/factory/useFactoryTasks.ts:184-189` |
+| [`retryLaunch`](#interface-retryLaunch) | function | ×1 | ×1 |  | `src/frontend/features/factory/useFactoryTasks.ts:191-197` |
+| [`startTask`](#interface-startTask) | function | ×1 | ×1 | Resolves once the factory accepted the task and its repo's list was read again; rejects with the refusal. | `src/frontend/features/factory/useFactoryTasks.ts:166-169` |
+| [`useFactoryLaunches`](#interface-useFactoryLaunches) | function | ×1 | ×1 | Oldest first. | `src/frontend/features/factory/useFactoryTasks.ts:204-206` |
+| [`useOpenedDetail`](#interface-useOpenedDetail) | function | ×1 | ×1 | What a list's row lacks of the task or wave `id` (null reads nothing), read again whenever the row's `revision` differs… | `src/frontend/features/factory/useFactoryTasks.ts:85-115` |
+| [`RETRY_FAILED_DETAIL_MS`](#interface-RETRY_FAILED_DETAIL_MS) | constant | ×0 | ×0 | Each try starts a factory process on the host. | `src/frontend/features/factory/useFactoryTasks.ts:70` |
 
 <a id="interface-useFactoryTasks"></a>
 
-**`useFactoryTasks`** · `src/frontend/features/factory/useFactoryTasks.ts:44-57` · function · ×6 files · ×6 uses
+**`useFactoryTasks`** · `src/frontend/features/factory/useFactoryTasks.ts:32-46` · function · ×6 files · ×6 uses
 
 ```ts
-export function useFactoryTasks(repo: string | null): { tasks: FactoryTask[]; waves: FactoryBoardWave[]; error: string | null; isRead: boolean; refresh: () => Promise<void> }
+export function useFactoryTasks(repo: string | null): { tasks: FactoryTask[]; waves: FactoryWaveRow[]; error: string | null; isRead: boolean; refresh: () => Promise<void> }
 ```
 
 The unfinished and recently finished tasks of the repo at path `repo`, newest first, and its waves; null reads nothing.
@@ -93,7 +94,7 @@ The unfinished and recently finished tasks of the repo at path `repo`, newest fi
 
 <a id="interface-useOpenedTask"></a>
 
-**`useOpenedTask`** · `src/frontend/features/factory/useFactoryTasks.ts:147-151` · function · ×3 files · ×4 uses
+**`useOpenedTask`** · `src/frontend/features/factory/useFactoryTasks.ts:136-140` · function · ×3 files · ×4 uses
 
 ```ts
 export function useOpenedTask(id: string): { task: FactoryTask | undefined; detail: FactoryTaskDetail | undefined; error: string | null }
@@ -104,7 +105,7 @@ holds is its detail. `task` stays current only while the caller keeps its list r
 
 <a id="interface-useOlderTasks"></a>
 
-**`useOlderTasks`** · `src/frontend/features/factory/useFactoryTasks.ts:60-69` · function · ×2 files · ×2 uses
+**`useOlderTasks`** · `src/frontend/features/factory/useFactoryTasks.ts:49-58` · function · ×2 files · ×2 uses
 
 ```ts
 export function useOlderTasks(repo: string, current: FactoryTask[], isWanted: boolean): { olderTasks: FactoryTask[]; isLoading: boolean; error: string | null; refresh: () => Promise<void> }
@@ -114,17 +115,17 @@ The finished tasks of `repo` that `current` lacks, read only while `isWanted`: t
 
 <a id="interface-useWaveDetail"></a>
 
-**`useWaveDetail`** · `src/frontend/features/factory/useFactoryTasks.ts:154-156` · function · ×2 files · ×2 uses
+**`useWaveDetail`** · `src/frontend/features/factory/useFactoryTasks.ts:143-145` · function · ×2 files · ×2 uses
 
 ```ts
-export function useWaveDetail(id: string, wave: FactoryBoardWave | undefined): { detail: FactoryWaveDetail | undefined; error: string | null }
+export function useWaveDetail(id: string, wave: FactoryWaveRow | undefined): { detail: FactoryWaveDetail | undefined; error: string | null }
 ```
 
 The whole wave `id`; `wave` is its row, undefined until listed.
 
 <a id="interface-FactoryLaunch"></a>
 
-**`FactoryLaunch`** · `src/frontend/features/factory/useFactoryTasks.ts:159-164` · interface · ×1 files · ×2 uses
+**`FactoryLaunch`** · `src/frontend/features/factory/useFactoryTasks.ts:148-153` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface FactoryLaunch
@@ -134,7 +135,7 @@ A start the user sent whose task is not in the list yet: on its way, or refused 
 
 <a id="interface-dismissLaunch"></a>
 
-**`dismissLaunch`** · `src/frontend/features/factory/useFactoryTasks.ts:216-218` · function · ×1 files · ×1 uses
+**`dismissLaunch`** · `src/frontend/features/factory/useFactoryTasks.ts:199-201` · function · ×1 files · ×1 uses
 
 ```ts
 export function dismissLaunch(repo: string, id: string)
@@ -142,7 +143,7 @@ export function dismissLaunch(repo: string, id: string)
 
 <a id="interface-launchTask"></a>
 
-**`launchTask`** · `src/frontend/features/factory/useFactoryTasks.ts:201-206` · function · ×1 files · ×1 uses
+**`launchTask`** · `src/frontend/features/factory/useFactoryTasks.ts:184-189` · function · ×1 files · ×1 uses
 
 ```ts
 export function launchTask(body: FactoryTaskStart): Promise<void>
@@ -152,7 +153,7 @@ Starts a task that shows as a launch until it is in its repo's list; a refused o
 
 <a id="interface-retryLaunch"></a>
 
-**`retryLaunch`** · `src/frontend/features/factory/useFactoryTasks.ts:208-214` · function · ×1 files · ×1 uses
+**`retryLaunch`** · `src/frontend/features/factory/useFactoryTasks.ts:191-197` · function · ×1 files · ×1 uses
 
 ```ts
 export function retryLaunch(repo: string, id: string): Promise<void>
@@ -160,7 +161,7 @@ export function retryLaunch(repo: string, id: string): Promise<void>
 
 <a id="interface-startTask"></a>
 
-**`startTask`** · `src/frontend/features/factory/useFactoryTasks.ts:183-186` · function · ×1 files · ×1 uses
+**`startTask`** · `src/frontend/features/factory/useFactoryTasks.ts:166-169` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startTask(body: FactoryTaskStart): Promise<void>
@@ -170,7 +171,7 @@ Resolves once the factory accepted the task and its repo's list was read again; 
 
 <a id="interface-useFactoryLaunches"></a>
 
-**`useFactoryLaunches`** · `src/frontend/features/factory/useFactoryTasks.ts:221-223` · function · ×1 files · ×1 uses
+**`useFactoryLaunches`** · `src/frontend/features/factory/useFactoryTasks.ts:204-206` · function · ×1 files · ×1 uses
 
 ```ts
 export function useFactoryLaunches(repo: string): FactoryLaunch[]
@@ -180,7 +181,7 @@ Oldest first.
 
 <a id="interface-useOpenedDetail"></a>
 
-**`useOpenedDetail`** · `src/frontend/features/factory/useFactoryTasks.ts:96-126` · function · ×1 files · ×1 uses
+**`useOpenedDetail`** · `src/frontend/features/factory/useFactoryTasks.ts:85-115` · function · ×1 files · ×1 uses
 
 ```ts
 export function useOpenedDetail<T>(id: string | null, revision: string | null, source: DetailSource<T>): { detail: T | undefined; error: string | null }
@@ -191,7 +192,7 @@ the one last read; null while no row is known. A failed read keeps the last `det
 
 <a id="interface-RETRY_FAILED_DETAIL_MS"></a>
 
-**`RETRY_FAILED_DETAIL_MS`** · `src/frontend/features/factory/useFactoryTasks.ts:81` · constant · ×0 files · ×0 uses
+**`RETRY_FAILED_DETAIL_MS`** · `src/frontend/features/factory/useFactoryTasks.ts:70` · constant · ×0 files · ×0 uses
 
 ```ts
 export const RETRY_FAILED_DETAIL_MS

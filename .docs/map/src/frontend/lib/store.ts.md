@@ -21,8 +21,12 @@ Facts:
 - [`src/frontend/components/ui/snap-view/content.ts`](../components/ui/snap-view/content.ts.md)
 - [`src/frontend/components/ui/snap-view/detachDrag.ts`](../components/ui/snap-view/detachDrag.ts.md)
 - [`src/frontend/components/ui/snap-view/openViews.ts`](../components/ui/snap-view/openViews.ts.md)
+- [`src/frontend/contexts/tabWorkingDirectory.ts`](../contexts/tabWorkingDirectory.ts.md)
 - [`src/frontend/features/chat/chatStore.ts`](../features/chat/chatStore.ts.md)
+- [`src/frontend/features/editor/canvas/camera/liveCamera.ts`](../features/editor/canvas/camera/liveCamera.ts.md)
+- [`src/frontend/features/editor/canvas/camera/useCanvasCamera.ts`](../features/editor/canvas/camera/useCanvasCamera.ts.md)
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](../features/factory/panel/useBrainstorm.ts.md)
+- [`src/frontend/features/factory/useFactoryTasks.ts`](../features/factory/useFactoryTasks.ts.md)
 - [`src/frontend/features/memory/useMemoryLibrary.ts`](../features/memory/useMemoryLibrary.ts.md)
 - [`src/frontend/features/mobile/files/FileBrowser.tsx`](../features/mobile/files/FileBrowser.tsx.md)
 - [`src/frontend/features/navigation/TabManager.tsx`](../features/navigation/TabManager.tsx.md)
@@ -33,6 +37,7 @@ Facts:
 - [`src/frontend/features/threads/useThreadFollowUps.ts`](../features/threads/useThreadFollowUps.ts.md)
 - [`src/frontend/features/zettelkasten/useZettelkasten.ts`](../features/zettelkasten/useZettelkasten.ts.md)
 - [`src/frontend/hooks/useStore.ts`](../hooks/useStore.ts.md)
+- [`src/frontend/lib/ambientCanvas.ts`](ambientCanvas.ts.md)
 - [`src/frontend/lib/client/state/liveThread.ts`](client/state/liveThread.ts.md)
 - [`src/frontend/lib/workbenchLead.ts`](workbenchLead.ts.md)
 
@@ -40,12 +45,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createStore`](#interface-createStore) | function | ×18 | ×22 |  | `src/frontend/lib/store.ts:10-24` |
-| [`Store`](#interface-Store) | interface | ×4 | ×4 | `set` replaces the value and calls every subscriber before it returns. | `src/frontend/lib/store.ts:4-8` |
+| [`createStore`](#interface-createStore) | function | ×22 | ×26 |  | `src/frontend/lib/store.ts:10-24` |
+| [`Store`](#interface-Store) | interface | ×5 | ×5 | `set` replaces the value and calls every subscriber before it returns. | `src/frontend/lib/store.ts:4-8` |
 
 <a id="interface-createStore"></a>
 
-**`createStore`** · `src/frontend/lib/store.ts:10-24` · function · ×18 files · ×22 uses
+**`createStore`** · `src/frontend/lib/store.ts:10-24` · function · ×22 files · ×26 uses
 
 ```ts
 export function createStore<T>(initial: T): Store<T>
@@ -53,7 +58,7 @@ export function createStore<T>(initial: T): Store<T>
 
 <a id="interface-Store"></a>
 
-**`Store`** · `src/frontend/lib/store.ts:4-8` · interface · ×4 files · ×4 uses
+**`Store`** · `src/frontend/lib/store.ts:4-8` · interface · ×5 files · ×5 uses
 
 ```ts
 export interface Store<T>

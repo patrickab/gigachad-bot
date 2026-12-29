@@ -31,7 +31,6 @@ Facts:
 - A send answers the composer with false when refused at once, else with a promise whose rejection gives the message back
 - The empty chat offers folder and host but no agent and no branch: without a folder a message starts a plain chat, which has neither
 - A folder pick is refused while a file uploads or while a file other than an image is attached
-- Importing Pi's memory row here is a side effect that registers it for chats, so the chat feature need not import Pi
 
 ## Directory
 
@@ -56,7 +55,6 @@ Facts:
 - [`src/frontend/features/editor/FilePanel.tsx`](../../features/editor/FilePanel.tsx.md)
 - [`src/frontend/features/editor/FileViewer.tsx`](../../features/editor/FileViewer.tsx.md)
 - [`src/frontend/features/pi/HostPicker.tsx`](../../features/pi/HostPicker.tsx.md)
-- [`src/frontend/features/pi/MemoryTool.tsx`](../../features/pi/MemoryTool.tsx.md)
 - [`src/frontend/features/pi/PiComposer.tsx`](../../features/pi/PiComposer.tsx.md)
 - [`src/frontend/features/pi/PiTab.tsx`](../../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/PiWorkspacePicker.tsx`](../../features/pi/PiWorkspacePicker.tsx.md)
@@ -74,13 +72,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NewChatNotice`](#interface-NewChatNotice) | interface | ×1 | ×1 | What the composer of the new chat in tab `tabId` tells from the start, until a message is sent or a folder picked. | `src/frontend/app/_components/TabContent.tsx:36-39` |
-| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | This wrapper reads no context, so its memo holds: a tab switch re-renders only the tabs whose context changed | `src/frontend/app/_components/TabContent.tsx:52-54` |
-| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat. While a reply streams into a hidden tab, it keeps the messages it had. | `src/frontend/app/_components/TabContent.tsx:60-66` |
+| [`NewChatNotice`](#interface-NewChatNotice) | interface | ×1 | ×1 | What the composer of the new chat in tab `tabId` tells from the start, until a message is sent or a folder picked. | `src/frontend/app/_components/TabContent.tsx:34-37` |
+| [`TabContent`](#interface-TabContent) | constant | ×1 | ×1 | This wrapper reads no context, so its memo holds: a tab switch re-renders only the tabs whose context changed | `src/frontend/app/_components/TabContent.tsx:50-52` |
+| [`TabChat`](#interface-TabChat) | function | ×0 | ×0 | The tab's chat. While a reply streams into a hidden tab, it keeps the messages it had. | `src/frontend/app/_components/TabContent.tsx:58-64` |
 
 <a id="interface-NewChatNotice"></a>
 
-**`NewChatNotice`** · `src/frontend/app/_components/TabContent.tsx:36-39` · interface · ×1 files · ×1 uses
+**`NewChatNotice`** · `src/frontend/app/_components/TabContent.tsx:34-37` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface NewChatNotice
@@ -90,7 +88,7 @@ What the composer of the new chat in tab `tabId` tells from the start, until a m
 
 <a id="interface-TabContent"></a>
 
-**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:52-54` · constant · ×1 files · ×1 uses
+**`TabContent`** · `src/frontend/app/_components/TabContent.tsx:50-52` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const TabContent
@@ -100,7 +98,7 @@ This wrapper reads no context, so its memo holds: a tab switch re-renders only t
 
 <a id="interface-TabChat"></a>
 
-**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:60-66` · function · ×0 files · ×0 uses
+**`TabChat`** · `src/frontend/app/_components/TabContent.tsx:58-64` · function · ×0 files · ×0 uses
 
 ```tsx
 export function TabChat({ chat, ...props }: { chat: ChatStore } & Omit<ChatContainerProps, "messages" | "isStreaming" | "onCancel">)

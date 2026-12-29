@@ -107,10 +107,10 @@ export function useDraftAttachments(chatId: string, slug: string | null, draftKe
 
   /** Add `attachment`, replacing the draft's copy of the same file (`url`), which keeps its name. */
   const add = useCallback((attachment: Attachment) => updateAttachments(key, (prev) => withFile(prev, attachment)), [key])
-  const remove = useCallback((name: string) => updateAttachments(key, (prev) => prev.filter((a) => a.name !== name)), [key])
-  const clear = useCallback(() => clearDraftAttachments(key), [key])
+  const remove = (name: string) => updateAttachments(key, (prev) => prev.filter((a) => a.name !== name))
+  const clear = () => clearDraftAttachments(key)
   /** Put `sent` back before the files attached since. */
-  const restore = useCallback((sent: Attachment[]) => updateAttachments(key, (since) => since.reduce(withFile, sent)), [key])
+  const restore = (sent: Attachment[]) => updateAttachments(key, (since) => since.reduce(withFile, sent))
 
   /** Store `file` (by default as an upload of the chat) and attach it, listed as pending under `name` meanwhile. */
   const upload = useCallback((file: File, name: string, store: StoreFile = (stored) => uploadFile(chatId, stored, slug)) => {
@@ -135,13 +135,13 @@ export function useDraftAttachments(chatId: string, slug: string | null, draftKe
     )
   }, [chatId, slug])
 
-  const cancelUpload = useCallback((id: number) => {
+  const cancelUpload = (id: number) => {
     cancelledUploads.current.add(id)
     setPendingUploads((prev) => prev.filter((upload) => upload.id !== id))
-  }, [])
+  }
 
   /** Settle the PDF `name`'s choice: a MinerU extraction at send (`extract`), or no text at all. */
-  const chooseExtraction = useCallback((name: string, extract: boolean) => {
+  const chooseExtraction = (name: string, extract: boolean) => {
     const files = fileStore.read(key)
     const chosen = files.attachments.find((a) => a.name === name)
     if (!chosen) return
@@ -149,7 +149,7 @@ export function useDraftAttachments(chatId: string, slug: string | null, draftKe
       attachments: extract ? files.attachments : files.attachments.map((a) => a === chosen ? { ...a, noExtract: true } : a),
       unchosen: files.unchosen.filter((url) => url !== chosen.url),
     })
-  }, [key])
+  }
 
   const edit = async (name: string, content: string, base?: string) => {
     const attachment = attachments.find((a) => a.name === name)

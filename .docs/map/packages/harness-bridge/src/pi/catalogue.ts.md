@@ -16,7 +16,7 @@ Provides:
 - A lookup of a known session whose file is unchanged costs one file stat, however many sessions exist
 
 Invariants:
-- Never writes below the sessions directory; a state dir inside it is refused
+- The catalogue's only write is its index in the state dir; it does not check that the state dir lies outside the sessions directory
 - Only lines ending in a newline are scanned, so a line Pi is still writing is read once complete
 - Appended lines are taken incrementally only when they chain onto the last scanned entry; else the whole file is reread
 - Raise the index version when the stored scan state or its meaning changes: unchanged files are otherwise never reread
@@ -47,7 +47,7 @@ Facts:
 ## Imports
 
 - [`packages/harness-bridge/src/contract.ts`](../contract.ts.md)
-- [`packages/harness-bridge/src/pi/files.ts`](files.ts.md)
+- [`packages/harness-bridge/src/files.ts`](../files.ts.md)
 - [`packages/harness-bridge/src/pi/piExtension.ts`](piExtension.ts.md)
 - [`packages/harness-bridge/src/pi/sessionFile.ts`](sessionFile.ts.md)
 - [`packages/harness-bridge/src/pi/structuredOutput.ts`](structuredOutput.ts.md)
@@ -71,15 +71,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CatalogueEntry`](#interface-CatalogueEntry) | type | ×7 | ×23 |  | `packages/harness-bridge/src/pi/catalogue.ts:28-47` |
-| [`SessionCatalogue`](#interface-SessionCatalogue) | class | ×2 | ×2 |  | `packages/harness-bridge/src/pi/catalogue.ts:495-672` |
-| [`CatalogueReadCounts`](#interface-CatalogueReadCounts) | type | ×0 | ×0 | Reads of session files since the catalogue opened: a file counts once per read, its bytes as read. | `packages/harness-bridge/src/pi/catalogue.ts:50` |
-| [`INDEX_WRITE_INTERVAL_MS`](#interface-INDEX_WRITE_INTERVAL_MS) | constant | ×0 | ×0 |  | `packages/harness-bridge/src/pi/catalogue.ts:85` |
-| [`LastTurnState`](#interface-LastTurnState) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/catalogue.ts:26` |
+| [`CatalogueEntry`](#interface-CatalogueEntry) | type | ×7 | ×23 |  | `packages/harness-bridge/src/pi/catalogue.ts:29-48` |
+| [`SessionCatalogue`](#interface-SessionCatalogue) | class | ×2 | ×2 |  | `packages/harness-bridge/src/pi/catalogue.ts:483-657` |
+| [`INDEX_WRITE_INTERVAL_MS`](#interface-INDEX_WRITE_INTERVAL_MS) | constant | ×0 | ×0 |  | `packages/harness-bridge/src/pi/catalogue.ts:83` |
+| [`LastTurnState`](#interface-LastTurnState) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/catalogue.ts:27` |
 
 <a id="interface-CatalogueEntry"></a>
 
-**`CatalogueEntry`** · `packages/harness-bridge/src/pi/catalogue.ts:28-47` · type · ×7 files · ×23 uses
+**`CatalogueEntry`** · `packages/harness-bridge/src/pi/catalogue.ts:29-48` · type · ×7 files · ×23 uses
 
 ```ts
 export type CatalogueEntry
@@ -87,25 +86,15 @@ export type CatalogueEntry
 
 <a id="interface-SessionCatalogue"></a>
 
-**`SessionCatalogue`** · `packages/harness-bridge/src/pi/catalogue.ts:495-672` · class · ×2 files · ×2 uses
+**`SessionCatalogue`** · `packages/harness-bridge/src/pi/catalogue.ts:483-657` · class · ×2 files · ×2 uses
 
 ```ts
 export class SessionCatalogue
 ```
 
-<a id="interface-CatalogueReadCounts"></a>
-
-**`CatalogueReadCounts`** · `packages/harness-bridge/src/pi/catalogue.ts:50` · type · ×0 files · ×0 uses
-
-```ts
-export type CatalogueReadCounts
-```
-
-Reads of session files since the catalogue opened: a file counts once per read, its bytes as read.
-
 <a id="interface-INDEX_WRITE_INTERVAL_MS"></a>
 
-**`INDEX_WRITE_INTERVAL_MS`** · `packages/harness-bridge/src/pi/catalogue.ts:85` · constant · ×0 files · ×0 uses
+**`INDEX_WRITE_INTERVAL_MS`** · `packages/harness-bridge/src/pi/catalogue.ts:83` · constant · ×0 files · ×0 uses
 
 ```ts
 export const INDEX_WRITE_INTERVAL_MS
@@ -113,7 +102,7 @@ export const INDEX_WRITE_INTERVAL_MS
 
 <a id="interface-LastTurnState"></a>
 
-**`LastTurnState`** · `packages/harness-bridge/src/pi/catalogue.ts:26` · type · ×0 files · ×0 uses
+**`LastTurnState`** · `packages/harness-bridge/src/pi/catalogue.ts:27` · type · ×0 files · ×0 uses
 
 ```ts
 export type LastTurnState

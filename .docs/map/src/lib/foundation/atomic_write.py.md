@@ -8,7 +8,7 @@ Consumes:
 - A target directory that already exists
 
 Provides:
-- All-or-nothing replacement, with an optional last check right before the rename that calls it off
+- All-or-nothing replacement, with exact permission bits when a mode is given
 
 Invariants:
 - The temporary file lies in the target's directory under a name unique per write, so concurrent writers never share it
@@ -16,7 +16,6 @@ Invariants:
 - With a mode given, the file is never more widely readable than that, not even before the rename: the content may be a secret
 
 Facts:
-- A return value of False means the last check called the write off, not that it failed
 - Without a mode the file gets the umask default, not the replaced file's permissions
 - The target's name is left out of the temporary name, because a long one would exceed the file system's limit
 - Nothing is synced to disk: the guarantee covers concurrent readers, not a power loss
@@ -42,18 +41,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`write_atomically`](#interface-write_atomically) | function | ×10 | ×10 | Replace *path*, whose directory must exist, with *content*; False when *unless* holds right before that. | `src/lib/foundation/atomic_write.py:16-38` |
+| [`write_atomically`](#interface-write_atomically) | function | ×10 | ×10 | Replace *path*, whose directory must exist, with *content*. | `src/lib/foundation/atomic_write.py:15-32` |
 
 <a id="interface-write_atomically"></a>
 
-**`write_atomically`** · `src/lib/foundation/atomic_write.py:16-38` · function · ×10 files · ×10 uses
+**`write_atomically`** · `src/lib/foundation/atomic_write.py:15-32` · function · ×10 files · ×10 uses
 
 ```python
-def write_atomically(
-    path: Path, content: bytes, *, mode: int | None = None, unless: Callable[[], bool] | None = None
-) -> bool
+def write_atomically(path: Path, content: bytes, *, mode: int | None = None) -> None
 ```
 
-Replace *path*, whose directory must exist, with *content*; False when *unless* holds right before that.
+Replace *path*, whose directory must exist, with *content*.
 
 *mode* sets the permission bits exactly, regardless of the umask. Without it they are those of a plain `open`.

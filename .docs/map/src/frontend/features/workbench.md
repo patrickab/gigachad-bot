@@ -58,7 +58,6 @@ Markdown files, Jupyter notebooks and LaTeX projects are edited here together wi
 - [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
-- [`src/frontend/lib/perf/`](../lib/perf.md)
 - [`src/frontend/lib/settings/`](../lib/settings.md)
 - [`src/frontend/packages/chat-ui/src/`](../packages/chat-ui/src.md)
 
@@ -77,7 +76,7 @@ Markdown files, Jupyter notebooks and LaTeX projects are edited here together wi
 | [`LazyFileChat`](workbench/LazyWorkbench.ts.md#interface-LazyFileChat) | constant | ×1 | ×2 |  | `src/frontend/features/workbench/LazyWorkbench.ts:16-19` |
 | [`LazyMarkdownWorkbench`](workbench/LazyWorkbench.ts.md#interface-LazyMarkdownWorkbench) | constant | ×1 | ×1 |  | `src/frontend/features/workbench/LazyWorkbench.ts:6-9` |
 | [`LazyNotebookWorkbench`](workbench/LazyWorkbench.ts.md#interface-LazyNotebookWorkbench) | constant | ×1 | ×1 |  | `src/frontend/features/workbench/LazyWorkbench.ts:11-14` |
-| [`Workbench`](workbench/Workbench.tsx.md#interface-Workbench) | function | ×1 | ×1 | One file, or the files of one LaTeX project: Neovim, the rendered pane and the chat in a drawer. The chat is linked to… | `src/frontend/features/workbench/Workbench.tsx:100-175` |
+| [`Workbench`](workbench/Workbench.tsx.md#interface-Workbench) | function | ×1 | ×1 | One file, or the files of one LaTeX project: Neovim, the rendered pane and the chat in a drawer. The chat is linked to… | `src/frontend/features/workbench/Workbench.tsx:100-172` |
 | [`WorkbenchComments`](workbench/Workbench.tsx.md#interface-WorkbenchComments) | interface | ×1 | ×1 | The chat that takes the comments on the workbench's files. | `src/frontend/features/workbench/Workbench.tsx:57-62` |
 | [`WorkbenchPane`](workbench/Workbench.tsx.md#interface-WorkbenchPane) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/Workbench.tsx:38-54` |
 | [`WorkbenchProps`](workbench/Workbench.tsx.md#interface-WorkbenchProps) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/Workbench.tsx:71-94` |
@@ -128,7 +127,7 @@ export const LazyMarkdownWorkbench
 export const LazyNotebookWorkbench
 ```
 
-**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:100-175` · function · ×1 files · ×1 uses
+**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:100-172` · function · ×1 files · ×1 uses
 
 ```tsx
 export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, originThread, isPaneDrawnLater = false, ...chatProps }: WorkbenchProps)

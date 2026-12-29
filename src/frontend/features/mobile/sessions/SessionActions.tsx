@@ -1,5 +1,5 @@
 // The actions on one session as rows of a bottom sheet. Deleting, and archiving with unmerged work, asks once more and names
-// that work.
+// that work. A deleted session's draft on this phone goes with it.
 "use client"
 
 import { useState } from "react"
@@ -8,6 +8,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { unmergedWarning } from "@/features/threads/threadWorkspace"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { archiveSessionRow, cascadeDelete, deleteSessionRow, pinSessionRow, type SessionRow } from "@/lib/client"
+import { forgetDraft, threadDraftKey } from "../drafts"
 import { SheetRow } from "../ui"
 
 /** Deleting a chat takes its branches along, as on the desktop. */
@@ -42,6 +43,7 @@ export function SessionActions({ row, onDone, onGone }: {
   }
   const remove = async () => {
     await deleteSessionRow(row)
+    forgetDraft(threadDraftKey(row.key))
     onDone()
     onGone?.()
   }

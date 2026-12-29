@@ -46,7 +46,7 @@ A connector is an MCP server defined once and named by any agent, instead of bei
 | [`parseConnector`](connectors/connector.ts.md#interface-parseConnector) | function | ×2 | ×3 | `value` as a connector, known fields only; throws `EngineError` `invalid_input` naming every problem. | `packages/harness-bridge/src/connectors/connector.ts:48-62` |
 | [`sameConnection`](connectors/connector.ts.md#interface-sameConnection) | function | ×2 | ×2 | Same server: equal connection, no headers or environment counting as empty ones. | `packages/harness-bridge/src/connectors/connector.ts:65-67` |
 | [`ConnectorSource`](connectors/connector.ts.md#interface-ConnectorSource) | type | ×1 | ×1 | Where defined connectors come from. | `packages/harness-bridge/src/connectors/connector.ts:35-40` |
-| [`connectorAt`](connectors/connectorAt.ts.md#interface-connectorAt) | function | ×1 | ×0 | A connector ready to install for the MCP server at `url`. | `packages/harness-bridge/src/connectors/connectorAt.ts:28-39` |
+| [`connectorAt`](connectors/connectorAt.ts.md#interface-connectorAt) | function | ×1 | ×0 | A connector ready to install for the MCP server at `url`. | `packages/harness-bridge/src/connectors/connectorAt.ts:28-37` |
 
 **`Connector`** · `packages/harness-bridge/src/connectors/connector.ts:7-16` · type · ×5 files · ×13 uses
 
@@ -92,14 +92,14 @@ export type ConnectorSource
 
 Where defined connectors come from.
 
-**`connectorAt`** · `packages/harness-bridge/src/connectors/connectorAt.ts:28-39` · function · ×1 files · ×0 uses
+**`connectorAt`** · `packages/harness-bridge/src/connectors/connectorAt.ts:28-37` · function · ×1 files · ×0 uses
 
 ```ts
-export async function connectorAt(input: { url: string; name?: string }, signal?: AbortSignal): Promise<Connector>
+export async function connectorAt(input: { url: string; name?: string }): Promise<Connector>
 ```
 
 A connector ready to install for the MCP server at `url`.
 
 - Rejects with `EngineError` `invalid_input` for a bad address or name, `unavailable` when no MCP server answers or its
-  sign-in service does not, or with `signal`'s abort
+  sign-in service does not
 - `name` defaults to one made from the address

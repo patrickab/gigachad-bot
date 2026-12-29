@@ -13,7 +13,7 @@ from lib.threads import engine, factory_sessions, thread_owners
 from lib.threads.thread_imports import ImportedThread
 from lib.threads.thread_owners import ThreadOwners
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
-from tests.support.routes import route_client
+from tests.support.routes import route_client, route_pool_fixture  # noqa: F401
 from tests.support.thread_imports import record_import
 from tests.support.threads import (
     idle_all_threads_events_fixture,  # noqa: F401
@@ -123,8 +123,7 @@ def fake(monkeypatch: pytest.MonkeyPatch) -> FakeEngine:
 
 
 @pytest.fixture
-def client(owner_id: UUID, postgres_pool, monkeypatch: pytest.MonkeyPatch):
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
+def client(owner_id: UUID, pool: ConnectionPool):
     identity = RequestIdentity(owner_id, OWNER_LOGIN, None, has_host_access=True)
     return route_client(threads.router, overrides={get_request_identity: identity})
 

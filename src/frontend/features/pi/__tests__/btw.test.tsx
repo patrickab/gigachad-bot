@@ -1,12 +1,13 @@
 // Tests of the `/btw` side questions: parsing them, reading them from their fork's transcript, their panel, and what a question sent to a fork carries and reports.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { BtwPanel } from "../BtwPanel"
 import { parseSideQuestion, sideQuestionText, sideQuestionThread, type BtwThread } from "../btw"
 import type { ThreadItem, ThreadStatus, ThreadSummary, Transcript } from "@/lib/client"
 import { useThreadSideQuestion } from "../useThreadSideQuestion"
-import { backend, bodiesOf, FakeSocket, installFakeThreadBackend, resetFakeThreadBackend, threadSummary, userItem } from "./fakeThreadBackend"
+import { backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, socket } from "@/__tests__/threadBackend"
+import { threadSummary, userItem } from "@/__tests__/threadFixtures"
 
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: ({ content }: { content: string }) => <div>{content}</div> }))
 
@@ -19,14 +20,12 @@ vi.mock("@/features/editor/FilePanel", () => ({
 
 const thread = (over: Partial<BtwThread> = {}): BtwThread => ({ id: "btw-1", question: "why?", answer: "because", status: "done", followUps: [], createdAt: "2026-01-01T00:00:00Z", ...over })
 
-afterEach(cleanup)
-
 describe("BtwPanel", () => {
   const actions = () => ({ followUp: vi.fn(), cancel: vi.fn(), dismiss: vi.fn(), dismissReadError: vi.fn() })
 
   it("shows the newest thread, follows up with Enter, closes with Esc and x", () => {
     const a = actions()
-    render(<BtwPanel threads={[thread({ id: "old", question: "older q" }), thread({ id: "btw-2", question: "newest q", followUps: [{ question: "and?", answer: "more", status: "done", createdAt: "t" }] })]} readError={null} actions={a} />)
+    render(<BtwPanel threads={[thread({ id: "old", question: "older q" }), thread({ id: "btw-2", question: "newest q", followUps: [{ question: "and?", answer: "more", status: "done" }] })]} readError={null} actions={a} />)
     expect(screen.getByText("newest q")).toBeTruthy()
     expect(screen.getByText("more")).toBeTruthy()
     const input = screen.getByRole("textbox", { name: "Follow-up" })
@@ -129,14 +128,13 @@ describe("reading earlier side questions", () => {
 
   it("keeps a question asked while they are still being read", async () => {
     backend.threads.set("t-old", { summary: threadSummary("t-old"), items: [userItem("u1", "turn", sideQuestionText("old question"))] })
-    let answerList = () => {}
-    const listHeld = new Promise<void>((resolve) => { answerList = resolve })
+    const { promise: listHeld, resolve: answerList } = Promise.withResolvers<void>()
     answerFork(null, () => listHeld.then(() => Response.json([threadSummary("t-old")])))
     render(<SideQuestionTab />)
     await act(() => ask("/btw new question"))
 
     answerList()
-    act(() => FakeSocket.instances.at(-1)!.open())
+    socket()
 
     expect(await screen.findByText("Earlier (1)")).toBeTruthy()
     expect(screen.getByText("new question")).toBeTruthy()

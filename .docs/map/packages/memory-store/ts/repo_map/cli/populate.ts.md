@@ -35,6 +35,7 @@ Facts:
 
 - [`packages/memory-store/ts/repo_map/cli/repository.ts`](repository.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/index.ts`](../explore/index.ts.md)
+- [`packages/memory-store/ts/repo_map/paths.ts`](../paths.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/populate.ts`](../populate/populate.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/types.ts`](../populate/types.ts.md)
 

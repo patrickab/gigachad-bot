@@ -9,7 +9,7 @@ Provides:
 - The harness catalogue with each harness's models and capabilities, which decide the optional controls a view offers
 
 Facts:
-- The simpler harness reader returns an empty list both while loading and after a failure; use the catalogue variant where that difference matters
+- The simpler harness reader returns an empty list both while loading and after a failure; the catalogue variant adds whether the read is done, not its error
 - Despite the file's name it holds no thread list: components get the session lists from `threadSessions.ts`
 
 ## Directory
@@ -42,7 +42,7 @@ Facts:
 **`useHarnessCatalog`** · `src/frontend/features/threads/threadLists.ts:13-16` · function · ×4 files · ×5 uses
 
 ```ts
-export function useHarnessCatalog(): { harnesses: Harness[]; error: string | null; isSettled: boolean }
+export function useHarnessCatalog(): { harnesses: Harness[]; isSettled: boolean }
 ```
 
 Every harness with the state of the read; `isSettled` once it answered or failed.

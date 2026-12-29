@@ -60,20 +60,20 @@ For each call the transcript asks the registry in `renderers.ts` whether a featu
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ToolRun`](tools/types.ts.md#interface-ToolRun) | interface | ×4 | ×4 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:15-23` |
-| [`registerToolRenderer`](tools/renderers.ts.md#interface-registerToolRenderer) | function | ×4 | ×3 | Render `toolName`'s calls with `render`, replacing an earlier registration. | `src/frontend/features/conversation/tools/renderers.ts:16-18` |
 | [`ToolCall`](tools/types.ts.md#interface-ToolCall) | interface | ×3 | ×3 | `nestedCalls`: the calls the tool made while it ran. | `src/frontend/features/conversation/tools/types.ts:12` |
+| [`registerToolRenderer`](tools/renderers.ts.md#interface-registerToolRenderer) | function | ×3 | ×2 | Render `toolName`'s calls with `render`, replacing an earlier registration. | `src/frontend/features/conversation/tools/renderers.ts:16-18` |
 | [`renderToolCall`](tools/renderers.ts.md#interface-renderToolCall) | function | ×3 | ×2 | `call` through its tool's renderer, which gets `fallback` as `next`; `fallback()` without one. | `src/frontend/features/conversation/tools/renderers.ts:21-24` |
 | [`ImageContent`](tools/types.ts.md#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
 | [`PairedResult`](tools/DiffView.tsx.md#interface-PairedResult) | function | ×2 | ×3 | A tool's text output; `isError`: all of it is the error message. | `src/frontend/features/conversation/tools/DiffView.tsx:163-175` |
-| [`RowFigures`](tools/RowFigures.tsx.md#interface-RowFigures) | function | ×2 | ×2 | Both cells stand in every row, also empty, so the figures of all rows align | `src/frontend/features/conversation/tools/RowFigures.tsx:13-26` |
-| [`ToolCallRow`](tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/tools/ToolCallRow.tsx:172-266` |
-| [`ToolRowFrame`](tools/ToolRowFrame.tsx.md#interface-ToolRowFrame) | function | ×2 | ×4 |  | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:37-101` |
+| [`ToolCallRow`](tools/ToolCallRow.tsx.md#interface-ToolCallRow) | constant | ×2 | ×2 |  | `src/frontend/features/conversation/tools/ToolCallRow.tsx:170-257` |
 | [`ProcessDetails`](tools/ProcessDetails.tsx.md#interface-ProcessDetails) | function | ×1 | ×2 | `children` renders only while expanded, `folded` below the toggle only while not; `forceOpen` holds it open. | `src/frontend/features/conversation/tools/ProcessDetails.tsx:31-53` |
 | [`ProcessSummary`](tools/ProcessDetails.tsx.md#interface-ProcessSummary) | function | ×1 | ×1 | A collapsed turn's counts alone, with nothing to open. | `src/frontend/features/conversation/tools/ProcessDetails.tsx:21-28` |
+| [`RowFigures`](tools/RowFigures.tsx.md#interface-RowFigures) | function | ×1 | ×1 | Both cells stand in every row, also empty, so the figures of all rows align | `src/frontend/features/conversation/tools/RowFigures.tsx:13-26` |
 | [`ShellCommand`](tools/DiffView.tsx.md#interface-ShellCommand) | function | ×1 | ×1 |  | `src/frontend/features/conversation/tools/DiffView.tsx:131-139` |
 | [`TextContent`](tools/types.ts.md#interface-TextContent) | interface | ×1 | ×1 |  | `src/frontend/features/conversation/tools/types.ts:4` |
+| [`ToolRowFrame`](tools/ToolRowFrame.tsx.md#interface-ToolRowFrame) | function | ×1 | ×2 |  | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:37-101` |
 | [`runResultText`](tools/ToolRowFrame.tsx.md#interface-runResultText) | function | ×1 | ×3 | The result's text, null before there is one; a long one is shortened. | `src/frontend/features/conversation/tools/ToolRowFrame.tsx:12-15` |
-| [`toolBaseName`](tools/format.ts.md#interface-toolBaseName) | function | ×1 | ×1 | The tool's own name: an MCP tool's (`mcp__&lt;server>__&lt;tool>`) without its server. | `src/frontend/features/conversation/tools/format.ts:13-15` |
+| [`toolBaseName`](tools/format.ts.md#interface-toolBaseName) | function | ×1 | ×1 | The tool's own name: an MCP tool's (`mcp__&lt;server>__&lt;tool>`) without its server. | `src/frontend/features/conversation/tools/format.ts:11-13` |
 
 **`ToolRun`** · `src/frontend/features/conversation/tools/types.ts:15-23` · interface · ×4 files · ×4 uses
 
@@ -83,14 +83,6 @@ export interface ToolRun
 
 Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events.
 
-**`registerToolRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:16-18` · function · ×4 files · ×3 uses
-
-```ts
-export function registerToolRenderer(toolName: string, render: ToolRenderer): void
-```
-
-Render `toolName`'s calls with `render`, replacing an earlier registration.
-
 **`ToolCall`** · `src/frontend/features/conversation/tools/types.ts:12` · interface · ×3 files · ×3 uses
 
 ```ts
@@ -98,6 +90,14 @@ export interface ToolCall
 ```
 
 `nestedCalls`: the calls the tool made while it ran.
+
+**`registerToolRenderer`** · `src/frontend/features/conversation/tools/renderers.ts:16-18` · function · ×3 files · ×2 uses
+
+```ts
+export function registerToolRenderer(toolName: string, render: ToolRenderer): void
+```
+
+Render `toolName`'s calls with `render`, replacing an earlier registration.
 
 **`renderToolCall`** · `src/frontend/features/conversation/tools/renderers.ts:21-24` · function · ×3 files · ×2 uses
 
@@ -121,24 +121,10 @@ export function PairedResult({ text, isEmpty, isError, keep = "end" }: { text: s
 
 A tool's text output; `isError`: all of it is the error message.
 
-**`RowFigures`** · `src/frontend/features/conversation/tools/RowFigures.tsx:13-26` · function · ×2 files · ×2 uses
-
-```tsx
-export function RowFigures({ run }: { run: ToolRun | undefined })
-```
-
-Both cells stand in every row, also empty, so the figures of all rows align
-
-**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:172-266` · constant · ×2 files · ×2 uses
+**`ToolCallRow`** · `src/frontend/features/conversation/tools/ToolCallRow.tsx:170-257` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const ToolCallRow
-```
-
-**`ToolRowFrame`** · `src/frontend/features/conversation/tools/ToolRowFrame.tsx:37-101` · function · ×2 files · ×4 uses
-
-```tsx
-export function ToolRowFrame({ run, streaming = false, icon: Icon, category, name, preview, onPreviewClick, stages, trailing, open, onOpenChange, children }: ToolRowFrameProps)
 ```
 
 **`ProcessDetails`** · `src/frontend/features/conversation/tools/ProcessDetails.tsx:31-53` · function · ×1 files · ×2 uses
@@ -157,6 +143,14 @@ export function ProcessSummary({ messageCount, toolCallCount }: { messageCount: 
 
 A collapsed turn's counts alone, with nothing to open.
 
+**`RowFigures`** · `src/frontend/features/conversation/tools/RowFigures.tsx:13-26` · function · ×1 files · ×1 uses
+
+```tsx
+export function RowFigures({ run }: { run: ToolRun | undefined })
+```
+
+Both cells stand in every row, also empty, so the figures of all rows align
+
 **`ShellCommand`** · `src/frontend/features/conversation/tools/DiffView.tsx:131-139` · function · ×1 files · ×1 uses
 
 ```tsx
@@ -169,6 +163,12 @@ export function ShellCommand({ command }: { command: string })
 export interface TextContent
 ```
 
+**`ToolRowFrame`** · `src/frontend/features/conversation/tools/ToolRowFrame.tsx:37-101` · function · ×1 files · ×2 uses
+
+```tsx
+export function ToolRowFrame({ run, streaming = false, icon: Icon, category, name, preview, onPreviewClick, stages, trailing, open, onOpenChange, children }: ToolRowFrameProps)
+```
+
 **`runResultText`** · `src/frontend/features/conversation/tools/ToolRowFrame.tsx:12-15` · function · ×1 files · ×3 uses
 
 ```tsx
@@ -177,7 +177,7 @@ export function runResultText(run: ToolRun | undefined): string | null
 
 The result's text, null before there is one; a long one is shortened.
 
-**`toolBaseName`** · `src/frontend/features/conversation/tools/format.ts:13-15` · function · ×1 files · ×1 uses
+**`toolBaseName`** · `src/frontend/features/conversation/tools/format.ts:11-13` · function · ×1 files · ×1 uses
 
 ```ts
 export function toolBaseName(name: string): string

@@ -42,7 +42,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`renderMap`](#interface-renderMap) | function | ×3 | ×2 | Touches only the files that change. | `packages/memory-store/ts/repo_map/render/render.ts:31-38` |
 | [`RenderResult`](#interface-RenderResult) | interface | ×2 | ×2 | Paths are relative to `outDir`, POSIX, sorted. | `packages/memory-store/ts/repo_map/render/render.ts:22-28` |
-| [`RenderOptions`](#interface-RenderOptions) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/render/render.ts:14-19` |
+| [`RenderOptions`](#interface-RenderOptions) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/render/render.ts:14-19` |
 
 <a id="interface-renderMap"></a>
 
@@ -66,7 +66,7 @@ Paths are relative to `outDir`, POSIX, sorted.
 
 <a id="interface-RenderOptions"></a>
 
-**`RenderOptions`** · `packages/memory-store/ts/repo_map/render/render.ts:14-19` · interface · ×1 files · ×0 uses
+**`RenderOptions`** · `packages/memory-store/ts/repo_map/render/render.ts:14-19` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface RenderOptions extends Partial<StoreOptions>

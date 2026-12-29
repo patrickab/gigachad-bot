@@ -23,7 +23,7 @@ Public types of the library: what the owner installed, the operations on it and 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentFormat`](#interface-AgentFormat) | type | ×3 | ×5 |  | `packages/harness-bridge/src/library/types.ts:57-67` |
+| [`AgentFormat`](#interface-AgentFormat) | type | ×2 | ×2 |  | `packages/harness-bridge/src/library/types.ts:57-66` |
 | [`LibraryItem`](#interface-LibraryItem) | type | ×2 | ×2 |  | `packages/harness-bridge/src/library/types.ts:27-44` |
 | [`LibraryItemKind`](#interface-LibraryItemKind) | type | ×2 | ×5 |  | `packages/harness-bridge/src/library/types.ts:5` |
 | [`LibraryOrigin`](#interface-LibraryOrigin) | type | ×2 | ×5 | `catalogue` and `entry` together identify an item over its versions. | `packages/harness-bridge/src/library/types.ts:8-19` |
@@ -32,7 +32,7 @@ Public types of the library: what the owner installed, the operations on it and 
 
 <a id="interface-AgentFormat"></a>
 
-**`AgentFormat`** · `packages/harness-bridge/src/library/types.ts:57-67` · type · ×3 files · ×5 uses
+**`AgentFormat`** · `packages/harness-bridge/src/library/types.ts:57-66` · type · ×2 files · ×2 uses
 
 ```ts
 export type AgentFormat

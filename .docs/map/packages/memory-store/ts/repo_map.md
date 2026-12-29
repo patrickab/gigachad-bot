@@ -4,13 +4,14 @@ The repository map: describes what each file and directory of a repository is fo
 
 The map gives people and agents a way to find the code a task concerns without reading everything. It combines what can be computed from the source, such as imports and definitions, with written texts: a note per file and an overview per directory. These texts are stored outside the repository, in one store shared by all worktrees of a repository. Every version is kept, and a read shows the newest one that fits the tree read, else the newest of all, marked stale. A note fits when it was written for the content the file has. An overview fits while its directory holds the same files, header comments, subdirectories and subdirectory overviews as when it was written; code that changes below an unchanged header marks no overview.
 
-A read of the whole map takes the files from git, analyses their source and attaches the stored notes and overviews with their state. From this the views are computed, on which the text output, the markdown pages in `.docs` and the browser viewer build. Texts are written through the library, which refuses a note when its file changed since the writer read it and an overview when the writer's checkout shows another version by then, or for a whole repository by the populate command: it has agents write them, has other agents check them against the source and, on request, has agents search the code for problems. The same import analysis also selects the tests a change can affect (`affected-tests.ts`), counting as imported the setup files that Python, pytest and vitest load by name and those a bun or vitest configuration names (`test-setups.ts`). It answers "all" for a changed path the import graph cannot judge or a test configuration whose setup files cannot be told, takes documentation files to affect nothing, and misses tests that reach code without a resolved import.
+A read of the whole map takes the files from git, analyses their source and attaches the stored notes and overviews with their state. From this the views are computed, on which the text output, the markdown pages in `.docs` and the browser viewer build. Texts are written through the library, which refuses a note when its file changed since the writer read it and an overview when the writer's checkout shows another version by then, or for a whole repository by the populate command: it has agents write them, has other agents check them against the source and, on request, has agents search the code for problems. The same import analysis also selects the tests a change can affect (`affected-tests.ts`, run as `repo-map affected-tests`), counting as imported the setup files that Python, pytest and vitest load by name and those a bun or vitest configuration names (`test-setups.ts`). It answers "all" for a changed path the import graph cannot judge or a test configuration whose setup files cannot be told, takes documentation files to affect nothing, and misses tests that reach code without a resolved import.
 
 ## Boundaries
 
-- Other packages use the map only through `index.ts`; anything it does not export is internal
-- The library entry neither exports nor loads the browser viewer, and it does not offer the populate command
+- Other packages import the map only through `index.ts`; anything it does not export is internal
+- The library entry neither exports nor loads the browser viewer, and it offers neither the populate command nor the affected-tests selection
 - All git commands run in `git.ts`, which never changes a repository's index, working tree or refs; the viewer also looks at the git index file itself to notice changes
+- `paths.ts` needs no Node or Bun at run time, because the viewer's browser code imports it
 
 ## Where to change
 
@@ -49,6 +50,7 @@ A read of the whole map takes the files from git, analyses their source and atta
 | [`file-reads.ts`](repo_map/file-reads.ts.md)         | Records which files a piece of work reads, so that its result can be kept until one of them changes. |
 | [`git.ts`](repo_map/git.ts.md)                       | All git access of the repository map: lists files, reads them at a commit and finds what changed. |
 | [`index.ts`](repo_map/index.ts.md)                   | Public library surface of the repository map: what other packages can import from it. |
+| [`paths.ts`](repo_map/paths.ts.md)                   | Repository-relative POSIX paths: the directories a path lies in or below, and an order that ignores the locale. Needs… |
 | [`store.ts`](repo_map/store.ts.md)                   | Finds where a repository's map is stored, remembers which repositories have one and reads its logs safely. |
 | [`test-setups.ts`](repo_map/test-setups.ts.md)       | The files the bun and vitest configurations of an import graph name for a test run, added to the graph for… |
 | [`types.ts`](repo_map/types.ts.md)                   | Shared data shapes of directory overviews, and the repository map's own error type with its codes. |

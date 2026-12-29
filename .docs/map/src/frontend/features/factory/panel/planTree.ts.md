@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/panel/planTree.ts`
 
-Builds the tree of a plan card from the brainstorm graph: branches, tasks, agents and their figures
+Builds the tree of a plan card from the brainstorm graph, and derives the statuses of plans and their work
 
 Consumes:
 - The brainstorm graph's nodes with their `from`, spans, states and agent figures
@@ -8,10 +8,17 @@ Consumes:
 
 Provides:
 - One tree per plan with a branch per specification and per wave serving none, with status, times, tokens and cost
+- The status of a plan, specification, wave or task without building a tree, which the factory overview's dots also show
 
 Invariants:
 - Rows are linked only by the graph nodes' `from`, never by matching titles or times
 - Figures of a loaded plan sum the agents' own values, each agent once, because wave and plan node figures count a shared agent under every wave; an unloaded plan shows its settled figures
+
+Facts:
+- A landed specification is done; otherwise its status is the first of blocked, running, landing, waiting, done, cancelled that any wave naming it has, and waiting without waves
+- A plan that neither landed nor was cancelled is blocked or landing only by its specifications and its waves serving none: agents also run during a review
+- A factory state the status table does not list counts as running
+- A sum of tokens or cost is null as soon as one agent's is unknown
 
 ## Directory
 
@@ -33,17 +40,20 @@ Invariants:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`PlanTree`](#interface-PlanTree) | interface | ×3 | ×4 |  | `src/frontend/features/factory/panel/planTree.ts:53-60` |
-| [`TreeStatus`](#interface-TreeStatus) | type | ×2 | ×5 |  | `src/frontend/features/factory/panel/planTree.ts:9` |
+| [`TreeStatus`](#interface-TreeStatus) | type | ×3 | ×7 |  | `src/frontend/features/factory/panel/planTree.ts:10` |
 | [`tierOf`](#interface-tierOf) | constant | ×2 | ×2 |  | `src/frontend/features/factory/panel/planTree.ts:82` |
+| [`workStatus`](#interface-workStatus) | constant | ×2 | ×2 | A wave's or task's status from its factory state. | `src/frontend/features/factory/panel/planTree.ts:85` |
 | [`PlanTreeAgent`](#interface-PlanTreeAgent) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/planTree.ts:16-26` |
 | [`PlanTreeBranch`](#interface-PlanTreeBranch) | interface | ×1 | ×5 |  | `src/frontend/features/factory/panel/planTree.ts:42-52` |
 | [`PlanTreeSummary`](#interface-PlanTreeSummary) | interface | ×1 | ×5 |  | `src/frontend/features/factory/panel/planTree.ts:34-41` |
 | [`PlanTreeTask`](#interface-PlanTreeTask) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/planTree.ts:27-33` |
-| [`TreeSpan`](#interface-TreeSpan) | interface | ×1 | ×2 | `endedMs` is null while running. | `src/frontend/features/factory/panel/planTree.ts:11` |
-| [`TreeTokens`](#interface-TreeTokens) | interface | ×1 | ×2 | An older factory release reports no cache kinds: they are null | `src/frontend/features/factory/panel/planTree.ts:14` |
-| [`nodesInGraphOrder`](#interface-nodesInGraphOrder) | function | ×1 | ×1 | Never walks the whole graph: every row of every plan would repeat that | `src/frontend/features/factory/panel/planTree.ts:137-140` |
-| [`planTree`](#interface-planTree) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/planTree.ts:242-275` |
-| [`settledPlanTree`](#interface-settledPlanTree) | function | ×1 | ×1 | The tree of an ended plan that is not loaded. | `src/frontend/features/factory/panel/planTree.ts:231-240` |
+| [`TreeSpan`](#interface-TreeSpan) | interface | ×1 | ×2 | `endedMs` is null while running. | `src/frontend/features/factory/panel/planTree.ts:12` |
+| [`TreeTokens`](#interface-TreeTokens) | type | ×1 | ×2 | `input` is the uncached input. | `src/frontend/features/factory/panel/planTree.ts:14` |
+| [`childrenOfKind`](#interface-childrenOfKind) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/planTree.ts:138-141` |
+| [`planStatus`](#interface-planStatus) | function | ×1 | ×1 | The status of a plan's tree, without building the tree. | `src/frontend/features/factory/panel/planTree.ts:241-254` |
+| [`planTree`](#interface-planTree) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/planTree.ts:268-298` |
+| [`settledPlanTree`](#interface-settledPlanTree) | function | ×1 | ×1 | The tree of an ended plan that is not loaded. | `src/frontend/features/factory/panel/planTree.ts:257-266` |
+| [`specificationStatus`](#interface-specificationStatus) | function | ×1 | ×1 | Counts every wave that names the specification, also one the tree shows under another branch. | `src/frontend/features/factory/panel/planTree.ts:154-158` |
 | [`PlanTreeGraph`](#interface-PlanTreeGraph) | interface | ×0 | ×0 |  | `src/frontend/features/factory/panel/planTree.ts:62-67` |
 | [`PlanTreeSource`](#interface-PlanTreeSource) | interface | ×0 | ×0 |  | `src/frontend/features/factory/panel/planTree.ts:68-73` |
 
@@ -57,7 +67,7 @@ export interface PlanTree
 
 <a id="interface-TreeStatus"></a>
 
-**`TreeStatus`** · `src/frontend/features/factory/panel/planTree.ts:9` · type · ×2 files · ×5 uses
+**`TreeStatus`** · `src/frontend/features/factory/panel/planTree.ts:10` · type · ×3 files · ×7 uses
 
 ```ts
 export type TreeStatus
@@ -70,6 +80,16 @@ export type TreeStatus
 ```ts
 export const tierOf
 ```
+
+<a id="interface-workStatus"></a>
+
+**`workStatus`** · `src/frontend/features/factory/panel/planTree.ts:85` · constant · ×2 files · ×2 uses
+
+```ts
+export const workStatus
+```
+
+A wave's or task's status from its factory state.
 
 <a id="interface-PlanTreeAgent"></a>
 
@@ -105,7 +125,7 @@ export interface PlanTreeTask
 
 <a id="interface-TreeSpan"></a>
 
-**`TreeSpan`** · `src/frontend/features/factory/panel/planTree.ts:11` · interface · ×1 files · ×2 uses
+**`TreeSpan`** · `src/frontend/features/factory/panel/planTree.ts:12` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface TreeSpan
@@ -115,27 +135,35 @@ export interface TreeSpan
 
 <a id="interface-TreeTokens"></a>
 
-**`TreeTokens`** · `src/frontend/features/factory/panel/planTree.ts:14` · interface · ×1 files · ×2 uses
+**`TreeTokens`** · `src/frontend/features/factory/panel/planTree.ts:14` · type · ×1 files · ×2 uses
 
 ```ts
-export interface TreeTokens
+export type TreeTokens
 ```
 
-An older factory release reports no cache kinds: they are null
+`input` is the uncached input.
 
-<a id="interface-nodesInGraphOrder"></a>
+<a id="interface-childrenOfKind"></a>
 
-**`nodesInGraphOrder`** · `src/frontend/features/factory/panel/planTree.ts:137-140` · function · ×1 files · ×1 uses
+**`childrenOfKind`** · `src/frontend/features/factory/panel/planTree.ts:138-141` · function · ×1 files · ×1 uses
 
 ```ts
-export function nodesInGraphOrder(ids: ReadonlySet<string>, graph: Pick<PlanTreeGraph, "nodeById" | "positionById">): BrainstormGraphNode[]
+export function childrenOfKind(parents: readonly BrainstormGraphNode[], kind: string, graph: PlanTreeGraph): BrainstormGraphNode[]
 ```
 
-Never walks the whole graph: every row of every plan would repeat that
+<a id="interface-planStatus"></a>
+
+**`planStatus`** · `src/frontend/features/factory/panel/planTree.ts:241-254` · function · ×1 files · ×1 uses
+
+```ts
+export function planStatus(plan: BrainstormGraphNode, specifications: readonly BrainstormGraphNode[], graph: PlanTreeGraph): TreeStatus
+```
+
+The status of a plan's tree, without building the tree.
 
 <a id="interface-planTree"></a>
 
-**`planTree`** · `src/frontend/features/factory/panel/planTree.ts:242-275` · function · ×1 files · ×1 uses
+**`planTree`** · `src/frontend/features/factory/panel/planTree.ts:268-298` · function · ×1 files · ×1 uses
 
 ```ts
 export function planTree({ plan, specifications, planPoints, pointsByRecord }: PlanTreeSource, graph: PlanTreeGraph): PlanTree
@@ -143,13 +171,23 @@ export function planTree({ plan, specifications, planPoints, pointsByRecord }: P
 
 <a id="interface-settledPlanTree"></a>
 
-**`settledPlanTree`** · `src/frontend/features/factory/panel/planTree.ts:231-240` · function · ×1 files · ×1 uses
+**`settledPlanTree`** · `src/frontend/features/factory/panel/planTree.ts:257-266` · function · ×1 files · ×1 uses
 
 ```ts
 export function settledPlanTree(plan: BrainstormGraphNode, settled: BrainstormSettledPlan): PlanTree
 ```
 
 The tree of an ended plan that is not loaded.
+
+<a id="interface-specificationStatus"></a>
+
+**`specificationStatus`** · `src/frontend/features/factory/panel/planTree.ts:154-158` · function · ×1 files · ×1 uses
+
+```ts
+export function specificationStatus(specification: BrainstormGraphNode, graph: PlanTreeGraph): TreeStatus
+```
+
+Counts every wave that names the specification, also one the tree shows under another branch.
 
 <a id="interface-PlanTreeGraph"></a>
 

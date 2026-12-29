@@ -12,21 +12,8 @@ vi.mock("@/lib/client", async (importOriginal) => ({
   subscribeToCanvasMutationBatches: () => () => {},
 }))
 
-class ResizeObserverStub {
-  observe() {}
-  unobserve() {}
-  disconnect() {}
-}
-
-beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", ResizeObserverStub)
-  window.location.hash = "secret"
-})
-
-afterEach(() => {
-  vi.unstubAllGlobals()
-  window.location.hash = ""
-})
+beforeEach(() => { window.location.hash = "secret" })
+afterEach(() => { window.location.hash = "" })
 
 it("renders the canvas editor for a canvas link", async () => {
   render(<SharePage />)

@@ -37,18 +37,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`mediaSource`](#interface-mediaSource) | function | ×4 | ×7 | The source to show an attachment from: the uploaded file while this page has it, else `url`. | `src/frontend/lib/client/api/uploads.ts:58-61` |
-| [`uploadFile`](#interface-uploadFile) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/uploads.ts:74-81` |
-| [`parseFiles`](#interface-parseFiles) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/uploads.ts:90-94` |
-| [`deleteAttachment`](#interface-deleteAttachment) | function | ×1 | ×3 |  | `src/frontend/lib/client/api/uploads.ts:96-100` |
-| [`keepLocalFile`](#interface-keepLocalFile) | function | ×1 | ×1 | Show and read the attachment at `url` from `file` from now on. | `src/frontend/lib/client/api/uploads.ts:41-50` |
-| [`localFile`](#interface-localFile) | function | ×1 | ×1 | The file this page uploaded as the attachment at `url`, undefined once it is no longer kept. | `src/frontend/lib/client/api/uploads.ts:53-55` |
-| [`objectUrlOf`](#interface-objectUrlOf) | function | ×1 | ×1 | The `blob:` URL of `file`, the same one until `releaseObjectUrl`. | `src/frontend/lib/client/api/uploads.ts:24-30` |
-| [`releaseObjectUrl`](#interface-releaseObjectUrl) | function | ×1 | ×1 | Drop the `blob:` URL of `file`, unless the file is kept for its attachment (`keepLocalFile`). | `src/frontend/lib/client/api/uploads.ts:33-38` |
+| [`mediaSource`](#interface-mediaSource) | function | ×4 | ×7 | The source to show an attachment from: the uploaded file while this page has it, else `url`. | `src/frontend/lib/client/api/uploads.ts:56-59` |
+| [`uploadFile`](#interface-uploadFile) | function | ×4 | ×5 |  | `src/frontend/lib/client/api/uploads.ts:72-78` |
+| [`parseFiles`](#interface-parseFiles) | function | ×2 | ×2 |  | `src/frontend/lib/client/api/uploads.ts:87-91` |
+| [`deleteAttachment`](#interface-deleteAttachment) | function | ×1 | ×3 |  | `src/frontend/lib/client/api/uploads.ts:93-96` |
+| [`keepLocalFile`](#interface-keepLocalFile) | function | ×1 | ×1 | Show and read the attachment at `url` from `file` from now on. | `src/frontend/lib/client/api/uploads.ts:39-48` |
+| [`localFile`](#interface-localFile) | function | ×1 | ×1 | The file this page uploaded as the attachment at `url`, undefined once it is no longer kept. | `src/frontend/lib/client/api/uploads.ts:51-53` |
+| [`objectUrlOf`](#interface-objectUrlOf) | function | ×1 | ×1 | The `blob:` URL of `file`, the same one until `releaseObjectUrl`. | `src/frontend/lib/client/api/uploads.ts:22-28` |
+| [`releaseObjectUrl`](#interface-releaseObjectUrl) | function | ×1 | ×1 | Drop the `blob:` URL of `file`, unless the file is kept for its attachment (`keepLocalFile`). | `src/frontend/lib/client/api/uploads.ts:31-36` |
 
 <a id="interface-mediaSource"></a>
 
-**`mediaSource`** · `src/frontend/lib/client/api/uploads.ts:58-61` · function · ×4 files · ×7 uses
+**`mediaSource`** · `src/frontend/lib/client/api/uploads.ts:56-59` · function · ×4 files · ×7 uses
 
 ```ts
 export function mediaSource(url: string): string
@@ -58,7 +58,7 @@ The source to show an attachment from: the uploaded file while this page has it,
 
 <a id="interface-uploadFile"></a>
 
-**`uploadFile`** · `src/frontend/lib/client/api/uploads.ts:74-81` · function · ×4 files · ×5 uses
+**`uploadFile`** · `src/frontend/lib/client/api/uploads.ts:72-78` · function · ×4 files · ×5 uses
 
 ```ts
 export async function uploadFile(chatId: string, file: File, slug: string | null = null, overwrite = false): Promise<Attachment>
@@ -66,7 +66,7 @@ export async function uploadFile(chatId: string, file: File, slug: string | null
 
 <a id="interface-parseFiles"></a>
 
-**`parseFiles`** · `src/frontend/lib/client/api/uploads.ts:90-94` · function · ×2 files · ×2 uses
+**`parseFiles`** · `src/frontend/lib/client/api/uploads.ts:87-91` · function · ×2 files · ×2 uses
 
 ```ts
 export async function parseFiles(chatId: string, filenames: string[], slug: string | null = null): Promise<ParsedAttachment[]>
@@ -74,7 +74,7 @@ export async function parseFiles(chatId: string, filenames: string[], slug: stri
 
 <a id="interface-deleteAttachment"></a>
 
-**`deleteAttachment`** · `src/frontend/lib/client/api/uploads.ts:96-100` · function · ×1 files · ×3 uses
+**`deleteAttachment`** · `src/frontend/lib/client/api/uploads.ts:93-96` · function · ×1 files · ×3 uses
 
 ```ts
 export async function deleteAttachment(chatId: string, filename: string, slug: string | null = null): Promise<void>
@@ -82,7 +82,7 @@ export async function deleteAttachment(chatId: string, filename: string, slug: s
 
 <a id="interface-keepLocalFile"></a>
 
-**`keepLocalFile`** · `src/frontend/lib/client/api/uploads.ts:41-50` · function · ×1 files · ×1 uses
+**`keepLocalFile`** · `src/frontend/lib/client/api/uploads.ts:39-48` · function · ×1 files · ×1 uses
 
 ```ts
 export function keepLocalFile(url: string, file: File): void
@@ -92,7 +92,7 @@ Show and read the attachment at `url` from `file` from now on.
 
 <a id="interface-localFile"></a>
 
-**`localFile`** · `src/frontend/lib/client/api/uploads.ts:53-55` · function · ×1 files · ×1 uses
+**`localFile`** · `src/frontend/lib/client/api/uploads.ts:51-53` · function · ×1 files · ×1 uses
 
 ```ts
 export function localFile(url: string): File | undefined
@@ -102,7 +102,7 @@ The file this page uploaded as the attachment at `url`, undefined once it is no 
 
 <a id="interface-objectUrlOf"></a>
 
-**`objectUrlOf`** · `src/frontend/lib/client/api/uploads.ts:24-30` · function · ×1 files · ×1 uses
+**`objectUrlOf`** · `src/frontend/lib/client/api/uploads.ts:22-28` · function · ×1 files · ×1 uses
 
 ```ts
 export function objectUrlOf(file: File): string
@@ -112,7 +112,7 @@ The `blob:` URL of `file`, the same one until `releaseObjectUrl`.
 
 <a id="interface-releaseObjectUrl"></a>
 
-**`releaseObjectUrl`** · `src/frontend/lib/client/api/uploads.ts:33-38` · function · ×1 files · ×1 uses
+**`releaseObjectUrl`** · `src/frontend/lib/client/api/uploads.ts:31-36` · function · ×1 files · ×1 uses
 
 ```ts
 export function releaseObjectUrl(file: File): void

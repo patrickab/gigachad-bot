@@ -10,7 +10,6 @@ Consumes:
 Provides:
 - Change announcements through `state/fileEvents.ts`
 - Callbacks per watched git checkout: its git state changed, a changed file was saved again, or the server does not watch it
-- The socket's connection state
 
 Invariants:
 - Paths are absolute, and a folder covers the files below it
@@ -45,14 +44,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`watchCheckouts`](#interface-watchCheckouts) | function | ×3 | ×3 | Call `onChange` with its path whenever the git state of a checkout in `checkouts` (absolute folders) changes: its… | `src/frontend/lib/client/streams/fileWatch.ts:182-197` |
-| [`watchFiles`](#interface-watchFiles) | function | ×1 | ×1 | Announce disk changes of files and folders to the `onFileChange` listeners until the returned function is called. A… | `src/frontend/lib/client/streams/fileWatch.ts:161-175` |
+| [`watchCheckouts`](#interface-watchCheckouts) | function | ×3 | ×3 | Call `onChange` with its path whenever the git state of a checkout in `checkouts` (absolute folders) changes: its… | `src/frontend/lib/client/streams/fileWatch.ts:160-175` |
+| [`watchFiles`](#interface-watchFiles) | function | ×1 | ×1 | Announce disk changes of files and folders to the `onFileChange` listeners until the returned function is called. A… | `src/frontend/lib/client/streams/fileWatch.ts:139-153` |
 | [`WatchTargets`](#interface-WatchTargets) | interface | ×0 | ×0 | Absolute paths; a folder covers every file below it. | `src/frontend/lib/client/streams/fileWatch.ts:9-12` |
-| [`fileWatchConnection`](#interface-fileWatchConnection) | constant | ×0 | ×0 |  | `src/frontend/lib/client/streams/fileWatch.ts:127` |
 
 <a id="interface-watchCheckouts"></a>
 
-**`watchCheckouts`** · `src/frontend/lib/client/streams/fileWatch.ts:182-197` · function · ×3 files · ×3 uses
+**`watchCheckouts`** · `src/frontend/lib/client/streams/fileWatch.ts:160-175` · function · ×3 files · ×3 uses
 
 ```ts
 export function watchCheckouts(checkouts: readonly string[], onChange: (path: string) => void, listeners: CheckoutListeners = {}): () => void
@@ -64,7 +62,7 @@ repository is never reported. Returns the unwatch.
 
 <a id="interface-watchFiles"></a>
 
-**`watchFiles`** · `src/frontend/lib/client/streams/fileWatch.ts:161-175` · function · ×1 files · ×1 uses
+**`watchFiles`** · `src/frontend/lib/client/streams/fileWatch.ts:139-153` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchFiles({ files, folders }: WatchTargets): () => void
@@ -82,11 +80,3 @@ export interface WatchTargets
 ```
 
 Absolute paths; a folder covers every file below it.
-
-<a id="interface-fileWatchConnection"></a>
-
-**`fileWatchConnection`** · `src/frontend/lib/client/streams/fileWatch.ts:127` · constant · ×0 files · ×0 uses
-
-```ts
-export const fileWatchConnection: ConnectionStateSource
-```

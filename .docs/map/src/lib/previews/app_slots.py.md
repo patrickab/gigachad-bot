@@ -25,6 +25,7 @@ Facts:
 - [`src/lib/foundation/file_lock.py`](../foundation/file_lock.py.md)
 - [`src/lib/foundation/git.py`](../foundation/git.py.md)
 - [`src/lib/foundation/machine_settings.py`](../foundation/machine_settings.py.md)
+- [`src/lib/foundation/process_owner.py`](../foundation/process_owner.py.md)
 - [`src/lib/previews/preview_runtime.py`](preview_runtime.py.md)
 
 ## Imported by
@@ -35,37 +36,37 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppLink`](#interface-AppLink) | class | ×0 | ×0 |  | `src/lib/previews/app_slots.py:130-132` |
-| [`BROKEN_SECONDS`](#interface-BROKEN_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:75` |
-| [`CLAIM_EXPIRY_SECONDS`](#interface-CLAIM_EXPIRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:88` |
-| [`CPU_WAIT_PERCENT`](#interface-CPU_WAIT_PERCENT) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:78` |
-| [`Claimed`](#interface-Claimed) | class | ×0 | ×0 | A slot serving its claimant's code; `links` lead to the app's sample content. | `src/lib/previews/app_slots.py:135-144` |
-| [`IDLE_SECONDS`](#interface-IDLE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:82` |
-| [`KEY_PREFIX`](#interface-KEY_PREFIX) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:70` |
-| [`KILL_WAIT_SECONDS`](#interface-KILL_WAIT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:76` |
-| [`POLL_SECONDS`](#interface-POLL_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:73` |
-| [`PORT_RESERVE`](#interface-PORT_RESERVE) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:86` |
-| [`RECLAIM_CHUNK_MB`](#interface-RECLAIM_CHUNK_MB) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:91` |
-| [`RELEASED_MARK_SECONDS`](#interface-RELEASED_MARK_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:90` |
-| [`REMOVE_SECONDS`](#interface-REMOVE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:84` |
-| [`SHORTAGE_POLL_SECONDS`](#interface-SHORTAGE_POLL_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:80` |
-| [`SHORTAGE_WAIT_SECONDS`](#interface-SHORTAGE_WAIT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:79` |
-| [`SLICE_PARENT`](#interface-SLICE_PARENT) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:92` |
-| [`SWITCH_TIMEOUT_SECONDS`](#interface-SWITCH_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:72` |
-| [`SeededLink`](#interface-SeededLink) | class | ×0 | ×0 | An entry of `links.json`: `path` is appended to the app's URL. | `src/lib/previews/app_slots.py:123-127` |
-| [`SlotState`](#interface-SlotState) | class | ×0 | ×0 | What `state.json` keeps of a slot. | `src/lib/previews/app_slots.py:95-120` |
-| [`apps`](#interface-apps) | function | ×0 | ×0 | Name and description of every app *worktree*'s `factory.yaml` defines. | `src/lib/previews/app_slots.py:147-152` |
-| [`claim`](#interface-claim) | function | ×0 | ×0 | Give *holder* a slot of *app* serving *worktree*'s current files. A holder that has one already gets it refreshed. | `src/lib/previews/app_slots.py:155-193` |
-| [`maintain`](#interface-maintain) | function | ×0 | ×0 | Freeze, compress, end or remove the slots nobody uses, by idle time and free memory; what was done, per slot. | `src/lib/previews/app_slots.py:242-283` |
-| [`refresh`](#interface-refresh) | function | ×0 | ×0 | Switch the slot *holder* has to *worktree*'s current files, keeping its data. | `src/lib/previews/app_slots.py:196-203` |
-| [`release`](#interface-release) | function | ×0 | ×0 | Free the slots of *holder*, of *app* only when given; the slots freed. | `src/lib/previews/app_slots.py:206-225` |
-| [`remove`](#interface-remove) | function | ×0 | ×0 | Remove the slot *key* with all it has, whoever holds it. | `src/lib/previews/app_slots.py:340-345` |
-| [`snapshot`](#interface-snapshot) | function | ×0 | ×0 | A commit of *worktree*'s files as they are now, HEAD itself when nothing differs from it. | `src/lib/previews/app_slots.py:348-360` |
-| [`visit`](#interface-visit) | function | ×0 | ×0 | The URL of the *app* that *holder* has, its claim kept from expiring. | `src/lib/previews/app_slots.py:228-239` |
+| [`AppLink`](#interface-AppLink) | class | ×0 | ×0 |  | `src/lib/previews/app_slots.py:132-134` |
+| [`BROKEN_SECONDS`](#interface-BROKEN_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:77` |
+| [`CLAIM_EXPIRY_SECONDS`](#interface-CLAIM_EXPIRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:90` |
+| [`CPU_WAIT_PERCENT`](#interface-CPU_WAIT_PERCENT) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:80` |
+| [`Claimed`](#interface-Claimed) | class | ×0 | ×0 | A slot serving its claimant's code; `links` lead to the app's sample content. | `src/lib/previews/app_slots.py:137-146` |
+| [`IDLE_SECONDS`](#interface-IDLE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:84` |
+| [`KEY_PREFIX`](#interface-KEY_PREFIX) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:72` |
+| [`KILL_WAIT_SECONDS`](#interface-KILL_WAIT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:78` |
+| [`POLL_SECONDS`](#interface-POLL_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:75` |
+| [`PORT_RESERVE`](#interface-PORT_RESERVE) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:88` |
+| [`RECLAIM_CHUNK_MB`](#interface-RECLAIM_CHUNK_MB) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:93` |
+| [`RELEASED_MARK_SECONDS`](#interface-RELEASED_MARK_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:92` |
+| [`REMOVE_SECONDS`](#interface-REMOVE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:86` |
+| [`SHORTAGE_POLL_SECONDS`](#interface-SHORTAGE_POLL_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:82` |
+| [`SHORTAGE_WAIT_SECONDS`](#interface-SHORTAGE_WAIT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:81` |
+| [`SLICE_PARENT`](#interface-SLICE_PARENT) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:94` |
+| [`SWITCH_TIMEOUT_SECONDS`](#interface-SWITCH_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/app_slots.py:74` |
+| [`SeededLink`](#interface-SeededLink) | class | ×0 | ×0 | An entry of `links.json`: `path` is appended to the app's URL. | `src/lib/previews/app_slots.py:125-129` |
+| [`SlotState`](#interface-SlotState) | class | ×0 | ×0 | What `state.json` keeps of a slot. | `src/lib/previews/app_slots.py:97-122` |
+| [`apps`](#interface-apps) | function | ×0 | ×0 | Name and description of every app *worktree*'s `factory.yaml` defines. | `src/lib/previews/app_slots.py:149-154` |
+| [`claim`](#interface-claim) | function | ×0 | ×0 | Give *holder* a slot of *app* serving *worktree*'s current files. A holder that has one already gets it refreshed. | `src/lib/previews/app_slots.py:157-195` |
+| [`maintain`](#interface-maintain) | function | ×0 | ×0 | Freeze, compress, end or remove the slots nobody uses, by idle time and free memory; what was done, per slot. | `src/lib/previews/app_slots.py:244-285` |
+| [`refresh`](#interface-refresh) | function | ×0 | ×0 | Switch the slot *holder* has to *worktree*'s current files, keeping its data. | `src/lib/previews/app_slots.py:198-205` |
+| [`release`](#interface-release) | function | ×0 | ×0 | Free the slots of *holder*, of *app* only when given; the slots freed. | `src/lib/previews/app_slots.py:208-227` |
+| [`remove`](#interface-remove) | function | ×0 | ×0 | Remove the slot *key* with all it has, whoever holds it. | `src/lib/previews/app_slots.py:342-347` |
+| [`snapshot`](#interface-snapshot) | function | ×0 | ×0 | A commit of *worktree*'s files as they are now, HEAD itself when nothing differs from it. | `src/lib/previews/app_slots.py:350-362` |
+| [`visit`](#interface-visit) | function | ×0 | ×0 | The URL of the *app* that *holder* has, its claim kept from expiring. | `src/lib/previews/app_slots.py:230-241` |
 
 <a id="interface-AppLink"></a>
 
-**`AppLink`** · `src/lib/previews/app_slots.py:130-132` · class · ×0 files · ×0 uses
+**`AppLink`** · `src/lib/previews/app_slots.py:132-134` · class · ×0 files · ×0 uses
 
 ```python
 class AppLink(BaseModel)
@@ -73,7 +74,7 @@ class AppLink(BaseModel)
 
 <a id="interface-BROKEN_SECONDS"></a>
 
-**`BROKEN_SECONDS`** · `src/lib/previews/app_slots.py:75` · constant · ×0 files · ×0 uses
+**`BROKEN_SECONDS`** · `src/lib/previews/app_slots.py:77` · constant · ×0 files · ×0 uses
 
 ```python
 BROKEN_SECONDS
@@ -81,7 +82,7 @@ BROKEN_SECONDS
 
 <a id="interface-CLAIM_EXPIRY_SECONDS"></a>
 
-**`CLAIM_EXPIRY_SECONDS`** · `src/lib/previews/app_slots.py:88` · constant · ×0 files · ×0 uses
+**`CLAIM_EXPIRY_SECONDS`** · `src/lib/previews/app_slots.py:90` · constant · ×0 files · ×0 uses
 
 ```python
 CLAIM_EXPIRY_SECONDS
@@ -89,7 +90,7 @@ CLAIM_EXPIRY_SECONDS
 
 <a id="interface-CPU_WAIT_PERCENT"></a>
 
-**`CPU_WAIT_PERCENT`** · `src/lib/previews/app_slots.py:78` · constant · ×0 files · ×0 uses
+**`CPU_WAIT_PERCENT`** · `src/lib/previews/app_slots.py:80` · constant · ×0 files · ×0 uses
 
 ```python
 CPU_WAIT_PERCENT
@@ -97,7 +98,7 @@ CPU_WAIT_PERCENT
 
 <a id="interface-Claimed"></a>
 
-**`Claimed`** · `src/lib/previews/app_slots.py:135-144` · class · ×0 files · ×0 uses
+**`Claimed`** · `src/lib/previews/app_slots.py:137-146` · class · ×0 files · ×0 uses
 
 ```python
 class Claimed(BaseModel)
@@ -107,7 +108,7 @@ A slot serving its claimant's code; `links` lead to the app's sample content.
 
 <a id="interface-IDLE_SECONDS"></a>
 
-**`IDLE_SECONDS`** · `src/lib/previews/app_slots.py:82` · constant · ×0 files · ×0 uses
+**`IDLE_SECONDS`** · `src/lib/previews/app_slots.py:84` · constant · ×0 files · ×0 uses
 
 ```python
 IDLE_SECONDS
@@ -115,7 +116,7 @@ IDLE_SECONDS
 
 <a id="interface-KEY_PREFIX"></a>
 
-**`KEY_PREFIX`** · `src/lib/previews/app_slots.py:70` · constant · ×0 files · ×0 uses
+**`KEY_PREFIX`** · `src/lib/previews/app_slots.py:72` · constant · ×0 files · ×0 uses
 
 ```python
 KEY_PREFIX
@@ -123,7 +124,7 @@ KEY_PREFIX
 
 <a id="interface-KILL_WAIT_SECONDS"></a>
 
-**`KILL_WAIT_SECONDS`** · `src/lib/previews/app_slots.py:76` · constant · ×0 files · ×0 uses
+**`KILL_WAIT_SECONDS`** · `src/lib/previews/app_slots.py:78` · constant · ×0 files · ×0 uses
 
 ```python
 KILL_WAIT_SECONDS
@@ -131,7 +132,7 @@ KILL_WAIT_SECONDS
 
 <a id="interface-POLL_SECONDS"></a>
 
-**`POLL_SECONDS`** · `src/lib/previews/app_slots.py:73` · constant · ×0 files · ×0 uses
+**`POLL_SECONDS`** · `src/lib/previews/app_slots.py:75` · constant · ×0 files · ×0 uses
 
 ```python
 POLL_SECONDS
@@ -139,7 +140,7 @@ POLL_SECONDS
 
 <a id="interface-PORT_RESERVE"></a>
 
-**`PORT_RESERVE`** · `src/lib/previews/app_slots.py:86` · constant · ×0 files · ×0 uses
+**`PORT_RESERVE`** · `src/lib/previews/app_slots.py:88` · constant · ×0 files · ×0 uses
 
 ```python
 PORT_RESERVE
@@ -147,7 +148,7 @@ PORT_RESERVE
 
 <a id="interface-RECLAIM_CHUNK_MB"></a>
 
-**`RECLAIM_CHUNK_MB`** · `src/lib/previews/app_slots.py:91` · constant · ×0 files · ×0 uses
+**`RECLAIM_CHUNK_MB`** · `src/lib/previews/app_slots.py:93` · constant · ×0 files · ×0 uses
 
 ```python
 RECLAIM_CHUNK_MB
@@ -155,7 +156,7 @@ RECLAIM_CHUNK_MB
 
 <a id="interface-RELEASED_MARK_SECONDS"></a>
 
-**`RELEASED_MARK_SECONDS`** · `src/lib/previews/app_slots.py:90` · constant · ×0 files · ×0 uses
+**`RELEASED_MARK_SECONDS`** · `src/lib/previews/app_slots.py:92` · constant · ×0 files · ×0 uses
 
 ```python
 RELEASED_MARK_SECONDS
@@ -163,7 +164,7 @@ RELEASED_MARK_SECONDS
 
 <a id="interface-REMOVE_SECONDS"></a>
 
-**`REMOVE_SECONDS`** · `src/lib/previews/app_slots.py:84` · constant · ×0 files · ×0 uses
+**`REMOVE_SECONDS`** · `src/lib/previews/app_slots.py:86` · constant · ×0 files · ×0 uses
 
 ```python
 REMOVE_SECONDS
@@ -171,7 +172,7 @@ REMOVE_SECONDS
 
 <a id="interface-SHORTAGE_POLL_SECONDS"></a>
 
-**`SHORTAGE_POLL_SECONDS`** · `src/lib/previews/app_slots.py:80` · constant · ×0 files · ×0 uses
+**`SHORTAGE_POLL_SECONDS`** · `src/lib/previews/app_slots.py:82` · constant · ×0 files · ×0 uses
 
 ```python
 SHORTAGE_POLL_SECONDS
@@ -179,7 +180,7 @@ SHORTAGE_POLL_SECONDS
 
 <a id="interface-SHORTAGE_WAIT_SECONDS"></a>
 
-**`SHORTAGE_WAIT_SECONDS`** · `src/lib/previews/app_slots.py:79` · constant · ×0 files · ×0 uses
+**`SHORTAGE_WAIT_SECONDS`** · `src/lib/previews/app_slots.py:81` · constant · ×0 files · ×0 uses
 
 ```python
 SHORTAGE_WAIT_SECONDS
@@ -187,7 +188,7 @@ SHORTAGE_WAIT_SECONDS
 
 <a id="interface-SLICE_PARENT"></a>
 
-**`SLICE_PARENT`** · `src/lib/previews/app_slots.py:92` · constant · ×0 files · ×0 uses
+**`SLICE_PARENT`** · `src/lib/previews/app_slots.py:94` · constant · ×0 files · ×0 uses
 
 ```python
 SLICE_PARENT
@@ -195,7 +196,7 @@ SLICE_PARENT
 
 <a id="interface-SWITCH_TIMEOUT_SECONDS"></a>
 
-**`SWITCH_TIMEOUT_SECONDS`** · `src/lib/previews/app_slots.py:72` · constant · ×0 files · ×0 uses
+**`SWITCH_TIMEOUT_SECONDS`** · `src/lib/previews/app_slots.py:74` · constant · ×0 files · ×0 uses
 
 ```python
 SWITCH_TIMEOUT_SECONDS
@@ -203,7 +204,7 @@ SWITCH_TIMEOUT_SECONDS
 
 <a id="interface-SeededLink"></a>
 
-**`SeededLink`** · `src/lib/previews/app_slots.py:123-127` · class · ×0 files · ×0 uses
+**`SeededLink`** · `src/lib/previews/app_slots.py:125-129` · class · ×0 files · ×0 uses
 
 ```python
 class SeededLink(BaseModel)
@@ -213,7 +214,7 @@ An entry of `links.json`: `path` is appended to the app's URL.
 
 <a id="interface-SlotState"></a>
 
-**`SlotState`** · `src/lib/previews/app_slots.py:95-120` · class · ×0 files · ×0 uses
+**`SlotState`** · `src/lib/previews/app_slots.py:97-122` · class · ×0 files · ×0 uses
 
 ```python
 class SlotState(PreviewState)
@@ -230,7 +231,7 @@ What `state.json` keeps of a slot.
 
 <a id="interface-apps"></a>
 
-**`apps`** · `src/lib/previews/app_slots.py:147-152` · function · ×0 files · ×0 uses
+**`apps`** · `src/lib/previews/app_slots.py:149-154` · function · ×0 files · ×0 uses
 
 ```python
 def apps(worktree: Path) -> dict[str, str]
@@ -240,7 +241,7 @@ Name and description of every app *worktree*'s `factory.yaml` defines.
 
 <a id="interface-claim"></a>
 
-**`claim`** · `src/lib/previews/app_slots.py:155-193` · function · ×0 files · ×0 uses
+**`claim`** · `src/lib/previews/app_slots.py:157-195` · function · ×0 files · ×0 uses
 
 ```python
 def claim(app: str, holder: str, worktree: Path, holder_pid: int | None = None) -> Claimed
@@ -252,7 +253,7 @@ Give *holder* a slot of *app* serving *worktree*'s current files. A holder that 
 
 <a id="interface-maintain"></a>
 
-**`maintain`** · `src/lib/previews/app_slots.py:242-283` · function · ×0 files · ×0 uses
+**`maintain`** · `src/lib/previews/app_slots.py:244-285` · function · ×0 files · ×0 uses
 
 ```python
 def maintain() -> dict[str, str]
@@ -264,7 +265,7 @@ A slot someone works on is left for the next run.
 
 <a id="interface-refresh"></a>
 
-**`refresh`** · `src/lib/previews/app_slots.py:196-203` · function · ×0 files · ×0 uses
+**`refresh`** · `src/lib/previews/app_slots.py:198-205` · function · ×0 files · ×0 uses
 
 ```python
 def refresh(app: str, holder: str, worktree: Path) -> Claimed
@@ -274,7 +275,7 @@ Switch the slot *holder* has to *worktree*'s current files, keeping its data.
 
 <a id="interface-release"></a>
 
-**`release`** · `src/lib/previews/app_slots.py:206-225` · function · ×0 files · ×0 uses
+**`release`** · `src/lib/previews/app_slots.py:208-227` · function · ×0 files · ×0 uses
 
 ```python
 def release(holder: str, app: str | None = None) -> list[str]
@@ -286,7 +287,7 @@ Without *app* the holder is done for good: a claim of it that still runs gives u
 
 <a id="interface-remove"></a>
 
-**`remove`** · `src/lib/previews/app_slots.py:340-345` · function · ×0 files · ×0 uses
+**`remove`** · `src/lib/previews/app_slots.py:342-347` · function · ×0 files · ×0 uses
 
 ```python
 def remove(key: str) -> None
@@ -296,7 +297,7 @@ Remove the slot *key* with all it has, whoever holds it.
 
 <a id="interface-snapshot"></a>
 
-**`snapshot`** · `src/lib/previews/app_slots.py:348-360` · function · ×0 files · ×0 uses
+**`snapshot`** · `src/lib/previews/app_slots.py:350-362` · function · ×0 files · ×0 uses
 
 ```python
 def snapshot(worktree: Path) -> str
@@ -306,7 +307,7 @@ A commit of *worktree*'s files as they are now, HEAD itself when nothing differs
 
 <a id="interface-visit"></a>
 
-**`visit`** · `src/lib/previews/app_slots.py:228-239` · function · ×0 files · ×0 uses
+**`visit`** · `src/lib/previews/app_slots.py:230-241` · function · ×0 files · ×0 uses
 
 ```python
 def visit(app: str, holder: str, worktree: Path) -> str

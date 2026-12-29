@@ -14,7 +14,8 @@ import {
 } from "@/components/ui/TreeGuides"
 import { useLoaded } from "@/hooks/useLoaded"
 import { repoMapExplorerUrl } from "@/lib/client"
-import { cn, errorMessage, formatCount } from "@/lib/utils"
+import { baseName } from "@/lib/paths"
+import { cn, errorMessage, formatCount, toggled } from "@/lib/utils"
 import { mapDirectoryTree, readMapAgentView, type MapDirectoryNode } from "./mapAgentView"
 
 type DocsView = MapViewRole | "explorer"
@@ -33,8 +34,6 @@ const META_COLUMNS: readonly TreeMetaColumn<"kind" | "tokens">[] = [
 ]
 const ROOT_ID = "directory:"
 
-const lastSegment = (path: string): string => path.slice(path.lastIndexOf("/") + 1)
-
 /** A folder with the tokens of all below it, or a part, which has a `kind` and `text`. */
 interface MapEntry {
   id: string
@@ -50,7 +49,7 @@ function partEntry(part: MapViewPart, label: string): MapEntry {
 }
 
 function directoryEntry(node: MapDirectoryNode): MapEntry {
-  const label = `${lastSegment(node.path)}/`
+  const label = `${baseName(node.path)}/`
   const isSinglePart = node.children.length === 0 && node.parts.length === 1
   if (isSinglePart) return partEntry(node.parts[0], label)
   const children = [...node.parts.map((part) => partEntry(part, OWN_VIEW_LABEL)), ...node.children.map(directoryEntry)]
@@ -59,7 +58,7 @@ function directoryEntry(node: MapDirectoryNode): MapEntry {
 
 function rootEntry(repo: string, root: MapDirectoryNode): MapEntry {
   const children = [...root.parts.map((part) => partEntry(part, part.name)), ...root.children.map(directoryEntry)]
-  return { id: ROOT_ID, label: `${lastSegment(repo)}/`, tokens: root.tokens, children }
+  return { id: ROOT_ID, label: `${baseName(repo)}/`, tokens: root.tokens, children }
 }
 
 function PartText({ placement, text }: { placement: Placement; text: string }) {
@@ -105,12 +104,7 @@ function MapRows({ entry, placement, openIds, onToggle }: {
 
 function MapTree({ view }: { view: MapAgentView }) {
   const [openIds, setOpenIds] = useState<ReadonlySet<string>>(() => new Set([ROOT_ID]))
-  const toggle = (id: string) => setOpenIds((ids) => {
-    const toggled = new Set(ids)
-    if (toggled.has(id)) toggled.delete(id)
-    else toggled.add(id)
-    return toggled
-  })
+  const toggle = (id: string) => setOpenIds((ids) => toggled(ids, id))
   const root = rootEntry(view.repo, mapDirectoryTree(view.parts))
   return (
     <div role="group" aria-label="Map" className="flex min-w-0 flex-col px-1">
@@ -144,7 +138,7 @@ export function FactoryDocs({ repo }: { repo: string }) {
   const readView = useCallback((viewRole: MapViewRole) => readMapAgentView(repo, viewRole), [repo])
   const { value: view, error } = useLoaded(role, readView)
   const isExplorer = shown === "explorer"
-  const repository = lastSegment(repo)
+  const repository = baseName(repo)
   const choose = (next: DocsView) => {
     setShown(next)
     if (next !== "explorer") setRole(next)

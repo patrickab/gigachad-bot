@@ -16,7 +16,6 @@ Stores the app's binary content (uploads, PDFs, drawings) in PostgreSQL, address
 
 ## Imported by
 
-- [`scripts/compact_stored_data.py`](../../../scripts/compact_stored_data.py.md)
 - [`src/backend/routes/assets.py`](../../backend/routes/assets.py.md)
 - [`src/backend/routes/chat.py`](../../backend/routes/chat.py.md)
 - [`src/backend/routes/deps.py`](../../backend/routes/deps.py.md)
@@ -38,13 +37,13 @@ Stores the app's binary content (uploads, PDFs, drawings) in PostgreSQL, address
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AssetStore`](#interface-AssetStore) | class | ×17 | ×64 | One user's binary assets. | `src/lib/storage/asset_store.py:45-177` |
+| [`AssetStore`](#interface-AssetStore) | class | ×16 | ×63 | One user's binary assets. | `src/lib/storage/asset_store.py:45-173` |
 | [`Asset`](#interface-Asset) | class | ×5 | ×11 |  | `src/lib/storage/asset_store.py:34-42` |
 | [`ASSET_KINDS`](#interface-ASSET_KINDS) | constant | ×0 | ×0 |  | `src/lib/storage/asset_store.py:21` |
 
 <a id="interface-AssetStore"></a>
 
-**`AssetStore`** · `src/lib/storage/asset_store.py:45-177` · class · ×17 files · ×64 uses
+**`AssetStore`** · `src/lib/storage/asset_store.py:45-173` · class · ×16 files · ×63 uses
 
 ```python
 class AssetStore

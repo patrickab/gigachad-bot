@@ -38,8 +38,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`FastLaneCard`](#interface-FastLaneCard) | interface | ×2 | ×3 |  | `src/frontend/features/factory/panel/fastLaneCards.ts:10-20` |
 | [`FastLaneSections`](#interface-FastLaneSections) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/fastLaneCards.ts:22-25` |
-| [`fastLaneSections`](#interface-fastLaneSections) | function | ×1 | ×1 | Newest change first, without the tasks of `shownIds`; finished ones only for `RECENT_DAYS` after their last change. | `src/frontend/features/factory/panel/fastLaneCards.ts:99-106` |
-| [`shownTaskIds`](#interface-shownTaskIds) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/fastLaneCards.ts:91-96` |
+| [`fastLaneSections`](#interface-fastLaneSections) | function | ×1 | ×1 | Newest change first, without the tasks of `shownIds`; finished ones only for `RECENT_DAYS` after their last change. | `src/frontend/features/factory/panel/fastLaneCards.ts:92-99` |
+| [`shownTaskIds`](#interface-shownTaskIds) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/fastLaneCards.ts:84-89` |
 
 <a id="interface-FastLaneCard"></a>
 
@@ -59,7 +59,7 @@ export interface FastLaneSections
 
 <a id="interface-fastLaneSections"></a>
 
-**`fastLaneSections`** · `src/frontend/features/factory/panel/fastLaneCards.ts:99-106` · function · ×1 files · ×1 uses
+**`fastLaneSections`** · `src/frontend/features/factory/panel/fastLaneCards.ts:92-99` · function · ×1 files · ×1 uses
 
 ```ts
 export function fastLaneSections(tasks: readonly FactoryTask[], nowMs: number, shownIds: ReadonlySet<string>): FastLaneSections
@@ -69,7 +69,7 @@ Newest change first, without the tasks of `shownIds`; finished ones only for `RE
 
 <a id="interface-shownTaskIds"></a>
 
-**`shownTaskIds`** · `src/frontend/features/factory/panel/fastLaneCards.ts:91-96` · function · ×1 files · ×1 uses
+**`shownTaskIds`** · `src/frontend/features/factory/panel/fastLaneCards.ts:84-89` · function · ×1 files · ×1 uses
 
 ```ts
 export function shownTaskIds(cards: readonly OverviewCard[]): Set<string>

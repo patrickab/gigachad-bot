@@ -33,27 +33,25 @@ A change is decided under a file lock and appended to the log file as a line; a 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Log`](log/records.ts.md#interface-Log) | class | ×7 | ×18 |  | `packages/memory-store/ts/log/records.ts:293-638` |
+| [`Log`](log/records.ts.md#interface-Log) | class | ×7 | ×18 |  | `packages/memory-store/ts/log/records.ts:293-613` |
 | [`record`](log/records.ts.md#interface-record) | function | ×7 | ×9 |  | `packages/memory-store/ts/log/records.ts:117-134` |
 | [`line`](log/records.ts.md#interface-line) | constant | ×6 | ×32 |  | `packages/memory-store/ts/log/records.ts:55` |
 | [`Action`](log/records.ts.md#interface-Action) | type | ×5 | ×7 |  | `packages/memory-store/ts/log/records.ts:144` |
 | [`Item`](log/records.ts.md#interface-Item) | type | ×5 | ×9 |  | `packages/memory-store/ts/log/records.ts:88` |
 | [`text`](log/records.ts.md#interface-text) | constant | ×5 | ×13 |  | `packages/memory-store/ts/log/records.ts:56` |
 | [`json`](log/records.ts.md#interface-json) | function | ×4 | ×9 | Any JSON value; `T` is not checked. A missing value is refused unless the field is nullable. | `packages/memory-store/ts/log/records.ts:69` |
-| [`Change`](log/records.ts.md#interface-Change) | type | ×3 | ×4 |  | `packages/memory-store/ts/log/records.ts:640-645` |
+| [`Change`](log/records.ts.md#interface-Change) | type | ×3 | ×4 |  | `packages/memory-store/ts/log/records.ts:615-620` |
 | [`Field`](log/records.ts.md#interface-Field) | type | ×3 | ×8 |  | `packages/memory-store/ts/log/records.ts:19-30` |
 | [`lines`](log/records.ts.md#interface-lines) | constant | ×2 | ×6 | A list of one-line strings. | `packages/memory-store/ts/log/records.ts:59-60` |
-| [`LogView`](log/records.ts.md#interface-LogView) | type | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:647-653` |
-| [`RecordTool`](log/records.ts.md#interface-RecordTool) | type | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:270-276` |
+| [`LogView`](log/records.ts.md#interface-LogView) | type | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:622-628` |
 | [`RecordType`](log/records.ts.md#interface-RecordType) | type | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:90-100` |
 | [`RecordWrite`](log/records.ts.md#interface-RecordWrite) | type | ×1 | ×1 | An add or edit as a record's `validate` sees it; it is an edit when `items` holds `id`. | `packages/memory-store/ts/log/records.ts:104-113` |
-| [`Role`](log/records.ts.md#interface-Role) | class | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:733-799` |
 | [`choice`](log/records.ts.md#interface-choice) | function | ×1 | ×6 |  | `packages/memory-store/ts/log/records.ts:63-66` |
-| [`itemId`](log/records.ts.md#interface-itemId) | constant | ×1 | ×1 | The id of the record's item number `number`. | `packages/memory-store/ts/log/records.ts:667` |
-| [`nextIdNumber`](log/records.ts.md#interface-nextIdNumber) | constant | ×1 | ×1 | The number in the id that a log holding `actions` gives its next add. | `packages/memory-store/ts/log/records.ts:664` |
-| [`schema`](log/records.ts.md#interface-schema) | function | ×1 | ×2 | What one audience sees and may edit. | `packages/memory-store/ts/log/records.ts:192-259` |
+| [`itemId`](log/records.ts.md#interface-itemId) | constant | ×1 | ×1 | The id of the record's item number `number`. | `packages/memory-store/ts/log/records.ts:642` |
+| [`nextIdNumber`](log/records.ts.md#interface-nextIdNumber) | constant | ×1 | ×1 | The number in the id that a log holding `actions` gives its next add. | `packages/memory-store/ts/log/records.ts:639` |
+| [`schema`](log/records.ts.md#interface-schema) | function | ×1 | ×1 | What one audience sees and may edit. | `packages/memory-store/ts/log/records.ts:192-259` |
 
-**`Log`** · `packages/memory-store/ts/log/records.ts:293-638` · class · ×7 files · ×18 uses
+**`Log`** · `packages/memory-store/ts/log/records.ts:293-613` · class · ×7 files · ×18 uses
 
 ```ts
 export class Log<F extends Fields = Fields, S = unknown>
@@ -97,7 +95,7 @@ export function json<T = unknown>(options: FieldOptions & { nullable: true }): F
 
 Any JSON value; `T` is not checked. A missing value is refused unless the field is nullable.
 
-**`Change`** · `packages/memory-store/ts/log/records.ts:640-645` · type · ×3 files · ×4 uses
+**`Change`** · `packages/memory-store/ts/log/records.ts:615-620` · type · ×3 files · ×4 uses
 
 ```ts
 export type Change<F extends Fields = Fields>
@@ -117,16 +115,10 @@ export const lines
 
 A list of one-line strings.
 
-**`LogView`** · `packages/memory-store/ts/log/records.ts:647-653` · type · ×1 files · ×1 uses
+**`LogView`** · `packages/memory-store/ts/log/records.ts:622-628` · type · ×1 files · ×1 uses
 
 ```ts
 export type LogView<F extends Fields = Fields, S = unknown>
-```
-
-**`RecordTool`** · `packages/memory-store/ts/log/records.ts:270-276` · type · ×1 files · ×1 uses
-
-```ts
-export type RecordTool
 ```
 
 **`RecordType`** · `packages/memory-store/ts/log/records.ts:90-100` · type · ×1 files · ×1 uses
@@ -143,19 +135,13 @@ export type RecordWrite<F extends Fields = Fields>
 
 An add or edit as a record's `validate` sees it; it is an edit when `items` holds `id`.
 
-**`Role`** · `packages/memory-store/ts/log/records.ts:733-799` · class · ×1 files · ×1 uses
-
-```ts
-export class Role
-```
-
 **`choice`** · `packages/memory-store/ts/log/records.ts:63-66` · function · ×1 files · ×6 uses
 
 ```ts
 export function choice<const Options extends readonly string[], O extends FieldOptions = {}>(options: Options, fieldOptions = {} as O): Field<Typed<Options[number], O>>
 ```
 
-**`itemId`** · `packages/memory-store/ts/log/records.ts:667` · constant · ×1 files · ×1 uses
+**`itemId`** · `packages/memory-store/ts/log/records.ts:642` · constant · ×1 files · ×1 uses
 
 ```ts
 export const itemId
@@ -163,7 +149,7 @@ export const itemId
 
 The id of the record's item number `number`.
 
-**`nextIdNumber`** · `packages/memory-store/ts/log/records.ts:664` · constant · ×1 files · ×1 uses
+**`nextIdNumber`** · `packages/memory-store/ts/log/records.ts:639` · constant · ×1 files · ×1 uses
 
 ```ts
 export const nextIdNumber
@@ -171,7 +157,7 @@ export const nextIdNumber
 
 The number in the id that a log holding `actions` gives its next add.
 
-**`schema`** · `packages/memory-store/ts/log/records.ts:192-259` · function · ×1 files · ×2 uses
+**`schema`** · `packages/memory-store/ts/log/records.ts:192-259` · function · ×1 files · ×1 uses
 
 ```ts
 export function schema(options: SchemaOptions): BoundSchema

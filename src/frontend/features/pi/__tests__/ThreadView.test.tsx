@@ -1,9 +1,10 @@
+// Tests an agent thread's view over a faked thread: its transcript, what is sent, held or taken back, and its timings.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useState } from "react"
-import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { composerEditor, draftText, pressKey, sendText as sendComposerText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import {
-  ApiError, fetchThreadCommands, keepLocalFile, sendPageRecords, uploadFile,
+  ApiError, fetchThreadCommands, fetchThreadSecrets, keepLocalFile, sendPageRecords, uploadFile,
   type Harness, type LiveNotice, type PendingMessage, type TakenBackMessage, type ThreadItem, type Transcript,
 } from "@/lib/client"
 import { addComment } from "@/components/content/passages/commentStore"
@@ -24,6 +25,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client/api")>(),
   fetchPiFiles: vi.fn(async () => []),
   fetchThreadCommands: vi.fn(async () => []),
+  fetchThreadSecrets: vi.fn(async () => []),
   sendToThread: vi.fn((_threadId: string, ...message: Parameters<typeof fake.send>) => fake.send(...message)),
   uploadFile: vi.fn(),
   sendPageRecords: vi.fn(async () => {}),
@@ -39,8 +41,12 @@ vi.mock("@/lib/client/state/liveThread", async (importOriginal) => ({
   }),
 }))
 vi.mock("@/features/threads/threadLists", () => ({ useHarnesses: () => [] }))
-vi.mock("@/features/threads/useThreadSecrets", () => ({
-  useThreadSecrets: () => ({ requests: [], error: null, answer: async () => {}, decline: async () => {} }),
+vi.mock("@/lib/client/streams/threadSocket", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/lib/client/streams/threadSocket")>(),
+  observeThreadSocket: (observer: { onSecretsChanged?: (threadId: string) => void }) => {
+    fake.announceSecretsChanged = (threadId) => observer.onSecretsChanged?.(threadId)
+    return () => {}
+  },
 }))
 
 const fake = vi.hoisted(() => ({
@@ -55,6 +61,7 @@ const fake = vi.hoisted(() => ({
   interrupt: vi.fn(async () => ({ returned: [] as unknown[], error: null })),
   send: vi.fn<(text: string, images: unknown[], mode: string) => Promise<void>>(async () => {}),
   command: vi.fn(async () => {}),
+  announceSecretsChanged: (() => {}) as (threadId: string) => void,
 }))
 vi.mock("@/features/threads/useThread", () => {
   const actions = { interrupt: fake.interrupt, setModel: async () => {}, command: fake.command }
@@ -65,7 +72,6 @@ vi.mock("@/features/threads/useThread", () => {
     isLoaded: fake.isLoaded, revision: 0, connection: "open", error: null, notices: fake.notices,
   })
   return {
-    useThread: () => ({ summary: null, transcript: transcript(), contextUsage: null, isLoaded: true, connection: "open", error: null, actions }),
     useThreadSelector: (_threadId: string, select: (current: ReturnType<typeof state>) => unknown) => select(state()),
     useThreadActions: () => actions,
     useWholeTranscript: () => false,
@@ -88,15 +94,8 @@ describe("ThreadView", () => {
     fake.pending = []
     fake.notices = []
     fake.status = "idle"
-    const stored = new Map<string, string>()
-    vi.stubGlobal("localStorage", {
-      getItem: (key: string) => stored.get(key) ?? null,
-      setItem: (key: string, value: string) => { stored.set(key, value) },
-      removeItem: (key: string) => { stored.delete(key) },
-    })
   })
   afterEach(() => {
-    cleanup()
     vi.clearAllMocks()
     vi.unstubAllGlobals()
   })
@@ -112,6 +111,16 @@ describe("ThreadView", () => {
     expect(screen.getAllByText("Summarize the paper").length).toBeGreaterThan(0)
     expect(screen.getByText("The paper studies frogs.")).toBeTruthy()
     expect(screen.getByText(/paper\.txt/)).toBeTruthy()
+  })
+
+  it("shows why the secret requests could not be read, until a later read succeeds", async () => {
+    vi.mocked(fetchThreadSecrets).mockRejectedValueOnce(new Error("Secret store is down"))
+    render(<ThreadView threadId="t1" cwd="/work" />)
+    expect(await screen.findByText("Secret store is down")).toBeTruthy()
+
+    act(() => fake.announceSecretsChanged("t1"))
+
+    await waitFor(() => expect(screen.queryByText("Secret store is down")).toBeNull())
   })
 
   it("runs a command and /btw without the waiting comments, which go out with the next message", async () => {
@@ -374,15 +383,15 @@ describe("ThreadView", () => {
 
     it("holds a message the outdated engine refused, and takes it back into the draft", async () => {
       const outdated = new ApiError("The engine must be updated first", 503, "engine_outdated")
-      let refuseRepeat = () => {}
+      const { promise: repeatAnswer, reject: refuseRepeat } = Promise.withResolvers<void>()
       fake.send
         .mockRejectedValueOnce(outdated)
-        .mockImplementationOnce(() => new Promise((_, reject) => { refuseRepeat = () => reject(outdated) }))
+        .mockReturnValueOnce(repeatAnswer)
       render(<ThreadView threadId="held-text" cwd="/work/pdf" />)
 
       sendText("go on")
       await waitFor(() => expect(fake.send).toHaveBeenCalledTimes(2))
-      act(refuseRepeat)
+      act(() => refuseRepeat(outdated))
       fireEvent.click(await screen.findByRole("button", { name: "Take back" }))
       await waitFor(() => expect(draftText(composerEditor())).toBe("go on"))
     })

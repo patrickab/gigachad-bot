@@ -47,7 +47,7 @@ Facts:
 **`waveName`** · `src/frontend/features/factory/waveTree.ts:38-40` · function · ×3 files · ×3 uses
 
 ```ts
-export function waveName(wave: Pick<FactoryBoardWave, "tag">): string
+export function waveName(wave: Pick<FactoryWaveRow, "tag">): string
 ```
 
 The last segment of the wave's tag.
@@ -77,7 +77,7 @@ export type WaveColumn
 **`treeOfWaves`** · `src/frontend/features/factory/waveTree.ts:70-86` · function · ×1 files · ×1 uses
 
 ```ts
-export function treeOfWaves(waves: readonly FactoryBoardWave[]): WaveGroup
+export function treeOfWaves(waves: readonly FactoryWaveRow[]): WaveGroup
 ```
 
 The root of the waves' groups. Groups and waves sort by name, numbers in it by value (`w2` before `w10`).
@@ -87,7 +87,7 @@ The root of the waves' groups. Groups and waves sort by name, numbers in it by v
 **`waveColumn`** · `src/frontend/features/factory/waveTree.ts:8-21` · function · ×1 files · ×1 uses
 
 ```ts
-export function waveColumn(wave: Pick<FactoryBoardWave, "stage" | "interrupted">, hasDone: boolean): WaveColumn | null
+export function waveColumn(wave: Pick<FactoryWaveRow, "stage" | "interrupted">, hasDone: boolean): WaveColumn | null
 ```
 
 Null for a wave the board does not show: one being built without a done task (`hasDone`).

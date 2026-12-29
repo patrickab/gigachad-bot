@@ -122,7 +122,7 @@ def _wait_until_served(socket) -> None:
     assert socket.receive_json()["type"] == "error"
 
 
-def test_an_unsubscribed_owned_threads_summary_change_reaches_only_itsthread_owner(pool, all_events, client):
+def test_an_unsubscribed_owned_threads_summary_change_reaches_only_its_owner(pool, all_events, client):
     alice, bob = thread_owner(pool, "alice-thread"), thread_owner(pool, "bob-thread")
 
     with _connect(client, alice) as alice_socket, _connect(client, bob) as bob_socket:

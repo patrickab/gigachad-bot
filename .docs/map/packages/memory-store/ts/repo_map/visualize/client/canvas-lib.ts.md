@@ -6,7 +6,7 @@ The canvas draws a repository as nested circles: a file is sized by its bytes, a
 
 Consumes:
 - A graph document in which every node's parent directory and the root "/" are nodes, and every imports edge joins two existing nodes
-- Node id conventions (parent and ancestors of an id) from client-lib.ts
+- The parent of a node id from client-lib.ts
 
 Provides:
 - A layout that is the same in every session for the same nodes and sizes
@@ -35,6 +35,7 @@ Facts:
 ## Imports
 
 - [`packages/memory-store/ts/repo_map/index.ts`](../../index.ts.md)
+- [`packages/memory-store/ts/repo_map/paths.ts`](../../paths.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/client-lib.ts`](../client-lib.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/types.ts`](../types.ts.md)
 
@@ -46,37 +47,35 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AggregatedEdge`](#interface-AggregatedEdge) | interface | ×1 | ×6 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:390-395` |
-| [`CanvasLayout`](#interface-CanvasLayout) | interface | ×1 | ×13 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:73-82` |
-| [`ImportAdjacency`](#interface-ImportAdjacency) | interface | ×1 | ×2 | By node index. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:414-417` |
-| [`IndexEdge`](#interface-IndexEdge) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:84-87` |
-| [`LabelBox`](#interface-LabelBox) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:507-515` |
-| [`LayoutNode`](#interface-LayoutNode) | interface | ×1 | ×6 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:57-71` |
-| [`NeighbourDirection`](#interface-NeighbourDirection) | type | ×1 | ×1 | "imports": the origin depends on it; "importedBy": it depends on the origin; "both": reached either way. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:430` |
-| [`Neighbourhood`](#interface-Neighbourhood) | interface | ×1 | ×4 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:444-450` |
-| [`OpeningOrder`](#interface-OpeningOrder) | interface | ×1 | ×3 | The directories in the order they open while zooming in. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:363-367` |
-| [`aggregateEdges`](#interface-aggregateEdges) | function | ×1 | ×3 | One edge per ordered pair of distinct representatives. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:398-411` |
-| [`buildLayout`](#interface-buildLayout) | function | ×1 | ×1 | Positions depend only on the set of nodes and their sizes, never on the input's order. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:94-114` |
-| [`importAdjacency`](#interface-importAdjacency) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:419-427` |
-| [`neighbourhood`](#interface-neighbourhood) | function | ×1 | ×1 | Follows imports only outwards or only inwards, never mixed: a sibling that merely shares a dependency is not reached. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:453-465` |
-| [`openedCount`](#interface-openedCount) | function | ×1 | ×3 | The first that many directories of `order` are open at `scale`. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:379-388` |
-| [`openingOrder`](#interface-openingOrder) | function | ×1 | ×2 | Each directory opens at the scale that draws its circle `openingRadius(directory)` large (screen px). | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:370-376` |
-| [`representatives`](#interface-representatives) | function | ×1 | ×3 | Per node index, the node drawn for it: itself when every directory above it is open, else the outermost folded one. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:351-360` |
-| [`selectLabels`](#interface-selectLabels) | function | ×1 | ×1 | By priority, each box that overlaps none taken before it. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:520-536` |
-| [`topologySignature`](#interface-topologySignature) | function | ×1 | ×1 | Equal for graphs with the same nodes and edges, whatever their states and sizes. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:17-21` |
-| [`withAlpha`](#interface-withAlpha) | function | ×1 | ×3 | `hexColor` is `#RRGGBB`. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:11-14` |
-| [`Neighbour`](#interface-Neighbour) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:432-436` |
-| [`NeighbourhoodEdge`](#interface-NeighbourhoodEdge) | interface | ×0 | ×0 | An import on a shortest path from the origin; `hops` is its far end's distance. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:439-442` |
-| [`boxesOverlap`](#interface-boxesOverlap) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:550-554` |
-| [`descendantFileCounts`](#interface-descendantFileCounts) | function | ×0 | ×0 | By directory id; a directory without files has no entry. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:35-42` |
-| [`nodeLabel`](#interface-nodeLabel) | function | ×0 | ×0 | The last segment of the path, a directory's with its "/". | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:24-28` |
-| [`nodeRadius`](#interface-nodeRadius) | function | ×0 | ×0 | Grows with a file's size or a directory's files, logarithmically: a lockfile must not dwarf the rest. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:48-55` |
-| [`packSiblings`](#interface-packSiblings) | function | ×0 | ×0 | Places `circles` (their radius set) tangent to each other without overlap around (0, 0); answers the enclosing radius. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:208-219` |
-| [`parentIdOf`](#interface-parentIdOf) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:30-32` |
+| [`AggregatedEdge`](#interface-AggregatedEdge) | interface | ×1 | ×6 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:370-375` |
+| [`CanvasLayout`](#interface-CanvasLayout) | interface | ×1 | ×13 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:56-65` |
+| [`ImportAdjacency`](#interface-ImportAdjacency) | interface | ×1 | ×2 | By node index. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:394-397` |
+| [`IndexEdge`](#interface-IndexEdge) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:67-70` |
+| [`LabelBox`](#interface-LabelBox) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:487-495` |
+| [`LayoutNode`](#interface-LayoutNode) | interface | ×1 | ×6 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:40-54` |
+| [`NeighbourDirection`](#interface-NeighbourDirection) | type | ×1 | ×1 | "imports": the origin depends on it; "importedBy": it depends on the origin; "both": reached either way. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:410` |
+| [`Neighbourhood`](#interface-Neighbourhood) | interface | ×1 | ×4 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:424-430` |
+| [`OpeningOrder`](#interface-OpeningOrder) | interface | ×1 | ×3 | The directories in the order they open while zooming in. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:343-347` |
+| [`aggregateEdges`](#interface-aggregateEdges) | function | ×1 | ×3 | One edge per ordered pair of distinct representatives. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:378-391` |
+| [`buildLayout`](#interface-buildLayout) | function | ×1 | ×1 | Positions depend only on the set of nodes and their sizes, never on the input's order. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:77-98` |
+| [`importAdjacency`](#interface-importAdjacency) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:399-407` |
+| [`neighbourhood`](#interface-neighbourhood) | function | ×1 | ×1 | Follows imports only outwards or only inwards, never mixed: a sibling that merely shares a dependency is not reached. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:433-445` |
+| [`openedCount`](#interface-openedCount) | function | ×1 | ×3 | The first that many directories of `order` are open at `scale`. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:359-368` |
+| [`openingOrder`](#interface-openingOrder) | function | ×1 | ×2 | Each directory opens at the scale that draws its circle `openingRadius(directory)` large (screen px). | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:350-356` |
+| [`representatives`](#interface-representatives) | function | ×1 | ×3 | Per node index, the node drawn for it: itself when every directory above it is open, else the outermost folded one. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:331-340` |
+| [`selectLabels`](#interface-selectLabels) | function | ×1 | ×1 | By priority, each box that overlaps none taken before it. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:500-516` |
+| [`topologySignature`](#interface-topologySignature) | function | ×1 | ×1 | Equal for graphs with the same nodes and edges, whatever their states and sizes. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:18-22` |
+| [`withAlpha`](#interface-withAlpha) | function | ×1 | ×3 | `hexColor` is `#RRGGBB`. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:12-15` |
+| [`Neighbour`](#interface-Neighbour) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:412-416` |
+| [`NeighbourhoodEdge`](#interface-NeighbourhoodEdge) | interface | ×0 | ×0 | An import on a shortest path from the origin; `hops` is its far end's distance. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:419-422` |
+| [`boxesOverlap`](#interface-boxesOverlap) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:530-534` |
+| [`fileRadius`](#interface-fileRadius) | function | ×0 | ×0 | Grows with a file's size, logarithmically: a lockfile must not dwarf the rest. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:34-38` |
+| [`nodeLabel`](#interface-nodeLabel) | function | ×0 | ×0 | The last segment of the path, a directory's with its "/". | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:25-29` |
+| [`packSiblings`](#interface-packSiblings) | function | ×0 | ×0 | Places `circles` (their radius set) tangent to each other without overlap around (0, 0); answers the enclosing radius. | `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:188-199` |
 
 <a id="interface-AggregatedEdge"></a>
 
-**`AggregatedEdge`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:390-395` · interface · ×1 files · ×6 uses
+**`AggregatedEdge`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:370-375` · interface · ×1 files · ×6 uses
 
 ```ts
 export interface AggregatedEdge
@@ -84,7 +83,7 @@ export interface AggregatedEdge
 
 <a id="interface-CanvasLayout"></a>
 
-**`CanvasLayout`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:73-82` · interface · ×1 files · ×13 uses
+**`CanvasLayout`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:56-65` · interface · ×1 files · ×13 uses
 
 ```ts
 export interface CanvasLayout
@@ -92,7 +91,7 @@ export interface CanvasLayout
 
 <a id="interface-ImportAdjacency"></a>
 
-**`ImportAdjacency`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:414-417` · interface · ×1 files · ×2 uses
+**`ImportAdjacency`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:394-397` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface ImportAdjacency
@@ -102,7 +101,7 @@ By node index.
 
 <a id="interface-IndexEdge"></a>
 
-**`IndexEdge`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:84-87` · interface · ×1 files · ×2 uses
+**`IndexEdge`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:67-70` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface IndexEdge
@@ -110,7 +109,7 @@ export interface IndexEdge
 
 <a id="interface-LabelBox"></a>
 
-**`LabelBox`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:507-515` · interface · ×1 files · ×1 uses
+**`LabelBox`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:487-495` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface LabelBox
@@ -118,7 +117,7 @@ export interface LabelBox
 
 <a id="interface-LayoutNode"></a>
 
-**`LayoutNode`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:57-71` · interface · ×1 files · ×6 uses
+**`LayoutNode`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:40-54` · interface · ×1 files · ×6 uses
 
 ```ts
 export interface LayoutNode
@@ -126,7 +125,7 @@ export interface LayoutNode
 
 <a id="interface-NeighbourDirection"></a>
 
-**`NeighbourDirection`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:430` · type · ×1 files · ×1 uses
+**`NeighbourDirection`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:410` · type · ×1 files · ×1 uses
 
 ```ts
 export type NeighbourDirection
@@ -136,7 +135,7 @@ export type NeighbourDirection
 
 <a id="interface-Neighbourhood"></a>
 
-**`Neighbourhood`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:444-450` · interface · ×1 files · ×4 uses
+**`Neighbourhood`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:424-430` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface Neighbourhood
@@ -144,7 +143,7 @@ export interface Neighbourhood
 
 <a id="interface-OpeningOrder"></a>
 
-**`OpeningOrder`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:363-367` · interface · ×1 files · ×3 uses
+**`OpeningOrder`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:343-347` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface OpeningOrder
@@ -154,7 +153,7 @@ The directories in the order they open while zooming in.
 
 <a id="interface-aggregateEdges"></a>
 
-**`aggregateEdges`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:398-411` · function · ×1 files · ×3 uses
+**`aggregateEdges`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:378-391` · function · ×1 files · ×3 uses
 
 ```ts
 export function aggregateEdges(edges: readonly IndexEdge[], representative: Int32Array): AggregatedEdge[]
@@ -164,7 +163,7 @@ One edge per ordered pair of distinct representatives.
 
 <a id="interface-buildLayout"></a>
 
-**`buildLayout`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:94-114` · function · ×1 files · ×1 uses
+**`buildLayout`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:77-98` · function · ×1 files · ×1 uses
 
 ```ts
 export function buildLayout(graph: Pick<MapGraph, "nodes" | "edges">): CanvasLayout
@@ -174,7 +173,7 @@ Positions depend only on the set of nodes and their sizes, never on the input's 
 
 <a id="interface-importAdjacency"></a>
 
-**`importAdjacency`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:419-427` · function · ×1 files · ×1 uses
+**`importAdjacency`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:399-407` · function · ×1 files · ×1 uses
 
 ```ts
 export function importAdjacency(nodeCount: number, edges: readonly IndexEdge[]): ImportAdjacency
@@ -182,7 +181,7 @@ export function importAdjacency(nodeCount: number, edges: readonly IndexEdge[]):
 
 <a id="interface-neighbourhood"></a>
 
-**`neighbourhood`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:453-465` · function · ×1 files · ×1 uses
+**`neighbourhood`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:433-445` · function · ×1 files · ×1 uses
 
 ```ts
 export function neighbourhood(layout: CanvasLayout, adjacency: ImportAdjacency, origin: number, maxHops: number): Neighbourhood
@@ -192,7 +191,7 @@ Follows imports only outwards or only inwards, never mixed: a sibling that merel
 
 <a id="interface-openedCount"></a>
 
-**`openedCount`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:379-388` · function · ×1 files · ×3 uses
+**`openedCount`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:359-368` · function · ×1 files · ×3 uses
 
 ```ts
 export function openedCount(order: OpeningOrder, scale: number): number
@@ -202,7 +201,7 @@ The first that many directories of `order` are open at `scale`.
 
 <a id="interface-openingOrder"></a>
 
-**`openingOrder`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:370-376` · function · ×1 files · ×2 uses
+**`openingOrder`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:350-356` · function · ×1 files · ×2 uses
 
 ```ts
 export function openingOrder(layout: CanvasLayout, openingRadius: (directory: LayoutNode) => number): OpeningOrder
@@ -212,7 +211,7 @@ Each directory opens at the scale that draws its circle `openingRadius(directory
 
 <a id="interface-representatives"></a>
 
-**`representatives`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:351-360` · function · ×1 files · ×3 uses
+**`representatives`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:331-340` · function · ×1 files · ×3 uses
 
 ```ts
 export function representatives(layout: CanvasLayout, isOpen: (directory: number) => boolean): Int32Array
@@ -222,7 +221,7 @@ Per node index, the node drawn for it: itself when every directory above it is o
 
 <a id="interface-selectLabels"></a>
 
-**`selectLabels`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:520-536` · function · ×1 files · ×1 uses
+**`selectLabels`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:500-516` · function · ×1 files · ×1 uses
 
 ```ts
 export function selectLabels<Box extends LabelBox>(candidates: readonly Box[]): Box[]
@@ -232,7 +231,7 @@ By priority, each box that overlaps none taken before it.
 
 <a id="interface-topologySignature"></a>
 
-**`topologySignature`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:17-21` · function · ×1 files · ×1 uses
+**`topologySignature`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:18-22` · function · ×1 files · ×1 uses
 
 ```ts
 export function topologySignature(graph: Pick<MapGraph, "nodes" | "edges">): string
@@ -242,7 +241,7 @@ Equal for graphs with the same nodes and edges, whatever their states and sizes.
 
 <a id="interface-withAlpha"></a>
 
-**`withAlpha`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:11-14` · function · ×1 files · ×3 uses
+**`withAlpha`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:12-15` · function · ×1 files · ×3 uses
 
 ```ts
 export function withAlpha(hexColor: string, alpha: number): string
@@ -252,7 +251,7 @@ export function withAlpha(hexColor: string, alpha: number): string
 
 <a id="interface-Neighbour"></a>
 
-**`Neighbour`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:432-436` · interface · ×0 files · ×0 uses
+**`Neighbour`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:412-416` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface Neighbour
@@ -260,7 +259,7 @@ export interface Neighbour
 
 <a id="interface-NeighbourhoodEdge"></a>
 
-**`NeighbourhoodEdge`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:439-442` · interface · ×0 files · ×0 uses
+**`NeighbourhoodEdge`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:419-422` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface NeighbourhoodEdge extends IndexEdge
@@ -270,25 +269,25 @@ An import on a shortest path from the origin; `hops` is its far end's distance.
 
 <a id="interface-boxesOverlap"></a>
 
-**`boxesOverlap`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:550-554` · function · ×0 files · ×0 uses
+**`boxesOverlap`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:530-534` · function · ×0 files · ×0 uses
 
 ```ts
 export function boxesOverlap(first: LabelBox, second: LabelBox): boolean
 ```
 
-<a id="interface-descendantFileCounts"></a>
+<a id="interface-fileRadius"></a>
 
-**`descendantFileCounts`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:35-42` · function · ×0 files · ×0 uses
+**`fileRadius`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:34-38` · function · ×0 files · ×0 uses
 
 ```ts
-export function descendantFileCounts(nodes: readonly MapNode[]): Map<string, number>
+export function fileRadius(node: FileNode): number
 ```
 
-By directory id; a directory without files has no entry.
+Grows with a file's size, logarithmically: a lockfile must not dwarf the rest.
 
 <a id="interface-nodeLabel"></a>
 
-**`nodeLabel`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:24-28` · function · ×0 files · ×0 uses
+**`nodeLabel`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:25-29` · function · ×0 files · ×0 uses
 
 ```ts
 export function nodeLabel(node: MapNode): string
@@ -296,30 +295,12 @@ export function nodeLabel(node: MapNode): string
 
 The last segment of the path, a directory's with its "/".
 
-<a id="interface-nodeRadius"></a>
-
-**`nodeRadius`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:48-55` · function · ×0 files · ×0 uses
-
-```ts
-export function nodeRadius(node: MapNode, descendantFiles: number): number
-```
-
-Grows with a file's size or a directory's files, logarithmically: a lockfile must not dwarf the rest.
-
 <a id="interface-packSiblings"></a>
 
-**`packSiblings`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:208-219` · function · ×0 files · ×0 uses
+**`packSiblings`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:188-199` · function · ×0 files · ×0 uses
 
 ```ts
 export function packSiblings(circles: readonly Circle[]): number
 ```
 
 Places `circles` (their radius set) tangent to each other without overlap around (0, 0); answers the enclosing radius.
-
-<a id="interface-parentIdOf"></a>
-
-**`parentIdOf`** · `packages/memory-store/ts/repo_map/visualize/client/canvas-lib.ts:30-32` · function · ×0 files · ×0 uses
-
-```ts
-export function parentIdOf(node: MapNode): string | null
-```

@@ -37,7 +37,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useHighlightedHtml`](#interface-useHighlightedHtml) | function | ×2 | ×1 | Highlighted HTML of `code`, "" until the first highlight is ready or when it fails. Changed code shows the previous… | `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:8-22` |
+| [`useHighlightedHtml`](#interface-useHighlightedHtml) | function | ×2 | ×1 | Highlighted HTML of `code`, "" until the first highlight is ready or when Shiki fails to load. Changed code shows the… | `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:8-22` |
 | [`useHighlightedLines`](#interface-useHighlightedLines) | function | ×2 | ×2 | Like `useHighlightedHtml` for code that grows at its end, such as a streamed fence. Null instead of "", also while not… | `src/frontend/packages/chat-ui/src/useHighlightedHtml.ts:25-41` |
 
 <a id="interface-useHighlightedHtml"></a>
@@ -48,7 +48,7 @@ Facts:
 export function useHighlightedHtml(code: string, lang: string): string
 ```
 
-Highlighted HTML of `code`, "" until the first highlight is ready or when it fails. Changed code shows the previous HTML meanwhile.
+Highlighted HTML of `code`, "" until the first highlight is ready or when Shiki fails to load. Changed code shows the previous HTML meanwhile.
 
 <a id="interface-useHighlightedLines"></a>
 
@@ -58,4 +58,4 @@ Highlighted HTML of `code`, "" until the first highlight is ready or when it fai
 export function useHighlightedLines(code: string, lang: string, enabled = true): HighlightedLines | null
 ```
 
-Like `useHighlightedHtml` for code that grows at its end, such as a streamed fence. Null instead of "", also while not `enabled` and after a change of `lang`.
+Like `useHighlightedHtml` for code that grows at its end, such as a streamed fence. Null instead of "", also while not `enabled` and after a change of `lang` until its first highlight.

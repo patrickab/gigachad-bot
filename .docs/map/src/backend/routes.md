@@ -64,7 +64,7 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`projects.py`](routes/projects.py.md)                 | HTTP routes for projects: list, create, rename, archive and delete them, and edit their kanban cards and chat tabs. |
 | [`repo_map.py`](routes/repo_map.py.md)                 | Shows the machine's repository map viewer inside the app, as a read-only proxy on the backend. |
 | [`scheduled_tasks.py`](routes/scheduled_tasks.py.md)   | `/api/scheduled-tasks`: lists, changes and runs the user's scheduled tasks. Host access only. |
-| [`schemas.py`](routes/schemas.py.md)                   | Request and response shapes that several backend route files share: acknowledgements, chats, file listings and canvases. |
+| [`schemas.py`](routes/schemas.py.md)                   | Request and response shapes that several backend route files share: chats, file listings, mounted files and canvases. |
 | [`share_links.py`](routes/share_links.py.md)           | HTTP routes for share links: owners create and revoke them, guests open the one shared file or canvas without a login. |
 | [`sync.py`](routes/sync.py.md)                         | Live stream that tells a user's open devices which of their documents and other resources changed. |
 | [`terminal.py`](routes/terminal.py.md)                 | WebSocket that runs a login shell on the host for the app's terminal, or shows an agent thread's running processes. |

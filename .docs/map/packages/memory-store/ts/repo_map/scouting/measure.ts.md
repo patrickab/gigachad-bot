@@ -1,16 +1,18 @@
 # `packages/memory-store/ts/repo_map/scouting/measure.ts`
 
-Measures how many tokens each file takes, to group files for scouts, and applies a run's path scope.
+Runs Repomix on a repository's files, counts each file's tokens to group work for scouts, and applies a path scope.
 
 Consumes:
 - The `repomix` command on the PATH
 
 Provides:
 - Token counts per file, with the files Repomix left out and those over 100,000 tokens listed apart
+- The one Repomix run of the scouting kit, used for the token count and for the source pack; a failing run throws naming its activity and stderr
+- Whether a path lies in a run's scope
 
 Facts:
-- Repomix gets `--output` into the work directory, else it writes into the repository
-- It is started with `env: process.env`, so that a PATH changed at run time finds it
+- Every run passes `--output` to a path the caller names, else Repomix writes into the repository
+- Repomix is started with `env: process.env`, so that a PATH changed at run time finds it
 
 ## Directory
 
@@ -18,6 +20,7 @@ Facts:
 
 ## Imports
 
+- [`packages/memory-store/ts/repo_map/paths.ts`](../paths.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/types.ts`](types.ts.md)
 
 ## Imported by
@@ -28,19 +31,21 @@ Facts:
 - [`packages/memory-store/ts/repo_map/explore/workflow-pass.ts`](../explore/workflow-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/overview-pass.ts`](../populate/overview-pass.ts.md)
 - [`packages/memory-store/ts/repo_map/populate/populate.ts`](../populate/populate.ts.md)
+- [`packages/memory-store/ts/repo_map/scouting/pack.ts`](pack.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isInScope`](#interface-isInScope) | function | ×6 | ×8 | Whether `path` is one of `scope` or lies below one; an empty scope holds everything. | `packages/memory-store/ts/repo_map/scouting/measure.ts:18-20` |
-| [`measureTokens`](#interface-measureTokens) | function | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/measure.ts:54-75` |
-| [`MAX_FILE_TOKENS`](#interface-MAX_FILE_TOKENS) | constant | ×0 | ×0 | A larger file (a notebook with its outputs, a dump) is more than a scout can read whole | `packages/memory-store/ts/repo_map/scouting/measure.ts:15` |
-| [`parseTokenCountTree`](#interface-parseTokenCountTree) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/scouting/measure.ts:27-52` |
+| [`isInScope`](#interface-isInScope) | function | ×6 | ×8 | Whether `path` is one of `scope` or lies below one; an empty scope holds everything. | `packages/memory-store/ts/repo_map/scouting/measure.ts:19-21` |
+| [`measureTokens`](#interface-measureTokens) | function | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/measure.ts:50-71` |
+| [`runRepomix`](#interface-runRepomix) | function | ×1 | ×1 | Runs Repomix on `paths` of the repository and returns its stdout; `activity` names the run in the error. | `packages/memory-store/ts/repo_map/scouting/measure.ts:79-102` |
+| [`MAX_FILE_TOKENS`](#interface-MAX_FILE_TOKENS) | constant | ×0 | ×0 | A larger file (a notebook with its outputs, a dump) is more than a scout can read whole | `packages/memory-store/ts/repo_map/scouting/measure.ts:16` |
+| [`parseTokenCountTree`](#interface-parseTokenCountTree) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/scouting/measure.ts:23-48` |
 
 <a id="interface-isInScope"></a>
 
-**`isInScope`** · `packages/memory-store/ts/repo_map/scouting/measure.ts:18-20` · function · ×6 files · ×8 uses
+**`isInScope`** · `packages/memory-store/ts/repo_map/scouting/measure.ts:19-21` · function · ×6 files · ×8 uses
 
 ```ts
 export function isInScope(path: string, scope: readonly string[]): boolean
@@ -50,7 +55,7 @@ Whether `path` is one of `scope` or lies below one; an empty scope holds everyth
 
 <a id="interface-measureTokens"></a>
 
-**`measureTokens`** · `packages/memory-store/ts/repo_map/scouting/measure.ts:54-75` · function · ×2 files · ×2 uses
+**`measureTokens`** · `packages/memory-store/ts/repo_map/scouting/measure.ts:50-71` · function · ×2 files · ×2 uses
 
 ```ts
 export async function measureTokens(
@@ -60,9 +65,25 @@ export async function measureTokens(
 ): Promise<Measurement>
 ```
 
+<a id="interface-runRepomix"></a>
+
+**`runRepomix`** · `packages/memory-store/ts/repo_map/scouting/measure.ts:79-102` · function · ×1 files · ×1 uses
+
+```ts
+export async function runRepomix(
+  repositoryDir: string,
+  paths: readonly string[],
+  options: readonly string[],
+  outputPath: string,
+  activity: string,
+): Promise<string>
+```
+
+Runs Repomix on `paths` of the repository and returns its stdout; `activity` names the run in the error.
+
 <a id="interface-MAX_FILE_TOKENS"></a>
 
-**`MAX_FILE_TOKENS`** · `packages/memory-store/ts/repo_map/scouting/measure.ts:15` · constant · ×0 files · ×0 uses
+**`MAX_FILE_TOKENS`** · `packages/memory-store/ts/repo_map/scouting/measure.ts:16` · constant · ×0 files · ×0 uses
 
 ```ts
 export const MAX_FILE_TOKENS
@@ -72,7 +93,7 @@ A larger file (a notebook with its outputs, a dump) is more than a scout can rea
 
 <a id="interface-parseTokenCountTree"></a>
 
-**`parseTokenCountTree`** · `packages/memory-store/ts/repo_map/scouting/measure.ts:27-52` · function · ×0 files · ×0 uses
+**`parseTokenCountTree`** · `packages/memory-store/ts/repo_map/scouting/measure.ts:23-48` · function · ×0 files · ×0 uses
 
 ```ts
 export function parseTokenCountTree(output: string): SizedFile[]

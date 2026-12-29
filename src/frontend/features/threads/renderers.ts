@@ -7,8 +7,7 @@ export type HarnessItem = Extract<ThreadItem, { kind: "harness" }>
 export type UiPartItem = Extract<ThreadItem, { kind: "uiPart" }>
 
 export interface ItemMatch {
-  /** Every harness when left out. */
-  harness?: string
+  harness: string
   type: string
 }
 
@@ -20,8 +19,7 @@ const itemRenderers: { match: ItemMatch; render: ItemRenderer }[] = []
 const uiPartRenderers = new Map<string, UiPartRenderer>()
 
 function isMatching(match: ItemMatch, item: HarnessItem): boolean {
-  const isHarnessMatching = match.harness === undefined || match.harness === item.harness
-  return isHarnessMatching && match.type === item.type
+  return match.harness === item.harness && match.type === item.type
 }
 
 /** Render harness items matching `match` with `render`, ahead of every earlier registration. */
