@@ -27,9 +27,9 @@ export function takesUp(task: { state: State | null; stateAt: string | null; que
   return !isDoneInWave && !isFromBeforeCancel && message.kind !== "returned";
 }
 
-/** The answer or the return of the open question, or any word of the owner or the supervisor. */
+/** The answer or the return of the open question, or a word of the owner or the supervisor that answers no other one. */
 function endsPause(question: string, message: PoolMessage): boolean {
-  if (message.kind === "answer" && message.question === question) return true;
+  if (message.kind === "answer") return message.question === question;
   if (message.kind === "returned" && message.original === question) return true;
   return messageData(message).author !== undefined;
 }

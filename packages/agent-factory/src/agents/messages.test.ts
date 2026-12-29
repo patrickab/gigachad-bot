@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import type { MessageId, PoolMessage } from "harness-bridge/message-pools";
+import type { Address, MessageId, PoolMessage } from "harness-bridge/message-pools";
 import type { DecisionAsk } from "../answers.ts";
-import { isWaking, messageData, parsePool, parsePost, type PoolRef, poolName, postAddress, type PostRef } from "./messages.ts";
+import { answeringCall, messageData, parsePool, parsePost, type PoolRef, poolName, postAddress, type PostRef } from "./messages.ts";
 
 const REPO = "/home/me/git/my repo";
 const ENCODED_REPO = "%2Fhome%2Fme%2Fgit%2Fmy%20repo";
@@ -81,21 +81,18 @@ describe("message data", () => {
   });
 });
 
-describe("waking an orchestrator", () => {
-  const id = (value: string) => value as MessageId;
-  const envelope = { id: id("m1"), pool: "orchestrator/w1", from: "post:supervisor/orchestrator/w1", to: "post:orchestrator/w1", at: "2026-01-01T00:00:00Z", text: "hello" } as const;
-  const returned = { ...envelope, kind: "returned", inCharge: null } as const;
-  const isOwnQuestion = (original: MessageId) => original === id("own-question");
+describe("the call that answers a question to a supervisor", () => {
+  const supervisorOf = (pool: string) => postAddress({ role: "supervisor", pool });
+  const question = (from: Address, to: Address): PoolMessage => ({ kind: "question", id: "q1" as MessageId, pool: "p", from, to, at: "2026-01-01T00:00:00Z", text: "which?", default: null });
+  const orchestrator = postAddress({ role: "orchestrator", wave: "w1" });
 
-  test.each<[string, PoolMessage, boolean]>([
-    ["a question", { ...envelope, kind: "question", default: null }, true],
-    ["an answer", { ...envelope, kind: "answer", question: id("q1") }, true],
-    ["a returned question", { ...returned, original: id("own-question") }, true],
-    ["a returned message", { ...returned, original: id("own-message") }, false],
-    ["the owner's message", { ...envelope, kind: "message", data: { author: "owner" } }, true],
-    ["the supervisor's message", { ...envelope, kind: "message", data: { author: "supervisor" } }, false],
-    ["another agent's message", { ...envelope, kind: "message" }, false],
-  ])("%s", (_case, message, isExpectedToWake) => {
-    expect(isWaking(message, isOwnQuestion)).toBe(isExpectedToWake);
+  test.each<[string, PoolMessage, string | undefined]>([
+    ["an orchestrator's", question(orchestrator, supervisorOf("orchestrator/w1")), 'factory({action: "waves.message", id: "w1", question: "q1", text: "..."})'],
+    ["a wave's coder's", question(postAddress({ role: "coder", wave: "w1", key: "api" }), supervisorOf("coder/w1/api")), 'factory({action: "tasks.message", wave: "w1", key: "api", question: "q1", text: "..."})'],
+    ["a lone coder's", question(postAddress({ role: "coder", task: "t1" }), supervisorOf("coder/t1")), 'factory({action: "tasks.message", id: "t1", question: "q1", text: "..."})'],
+    ["an architect's", question("a-thread" as Address, supervisorOf("architect/store")), undefined],
+    ["one to an orchestrator", question(postAddress({ role: "coder", wave: "w1", key: "api" }), orchestrator), undefined],
+  ])("%s", (_case, asked, expected) => {
+    expect(answeringCall(asked)).toBe(expected);
   });
 });

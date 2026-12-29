@@ -16,7 +16,7 @@
  *     session is left `MESSAGE_GRACE_MS` to take the message itself: a terminal's Pi keeps no record, and the engine
  *     cannot always tell that it is open. Nor does one get a record while a live process delivers any message to it: a
  *     message queued behind a running tool call keeps the later ones waiting unclaimed (`isBeingDeliveredTo`)
- *   - For an orchestrator: a waking message pokes its wave, whose runner fetches it; a plain one is read in its running turn, else in its next.
+ *   - For an orchestrator: its wave is poked while it can take a turn, and the runner fetches the message
  *   - For a coder: its live runner is signalled, a task at rest that a message takes up gets a runner
  *     (`wave/coder-delivery.ts`)
  *   - `arrived` is only a hint. The look at the start and every `MESSAGE_LOOK_INTERVAL_MS` finds the same messages in
@@ -34,15 +34,15 @@ import { EngineError, type Engine, type SessionId } from "harness-bridge";
 import type { PoolMessage, PostAddress } from "harness-bridge/message-pools";
 import type { WakeContext } from "harness-bridge/tools";
 import { pendingMessages } from "../agents/message-client.ts";
-import { isWaking, parsePost } from "../agents/messages.ts";
+import { parsePost } from "../agents/messages.ts";
 import { deliveryRecordsDir, dropDeliveryRecord, ensureDeliveryRecord, readDeliveryRecord, readSupervisorBinding, supervisorBindingsDir, TOOL_SERVER_NAME } from "../agents/tool-server.ts";
 import { primaryCheckout } from "../base/git.ts";
 import { procAlive } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
-import { errorText } from "../base/util.ts";
+import { errorText, unlessRemoved } from "../base/util.ts";
 import { isBeingDeliveredTo, markMessageFor, sessionOfPost, waitingPosts } from "../notify/supervisor-inbox.ts";
 import { deliverToCoderPost } from "../wave/coder-delivery.ts";
-import { pokeWave } from "../wave/wave-store.ts";
+import { pokeWave, readWave } from "../wave/wave-store.ts";
 import { startNotifier, type Notifier, type NotifierOptions } from "./notifier.ts";
 
 const MAX_WAKE_LINE_CHARS = 500;
@@ -193,8 +193,12 @@ export function startThreadSupervisors({ wake, onError }: ThreadSupervisorsOptio
   return serveSessionFiles(supervisorBindingsDir(), optionsFor, onError);
 }
 
-/** Whether an undelivered message wakes an orchestrator. Its wave tells whether a returned one was a question: here it counts as one. */
-const isWakingOrchestrator = (message: PoolMessage): boolean => isWaking(message, () => true);
+/** Has the runner of a wave whose orchestrator can take a turn fetch its messages. A wave in another stage fetches them once it is back in one. */
+async function wakeOrchestrator(id: string): Promise<void> {
+  const wave = await unlessRemoved(readWave(id));
+  const canTakeTurn = wave?.fold.stage === "orchestrating" || wave?.fold.stage === "building";
+  if (canTakeTurn) await pokeWave(id);
+}
 
 /** `stop` waits for a running look. */
 export function startMessageReactions({ onError, graceMs = MESSAGE_GRACE_MS }: MessageReactionsOptions): MessageReactions {
@@ -209,8 +213,9 @@ export function startMessageReactions({ onError, graceMs = MESSAGE_GRACE_MS }: M
       if (isUnserved) await ensureDeliveryRecord(session);
     }
     if (post.role === "orchestrator") {
-      const isWoken = (await pendingMessages(address)).some(({ message }) => isWakingOrchestrator(message));
-      if (isWoken) await pokeWave(post.wave);
+      // Asked first: the pools send back what waits for an ended wave only once somebody asks for it.
+      const isWaiting = (await pendingMessages(address)).some(({ isLateReturn }) => !isLateReturn);
+      if (isWaiting) await wakeOrchestrator(post.wave);
     }
     if (post.role === "coder") await deliverToCoderPost(address, post);
   };
@@ -229,7 +234,7 @@ export function startMessageReactions({ onError, graceMs = MESSAGE_GRACE_MS }: M
       const session = await sessionOfPost(post);
       if (session !== null) await markMessageFor(session);
     }
-    if (post?.role === "orchestrator" && isWakingOrchestrator(message)) await pokeWave(post.wave);
+    if (post?.role === "orchestrator") await wakeOrchestrator(post.wave);
     if (post?.role === "coder") await deliverToCoderPost(message.to as PostAddress, post);
   };
 

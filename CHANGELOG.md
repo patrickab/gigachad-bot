@@ -2,6 +2,24 @@
 
 # 2026-12-29
 
+## feat(factory): start an orchestrator turn for every message
+
+*Interactive session*
+
+- Messages to an orchestrator now start its turn right away while its wave plans or builds, instead of waiting for the next one. Messages that arrive together share one turn
+- A question from an orchestrator or coder to your chat names a command that works in every chat, with the exact question filled in
+- An answer always goes to the question it names, also when several are open, and your decisions list shows it under that question
+
+<details><summary>What changed</summary>
+
+- `waves.message` and `tasks.message` take an optional `question`; without it the newest open question is answered, for a coder the one it waits with
+- An answer to another question no longer lets a waiting coder go on
+- Orchestrators of queued, blocked or reviewing waves and the planner still read messages at their next turn
+- A message that comes back after more than a day starts no turn
+- Orchestrators and coders are told to bundle their messages and to send no mere thanks
+
+</details>
+
 ## fix(factory): start carried minors tasks only once their code is there
 
 *Interactive session*

@@ -12,9 +12,8 @@
  * - A building wave that stands still (`standstillOf`) makes one relay turn due that is told why; once a turn was told, the
  *   runner records the cause and rests: the next step is the supervisor's
  * - A turn that throws runs again; one that throws the same error twice in a row blocks the wave (`blockedOnRepeat`)
- * - Pool messages (contract pool-inboxes): each look without a running turn fetches them. A plain one makes no turn due and
- *   goes with the next, but a coder's gets a turn before the wave leaves `building` or rests. While the pools cannot be
- *   reached the wave neither rests nor goes on to its review, and a turn due
+ * - Pool messages (contract pool-inboxes): each look without a running turn fetches them, and any but a late return makes
+ *   one turn due for all that wait. While the pools cannot be reached the wave neither rests nor goes on to its review, and a turn due
  *   by the log does not start: the stage's detail says so until they answer
  * - A building wave blocks (`infra`) once a task rests blocked on a lost engine (`isEngineBlock`), so that
  *   `waves.retry` continues it; other coders go on
@@ -31,7 +30,6 @@
  * The runner entry hands down the index of the waves around this one (views/ lies above wave).
  */
 import type { PendingMessage } from "../agents/message-host.ts";
-import { parsePost } from "../agents/messages.ts";
 import { PoolsUnreachableError, reachPools, relayChanges, ruleOn, ruleOnFindings, runOrchestrator, waitingPoolMessages, writeChangelog, untoldItems, type UntoldItems, type OrchestratingSituation, type TurnDeps, type WakeUp, type WaveTexts } from "./orchestrator.ts";
 import { waveTaskViews } from "./wave-views.ts";
 import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
@@ -43,7 +41,7 @@ import { cancelledConflictDetail, ProtectedConflictError } from "./wave-fixes.ts
 import { dueReviews, handOverVerdicts } from "./review-each.ts";
 import type { Standstill, WakeReason, WaveReason, WaveStage } from "../answers.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
-import { awaitedCoderQuestions, awaitsOrchestratorAnswer, type CoderQuestion, hasRestingQuestion, openOrchestratorQuestion, questionsLeftOpen, untoldAnswerCount, wakesOrchestrator } from "./wave-questions.ts";
+import { awaitedCoderQuestions, awaitsOrchestratorAnswer, type CoderQuestion, hasRestingQuestion, openOrchestratorQuestion, questionsLeftOpen, untoldAnswerCount } from "./wave-questions.ts";
 import { awaitsRuling, awaitsStandstillTurn, gateProofWaitDetail, givenTaskCount, isPlanComplete, isRoundsBlock, orchestratedGoal, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFinalReview, type WaveFold, type WaveTaskReview } from "./wave-record.ts";
 import { findingsToRuleOn, standingFindings } from "./finding-rulings.ts";
 import { appendWaveEvents, readWave, listWaves, noteToSupervisor } from "./wave-store.ts";
@@ -472,26 +470,12 @@ function answerReason(events: readonly WaveEvent[]): WakeUp | null {
   return untoldAnswerCount(events) > 0 ? { reason: "question_answered", because: "your question was answered" } : null;
 }
 
-/** Whether the `inbox` holds a word of a coder, not one of the orchestrator's own that came back. */
-const hasCoderMessage = (inbox: readonly PendingMessage[]): boolean => inbox.some(({ message }) => message.kind !== "returned" && parsePost(message.from)?.role === "coder");
-
-/** Whether the wave leaves `building` or its runner rests once no turn is due. */
-function isAboutToMoveOn(fold: WaveFold, states: TaskStates, events: readonly WaveEvent[], isStandingStill: boolean): boolean {
-  return awaitsOrchestratorAnswer(fold, events) || readyForReview(fold, states) || isStandingStill;
-}
-
-/** The reason to wake the orchestrator for what waits in its `inbox`, null without any. */
-function inboxReason(fold: WaveFold, states: TaskStates, events: readonly WaveEvent[], inbox: readonly PendingMessage[], isStandingStill: boolean): WakeUp | null {
-  if (inbox.some(({ message }) => wakesOrchestrator(message, events))) return { reason: "pool_message", because: "a message came for you" };
-  const isCoderMessageDue = hasCoderMessage(inbox) && isAboutToMoveOn(fold, states, events, isStandingStill);
-  return isCoderMessageDue ? { reason: "coder_message", because: "a coder's message waits for you and no coder is at work" } : null;
-}
-
+const MESSAGE_WAKE_UP: WakeUp = { reason: "pool_message", because: "a message came for you" };
 const STANDSTILL_WAKE_UP: WakeUp = { reason: "standstill", because: "the wave stands still" };
 
 /**
  * The relay turn, on what the orchestrator was not told, of a wave that builds or whose orchestrating turn waits
- * (`dueOrchestratorTurn` asks here only then): once `inboxReason`, a standstill not told yet or `relayReason` wakes it; only
+ * (`dueOrchestratorTurn` asks here only then): once a message that is no late return, a standstill not told yet or `relayReason` wakes it; only
  * somebody's word does while the orchestrating turn waits. Everything queued goes into the one turn, a standstill told
  * before too. A relay that fails blocks the wave.
  */
@@ -503,7 +487,9 @@ async function relayTurn(fold: WaveFold, states: TaskStates, views: ReadonlyMap<
   const standstill = judgeStandstill(fold, states, views, events);
   const isStandstillUntold = standstill !== null && awaitsStandstillTurn(events, true, standstill);
   const logReason = isBuilding ? relayReason(fold, states, events, untold) : answerReason(events);
-  const wakeUp = inboxReason(fold, states, events, inbox, standstill !== null) ?? (isStandstillUntold ? STANDSTILL_WAKE_UP : logReason);
+  const otherReason = isStandstillUntold ? STANDSTILL_WAKE_UP : logReason;
+  const isWokenByMessage = inbox.some(({ isLateReturn }) => !isLateReturn);
+  const wakeUp = isWokenByMessage ? MESSAGE_WAKE_UP : otherReason;
   if (wakeUp === null) return null;
   const tasks = fold.tasks.map((task) => ({ key: task.key, title: task.title, state: waveTaskState(task, states) }));
   return async () => {

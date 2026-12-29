@@ -306,11 +306,11 @@ export function speakerOf(sender: MessageSender, origin: string | undefined): Sp
   return isOwner ? "owner" : sender;
 }
 
-/** `tasks.message`: the checks, then the text said to the coder, then its wave poked. `speaker` absent: the factory's own word. */
-export async function messageTask(record: TaskRecord, text: string, env: RunnerEnv | undefined, speaker?: Speaker): Promise<void> {
+/** `tasks.message`: the checks, then the text said to the coder, then its wave poked. `speaker` absent: the factory's own word. `question`: as `sayToTask`. */
+export async function messageTask(record: TaskRecord, text: string, env: RunnerEnv | undefined, speaker?: Speaker, question?: string): Promise<void> {
   await requireAction(record, await taskView(record), "tasks.message");
   if (speaker === undefined) await deliverMessage(record, text, env);
-  else await sayToTask(record, text, speaker, env);
+  else await sayToTask(record, text, speaker, env, question);
   await wakeWaveOf(record, env);
 }
 

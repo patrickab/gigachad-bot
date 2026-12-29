@@ -50,7 +50,7 @@ One tool with five actions. None of them waits: an answer arrives later as a mes
   - A member whose standing says `isReachedInTurnOnly` gets no turn started: what its running turn did not read goes back to the sender. It then also stands in that session's conversation, for a turn somebody else starts
 - **To a post it is never pushed**: the owner [fetches it](#serving-a-post) for whoever holds the post
 - Before each attempt the owner is asked whether the recipient is still a member. What an ended or unknown address did not receive goes back to its sender as `returned`, once. A `returned` message whose own recipient is gone too is dropped and logged
-- A message that goes back more than a day after it was stored starts no turn in its sender: it reads it with its next one
+- A message that goes back more than a day after it was stored starts no turn in its sender: it reads it with its next one. Whoever serves a post asks `isLateReturn` for it
 
 ## Guarantees
 

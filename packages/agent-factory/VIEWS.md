@@ -57,7 +57,7 @@ A `tasks.message` to a wave's task that has not started answers `queued`: it wai
 
 A wave that names specifications (`specifications` of `waves.start`, `waves.update`) shows them in the row `specifications`, on every card of the wave. Grouping by specification is `plans.get` and `plans.report`; a timeline keeps its order.
 
-The orchestrator's question is a notice beside the pool message that asks it: its title names `the factory's intercom or waves.message`, its row `next` only `waves.message`, by which the app offers to answer; a contract change that its orchestrator will not read because the wave reviews, merges or waits for approval is a notice. A coder's question that the orchestrator's turns left open is noted to the supervisor, naming the task. The question and `plan_failed` carry the wave's state.
+The orchestrator's question is a notice beside the pool message that asks it: its title and its row `next` name `waves.message`, by which the app offers to answer; a contract change that its orchestrator will not read because the wave reviews, merges or waits for approval is a notice. A coder's question that the orchestrator's turns left open is noted to the supervisor, naming the task. The question and `plan_failed` carry the wave's state.
 
 An orchestrating wave without a task that waits on its orchestrator's question (one without a default) is not interrupted: its card's `why` row says it waits for the supervisor's answer, and the question is the same notice.
 

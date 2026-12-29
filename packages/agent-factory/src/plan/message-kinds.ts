@@ -262,7 +262,7 @@ const orchestratorKind: PoolKind = {
       {
         address: orchestratorAddress(wave.id),
         name: wave.tag,
-        role: "Plans the wave's tasks and steers its coders. Tell it what changed for the wave and answer its questions; a question wakes it, a plain message is read in its running turn or with the next one",
+        role: "Plans the wave's tasks and steers its coders. Tell it what changed for the wave and answer its questions; while its wave plans or builds every message starts a turn or goes into the running one, so send all of it in one message",
         detail: `${wave.title} (${wave.stage})`,
         isAboveViewer: false,
       },

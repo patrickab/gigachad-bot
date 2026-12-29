@@ -36,21 +36,22 @@ export type Speaker = "owner" | "supervisor" | "orchestrator";
 type CoderPost = Extract<PostRef, { role: "coder" }>;
 
 /**
- * Says `text` to the coder of a started task, the answer to the question it waits with if any, and has the task take it.
+ * Says `text` to the coder of a started task, the answer to `question`, else to the one it waits with if any, and has
+ * the task take it.
  * Throws when the runner it needs does not start; the message stays in the pool then. A lock held without a runner for
  * longer than `RUNNER_START_WAIT_MS` leaves the message to the tool server's look.
  */
-export async function sayToTask(record: TaskRecord, text: string, speaker: Speaker, env: RunnerEnv | undefined): Promise<void> {
-  const { post } = await sayToStartedCoder(record, text, speaker);
+export async function sayToTask(record: TaskRecord, text: string, speaker: Speaker, env: RunnerEnv | undefined, question?: string): Promise<void> {
+  const { post } = await sayToStartedCoder(record, text, speaker, question);
   const deadline = Date.now() + RUNNER_START_WAIT_MS;
   while (!(await wakeCoder(record, post, env)) && Date.now() < deadline) await Bun.sleep(LOCK_POLL_MS);
 }
 
-/** Says `text` to the coder of a started task, the answer to the question it waits with if any; its pool has it then. */
-export async function sayToStartedCoder(record: TaskRecord, text: string, speaker: Speaker): Promise<CoderSeat> {
+/** Says `text` to the coder of a started task, the answer to `question`, else to the one it waits with if any; its pool has it then. */
+export async function sayToStartedCoder(record: TaskRecord, text: string, speaker: Speaker, question?: string): Promise<CoderSeat> {
   const seat = await coderSeat(record);
   if (seat === null) throw new FactoryError("refused", `the wave of task ${short(record.id)} was removed: its coder takes no more messages`);
-  await sayToCoder(seat, text, speaker, await questionToAnswer(record, seat));
+  await sayToCoder(seat, text, speaker, (question as MessageId | undefined) ?? (await questionToAnswer(record, seat)));
   return seat;
 }
 
@@ -65,7 +66,7 @@ export async function sayToCoder(seat: CoderSeat, text: string, speaker: Speaker
   if (author !== undefined) await tellOrchestrator(seat, author, text);
 }
 
-/** A plain message without `author`: the orchestrator reads it in its running or next turn and is not woken. */
+/** Without `author`: it is the factory's word, not one the orchestrator has to follow. */
 async function tellOrchestrator(seat: CoderSeat, author: "owner" | "supervisor", text: string): Promise<void> {
   const partner = parsePost(seat.partner);
   const coder = parsePost(seat.post);

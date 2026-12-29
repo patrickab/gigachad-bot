@@ -76,6 +76,7 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](../actions/actions-tasks.ts.md)
+- [`packages/agent-factory/src/notify/decisions.ts`](../notify/decisions.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
 - [`packages/agent-factory/src/plan/plan-views.ts`](../plan/plan-views.ts.md)
@@ -96,7 +97,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`sessionSummary`](#interface-sessionSummary) | function | ×6 | ×6 | The summary of the session (none: empty), from `cachedSummary`. | `packages/agent-factory/src/task/task-views.ts:178-180` |
+| [`sessionSummary`](#interface-sessionSummary) | function | ×7 | ×7 | The summary of the session (none: empty), from `cachedSummary`. | `packages/agent-factory/src/task/task-views.ts:178-180` |
 | [`readScouts`](#interface-readScouts) | function | ×5 | ×6 | The scouts started for `caller`, oldest first; their sessions from the caller's agent records. | `packages/agent-factory/src/task/task-views.ts:252-266` |
 | [`SessionSummary`](#interface-SessionSummary) | interface | ×3 | ×5 | What a task's session file says (`sessionSummary`): a function of its content only. `usage` unrounded. | `packages/agent-factory/src/task/task-views.ts:45-74` |
 | [`TaskLook`](#interface-TaskLook) | type | ×3 | ×10 | What `taskLook` answers. | `packages/agent-factory/src/task/task-views.ts:294` |
@@ -118,7 +119,7 @@ Facts:
 
 <a id="interface-sessionSummary"></a>
 
-**`sessionSummary`** · `packages/agent-factory/src/task/task-views.ts:178-180` · function · ×6 files · ×6 uses
+**`sessionSummary`** · `packages/agent-factory/src/task/task-views.ts:178-180` · function · ×7 files · ×7 uses
 
 ```ts
 export async function sessionSummary(session: AgentSession): Promise<SessionSummary>

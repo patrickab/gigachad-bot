@@ -3,7 +3,7 @@
 One row of `messages` per message of the factory's pools, without its text. Messages between chats (gigachad's intercom) are not in it.
 
 - `outcome` null: not received when it was last exported. `returned`: the recipient had ended and the sender was told. `dropped`: both had ended
-- A message to a post, such as an orchestrator's, may rightly wait for its next turn: judge `settleMs` per role
+- Only an orchestrator whose wave is queued, blocked or in review, the planner, and a coder at rest may rightly let a message wait: judge `settleMs` per role
 - A question with a default holds nobody up when it stays unanswered
 
 ```python

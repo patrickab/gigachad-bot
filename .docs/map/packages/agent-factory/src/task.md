@@ -107,8 +107,8 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | [`tasksWithIds`](task/tasks.ts.md#interface-tasksWithIds) | function | ×12 | ×13 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:219-221` |
 | [`readTask`](task/tasks.ts.md#interface-readTask) | function | ×9 | ×14 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:164-174` |
 | [`localBranchExists`](task/launch.ts.md#interface-localBranchExists) | function | ×8 | ×16 |  | `packages/agent-factory/src/task/launch.ts:46-49` |
+| [`sessionSummary`](task/task-views.ts.md#interface-sessionSummary) | function | ×7 | ×7 | The summary of the session (none: empty), from `cachedSummary`. | `packages/agent-factory/src/task/task-views.ts:178-180` |
 | [`listTasks`](task/tasks.ts.md#interface-listTasks) | function | ×6 | ×6 | Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`,… | `packages/agent-factory/src/task/tasks.ts:213-216` |
-| [`sessionSummary`](task/task-views.ts.md#interface-sessionSummary) | function | ×6 | ×6 | The summary of the session (none: empty), from `cachedSummary`. | `packages/agent-factory/src/task/task-views.ts:178-180` |
 | [`readScouts`](task/task-views.ts.md#interface-readScouts) | function | ×5 | ×6 | The scouts started for `caller`, oldest first; their sessions from the caller's agent records. | `packages/agent-factory/src/task/task-views.ts:252-266` |
 | [`readStoredTask`](task/tasks.ts.md#interface-readStoredTask) | function | ×5 | ×8 | The task's record; null only when none is stored. Any other failure throws as `readTask`. | `packages/agent-factory/src/task/tasks.ts:177-185` |
 | [`requireTarget`](task/launch.ts.md#interface-requireTarget) | function | ×5 | ×5 | Refuses a `branch` that does not exist in `repo` or holds no committed `factory.yaml`. | `packages/agent-factory/src/task/launch.ts:52-57` |
@@ -377,6 +377,14 @@ The record in `<id>.json`. Throws an `Error` naming the file when `id` is no tas
 export async function localBranchExists(repo: string, branch: string): Promise<boolean>
 ```
 
+**`sessionSummary`** · `packages/agent-factory/src/task/task-views.ts:178-180` · function · ×7 files · ×7 uses
+
+```ts
+export async function sessionSummary(session: AgentSession): Promise<SessionSummary>
+```
+
+The summary of the session (none: empty), from `cachedSummary`.
+
 **`listTasks`** · `packages/agent-factory/src/task/tasks.ts:213-216` · function · ×6 files · ×6 uses
 
 ```ts
@@ -384,14 +392,6 @@ export async function listTasks(repo?: string): Promise<TaskRecord[]>
 ```
 
 Every task, oldest first; only those of `repo` when given. Reads every record: with the ids known, use `tasksWithIds`, to choose them by origin, wave, repo or tag `indexedTasks`.
-
-**`sessionSummary`** · `packages/agent-factory/src/task/task-views.ts:178-180` · function · ×6 files · ×6 uses
-
-```ts
-export async function sessionSummary(session: AgentSession): Promise<SessionSummary>
-```
-
-The summary of the session (none: empty), from `cachedSummary`.
 
 **`readScouts`** · `packages/agent-factory/src/task/task-views.ts:252-266` · function · ×5 files · ×6 uses
 
